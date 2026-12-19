@@ -28,8 +28,10 @@ namespace Armada.Tui.Screens.Insights
             foreach (string id in new[] { "attentionPerChange", "attentionActs" })
             {
                 InsightComparison? comparison = report.Comparisons.FirstOrDefault(c => c.DefinitionId == id);
-                if (comparison != null) answer.Lines.Add(InsightText.Comparison(context.Loc, comparison) + ".");
+                if (comparison != null) answer.Lines.Add(InsightText.Comparison(context.Loc, comparison).TrimEnd('.') + ".");
             }
+
+            if (answer.Lines.Count == 0) answer.Lines.Add(context.Loc.T("Nothing happened in this range."));
 
             return answer;
         }
@@ -96,9 +98,9 @@ namespace Armada.Tui.Screens.Insights
             {
                 List<InsightComparison> moved = effect.Measures.Where(m => m.Verdict == InsightVerdictEnum.Better || m.Verdict == InsightVerdictEnum.Worse).ToList();
                 if (moved.Count == 0) moved = effect.Measures.Where(m => m.DefinitionId == "firstPassRate").ToList();
-                answer.Lines.Add(RevisionEffects.Title(context, effect) + ":");
+                answer.Lines.Add(RevisionEffects.Title(context, effect) + ".");
                 if (moved.Count == 0) answer.Lines.Add(context.Loc.T("There is nothing to compare yet."));
-                foreach (InsightComparison measure in moved.Take(2)) answer.Lines.Add(InsightText.Comparison(context.Loc, measure) + ".");
+                foreach (InsightComparison measure in moved.Take(2)) answer.Lines.Add(InsightText.Comparison(context.Loc, measure).TrimEnd('.') + ".");
             }
 
             return answer;
@@ -121,7 +123,7 @@ namespace Armada.Tui.Screens.Insights
             else
             {
                 ApprovalItem? first = context.Approvals.Items.OrderBy(i => i.CreatedUtc).FirstOrDefault();
-                if (first != null) answer.Lines.Add(first.Title);
+                if (first != null) answer.Lines.Add(first.Title.TrimEnd('.') + ".");
                 answer.Lines.Add(context.Loc.T("Open items: {{count}}. The first one has waited {{time}}.", LocalizationArgs.Of("count", InsightText.Value(context.Loc, backlog), "time", InsightText.Value(context.Loc, oldest))));
             }
 

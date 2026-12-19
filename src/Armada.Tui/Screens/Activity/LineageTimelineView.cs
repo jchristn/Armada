@@ -252,8 +252,8 @@ namespace Armada.Tui.Screens.Activity
             bool runs = entry.Kind == LineageTimelineKindEnum.Turn || entry.Kind == LineageTimelineKindEnum.Mission;
             if (entry.EndUtc.HasValue) parts.Add(Localizer.T("took {{time}}", LocalizationArgs.Of("time", MissionWaitText.Duration((entry.EndUtc.Value - entry.StartUtc).TotalSeconds))));
             else if (runs) parts.Add(T("not finished"));
-            if (entry.Hop.HasValue) parts.Add(Localizer.T("{{count}} steps from the request", LocalizationArgs.Of("count", entry.Hop.Value)));
-            return String.Join(". ", parts.Where(p => p.Length > 0));
+            if (entry.Hop.HasValue) parts.Add(Localizer.T("{count, plural, one {# step} other {# steps}} from the request", LocalizationArgs.Of("count", entry.Hop.Value)));
+            return parts[0] + ". " + String.Join(", ", parts.Skip(1).Where(p => p.Length > 0));
         }
 
         private string Who(LineageTimelineEntry entry)

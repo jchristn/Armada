@@ -104,7 +104,7 @@ namespace Armada.Tui.Screens.Insights
             int height = surface.Size.Height;
             SurfaceText.FillRect(surface, new Rect(0, 0, width, height), Theme.Text);
             if (width < 10 || height < 1) return;
-            List<List<string>> bodies = Answers.Select(a => a.Lines.SelectMany(l => TextCells.Wrap(l, width - 2)).ToList()).ToList();
+            List<List<string>> bodies = Answers.Select(a => TextCells.Wrap(String.Join(" ", a.Lines), width - 2)).ToList();
             // A blank line between answers is dropped before an answer has to leave the screen.
             int gap = bodies.Sum(b => b.Count + 2) - 1 <= height ? 1 : 0;
             _Tops.Clear();
@@ -116,9 +116,10 @@ namespace Armada.Tui.Screens.Insights
             }
 
             if (_Tops.Count == 0) return;
-            int bottom = _Tops[Cursor] + bodies[Cursor].Count + 1;
+            int bottom = _Tops[Cursor] + bodies[Cursor].Count + (Cursor < Answers.Count - 1 ? 2 : 1);
             if (bottom > _Scroll + height) _Scroll = bottom - height;
-            if (_Tops[Cursor] < _Scroll) _Scroll = _Tops[Cursor];
+            int above = Math.Max(0, _Tops[Cursor] - (Cursor > 0 ? 1 : 0));
+            if (above < _Scroll) _Scroll = above;
             _Scroll = Math.Clamp(_Scroll, 0, Math.Max(0, total - gap - height));
             for (int i = 0; i < Answers.Count; i++)
             {
@@ -135,6 +136,14 @@ namespace Armada.Tui.Screens.Insights
 
                 for (int l = 0; l < bodies[i].Count; l++)
                     if (y + 1 + l >= 0 && y + 1 + l < height) SurfaceText.Draw(surface, 2, y + 1 + l, bodies[i][l], Theme.Text, width - 2);
+            }
+
+            // A short screen says that there is more above or below.
+            if (_Scroll > 0) SurfaceText.Draw(surface, 0, 0, "^ " + T("more"), Theme.Muted, width);
+            if (total - gap > _Scroll + height)
+            {
+                SurfaceText.FillRow(surface, 0, height - 1, width, Theme.Text);
+                SurfaceText.Draw(surface, 0, height - 1, "v " + T("more"), Theme.Muted, width);
             }
         }
 

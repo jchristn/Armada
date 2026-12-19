@@ -44,8 +44,7 @@ namespace Armada.Tui.Screens.Insights
             chart.EmptyText = "Nothing happened in this range.";
             chart.ValueFormatter = v => InsightText.Scale(context.Loc, unit, v);
             chart.Overlay = Line(spec, section, days);
-            InsightUnitEnum lineUnit = InsightText.Definition(spec.Line)?.Unit ?? InsightUnitEnum.Count;
-            chart.OverlayFormatter = v => InsightText.Scale(context.Loc, lineUnit, v);
+            chart.OverlayFormatter = v => LineText(context, section, spec.Line!, v);
             chart.SetData(days.Select(d => InsightText.Day(context.Loc, d)).ToList(), series);
         }
 
@@ -69,7 +68,7 @@ namespace Armada.Tui.Screens.Insights
                 }
 
                 string name = mine.Count > 1 ? context.Loc.T("{{count}} others", LocalizationArgs.Of("count", mine.Count)) : InsightText.Part(context, section.Table.Id, parts[i], null);
-                series.Add(new ChartSeries(name, values));
+                series.Add(new ChartSeries(name, values) { Total = mine.Count > 1 ? "" : PartTotal(context, section, parts[i]) });
             }
 
             return series;
@@ -81,6 +80,22 @@ namespace Armada.Tui.Screens.Insights
             InsightTable? table = section.Table.Columns.Contains(spec.Line) ? section.Table : section.Report.Tables.FirstOrDefault(t => t.Id == "trend" && t.Columns.Contains(spec.Line));
             if (table == null) return null;
             return new ChartSeries(InsightWords.Short(spec.Line), days.Select(d => Number(table.Rows.FirstOrDefault(r => (r.Bucket ?? r.Key) == d), spec.Line)));
+        }
+
+        // The highest point of the line is named with the text of its own value, as the table shows it.
+        private static string LineText(TuiContext context, InsightSection section, string measure, double number)
+        {
+            InsightUnitEnum unit = InsightText.Definition(measure)?.Unit ?? InsightUnitEnum.Count;
+            InsightValue? value = section.Report.Tables.SelectMany(t => t.Rows).Select(r => r.Values.GetValueOrDefault(measure)).FirstOrDefault(v => v != null && v.Value == number);
+            return unit == InsightUnitEnum.Rate || unit == InsightUnitEnum.Ratio || value == null ? InsightText.Scale(context.Loc, unit, number) : InsightText.Fit(context.Loc, value, 1);
+        }
+
+        // "by_kind_trend" is drawn and "by_kind" holds the totals of its parts.
+        private static string PartTotal(TuiContext context, InsightSection section, string part)
+        {
+            string totals = section.Table.Id.Replace("_trend", "", StringComparison.Ordinal);
+            InsightValue? value = section.Report.Tables.FirstOrDefault(t => t.Id == totals)?.Rows.FirstOrDefault(r => r.Key == part)?.Values.GetValueOrDefault(section.Chart.Measure);
+            return value == null ? "" : InsightText.Value(context.Loc, value);
         }
 
         // The total is the one the Admiral counted for the range.

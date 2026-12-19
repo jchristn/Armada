@@ -90,10 +90,15 @@ namespace Armada.Tui.Screens.Kit
 
         private static readonly string[] _Glyphs = new string[] { "\u2588", "\u2593", "\u2592", "\u2591", "#", "+", "=", "%" };
         private static readonly string[] _AsciiGlyphs = new string[] { "#", "=", "+", "*", "o", "%", "x", "@" };
-        private const string _OverlayGlyph = "o";
         private const string _MissingGlyph = "~";
         private int _LegendLines = 1;
         private int _MaxColumnWidth = 6;
+        // No bar is drawn with it: "o" is the fifth of the ASCII signs.
+        private string OverlayGlyph
+        {
+            get { return Theme.AsciiBorders ? "@" : "o"; }
+        }
+
         private static readonly string[] _LineGlyphs = new string[] { "*", "o", "+", "x", "#", "@", "%", "=" };
 
         #endregion
@@ -285,7 +290,7 @@ namespace Armada.Tui.Screens.Kit
                 if (Overlay == null) return null;
                 List<double> known = Overlay.Values.Where(v => !Double.IsNaN(v)).ToList();
                 string top = known.Count == 0 ? T("no value") : Localizer.T("up to {{value}}", LocalizationArgs.Of("value", OverlayText(known.Max())));
-                return _OverlayGlyph + " " + T(Overlay.Name) + ", " + top;
+                return OverlayGlyph + " " + T(Overlay.Name) + ", " + top;
             }
 
             int buckets = BucketCount();
@@ -305,7 +310,7 @@ namespace Armada.Tui.Screens.Kit
                 int x = axisWidth + c * colWidth + barWidth / 2;
                 if (known.Count == 0 || x >= width) continue;
                 int level = max <= 0 ? 0 : Math.Clamp((int)Math.Round(known.Max() / max * (plotHeight - 1)), 0, plotHeight - 1);
-                surface.DrawText(x, y + plotHeight - 1 - level, _OverlayGlyph, Theme.Text);
+                surface.DrawText(x, y + plotHeight - 1 - level, OverlayGlyph, Theme.Text);
             }
         }
 

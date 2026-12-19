@@ -101,7 +101,7 @@ namespace Armada.Tui.Screens.Insights
         /// The verdict of a comparison, in a word or two.
         /// </summary>
         /// <param name="verdict">Verdict.</param>
-        /// <returns>English text.</returns>
+        /// <returns>English text; empty for a value without an interval, which is not judged.</returns>
         public static string Verdict(InsightVerdictEnum verdict)
         {
             switch (verdict)
@@ -111,7 +111,7 @@ namespace Armada.Tui.Screens.Insights
                 case InsightVerdictEnum.NoMeasurableChange: return "no measurable change yet";
                 case InsightVerdictEnum.NotEnoughData: return "not enough data yet";
                 case InsightVerdictEnum.Unavailable: return "unavailable";
-                default: return "not compared";
+                default: return "";
             }
         }
 
@@ -130,7 +130,7 @@ namespace Armada.Tui.Screens.Insights
             string name = Name(loc, comparison.DefinitionId);
             if (comparison.Verdict == InsightVerdictEnum.Unavailable) return name + ": " + Value(loc, comparison.After != null && comparison.After.Unavailable ? comparison.After : comparison.Before);
             string values = loc.T("{{after}}, before that {{before}}", LocalizationArgs.Of("after", Value(loc, comparison.After), "before", Value(loc, comparison.Before)));
-            return comparison.Verdict == InsightVerdictEnum.NotCompared ? name + ": " + values : name + ": " + loc.T(Verdict(comparison.Verdict)) + ", " + values;
+            return Verdict(comparison.Verdict).Length == 0 ? name + ": " + values : name + ": " + loc.T(Verdict(comparison.Verdict)) + ", " + values;
         }
 
         /// <summary>

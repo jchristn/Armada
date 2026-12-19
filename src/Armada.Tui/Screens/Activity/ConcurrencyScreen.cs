@@ -35,9 +35,9 @@ namespace Armada.Tui.Screens.Activity
         public SelectField<string> VesselField { get; } = new SelectField<string>();
 
         /// <summary>
-        /// Slot wait figures.
+        /// Slot wait figures, in one line.
         /// </summary>
-        public KpiBar Figures { get; } = new KpiBar();
+        public TextBlock Figures { get; } = new TextBlock("", t => t.Accent) { Translate = false };
 
         /// <summary>
         /// Time waited by cause.
@@ -82,6 +82,7 @@ namespace Armada.Tui.Screens.Activity
         private readonly FilterStrip _Controls = new FilterStrip();
         private readonly TextBlock _Note = new TextBlock("", t => t.Warning);
         private int _Generation = 0;
+        private bool _Short = false;
 
         #endregion
 
@@ -111,14 +112,13 @@ namespace Armada.Tui.Screens.Activity
             AddFixed(_Controls, w => _Controls.HeightFor(w));
             _Note.Translate = false;
             AddFixed(_Note, w => _Note.Text.Length > 0 ? _Note.Lines(Math.Max(1, w)).Count : 0);
-            // On a narrow screen the figures take one line, so that the chart keeps its place.
-            AddFixed(Figures, w => Metrics == null ? 0 : w < 100 ? 1 : 3);
+            AddFixed(Figures, w => Figures.Text.Length == 0 ? 0 : Figures.Lines(Math.Max(1, w)).Count);
             Chart.Title = "";
             Chart.LegendLines = 2;
             Chart.EmptyText = "No waits recorded in this window.";
             Chart.ValueFormatter = MissionWaitText.Duration;
             Chart.OverlayFormatter = v => context.Loc.FormatNumber((long)v);
-            AddFixed(Chart, w => Chart.Series.Count == 0 ? 0 : 9);
+            AddFixed(Chart, w => Chart.Series.Count == 0 ? 0 : _Short ? 7 : 9);
             Grid.MultiSelect = false;
             Grid.ShowPagingBar = false;
             Grid.PageSize = 100;
@@ -189,6 +189,24 @@ namespace Armada.Tui.Screens.Activity
 
         #endregion
 
+        #region Protected-Methods
+
+        /// <inheritdoc />
+        protected override int MinimumFill
+        {
+            get { return _Short ? 2 : 4; }
+        }
+
+        /// <inheritdoc />
+        protected override void BeforeRender(int width, int height)
+        {
+            // The tab names the page already; on a short screen that line goes to the chart.
+            _Short = height < 26;
+            _Header.Visible = !_Short;
+        }
+
+        #endregion
+
         #region Private-Methods
 
         private int Hours()
@@ -206,11 +224,8 @@ namespace Armada.Tui.Screens.Activity
         {
             Metrics = metrics;
             SlotWaitStatistics waits = metrics.SlotWait;
-            Figures.SetCards(new[]
-            {
-                new KpiCard("Slot wait p50", Seconds(waits.P50Seconds)), new KpiCard("Slot wait p95", Seconds(waits.P95Seconds)), new KpiCard("Longest slot wait", Seconds(waits.MaxSeconds)),
-                new KpiCard("Missions that waited", Context.Loc.FormatNumber(waits.Missions))
-            });
+            Figures.Text = Context.Loc.T("Slot wait: p50 {{p50}}, p95 {{p95}}, longest {{longest}}.", LocalizationArgs.Of("p50", Seconds(waits.P50Seconds), "p95", Seconds(waits.P95Seconds), "longest", Seconds(waits.MaxSeconds)))
+                + " " + Context.Loc.T("Missions that waited") + ": " + Context.Loc.FormatNumber(waits.Missions);
             List<ConcurrencyMetricsBucket> buckets = metrics.Buckets;
             string pattern = Hours() <= 24 ? "t" : "m";
             bool waited = metrics.ByGate.Count > 0;

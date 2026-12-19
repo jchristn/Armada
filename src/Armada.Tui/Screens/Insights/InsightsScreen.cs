@@ -119,11 +119,14 @@ namespace Armada.Tui.Screens.Insights
         #region Private-Members
 
         private const int _RowLimit = 200;
+        private const int _TallHeight = 26;
         private readonly ScreenHeader _Header;
         private readonly FilterStrip _Controls = new FilterStrip();
         private readonly TextBlock _Note = new TextBlock("", t => t.Muted);
         private string _Wanted = Summary;
         private int _Generation = 0;
+        private bool _Short = false;
+        private bool _HasTimeChart = false;
 
         private bool Limited
         {
@@ -178,8 +181,8 @@ namespace Armada.Tui.Screens.Insights
             _Controls.Add("Table", SectionField, 42);
             AddFixed(_Controls, w => _Controls.HeightFor(w));
             _Note.Translate = false;
-            AddFixed(_Note, w => _Note.Text.Length > 0 ? Math.Min(2, _Note.Lines(Math.Max(1, w)).Count) : 0);
-            AddFixed(TimeChart, w => 9);
+            AddFixed(_Note, w => _Note.Text.Length > 0 ? Math.Min(_Short && (TimeChart.Visible || Heatmap.Visible) ? 1 : 2, _Note.Lines(Math.Max(1, w)).Count) : 0);
+            AddFixed(TimeChart, w => _Short ? 7 : 9);
             AddFixed(Heatmap, w => InsightHeatmap.Rows);
             TimeChart.Visible = false;
             Heatmap.Visible = false;
@@ -353,8 +356,17 @@ namespace Armada.Tui.Screens.Insights
         #region Protected-Methods
 
         /// <inheritdoc />
+        protected override int MinimumFill
+        {
+            get { return _Short ? 2 : 4; }
+        }
+
+        /// <inheritdoc />
         protected override void BeforeRender(int width, int height)
         {
+            // On a short screen the chart is lower, and the summary keeps its rows instead of a chart.
+            _Short = height < _TallHeight;
+            TimeChart.Visible = _HasTimeChart && (!_Short || Section != null);
             _Header.Subtitle = Reports.Count > 0 ? InsightRange.Describe(Context, Reports[0]) : "";
         }
 
@@ -395,6 +407,7 @@ namespace Armada.Tui.Screens.Insights
             bool heat = ShowCharts && section != null && section.Chart.Form == InsightFormEnum.Heatmap;
             if (time) InsightTimeChart.Fill(Context, TimeChart, drawn!);
             if (heat) Heatmap.SetData(section!.Table.Rows, section.Chart.Measure);
+            _HasTimeChart = time;
             TimeChart.Visible = time;
             Heatmap.Visible = heat;
 
@@ -437,7 +450,7 @@ namespace Armada.Tui.Screens.Insights
             if (SubtreeId.Length > 0) notes.Add(Context.Loc.T("Only {{name}} and the team below.", LocalizationArgs.Of("name", Context.Names.Employee(SubtreeId))));
             if (EmployeeId.Length > 0) notes.Add(Context.Loc.T("Only {{name}}.", LocalizationArgs.Of("name", Context.Names.Employee(EmployeeId))));
             InsightSection? section = Section;
-            if (section != null && section.Table.Rows.Count > 0 && !String.IsNullOrEmpty(section.Table.Note)) notes.Add(InsightText.Note(Context.Loc, section.Table.Note));
+            if (section != null && section.Table.Rows.Count > 0 && !String.IsNullOrEmpty(section.Table.Note) && section.Table.Note != "Hours are those of " + section.Report.TimeZone + ".") notes.Add(InsightText.Note(Context.Loc, section.Table.Note));
             if (section != null && section.Table.Dropped > 0) notes.Add(Context.Loc.T("{{count}} more rows are in the export.", LocalizationArgs.Of("count", section.Table.Dropped)));
             if (Reports.Count > 0) notes.AddRange(Reports[0].Notes.Select(n => InsightText.Note(Context.Loc, n)));
             _Note.Text = String.Join(" ", notes);

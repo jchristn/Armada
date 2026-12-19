@@ -70,8 +70,9 @@ namespace Armada.Tui.Screens.Insights
             int label = Math.Max(TextCells.Width(before), TextCells.Width(after));
             foreach (InsightComparison measure in effect.Measures)
             {
+                string verdict = InsightText.Verdict(measure.Verdict);
                 lines.Add("");
-                lines.Add(InsightText.Name(context.Loc, measure.DefinitionId) + ": " + context.Loc.T(InsightText.Verdict(measure.Verdict)));
+                lines.Add(InsightText.Name(context.Loc, measure.DefinitionId) + (verdict.Length == 0 ? "" : ": " + context.Loc.T(verdict)));
                 lines.Add(Line(context, before, label, measure.Before, IsRate(measure)));
                 lines.Add(Line(context, after, label, measure.After, IsRate(measure)));
             }

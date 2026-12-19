@@ -8,6 +8,7 @@ namespace Armada.Tui.Screens.Insights
     using Armada.Core.Services.Insights;
     using Armada.Tui.Screens.Activity;
     using Armada.Tui.Services;
+    using Armada.Tui.Text;
     using Armada.Tui.Theming;
     using Armada.Tui.Widgets;
     using TUIKit;
@@ -45,10 +46,10 @@ namespace Armada.Tui.Screens.Insights
             ArgumentNullException.ThrowIfNull(context);
             return new List<GridColumn<InsightRow>>
             {
-                new GridColumn<InsightRow>("name", "Measure", r => InsightText.Name(context.Loc, r.Key)) { Pinned = true, Primary = true, MinWidth = 22 },
-                Value(context, Now, "Now", 14),
-                Value(context, Before, "Before", 11),
-                new GridColumn<InsightRow>("verdict", "Change", r => Enum.TryParse(r.Group, out InsightVerdictEnum verdict) ? context.Loc.T(InsightText.Verdict(verdict)) : "") { MinWidth = 14, Style = VerdictStyle }
+                new GridColumn<InsightRow>("name", "Measure", r => InsightText.Name(context.Loc, r.Key)) { Pinned = true, Primary = true, MinWidth = 20, FitValue = (r, width) => TextCells.Width(InsightText.Name(context.Loc, r.Key)) <= width ? InsightText.Name(context.Loc, r.Key) : context.Loc.T(InsightWords.Short(r.Key)) },
+                Value(context, Now, "Now", 16),
+                Value(context, Before, "Before", 11, true),
+                new GridColumn<InsightRow>("verdict", "Change", r => Enum.TryParse(r.Group, out InsightVerdictEnum verdict) ? context.Loc.T(InsightText.Verdict(verdict)) : "") { MinWidth = 24, Style = VerdictStyle }
             };
         }
 
@@ -85,7 +86,7 @@ namespace Armada.Tui.Screens.Insights
             List<string> ordered = table.Columns.Where(c => c == measure).Concat(table.Columns.Where(c => c != measure)).ToList();
             foreach (string id in ordered)
             {
-                columns.Add(Value(context, id, InsightWords.Short(id), InsightText.Definition(id)?.Unit == InsightUnitEnum.Rate ? 12 : 9));
+                columns.Add(Value(context, id, InsightWords.Short(id), InsightText.Definition(id)?.Unit == InsightUnitEnum.Rate ? (id == measure ? 15 : 12) : 9));
                 bool drawn = id == measure && marks && (section.Chart.Form == InsightFormEnum.Bars || section.Chart.Form == InsightFormEnum.Intervals);
                 if (drawn) columns.Add(Mark(context, section, measure));
             }
@@ -115,14 +116,14 @@ namespace Armada.Tui.Screens.Insights
 
         #region Private-Methods
 
-        private static GridColumn<InsightRow> Value(TuiContext context, string id, string title, int minimum)
+        private static GridColumn<InsightRow> Value(TuiContext context, string id, string title, int minimum, bool blank = false)
         {
-            return new GridColumn<InsightRow>(id, title, r => InsightText.Value(context.Loc, r.Values.GetValueOrDefault(id)))
+            return new GridColumn<InsightRow>(id, title, r => blank && !r.Values.ContainsKey(id) ? "" : InsightText.Value(context.Loc, r.Values.GetValueOrDefault(id)))
             {
                 MinWidth = minimum,
                 Sortable = true,
                 SortValue = r => r.Values.TryGetValue(id, out InsightValue? value) && !value.Unavailable ? value.Value ?? -1 : null,
-                FitValue = (r, width) => InsightText.Fit(context.Loc, r.Values.GetValueOrDefault(id), width),
+                FitValue = (r, width) => blank && !r.Values.ContainsKey(id) ? "" : InsightText.Fit(context.Loc, r.Values.GetValueOrDefault(id), width),
                 Style = (r, theme) => r.Values.TryGetValue(id, out InsightValue? value) && !value.Unavailable && !value.Withheld ? null : theme.Muted
             };
         }
