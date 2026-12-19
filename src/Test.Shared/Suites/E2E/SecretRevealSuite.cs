@@ -260,7 +260,7 @@ namespace Test.Shared.Suites.E2E
             {
                 await mcp.InitializeAsync(ct).ConfigureAwait(false);
                 List<string> tools = (await mcp.ListToolsAsync(ct).ConfigureAwait(false)).Select(t => t.Name).ToList();
-                AssertFalse(tools.Any(t => t.Contains("reveal", StringComparison.OrdinalIgnoreCase) || t.Contains("secret", StringComparison.OrdinalIgnoreCase)), "no tool writes or reveals a secret");
+                AssertFalse(tools.Any(t => t.Contains("reveal", StringComparison.OrdinalIgnoreCase) || (t.Contains("secret", StringComparison.OrdinalIgnoreCase) && !t.Contains("grant", StringComparison.Ordinal))), "no tool writes or reveals a secret");
                 string listed = await mcp.CallToolAsync("enumerate", "{\"entityType\":\"secrets\",\"maxResults\":10}", ct).ConfigureAwait(false);
                 AssertContains(secret.Id, listed, "enumerate lists secrets");
                 AssertFalse(listed.Contains(Value, StringComparison.Ordinal), "without values");

@@ -56,7 +56,7 @@ namespace Test.Shared.Suites.Services
             string seen = await LaunchedAsync(logging, root, dump, material).ConfigureAwait(false);
             AssertContains(Own + "=host", seen, "the host's environment stays");
             AssertFalse(seen.Contains(Leak, StringComparison.Ordinal), "Armada's own do not");
-            AssertContains("ARMADA_MCP_TOKEN=run", seen, "what the launch sets does arrive");
+            AssertContains("ARMADA_RUN_VALUE=run", seen, "what the launch sets does arrive");
             AssertContains("TEST_KEY=" + value, seen, "the secret");
 
             string next = await LaunchedAsync(logging, root, dump, null).ConfigureAwait(false);
@@ -110,7 +110,7 @@ namespace Test.Shared.Suites.Services
                 TestAgentRuntime runtime = new TestAgentRuntime(logging) { CommandOverride = "/bin/sh", ArgsOverride = new List<string> { "-c", "env | grep -E '^(ARMADA_|TEST_)' > '" + dump + "'" }, SecretMaterial = material };
                 TaskCompletionSource<int?> exited = new TaskCompletionSource<int?>(TaskCreationOptions.RunContinuationsAsynchronously);
                 runtime.OnProcessExited += (processId, code) => exited.TrySetResult(code);
-                await runtime.StartAsync(root, "prompt", new Dictionary<string, string> { ["ARMADA_MCP_TOKEN"] = "run" }).ConfigureAwait(false);
+                await runtime.StartAsync(root, "prompt", new Dictionary<string, string> { ["ARMADA_RUN_VALUE"] = "run" }).ConfigureAwait(false);
                 AssertTrue(await Task.WhenAny(exited.Task, Task.Delay(30000)).ConfigureAwait(false) == exited.Task, "it ends");
                 return File.ReadAllText(dump);
             }

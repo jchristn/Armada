@@ -85,7 +85,8 @@ namespace Armada.Core.Services.Secrets
         {
             if (text.Length < MinLength) return;
             Add(forms, text);
-            foreach (string once in new[] { Json(text, null), Json(text, _Relaxed) })
+            string relaxed = Json(text, _Relaxed);
+            foreach (string once in new[] { Json(text, null), relaxed, relaxed.Replace("/", "\\/", StringComparison.Ordinal) })
             {
                 Add(forms, once);
                 Add(forms, Json(once, null));

@@ -58,7 +58,7 @@ namespace Test.Shared.Suites.Services
             List<string> forms = new List<string>
             {
                 value, Convert.ToBase64String(bytes), Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_'), Uri.EscapeDataString(value), WebUtility.UrlEncode(value), WebUtility.HtmlEncode(value),
-                JsonSerializer.Serialize(value), JsonSerializer.Serialize(JsonSerializer.Serialize(value)), JsonHelper.Serialize(new { text = value }), Convert.ToHexString(bytes), Convert.ToHexString(bytes).ToLowerInvariant()
+                JsonSerializer.Serialize(value), value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal).Replace("/", "\\/", StringComparison.Ordinal), JsonSerializer.Serialize(JsonSerializer.Serialize(value)), JsonHelper.Serialize(new { text = value }), Convert.ToHexString(bytes), Convert.ToHexString(bytes).ToLowerInvariant()
             };
             foreach (string form in forms)
             {
