@@ -32,6 +32,7 @@ namespace Armada.Server.Mcp.Tools
                         channel = new { type = "string", description = "The linked channel: link ID (chl_ prefix), or the channel's name when one link has it. enumerate chat_links lists them" },
                         text = new { type = "string", maxLength = ChatVoice.MaxTextLength, description = "Markdown. Short: the important thing first" },
                         mention = new { type = "array", items = new { type = "string" }, maxItems = ChatVoice.MaxMentions, description = "People to notify, by user ID or email. Only those you need; each must have linked an account" },
+                        to = new { type = "array", items = new { type = "string" }, description = "Employees you say it to, by ID, name or handle: each gets it as a message, and what they answer is shown in the thread. Whom you may reach is as for send_message" },
                         replyTo = new { type = "string", description = "A post of yours (cho_ prefix) whose thread this belongs to" }
                     },
                     required = new[] { "channel", "text" }

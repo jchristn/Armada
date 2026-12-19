@@ -29,7 +29,7 @@ namespace Armada.Core.Models
         public string AccountId { get; set; } = String.Empty;
 
         /// <summary>
-        /// The account's name, when the provider tells it.
+        /// The account's name, read again now and then. Null when the provider does not tell it: show the AccountId then.
         /// </summary>
         public string? AccountName { get; set; } = null;
 

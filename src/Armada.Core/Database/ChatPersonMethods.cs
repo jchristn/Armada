@@ -102,6 +102,30 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<List<ChatPerson>> EnumerateStaleNamesAsync(string connectionId, DateTime namedBeforeUtc, DateTime missedBeforeUtc, int limit, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(connectionId)) throw new ArgumentNullException(nameof(connectionId));
+            return await _Sql.QueryAsync("SELECT * FROM " + _Table + " WHERE connection_id = @connection_id AND (name_checked_utc IS NULL OR name_checked_utc < @named OR (account_name IS NULL AND name_checked_utc < @missed)) ORDER BY name_checked_utc, id" + _Sql.Page(0, limit) + ";", cmd =>
+            {
+                _Sql.Add(cmd, "@connection_id", connectionId);
+                _Sql.AddDate(cmd, "@named", namedBeforeUtc);
+                _Sql.AddDate(cmd, "@missed", missedBeforeUtc);
+            }, FromReader, token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public async Task RecordNameAsync(string id, string? accountName, DateTime nowUtc, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            await _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx, "UPDATE " + _Table + " SET account_name = COALESCE(@account_name, account_name), name_checked_utc = @now WHERE id = @id;", cmd =>
+            {
+                _Sql.Add(cmd, "@id", id);
+                _Sql.Add(cmd, "@account_name", accountName);
+                _Sql.AddDate(cmd, "@now", nowUtc);
+            }, token), token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
         public async Task<bool> DeleteAsync(string tenantId, string id, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));

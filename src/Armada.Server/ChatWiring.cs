@@ -38,7 +38,7 @@ namespace Armada.Server
             ChatLinkService links = new ChatLinkService(components.Database);
             ChatPeopleService people = new ChatPeopleService(components.Database, components.Time);
             ChatOutbox outbox = new ChatOutbox(components.Database, components.Time, components.Logging) { Freezes = components.FreezeGate, Guard = guard, Redactor = components.SecretText };
-            ChatIntake intake = new ChatIntake(components.Database, people, outbox, components.Time, components.Logging) { Freezes = components.FreezeGate };
+            ChatIntake intake = new ChatIntake(components.Database, people, outbox, components.Time, components.Logging) { Freezes = components.FreezeGate, Names = new ChatNames(components.Database, people, components.Time, components.Logging) };
             ChatConnectorFactory services = new ChatConnectorFactory(components.OutboundPolicy, components.Logging);
             ChatHost host = new ChatHost(components.Database, connections, services, intake, outbox, components.Time, components.Logging);
             links.FindChannel = host.LookUpAsync;
@@ -62,7 +62,12 @@ namespace Armada.Server
                 Connections = connections, Links = links, People = people, Outbox = outbox, Posts = new ChatPostService(components.Database, links, outbox), Intake = intake, Host = host,
                 Teams = services.Inbound(components.Database, intake, components.Time)
             };
-            components.Chat.Voice = new ChatVoice(components.Database, components.Authority, outbox);
+            components.Chat.Voice = new ChatVoice(components.Database, components.Authority, outbox) { Messages = components.AgentMessages };
+            ChatFeed feed = new ChatFeed(components.Database, outbox, components.Time, components.Logging);
+            ChatFeedHandler feedHandler = new ChatFeedHandler(components.Database, components.AgentMessages, intake);
+            intake.Handlers[ChatLinkKindEnum.TeamFeed] = feedHandler;
+            intake.Handlers[ChatLinkKindEnum.Lineage] = feedHandler;
+            Follow(components, feed, stop);
             ChatAnswers answers = new ChatAnswers(components.Database, outbox, components.Logging);
             intake.Handlers[ChatLinkKindEnum.Office] = new ChatOfficeHandler(components.Database, components.Conversations, components.AskTurns, intake, answers);
             Func<Turn, bool, string?, Task>? ended = components.AskTurns.OnTurnEnded;
@@ -82,7 +87,7 @@ namespace Armada.Server
             {
                 for (int pass = 0; !stop.IsCancellationRequested; pass++)
                 {
-                    if (pass % _CatchUpEvery == 1) await CatchUpAsync(components, answers, stop).ConfigureAwait(false);
+                    if (pass % _CatchUpEvery == 1) await CatchUpAsync(components, answers, feed, stop).ConfigureAwait(false);
                     await PassAsync(components, host, stop).ConfigureAwait(false);
                     await Task.Delay(PassInterval, stop).ConfigureAwait(false);
                 }
@@ -105,11 +110,37 @@ namespace Armada.Server
             }
         }
 
-        private static async Task CatchUpAsync(ArmadaServerComponents components, ChatAnswers answers, CancellationToken stop)
+        // What employees say to each other goes to the feeds after the events of the dashboard.
+        private static void Follow(ArmadaServerComponents components, ChatFeed feed, CancellationToken stop)
+        {
+            components.AgentMessages.OnSent += change => Show(components, "message " + change.Id, () => feed.OnMessageAsync(change, stop));
+            components.Consults.OnChanged += change => Show(components, "consult " + change.Id, () => feed.OnConsultAsync(change, stop));
+            components.AgentTasks.OnChanged += change => Show(components, "task " + change.Id, () => feed.OnTaskAsync(change, stop));
+            if (components.Findings != null) components.Findings.OnChanged += change => Show(components, "finding " + change.Id, () => feed.OnFindingAsync(change, stop));
+            if (components.Escalations != null) components.Escalations.OnChanged += change => Show(components, "escalation " + change.Id, () => feed.OnEscalationAsync(change, stop));
+        }
+
+        private static void Show(ArmadaServerComponents components, string what, Func<Task<int>> show)
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await show().ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    components.Logging.Warn(_Header + what + " was not shown in its feeds: " + ex.Message);
+                }
+            });
+        }
+
+        private static async Task CatchUpAsync(ArmadaServerComponents components, ChatAnswers answers, ChatFeed feed, CancellationToken stop)
         {
             try
             {
                 await answers.CatchUpAsync(components.Time.GetUtcNow().UtcDateTime - _CatchUpOver, stop).ConfigureAwait(false);
+                await feed.CatchUpAsync(stop).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (stop.IsCancellationRequested)
             {

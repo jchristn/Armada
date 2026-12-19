@@ -16,6 +16,7 @@ namespace Armada.Core.Services.Chat
         private const string _Header = "[ChatRunner] ";
         private static readonly TimeSpan _Idle = TimeSpan.FromSeconds(1);
         private static readonly TimeSpan _MaxBackoff = TimeSpan.FromMinutes(5);
+        private static readonly TimeSpan _NamesEvery = TimeSpan.FromSeconds(15);
         private readonly ChatHost _Host;
         private readonly CancellationTokenSource _Stop = new CancellationTokenSource();
         private readonly SemaphoreSlim _Signal = new SemaphoreSlim(0, 1);
@@ -136,13 +137,19 @@ namespace Armada.Core.Services.Chat
 
         private async Task PumpAsync(IChatConnector connector, CancellationToken token)
         {
+            DateTime names = DateTime.MinValue;
             while (true)
             {
                 token.ThrowIfCancellationRequested();
                 if (Now < LeaseUntilUtc)
                 {
-                    await _Host.Intake.ProcessAsync(Connection, token).ConfigureAwait(false);
+                    await _Host.Intake.ProcessAsync(Connection, connector, token).ConfigureAwait(false);
                     await _Host.Outbox.PumpAsync(Connection, connector, token).ConfigureAwait(false);
+                    if (_Host.Intake.Names != null && Now >= names)
+                    {
+                        names = Now + _NamesEvery;
+                        await _Host.Intake.Names.RefreshAsync(Connection, connector, token).ConfigureAwait(false);
+                    }
                 }
 
                 await _Signal.WaitAsync(_Idle, token).ConfigureAwait(false);
