@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TokenUsage from './TokenUsage';
 import { getTokenUsage, listCaptains } from 'armada-ai-client';
 
+vi.mock('../components/usage/UsageByEmployee', () => ({ default: () => null }));
 vi.mock('armada-ai-client', () => ({ getTokenUsage: vi.fn(), listCaptains: vi.fn() }));
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => ({ locale: 'en', t: (text: string) => text }) }));
 
