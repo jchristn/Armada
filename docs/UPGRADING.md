@@ -193,6 +193,18 @@ server default. The upgrade moves every switch that was set, and the upgrade rep
 | Vessel with `AutoApprove` off | A rule that denies every command on that vessel and turns `Bypass` into `Refuse` there |
 | `ask.captainAutoApprove: true` | `permissions.turnDefaultPolicy: Bypass` (a warning in the report) |
 
+A command rule that names a removed Armada tool, such as `mcp__armada__delete_persona`, is handled by its action.
+`armada doctor --upgrade-check` lists each one beforehand, and the upgrade report has the same lines:
+
+- A **Deny** rule moves to the tool that does the same in 2.0, with its scope, tenant and creator, so nothing you forbade
+  is allowed by the upgrade. Where several tools can do it, each gets a rule: `create_persona` becomes `create_employee`
+  and `hire_employee`. Text in parentheses stays only if the arguments kept their names. Otherwise every call is denied.
+  Some rules now deny more than before: a rule on `list_ask_threads` denies `enumerate`, which lists everything. Read the
+  lines in the report and change the rules that go too far.
+- An **Allow** rule is never rewritten. It matches nothing any more. Write it again for the
+  new tool if you still want it, and delete the old one.
+- A Deny rule on a tool with no successor, such as `restore`, stays as it is and matches nothing.
+
 A vessel that was on no longer overrides a captain set to `Refuse`: the runtime refuses before a rule is asked. Set the
 policy on the employee if that work needs the shell.
 

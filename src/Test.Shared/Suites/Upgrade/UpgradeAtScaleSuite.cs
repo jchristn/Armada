@@ -63,6 +63,7 @@ namespace Test.Shared.Suites.Upgrade
             { "open proposals to close because their tool is gone", "open proposals closed because their tool is gone" },
             { "captains to give a command policy", "captains given a command policy" },
             { "vessels to give a command rule", "vessels given a command rule" },
+            { "deny rules to carry to a renamed tool", "deny rules carried to a renamed tool" },
             { "tokens to hash", "tokens hashed" },
             { "default tokens to retire", "default tokens retired" },
             { "default passwords to disable", "default passwords disabled" },
@@ -100,6 +101,7 @@ namespace Test.Shared.Suites.Upgrade
                 Case("baseline_seeded", "The old Admiral makes the database, and it is filled on the old schema", SeedAsync),
                 Case("check_and_upgrade_agree", "The large database upgrades in one run: every row is there, nothing old is left, and the check had said all of it beforehand", UpgradeLargeAsync),
                 Case("stored_shapes_read", "Every stored shape of the old release that carries a renamed word reads under the new one", ShapesAsync),
+                Case("deny_rules_still_refuse", "A Deny rule on a renamed tool refuses the new one, for the same scope and creator; an Allow rule is not rewritten", RulesAsync),
                 Case("pipelines_dispatch", "A pipeline of the old release dispatches without an edit, each stage to the employee its persona became", DispatchAsync),
                 Case("stopped_at_every_migration", "Stopped at each migration in turn, the next start goes on from there, and the end is the same as in one run", StopAtEachMigrationAsync),
                 Case("stopped_at_every_drop", "Stopped at each drop in turn, none is made; the next start makes all of them", StopAtEachDropAsync),
@@ -217,8 +219,10 @@ namespace Test.Shared.Suites.Upgrade
             string[] before2 = check.Findings.Where(f => f.Kind == UpgradeFindingKindEnum.SystemTenantMoved).Select(f => f.Subject + " | " + f.Message).OrderBy(f => f, StringComparer.Ordinal).ToArray();
             wrong.AddRange(after2.Except(before2, StringComparer.Ordinal).Select(f => "not said before: " + f));
             wrong.AddRange(before2.Except(after2, StringComparer.Ordinal).Select(f => "said, but not done: " + f));
-            AssertTrue(check.Findings.Any(f => f.Subject.Contains("mcp__armada__delete_persona", StringComparison.Ordinal) && f.Message.Contains("retire_employee", StringComparison.Ordinal)), "a command rule on a removed tool is listed");
-            AssertTrue(report.Detail.Findings.Any(f => f.Subject.Contains("mcp__armada__delete_persona", StringComparison.Ordinal)), "and is in the report");
+            string[] rulesBefore = check.Findings.Where(f => f.Subject.StartsWith("command rule ", StringComparison.Ordinal)).Select(f => f.Severity + " " + f.Subject + " | " + f.Message).OrderBy(f => f, StringComparer.Ordinal).ToArray();
+            string[] rulesAfter = report.Detail.Findings.Where(f => f.Subject.StartsWith("command rule ", StringComparison.Ordinal)).Select(f => f.Severity + " " + f.Subject + " | " + f.Message).OrderBy(f => f, StringComparer.Ordinal).ToArray();
+            AssertEqual(String.Join("\n", rulesBefore), String.Join("\n", rulesAfter), "the same lines on command rules");
+            AssertEqual("5 carried, 2 for a person", rulesAfter.Count(r => r.StartsWith("Info", StringComparison.Ordinal)) + " carried, " + rulesAfter.Count(r => r.StartsWith("Warning", StringComparison.Ordinal)) + " for a person");
             AssertFalse(check.Findings.Any(f => f.Subject.Contains("get_mission_log", StringComparison.Ordinal)), "a rule on a tool that stays is not");
             AssertEqual("", String.Join("\n", wrong.Take(40)), "the check and the upgrade agree");
         }
@@ -316,6 +320,34 @@ namespace Test.Shared.Suites.Upgrade
             AssertFalse((allowed.RuntimeOptionsJson ?? "").Contains("autoApprove", StringComparison.Ordinal), "and left the options");
             WorkflowProfile profile = (await db.WorkflowProfiles.ReadAsync("wfp_scale_2", null, ct).ConfigureAwait(false))!;
             AssertEqual("SCALE_2", profile.RequiredInputs.First().Key, "the inputs of a workflow profile");
+        }
+
+        private async Task RulesAsync(CancellationToken ct)
+        {
+            List<string> rows = await _Upgraded!.QueryStringsAsync("SELECT COALESCE(tenant_id, '-') || ' ' || scope || ' ' || COALESCE(vessel_id, '-') || ' ' || COALESCE(created_by_user_id, '-') || ' ' || action || ' ' || pattern "
+                + "FROM cli_permission_rules WHERE pattern LIKE 'mcp__armada__%'", ct).ConfigureAwait(false);
+            string[] expected = new[]
+            {
+                "default Global - - Deny mcp__armada__retire_employee",
+                "default Global - - Allow mcp__armada__get_mission_log",
+                "default Vessel vsl_scale_2 usr_scale_2 Deny mcp__armada__create_employee",
+                "default Vessel vsl_scale_2 usr_scale_2 Deny mcp__armada__hire_employee",
+                "default Global - - Deny mcp__armada__delete_objective(objectiveId:obj_1)",
+                "default Global - - Deny mcp__armada__delete_conversation",
+                "default Global - - Deny mcp__armada__enumerate",
+                "default Global - - Allow mcp__armada__update_persona",
+                "default Global - - Deny mcp__armada__restore"
+            };
+            AssertEqual(String.Join("\n", expected.OrderBy(r => r, StringComparer.Ordinal)), String.Join("\n", rows.OrderBy(r => r, StringComparer.Ordinal)), "the rules after the upgrade");
+
+            using DatabaseDriver driver = Driver(_Upgraded);
+            string[] calls = new[] { "retire_employee", "delete_conversation", "enumerate", "create_employee", "hire_employee" };
+            List<CliPermissionRule> onVessel = await driver.CliPermissionRules.EnumerateApplicableAsync("default", null, "vsl_scale_2", null, ct).ConfigureAwait(false);
+            foreach (string tool in calls)
+                AssertEqual(CliPermissionRuleActionEnum.Deny, CliPermissionRuleMatcher.Evaluate(onVessel.Where(r => r.Pattern != "*"), "mcp__armada__" + tool, "{}", null).Action, tool + " is refused");
+            List<CliPermissionRule> elsewhere = await driver.CliPermissionRules.EnumerateApplicableAsync("default", null, "vsl_scale_4", null, ct).ConfigureAwait(false);
+            AssertNull(CliPermissionRuleMatcher.Evaluate(elsewhere, "mcp__armada__hire_employee", "{}", null).Action, "the rule of one vessel stays with it");
+            AssertNull(CliPermissionRuleMatcher.Evaluate(elsewhere, "mcp__armada__update_employee", "{}", null).Action, "an Allow rule opens nothing new");
         }
 
         private Task<InProcessArmadaServer> ServeAsync()
