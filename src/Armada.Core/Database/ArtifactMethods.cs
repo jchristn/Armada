@@ -172,6 +172,10 @@ namespace Armada.Core.Database
             if (lineageId != null) conditions.Add("lineage_id = @lineage_id");
             if (!String.IsNullOrEmpty(query.MissionId))
                 conditions.Add("(mission_id = @mission_id OR id IN (SELECT artifact_id FROM " + _Attachments + " WHERE kind = @mission_kind AND target_id = @mission_id))");
+            if (!String.IsNullOrEmpty(query.LineageId)) conditions.Add("lineage_id = @of_lineage_id");
+            if (!String.IsNullOrEmpty(query.ConversationId))
+                conditions.Add("(run_id IN (SELECT id FROM turns WHERE conversation_id = @conversation_id) OR id IN (SELECT artifact_id FROM " + _Attachments
+                    + " WHERE kind = @turn_kind AND target_id IN (SELECT id FROM turns WHERE conversation_id = @conversation_id)))");
             if (!String.IsNullOrEmpty(query.Employee)) conditions.Add("employee_id = @employee_id");
             if (query.CreatedAfter.HasValue) conditions.Add("created_utc > @created_after");
             if (query.CreatedBefore.HasValue) conditions.Add("created_utc < @created_before");
@@ -185,6 +189,12 @@ namespace Armada.Core.Database
                 {
                     _Sql.Add(cmd, "@mission_id", query.MissionId);
                     _Sql.Add(cmd, "@mission_kind", ArtifactAttachmentKindEnum.Mission.ToString());
+                }
+                if (!String.IsNullOrEmpty(query.LineageId)) _Sql.Add(cmd, "@of_lineage_id", query.LineageId);
+                if (!String.IsNullOrEmpty(query.ConversationId))
+                {
+                    _Sql.Add(cmd, "@conversation_id", query.ConversationId);
+                    _Sql.Add(cmd, "@turn_kind", ArtifactAttachmentKindEnum.Turn.ToString());
                 }
                 if (!String.IsNullOrEmpty(query.Employee)) _Sql.Add(cmd, "@employee_id", query.Employee);
                 if (query.CreatedAfter.HasValue) _Sql.AddDate(cmd, "@created_after", query.CreatedAfter);

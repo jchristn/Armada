@@ -35,6 +35,9 @@ An artifact a mission stores is attached to that mission. `POST /api/v1/artifact
 a `Mission`, `Turn`, `Report`, `Finding` or `A2AFilePart`. A later stage finds the artifacts of the stages before it, and
 those attached to it, in its instructions: the id, name, type and size of each, never the content.
 
+The list (`GET /api/v1/artifacts`) filters by `missionId`, `employee`, `lineageId` and `conversationId`. The last one finds what
+the turns of a conversation stored, and what was attached to them.
+
 A run reads the artifacts of its own lineage and those attached to its mission. It can attach one only within its lineage, so
 one agent cannot put content in front of another that it does not work with. The mission, turn, report or task it is attached
 to must exist in the same tenant, or the call is refused. Whoever may read a report, a manager above its writer included, may

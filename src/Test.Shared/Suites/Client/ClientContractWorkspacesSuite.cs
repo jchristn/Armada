@@ -50,6 +50,8 @@ namespace Test.Shared.Suites.Client
             await c.Artifacts.AttachAsync(stored.Id, ArtifactAttachmentKindEnum.Mission, mission.Id);
             AssertEqual(mission.Id, (await c.Artifacts.GetAsync(stored.Id))!.Attachments.Single().TargetId, "attached");
             AssertEqual(stored.Id, (await c.Artifacts.ListAsync(mission.Id))!.Objects.Single().Id, "found by its mission");
+            AssertEqual(0, (await c.Artifacts.EnumerateAsync(new EnumerationQuery { LineageId = "lin_none" }))!.Objects.Count, "no other lineage's");
+            AssertEqual(0, (await c.Artifacts.EnumerateAsync(new EnumerationQuery { ConversationId = "ath_none" }))!.Objects.Count, "no other conversation's");
 
             string secret = "ghp_" + new string('a', 18) + new string('B', 18);
             ArmadaApiException refused = await ClientContract.ExpectErrorAsync(() => c.Artifacts.UploadAsync("log.txt", Encoding.UTF8.GetBytes("token " + secret)), "a credential", 400, 400);
