@@ -97,6 +97,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Walkthroughs, one for each reference organization | `docs/walkthroughs/` | AG-10.7 |
 | The tour of 2.0 for a reviewer | `docs/REVIEW_2.0.md` | AG-10.7 |
 | TUI screens shown in the docs | `docs/tui-screens/` | AG-12.9 |
+| Readiness of 2.0.0 | `docs/READINESS_2.0.md` | AG-11.12 |
 | This inventory | `docs/RELEASE_INVENTORY_2.0.md` | No change. Generated. |
 
 ## Deployment
