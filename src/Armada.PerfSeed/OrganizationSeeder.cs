@@ -21,8 +21,8 @@ namespace Armada.PerfSeed
         /// <param name="user">Owner of every office.</param>
         /// <param name="options">How many of each.</param>
         /// <param name="random">Source of the spread.</param>
-        /// <returns>The first executive, whose tree the endpoints read, or null when there are no employees.</returns>
-        internal static async Task<string?> SeedAsync(DatabaseDriver db, string tenant, string user, PerfSeedOptions options, Random random)
+        /// <returns>The employees, executives first.</returns>
+        internal static async Task<List<Employee>> SeedAsync(DatabaseDriver db, string tenant, string user, PerfSeedOptions options, Random random)
         {
             List<Employee> employees = new List<Employee>();
             int executives = Math.Min(options.Executives, options.Employees);
@@ -66,7 +66,7 @@ namespace Armada.PerfSeed
                 }).ConfigureAwait(false);
             }
 
-            return employees.Count == 0 ? null : employees[0].Id;
+            return employees;
         }
     }
 }
