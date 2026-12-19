@@ -32,6 +32,10 @@ export const PUSH_KINDS = [
   // inbox kind (wake_attention). None carry Approve / Deny: the order is answered on its card.
   'brief',
   'standing_order_paused',
+  // A release was published, or failed or stopped until a person acts. Both open the release. Its approval is an inbox kind
+  // and is never answered from the notification: it needs the number, the changes and the person's own check.
+  'release_published',
+  'release_failed',
   // Silent: another device answered the item, so what this one shows for it is taken away (PushContext).
   'withdrawn',
   'test',
