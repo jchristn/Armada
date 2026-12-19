@@ -1541,11 +1541,12 @@ The vault: see [VAULT.md](VAULT.md) for the rules. No route returns a value exce
 
 | Route | Permission | Notes |
 |---|---|---|
-| `GET /api/v1/secrets`, `POST /api/v1/secrets/enumerate` | Authenticated | The tenant's secrets: `Id` (`sec_`), `Name`, `Kind`, `Description`, `HasValue`, `ValuePreview`, `LastRevealedUtc` |
-| `GET /api/v1/secrets/{id}` | Authenticated | By id or name |
-| `POST /api/v1/secrets` | TenantAdmin, elevated session | `{ "Name", "Kind", "Description", "Value" }`; `201`, `409` for a name in use |
-| `PUT /api/v1/secrets/{id}` | TenantAdmin, elevated session | Rename, describe or replace the value; a field left out is kept |
-| `DELETE /api/v1/secrets/{id}` | TenantAdmin | Also deletes the reveal scopes that name it |
+| `GET /api/v1/secrets`, `POST /api/v1/secrets/enumerate` | Authenticated | The tenant's secrets: `Id` (`sec_`), `Name`, `Kind`, `Description`, `HasValue`, `ValuePreview`, `Location` (`Admiral`, `Harbor`, `Host`, `Provider`, `Lease`), `Provider`, `HarborId`, `ReferenceKey`, `ReferenceField`, `Lease`, `ExpiresUtc`, `ExpiryStage`, `LastRevealedUtc` |
+| `GET /api/v1/secrets/{id}` | Authenticated | By id or name, with `ValueChanges`: who wrote the value and when, newest first, at most 100 |
+| `POST /api/v1/secrets` | TenantAdmin, elevated session | `{ "Name", "Kind", "Description", "Value", "ExpiresUtc" }` for one the Admiral stores (8 to 65,536 characters); `"HarborId"` without a value for one that lives on a Harbor; `"Provider"`, `"ReferenceKey"`, `"ReferenceField"`, `"Lease"` for a reference. `201`, `409` for a name in use, `403` where the value may not live there or `MaxSecrets` is reached |
+| `PUT /api/v1/secrets/{id}` | TenantAdmin, elevated session | Rename, describe, change the reference or expiry (`RemoveExpiry`), or replace the value; a field left out is kept. `Kind`, `Provider` and `HarborId` do not change. `409` for renaming the key of an endpoint or vessel |
+| `DELETE /api/v1/secrets/{id}` | TenantAdmin | Also deletes the reveal scopes that name it. `409` for the key of an endpoint or vessel |
+| `POST /api/v1/vault/rotate-key` | AdminOnly, elevated session | Changes the master key and encrypts every stored secret and token again. Answers `Secrets`, `Tokens`, `Unreadable` and `Location`; `409` for a key mounted read-only. See [VAULT.md](VAULT.md#changing-the-master-key) |
 | `POST /api/v1/secrets/{id}/reveal` | Elevated tenant admin session with `Reason`, or a personal token whose scope names it | `200` with `Value` and `RevealId`, `Cache-Control: no-store`; `403` `PersonOnly`, `OutsideRevealScope`, `RevealScopeSuspended`; `409` `NotRevealable` |
 | `GET /api/v1/credentials/{id}/reveal-scope` | The token's owner or an admin | The secrets a personal token may reveal, `Suspended` per row |
 | `PUT /api/v1/credentials/{id}/reveal-scope` | TenantAdmin, elevated session | `{ "Secrets": ["name-or-id"] }`, at most 100; an empty list takes the right away |

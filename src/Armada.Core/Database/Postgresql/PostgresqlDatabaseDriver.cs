@@ -187,11 +187,11 @@ namespace Armada.Core.Database.Postgresql
                 // The end of the upgrade (AG-1.6): verify, then drop what SchemaRemovals lists, all of it or nothing. A
                 // database that a newer build migrated is left alone.
                 if (currentVersion <= migrations[migrations.Count - 1].Version
-                    && (await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Postgresql), SchemaPlan.Removals, token).ConfigureAwait(false)).Count > 0)
+                    && (await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Postgresql) { Secrets = Secrets }, SchemaPlan.Removals, token).ConfigureAwait(false)).Count > 0)
                 {
                     using (NpgsqlTransaction tx = await conn.BeginTransactionAsync(token).ConfigureAwait(false))
                     {
-                        List<SchemaRemoval> dropped = await SchemaClosingPhase.RunAsync(new SchemaStepContext(conn, tx, DatabaseTypeEnum.Postgresql), SchemaPlan.Removals, token).ConfigureAwait(false);
+                        List<SchemaRemoval> dropped = await SchemaClosingPhase.RunAsync(new SchemaStepContext(conn, tx, DatabaseTypeEnum.Postgresql) { Secrets = Secrets }, SchemaPlan.Removals, token).ConfigureAwait(false);
                         await tx.CommitAsync(token).ConfigureAwait(false);
                         _Logging.Info(_Header + "upgrade verified, dropped: " + String.Join(", ", dropped.Select(r => r.Label)));
                     }
@@ -290,7 +290,7 @@ namespace Armada.Core.Database.Postgresql
             using (NpgsqlConnection conn = new NpgsqlConnection(_ConnectionString))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
-                return await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Postgresql), SchemaPlan.Removals, token).ConfigureAwait(false);
+                return await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Postgresql) { Secrets = Secrets }, SchemaPlan.Removals, token).ConfigureAwait(false);
             }
         }
 

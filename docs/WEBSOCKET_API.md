@@ -1591,6 +1591,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `update_secret` | `PUT /api/v1/secrets/{id}` | `id` | `SecretWriteRequest` | TenantAdmin |
 | `delete_secret` | `DELETE /api/v1/secrets/{id}` | `id` |  | TenantAdmin |
 | `reveal_secret` | `POST /api/v1/secrets/{id}/reveal` | `id` | `RevealRequest` | Authenticated |
+| `rotate_master_key` | `POST /api/v1/vault/rotate-key` |  |  | AdminOnly |
 | `get_outbound_allowed_networks` | `GET /api/v1/outbound/allowed-networks` |  |  | TenantAdmin |
 | `update_outbound_allowed_networks` | `PUT /api/v1/outbound/allowed-networks` |  | `OutboundAllowedNetworksRequest` | TenantAdmin |
 

@@ -125,11 +125,13 @@ namespace Test.Shared.Suites.Services
             vault.OnChanged = held.ChangedAsync;
 
             HostSecretStore store = NewStore();
-            List<HarborCapability> capabilities = new List<HarborCapability>();
+            List<HarborCapability> capabilities = new List<HarborCapability> { new HarborCapability { Name = HarborCapabilityFlags.HeldSecrets, Available = true } };
             HarborLinkClient client = new HarborLinkClient("hbr_held", "Rig", capabilities, 1, new LocalHostCommandExecutor(), logging, 0) { HeldSecrets = store, HeldSecretsInterval = TimeSpan.FromMilliseconds(50) };
             LoopbackHarborSession session = await LoopbackHarborSession.ConnectAsync(manager, "hbr_held", client).ConfigureAwait(false);
             Harbor harbor = (await db.Driver.Harbors.ReadAsync("hbr_held", ct).ConfigureAwait(false))!;
-            string tenant = harbor.TenantId ?? Constants.DefaultTenantId;
+            string tenant = Constants.DefaultTenantId;
+            harbor.TenantId = tenant;
+            await db.Driver.Harbors.UpdateAsync(harbor, ct).ConfigureAwait(false);
             Secret secret = await vault.CreateAsync(new Secret { TenantId = tenant, Name = "npm", Kind = SecretKindEnum.RegistryKey, HarborId = "hbr_held" }, null, "usr_a", ct).ConfigureAwait(false);
             AssertEqual(Secret.LocationHarbor, secret.Location);
             AssertFalse(secret.HasValue);
@@ -142,7 +144,8 @@ namespace Test.Shared.Suites.Services
             AssertTrue(Math.Abs((known.ExpiresUtc!.Value - expires).TotalSeconds) < 2, "and of its expiry");
             AssertNull(known.ValuePreview);
 
-            AssertEqual(Value, await store.RevealAsync("sec_" + "none", "why", ct).ConfigureAwait(false) ?? await store.RevealAsync(secret.Id, "Moving to the new registry", ct).ConfigureAwait(false));
+            AssertNull(await store.RevealAsync("sec_none", "why", ct).ConfigureAwait(false), "an unknown secret");
+            AssertEqual(Value, await store.RevealAsync(secret.Id, "Moving to the new registry", ct).ConfigureAwait(false));
             await UntilAsync(async () => (await db.Driver.Reveals.EnumerateAsync(tenant, null, new EnumerationQuery(), ct).ConfigureAwait(false)).TotalRecords == 1, "the reveal is recorded").ConfigureAwait(false);
             Reveal reveal = (await db.Driver.Reveals.EnumerateAsync(tenant, null, new EnumerationQuery(), ct).ConfigureAwait(false)).Objects.Single();
             AssertEqual("hbr_held", reveal.HarborId);

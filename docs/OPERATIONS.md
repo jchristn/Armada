@@ -219,17 +219,19 @@ reveals of their own tokens.
 
 | Someone who has | Can read |
 |---|---|
-| The database alone, or a backup of it | Model endpoint API keys and vessel GitHub token overrides, which are stored as written; everything else in the database. Not a password, a session or a run token: those are hashes. Not a token's value: that copy is encrypted |
-| `settings.json` | `gitHubToken`, the database password with PostgreSQL, and the other secrets set there |
+| The database alone, or a backup of it | Everything in the database that is not a secret. Not a password, a session or a run token: those are hashes. Not a token's value, a model endpoint's API key, a vessel's GitHub token or a secret of the [vault](VAULT.md): those are encrypted. A backup made by a 1.x Admiral, also the one the upgrade makes, holds keys and tokens as written |
+| `settings.json` | The database password with PostgreSQL. Its other secrets are in the vault, and the file names them |
 | The database and the master key | Additionally the value of every personal, harness, Harbor and provisioning token, and can act as their owners until the tokens are revoked or rotated, and the value of every secret in the [vault](VAULT.md) |
 
 When both may have leaked, revoke or rotate every token (`armada token revoke <id>`, `armada token rotate <id>`) and change
-the model endpoint keys. Version 2.0.0 has no command that replaces the master key itself.
+the model endpoint keys. `armada secret rotate-key --yes` replaces the master key and encrypts every stored value again under
+the new one; back up again afterwards, because an older backup opens only under the old key
+([VAULT.md](VAULT.md#changing-the-master-key)).
 
 ### Secrets and outbound addresses
 
 The same key encrypts the [vault](VAULT.md): secrets a tenant stores for the Admiral's own use, such as the credentials of
-A2A peers and webhook secrets. A secret's value is shown only to a tenant admin's elevated session with a reason, or to a
+A2A peers and webhook secrets, the keys of model endpoints and vessels, and the secrets of `settings.json`. A secret's value is shown only to a tenant admin's elevated session with a reason, or to a
 personal token whose reveal scope names it, and each reveal is recorded beside token reveals with `SubjectKind` `secret`.
 `armada doctor` lists the tokens that may reveal secrets under **Tokens That Reveal**. Requests the Admiral sends on a
 tenant's behalf reach public addresses only, unless a tenant admin allowed a private address or range with

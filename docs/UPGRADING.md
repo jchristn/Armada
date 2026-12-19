@@ -150,7 +150,7 @@ renames, persona to employee and escalation to tier-up, and the end of page numb
 | Setting `ask.proposalExpiryMinutes` | Nothing: a proposal waits until a person answers it | Dropped from `settings.json` at the first start. A `PUT` with it answers the removal notice |
 | Settings `permissions.askDefaultPolicy`, `permissions.promptTimeoutSeconds`, `permissions.timeoutDecision` | `permissions.turnDefaultPolicy`, `permissions.promptParkSeconds`; nothing | The first start renames them in `settings.json`. A `PUT` with an old name answers the removal notice |
 | `RequiredSecrets` on workflow profiles (column `workflow_profiles.required_secrets_json`) | `RequiredInputs` with the provider `EnvironmentVariable` and the name as key | The upgrade moves the stored ones. A REST body that still sends names answers the removal notice |
-| Settings `gitHubToken`, `expo.accessToken`, `remoteControl.password`, `remoteControl.enrollmentToken` and the keys of the black box storage targets, as plain text | The same settings with `Secret` added to the name, which name a secret of the vault ([below](#secrets-leave-settingsjson)) | The first start moves the value into the vault. A value sent to `PUT /api/v1/settings` is stored in the vault and not in the file |
+| Settings `gitHubToken`, `push.expoAccessToken`, `remoteControl.password`, `remoteControl.enrollmentToken` and the keys of the black box storage targets, as plain text | The same settings with `Secret` added to the name, which name a secret of the vault ([below](#secrets-leave-settingsjson)) | The first start moves the value into the vault. A value sent to `PUT /api/v1/settings` is stored in the vault and not in the file |
 | Metric `armada_stage_escalations_total` | `armada_stage_tier_ups_total` | A query for the old name finds no new data, and nothing reports an error |
 
 A Mux captain whose options name a config directory gets a runtime login for it during the upgrade. A captain that already
@@ -163,8 +163,8 @@ the file again with a reference in its place: `"gitHubTokenSecret": "settings.gi
 it stops in between, the value is still in the file, or in both places, and the next start goes on. Where the vault or the
 file cannot be written, the value stays where it is, the Admiral works with it, and `armada doctor` says so.
 
-- Change such a value with `armada secret replace settings.github-token`, in the dashboard, or with `armada config set` as
-  before. No restart is needed.
+- Change such a value with `armada secret replace settings.github-token`, or in the dashboard. No restart is needed. A value
+  you write into the file by hand under its old key is moved at the next start.
 - You can name the secret yourself, also one that a provider answers, for example a variable or a file that your platform
   mounts: create it in the default tenant and put its name in the setting.
 - A `settings.json` that is written from a template at every start brings a plain value back each time, and the Admiral moves it
