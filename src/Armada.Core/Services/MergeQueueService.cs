@@ -548,6 +548,39 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Why an entry that somebody asks for should not be enqueued because it would leave finished work of its branch behind:
+        /// a later mission continued the branch, and the entry lands only the commit of the mission it names. Null when nothing
+        /// finished is left out.
+        /// </summary>
+        /// <param name="entry">Entry about to be enqueued.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The reason, which names the missions left out and the one that lands everything, or null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when entry is null.</exception>
+        public async Task<string?> GetLeftOutWorkReasonAsync(MergeEntry entry, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(entry);
+            string? tenantId = entry.TenantId == Constants.SystemTenantId ? null : entry.TenantId;
+            Mission? mission = await ReadMissionAsync(entry.MissionId, tenantId, token).ConfigureAwait(false);
+            if (mission == null || String.IsNullOrEmpty(mission.VoyageId)) return null;
+            List<Mission> voyage = await _Database.Missions.EnumerateByVoyageAsync(mission.VoyageId, token).ConfigureAwait(false);
+            // What a mission built on is in its own commit already.
+            HashSet<string> included = new HashSet<string>(StringComparer.Ordinal);
+            for (Mission? cursor = mission; cursor != null && included.Add(cursor.Id);)
+            {
+                string? before = cursor.DependsOnMissionId ?? cursor.ParentMissionId;
+                cursor = voyage.FirstOrDefault(m => m.Id == before);
+            }
+
+            List<Mission> later = voyage.Where(m => !included.Contains(m.Id) && m.Status == MissionStatusEnum.WorkProduced && !MissionModeContract.IsReadOnly(m.Mode)
+                && String.Equals(m.BranchName, entry.BranchName, StringComparison.Ordinal)
+                && !String.IsNullOrWhiteSpace(m.CommitHash) && !String.Equals(m.CommitHash, mission.CommitHash, StringComparison.OrdinalIgnoreCase)).OrderBy(m => m.CreatedUtc).ToList();
+            if (later.Count == 0 || await GitRunner.LandingRefAsync(entry, token).ConfigureAwait(false) == entry.BranchName) return null;
+            return "branch " + entry.BranchName + " also holds finished work that mission " + mission.Id + " does not include: "
+                + String.Join(", ", later.Select(m => m.Id + " (" + m.Title + ")")) + ". To land all of it, enqueue the branch with missionId "
+                + later[later.Count - 1].Id + ". To land only mission " + mission.Id + ", cancel the others first.";
+        }
+
+        /// <summary>
         /// Complete each given mission that is still WorkProduced or LandingFailed although its latest merge entry
         /// Landed: an Admiral that stopped between marking the entry Landed and completing the mission (RS-2.3) leaves
         /// it that way. The completion is a compare-and-set any instance may apply, so it needs no queue lease. Called
@@ -1086,6 +1119,7 @@ namespace Armada.Core.Services
             // Reconcile linked mission to Complete
             await ReconcileMissionStatusAsync(entry.MissionId, MissionStatusEnum.Complete,
                 "Landed via merge queue entry " + entry.Id, token, entry.TenantId).ConfigureAwait(false);
+            await CompleteCarriedAsync(entry, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1252,7 +1286,36 @@ namespace Armada.Core.Services
                     terminal = next;
             }
             if (terminal.Status == MissionStatusEnum.Complete) return null;
+            // Nothing else would ever land it, and its commits are on the branch that somebody asked to merge.
+            if (await IsCarriedAsync(terminal, mission.BranchName, token).ConfigureAwait(false)) return await ParentLandingWaitAsync(parent, token).ConfigureAwait(false);
             return "WaitingForParentLanding: parent mission '" + parent.Title + "' (" + terminal.Id + ") is " + terminal.Status + "; this entry lands after it.";
+        }
+
+        // Finished work that lands with the branch a later mission continued: its voyage lands nothing by itself, its landing
+        // waits for nobody's answer, and it has no entry of its own.
+        private async Task<bool> IsCarriedAsync(Mission earlier, string? branchName, CancellationToken token)
+        {
+            if (earlier.Status != MissionStatusEnum.WorkProduced || EffectiveLanding.IsHeld(earlier)) return false;
+            if (String.IsNullOrEmpty(branchName) || !String.Equals(earlier.BranchName, branchName, StringComparison.Ordinal)) return false;
+            Voyage? voyage = String.IsNullOrEmpty(earlier.VoyageId) ? null : await _Database.Voyages.ReadAsync(earlier.VoyageId, token).ConfigureAwait(false);
+            Vessel? vessel = String.IsNullOrEmpty(earlier.VesselId) ? null : await _Database.Vessels.ReadAsync(earlier.VesselId, token).ConfigureAwait(false);
+            if (EffectiveLanding.Configured(voyage, vessel, _Settings) != LandingModeEnum.None) return false;
+            EnumerationResult<MergeEntry> entries = await _Database.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = earlier.Id, MaxResults = 100 }, token).ConfigureAwait(false);
+            return !entries.Objects.Any(e => e.Status == MergeStatusEnum.Queued || e.Status == MergeStatusEnum.Testing || e.Status == MergeStatusEnum.Passed);
+        }
+
+        private async Task CompleteCarriedAsync(MergeEntry entry, CancellationToken token)
+        {
+            Mission? cursor = await ReadMissionAsync(entry.MissionId, entry.TenantId, token).ConfigureAwait(false);
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            while (cursor != null && seen.Add(cursor.Id))
+            {
+                cursor = await ReadMissionAsync(cursor.DependsOnMissionId ?? cursor.ParentMissionId, entry.TenantId, token).ConfigureAwait(false);
+                if (cursor == null) break;
+                if (cursor.Status == MissionStatusEnum.Complete) continue;
+                if (!await IsCarriedAsync(cursor, entry.BranchName, token).ConfigureAwait(false)) break;
+                await ReconcileMissionStatusAsync(cursor.Id, MissionStatusEnum.Complete, "Landed with branch " + entry.BranchName + " via merge queue entry " + entry.Id, token, entry.TenantId).ConfigureAwait(false);
+            }
         }
 
         internal async Task<MergeQueueMergeResult> MergeBranchAsync(MergeQueueHost host, string worktreePath, string branchName, CancellationToken token)
