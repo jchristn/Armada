@@ -5,6 +5,7 @@ namespace Armada.Tui.Screens.Kit
     using System.Globalization;
     using System.Linq;
     using System.Text;
+    using Armada.Tui.Services;
     using Armada.Tui.Text;
     using Armada.Tui.Theming;
     using Armada.Tui.Widgets;
@@ -13,7 +14,8 @@ namespace Armada.Tui.Screens.Kit
     /// <summary>
     /// A multi-series time chart (TUIKit's charts draw one series): stacked bars or one marker line per series, a
     /// y-axis scale, sparse x labels, and a legend. Each series has its own color and its own glyph, so the chart
-    /// does not depend on color. When there are more buckets than columns, adjacent buckets are summed. Not
+    /// does not depend on color. An overlay adds one line with a scale of its own. A bucket without any value is marked
+    /// as missing and never drawn as zero. When there are more buckets than columns, adjacent buckets are summed. Not
     /// focusable. Not thread-safe.
     /// </summary>
     public class MultiSeriesChart : ArmadaWidget
@@ -46,6 +48,35 @@ namespace Armada.Tui.Screens.Kit
         public Func<double, string>? ValueFormatter { get; set; } = null;
 
         /// <summary>
+        /// A line over the bars, such as the median wait over the items that waited. It has its own scale, whose top the
+        /// legend names. Null draws none.
+        /// </summary>
+        public ChartSeries? Overlay { get; set; } = null;
+
+        /// <summary>
+        /// Formats the values of the overlay (default: whole numbers in the locale).
+        /// </summary>
+        public Func<double, string>? OverlayFormatter { get; set; } = null;
+
+        /// <summary>
+        /// Most lines the legend may take (default 1, which cuts what does not fit).
+        /// </summary>
+        public int LegendLines
+        {
+            get { return _LegendLines; }
+            set { _LegendLines = Math.Clamp(value, 1, 6); }
+        }
+
+        /// <summary>
+        /// Widest a column may get (default 6 cells).
+        /// </summary>
+        public int MaxColumnWidth
+        {
+            get { return _MaxColumnWidth; }
+            set { _MaxColumnWidth = Math.Clamp(value, 1, 24); }
+        }
+
+        /// <summary>
         /// Text shown when there is no data (English).
         /// </summary>
         public string EmptyText { get; set; } = "No data.";
@@ -59,6 +90,15 @@ namespace Armada.Tui.Screens.Kit
 
         private static readonly string[] _Glyphs = new string[] { "\u2588", "\u2593", "\u2592", "\u2591", "#", "+", "=", "%" };
         private static readonly string[] _AsciiGlyphs = new string[] { "#", "=", "+", "*", "o", "%", "x", "@" };
+        private const string _MissingGlyph = "~";
+        private int _LegendLines = 1;
+        private int _MaxColumnWidth = 6;
+        // No bar is drawn with it: "o" is the fifth of the ASCII signs.
+        private string OverlayGlyph
+        {
+            get { return Theme.AsciiBorders ? "@" : "o"; }
+        }
+
         private static readonly string[] _LineGlyphs = new string[] { "*", "o", "+", "x", "#", "@", "%", "=" };
 
         #endregion
@@ -86,15 +126,15 @@ namespace Armada.Tui.Screens.Kit
         {
             StringBuilder sb = new StringBuilder();
             sb.Append(T("Time"));
-            foreach (ChartSeries s in Series) sb.Append('\t').Append(T(s.Name));
+            foreach (ChartSeries s in Drawn()) sb.Append('\t').Append(T(s.Name));
             sb.Append('\n');
             int rows = BucketCount();
             for (int i = 0; i < rows; i++)
             {
                 sb.Append(i < Labels.Count ? Labels[i] : (i + 1).ToString(CultureInfo.InvariantCulture));
-                foreach (ChartSeries s in Series)
+                foreach (ChartSeries s in Drawn())
                 {
-                    sb.Append('\t').Append(i < s.Values.Count ? s.Values[i].ToString(CultureInfo.InvariantCulture) : "0");
+                    sb.Append('\t').Append(i >= s.Values.Count ? "0" : Double.IsNaN(s.Values[i]) ? "" : s.Values[i].ToString(CultureInfo.InvariantCulture));
                 }
 
                 sb.Append('\n');
@@ -124,16 +164,9 @@ namespace Armada.Tui.Screens.Kit
             if (width < 10 || height < 3) return;
             int y = 0;
             if (!String.IsNullOrEmpty(Title)) SurfaceText.Draw(surface, 0, y++, T(Title), Theme.Accent, width);
-            int legendX = 0;
-            for (int i = 0; i < Series.Count && legendX < width; i++)
-            {
-                string item = GlyphFor(i) + " " + T(Series[i].Name) + " " + Format(Series[i].Values.Sum());
-                legendX += SurfaceText.Draw(surface, legendX, y, item, StyleFor(i), width - legendX) + 3;
-            }
-
-            if (Series.Count > 0) y++;
+            if (Series.Count > 0) y = DrawLegend(surface, y, width, height);
             int buckets = BucketCount();
-            if (buckets == 0 || Series.Count == 0 || Series.All(s => s.Values.All(v => v <= 0)))
+            if (buckets == 0 || Series.Count == 0 || Series.Append(Overlay).All(s => s == null || s.Values.All(v => Double.IsNaN(v) || v <= 0)))
             {
                 if (y < height) SurfaceText.Draw(surface, 0, y, T(EmptyText), Theme.Muted, width);
                 return;
@@ -142,12 +175,12 @@ namespace Armada.Tui.Screens.Kit
             int plotHeight = height - y - 1;
             if (plotHeight < 1) return;
             List<List<double>> columns = Downsample(buckets, width - 10, out List<string> labels);
-            double max = Kind == ChartKindEnum.Bar ? columns.Max(c => c.Sum()) : columns.Max(c => c.Count == 0 ? 0 : c.Max());
+            double max = Kind == ChartKindEnum.Bar ? columns.Max(c => c.Where(v => !Double.IsNaN(v)).Sum()) : columns.Max(c => c.Where(v => !Double.IsNaN(v)).DefaultIfEmpty(0).Max());
             if (max <= 0) max = 1;
             string maxLabel = Format(max);
             int axisWidth = Math.Max(TextCells.Width(maxLabel), 1) + 1;
             int plotWidth = width - axisWidth;
-            int colWidth = Math.Min(6, Math.Max(1, plotWidth / Math.Max(1, columns.Count)));
+            int colWidth = Math.Min(MaxColumnWidth, Math.Max(1, plotWidth / Math.Max(1, columns.Count)));
             int barWidth = colWidth > 2 ? colWidth - 1 : colWidth;
             SurfaceText.Draw(surface, 0, y, TextCells.PadLeft(maxLabel, axisWidth - 1), Theme.Muted, axisWidth);
             SurfaceText.Draw(surface, 0, y + plotHeight - 1, TextCells.PadLeft("0", axisWidth - 1), Theme.Muted, axisWidth);
@@ -158,12 +191,19 @@ namespace Armada.Tui.Screens.Kit
                 int x = axisWidth + c * colWidth;
                 if (x >= width) break;
                 List<double> values = columns[c];
+                if (values.Count > 0 && values.All(Double.IsNaN))
+                {
+                    surface.DrawText(x, y + plotHeight - 1, _MissingGlyph, Theme.Muted);
+                    continue;
+                }
+
                 if (Kind == ChartKindEnum.Bar)
                 {
                     double cumulative = 0;
                     int filledRows = 0;
                     for (int s = 0; s < values.Count; s++)
                     {
+                        if (Double.IsNaN(values[s])) continue;
                         cumulative += values[s];
                         int top = (int)Math.Round(cumulative / max * plotHeight);
                         if (values[s] > 0 && top <= filledRows) top = filledRows + 1;
@@ -181,13 +221,14 @@ namespace Armada.Tui.Screens.Kit
                 {
                     for (int s = 0; s < values.Count; s++)
                     {
-                        if (values[s] <= 0) continue;
+                        if (Double.IsNaN(values[s]) || values[s] <= 0) continue;
                         int level = Math.Clamp((int)Math.Round(values[s] / max * (plotHeight - 1)), 0, plotHeight - 1);
                         surface.DrawText(x, y + plotHeight - 1 - level, GlyphFor(s), StyleFor(s));
                     }
                 }
             }
 
+            DrawOverlay(surface, buckets, columns.Count, y, plotHeight, axisWidth, colWidth, barWidth, width);
             int labelY = y + plotHeight;
             if (labelY < height && labels.Count > 0)
             {
@@ -208,6 +249,76 @@ namespace Armada.Tui.Screens.Kit
 
         #region Private-Methods
 
+        private IEnumerable<ChartSeries> Drawn()
+        {
+            return Overlay == null ? Series : Series.Append(Overlay);
+        }
+
+        private int DrawLegend(ISurface surface, int y, int width, int height)
+        {
+            int x = 0;
+            int lines = 1;
+            for (int i = 0; i <= Series.Count + 1; i++)
+            {
+                string? item = LegendItem(i);
+                if (item == null) continue;
+                CellStyle style = i < Series.Count ? StyleFor(i) : i == Series.Count ? Theme.Text : Theme.Muted;
+                if (x > 0 && x + TextCells.Width(item) > width && lines < LegendLines && y + 5 < height)
+                {
+                    x = 0;
+                    y++;
+                    lines++;
+                }
+
+                if (x < width) x += SurfaceText.Draw(surface, x, y, item, style, width - x) + 3;
+            }
+
+            return y + 1;
+        }
+
+        // The series, then the overlay with the top of its scale, then what the mark of a missing bucket means.
+        private string? LegendItem(int index)
+        {
+            if (index < Series.Count)
+            {
+                ChartSeries series = Series[index];
+                return (GlyphFor(index) + " " + T(series.Name) + " " + (series.Total ?? Format(series.Sum))).TrimEnd();
+            }
+
+            if (index == Series.Count)
+            {
+                if (Overlay == null) return null;
+                List<double> known = Overlay.Values.Where(v => !Double.IsNaN(v)).ToList();
+                string top = known.Count == 0 ? T("no value") : Localizer.T("up to {{value}}", LocalizationArgs.Of("value", OverlayText(known.Max())));
+                return OverlayGlyph + " " + T(Overlay.Name) + ", " + top;
+            }
+
+            int buckets = BucketCount();
+            bool missing = Series.Count > 0 && Enumerable.Range(0, buckets).Any(b => Series.All(s => b < s.Values.Count && Double.IsNaN(s.Values[b])));
+            return missing ? _MissingGlyph + " " + T("not counted") : null;
+        }
+
+        private void DrawOverlay(ISurface surface, int buckets, int columns, int y, int plotHeight, int axisWidth, int colWidth, int barWidth, int width)
+        {
+            if (Overlay == null) return;
+            int groups = Math.Max(1, (int)Math.Ceiling(buckets / (double)Math.Max(1, columns)));
+            double max = Overlay.Values.Where(v => !Double.IsNaN(v)).DefaultIfEmpty(0).Max();
+            for (int c = 0; c < columns; c++)
+            {
+                // A rate or a median cannot be added up: the highest of the buckets in a column stands for it.
+                List<double> known = Overlay.Values.Skip(c * groups).Take(groups).Where(v => !Double.IsNaN(v)).ToList();
+                int x = axisWidth + c * colWidth + barWidth / 2;
+                if (known.Count == 0 || x >= width) continue;
+                int level = max <= 0 ? 0 : Math.Clamp((int)Math.Round(known.Max() / max * (plotHeight - 1)), 0, plotHeight - 1);
+                surface.DrawText(x, y + plotHeight - 1 - level, OverlayGlyph, Theme.Text);
+            }
+        }
+
+        private string OverlayText(double value)
+        {
+            return OverlayFormatter != null ? OverlayFormatter(value) : Localizer.FormatNumber((long)Math.Round(value));
+        }
+
         private int BucketCount()
         {
             int fromSeries = Series.Count == 0 ? 0 : Series.Max(s => s.Values.Count);
@@ -224,13 +335,8 @@ namespace Armada.Tui.Screens.Kit
                 List<double> values = new List<double>();
                 foreach (ChartSeries s in Series)
                 {
-                    double sum = 0;
-                    for (int i = start; i < Math.Min(buckets, start + groups); i++)
-                    {
-                        if (i < s.Values.Count) sum += s.Values[i];
-                    }
-
-                    values.Add(sum);
+                    List<double> known = s.Values.Skip(start).Take(groups).Where(v => !Double.IsNaN(v)).ToList();
+                    values.Add(known.Count == 0 && start < s.Values.Count ? Double.NaN : known.Sum());
                 }
 
                 columns.Add(values);

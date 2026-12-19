@@ -197,7 +197,8 @@ namespace Armada.Tui
         {
             RouteMatch match = Router.Resolve(target);
             if (match.Tab == null) return true;
-            return (!match.Tab.GlobalAdminOnly || context.Session.IsGlobalAdmin) && (!match.Tab.TenantAdminOnly || context.Session.IsTenantAdmin) && (!match.Tab.UpgradedOnly || context.Session.ServerUpgraded);
+            return (!match.Tab.GlobalAdminOnly || context.Session.IsGlobalAdmin) && (!match.Tab.TenantAdminOnly || context.Session.IsTenantAdmin) && (!match.Tab.UpgradedOnly || context.Session.ServerUpgraded)
+                && (match.Tab.HiddenWithout == null || !context.Insights.IsEmpty(match.Tab.HiddenWithout.Value));
         }
 
         private static void SetTheme(TuiContext context, ThemeModeEnum mode)

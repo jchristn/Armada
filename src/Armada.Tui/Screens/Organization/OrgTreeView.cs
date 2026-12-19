@@ -236,10 +236,12 @@ namespace Armada.Tui.Screens.Organization
                 string marker = row.Node.Reports.Count == 0 ? "  " : Collapsed.Contains(employee.Id) ? "> " : "v ";
                 string lead = new string(' ', row.Depth * 2) + marker + employee.Name + (String.IsNullOrEmpty(employee.Title) ? "" : ", " + employee.Title);
                 // A long title gives way to the status, the duties and the team, which are what the row is read for.
+                string health = Health(row.Node.Health);
                 string note = Note(employee);
                 string detail = Detail(row.Node);
-                int facts = TextCells.Width(note) + TextCells.Width(detail);
+                int facts = TextCells.Width(health) + TextCells.Width(note) + TextCells.Width(detail);
                 int x = SurfaceText.Draw(surface, 0, line, lead, name, Math.Max(width / 2, width - facts));
+                if (x < width && health.Length > 0) x += SurfaceText.Draw(surface, x, line, health, index == Cursor ? rest : StatusBadge.Style(ReportText.Status(row.Node.Health), Theme), width - x);
                 if (x < width && note.Length > 0) x += SurfaceText.Draw(surface, x, line, note, index == Cursor ? rest : Theme.Warning, width - x);
                 if (x < width) SurfaceText.Draw(surface, x, line, detail, rest, width - x);
             }
@@ -248,6 +250,13 @@ namespace Armada.Tui.Screens.Organization
         #endregion
 
         #region Private-Methods
+
+        // Only what is wrong is said in the row, so that it stands out; the line under the tree gives the reasons.
+        private string Health(ReportHealthEnum health)
+        {
+            if (health == ReportHealthEnum.Unhealthy) return "  x " + T(ReportText.Health(health));
+            return health == ReportHealthEnum.AtRisk ? "  ! " + T(ReportText.Health(health)) : "";
+        }
 
         private string Note(Employee employee)
         {

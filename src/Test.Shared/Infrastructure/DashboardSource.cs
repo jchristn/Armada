@@ -29,7 +29,7 @@ namespace Test.Shared.Infrastructure
         {
             ["CaptainsHub"] = "/captains?tab=", ["DeliveryHub"] = "/delivery?tab=", ["DispatchHub"] = "/dispatch?tab=",
             ["MissionsHub"] = "/missions?tab=", ["ServerHub"] = "/server?tab=", ["VesselsHub"] = "/vessels?tab=",
-            ["OrganizationHub"] = "/organization?tab=",
+            ["OrganizationHub"] = "/organization?tab=", ["InsightsHub"] = "/insights?tab=",
             ["Configuration"] = "/configuration?tab=", ["Activity"] = "/activity?source=", ["FleetActions"] = "/fleet-actions?tab=",
             ["CliPermissions"] = "/cli-permissions?tab=", ["Organization"] = "/organization?tab=", ["OrganizationHub"] = "/organization?tab="
         };
@@ -92,7 +92,10 @@ namespace Test.Shared.Infrastructure
             {
                 string path = Path.Combine(Src(), "pages", page + ".tsx");
                 if (!File.Exists(path)) continue;
-                foreach (Match m in Regex.Matches(File.ReadAllText(path), "\\{ key: '([^']+)', label: '([^']+)'"))
+                string source = File.ReadAllText(path);
+                // The tabs of Insights are shared by every client and stand in lib/insights.ts.
+                if (page == "InsightsHub") source = File.ReadAllText(Path.Combine(Src(), "lib", "insights.ts")).Split("INSIGHTS_TABS")[1].Split("];")[0];
+                foreach (Match m in Regex.Matches(source, "\\{ key: '([^']+)', label: '([^']+)'"))
                     tabs.Add(page + ":" + m.Groups[1].Value);
             }
 

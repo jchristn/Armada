@@ -203,7 +203,7 @@ export const INSIGHT_VERDICT_HELP_TEXT: Record<InsightVerdict, string> = {
 export const ATTENTION_KIND_TEXT: Record<string, string> = {
   Proposal: 'Proposals', CliPermission: 'Command permissions', MissionReview: 'Mission reviews', Deployment: 'Deployments', ModelAlert: 'Model alerts', Mission: 'Missions', Voyage: 'Voyages',
   Conversation: 'Conversations', MergeEntry: 'Merges', Employee: 'Employees', Freeze: 'Freezes', Lineage: 'Lineages', ReleaseApproval: 'Release approvals', Propagation: 'Dependent updates',
-  StandingOrder: 'Standing Orders', Escalation: 'Escalations', Dispute: 'Disputes', Finding: 'Findings',
+  StandingOrder: 'Standing Orders', Escalation: 'Escalations', Dispute: 'Disputes', Finding: 'Findings', OrgAlert: 'Organization alerts',
 };
 export const WAKE_OUTCOME_LABEL: Record<string, string> = {
   Quiet: 'Nothing found', Acted: 'Acted', Attention: 'Needs a person', Escalated: 'Passed up', Failed: 'Failed', Skipped: 'Skipped', Unreported: 'Not reported',

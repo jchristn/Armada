@@ -92,7 +92,7 @@ namespace Armada.Tui.Screens.Organization
             }
 
             View.Row("How things are", T(ReportText.Health(desk.Health)), t => ReportText.Status(desk.Health).Length == 0 ? t.Text : StatusBadge.Style(ReportText.Status(desk.Health), t));
-            foreach (string reason in desk.HealthReasons) View.Row("", reason);
+            foreach (string reason in desk.HealthReasons) View.Row("", ReportText.HealthReason(_Context.Loc, reason));
             if (desk.LastBrief != null) View.Link("Last brief", desk.LastBrief.Text + When(desk.LastBrief), () => _Context.Navigate(TabLinks.Report(desk.LastBrief.Id)));
             if (desk.Team.Count > 0)
             {

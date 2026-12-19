@@ -37,7 +37,6 @@ namespace Armada.Tui.Screens.Kit
 
         #region Private-Members
 
-        private const int MinimumFill = 4;
         private readonly HashSet<IWidget> _Dropped = new HashSet<IWidget>(ReferenceEqualityComparer.Instance);
 
         private readonly List<IWidget> _Parts = new List<IWidget>();
@@ -101,6 +100,14 @@ namespace Armada.Tui.Screens.Kit
         #endregion
 
         #region Protected-Methods
+
+        /// <summary>
+        /// Rows the fill part keeps before a chart or figures are left out (default 4).
+        /// </summary>
+        protected virtual int MinimumFill
+        {
+            get { return 4; }
+        }
 
         /// <summary>
         /// Add a part with a height computed from the width.

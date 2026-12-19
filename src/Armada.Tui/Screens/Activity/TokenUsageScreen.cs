@@ -8,6 +8,7 @@ namespace Armada.Tui.Screens.Activity
     using Armada.Core.Services;
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
+    using Armada.Tui.Screens.Insights;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
@@ -148,6 +149,7 @@ namespace Armada.Tui.Screens.Activity
             Header.AddButton("Export CSV", ExportCsv, "e");
             Header.AddButton("Refresh", Load, "F5");
             Header.AddButton("Token activity", ShowTokenActivity, "u");
+            Header.AddButton("By employee", () => Context.Navigate(InsightLinks.Cost()), "o");
             AddFixed(Header, w => Header.HeightFor(w));
             HarborId = route.Query.TryGetValue("harborId", out string? harborId) && !String.IsNullOrWhiteSpace(harborId) ? harborId.Trim() : "";
             _HarborNote.Translate = false;
@@ -226,6 +228,7 @@ namespace Armada.Tui.Screens.Activity
             commands.Add(new ArmadaCommand(ScreenKey + ".metric", "Toggle metric (total / by token type)", CommandMenuEnum.Actions, () => SetMetric(MetricField.Value == "byType" ? "total" : "byType"), "t"));
             commands.Add(new ArmadaCommand(ScreenKey + ".shape", "Toggle stacked bars / lines", CommandMenuEnum.Actions, () => SetShape(ShapeField.Value == "lines" ? "bars" : "lines"), "b"));
             commands.Add(new ArmadaCommand(ScreenKey + ".token-activity", "Token activity", CommandMenuEnum.Actions, ShowTokenActivity, "u"));
+            commands.Add(new ArmadaCommand(ScreenKey + ".by-employee", "Cost by employee and team", CommandMenuEnum.Actions, () => Context.Navigate(InsightLinks.Cost()), "o"));
             commands.Add(new ArmadaCommand(ScreenKey + ".copy", "Copy chart", CommandMenuEnum.Actions, CopyTimeChart, "y"));
             commands.Add(new ArmadaCommand(ScreenKey + ".copy-model", "Copy model chart", CommandMenuEnum.Actions, CopyModelChart));
             commands.Add(new ArmadaCommand(ScreenKey + ".export-csv", "Export CSV", CommandMenuEnum.Actions, ExportCsv, "e"));

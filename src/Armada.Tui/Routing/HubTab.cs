@@ -1,6 +1,7 @@
 namespace Armada.Tui.Routing
 {
     using System;
+    using Armada.Core.Enums;
 
     /// <summary>
     /// One tab of a hub screen (for example Missions: Merge Queue).
@@ -43,6 +44,11 @@ namespace Armada.Tui.Routing
         /// Visible only when the server was upgraded from an older version.
         /// </summary>
         public bool UpgradedOnly { get; init; } = false;
+
+        /// <summary>
+        /// View of Insights the tab shows, when the tab stays hidden until that view has numbers. Null always shows it.
+        /// </summary>
+        public InsightViewEnum? HiddenWithout { get; init; } = null;
 
         #endregion
 

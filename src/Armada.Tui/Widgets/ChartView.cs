@@ -61,7 +61,7 @@ namespace Armada.Tui.Widgets
                 sb.Append(i < Labels.Count ? Labels[i] : i.ToString(CultureInfo.InvariantCulture));
                 foreach (ChartSeries s in Series)
                 {
-                    sb.Append('\t').Append(i < s.Values.Count ? s.Values[i].ToString(CultureInfo.InvariantCulture) : "");
+                    sb.Append('\t').Append(i < s.Values.Count && !Double.IsNaN(s.Values[i]) ? s.Values[i].ToString(CultureInfo.InvariantCulture) : "");
                 }
 
                 sb.Append('\n');
@@ -83,7 +83,7 @@ namespace Armada.Tui.Widgets
                 SurfaceText.Draw(surface, 0, y++, T(Title), Theme.Accent, width);
             }
 
-            string legend = String.Join("   ", Series.Select(s => T(s.Name) + ": " + Localizer.FormatNumber((long)Math.Round(s.Values.Sum()))));
+            string legend = String.Join("   ", Series.Select(s => T(s.Name) + ": " + Localizer.FormatNumber((long)Math.Round(s.Sum))));
             if (legend.Length > 0 && y < height) SurfaceText.Draw(surface, 0, y++, legend, Theme.Muted, width);
             int area = height - y;
             if (area < 1 || Series.Count == 0 || Series[0].Values.Count == 0)

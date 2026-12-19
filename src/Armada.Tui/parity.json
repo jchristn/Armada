@@ -368,10 +368,10 @@
     {
       "kind": "route",
       "key": "/insights",
-      "status": "planned",
-      "tui": "",
-      "workstream": "",
-      "notes": ""
+      "status": "implemented",
+      "tui": "InsightsOverviewScreen",
+      "workstream": "AG-9.15",
+      "notes": "Insights: a hub with the tabs of the dashboard"
     },
     {
       "kind": "route",
@@ -832,10 +832,10 @@
     {
       "kind": "tab",
       "key": "Activity:concurrency",
-      "status": "not-applicable",
-      "tui": "",
-      "workstream": "M9",
-      "notes": "Dashboard Concurrency charts wait time by cause over a window. Per archive/CONCURRENCY_IMPROVEMENTS.md 8.5 the TUI shows the per-mission wait line and history (MissionScreen), the vessel slot usage and slot wait percentiles (VesselScreen) and captain slot usage (CaptainScreen) instead of charts."
+      "status": "implemented",
+      "tui": "ConcurrencyScreen",
+      "workstream": "AG-9.15",
+      "notes": "Concurrency"
     },
     {
       "kind": "tab",
@@ -1136,81 +1136,81 @@
     {
       "kind": "tab",
       "key": "InsightsHub:a2a",
-      "status": "planned",
-      "tui": "/insights?tab=a2a",
-      "workstream": "",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
       "notes": "A2A"
     },
     {
       "kind": "tab",
       "key": "InsightsHub:attention",
-      "status": "planned",
-      "tui": "/insights?tab=attention",
-      "workstream": "",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
       "notes": "Attention"
     },
     {
       "kind": "tab",
       "key": "InsightsHub:capacity",
-      "status": "planned",
-      "tui": "/insights?tab=capacity",
-      "workstream": "",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
       "notes": "Capacity"
     },
     {
       "kind": "tab",
       "key": "InsightsHub:feedback",
-      "status": "planned",
-      "tui": "/insights?tab=feedback",
-      "workstream": "",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
       "notes": "Feedback"
     },
     {
       "kind": "tab",
       "key": "InsightsHub:guards",
-      "status": "planned",
-      "tui": "/insights?tab=guards",
-      "workstream": "",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
       "notes": "Guards"
     },
     {
       "kind": "tab",
       "key": "InsightsHub:organization",
-      "status": "planned",
-      "tui": "/insights?tab=organization",
-      "workstream": "",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
       "notes": "Organization"
     },
     {
       "kind": "tab",
       "key": "InsightsHub:overview",
-      "status": "planned",
-      "tui": "/insights?tab=overview",
-      "workstream": "",
+      "status": "implemented",
+      "tui": "InsightsOverviewScreen",
+      "workstream": "AG-9.15",
       "notes": "Overview"
     },
     {
       "kind": "tab",
       "key": "InsightsHub:people",
-      "status": "planned",
-      "tui": "/insights?tab=people",
-      "workstream": "",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
       "notes": "People"
     },
     {
       "kind": "tab",
       "key": "InsightsHub:publishing",
-      "status": "planned",
-      "tui": "/insights?tab=publishing",
-      "workstream": "",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
       "notes": "Publishing"
     },
     {
       "kind": "tab",
       "key": "InsightsHub:wakes",
-      "status": "planned",
-      "tui": "/insights?tab=wakes",
-      "workstream": "",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
       "notes": "Wakes"
     },
     {

@@ -5,8 +5,10 @@ namespace Armada.Tui.Screens.Organization
     using System.Globalization;
     using System.Linq;
     using System.Text;
+    using System.Text.RegularExpressions;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Insights;
     using Armada.Tui.Services;
 
     /// <summary>
@@ -48,6 +50,28 @@ namespace Armada.Tui.Screens.Organization
                 case ReportHealthEnum.Unhealthy: return "In trouble";
                 default: return "Not known";
             }
+        }
+
+        /// <summary>
+        /// A reason the Admiral gives for the health of an employee, in the person's language. An unknown one stays as written.
+        /// </summary>
+        /// <param name="loc">Localizer.</param>
+        /// <param name="reason">Reason in English.</param>
+        /// <returns>Text.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static string HealthReason(ITextLocalizer loc, string reason)
+        {
+            ArgumentNullException.ThrowIfNull(loc);
+            ArgumentNullException.ThrowIfNull(reason);
+            Match report = Regex.Match(reason, @"^Its latest report \(\S+\) says (\w+)\.$", RegexOptions.CultureInvariant);
+            if (report.Success) return loc.T("Its latest report says: {{health}}.", LocalizationArgs.Of("health", Enum.TryParse(report.Groups[1].Value, out ReportHealthEnum health) ? loc.T(Health(health)) : report.Groups[1].Value));
+            Match wake = Regex.Match(reason, @"^Its last wake ended (\w+)\.$", RegexOptions.CultureInvariant);
+            if (wake.Success) return loc.T("Its last wake ended: {{outcome}}.", LocalizationArgs.Of("outcome", loc.T(InsightWords.Part("by_outcome", wake.Groups[1].Value))));
+            Match waiting = Regex.Match(reason, @"^(\d+) escalations? waits? for it\.$", RegexOptions.CultureInvariant);
+            if (waiting.Success) return loc.T("{count, plural, one {# problem was passed up to it.} other {# problems were passed up to it.}}", LocalizationArgs.Of("count", Int32.Parse(waiting.Groups[1].Value, CultureInfo.InvariantCulture)));
+            Match below = Regex.Match(reason, @"^(\d+) employees? below it reports? Unhealthy\.$", RegexOptions.CultureInvariant);
+            if (below.Success) return loc.T("{count, plural, one {# employee below it is unhealthy.} other {# employees below it are unhealthy.}}", LocalizationArgs.Of("count", Int32.Parse(below.Groups[1].Value, CultureInfo.InvariantCulture)));
+            return loc.T(reason);
         }
 
         /// <summary>

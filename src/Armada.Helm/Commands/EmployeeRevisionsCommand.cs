@@ -77,9 +77,7 @@ namespace Armada.Helm.Commands
             }
 
             if (effect == null) return 1;
-            AnsiConsole.MarkupLine("[bold]" + Markup.Escape(effect.EmployeeName) + "[/] revision " + effect.Number + (effect.PreviousNumber.HasValue ? " against revision " + effect.PreviousNumber : ", with no earlier revision to compare with"));
-            foreach (InsightComparison measure in effect.Measures)
-                AnsiConsole.MarkupLine("  " + (measure.Verdict == InsightVerdictEnum.Better ? "[green]" : measure.Verdict == InsightVerdictEnum.Worse ? "[red]" : "[default]") + Markup.Escape(measure.Text) + "[/]");
+            InsightsRendering.Write(effect);
             return 0;
         }
 

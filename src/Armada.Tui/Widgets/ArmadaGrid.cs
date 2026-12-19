@@ -1015,7 +1015,13 @@ namespace Armada.Tui.Widgets
             if (SortKey != null)
             {
                 GridColumn<T>? column = Columns.FirstOrDefault(c => c.EffectiveSortKey == SortKey);
-                if (column != null)
+                if (column != null && column.SortValue != null)
+                {
+                    Func<T, double?> value = column.SortValue;
+                    IOrderedEnumerable<T> known = rows.OrderBy(r => value(r).HasValue ? 0 : 1);
+                    rows = SortDescending ? known.ThenByDescending(value) : known.ThenBy(value);
+                }
+                else if (column != null)
                 {
                     IComparer<string> comparer = new NaturalTextComparer();
                     rows = SortDescending

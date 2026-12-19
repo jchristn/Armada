@@ -80,6 +80,11 @@ namespace Test.Shared.Infrastructure
             { "armada mcp install", "command" },
             { "CandidateLimitReached", "server code the screen looks up" },
             { "CSHARP_BACKEND_ARCHITECTURE.md", "example value" },
+            { "firstPassRate", "id of a measure" },
+            { "allowanceShare", "id of a measure" },
+            { "by_direction", "id of a list of words" },
+            { "by_outcome", "id of a list of words" },
+            { "state", "id of a list of words" },
             { "mission.rules.custom", "name of a prompt template" },
             { "Stop All in the terminal UI", "stored reason of a freeze" },
             { "Vessel health evaluation", "name of a stored job" },
@@ -110,7 +115,9 @@ namespace Test.Shared.Infrastructure
             { "TryGetValue", "lookup key" },
             { "ToString", "number or date format" },
             { "Of", "argument names" },
-            { "Meta", "lookup key" }
+            { "Meta", "lookup key" },
+            { "*Regex", "pattern for a sentence of the server" },
+            { "Match", "pattern for a sentence of the server" }
         };
 
         #endregion

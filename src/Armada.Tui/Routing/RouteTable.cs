@@ -3,6 +3,7 @@ namespace Armada.Tui.Routing
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Core.Enums;
 
     /// <summary>
     /// Every route of the web dashboard (<c>src/Armada.Dashboard/src/App.tsx</c>), including its redirects, plus the
@@ -136,7 +137,19 @@ namespace Armada.Tui.Routing
                 new HubTab("lineages", "Lineages", "LineagesScreen", "AG-2.38"),
                 new HubTab("usage-limits", "Account Limits", "UsageLimitsScreen", "AC6"),
                 new HubTab("tokens", "Token Usage", "TokenUsageScreen", "W7.5"),
+                new HubTab("concurrency", "Concurrency", "ConcurrencyScreen", "AG-9.15"),
                 new HubTab("jobs", "Jobs", "JobsScreen", "W3.11"));
+            HubDefinition insights = new HubDefinition("tab",
+                new HubTab("overview", "Overview", "InsightsOverviewScreen", "AG-9.15"),
+                new HubTab("attention", "Attention", "InsightsAttentionScreen", "AG-9.15"),
+                new HubTab("organization", "Organization", "InsightsOrganizationScreen", "AG-9.15"),
+                new HubTab("people", "People", "InsightsPeopleScreen", "AG-9.15"),
+                new HubTab("feedback", "Feedback", "InsightsFeedbackScreen", "AG-9.15") { HiddenWithout = InsightViewEnum.Feedback },
+                new HubTab("guards", "Guards", "InsightsGuardsScreen", "AG-9.15") { HiddenWithout = InsightViewEnum.Guards },
+                new HubTab("wakes", "Wakes", "InsightsWakesScreen", "AG-9.15") { HiddenWithout = InsightViewEnum.Wakes },
+                new HubTab("a2a", "A2A", "InsightsA2aScreen", "AG-9.15") { HiddenWithout = InsightViewEnum.A2a },
+                new HubTab("publishing", "Publishing", "InsightsPublishingScreen", "AG-9.15") { HiddenWithout = InsightViewEnum.Publishing },
+                new HubTab("capacity", "Capacity", "InsightsCapacityScreen", "AG-9.15"));
             HubDefinition configuration = new HubDefinition("tab",
                 new HubTab("workflow-profiles", "Workflow Profiles", "WorkflowProfilesScreen", "W6.1"),
                 new HubTab("project-profiles", "Project Profiles", "ProjectProfilesScreen", "W6.2"),
@@ -227,6 +240,7 @@ namespace Armada.Tui.Routing
             r.Add(Redirect("/message-threads", FeedbackLinks.FeedbackPath + "&view=messages"));
             r.Add(Screen("/message-threads/:id", "Message thread", "MessageThreadScreen", "AG-7.24"));
             r.Add(Hub("/activity", "Activity", activity));
+            r.Add(Hub("/insights", "Insights", insights));
             r.Add(Redirect("/history", "/activity?source=history"));
             r.Add(Redirect("/events", "/activity?source=events"));
             r.Add(Redirect("/lineages", TabLinks.LineagesPath));

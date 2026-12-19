@@ -58,6 +58,7 @@ vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast: vi.fn() }), useOptionalNotifications: () => null }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ isAdmin: true, isTenantAdmin: true, user: null }) }));
 vi.mock('../context/WebSocketContext', () => ({ useWebSocket: () => ({ connected: true, subscribe: () => () => {}, send: vi.fn() }), useUsageRevision: () => 0 }));
+vi.mock('../components/home/OrganizationCards', () => ({ default: () => null }));
 vi.mock('../components/MissionHistoryChart', () => ({ default: () => null }));
 vi.mock('../components/vessels/health/HealthKpiCards', () => ({ default: () => null }));
 vi.mock('../components/captains/CaptainToolViewer', () => ({ default: () => null }));
