@@ -198,9 +198,10 @@ namespace Armada.Core.Authorization
                     .Route(answerRoute, Answers("allow_for_conversation")).Tool(answerTool, Answers("allow_for_conversation")),
 
                 // Versions and releases
-                Act(versions, "ApproveVersion", "Approve the version of a release.", true, "AG-8.11"),
+                Act(versions, "ApproveVersion", "Approve the version of a release.", true).Route("POST /api/v1/release-approvals/{id}/approve"),
+                Act(versions, "ApproveObjectiveVersion", "Let the work of an objective write a version number.", true).Route("POST /api/v1/objectives/{id}/versions"),
                 Act(versions, "ChangeVersion", "Change a version number.").Route("PUT /api/v1/releases/{id}", a => !String.IsNullOrWhiteSpace(a.Version)),
-                Act(versions, "WithdrawRelease", "Withdraw a published release.", false, "AG-8.15"),
+                Act(versions, "WithdrawRelease", "Withdraw a published release.", true).Route("POST /api/v1/release-approvals/{id}/approve"),
 
                 // Authority
                 Act(authority, "GrantAuthority", "Give an employee an authority.", true).Route("POST /api/v1/employees/{id}/authority")

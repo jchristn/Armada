@@ -207,7 +207,7 @@ namespace Armada.Core.Services.Releases
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(answer);
             ReleaseApproval card = await Parts.Approvals.ReadAsync(caller, approvalId, token).ConfigureAwait(false) ?? throw new KeyNotFoundException("Release approval " + approvalId + " was not found.");
-            if (!ReleaseApprovalService.MayAnswer(caller, card)) throw new OrganizationRefusedException("PersonRequired", "Only the person who was asked, or an administrator, answers this in their own session.");
+            if (!ReleaseApprovalService.MayAnswer(caller, card)) throw new OrganizationRefusedException("PersonOnly", "Only the person who was asked, or an administrator, answers this in their own session.");
             using (await Conductor.HoldAsync(card.ReleaseId, token).ConfigureAwait(false))
             {
                 card = await Parts.Database.ReleaseApprovals.ReadAsync(card.TenantId, approvalId, token).ConfigureAwait(false) ?? throw new KeyNotFoundException("Release approval " + approvalId + " was not found.");
@@ -607,7 +607,7 @@ namespace Armada.Core.Services.Releases
 
         private static void RequirePerson(AuthContext caller, string act)
         {
-            if (!CallerKinds.IsPerson(caller)) throw new OrganizationRefusedException("PersonRequired", "Only a person can " + act + ".");
+            if (!CallerKinds.IsPerson(caller)) throw new OrganizationRefusedException("PersonOnly", "Only a person can " + act + ".");
         }
 
         private static void AddCommand(ReleasePreview preview, ReleaseStageEnum stage, string label, string? command, string version)

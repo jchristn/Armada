@@ -57,6 +57,10 @@ namespace Armada.Server
             components.ReleaseSecretGate = gate;
             components.AgentLifecycle.PublishStage = gate;
             components.ReleaseService.Approvals = parts.Approvals;
+            if (components.Publishing == null) return;
+            components.Publishing.Audits.Approvals = parts.Approvals;
+            components.Publishing.Audits.Sources.Add(new PublishAuditSource(components.Database));
+            components.Publishing.Dependencies.PublishedPackages = new PublishedPackageSource(components.Database);
         }
 
         /// <summary>

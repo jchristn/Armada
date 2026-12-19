@@ -288,6 +288,21 @@ namespace Armada.Core.Services.Releases
             return _Time.GetUtcNow().UtcDateTime;
         }
 
+        // What the tools of the registry wrote to their home goes when the mission ended. The files it published stay for a look.
+        private async Task ClearWorkspaceAsync(string missionId, CancellationToken token)
+        {
+            string? path = (await _Database.ScratchWorkspaces.ReadByMissionAsync(missionId, token).ConfigureAwait(false))?.Path;
+            if (String.IsNullOrEmpty(path)) return;
+            try
+            {
+                PublishWorkspace.Clear(path);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                _Logging.Warn(_Header + "could not clear " + path + " after mission " + missionId + ": " + ex.Message);
+            }
+        }
+
         private async Task<Vessel> VesselAsync(ReleaseRun run, CancellationToken token)
         {
             return await _Database.Vessels.ReadAsync(run.TenantId, run.VesselId, token).ConfigureAwait(false) ?? throw new ReleaseStoppedException("The vessel of this release is gone.", failed: true);
@@ -540,6 +555,7 @@ namespace Armada.Core.Services.Releases
                 if (refusal == null && !ReleaseMissions.Ended(mission)) { await WaitAsync(run, TimeSpan.FromMinutes(1), run.Message ?? "Publishing.", token).ConfigureAwait(false); return false; }
                 PackageRegistry? was = registries.FirstOrDefault(r => r.Id == run.PublishRegistryId);
                 if (was?.SecretId != null && mission != null && PackagePublisher.SaysRefused(mission.AgentOutput)) await _Registries.RecordKeyUseAsync(was, false, "The registry refused the key during mission " + mission.Id + ".", token).ConfigureAwait(false);
+                await ClearWorkspaceAsync(run.PublishMissionId, token).ConfigureAwait(false);
                 run.PublishMissionId = null;
                 await _Database.ReleaseRuns.UpdateAsync(run, token).ConfigureAwait(false);
                 // What the mission said does not count. The registries say below what they hold.
