@@ -62,6 +62,7 @@ describe('ReleaseApprovalCard', () => {
     show();
     const approve = await screen.findByRole('button', { name: 'Approve 2.0.0 and publish' });
     expect(approve).toBeDisabled();
+    expect(screen.queryByText('Breaks callers', { selector: '.tag' })).toBeNull();
     await waitFor(() => expect(screen.getByRole('note')).toHaveTextContent('It takes these names for good: Acme.Core.'));
     fireEvent.click(screen.getByRole('checkbox', { name: /I have read what this release does/ }));
     expect(approve).toBeEnabled();
