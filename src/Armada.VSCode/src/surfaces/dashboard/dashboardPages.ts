@@ -74,6 +74,7 @@ export interface DashboardPageStats {
 export class DashboardPages implements vscode.Disposable {
   private readonly _ExtensionUri: vscode.Uri;
   private readonly _Connection: ConnectionManager;
+  private readonly _Bus: ArmadaEventBus;
   private readonly _Pages = new Set<Page>();
   private readonly _Disposables: vscode.Disposable[] = [];
   private _LastBase: string | undefined;
@@ -88,10 +89,14 @@ export class DashboardPages implements vscode.Disposable {
     this._ExtensionUri = extensionUri;
     this._Log = log;
     this._Connection = connection;
+    this._Bus = bus;
     this._LastBase = connection.active?.baseUrl;
     const subscription = bus.subscribe((event) => this.broadcast({ type: 'event', data: event }));
+    const modes = bus.onModeChange(() => this.announceSocket());
     this._Disposables.push(
       { dispose: () => subscription.dispose() },
+      // A page whose events stopped says Offline, and reads its data again when they return.
+      { dispose: () => modes.dispose() },
       connection.onDidChange(() => {
         const base = connection.active?.baseUrl;
         if (base && base !== this._LastBase) {
@@ -100,7 +105,7 @@ export class DashboardPages implements vscode.Disposable {
           for (const page of this._Pages) this.render(page);
           return;
         }
-        this.broadcast({ type: 'socket', connected: connection.connected });
+        this.announceSocket();
         if (connection.connected) this.broadcast({ type: 'reload' });
       }),
       vscode.window.registerWebviewPanelSerializer(DASHBOARD_PAGE_VIEW_TYPE, {
@@ -110,6 +115,14 @@ export class DashboardPages implements vscode.Disposable {
         },
       }),
     );
+  }
+
+  private get live(): boolean {
+    return this._Connection.connected && this._Bus.mode === 'websocket';
+  }
+
+  private announceSocket(): void {
+    this.broadcast({ type: 'socket', connected: this.live });
   }
 
   /** The number of open page tabs (tests and diagnostics). */
@@ -194,7 +207,7 @@ export class DashboardPages implements vscode.Disposable {
     const nonce = crypto.randomBytes(16).toString('base64');
     const script = webview.asWebviewUri(vscode.Uri.joinPath(this._ExtensionUri, 'dist', 'webview', 'dashboard.js'));
     const style = webview.asWebviewUri(vscode.Uri.joinPath(this._ExtensionUri, 'dist', 'webview', 'dashboard.css'));
-    const init: DashboardInit = { path: page.path, state: page.state, dashboardUrl: this._Connection.active?.dashboardUrl ?? '', connected: this._Connection.connected };
+    const init: DashboardInit = { path: page.path, state: page.state, dashboardUrl: this._Connection.active?.dashboardUrl ?? '', connected: this.live };
     const csp = [
       "default-src 'none'",
       `script-src 'nonce-${nonce}' ${webview.cspSource}`,

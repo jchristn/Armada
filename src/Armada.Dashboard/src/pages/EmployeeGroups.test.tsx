@@ -157,7 +157,7 @@ describe('Employee page groups', () => {
     vi.mocked(createConversation).mockResolvedValue({ id: 'cnv_9' } as never);
     renderAt('/employees/emp_ann');
     fireEvent.click(await screen.findByRole('button', { name: 'Talk' }));
-    await waitFor(() => expect(createConversation).toHaveBeenCalledWith({ employeeId: 'emp_ann', title: 'Talk with Ann' }));
+    await waitFor(() => expect(createConversation).toHaveBeenCalledWith({ employeeId: 'emp_ann', captainId: null, title: 'Talk with Ann' }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/conversations/cnv_9'));
   });
 

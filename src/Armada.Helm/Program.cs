@@ -299,6 +299,7 @@ namespace Armada.Helm
 
             HelpHeading("Signing in");
             HelpRow("login | logout | whoami", "Sign in to the Admiral, sign out, or see who you are");
+            HelpRow("password", "Change your own password, typed at a prompt");
             HelpRow("token", "Tokens for scripts, Harbors and agent harnesses");
 
             HelpHeading("Remote Admirals (armada profile ...)");

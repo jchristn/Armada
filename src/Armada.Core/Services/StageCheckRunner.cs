@@ -18,6 +18,15 @@ namespace Armada.Core.Services
     /// </summary>
     internal sealed class StageCheckRunner
     {
+        #region Internal-Members
+
+        /// <summary>
+        /// Recorded when a captain left files out of its commit.
+        /// </summary>
+        internal const string ChangesSetAsideEvent = "mission.changes_set_aside";
+
+        #endregion
+
         #region Private-Members
 
         private readonly MissionService _Service;
@@ -160,7 +169,7 @@ namespace Armada.Core.Services
             int count = left.ModifiedCount + left.UntrackedCount;
             string files = String.Join(", ", left.Paths) + (count > left.Paths.Count ? " and " + (count - left.Paths.Count) + " more" : "");
             _Logging.Info(_Header + "mission " + mission.Id + ": set " + count + " uncommitted file(s) aside in " + refName + ": " + files);
-            await _Database.Events.CreateAsync(new ArmadaEvent("mission.changes_set_aside",
+            await _Database.Events.CreateAsync(new ArmadaEvent(ChangesSetAsideEvent,
                 captain.Name + " left " + count + " file(s) out of its commit: " + files + ". They are not on the branch. Armada kept them in the vessel's repository as " + refName + ".")
             {
                 TenantId = mission.TenantId, UserId = mission.UserId, EntityType = "mission", EntityId = mission.Id,

@@ -78,6 +78,7 @@ namespace Test.Shared.Suites.Client
                 AssertTrue(item!.Options.Any(o => o.Name == "deny"), "with its answers");
                 AssertNotNull(await c.Inbox.SnoozeAsync(toDeny.Id, 30), "snoozed");
                 AssertFalse((await c.Inbox.GetAsync())!.Any(i => i.Id == toDeny.Id), "a snoozed item is hidden");
+                AssertTrue((await c.Inbox.GetSnoozedAsync())!.Any(i => i.Id == toDeny.Id), "and listed among what was put aside");
                 await c.Inbox.SnoozeAsync(toDeny.Id, 0);
                 AssertTrue((await c.Inbox.GetAsync())!.Any(i => i.Id == toDeny.Id), "and shown again");
                 InboxAnswer? denied = await c.Inbox.AnswerAsync(toDeny.Id, new InboxAnswerRequest { Option = "deny", Reason = "Not now" });

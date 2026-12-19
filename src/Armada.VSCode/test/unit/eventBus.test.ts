@@ -42,6 +42,7 @@ interface Timer {
 
 class Clock {
   public readonly timers: Timer[] = [];
+  public now = 0;
   public readonly set = (fn: () => void, ms: number): Timer => {
     const t = { fn, ms, cleared: false };
     this.timers.push(t);
@@ -77,6 +78,8 @@ function bus(options: { useWebSocket?: boolean; factoryThrows?: boolean } = {}):
     },
     setTimer: clock.set,
     clearTimer: clock.clear,
+    random: () => 1,
+    now: () => clock.now,
   });
   b.onModeChange((m) => modes.push(m));
   return { bus: b, sockets, clock, modes };
@@ -129,7 +132,7 @@ describe('ArmadaEventBus', () => {
     assert.deepStrictEqual(modes, ['connecting', 'websocket', 'polling', 'websocket']);
   });
 
-  it('caps the backoff at 300 s and resets it after a successful open', () => {
+  it('caps the backoff at 300 s and starts over only after a connection that lasted', () => {
     const { bus: b, sockets, clock } = bus();
     b.start({ baseUrl: 'http://h:1', token: 't' });
     const delays: number[] = [];
@@ -142,6 +145,10 @@ describe('ArmadaEventBus', () => {
     }
     assert.deepStrictEqual(delays, [5000, 10000, 20000, 40000, 80000, 160000, 300000, 300000]);
     sockets[sockets.length - 1].open();
+    sockets[sockets.length - 1].drop();
+    clock.fire(300000);
+    sockets[sockets.length - 1].open();
+    clock.now += 30000;
     sockets[sockets.length - 1].drop();
     assert.ok(clock.pending().some((t) => t.ms === 5000));
   });

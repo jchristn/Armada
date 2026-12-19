@@ -388,6 +388,7 @@ namespace Armada.Tui
             };
 
             Context.Events.Subscribe(ArmadaEventTypes.FreezeChanged, message => Context.Status.RefreshFreezes());
+            Context.Events.Reconnected += (s, e) => Context.Status.RefreshFreezes();
 
             // The Admiral was replaced by another major while the app runs: say which side to update.
             Context.Events.ContractMismatch += (s, mismatch) => Context.Notifications.Attention(mismatch.Message);

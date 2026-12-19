@@ -114,6 +114,8 @@ namespace Armada.Core.Services.Ask
                     DutyEnum duty = DutyResolver.OfOrBuild(mission);
                     if (duty == DutyEnum.Research || duty == DutyEnum.Triage) item.FinalMessageSource = UntrustedSourceEnum.ResearchResult;
                     ApplyDiffStats(item, mission.DiffSnapshot);
+                    EnumerationResult<ArmadaEvent> aside = await _Database.Events.EnumerateAsync(new EnumerationQuery { MissionId = mission.Id, EventType = StageCheckRunner.ChangesSetAsideEvent, MaxResults = 1 }, token).ConfigureAwait(false);
+                    item.LeftOut = aside.Objects.FirstOrDefault()?.Message;
                     if (!String.IsNullOrEmpty(mission.VesselId))
                     {
                         if (!vesselNames.TryGetValue(mission.VesselId!, out string? vesselName))

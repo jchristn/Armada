@@ -21,7 +21,7 @@ const socket = vi.hoisted(() => {
     handlers.add(handler);
     return () => { handlers.delete(handler); };
   };
-  return { handlers, subscribe };
+  return { handlers, subscribe, reconnectCount: 0 };
 });
 
 vi.mock('armada-ai-client', () => ({
@@ -50,7 +50,7 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ isAdmin: true, isTe
 vi.mock('../context/WebSocketContext', () => ({
   useWebSocket: () => ({
     connected: true,
-    reconnectCount: 0,
+    reconnectCount: socket.reconnectCount,
     send: vi.fn(),
     subscribe: socket.subscribe,
   }),
@@ -161,6 +161,18 @@ describe('ObjectiveDetail live updates', () => {
 
     expect(title).toHaveValue('Server title');
     expect(screen.queryByRole('button', { name: 'Reload server copy' })).toBeNull();
+  });
+
+  it('reads the item again after a reconnect, and keeps unsaved edits', async () => {
+    const title = await renderLoaded();
+    vi.mocked(getObjective).mockResolvedValue(objective({ title: 'Changed while offline' }));
+    socket.reconnectCount += 1;
+    fireEvent.change(title, { target: { value: 'Edited title' } });
+
+    expect(await screen.findByRole('button', { name: 'Reload server copy' })).toBeInTheDocument();
+    expect(title).toHaveValue('Edited title');
+    fireEvent.click(screen.getByRole('button', { name: 'Reload server copy' }));
+    expect(title).toHaveValue('Changed while offline');
   });
 
   it('Plan This opens a conversation on the item and its vessel', async () => {

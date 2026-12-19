@@ -5,8 +5,9 @@ import { CONTRACT_HEADER, CONTRACT_VERSION } from '../contract.ts';
  *
  * - The server requires authentication at upgrade; browsers cannot set `Authorization` on a WebSocket, so the
  *   current session token travels as the `token` query parameter.
- * - Dropped connections reconnect with exponential backoff (1s, 2s, 4s, ... capped at 30s, with jitter), and
- *   the backoff resets once a connection opens.
+ * - Dropped connections reconnect after growing pauses (up to 2s, 4s, 8s, ... 30s). Each pause is drawn from its
+ *   upper half, so the clients of an Admiral that dropped all of them do not return at the same moment. The pauses
+ *   start over only after a connection stayed open for 30s: one that is closed at once keeps growing them.
  * - Every open after the first is reported through `onReconnected` so pages can refetch what they missed.
  */
 
@@ -36,13 +37,21 @@ export interface ArmadaSocketOptions {
   schedule?: (fn: () => void, ms: number) => unknown;
   cancel?: (handle: unknown) => void;
   random?: () => number;
+  /** The clock, in milliseconds (default `Date.now`). */
+  now?: () => number;
+  /** The longest first pause (default `RECONNECT_BASE_MS`). */
+  reconnectBaseMs?: number;
+  /** The longest pause of all (default `RECONNECT_MAX_MS`). */
+  reconnectMaxMs?: number;
 }
 
 /** WebSocket readyState for an open socket (the constant is not available in every test environment). */
 const OPEN = 1;
 
-export const RECONNECT_BASE_MS = 1000;
+export const RECONNECT_BASE_MS = 2000;
 export const RECONNECT_MAX_MS = 30000;
+/** How long a connection stays open before the pauses start over. */
+export const RECONNECT_STABLE_MS = 30000;
 
 /** `ws(s)://host/ws?token=...`, matching the page protocol; the token is omitted when there is none. */
 export function buildSocketUrl(location: { protocol: string; host: string }, token: string | null | undefined): string {
@@ -64,12 +73,11 @@ export function buildSocketUrlForServer(baseUrl: string, token: string | null | 
   return token ? `${base}?token=${encodeURIComponent(token)}` : base;
 }
 
-/** Delay before reconnect attempt `attempt` (0-based): exponential, capped, with +/-20% jitter. */
-export function reconnectDelay(attempt: number, random: () => number = Math.random): number {
+/** Delay before reconnect attempt `attempt` (0-based): drawn from the upper half of a pause that doubles up to the cap. */
+export function reconnectDelay(attempt: number, random: () => number = Math.random, baseMs = RECONNECT_BASE_MS, maxMs = RECONNECT_MAX_MS): number {
   const safeAttempt = Math.max(0, Math.min(attempt, 10));
-  const raw = Math.min(RECONNECT_MAX_MS, RECONNECT_BASE_MS * 2 ** safeAttempt);
-  const jitter = 0.8 + random() * 0.4;
-  return Math.round(Math.min(RECONNECT_MAX_MS, raw * jitter));
+  const longest = Math.min(maxMs, baseMs * 2 ** safeAttempt);
+  return Math.round(longest * (0.5 + random() * 0.5));
 }
 
 export class ArmadaSocket {
@@ -78,6 +86,7 @@ export class ArmadaSocket {
   private timer: unknown = null;
   private attempt = 0;
   private opened = false;
+  private openedAt: number | null = null;
   private stopped = true;
 
   constructor(options: ArmadaSocketOptions) {
@@ -105,6 +114,7 @@ export class ArmadaSocket {
       try { socket.close(); } catch { /* already closed */ }
     }
     this.opened = false;
+    this.openedAt = null;
     this.attempt = 0;
     this.options.onStatus?.(false);
   }
@@ -134,7 +144,7 @@ export class ArmadaSocket {
       if (this.stopped || this.socket !== socket) { try { socket.close(); } catch { /* ignore */ } return; }
       const isReconnect = this.opened;
       this.opened = true;
-      this.attempt = 0;
+      this.openedAt = this.now();
       this.options.onStatus?.(true);
       socket.send(JSON.stringify({ Route: 'subscribe' }));
       if (isReconnect) this.options.onReconnected?.();
@@ -162,10 +172,16 @@ export class ArmadaSocket {
   private scheduleReconnect(): void {
     if (this.stopped) return;
     this.clearTimer();
-    const delay = reconnectDelay(this.attempt, this.options.random);
+    if (this.openedAt !== null && this.now() - this.openedAt >= RECONNECT_STABLE_MS) this.attempt = 0;
+    this.openedAt = null;
+    const delay = reconnectDelay(this.attempt, this.options.random, this.options.reconnectBaseMs, this.options.reconnectMaxMs);
     this.attempt += 1;
     const schedule = this.options.schedule ?? ((fn: () => void, ms: number) => setTimeout(fn, ms));
     this.timer = schedule(() => { this.timer = null; this.connect(); }, delay);
+  }
+
+  private now(): number {
+    return (this.options.now ?? Date.now)();
   }
 
   private clearTimer(): void {

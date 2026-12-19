@@ -31,6 +31,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [Authentication](#authentication)
   - [Contract version](#contract-version)
   - [How long a credential lasts](#how-long-a-credential-lasts)
+  - [When a client falls behind](#when-a-client-falls-behind)
   - [URL Construction](#url-construction)
   - [Port Discovery](#port-discovery)
   - [SSL/TLS](#ssltls)
@@ -159,6 +160,21 @@ The Admiral resolves the socket's credential again before each message, and ever
 It closes the socket with code `1008` (policy violation) and the reason `Credential no longer valid` when the credential was
 revoked or expired, when it now belongs to another tenant or user, or when its user lost a role. A message that arrives on
 such a credential does not run. A role the user gains applies from the next message. Sign in again and reconnect.
+
+### When a client falls behind
+
+Events wait for a socket that reads slowly. Of the events that tell the whole current state of one record, such as
+`mission.changed`, `conversation.changed` and `wake.changed`, only the newest that waits for a record is sent. Events about one record keep
+their order. An event that tells what happened, such as `conversation.chunk`, `guard.tripped` or `mission.status_changed`, and the
+answer to a command are never left out of an open socket.
+
+A burst does not close a socket. The Admiral closes one whose oldest waiting event is more than 30 seconds old, or for which 8,192
+events or 16 million characters wait. Nothing is replayed after a reconnect. A client has to:
+
+- reconnect after pauses that grow and differ between clients. The clients of Armada draw each pause from the upper half of
+  2, 4, 8 seconds and so on up to 30 (5 seconds to 5 minutes in VS Code), and start over only after a connection stayed open for
+  30 seconds;
+- read again over REST what it shows, because it missed the events in between.
 
 ### URL Construction
 

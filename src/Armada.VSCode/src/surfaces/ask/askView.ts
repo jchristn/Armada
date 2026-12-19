@@ -134,6 +134,10 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     if (!deps) throw new Error('deps is required');
     this._Deps = deps;
     this._Subscriptions.push(deps.bus.subscribe((event) => this.onSocket(event as unknown as WebSocketMessage)));
+    // While the socket is down, and once after it returns, read what its events would have said.
+    this._Subscriptions.push(deps.bus.onPoll(() => {
+      if (this._State.conversationId && deps.connection.connected) void this.read(this._State.conversationId).catch(() => undefined);
+    }));
     this._Subscriptions.push(deps.connection.onDidChange((state) => {
       if (state.phase === 'connected' && this._Hosts.size && !this._Loaded) void this.restore();
       if (state.phase !== 'connecting') this.render();
@@ -498,6 +502,10 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
   private async load(conversationId: string): Promise<void> {
     this._Error = null;
     this.dispatch({ type: 'reset', conversationId });
+    await this.read(conversationId);
+  }
+
+  private async read(conversationId: string): Promise<void> {
     const [detail, page] = await Promise.all([
       loadAskThreadView(conversationId),
       enumerateConversationMessages(conversationId, { maxResults: MESSAGE_PAGE_SIZE }).then(async (p) => ({ ...p, messages: await withToolCalls(conversationId, p?.messages ?? []) })),

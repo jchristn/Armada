@@ -104,7 +104,7 @@ namespace Armada.Tui.Services
                 ConnectionChanged?.Invoke(this, live);
             });
             socket.ContractMismatch += (s, mismatch) => _Dispatcher.Post(() => ContractMismatch?.Invoke(this, mismatch));
-            socket.Reconnected += (s, e) => _Dispatcher.Post(() => Reconnected?.Invoke(this, EventArgs.Empty));
+            socket.Reconnected += (s, e) => InjectReconnect();
             _Socket = socket;
             socket.Start();
         }
@@ -177,25 +177,23 @@ namespace Armada.Tui.Services
                     Action<ArmadaSocketMessage> handler = sub.Handler;
                     _Dispatcher.Post(() => { if (!sub.Disposed) handler(message); });
                 }
-                else if (sub.Callback != null && sub.TryArm())
+                else
                 {
-                    Action callback = sub.Callback;
-                    int window = _CoalesceMs;
-                    if (window == 0)
-                    {
-                        sub.Disarm();
-                        _Dispatcher.Post(() => { if (!sub.Disposed) callback(); });
-                    }
-                    else
-                    {
-                        _ = Task.Delay(window).ContinueWith(_ =>
-                        {
-                            sub.Disarm();
-                            _Dispatcher.Post(() => { if (!sub.Disposed) callback(); });
-                        }, TaskScheduler.Default);
-                    }
+                    RunCoalesced(sub);
                 }
             }
+        }
+
+        /// <summary>
+        /// Act as if the socket reconnected (thread-safe): raises <see cref="Reconnected"/> and runs every coalesced
+        /// callback once, because the events that would have run it while the socket was down are lost.
+        /// </summary>
+        public void InjectReconnect()
+        {
+            _Dispatcher.Post(() => Reconnected?.Invoke(this, EventArgs.Empty));
+            List<EventPumpSubscription> subscriptions;
+            lock (_Lock) subscriptions = new List<EventPumpSubscription>(_Subscriptions);
+            foreach (EventPumpSubscription sub in subscriptions) RunCoalesced(sub);
         }
 
         /// <summary>
@@ -225,6 +223,25 @@ namespace Armada.Tui.Services
         #endregion
 
         #region Private-Methods
+
+        private void RunCoalesced(EventPumpSubscription sub)
+        {
+            Action? callback = sub.Callback;
+            if (callback == null || !sub.TryArm()) return;
+            int window = _CoalesceMs;
+            if (window == 0)
+            {
+                sub.Disarm();
+                _Dispatcher.Post(() => { if (!sub.Disposed) callback(); });
+                return;
+            }
+
+            _ = Task.Delay(window).ContinueWith(_ =>
+            {
+                sub.Disarm();
+                _Dispatcher.Post(() => { if (!sub.Disposed) callback(); });
+            }, TaskScheduler.Default);
+        }
 
         private void Remove(EventPumpSubscription sub)
         {
