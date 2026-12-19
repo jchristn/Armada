@@ -344,7 +344,6 @@ namespace Armada.Core.Authorization
             Add("update_agent_card", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
             // Tool servers (AG-6.10): no authority kind covers these, so an employee's call becomes a proposal.
             Add("post_outward", "OutwardPost", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act, authority: AuthorityKindEnum.PostOutward);
-            Add("settle_propagation", "Propagation", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Approve, ToolAudienceEnum.PeopleOnly);
             Add("open_dependent_updates", "Propagation", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Dispatch);
             Add("start_release_workflow", "Release", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Publish);
             // Registries and releases (AG-8.9 to AG-8.15). The Publish stage's own tools check the release conditions, Publish

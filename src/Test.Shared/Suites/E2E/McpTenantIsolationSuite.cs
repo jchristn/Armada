@@ -51,6 +51,10 @@ namespace Test.Shared.Suites.E2E
         private static readonly Dictionary<string, string> _UnseededIdTools = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["cancel_agent_task"] = "agent task (AgentTaskService.CancelAsync reads it through CanSeeAsync and answers not found; covered by E2E.A2AConformance)",
+            ["check_published"] = "registry (RegistryService reads within the caller's tenant; covered by E2E.ReleasePipeline)",
+            ["probe_registry"] = "registry (RegistryService reads within the caller's tenant; covered by E2E.ReleasePipeline)",
+            ["update_registry"] = "registry (RegistryService reads within the caller's tenant; covered by E2E.ReleasePipeline)",
+            ["remove_registry"] = "registry (RegistryService reads within the caller's tenant; covered by E2E.ReleasePipeline)",
             ["remove_peer"] = "peer (PeerService.ReadAsync answers not found for another tenant; covered by Services.Peers)",
             ["stop_harbor_job"] = "Harbor job (HarborJobControlService resolves it through the caller-visible Harbor; covered by Services.HarborJobControl)",
             ["freeze"] = "employee or lineage (FreezeService scopes by caller; covered by freeze_is_tenant_scoped and Services.Freezes)",

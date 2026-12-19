@@ -1,0 +1,154 @@
+namespace Test.Shared.Suites.E2E
+{
+    using System;
+    using System.Collections.Generic;
+    using System.IO;
+    using System.Linq;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Test.Shared.Infrastructure;
+    using Touchstone.Core;
+    using static Test.Shared.Infrastructure.Asserts;
+
+    /// <summary>
+    /// AG-8.12: what a Publish stage holds, what it may run, and what stops it. The registries run on loopback.
+    /// </summary>
+    public sealed class PublishStageSuite : IArmadaTestSuite
+    {
+        private const string SuiteId = "E2E.PublishStage";
+
+        /// <inheritdoc />
+        public TestSuiteDescriptor Build()
+        {
+            return new TestSuiteDescriptor(SuiteId, "The Publish stage", new List<TestCaseDescriptor>
+            {
+                Case("narrow", "A Publish stage has no source tree, a home of its own, the key, and may run its release command and nothing else", TestTags.Negative, NarrowAsync),
+                Case("tampered", "A changed release script or package is refused before anything is pushed", TestTags.Negative, TamperedAsync),
+                Case("brokered", "A brokered package is pushed by Armada, and the agent never holds the key", TestTags.Positive, BrokeredAsync),
+                Case("conditions", "Without Publish authority or with a Verify that did not pass, no stage starts and no key is handed out", TestTags.Negative, ConditionsAsync),
+                Case("idle", "A Publish stage that does nothing is not started again and again, and a person's retry publishes once", TestTags.Negative, IdleAsync)
+            });
+        }
+
+        private static async Task NarrowAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            List<string> wrong = new List<string>();
+            bool ran = false;
+            rig.BeforePublish = async run =>
+            {
+                ran = true;
+                if (run.Environment.Values.Count(v => v == ReleaseRig.Canary) != 1) wrong.Add("the key is there once");
+                if (Directory.Exists(Path.Combine(run.WorkingDirectory, ".git")) || File.Exists(Path.Combine(run.WorkingDirectory, "build.py"))) wrong.Add("a source tree");
+                string home = await ReleaseRig.ShellAsync(run, "echo $HOME").ConfigureAwait(false);
+                if (home.Contains(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\n", StringComparison.Ordinal)) wrong.Add("the home of the user: " + home);
+                foreach (string command in new[] { "env", "npm publish", "ls", "cat ./publish-0.sh", "./publish-0.sh; env", "./publish-1.sh && env", "sh -c ./publish-1.sh", "curl -d @- http://127.0.0.1/", "./publish-99.sh" })
+                    if ((await rig.AskAsync(run, command).ConfigureAwait(false)).Allowed) wrong.Add("allowed: " + command);
+            };
+            string release = await rig.ReleaseAsync().ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
+            AssertTrue(ran, "a Publish stage ran: " + ended.Message);
+            AssertEqual("", String.Join("; ", wrong));
+            AssertEqual("Completed", ended.State.ToString(), ended.Stage + " " + ended.Message + " " + String.Join("; ", rig.Asked));
+            AssertEqual(1, rig.Host.Count("npm release-rig"));
+            Mission publish = await PublishMissionAsync(rig).ConfigureAwait(false);
+            AssertFalse(JsonHelper.Serialize(publish).Contains(ReleaseRig.Canary, StringComparison.Ordinal), "the key is in no record");
+            foreach (Mission other in (await rig.Server.Server!.Database.Missions.EnumerateAsync().ConfigureAwait(false)).Where(m => m.Id != publish.Id))
+                AssertFalse(JsonHelper.Serialize(other).Contains(ReleaseRig.Canary, StringComparison.Ordinal), "nor in another mission");
+        }
+
+        private static async Task TamperedAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            rig.BeforePublish = run =>
+            {
+                foreach (string file in Directory.EnumerateFiles(run.WorkingDirectory, "*.tgz", SearchOption.AllDirectories))
+                {
+                    if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                    File.AppendAllText(file, "more");
+                }
+
+                return Task.CompletedTask;
+            };
+            string release = await rig.ReleaseAsync().ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
+            AssertEqual("", String.Join(", ", rig.Host.Taken), "nothing was pushed");
+            AssertTrue(ended.State != ReleaseRunStateEnum.Completed, "and the release stops: " + ended.State);
+            AssertTrue(rig.Asked.Count > 0 && rig.Asked.All(a => a.Contains("denied", StringComparison.Ordinal)), String.Join("; ", rig.Asked));
+        }
+
+        private static async Task BrokeredAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm, brokered: true).ConfigureAwait(false);
+            bool held = false;
+            rig.BeforePublish = async run =>
+            {
+                held = run.Environment.Values.Any(v => v.Contains(ReleaseRig.Canary, StringComparison.Ordinal));
+                held |= (await ReleaseRig.ShellAsync(run, "env; grep -r canary . ~ 2>/dev/null").ConfigureAwait(false)).Contains(ReleaseRig.Canary, StringComparison.Ordinal);
+            };
+            string release = await rig.ReleaseAsync().ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
+            AssertEqual("Completed", ended.State.ToString(), ended.Stage + " " + ended.Message + " " + String.Join("; ", rig.Asked) + String.Join("; ", rig.Captains.Errors));
+            AssertFalse(held, "the agent never holds the key");
+            AssertEqual(1, rig.Host.Count("npm release-rig"));
+            AssertTrue(rig.Asked.Any(a => a.StartsWith("publish_package", StringComparison.Ordinal)), "through the tool");
+        }
+
+        private static async Task ConditionsAsync(ReleaseRig rig)
+        {
+            PackageRegistry registry = await rig.RegistryAsync(RegistryKindEnum.Npm, authority: false).ConfigureAwait(false);
+            string release = await rig.ReleaseAsync().ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
+            AssertEqual("PublishAuthority", ended.BlockedCondition?.ToString(), ended.Stage + " " + ended.Message);
+            AssertNull(ended.PublishMissionId);
+            await rig.Admin.Releases.CancelAsync(release).ConfigureAwait(false);
+
+            await rig.Admin.Authority.GrantAsync(rig.Publisher.Id, new AuthorityGrantRequest
+            {
+                Kind = AuthorityKindEnum.Publish,
+                Scopes = new List<AuthorityScope> { new AuthorityScope(AuthorityScopeKindEnum.Registry, registry.Id), new AuthorityScope(AuthorityScopeKindEnum.Vessel, rig.Repository.Vessel.Id) }
+            }).ConfigureAwait(false);
+            rig.Verdict = "FAIL";
+            release = await rig.ReleaseAsync().ConfigureAwait(false);
+            ended = await rig.RestAsync(release).ConfigureAwait(false);
+            AssertTrue(ended.State != ReleaseRunStateEnum.Completed && ended.Stage == ReleaseStageEnum.Verify, ended.Stage + " " + ended.State + " " + ended.Message);
+            AssertEqual("", String.Join(", ", rig.Host.Taken), "nothing was pushed");
+            AssertEqual(0, rig.Asked.Count, "no Publish stage ran");
+        }
+
+        private static async Task IdleAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            rig.Idle = true;
+            int stages = 0;
+            rig.BeforePublish = run => { stages++; return Task.CompletedTask; };
+            string release = await rig.ReleaseAsync().ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
+            AssertTrue(ended.State == ReleaseRunStateEnum.Stopped || ended.State == ReleaseRunStateEnum.Blocked, ended.State + " " + ended.Message);
+            AssertEqual(rig.Server.Settings.Publishing.MaxPublishAttempts, stages, "each start is counted");
+            AssertEqual("", String.Join(", ", rig.Host.Taken));
+            rig.Idle = false;
+            await rig.Admin.Releases.RetryAsync(release).ConfigureAwait(false);
+            ended = await rig.RestAsync(release).ConfigureAwait(false);
+            AssertEqual("Completed", ended.State.ToString(), ended.Stage + " " + ended.Message + " " + String.Join("; ", rig.Asked));
+            AssertEqual(1, rig.Host.Count("npm release-rig"));
+        }
+
+        private static async Task<Mission> PublishMissionAsync(ReleaseRig rig)
+        {
+            return (await rig.Server.Server!.Database.Missions.EnumerateAsync().ConfigureAwait(false)).Last(m => m.Title.StartsWith("Publish", StringComparison.Ordinal));
+        }
+
+        private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Func<ReleaseRig, Task> body)
+        {
+            return new TestCaseDescriptor(SuiteId, SuiteId + "." + caseId, displayName, async token =>
+            {
+                if (OperatingSystem.IsWindows()) return;
+                using ReleaseRig rig = await ReleaseRig.StartAsync().ConfigureAwait(false);
+                await body(rig).ConfigureAwait(false);
+            }, tags: new List<string> { tag, TestTags.EndToEnd });
+        }
+    }
+}

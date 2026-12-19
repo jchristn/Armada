@@ -30,7 +30,7 @@ namespace Armada.Core.Services
             Rule("POST", "/api/v1/deployments/{id}/deny", "id", "deny_deployment", "deploymentId", AttentionItemKindEnum.Deployment, AttentionActEnum.Rejected),
             Rule("POST", "/api/v1/release-approvals/{id}/approve", "id", null, null, AttentionItemKindEnum.ReleaseApproval, AttentionActEnum.Approved),
             Rule("POST", "/api/v1/release-approvals/{id}/reject", "id", null, null, AttentionItemKindEnum.ReleaseApproval, AttentionActEnum.Rejected),
-            Rule("POST", "/api/v1/propagations/{id}/settle", "id", "settle_propagation", "propagationId", AttentionItemKindEnum.Propagation, AttentionActEnum.Closed),
+            Rule("POST", "/api/v1/propagations/{id}/settle", "id", null, null, AttentionItemKindEnum.Propagation, AttentionActEnum.Closed),
             Rule("POST", "/api/v1/model-alerts/{id}/apply", "id", "apply_model_alert_action", "id", AttentionItemKindEnum.ModelAlert, AttentionActEnum.Applied),
             Rule("POST", "/api/v1/model-alerts/{id}/ignore", "id", "ignore_model_alert", "id", AttentionItemKindEnum.ModelAlert, AttentionActEnum.Dismissed),
 

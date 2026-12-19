@@ -187,6 +187,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                             name = @name,
                             repo_url = @repo_url,
                             local_path = @local_path,
+                            default_pipeline_id = @default_pipeline_id,
                             working_directory = @working_directory,
                             preferred_harbor_id = @preferred_harbor_id,
                             required_capabilities = @required_capabilities,

@@ -1093,6 +1093,8 @@ namespace Armada.Helm
                     .WithDescription("Approve the version or the withdrawal of a release (--reject says no)");
                 releases.AddCommand<ReleaseWithdrawCommand>("withdraw")
                     .WithDescription("Propose to withdraw a published release; a person decides");
+                releases.AddCommand<ReleaseSettleCommand>("settle")
+                    .WithDescription("Say that the repositories a release left for you are updated");
                 releases.AddCommand<ReleaseAuditCommand>("audit")
                     .WithDescription("Show or export who approved, built, verified and published a release");
             });

@@ -146,7 +146,7 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
-        public async Task<EnumerationResult<Propagation>> EnumerateLeftForPersonAsync(EnumerationQuery query, string? tenantId, string? userId, CancellationToken token = default)
+        public async Task<EnumerationResult<Propagation>> EnumerateLeftAsync(EnumerationQuery query, string? tenantId, string? userId, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(query);
             List<string> conditions = new List<string> { "left_for_person_count > 0" };

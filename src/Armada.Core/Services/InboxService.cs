@@ -366,7 +366,7 @@ namespace Armada.Core.Services
                 EnumerationQuery query = new EnumerationQuery { ExcludeIds = snoozed };
                 query.CopyPagingFrom(window);
                 string? user = auth.IsAdmin || auth.IsTenantAdmin ? null : auth.UserId ?? "";
-                EnumerationResult<Propagation> page = await _Database.Propagations.EnumerateLeftForPersonAsync(query, auth.IsAdmin ? null : auth.TenantId ?? "", user, token).ConfigureAwait(false);
+                EnumerationResult<Propagation> page = await _Database.Propagations.EnumerateLeftAsync(query, auth.IsAdmin ? null : auth.TenantId ?? "", user, token).ConfigureAwait(false);
                 return EnumerationResult<InboxItem>.Create(window, page.Objects.Select(p => new InboxItem
                 {
                     Kind = InboxItemKinds.PropagationLeft, Severity = InboxSeverityEnum.Warning, EntityName = p.SourceVesselName, EntityType = "propagation", EntityId = p.Id, Href = "/releases/" + p.ReleaseId + "?propagation=" + p.Id

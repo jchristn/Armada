@@ -129,11 +129,8 @@ namespace Armada.Core.Services
                 new InboxKind { Name = InboxItemKinds.ReleaseApproval, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.ReleaseApprovalIdPrefix },
                 // A notice until the last three days of the key, when the item is a decision and is sent as a push.
                 new InboxKind { Name = InboxItemKinds.KeyExpiry, Tier = InboxTierEnum.Notice, Delivery = InboxDeliveryEnum.List, IdPrefix = Constants.SecretIdPrefix },
-                new InboxKind
-                {
-                    Name = InboxItemKinds.PropagationLeft, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.List, IdPrefix = Constants.PropagationIdPrefix, AnsweredIn = everywhere,
-                    Options = new[] { new InboxOption { Name = "handled", PersonOnly = true, Tool = "settle_propagation", ItemArgument = "propagationId" } }
-                },
+                // Settled on the page of the release, after the repositories were updated by hand.
+                new InboxKind { Name = InboxItemKinds.PropagationLeft, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.List, IdPrefix = Constants.PropagationIdPrefix },
                 new InboxKind
                 {
                     Name = InboxItemKinds.Failed, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,

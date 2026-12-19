@@ -78,11 +78,6 @@ namespace Armada.Server.Mcp.Tools
                     return Answer(await a.OpenAsync(McpToolHelpers.ResolveCallerContext(), new PropagationOpenRequest { ReleaseId = request.ReleaseId, Packages = request.Packages ?? new List<string>() }, McpToolHelpers.CallToken).ConfigureAwait(false));
                 }));
 
-            register("settle_propagation",
-                "Say that the repositories a propagation left for a person are taken care of, so their item leaves Needs You. Only a person does this; an agent's call is refused. Never returns a secret value.",
-                new { type = "object", properties = new { propagationId = new { type = "string", description = "Propagation ID (pgn_ prefix)" } }, required = new[] { "propagationId" } },
-                args => RunAsync(access, async a => Answer(await a.SettleAsync(McpToolHelpers.ResolveCallerContext(), Read<PublishingToolArgs>(args).PropagationId, McpToolHelpers.CallToken).ConfigureAwait(false))));
-
             register("start_release_workflow",
                 "Publish a release through a workflow of its repository, where the vessel says a workflow publishes: starts the workflow, or pushes the tag that starts it, for exactly the version and commit a person approved. Needs Publish authority for the vessel. Armada follows the run; calling again for the same approval starts nothing twice and returns how it stands. Never returns a secret value.",
                 new { type = "object", properties = new { releaseId = _ReleaseId, vesselId = new { type = "string", description = "Vessel ID (vsl_ prefix) of the release" } }, required = new[] { "releaseId", "vesselId" } },

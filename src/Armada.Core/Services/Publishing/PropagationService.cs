@@ -153,7 +153,7 @@ namespace Armada.Core.Services.Publishing
         /// <param name="token">Cancellation token.</param>
         /// <returns>The propagation.</returns>
         /// <exception cref="ArgumentNullException">Thrown when the propagation is null.</exception>
-        public async Task<Propagation> SettleByPersonAsync(Propagation propagation, CancellationToken token = default)
+        public async Task<Propagation> SettleLeftAsync(Propagation propagation, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(propagation);
             List<PropagationTarget> left = propagation.Targets.Where(t => t.State == PropagationTargetStateEnum.LeftForPerson).ToList();

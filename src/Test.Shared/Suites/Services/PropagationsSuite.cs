@@ -253,13 +253,24 @@ namespace Test.Shared.Suites.Services
             using PropagationFixture fx = await PropagationFixture.CreateAsync().ConfigureAwait(false);
             await fx.VesselAsync("Core").ConfigureAwait(false);
             Vessel ant = await fx.VesselAsync("Ant", "Core").ConfigureAwait(false);
-            if (!Enum.TryParse("Release", out DutyEnum release)) return;
-            Pipeline pipeline = await fx.Db.Pipelines.CreateAsync(new Pipeline("ship") { TenantId = Tenant, Stages = new List<PipelineStage> { new PipelineStage(1, "Worker") { Duty = release } } }, ct).ConfigureAwait(false);
+            Pipeline pipeline = await fx.Db.Pipelines.CreateAsync(new Pipeline("ship") { TenantId = Tenant, Stages = new List<PipelineStage> { new PipelineStage(1, "Worker") { Duty = DutyEnum.Release } } }, ct).ConfigureAwait(false);
             ant.DefaultPipelineId = pipeline.Id;
             await fx.Db.Vessels.UpdateAsync(ant, ct).ConfigureAwait(false);
             Propagation propagation = await fx.OpenAsync(await fx.ReleaseAsync("Core").ConfigureAwait(false)).ConfigureAwait(false);
             AssertEqual(PropagationHoldReasonEnum.PipelinePublishes, propagation.Targets.Single().HoldReason);
             AssertEqual(PropagationStateEnum.Completed, propagation.State);
+
+            // A person is told, and the item goes when they say it is done (AG-8.17).
+            AuthContext person = AuthContext.Authenticated(Tenant, Constants.DefaultUserId, true, true, "Session");
+            InboxService inbox = new InboxService(fx.Db, new SyslogLogging.LoggingModule());
+            InboxItem item = (await inbox.EnumerateAsync(person, new EnumerationQuery(), ct).ConfigureAwait(false)).Objects.Single(i => i.Kind == InboxItemKinds.PropagationLeft);
+            AssertEqual(propagation.Id, item.EntityId);
+            AssertContains("Ant", item.Detail);
+            AuthContext stranger = AuthContext.Authenticated("ten_other", "usr_other", false, true, "Session");
+            AssertFalse((await inbox.EnumerateAsync(stranger, new EnumerationQuery(), ct).ConfigureAwait(false)).Objects.Any(i => i.Kind == InboxItemKinds.PropagationLeft), "another tenant sees nothing");
+            propagation = await fx.Propagations.SettleLeftAsync(propagation, ct).ConfigureAwait(false);
+            AssertEqual("Skipped 0", propagation.Targets.Single().State + " " + propagation.LeftForPersonCount);
+            AssertFalse((await inbox.EnumerateAsync(person, new EnumerationQuery(), ct).ConfigureAwait(false)).Objects.Any(i => i.Kind == InboxItemKinds.PropagationLeft), "settled");
         }
 
         private static async Task FreezeAsync(CancellationToken ct)

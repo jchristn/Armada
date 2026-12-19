@@ -87,6 +87,6 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="userId">Only those this user is accountable for, or null for all.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page.</returns>
-        Task<EnumerationResult<Propagation>> EnumerateLeftForPersonAsync(EnumerationQuery query, string? tenantId, string? userId, CancellationToken token = default);
+        Task<EnumerationResult<Propagation>> EnumerateLeftAsync(EnumerationQuery query, string? tenantId, string? userId, CancellationToken token = default);
     }
 }

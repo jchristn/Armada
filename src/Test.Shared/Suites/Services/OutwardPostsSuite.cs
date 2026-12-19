@@ -35,6 +35,7 @@ namespace Test.Shared.Suites.Services
                 Case("comment", "A person's comment goes to the issue, is recorded first, and carries no footer", TestTags.Positive, CommentAsync),
                 Case("wrong_kind", "A comment on a pull request sent as an issue comment, and a request that lacks something, post nothing", TestTags.Negative, WrongKindAsync),
                 Case("redacted", "A secret is taken out by value and by pattern before the post leaves, and the record never holds it", TestTags.Negative, RedactedAsync),
+                Case("delivered_value", "A value that was delivered to a run never reaches a post, plain or encoded, whoever posts it", TestTags.Negative, DeliveredValueAsync),
                 Case("redactor_fails", "A redactor that fails stops the post", TestTags.Negative, RedactorFailsAsync),
                 Case("footer", "An employee's post says that an agent wrote it, and the setting turns that off", TestTags.Positive, FooterAsync),
                 Case("authority", "Without a grant a post is proposed, a grant covers only its channel, and a grant for another vessel's channel does not help", TestTags.Negative, AuthorityAsync),
@@ -97,6 +98,24 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(text.Contains(token, StringComparison.Ordinal), "by pattern");
                 AssertFalse(text.Contains(PublishingFixture.Canary, StringComparison.Ordinal), "the token that posts");
             }
+        }
+
+        private static async Task DeliveredValueAsync(CancellationToken ct)
+        {
+            using PublishingFixture fx = await PublishingFixture.CreateAsync();
+            fx.Issue(4);
+            fx.Posts.Redactor = new Armada.Core.Services.Secrets.DeliveredOutwardRedactor();
+            string canary = SecretGrantFixture.Canary();
+            Armada.Core.Services.Secrets.DeliveredSecrets.Register("msn_outward_canary", canary);
+            string encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(canary));
+            OutwardPost post = await PostAsync(fx, fx.Authority.Admin, Comment(fx, "4", "Plain " + canary + ", encoded " + encoded + ", in a link https://example.invalid/?k=" + Uri.EscapeDataString(canary) + "."));
+            AssertEqual("Posted True", post.State + " " + post.Redacted, post.Message);
+            Armada.Core.Services.Secrets.DeliveredSecrets.EndRun("msn_outward_canary");
+            OutwardPost later = await PostAsync(fx, fx.Authority.Admin, Comment(fx, "4", "The run ended and somebody still quotes " + canary + "."));
+            AssertTrue(later.Redacted, "a value is watched for after its run");
+            string seen = String.Join("\n", fx.GitHub.Log.Select(r => r.Body)) + JsonHelper.Serialize((await fx.Db.OutwardPosts.ReadAsync(EmployeeFixture.TenantA, post.Id))!) + JsonHelper.Serialize(later);
+            AssertContains("Plain ", seen);
+            foreach (string form in new[] { canary, encoded.TrimEnd('='), Uri.EscapeDataString(canary) }) AssertFalse(seen.Contains(form, StringComparison.Ordinal), "a form of the value reached a post");
         }
 
         private static async Task RedactorFailsAsync(CancellationToken ct)

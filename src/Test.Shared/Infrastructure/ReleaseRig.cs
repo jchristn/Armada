@@ -87,6 +87,11 @@ namespace Test.Shared.Infrastructure
         public bool Idle { get; set; } = false;
 
         /// <summary>
+        /// Stops the Admiral at a point of its code.
+        /// </summary>
+        public ReleaseCrash Crash { get; } = new ReleaseCrash();
+
+        /// <summary>
         /// The verdict of the Judge.
         /// </summary>
         public string Verdict { get; set; } = "PASS";
@@ -105,6 +110,8 @@ namespace Test.Shared.Infrastructure
         public static async Task<ReleaseRig> StartAsync()
         {
             ReleaseRig rig = new ReleaseRig { _Directory = TestTemp.NewDirectory("release-rig") };
+            // Everything the Admiral starts inherits it, so a crash can be set in any of its flows.
+            using IDisposable crashes = Armada.Core.Services.CrashPoints.Install(rig.Crash);
             rig.Captains.Play("release-publisher", run => new ScriptedCaptainScript().Then(rig.PublisherAsync));
             rig.Captains.Play("release-judge", run => new ScriptedCaptainScript().Then(rig.JudgeAsync));
             rig.Server = await InProcessArmadaServer.StartAsync(rig._Directory, new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(rig._Directory, "armada.db") }, settings =>
@@ -216,7 +223,8 @@ namespace Test.Shared.Infrastructure
         public async Task<string> ReleaseAsync(bool dryRun = false)
         {
             ReleaseRun run = (await Admin.Releases.StartAsync(new ReleaseStartRequest { VesselId = Repository.Vessel.Id, EmployeeId = Publisher.Id, DryRun = dryRun }).ConfigureAwait(false))!;
-            run = await UntilAsync(run.ReleaseId, r => r.State != ReleaseRunStateEnum.Running).ConfigureAwait(false);
+            if (dryRun) return run.ReleaseId;
+            run = await RestAsync(run.ReleaseId).ConfigureAwait(false);
             if (run.State != ReleaseRunStateEnum.WaitingForPerson || run.ApprovalId == null) throw new InvalidOperationException("no version was asked for: " + Describe(run));
             await Admin.ReleaseApprovals.ApproveAsync(run.ApprovalId).ConfigureAwait(false);
             return run.ReleaseId;
@@ -284,6 +292,8 @@ namespace Test.Shared.Infrastructure
         {
             Server.Stop();
             change?.Invoke();
+            Crash.Point = null;
+            using IDisposable crashes = Armada.Core.Services.CrashPoints.Install(Crash);
             await Server.StartAgainAsync().ConfigureAwait(false);
             Attach();
         }
