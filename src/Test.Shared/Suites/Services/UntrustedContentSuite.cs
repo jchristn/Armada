@@ -13,6 +13,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Ask;
+    using Armada.Core.Services.Chat;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Services.Triggers;
     using Armada.Core.Services.Untrusted;
@@ -423,6 +424,8 @@ namespace Test.Shared.Suites.Services
                 ["mcp.mission_log"] = () => McpLogAsync("get_mission_log"),
                 ["mcp.captain_log"] = () => McpLogAsync("get_captain_log"),
                 ["wake.prompt"] = () => Task.FromResult(WakePrompt.Build(new StandingOrder { Definition = new StandingOrderDefinition { Title = "Watch", Objective = "Watch the queue" } }, new Wake { Source = WakeSourceEnum.Manual, Note = _Hostile }, new List<Wake>(), _Hostile, null)),
+                ["wake.chat_messages"] = () => Task.FromResult(ChatWakePrompt.Build(new Wake { Source = WakeSourceEnum.Chat, SourceReference = "chl_x" }, _Hostile,
+                    new List<ChatEvent> { new ChatEvent { AccountId = "U1", AccountName = _Hostile, Text = _Hostile, ReceivedUtc = DateTime.UtcNow } }, 1)),
                 ["wake.trigger_note"] = () => Task.FromResult(WakeScheduler.WrapNote(WakeSourceEnum.Webhook, _Hostile, "trg_x")),
                 ["trigger.digest"] = () => Task.FromResult(TriggerDigestProbe())
             };
