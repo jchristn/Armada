@@ -15,6 +15,7 @@ import { getMissionAttempts, getRuntimeLogin } from '../../transport/hostClient'
 import { openAsPage } from '../dashboard/pageRouting';
 import { entityRoute } from '../dashboard/routes';
 import { usesRepository } from '@dashboard/lib/workspaceKinds';
+import { loadApprovalPage, loadReleasePage } from '../releases/releasesTree';
 import { orderPage, reportPage, wakePage } from '../executive/executivePages';
 import { DetailPage, escapeHtml, isDetailMessage, renderDetailContent, renderDetailHtml } from './detailHtml';
 import { captainPage, mergePage, missionPage, selectionSection, voyagePage } from './detailPages';
@@ -25,10 +26,10 @@ import { artifactSections, assignmentSections, answerSections, planSections } fr
 /** The kinds of detail page that the dashboard has too, so a setting may open the dashboard's. */
 type EntityKind = 'mission' | 'voyage' | 'captain' | 'merge';
 
-/** The kinds of detail page. A report, a standing order and a wake always open here, to be read beside the code. */
-export type DetailKind = EntityKind | 'report' | 'order' | 'wake' | 'artifact';
+/** The kinds of detail page. A report, a standing order, a wake and a release always open here, to be read beside the code. */
+export type DetailKind = EntityKind | 'report' | 'order' | 'wake' | 'artifact' | 'release' | 'releaseApproval';
 
-const isEntity = (kind: DetailKind): kind is EntityKind => kind !== 'report' && kind !== 'order' && kind !== 'wake' && kind !== 'artifact';
+const isEntity = (kind: DetailKind): kind is EntityKind => kind === 'mission' || kind === 'voyage' || kind === 'captain' || kind === 'merge';
 
 /** Lines of live log shown on a page. */
 const LOG_TAIL_LINES = 60;
@@ -51,6 +52,8 @@ const RELOAD_ON: Record<DetailKind, OpsDomain[]> = {
   order: [],
   wake: [],
   artifact: [],
+  release: [],
+  releaseApproval: [],
 };
 
 interface OpenPage {
@@ -218,6 +221,10 @@ export class DetailPanelManager implements vscode.Disposable {
       }
       case 'artifact':
         return artifactPage(await getArtifact(page.id), await (await downloadArtifact(page.id)).text());
+      case 'release':
+        return loadReleasePage(page.id);
+      case 'releaseApproval':
+        return loadApprovalPage(page.id);
       case 'report':
         return reportPage(await getReport(page.id));
       case 'order':

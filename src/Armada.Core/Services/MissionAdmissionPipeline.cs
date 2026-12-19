@@ -72,7 +72,7 @@ namespace Armada.Core.Services
             {
                 blocker.Reason = MissionAssignmentBlockerReasonEnum.VesselMissing;
                 blocker.Summary = String.IsNullOrEmpty(mission.VesselId)
-                    ? "This mission has no vessel, so it cannot be assigned."
+                    ? "This mission has no vessel, so it cannot be assigned. Create it again on a vessel, or as work without a repository (workspace kind Scratch or None)."
                     : "This mission's vessel no longer exists, so it cannot be assigned.";
                 return blocker;
             }
@@ -404,7 +404,7 @@ namespace Armada.Core.Services
                     CaptainSelectionAdmissionReceipt receipt = snapshot.Settings.Mode == UsageSelectionModeEnum.Enforce
                         ? await _Database.CaptainSelections.TryAdmitEnforcedRepairAsync(records, mission.LastUpdateUtc, _Settings.Concurrency.MaxCaptainConcurrency, token).ConfigureAwait(false)
                         : await _Database.CaptainSelections.TryAdmitObservedRepairAsync(records, mission.LastUpdateUtc, _Settings.Concurrency.MaxCaptainConcurrency, token).ConfigureAwait(false);
-                    MissionUsageSelector.RecordAdmissionTelemetry(admissionStage, snapshot, records, receipt);
+                    MissionUsageSelector.RecordAdmissionTelemetry(mission, admissionStage, snapshot, records, receipt);
                     if (receipt.Claimed) _Context.MissionUsageSelector.NotifySelectionChanged(mission, records.Decision.Id, CaptainSelectionOutcomes.Admitted);
                     return receipt.Claimed;
                 }

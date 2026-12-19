@@ -81,6 +81,12 @@ namespace Armada.Onboarding.Database
                 "ALTER TABLE plans ADD COLUMN max_secrets BIGINT NULL",
                 "ALTER TABLE plans ADD COLUMN max_registries BIGINT NULL"
             }));
+            list.Add(new SchemaMigration(5, "Standing order, wake and trigger limits of a plan", new List<string>
+            {
+                "ALTER TABLE plans ADD COLUMN max_standing_orders BIGINT NULL",
+                "ALTER TABLE plans ADD COLUMN max_wakes_per_day BIGINT NULL",
+                "ALTER TABLE plans ADD COLUMN max_triggers BIGINT NULL"
+            }));
             return list;
         }
 

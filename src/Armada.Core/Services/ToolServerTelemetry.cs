@@ -44,7 +44,7 @@ namespace Armada.Core.Services
         /// <param name="succeeded">Whether it succeeded.</param>
         public static void RecordCall(string source, bool succeeded)
         {
-            _Calls.Add(1, new KeyValuePair<string, object?>("source", source), new KeyValuePair<string, object?>("outcome", succeeded ? "ok" : "error"));
+            _Calls.Add(1, new KeyValuePair<string, object?>("source", TelemetryLabel.Known(source, ArmadaSource, ToolServerSource)), new KeyValuePair<string, object?>("outcome", succeeded ? "ok" : "error"));
         }
 
         /// <summary>
@@ -53,7 +53,7 @@ namespace Armada.Core.Services
         /// <param name="health">What it found.</param>
         public static void RecordProbe(ToolServerHealthEnum health)
         {
-            _Probes.Add(1, new KeyValuePair<string, object?>("health", health.ToString().ToLowerInvariant()));
+            _Probes.Add(1, new KeyValuePair<string, object?>("health", TelemetryLabel.Of<ToolServerHealthEnum>(health)));
         }
     }
 }

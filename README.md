@@ -1373,7 +1373,7 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 | Harbors and split mode | [docs/HARBOR.md](docs/HARBOR.md), [docs/HARBOR_PROTOCOL.md](docs/HARBOR_PROTOCOL.md) |
 | Remote access | [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md), [docs/REMOTE_MGMT.md](docs/REMOTE_MGMT.md), [docs/PROXY_API.md](docs/PROXY_API.md), [docs/TUNNEL_OPERATIONS.md](docs/TUNNEL_OPERATIONS.md) |
 | APIs | [docs/REST_API.md](docs/REST_API.md), [docs/MCP_API.md](docs/MCP_API.md), [docs/WEBSOCKET_API.md](docs/WEBSOCKET_API.md), [docs/API_SURFACE_2.0.md](docs/API_SURFACE_2.0.md), [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) |
-| Operating an install | [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/DOCKER.md](docs/DOCKER.md), [docs/RUN_ON_STARTUP.md](docs/RUN_ON_STARTUP.md), [docs/UPGRADING.md](docs/UPGRADING.md), [docs/TELEMETRY.md](docs/TELEMETRY.md) |
+| Operating an install | [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/DOCKER.md](docs/DOCKER.md), [docs/RUN_ON_STARTUP.md](docs/RUN_ON_STARTUP.md), [docs/UPGRADING.md](docs/UPGRADING.md), [docs/TELEMETRY.md](docs/TELEMETRY.md), [docs/ALERTS.md](docs/ALERTS.md) |
 | Security | [SECURITY.md](SECURITY.md), [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) |
 | Activity and screenshot data | [TOKEN_USAGE_HEATMAP.md](archive/TOKEN_USAGE_HEATMAP.md), [docs/SYNTHETIC_ACTIVITY.md](docs/SYNTHETIC_ACTIVITY.md) |
 | Contributing and testing | [docs/TESTING.md](docs/TESTING.md), [BUILDING_INSTALLERS.md](BUILDING_INSTALLERS.md), [docs/RELEASING.md](docs/RELEASING.md) |

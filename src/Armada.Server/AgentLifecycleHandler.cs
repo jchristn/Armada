@@ -584,6 +584,8 @@ namespace Armada.Server
                     JobKind = Armada.Core.Harbor.HarborJobKindEnum.Mission,
                     StructuredProgress = true
                 };
+                await LineageTrace.EnsureAsync(_Database, mission.LineageId, token).ConfigureAwait(false);
+                StageTrace.Started(mission, captain.Runtime, true);
                 Liveness.ObserveMissionRuntime(runtime, captain, mission, out _, out _);
                 SecretDelivery?.Observe(runtime, mission.Id);
                 string finalMessage = Path.Combine(_Settings.LogDirectory, "final-messages", mission.Id + ".txt");
@@ -649,7 +651,22 @@ namespace Armada.Server
         /// </summary>
         public async Task<int> HandleLaunchAgentAsync(Captain captain, Mission mission, Dock dock)
         {
-            using IDisposable logScope = RunLogScope.Push(mission.LineageId);
+            using IDisposable logScope = RunLogScope.Push(RunWork.Of(mission));
+            await LineageTrace.EnsureAsync(_Database, mission.LineageId).ConfigureAwait(false);
+            StageTrace.Started(mission, captain.Runtime, false);
+            try
+            {
+                return await LaunchAgentAsync(captain, mission, dock).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                HeldSpans.End(mission.Id, StageTrace.LaunchFailed, true);
+                throw;
+            }
+        }
+
+        private async Task<int> LaunchAgentAsync(Captain captain, Mission mission, Dock dock)
+        {
             Captain currentEligibility = await _Database.Captains.ReadAsync(captain.Id).ConfigureAwait(false) ?? captain;
             CaptainEligibility.RequireActive(currentEligibility);
             _Logging.Info(_Header + "launching " + captain.Runtime + " agent for captain " + captain.Id);
@@ -798,10 +815,12 @@ namespace Armada.Server
         {
             if (secrets == null) return;
             foreach (string line in secrets.Describe()) LaunchPlanner.WriteMissionLogNote(logFilePath, line);
-            if (EmitPayloadEventAsync == null) return;
             foreach (SecretWithheld missing in secrets.Missing())
-                await EmitPayloadEventAsync(SecretGrant.WithheldEventType, "Secret " + missing.SecretName + " was not given to the run: " + missing.Message, "secret_grant", missing.GrantId,
+            {
+                _WebSocketHub?.BroadcastSecretWithheld(mission, missing);
+                if (EmitPayloadEventAsync != null) await EmitPayloadEventAsync(SecretGrant.WithheldEventType, "Secret " + missing.SecretName + " was not given to the run: " + missing.Message, "secret_grant", missing.GrantId,
                     null, mission.Id, mission.VesselId, mission.VoyageId, missing).ConfigureAwait(false);
+            }
         }
 
         /// <summary>

@@ -40,4 +40,8 @@ refused is marked `Suspect` and no release uses it until its value is replaced. 
 `armada registry probe <registry> --package <name> --version <version>` asks what the registry holds, without a key where it can. An employee asks with
 `check_published`. Neither changes anything. On a hosted Admiral the address must be a public one.
 
+A registry that answers only with a key is asked by whoever holds it. When the secret lives on a Harbor, that Harbor asks and the
+Admiral hears only what the registry said, so the Harbor must be connected and up to date. A hosted Admiral uses no key of its own
+here: keep the key on a Harbor.
+
 How a release uses a registry is in [PUBLISHING.md](PUBLISHING.md).

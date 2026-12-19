@@ -867,6 +867,11 @@ namespace Armada.Core
         public static readonly string BudgetIdPrefix = "bdg_";
 
         /// <summary>
+        /// Organization alert ID prefix (AG-9.11).
+        /// </summary>
+        public static readonly string OrgAlertIdPrefix = "oal_";
+
+        /// <summary>
         /// Lineage retrospective ID prefix.
         /// </summary>
         public static readonly string RetrospectiveIdPrefix = "rtp_";

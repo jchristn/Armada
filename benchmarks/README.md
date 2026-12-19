@@ -63,8 +63,8 @@ a log.
 
 ```bash
 benchmarks/start-bench-server.sh --name gate --port 25160 --real-agents --telemetry
-dotnet run --project src/Armada.Gate -- --url http://127.0.0.1:25160 --setup-only
-dotnet run --project src/Armada.Gate -- --url http://127.0.0.1:25160 --pipelines Gate-D --packs csharp --runs 1
+dotnet run --project src/Armada.Gate -- --url http://127.0.0.1:25160 --token <TOKEN> --setup-only
+dotnet run --project src/Armada.Gate -- --url http://127.0.0.1:25160 --token <TOKEN> --pipelines Gate-D --packs csharp --runs 1
 ```
 
 The first run creates one model endpoint and captain per role and the gate pipelines in the isolated Admiral; later
@@ -81,6 +81,12 @@ Conductor models run freely, Ollama Cloud models sparingly, Opus and GPT-6.1 onl
 - No telemetry collector is started. Server-side stage latency is available from the `armada.selection.stage.duration`
   histogram when the bundled observability stack is running (see [docs/TELEMETRY.md](../docs/TELEMETRY.md)).
 - Results come from one machine and are a regression baseline, not a cross-product comparison.
+
+## Several executives (2.0.0)
+
+`run-organizations.py` runs three executives' plans on one pool of stub captains and prints a table of how long each waits
+under different concurrency limits. Start the Admiral with `start-bench-server.sh --stub-seconds 4`, which prints its data
+directory and an access token, and pass both. Results: [docs/PERFORMANCE.md](../docs/PERFORMANCE.md#three-executives-at-once-200).
 
 ## Landing benchmark (1.5.0)
 

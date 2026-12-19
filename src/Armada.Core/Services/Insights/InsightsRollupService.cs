@@ -50,11 +50,6 @@ namespace Armada.Core.Services.Insights
         public Func<IUsageCostEstimator?> Pricing { get; set; } = () => null;
 
         /// <summary>
-        /// Called after a table was written in a pass, with its name and the milliseconds it took. For the metrics.
-        /// </summary>
-        public Action<string, double>? OnTableRolled { get; set; } = null;
-
-        /// <summary>
         /// Instantiate.
         /// </summary>
         /// <param name="database">Database.</param>
@@ -96,6 +91,15 @@ namespace Armada.Core.Services.Insights
 
             Interlocked.Exchange(ref _LastPassMs, clock.ElapsedMilliseconds);
             Interlocked.Exchange(ref _LastPassTicks, _UtcNow().Ticks);
+            try
+            {
+                foreach (InsightsRollupTable table in (await ReadStatusAsync(null, token).ConfigureAwait(false)).Tables) InsightsTelemetry.Behind(table.Table, table.LagSeconds);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _Logging.Warn(_Header + "could not read how far the rollups are behind: " + ex.Message);
+            }
+
             return written;
         }
 
@@ -247,8 +251,8 @@ namespace Armada.Core.Services.Insights
             if (written > 0)
             {
                 // Both daily tables are written by the same transactions.
-                OnTableRolled?.Invoke(EmployeeDailyRollupsSchema.Table, clock.Elapsed.TotalMilliseconds);
-                OnTableRolled?.Invoke(OrgDailyRollupsSchema.Table, clock.Elapsed.TotalMilliseconds);
+                InsightsTelemetry.Rolled(EmployeeDailyRollupsSchema.Table, clock.Elapsed);
+                InsightsTelemetry.Rolled(OrgDailyRollupsSchema.Table, clock.Elapsed);
             }
 
             return written;
@@ -284,7 +288,7 @@ namespace Armada.Core.Services.Insights
                 if (ids.Count < _SummariesPerRead) break;
             }
 
-            if (written > 0) OnTableRolled?.Invoke(LineageSummariesSchema.Table, clock.Elapsed.TotalMilliseconds);
+            if (written > 0) InsightsTelemetry.Rolled(LineageSummariesSchema.Table, clock.Elapsed);
         }
 
         /// <summary>

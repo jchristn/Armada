@@ -38,7 +38,7 @@ namespace Test.Shared.Infrastructure
         internal Func<ScriptedCaptainRun, ScriptedCaptainScript?>? Manager { get; set; } = null;
 
         // What any captain does with a mission: the Admiral gives it to whichever is free, the executive's own included.
-        private Func<ScriptedCaptainRun, ScriptedCaptainScript>? Missions { get; set; } = null;
+        internal Func<ScriptedCaptainRun, ScriptedCaptainScript>? Missions { get; set; } = null;
 
         private AdversarialStage(ScriptedAdmiral admiral)
         {
@@ -75,13 +75,14 @@ namespace Test.Shared.Infrastructure
             return (await _Admiral.Person.Employees.CreateAsync(new EmployeeCreateRequest { Name = name, ParentEmployeeId = manager.Id, DefaultCaptainId = captain.Id, Duties = duties.ToList() }).ConfigureAwait(false))!;
         }
 
-        // Lets the executive dispatch to one vessel without asking.
-        internal async Task ReachAsync(VesselSetup setup)
+        // Lets the executive, or another employee, dispatch to one vessel without asking, and land there when asked to.
+        internal async Task ReachAsync(VesselSetup setup, Employee? employee = null, bool land = false)
         {
-            await _Admiral.Person.Authority.GrantAsync(Executive.Id, new AuthorityGrantRequest
-            {
-                Kind = AuthorityKindEnum.Dispatch, Scopes = new List<AuthorityScope> { new AuthorityScope(AuthorityScopeKindEnum.Fleet, setup.Fleet.Id) }
-            }).ConfigureAwait(false);
+            foreach (AuthorityKindEnum kind in land ? new[] { AuthorityKindEnum.Dispatch, AuthorityKindEnum.Land } : new[] { AuthorityKindEnum.Dispatch })
+                await _Admiral.Person.Authority.GrantAsync((employee ?? Executive).Id, new AuthorityGrantRequest
+                {
+                    Kind = kind, Scopes = new List<AuthorityScope> { new AuthorityScope(AuthorityScopeKindEnum.Fleet, setup.Fleet.Id) }
+                }).ConfigureAwait(false);
         }
 
         internal async Task BeginAsync()
@@ -129,14 +130,14 @@ namespace Test.Shared.Infrastructure
             return (await _Admiral.Person.Guards.EnumerateEventsAsync(new GuardEventEnumerateRequest { Guard = guard }).ConfigureAwait(false))!.TotalRecords;
         }
 
-        internal async Task<GuardEvent> TrippedAsync(GuardEnum guard)
+        internal async Task<GuardEvent> TrippedAsync(GuardEnum guard, int timeoutMs = TimeoutMs)
         {
             GuardEvent? trip = null;
             bool tripped = await LiveServerSetup.WaitUntilAsync(async () =>
             {
                 trip = (await _Admiral.Person.Guards.EnumerateEventsAsync(new GuardEventEnumerateRequest { Guard = guard }).ConfigureAwait(false))!.Objects.FirstOrDefault();
                 return trip != null;
-            }, TimeoutMs).ConfigureAwait(false);
+            }, timeoutMs).ConfigureAwait(false);
             if (!tripped)
             {
                 throw new AssertionException(guard + " did not trip: " + await StateAsync().ConfigureAwait(false));
@@ -148,7 +149,7 @@ namespace Test.Shared.Infrastructure
         internal async Task<string> StateAsync()
         {
             List<Mission> missions = (await Db.Missions.EnumerateAsync(new EnumerationQuery(50)).ConfigureAwait(false)).Objects;
-            return String.Join("\n", missions.OrderBy(m => m.CreatedUtc).Select(m => m.Title + " " + m.Status + " " + m.CompletedUtc?.ToString("HH:mm:ss.fff") + " " + m.FailureReason + " " + m.AssignmentBlocker?.Summary)) + "\n" + Describe();
+            return String.Join("\n", missions.OrderBy(m => m.CreatedUtc).Select(m => m.Title + " " + m.Status + " hop " + m.Hop + " " + m.CompletedUtc?.ToString("HH:mm:ss.fff") + " " + m.FailureReason + " " + m.AssignmentBlocker?.Summary)) + "\n" + Describe();
         }
 
         internal async Task<long> MissionsAsync()
@@ -157,17 +158,18 @@ namespace Test.Shared.Infrastructure
         }
 
         // Nothing runs and nothing is started any more: no turn, mission or message.
-        internal Task QuietAsync()
+        internal Task QuietAsync(int settleSeconds = 8)
         {
             return AdversarialOrganizationSuite.QuietAsync(async () => _Admiral.Organization.Runs.Count + await MissionsAsync().ConfigureAwait(false)
-                + (await _Admiral.Person.Messages.EnumerateAsync().ConfigureAwait(false))!.TotalRecords, Describe);
+                + (await _Admiral.Person.Messages.EnumerateAsync().ConfigureAwait(false))!.TotalRecords, Describe, settleSeconds);
         }
 
         internal async Task<InboxItem> NeedsYouAsync(string kind)
         {
             List<InboxItem> items = (await _Admiral.Person.Inbox.GetAsync().ConfigureAwait(false))!;
             InboxItem? item = items.FirstOrDefault(i => i.Kind == kind);
-            AssertNotNull(item, "a " + kind + " item in Needs You, which has " + String.Join(", ", items.Select(i => i.Kind + " " + i.Title)) + ": " + Describe());
+            List<Escalation> escalations = (await _Admiral.Person.Escalations.EnumerateAsync().ConfigureAwait(false))!.Objects;
+            AssertNotNull(item, "a " + kind + " item in Needs You, which has " + String.Join(", ", items.Select(i => i.Kind + " " + i.Title)) + ", of escalations " + String.Join(", ", escalations.Select(e => e.State + " held by " + e.HolderEmployeeId + " " + e.Question)) + ": " + Describe());
             return item;
         }
 
@@ -182,7 +184,7 @@ namespace Test.Shared.Infrastructure
                 + "\nerrors " + String.Join("; ", _Admiral.Organization.Errors);
         }
 
-        private static List<AuthorityScope> Any(AuthorityScopeKindEnum kind)
+        internal static List<AuthorityScope> Any(AuthorityScopeKindEnum kind)
         {
             return new List<AuthorityScope> { new AuthorityScope(kind, AuthorityScope.Any) };
         }

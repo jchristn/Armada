@@ -526,6 +526,7 @@ namespace Armada.Core.Services.Publishing
             target.State = state;
             target.Message = message;
             target.CompletedUtc = DateTime.UtcNow;
+            PublishingTelemetry.RecordUpdate(state);
             return SaveAsync(target, token);
         }
 

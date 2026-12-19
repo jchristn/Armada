@@ -9,9 +9,9 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
 
     /// <summary>
-    /// Turn telemetry on the Armada meter (AG-2.43): <c>armada.turns.total</c>, <c>armada.turns.duration</c> and
-    /// <c>armada.turns.queue_wait</c>, and one root span per turn from the moment it is queued until it ends. Ids go on the span
-    /// and never on a metric. Neither carries what was said. Thread safe.
+    /// Turn telemetry on the Armada meter (AG-2.43, AG-9.7): <c>armada.turns.total</c>, <c>armada.turns.duration</c> and
+    /// <c>armada.turns.queue_wait</c>, and one span per turn in the trace of its lineage, from the moment it runs until it ends. The
+    /// wait in the queue is a tag on the span. Ids go on the span and never on a metric. Neither carries what was said. Thread safe.
     /// </summary>
     public static class TurnTelemetry
     {
@@ -21,42 +21,51 @@ namespace Armada.Core.Services
         public const string SpanName = "armada.turn";
 
         /// <summary>
-        /// Environment variable that gives a captain process the span of its turn (W3C trace context).
+        /// A turn that answers a person in an employee's office.
         /// </summary>
-        public const string TraceParentVariable = "TRACEPARENT";
+        public const string Office = "office";
 
-        private const string _Office = "office";
-        private const string _Consult = "consult";
+        /// <summary>
+        /// A turn in which an employee handles what its organization sent it.
+        /// </summary>
+        public const string Management = "management";
+
+        /// <summary>
+        /// A turn in which an employee answers another one's question.
+        /// </summary>
+        public const string Consult = "consult";
+
+        /// <summary>
+        /// A turn that a standing order or a trigger started.
+        /// </summary>
+        public const string Wake = "wake";
+
+        private const int _MaxKinds = 10000;
         private static readonly Meter _Meter = new Meter(ArmadaMetrics.MeterName);
-        private static readonly ActivitySource _Source = new ActivitySource(ArmadaMetrics.MeterName);
         private static readonly Counter<long> _Total = _Meter.CreateCounter<long>("armada.turns.total", null, "Turns that ended, by kind and outcome");
         private static readonly Histogram<double> _Duration = _Meter.CreateHistogram<double>("armada.turns.duration", "s", "Time from the start of a turn to its end");
         private static readonly Histogram<double> _QueueWait = _Meter.CreateHistogram<double>("armada.turns.queue_wait", "s", "Time a turn waited before it started");
-        private static readonly ConcurrentDictionary<string, Activity> _Spans = new ConcurrentDictionary<string, Activity>(StringComparer.Ordinal);
+        private static readonly ConcurrentDictionary<string, string> _Kinds = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
 
         /// <summary>
-        /// Start the root span of a turn that was queued. Does nothing when no one listens to traces.
+        /// Start and hold the span of a turn that begins to run. Call after <see cref="LineageTrace.EnsureAsync"/>. Does nothing when
+        /// no one listens to traces.
         /// </summary>
         /// <param name="turn">Turn.</param>
         /// <exception cref="ArgumentNullException">Thrown when turn is null.</exception>
-        public static void Queued(Turn turn)
+        public static void Started(Turn turn)
         {
             ArgumentNullException.ThrowIfNull(turn);
-            if (!_Source.HasListeners()) return;
             Activity? ambient = Activity.Current;
             try
             {
-                // The request that queued the turn ends long before it, so the turn starts a trace of its own. One that another
-                // agent asked for over A2A stays in that agent's trace.
-                ActivityContext parent = ambient != null && ambient.OperationName == A2ATrace.RequestSpan ? ambient.Context : default;
+                // The pass that admits the turn serves every turn, and is not its parent.
                 Activity.Current = null;
-                Activity? span = _Source.StartActivity(SpanName, ActivityKind.Internal, parent);
+                Activity? span = LineageTrace.Start(SpanName, RunWork.Of(turn));
                 if (span == null) return;
-                span.SetTag("armada.turn.id", turn.Id);
                 span.SetTag("armada.turn.kind", KindOf(turn));
-                span.SetTag("armada.employee.id", turn.EmployeeId);
-                span.SetTag("armada.lineage.id", turn.LineageId);
-                _Spans[turn.Id] = span;
+                span.SetTag("armada.turn.queue_wait_seconds", Math.Max(0, (DateTime.UtcNow - UtcClock.ToUtc(turn.CreatedUtc)).TotalSeconds));
+                HeldSpans.Hold(turn.Id, span);
             }
             finally
             {
@@ -65,13 +74,18 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The span of a turn that has not ended.
+        /// Say what a turn turned out to be, once it has read what waits for it.
         /// </summary>
-        /// <param name="turnId">Turn, or null.</param>
-        /// <returns>The span, or null when the turn has none.</returns>
-        public static Activity? Find(string? turnId)
+        /// <param name="turn">Turn.</param>
+        /// <param name="kind">One of the kinds above.</param>
+        /// <exception cref="ArgumentNullException">Thrown when turn is null.</exception>
+        public static void Is(Turn turn, string kind)
         {
-            return turnId != null && _Spans.TryGetValue(turnId, out Activity? span) ? span : null;
+            ArgumentNullException.ThrowIfNull(turn);
+            string label = TelemetryLabel.Known(kind, Office, Management, Consult, Wake);
+            // A turn that never ends leaves its entry, so there is a most.
+            if (_Kinds.Count < _MaxKinds) _Kinds[turn.Id] = label;
+            HeldSpans.Find(turn.Id)?.SetTag("armada.turn.kind", label);
         }
 
         /// <summary>
@@ -85,7 +99,6 @@ namespace Armada.Core.Services
         {
             ArgumentNullException.ThrowIfNull(turn);
             string outcome = TelemetryLabel.Of<TurnStateEnum>(state);
-            // Management and wake turns arrive with the phases that add them.
             TagList tags = new TagList { { "kind", KindOf(turn) }, { "outcome", outcome } };
             _Total.Add(1, tags);
             DateTime queued = UtcClock.ToUtc(turn.CreatedUtc);
@@ -96,17 +109,16 @@ namespace Armada.Core.Services
                 _Duration.Record(Math.Max(0, (nowUtc - started).TotalSeconds), tags);
             }
 
-            if (!_Spans.TryRemove(turn.Id, out Activity? span)) return;
-            span.SetTag("outcome", outcome);
-            if (state == TurnStateEnum.Failed) span.SetStatus(ActivityStatusCode.Error);
-            Activity? ambient = Activity.Current;
-            span.Stop();
-            if (!ReferenceEquals(ambient, span)) Activity.Current = ambient;
+            // A turn that ended in the queue has no span, so it leaves a mark that it was there.
+            if (!HeldSpans.End(turn.Id, outcome, state == TurnStateEnum.Failed) && !turn.StartedUtc.HasValue)
+                LineageTrace.Record(SpanName, RunWork.Of(turn), nowUtc, nowUtc, outcome, "armada.turn.kind", KindOf(turn));
+            _Kinds.TryRemove(turn.Id, out _);
         }
 
         private static string KindOf(Turn turn)
         {
-            return turn.Kind == TurnKindEnum.Consult ? _Consult : _Office;
+            if (_Kinds.TryGetValue(turn.Id, out string? known)) return known;
+            return turn.Kind == TurnKindEnum.Consult ? Consult : turn.Kind == TurnKindEnum.Report ? Management : Office;
         }
     }
 }

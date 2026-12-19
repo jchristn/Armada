@@ -26,6 +26,7 @@ def _get_kwargs(
     disposition: PostFindingsEnumerateDisposition | Unset = UNSET,
     employee_id: str | Unset = UNSET,
     unsettled_only: bool | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
@@ -65,6 +66,8 @@ def _get_kwargs(
     params["employeeId"] = employee_id
 
     params["unsettledOnly"] = unsettled_only
+
+    params["lineageId"] = lineage_id
 
     params["status"] = status
 
@@ -128,6 +131,7 @@ def sync(
     disposition: PostFindingsEnumerateDisposition | Unset = UNSET,
     employee_id: str | Unset = UNSET,
     unsettled_only: bool | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
@@ -158,6 +162,7 @@ def sync(
         disposition (PostFindingsEnumerateDisposition | Unset): Filter: disposition
         employee_id (str | Unset): Filter: employeeId
         unsettled_only (bool | Unset): Filter: unsettledOnly
+        lineage_id (str | Unset): Filter: lineageId
         status (str | Unset): Filter: status
         voyage_id (str | Unset): Filter: voyageId
         mission_id (str | Unset): Filter: missionId
@@ -182,6 +187,7 @@ def sync(
             disposition=disposition,
             employee_id=employee_id,
             unsettled_only=unsettled_only,
+            lineage_id=lineage_id,
             status=status,
             voyage_id=voyage_id,
             mission_id=mission_id,
@@ -206,6 +212,7 @@ async def asyncio(
     disposition: PostFindingsEnumerateDisposition | Unset = UNSET,
     employee_id: str | Unset = UNSET,
     unsettled_only: bool | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
@@ -236,6 +243,7 @@ async def asyncio(
         disposition (PostFindingsEnumerateDisposition | Unset): Filter: disposition
         employee_id (str | Unset): Filter: employeeId
         unsettled_only (bool | Unset): Filter: unsettledOnly
+        lineage_id (str | Unset): Filter: lineageId
         status (str | Unset): Filter: status
         voyage_id (str | Unset): Filter: voyageId
         mission_id (str | Unset): Filter: missionId
@@ -260,6 +268,7 @@ async def asyncio(
             disposition=disposition,
             employee_id=employee_id,
             unsettled_only=unsettled_only,
+            lineage_id=lineage_id,
             status=status,
             voyage_id=voyage_id,
             mission_id=mission_id,

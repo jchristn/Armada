@@ -14,9 +14,9 @@ namespace Armada.Onboarding.Database.Implementations
     public class PlanMethods : IPlanMethods
     {
         private const string _Table = "plans";
-        private const string _Columns = "name, display_name, description, monthly_price_cents, currency, provider_price_id, public, max_users, max_captains, max_harbors, max_vessels, max_employees, max_executives, max_concurrent_missions, retention_days, max_artifact_storage_bytes, max_scratch_storage_bytes, max_tool_servers, max_secrets, max_registries, created_utc, last_update_utc";
-        private const string _InsertSql = "INSERT INTO plans (name, display_name, description, monthly_price_cents, currency, provider_price_id, public, max_users, max_captains, max_harbors, max_vessels, max_employees, max_executives, max_concurrent_missions, retention_days, max_artifact_storage_bytes, max_scratch_storage_bytes, max_tool_servers, max_secrets, max_registries, created_utc, last_update_utc) VALUES (@name, @display_name, @description, @monthly_price_cents, @currency, @provider_price_id, @public, @max_users, @max_captains, @max_harbors, @max_vessels, @max_employees, @max_executives, @max_concurrent_missions, @retention_days, @max_artifact_storage_bytes, @max_scratch_storage_bytes, @max_tool_servers, @max_secrets, @max_registries, @created_utc, @last_update_utc)";
-        private const string _UpdateSql = "UPDATE plans SET display_name = @display_name, description = @description, monthly_price_cents = @monthly_price_cents, currency = @currency, provider_price_id = @provider_price_id, public = @public, max_users = @max_users, max_captains = @max_captains, max_harbors = @max_harbors, max_vessels = @max_vessels, max_employees = @max_employees, max_executives = @max_executives, max_concurrent_missions = @max_concurrent_missions, retention_days = @retention_days, max_artifact_storage_bytes = @max_artifact_storage_bytes, max_scratch_storage_bytes = @max_scratch_storage_bytes, max_tool_servers = @max_tool_servers, max_secrets = @max_secrets, max_registries = @max_registries, max_artifact_storage_bytes, max_scratch_storage_bytes, max_tool_servers, max_secrets, max_registries, created_utc = @created_utc, last_update_utc = @last_update_utc WHERE name = @name";
+        private const string _Columns = "name, display_name, description, monthly_price_cents, currency, provider_price_id, public, max_users, max_captains, max_harbors, max_vessels, max_employees, max_executives, max_concurrent_missions, retention_days, max_artifact_storage_bytes, max_scratch_storage_bytes, max_tool_servers, max_secrets, max_registries, max_standing_orders, max_wakes_per_day, max_triggers, created_utc, last_update_utc";
+        private const string _InsertSql = "INSERT INTO plans (name, display_name, description, monthly_price_cents, currency, provider_price_id, public, max_users, max_captains, max_harbors, max_vessels, max_employees, max_executives, max_concurrent_missions, retention_days, max_artifact_storage_bytes, max_scratch_storage_bytes, max_tool_servers, max_secrets, max_registries, max_standing_orders, max_wakes_per_day, max_triggers, created_utc, last_update_utc) VALUES (@name, @display_name, @description, @monthly_price_cents, @currency, @provider_price_id, @public, @max_users, @max_captains, @max_harbors, @max_vessels, @max_employees, @max_executives, @max_concurrent_missions, @retention_days, @max_artifact_storage_bytes, @max_scratch_storage_bytes, @max_tool_servers, @max_secrets, @max_registries, @max_standing_orders, @max_wakes_per_day, @max_triggers, @created_utc, @last_update_utc)";
+        private const string _UpdateSql = "UPDATE plans SET display_name = @display_name, description = @description, monthly_price_cents = @monthly_price_cents, currency = @currency, provider_price_id = @provider_price_id, public = @public, max_users = @max_users, max_captains = @max_captains, max_harbors = @max_harbors, max_vessels = @max_vessels, max_employees = @max_employees, max_executives = @max_executives, max_concurrent_missions = @max_concurrent_missions, retention_days = @retention_days, max_artifact_storage_bytes = @max_artifact_storage_bytes, max_scratch_storage_bytes = @max_scratch_storage_bytes, max_tool_servers = @max_tool_servers, max_secrets = @max_secrets, max_registries = @max_registries, max_standing_orders = @max_standing_orders, max_wakes_per_day = @max_wakes_per_day, max_triggers = @max_triggers, created_utc = @created_utc, last_update_utc = @last_update_utc WHERE name = @name";
         private readonly SqlRunner _Runner;
 
         /// <summary>
@@ -34,7 +34,7 @@ namespace Armada.Onboarding.Database.Implementations
         {
             ArgumentNullException.ThrowIfNull(plan);
             Dictionary<string, object?> p = Params(plan);
-            string sql = _InsertSql + " ON CONFLICT (name) DO UPDATE SET display_name = @display_name, description = @description, monthly_price_cents = @monthly_price_cents, currency = @currency, provider_price_id = @provider_price_id, public = @public, max_users = @max_users, max_captains = @max_captains, max_harbors = @max_harbors, max_vessels = @max_vessels, max_employees = @max_employees, max_executives = @max_executives, max_concurrent_missions = @max_concurrent_missions, retention_days = @retention_days, max_artifact_storage_bytes = @max_artifact_storage_bytes, max_scratch_storage_bytes = @max_scratch_storage_bytes, max_tool_servers = @max_tool_servers, max_secrets = @max_secrets, max_registries = @max_registries, last_update_utc = @last_update_utc";
+            string sql = _InsertSql + " ON CONFLICT (name) DO UPDATE SET display_name = @display_name, description = @description, monthly_price_cents = @monthly_price_cents, currency = @currency, provider_price_id = @provider_price_id, public = @public, max_users = @max_users, max_captains = @max_captains, max_harbors = @max_harbors, max_vessels = @max_vessels, max_employees = @max_employees, max_executives = @max_executives, max_concurrent_missions = @max_concurrent_missions, retention_days = @retention_days, max_artifact_storage_bytes = @max_artifact_storage_bytes, max_scratch_storage_bytes = @max_scratch_storage_bytes, max_tool_servers = @max_tool_servers, max_secrets = @max_secrets, max_registries = @max_registries, max_standing_orders = @max_standing_orders, max_wakes_per_day = @max_wakes_per_day, max_triggers = @max_triggers, last_update_utc = @last_update_utc";
             return _Runner.ExecuteAsync(sql, p, token);
         }
 
@@ -75,7 +75,10 @@ namespace Armada.Onboarding.Database.Implementations
                     MaxScratchStorageBytes = Row.LongOrNull(r, "max_scratch_storage_bytes"),
                     MaxToolServers = Row.IntOrNull(r, "max_tool_servers"),
                     MaxSecrets = Row.IntOrNull(r, "max_secrets"),
-                    MaxRegistries = Row.IntOrNull(r, "max_registries")
+                    MaxRegistries = Row.IntOrNull(r, "max_registries"),
+                    MaxStandingOrders = Row.IntOrNull(r, "max_standing_orders"),
+                    MaxWakesPerDay = Row.IntOrNull(r, "max_wakes_per_day"),
+                    MaxTriggers = Row.IntOrNull(r, "max_triggers")
                 }
             };
         }
@@ -104,6 +107,9 @@ namespace Armada.Onboarding.Database.Implementations
                 { "max_tool_servers", x.Entitlements.MaxToolServers },
                 { "max_secrets", x.Entitlements.MaxSecrets },
                 { "max_registries", x.Entitlements.MaxRegistries },
+                { "max_standing_orders", x.Entitlements.MaxStandingOrders },
+                { "max_wakes_per_day", x.Entitlements.MaxWakesPerDay },
+                { "max_triggers", x.Entitlements.MaxTriggers },
                 { "created_utc", DateTime.UtcNow },
                 { "last_update_utc", DateTime.UtcNow }
             };

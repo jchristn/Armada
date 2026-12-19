@@ -327,7 +327,9 @@ namespace Armada.Core.Services.Releases
         private async Task<bool> StepAsync(ReleaseRun run, CancellationToken token)
         {
             ReleaseStageEnum stage = run.Stage;
-            using System.Diagnostics.Activity? span = PublishTelemetry.StartSpan("stage", run.ReleaseId);
+            await LineageTrace.EnsureAsync(_Database, run.LineageId, token).ConfigureAwait(false);
+            using IDisposable logScope = RunLogScope.Push(new RunWork { LineageId = run.LineageId, EmployeeId = run.EmployeeId, Duty = DutyEnum.Release });
+            using System.Diagnostics.Activity? span = PublishTelemetry.StartSpan("stage", run.LineageId, run.ReleaseId);
             span?.SetTag("armada.release.stage", stage.ToString());
             try
             {
@@ -748,7 +750,8 @@ namespace Armada.Core.Services.Releases
             release.Status = ReleaseStatusEnum.Shipped;
             release.PublishedUtc ??= Now();
             release.LastUpdateUtc = Now();
-            release.MissionIds = release.MissionIds.Concat(new[] { run.PrepareMissionId, run.VerifyMissionId }.Where(m => m != null).Select(m => m!)).Distinct().ToList();
+            release.MissionIds = new[] { run.PrepareMissionId, run.VerifyMissionId }.Where(m => m != null).Select(m => m!).Concat(release.MissionIds).Concat(await LandedAsync(run, vessel, token).ConfigureAwait(false))
+                .Distinct().Take(CollectionLimits.MaxLinkedIds).ToList();
             await _Database.Releases.UpdateAsync(release, token).ConfigureAwait(false);
             if ((await _Database.Deployments.EnumerateAllAsync(new DeploymentQuery { TenantId = run.TenantId, ReleaseId = run.ReleaseId }, token).ConfigureAwait(false)).Count == 0)
             {
@@ -774,6 +777,16 @@ namespace Armada.Core.Services.Releases
             Enter(run, ReleaseStageEnum.Propagate);
             await SaveAsync(run, "Tagged " + release.TagName + "." + branch, token).ConfigureAwait(false);
             return true;
+        }
+
+        // The missions whose commits the release ships, newest first. An update among them keeps the release in the chain that began
+        // it, so its own updates never go back to a repository that was released earlier.
+        private async Task<List<string>> LandedAsync(ReleaseRun run, Vessel vessel, CancellationToken token)
+        {
+            string clone = await _Git.RefreshAsync(vessel, token).ConfigureAwait(false);
+            HashSet<string> commits = (await _Git.CommitsAsync(clone, run.PreviousTag, run.ReleaseCommit!, token).ConfigureAwait(false)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return (await _Database.Missions.EnumerateSummariesByVesselAsync(run.TenantId, vessel.Id, token).ConfigureAwait(false))
+                .Where(m => m.CommitHash != null && commits.Contains(m.CommitHash)).OrderByDescending(m => m.CreatedUtc).Select(m => m.Id).ToList();
         }
 
         private async Task<bool> PropagateAsync(ReleaseRun run, CancellationToken token)

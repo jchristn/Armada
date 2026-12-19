@@ -40,6 +40,7 @@ namespace Armada.Server
             RegistryService registries = new RegistryService(components.Database, components.Settings, new RegistryProbe(components.Settings, http), components.Logging);
             GrantedReleaseKeys keys = new GrantedReleaseKeys(components.Database, new SecretDeliveryService(components.Database, components.SecretProviders), components.SecretProviders, components.Containment);
             registries.Keys = keys;
+            registries.Harbors = new HarborLinkRegistryProbe(components.HarborConnectionManager);
             ReleasePreconditions preconditions = new ReleasePreconditions(components.Database, components.Settings, components.Authority, registries) { Keys = keys };
             PublishIntentService intents = new PublishIntentService(components.Database, components.Settings, events);
             ReleaseGit git = new ReleaseGit(components.Database, components.Settings, components.Git, commands);
@@ -85,6 +86,7 @@ namespace Armada.Server
                     id = evt.EntityId, entityType = evt.EntityType, message = evt.Message, vesselId = evt.VesselId, employeeId = evt.EmployeeId, missionId = evt.MissionId, lineageId = evt.LineageId
                 });
                 if (evt.EventType == ReleaseEvents.Approval) _ = TryAsync(components, "approval " + evt.EntityId, () => AnnounceAsync(components, evt));
+                if (evt.EventType == ReleaseEvents.Progress) _ = TryAsync(components, "progress of " + evt.EntityId, () => AnnounceProgressAsync(components, evt.EntityId!));
             };
             // Every status change of a mission goes through the checked transition, so a release hears of its mission at once.
             Func<Mission, MissionStatusEnum, string, Task>? told = components.Transitions.StatusChanged;
@@ -118,6 +120,13 @@ namespace Armada.Server
             ReleaseApproval? approval = await components.Database.ReleaseApprovals.ReadAsync(evt.TenantId, evt.EntityId!).ConfigureAwait(false);
             Vessel? vessel = approval?.VesselId == null ? null : await components.Database.Vessels.ReadAsync(approval.VesselId).ConfigureAwait(false);
             components.PushNotifications?.OnReleaseApproval(approval, vessel?.Name ?? approval?.ReleaseId ?? "");
+        }
+
+        private static async Task AnnounceProgressAsync(ArmadaServerComponents components, string releaseId)
+        {
+            ReleaseRun? run = components.PushNotifications == null ? null : await components.Database.ReleaseRuns.ReadAsync(releaseId).ConfigureAwait(false);
+            Vessel? vessel = run == null ? null : await components.Database.Vessels.ReadAsync(run.VesselId).ConfigureAwait(false);
+            components.PushNotifications?.OnReleaseMoved(run, vessel?.Name ?? run?.VesselId ?? "");
         }
 
         private static async Task AnnounceKeysAsync(ArmadaServerComponents components, CancellationToken token)

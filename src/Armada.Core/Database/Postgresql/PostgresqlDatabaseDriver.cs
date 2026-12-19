@@ -397,6 +397,7 @@ namespace Armada.Core.Database.Postgresql
             EmployeeEnvelopes = new EmployeeEnvelopeMethods(new PostgresqlBlackBoxSqlDialect(this));
             PlanSlices = new PlanSliceMethods(new PostgresqlBlackBoxSqlDialect(this));
             Budgets = new BudgetMethods(new PostgresqlBlackBoxSqlDialect(this));
+            OrgAlerts = new OrgAlertMethods(new PostgresqlBlackBoxSqlDialect(this));
             LineageRetrospectives = new LineageRetrospectiveMethods(new PostgresqlBlackBoxSqlDialect(this));
             ReviewDetections = new ReviewDetectionMethods(new PostgresqlBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new PostgresqlBlackBoxSqlDialect(this));

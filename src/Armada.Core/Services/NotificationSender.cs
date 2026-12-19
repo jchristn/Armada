@@ -75,6 +75,7 @@ namespace Armada.Core.Services
             request.Headers.TryAddWithoutValidation(NotificationSigner.EventHeader, delivery.EventName);
             request.Headers.TryAddWithoutValidation(NotificationSigner.DeliveryHeader, delivery.Id);
             request.Headers.UserAgent.Add(new ProductInfoHeaderValue("Armada-Notifications", "2.0"));
+            if (delivery.TraceParent != null) request.Headers.TryAddWithoutValidation(LineageTrace.TraceParentHeader, delivery.TraceParent);
             if (credential != null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", credential);
 
             using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(token);

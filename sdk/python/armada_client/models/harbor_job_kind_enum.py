@@ -10,3 +10,4 @@ class HarborJobKindEnum(OpenStrEnum):
     OTHER = "Other"
     UNKNOWN = "Unknown"
     USAGE_PROBE = "UsageProbe"
+    WAKE = "Wake"

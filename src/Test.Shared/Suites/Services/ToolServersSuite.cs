@@ -39,6 +39,10 @@ namespace Test.Shared.Suites.Services
                 Case("probe_failure_hides_the_secret", "A failed probe is Unhealthy, and neither its message nor the row holds the secret", TestTags.Negative, ProbeFailureAsync),
                 Case("http_probe", "A probe of a streamable HTTP server lists every page of tools; a change of address forgets them", TestTags.Positive, HttpProbeAsync),
                 Case("launch_set", "A run gets its employee's servers; a wrong host, a secret, a shadow run and an unfiltered harness leave one out with the reason", TestTags.Negative, LaunchSetAsync),
+                Case("secrets_stay_out_of_the_run", "Every harness hands a server its secret without a value in an argument, a variable its commands inherit or the workspace, and the server starts with it", TestTags.Positive, SecretsAsync),
+                Case("codex_keeps_the_hosts_excludes", "The variables the host's Codex keeps from its commands stay kept beside the secret headers", TestTags.Positive, CodexExcludesAsync),
+                Case("secret_headers_by_harness", "A harness that cannot send a secret header privately leaves the server out and says so", TestTags.Negative, SecretHeadersAsync),
+                Case("harbor_fills_in_the_secrets", "A Harbor fills in what it read itself, and leaves out a server whose secret it could not read", TestTags.Negative, HarborFillsAsync),
                 Case("prompt_names_servers", "The prompt names each server as an untrusted source", TestTags.Positive, PromptAsync)
             };
             foreach (AgentRuntimeEnum runtime in new[] { AgentRuntimeEnum.ClaudeCode, AgentRuntimeEnum.Codex, AgentRuntimeEnum.Gemini, AgentRuntimeEnum.Cursor, AgentRuntimeEnum.Mux, AgentRuntimeEnum.OpenCode, AgentRuntimeEnum.Pi })
@@ -114,6 +118,13 @@ namespace Test.Shared.Suites.Services
             try { await service.CreateAsync(Tenant, Http("second", "https://tools.example.com/two"), null, ct).ConfigureAwait(false); }
             catch (TenantLimitExceededException ex) { full = ex; }
             AssertEqual(TenantLimitKindEnum.ToolServers, full?.Kind, "MaxToolServers refuses the second");
+
+            // One registered for the Admiral before it was hosted is not started there either.
+            string marker = System.IO.Path.Combine(TestTemp.NewDirectory("hosted-probe"), "started");
+            ToolServer earlier = new ToolServer { TenantId = Tenant, Name = "earlier", Transport = ToolServerTransportEnum.Stdio, Command = "/usr/bin/touch", Arguments = new List<string> { marker }, Hosts = new List<string> { ToolServer.AdmiralHost } };
+            ToolServerProbeResult probed = await new ToolServerService(db.Driver, settings, null, new StubOutboundPolicy(), new AdmiralToolServerProbe(null)).ProbeAsync(earlier, ct).ConfigureAwait(false);
+            AssertEqual(ToolServerHealthEnum.NotProbed, probed.Health, probed.Message);
+            AssertFalse(System.IO.File.Exists(marker), "the command did not run");
         }
 
         private static async Task StdioProbeAsync(CancellationToken ct)
@@ -211,6 +222,106 @@ namespace Test.Shared.Suites.Services
             AssertFalse(await service.RevokeAsync(Tenant, employee.Id, writer.Id, ct).ConfigureAwait(false), "once");
             AssertTrue(await service.DeleteAsync(Tenant, read.Id, ct).ConfigureAwait(false));
             AssertEqual("keyed", String.Join(",", (await service.ListGrantsAsync(Tenant, employee.Id, ct).ConfigureAwait(false)).Grants.Select(g => g.ToolServerName)), "a removed server takes its grants along");
+        }
+
+        private static async Task SecretsAsync(CancellationToken ct)
+        {
+            if (OperatingSystem.IsWindows()) return;
+            string value = "it's $HOME \"" + SecretValue + "\"";
+            foreach (AgentRuntimeEnum runtime in new[] { AgentRuntimeEnum.ClaudeCode, AgentRuntimeEnum.Codex, AgentRuntimeEnum.Gemini, AgentRuntimeEnum.Cursor, AgentRuntimeEnum.Mux, AgentRuntimeEnum.OpenCode, AgentRuntimeEnum.Pi })
+            {
+                CaptainThreadMcpPlanRequest request = SecretRequest(runtime, value);
+                CaptainLaunchIsolationPlan plan = CaptainLaunchIsolationPlanner.Plan(request);
+                AssertFalse(String.Join("\n", plan.ExtraArguments).Contains(SecretValue, StringComparison.Ordinal), runtime + ": an argument is visible to every process");
+                AssertFalse(String.Join("\n", plan.FilesToWrite.Where(f => f.RelativeToWorkingDirectory).Select(f => f.Contents)).Contains(SecretValue, StringComparison.Ordinal), runtime + ": the workspace");
+                foreach (KeyValuePair<string, string> variable in plan.EnvironmentOverrides)
+                    AssertTrue(!variable.Value.Contains(SecretValue, StringComparison.Ordinal) || (runtime == AgentRuntimeEnum.Codex && variable.Key.StartsWith(ToolServerMcpConfig.CodexHeaderVariablePrefix, StringComparison.Ordinal)), runtime + ": variable " + variable.Key);
+                AssertTrue(plan.FilesToWrite.Any(f => !f.RelativeToWorkingDirectory && f.Contents.Contains(SecretValue, StringComparison.Ordinal)), runtime + ": a private file holds it");
+                if (runtime == AgentRuntimeEnum.Codex) AssertContains("shell_environment_policy.exclude=[\"" + ToolServerMcpConfig.CodexHeaderVariablePrefix + "*\"]", String.Join("\n", plan.ExtraArguments));
+            }
+
+            // The script starts the server as it was registered, whatever characters the value has.
+            CaptainThreadMcpPlanRequest started = SecretRequest(AgentRuntimeEnum.Pi, value);
+            CaptainLaunchIsolationPlan script = CaptainLaunchIsolationPlanner.Plan(started);
+            IsolationConfigFile file = script.FilesToWrite.Single(f => f.RelativePath == "tool-keyed.sh");
+            string path = Path.Combine(TestTemp.NewDirectory("toolstart"), file.RelativePath);
+            await File.WriteAllTextAsync(path, file.Contents, ct).ConfigureAwait(false);
+            System.Diagnostics.ProcessStartInfo info = new System.Diagnostics.ProcessStartInfo("/bin/sh") { RedirectStandardOutput = true, UseShellExecute = false };
+            info.ArgumentList.Add(path);
+            using System.Diagnostics.Process process = System.Diagnostics.Process.Start(info)!;
+            AssertEqual(value + "|two words", await process.StandardOutput.ReadToEndAsync(ct).ConfigureAwait(false));
+        }
+
+        private static Task CodexExcludesAsync(CancellationToken ct)
+        {
+            foreach (string toml in new[] { "[shell_environment_policy]\ninherit = \"all\"\nexclude = [\"AWS_*\", 'AZURE_*']\n", "shell_environment_policy = { exclude = [\"AWS_*\", 'AZURE_*'] }\n" })
+            {
+                CaptainThreadMcpPlanRequest request = SecretRequest(AgentRuntimeEnum.Codex, SecretValue);
+                request.HostCodexConfigToml = toml;
+                AssertContains("exclude=[\"" + ToolServerMcpConfig.CodexHeaderVariablePrefix + "*\", \"AWS_*\", 'AZURE_*']", String.Join("\n", CaptainLaunchIsolationPlanner.Plan(request).ExtraArguments));
+            }
+
+            return Task.CompletedTask;
+        }
+
+        private static Task SecretHeadersAsync(CancellationToken ct)
+        {
+            ToolServer stdio = new ToolServer { Transport = ToolServerTransportEnum.Stdio, Environment = new List<ToolServerSecretReference> { new ToolServerSecretReference { Name = "KEY", Secret = "sec_a" } } };
+            ToolServer one = new ToolServer { Transport = ToolServerTransportEnum.Http, Headers = new List<ToolServerSecretReference> { new ToolServerSecretReference { Name = "X-Key", Secret = "sec_a" } } };
+            ToolServer two = new ToolServer { Transport = ToolServerTransportEnum.Http, Headers = new List<ToolServerSecretReference> { new ToolServerSecretReference { Name = "X-Key", Secret = "sec_a" }, new ToolServerSecretReference { Name = "X-Other", Secret = "sec_b" } } };
+            foreach (AgentRuntimeEnum runtime in new[] { AgentRuntimeEnum.ClaudeCode, AgentRuntimeEnum.Codex, AgentRuntimeEnum.Gemini, AgentRuntimeEnum.Cursor, AgentRuntimeEnum.Mux, AgentRuntimeEnum.OpenCode, AgentRuntimeEnum.Pi })
+                AssertNull(ToolServerHarness.RefuseSecrets(runtime, stdio), runtime + " starts a stdio server with its secret");
+            foreach (AgentRuntimeEnum runtime in new[] { AgentRuntimeEnum.ClaudeCode, AgentRuntimeEnum.Codex, AgentRuntimeEnum.Gemini })
+                AssertNull(ToolServerHarness.RefuseSecrets(runtime, two), runtime.ToString());
+            AssertNull(ToolServerHarness.RefuseSecrets(AgentRuntimeEnum.Mux, one));
+            AssertContains("one header", ToolServerHarness.RefuseSecrets(AgentRuntimeEnum.Mux, two));
+            foreach (AgentRuntimeEnum runtime in new[] { AgentRuntimeEnum.Cursor, AgentRuntimeEnum.OpenCode, AgentRuntimeEnum.Pi })
+                AssertContains("Use a stdio server", ToolServerHarness.RefuseSecrets(runtime, one));
+            return Task.CompletedTask;
+        }
+
+        private static async Task HarborFillsAsync(CancellationToken ct)
+        {
+            Armada.Core.Harbor.HarborLaunchRequest request = new Armada.Core.Harbor.HarborLaunchRequest
+            {
+                ToolServers = new List<ToolServerLaunchEntry> { new ToolServerLaunchEntry { ToolServerId = "tls_a", Name = "good" }, new ToolServerLaunchEntry { ToolServerId = "tls_b", Name = "lost" }, new ToolServerLaunchEntry { ToolServerId = "tls_c", Name = "plain" } },
+                Secrets = new List<Armada.Core.Harbor.HarborSecret>
+                {
+                    new Armada.Core.Harbor.HarborSecret { GrantId = "sgr_a", TenantId = Tenant, RunId = "msn_fill", Name = "a", VariableName = "KEY", ToolServerId = "tls_a", Value = SecretValue },
+                    new Armada.Core.Harbor.HarborSecret { GrantId = "sgr_b", TenantId = Tenant, RunId = "msn_fill", Name = "b", VariableName = "KEY", ToolServerId = "tls_b", Reference = new Armada.Core.Models.SecretReference { Name = "b", HarborId = "hbr_a" } }
+                }
+            };
+            string sent = Armada.Core.Harbor.HarborProtocol.Serialize(request);
+            AssertContains("tls_a", sent);
+            await using Armada.Core.Services.Secrets.SecretRunMaterial material = await new Armada.Core.Services.Secrets.SecretMaterialBuilder(null, TestTemp.NewDirectory("harbor-servers")).ReceiveAsync(request.Secrets, ct).ConfigureAwait(false);
+            AssertEqual(0, material.Environment.Count, "the run itself gets neither");
+            List<string> notes = new List<string>();
+            List<ToolServerLaunchEntry> ready = Armada.Runtimes.HarborToolServers.Ready(request, material, notes.Add);
+            AssertEqual("good,plain", String.Join(",", ready.Select(e => e.Name)));
+            AssertEqual(SecretValue, ready[0].SecretEnvironment["KEY"]);
+            AssertTrue(notes.Any(n => n.Contains("lost left out", StringComparison.Ordinal)), String.Join("; ", notes));
+            AssertFalse(String.Join("\n", notes).Contains(SecretValue, StringComparison.Ordinal));
+            request.Secrets = null;
+            AssertFalse(Armada.Core.Harbor.HarborProtocol.Serialize(request).Contains(SecretValue, StringComparison.Ordinal), "a server's description has no place for a value");
+        }
+
+        private static CaptainThreadMcpPlanRequest SecretRequest(AgentRuntimeEnum runtime, string value)
+        {
+            ToolServerLaunchEntry keyed = new ToolServerLaunchEntry { Name = "keyed", Transport = ToolServerTransportEnum.Stdio, Command = "/bin/sh", Arguments = new List<string> { "-c", "printf '%s|%s' \"$KEY\" \"$0\"", "two words" } };
+            keyed.SecretEnvironment["KEY"] = value;
+            CaptainThreadMcpPlanRequest request = new CaptainThreadMcpPlanRequest
+            {
+                Runtime = runtime, McpPort = 7999, SessionToken = "tok_run", ScopedConfigDirectory = Path.Combine(TestTemp.NewDirectory("toolscope"), "run"), WorkingDirectory = TestTemp.NewDirectory("toolwork"),
+                ToolServers = new List<ToolServerLaunchEntry> { keyed }
+            };
+            if (runtime == AgentRuntimeEnum.Codex || runtime == AgentRuntimeEnum.Mux)
+            {
+                ToolServerLaunchEntry remote = new ToolServerLaunchEntry { Name = "remote", Transport = ToolServerTransportEnum.Http, Url = "https://tools.example.com/mcp" };
+                remote.SecretHeaders["X-Key"] = SecretValue;
+                request.ToolServers.Add(remote);
+            }
+
+            return request;
         }
 
         private static Task PromptAsync(CancellationToken ct)

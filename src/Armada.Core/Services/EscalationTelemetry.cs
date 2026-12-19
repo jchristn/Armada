@@ -72,7 +72,7 @@ namespace Armada.Core.Services
 
         private static TagList Tags(bool blocking, EscalationLevelEnum level, string outcome)
         {
-            return new TagList { { "kind", blocking ? "blocking" : "question" }, { "level", level.ToString().ToLowerInvariant() }, { "outcome", outcome } };
+            return new TagList { { "kind", blocking ? "blocking" : "question" }, { "level", TelemetryLabel.Of<EscalationLevelEnum>(level) }, { "outcome", outcome } };
         }
 
         private static string OutcomeOf(EscalationStepEnum step)

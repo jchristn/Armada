@@ -236,6 +236,10 @@ namespace Armada.Core.Services
                     case InboxItemKinds.BudgetWarning:
                         sections.Add(MemorySection(snoozed, kind, t => BudgetWarningsAsync(auth, t)));
                         break;
+                    case InboxItemKinds.OrgAlert:
+                        // One row for each condition that holds, so there are few.
+                        sections.Add(MemorySection(snoozed, kind, t => OrgAlertItemsAsync(auth, t)));
+                        break;
                     case InboxItemKinds.SelectionBlocked:
                         sections.Add(SelectionBlockedSection(auth, snoozed));
                         break;
@@ -376,6 +380,28 @@ namespace Armada.Core.Services
             return items;
         }
 
+        // For the people of the organization: its owner, the members of its office and the administrators.
+        private async Task<List<InboxItem>> OrgAlertItemsAsync(AuthContext auth, CancellationToken token)
+        {
+            List<InboxItem> items = new List<InboxItem>();
+            if (CallerKinds.IsRun(auth)) return items;
+            List<OrgAlert> open = await _Database.OrgAlerts.EnumerateOpenAsync(auth.IsAdmin ? null : auth.TenantId ?? Constants.DefaultTenantId, token).ConfigureAwait(false);
+            if (open.Count == 0) return items;
+            ManagerLine line = new ManagerLine(_Database);
+            foreach (OrgAlert alert in open)
+            {
+                if (!await line.CoversAsync(auth, alert.TenantId, null, null, alert.ExecutiveId, false, token).ConfigureAwait(false)) continue;
+                string name = (alert.EmployeeId == null ? null : await _Database.Employees.ReadAsync(alert.EmployeeId, token).ConfigureAwait(false))?.Name ?? alert.EmployeeId ?? "";
+                items.Add(new InboxItem
+                {
+                    Kind = InboxItemKinds.OrgAlert, Severity = InboxSeverityEnum.Info, EntityName = name, EntityType = "org_alert", EntityId = alert.Id, ExecutiveId = alert.ExecutiveId,
+                    Href = alert.EscalationId != null ? "/inbox?item=" + Uri.EscapeDataString(alert.EscalationId) : "/employees/" + Uri.EscapeDataString(alert.EmployeeId ?? "")
+                }.Say(OrgAlertMessages.Title(alert, name), OrgAlertMessages.Detail(alert)));
+            }
+
+            return items;
+        }
+
         /// <summary>Minutes an operator-actionable selection wait lasts before it becomes a Needs You item.</summary>
         public const int SelectionBlockedMinutes = 15;
 
@@ -490,7 +516,7 @@ namespace Armada.Core.Services
             return (await new RegistryKeyReader(_Database).KeysNeedingAttentionAsync(auth.TenantId, token).ConfigureAwait(false)).Select(key => new InboxItem
             {
                 Kind = InboxItemKinds.KeyExpiry, Severity = RegistryKeyMessages.NeedsPush(key) ? InboxSeverityEnum.Warning : InboxSeverityEnum.Info, EntityName = key.SecretName, EntityType = "secret",
-                EntityId = key.SecretId, Href = "/vault?secret=" + key.SecretId, RegistryKey = key, ExpiresUtc = key.ExpiresUtc
+                EntityId = key.SecretId, Href = "/server?tab=vault&secret=" + key.SecretId, RegistryKey = key, ExpiresUtc = key.ExpiresUtc
             }.Say(RegistryKeyMessages.Title(key), RegistryKeyMessages.Detail(key))).ToList();
         }
 

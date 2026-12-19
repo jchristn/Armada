@@ -64,6 +64,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// A finding (fnd_).
         /// </summary>
-        Finding
+        Finding,
+
+        /// <summary>
+        /// An alert of an organization (oal_). It waits to be read and takes no answer.
+        /// </summary>
+        OrgAlert
     }
 }

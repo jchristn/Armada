@@ -667,6 +667,34 @@ namespace Armada.Server.WebSocket
         }
 
         /// <summary>
+        /// Tell a tenant that a secret was granted or a grant was taken back (<c>secret.granted</c>, <c>secret.grant_revoked</c>).
+        /// </summary>
+        /// <param name="evt">The recorded event.</param>
+        /// <param name="grant">The grant. Any member of the tenant may read it, and it holds no value.</param>
+        public void BroadcastSecretGrant(ArmadaEvent evt, SecretGrant grant)
+        {
+            if (evt == null || grant == null) return;
+            BroadcastToTenant(grant.TenantId, evt.EventType, new
+            {
+                grantId = grant.Id, secretId = grant.SecretId, employeeId = grant.EmployeeId, workflowProfileId = grant.WorkflowProfileId, toolServerId = grant.ToolServerId, message = evt.Message, createdUtc = evt.CreatedUtc
+            });
+        }
+
+        /// <summary>
+        /// Tell a tenant that a run started without a secret that was granted (<c>secret.withheld</c>).
+        /// </summary>
+        /// <param name="mission">The run's mission.</param>
+        /// <param name="missing">The secret, and why it stayed away.</param>
+        public void BroadcastSecretWithheld(Mission mission, SecretWithheld missing)
+        {
+            if (mission == null || missing == null) return;
+            BroadcastToTenant(mission.TenantId, SecretGrant.WithheldEventType, new
+            {
+                grantId = missing.GrantId, secretId = missing.SecretId, missionId = mission.Id, reason = missing.Reason, message = missing.Message, createdUtc = DateTime.UtcNow
+            });
+        }
+
+        /// <summary>
         /// Tell the admins of a tenant that a secret came closer to its expiry (<c>secret.expiring</c>). The value is not in it.
         /// </summary>
         /// <param name="evt">The recorded event.</param>
@@ -1029,7 +1057,7 @@ namespace Armada.Server.WebSocket
         {
             try
             {
-                string json = DeliveredSecrets.Redact(JsonSerializer.Serialize(payload, _JsonOptions));
+                string json = DeliveredSecrets.Redact(JsonSerializer.Serialize(payload, _JsonOptions), RedactionStreamEnum.Event);
 
                 foreach (KeyValuePair<Guid, WebSocketClientState> kvp in _Clients)
                 {

@@ -174,6 +174,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("fail_fails_the_stage", "Fail stops the attempt and fails the stage with MaxRuntimeExceeded", TestTags.Reliability, async () =>
             {
+                using MeasurementLog measured = new MeasurementLog("armada.missions.runtime_exceeded");
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 StallTestFixture fixture = await OverBudgetAsync(testDb.Driver, StageOverrunActionEnum.Fail).ConfigureAwait(false);
                 await AddIdleCaptainAsync(testDb.Driver, "alt", CaptainTierEnum.Standard).ConfigureAwait(false);
@@ -185,6 +186,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(MissionStatusEnum.Failed, mission.Status);
                 AssertEqual(MissionFailureKindEnum.MaxRuntimeExceeded, mission.FailureKind);
                 AssertEqual(0, mission.StageReroutes, "Fail never reroutes, even with a captain free");
+                AssertTrue(measured.Sum("armada.missions.runtime_exceeded") >= 1, "the overrun is counted");
             }));
 
             cases.Add(CaseAsync("first_response_timeouts_count_once", "First-response timeouts reroute at the configured count and spend the model-timeout allowance once each", TestTags.Reliability, async () =>

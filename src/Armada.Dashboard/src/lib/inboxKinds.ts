@@ -32,6 +32,14 @@ export const INBOX_KINDS = {
   lineageRenewal: 'lineage_renewal',
   /** A budget that only warns is used up; a notice, not an approval. */
   budgetWarning: 'budget_warning',
+  /** A person picks the version of a release, or decides about taking one back. */
+  releaseApproval: 'release_approval',
+  /** A registry key expires soon, has expired or was refused; `registryKey` says which releases it stops. */
+  keyExpiry: 'key_expiry',
+  /** A release left updates of dependent repositories for a person. */
+  propagationLeft: 'propagation_left',
+  /** Something about an organization its owners should know; it goes when its condition ends. */
+  orgAlert: 'org_alert',
 } as const;
 
 /** Inbox kind of a pending CLI tool permission request (InboxItemKinds.CliPermission). */
@@ -41,10 +49,11 @@ export const CLI_PERMISSION_KIND = INBOX_KINDS.cliPermission;
 export const APPROVAL_KINDS: ReadonlySet<string> = new Set([
   INBOX_KINDS.review, INBOX_KINDS.deploymentApproval, INBOX_KINDS.askProposal, CLI_PERMISSION_KIND,
   INBOX_KINDS.escalation, INBOX_KINDS.dispute, INBOX_KINDS.guardFreeze, INBOX_KINDS.lineageRenewal,
+  INBOX_KINDS.releaseApproval,
 ]);
 
 /** Kinds that need no answer: something to know, which a person may dismiss. */
-export const NOTICE_KINDS: ReadonlySet<string> = new Set([INBOX_KINDS.budgetWarning]);
+export const NOTICE_KINDS: ReadonlySet<string> = new Set([INBOX_KINDS.budgetWarning, INBOX_KINDS.orgAlert]);
 
 export function isApprovalKind(kind: string | null | undefined): boolean {
   return !!kind && APPROVAL_KINDS.has(kind);
@@ -93,6 +102,8 @@ export function inboxActionLabel(t: Translate, item: Pick<InboxItem, 'kind'>): s
   if (item.kind === INBOX_KINDS.dispute) return t('Decide');
   if (item.kind === INBOX_KINDS.guardFreeze || item.kind === INBOX_KINDS.lineageRenewal) return t('Decide');
   if (item.kind === INBOX_KINDS.selectionBlocked) return t('Open Mission');
+  if (item.kind === INBOX_KINDS.releaseApproval || item.kind === INBOX_KINDS.propagationLeft) return t('Open the release');
+  if (item.kind === INBOX_KINDS.keyExpiry) return t('Open the key');
   return t('Open');
 }
 

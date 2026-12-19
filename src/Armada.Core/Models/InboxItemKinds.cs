@@ -72,6 +72,11 @@ namespace Armada.Core.Models
         public const string BudgetWarning = "budget_warning";
 
         /// <summary>
+        /// Something about an organization its owners should know (AG-9.11). A notice: it goes when its condition ends.
+        /// </summary>
+        public const string OrgAlert = "org_alert";
+
+        /// <summary>
         /// A remote employee's agent published another Agent Card, and the employee takes no work until a person accepts it.
         /// </summary>
         public const string CardChanged = "card_changed";

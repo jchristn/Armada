@@ -390,7 +390,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             cmd.Parameters.AddWithValue("@topic", (object?)memory.Topic ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@memory_key", (object?)memory.Key ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@summary", (object?)memory.Summary ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@content", DeliveredSecrets.Redact(memory.Content) ?? String.Empty);
+            cmd.Parameters.AddWithValue("@content", DeliveredSecrets.Redact(memory.Content, RedactionStreamEnum.Message) ?? String.Empty);
             cmd.Parameters.AddWithValue("@salience", memory.Salience);
             cmd.Parameters.AddWithValue("@version", memory.Version);
             cmd.Parameters.AddWithValue("@source_kind", memory.SourceKind.ToString());

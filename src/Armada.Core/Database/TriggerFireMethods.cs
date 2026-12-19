@@ -18,9 +18,9 @@ namespace Armada.Core.Database
     {
         private const string _Table = TriggersSchema.FiresTable;
         private const string _Columns = "id, tenant_id, trigger_id, kind, outcome, result, result_message, started_kind, started_id, batch_fire_id, is_test, delivery_id, event_name, event_action, source_id, summary, payload_bytes, payload, "
-            + "employee_id, revision_id, executive_id, lineage_id, objective_id, duty, trigger_kind, login_id, created_utc, delivered_utc";
+            + "employee_id, revision_id, executive_id, lineage_id, objective_id, duty, trigger_kind, login_id, created_utc, delivered_utc, trace_parent";
         private const string _ListColumns = "id, tenant_id, trigger_id, kind, outcome, result, result_message, started_kind, started_id, batch_fire_id, is_test, delivery_id, event_name, event_action, source_id, summary, payload_bytes, "
-            + "employee_id, revision_id, executive_id, lineage_id, objective_id, duty, trigger_kind, login_id, created_utc, delivered_utc";
+            + "employee_id, revision_id, executive_id, lineage_id, objective_id, duty, trigger_kind, login_id, created_utc, delivered_utc, trace_parent";
         private readonly BlackBoxSqlDialect _Sql;
 
         internal TriggerFireMethods(BlackBoxSqlDialect sql)
@@ -34,7 +34,7 @@ namespace Armada.Core.Database
             ArgumentNullException.ThrowIfNull(fire);
             await _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx, "INSERT INTO " + _Table + " (" + _Columns + ") VALUES ("
                 + "@id, @tenant_id, @trigger_id, @kind, @outcome, @result, @result_message, @started_kind, @started_id, @batch_fire_id, @is_test, @delivery_id, @event_name, @event_action, @source_id, @summary, @payload_bytes, @payload, "
-                + "@employee_id, @revision_id, @executive_id, @lineage_id, @objective_id, @duty, @trigger_kind, @login_id, @created_utc, @delivered_utc);",
+                + "@employee_id, @revision_id, @executive_id, @lineage_id, @objective_id, @duty, @trigger_kind, @login_id, @created_utc, @delivered_utc, @trace_parent);",
                 cmd => Bind(cmd, fire), token), token).ConfigureAwait(false);
             return fire;
         }
@@ -162,6 +162,7 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@summary", fire.Summary);
             _Sql.Add(cmd, "@payload_bytes", fire.PayloadBytes);
             _Sql.Add(cmd, "@payload", fire.Payload);
+            _Sql.Add(cmd, "@trace_parent", fire.TraceParent);
             _Sql.Add(cmd, "@employee_id", fire.EmployeeId);
             _Sql.Add(cmd, "@revision_id", fire.RevisionId);
             _Sql.Add(cmd, "@executive_id", fire.ExecutiveId);
@@ -195,6 +196,7 @@ namespace Armada.Core.Database
                 SourceId = BlackBoxSqlDialect.ReadString(reader["source_id"]),
                 Summary = BlackBoxSqlDialect.ReadString(reader["summary"]),
                 PayloadBytes = (int)BlackBoxSqlDialect.ReadLong(reader["payload_bytes"], 0),
+                TraceParent = BlackBoxSqlDialect.ReadString(reader["trace_parent"]),
                 Payload = withPayload ? BlackBoxSqlDialect.ReadString(reader["payload"]) : null,
                 CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? DateTime.UtcNow,
                 DeliveredUtc = _Sql.ReadDate(reader["delivered_utc"])

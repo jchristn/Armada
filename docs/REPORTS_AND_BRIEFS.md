@@ -132,7 +132,7 @@ A report older than `retention.reportArchiveAfterDays` (90; 0 never archives) is
 |---|---|---|---|
 | `armada.inbox.depth` | histogram | none | Items waiting in an employee's inbox when a run takes its items |
 | `armada.inbox.redeliveries.total` | counter | none | Items a failed run returned for redelivery |
-| `armada.messages.total` | counter | `kind`, `urgency`, `outcome` (`delivered`, `expired`, `refused`) | Inbox items |
-| `armada.messages.delivery_lag` | histogram (seconds) | `kind`, `urgency` | Time from filing an inbox item to handing it to a run |
+| `armada.inbox.items.total` | counter | `kind`, `urgency`, `outcome` (`delivered`, `expired`, `refused`) | Inbox items |
+| `armada.inbox.delivery_lag` | histogram (seconds) | `kind`, `urgency` | Time from filing an inbox item to handing it to a run |
 
 See [TELEMETRY.md](TELEMETRY.md).

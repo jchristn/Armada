@@ -14,6 +14,7 @@ namespace Armada.Core.Services.Secrets
         private static readonly Meter _Meter = new Meter(ArmadaMetrics.MeterName);
         private static readonly Counter<long> _Deliveries = _Meter.CreateCounter<long>("armada.vault.deliveries.total", null, "Secrets handed to runs by mode and run kind");
         private static readonly Counter<long> _Withheld = _Meter.CreateCounter<long>("armada.vault.withheld.total", null, "Granted secrets a run was not handed, by reason and run kind");
+        private static readonly Counter<long> _Redactions = _Meter.CreateCounter<long>("armada.vault.redactions.total", null, "Texts a delivered secret was removed from, by where they went");
         private static readonly Counter<long> _Grants = _Meter.CreateCounter<long>("armada.vault.grants.total", null, "Secret grants by act: granted, passed_down or revoked");
 
         /// <summary>
@@ -23,7 +24,7 @@ namespace Armada.Core.Services.Secrets
         /// <param name="kind">To what.</param>
         public static void RecordDelivery(SecretDeliveryModeEnum mode, SecretRunKindEnum kind)
         {
-            _Deliveries.Add(1, new KeyValuePair<string, object?>("mode", mode.ToString()), new KeyValuePair<string, object?>("run_kind", kind.ToString()));
+            _Deliveries.Add(1, new KeyValuePair<string, object?>("mode", TelemetryLabel.Name(mode)), new KeyValuePair<string, object?>("run_kind", TelemetryLabel.Name(kind)));
         }
 
         /// <summary>
@@ -33,7 +34,7 @@ namespace Armada.Core.Services.Secrets
         /// <param name="kind">From what.</param>
         public static void RecordWithheld(SecretWithheldEnum reason, SecretRunKindEnum kind)
         {
-            _Withheld.Add(1, new KeyValuePair<string, object?>("reason", reason.ToString()), new KeyValuePair<string, object?>("run_kind", kind.ToString()));
+            _Withheld.Add(1, new KeyValuePair<string, object?>("reason", TelemetryLabel.Name(reason)), new KeyValuePair<string, object?>("run_kind", TelemetryLabel.Name(kind)));
         }
 
         /// <summary>
@@ -42,7 +43,16 @@ namespace Armada.Core.Services.Secrets
         /// <param name="act">granted, passed_down or revoked.</param>
         public static void RecordGrant(string act)
         {
-            _Grants.Add(1, new KeyValuePair<string, object?>("act", act));
+            _Grants.Add(1, new KeyValuePair<string, object?>("act", TelemetryLabel.Known(act, "granted", "passed_down", "revoked")));
+        }
+
+        /// <summary>
+        /// Count a text a delivered secret was removed from.
+        /// </summary>
+        /// <param name="stream">Where the text goes.</param>
+        public static void RecordRedaction(RedactionStreamEnum stream)
+        {
+            _Redactions.Add(1, new KeyValuePair<string, object?>("stream", stream == RedactionStreamEnum.A2A ? "a2a" : stream == RedactionStreamEnum.BlackBox ? "blackbox" : TelemetryLabel.Of<RedactionStreamEnum>(stream)));
         }
     }
 }

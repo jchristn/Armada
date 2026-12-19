@@ -157,6 +157,8 @@ namespace Test.Shared.Suites.Services
             }, false);
             AuthContext agent = AgentOf(fx, lead);
             agent.ConversationId = conversation.Id;
+            RetunePreview shown = await retunes.PreviewAsync(agent, worker.Id, new RetuneRequest { Instructions = "Ask before deleting files." });
+            AssertContains("confirmationMessageId", shown.Explanation, "the preview says how a change a person asked for goes on");
             RetuneResult result = await retunes.RetuneAsync(agent, worker.Id, new RetuneRequest { Instructions = "Ask before deleting files.", ConfirmationMessageId = accepted.Id });
             AssertEqual(EmployeeRevisionOriginEnum.PersonDirected, result.Revision!.Origin);
             RetunePreview forged = await retunes.PreviewAsync(agent, worker.Id, new RetuneRequest { Instructions = "Something else.", ConfirmationMessageId = "amg_forged" });

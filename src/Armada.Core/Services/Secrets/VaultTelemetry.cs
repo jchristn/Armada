@@ -19,7 +19,8 @@ namespace Armada.Core.Services.Secrets
         private static readonly Meter _Meter = new Meter(ArmadaMetrics.MeterName);
         private static readonly ActivitySource _Source = new ActivitySource(ArmadaMetrics.MeterName);
         private static readonly Counter<long> _Resolutions = _Meter.CreateCounter<long>("armada.vault.resolutions.total", null, "Secret references resolved or checked, by provider and outcome");
-        private static volatile IReadOnlyDictionary<SecretExpiryStageEnum, int>? _Stages = null;
+        private static readonly string[] _Windows = { "expired", "3d", "7d", "30d", "later" };
+        private static volatile IReadOnlyDictionary<string, int>? _Expiring = null;
 
         static VaultTelemetry()
         {
@@ -38,7 +39,7 @@ namespace Armada.Core.Services.Secrets
                 SecretResolution resolution = await resolve().ConfigureAwait(false);
                 activity?.SetTag("secret.state", resolution.State.ToString());
                 if (!resolution.IsAvailable) activity?.SetStatus(ActivityStatusCode.Error, resolution.State.ToString());
-                _Resolutions.Add(1, new TagList { { "operation", operation }, { "provider", TelemetryLabel.Of<SecretProviderEnum>(reference.Provider) }, { "outcome", TelemetryLabel.Of<SecretResolutionStateEnum>(resolution.State) } });
+                _Resolutions.Add(1, new TagList { { "operation", TelemetryLabel.Known(operation, "check", "resolve") }, { "provider", TelemetryLabel.Of<SecretProviderEnum>(reference.Provider) }, { "outcome", TelemetryLabel.Of<SecretResolutionStateEnum>(resolution.State) } });
                 return resolution;
             }
         }
@@ -63,15 +64,30 @@ namespace Armada.Core.Services.Secrets
         {
             // A quarter of a life of a year is the widest usual notice. A secret that lives longer shows in the gauge from here on.
             List<Secret> near = await database.VaultSecrets.EnumerateExpiringAsync(nowUtc.AddDays(92), token).ConfigureAwait(false);
-            _Stages = near.GroupBy(s => SecretExpiry.StageOf(s, nowUtc)).ToDictionary(g => g.Key, g => g.Count());
+            Dictionary<string, int> counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (Secret secret in near)
+            {
+                string key = TelemetryLabel.Name(SecretExpiry.StageOf(secret, nowUtc)) + "|" + Window(secret.ExpiresUtc, nowUtc);
+                counts[key] = counts.GetValueOrDefault(key) + 1;
+            }
+
+            _Expiring = counts;
+        }
+
+        private static string Window(DateTime? expiresUtc, DateTime nowUtc)
+        {
+            if (!expiresUtc.HasValue) return "later";
+            double days = (expiresUtc.Value - nowUtc).TotalDays;
+            return days <= 0 ? "expired" : days <= 3 ? "3d" : days <= 7 ? "7d" : days <= 30 ? "30d" : "later";
         }
 
         private static IEnumerable<Measurement<int>> Expiring()
         {
-            IReadOnlyDictionary<SecretExpiryStageEnum, int>? stages = _Stages;
-            if (stages == null) yield break;
+            IReadOnlyDictionary<string, int>? counts = _Expiring;
+            if (counts == null) yield break;
             foreach (SecretExpiryStageEnum stage in new[] { SecretExpiryStageEnum.Notice, SecretExpiryStageEnum.Urgent, SecretExpiryStageEnum.Expired })
-                yield return new Measurement<int>(stages.TryGetValue(stage, out int count) ? count : 0, new KeyValuePair<string, object?>("stage", stage.ToString()));
+                foreach (string window in _Windows)
+                    yield return new Measurement<int>(counts.GetValueOrDefault(TelemetryLabel.Name(stage) + "|" + window), new KeyValuePair<string, object?>("stage", TelemetryLabel.Name(stage)), new KeyValuePair<string, object?>("window", window));
         }
     }
 }

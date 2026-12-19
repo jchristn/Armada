@@ -171,7 +171,7 @@ namespace Armada.Core.Services
                 // A notice until the last three days of the key, when the item is a decision and is sent as a push.
                 new InboxKind { Name = InboxItemKinds.KeyExpiry, Tier = InboxTierEnum.Notice, Delivery = InboxDeliveryEnum.List, IdPrefix = Constants.SecretIdPrefix },
                 // Settled on the page of the release, after the repositories were updated by hand.
-                new InboxKind { Name = InboxItemKinds.PropagationLeft, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.List, IdPrefix = Constants.PropagationIdPrefix },
+                new InboxKind { Name = InboxItemKinds.PropagationLeft, Tier = InboxTierEnum.Problem, Delivery = InboxDeliveryEnum.List, IdPrefix = Constants.PropagationIdPrefix },
                 new InboxKind
                 {
                     Name = InboxItemKinds.WakeAttention, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.WakeIdPrefix, AnsweredIn = everywhere,
@@ -229,7 +229,8 @@ namespace Armada.Core.Services
                         new InboxOption { Name = "ignore", Tool = "ignore_model_alert", ItemArgument = "id" }
                     }
                 },
-                new InboxKind { Name = InboxItemKinds.BudgetWarning, Tier = InboxTierEnum.Notice, IdPrefix = Constants.BudgetIdPrefix }
+                new InboxKind { Name = InboxItemKinds.BudgetWarning, Tier = InboxTierEnum.Notice, IdPrefix = Constants.BudgetIdPrefix },
+                new InboxKind { Name = InboxItemKinds.OrgAlert, Tier = InboxTierEnum.Notice, IdPrefix = Constants.OrgAlertIdPrefix }
             }.AsReadOnly();
         }
 

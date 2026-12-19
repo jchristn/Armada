@@ -210,7 +210,7 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(error.Contains("An error occurred trying to start process", StringComparison.Ordinal), "not the raw .NET exception text");
             }));
 
-            cases.Add(CaseAsync("captain_process_gets_its_turns_trace", "The captain process of a turn gets the turn's root span as TRACEPARENT, on the Admiral host and on a Harbor", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("captain_process_gets_its_turns_trace", "The captain process of a turn gets the turn's span as TRACEPARENT, on the Admiral host and on a Harbor", TestTags.Positive, async () =>
             {
                 using ActivityListener listener = new ActivityListener
                 {
@@ -228,12 +228,13 @@ namespace Test.Shared.Suites.Services
                     using InProcessHarbor? harbor = onHarbor ? await s.ConnectHarborAsync("hbr_trace", Constants.DefaultTenantId, Constants.DefaultUserId).ConfigureAwait(false) : null;
                     Captain captain = await s.CreateCaptainAsync("trace", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
                     Turn turn = await RunTokenFixture.StartTurnAsync(s.Db.Driver, Constants.DefaultTenantId, Constants.DefaultUserId, "conversation").ConfigureAwait(false);
-                    string span = TurnTelemetry.Find(turn.Id)!.Id!;
+                    TurnTelemetry.Started(turn);
+                    string span = HeldSpans.Find(turn.Id)!.Id!;
                     CaptainChatTurnOptions options = s.TurnOptions(captain, Constants.DefaultUserId);
                     options.McpSessionToken = (await new RunTokenService(s.Db.Driver, s.Logging).MintForTurnAsync(turn, TimeSpan.FromMinutes(5)).ConfigureAwait(false)).Value;
                     await s.Chat.RunTurnAsync(options).ConfigureAwait(false);
                     AssertEqual(onHarbor ? 0 : 1, s.LocalLaunches, "where it ran");
-                    AssertEqual(span, (await EnvironmentEchoHarness.ReadAsync(record).ConfigureAwait(false)).Get(TurnTelemetry.TraceParentVariable), onHarbor ? "on the Harbor" : "on the Admiral host");
+                    AssertEqual(span, (await EnvironmentEchoHarness.ReadAsync(record).ConfigureAwait(false)).Get(LineageTrace.TraceParentVariable), onHarbor ? "on the Harbor" : "on the Admiral host");
                 }
             }));
 

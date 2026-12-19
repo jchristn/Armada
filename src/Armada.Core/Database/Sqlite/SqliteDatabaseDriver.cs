@@ -161,6 +161,7 @@ namespace Armada.Core.Database.Sqlite
             EmployeeEnvelopes = new EmployeeEnvelopeMethods(new SqliteBlackBoxSqlDialect(this));
             PlanSlices = new PlanSliceMethods(new SqliteBlackBoxSqlDialect(this));
             Budgets = new BudgetMethods(new SqliteBlackBoxSqlDialect(this));
+            OrgAlerts = new OrgAlertMethods(new SqliteBlackBoxSqlDialect(this));
             LineageRetrospectives = new LineageRetrospectiveMethods(new SqliteBlackBoxSqlDialect(this));
             ReviewDetections = new ReviewDetectionMethods(new SqliteBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
@@ -330,6 +331,7 @@ namespace Armada.Core.Database.Sqlite
             EmployeeEnvelopes = new EmployeeEnvelopeMethods(new SqliteBlackBoxSqlDialect(this));
             PlanSlices = new PlanSliceMethods(new SqliteBlackBoxSqlDialect(this));
             Budgets = new BudgetMethods(new SqliteBlackBoxSqlDialect(this));
+            OrgAlerts = new OrgAlertMethods(new SqliteBlackBoxSqlDialect(this));
             LineageRetrospectives = new LineageRetrospectiveMethods(new SqliteBlackBoxSqlDialect(this));
             ReviewDetections = new ReviewDetectionMethods(new SqliteBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));

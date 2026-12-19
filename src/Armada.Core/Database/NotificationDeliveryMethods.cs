@@ -17,7 +17,7 @@ namespace Armada.Core.Database
     internal sealed class NotificationDeliveryMethods : INotificationDeliveryMethods
     {
         private const string _Table = NotificationEndpointsSchema.DeliveriesTable;
-        private const string _Columns = "id, tenant_id, endpoint_id, event_name, severity, subject_type, subject_id, dedupe_key, payload, state, attempts, next_attempt_utc, status_code, error, is_test, created_utc, delivered_utc, last_update_utc";
+        private const string _Columns = "id, tenant_id, endpoint_id, event_name, severity, subject_type, subject_id, dedupe_key, payload, state, attempts, next_attempt_utc, status_code, error, is_test, created_utc, delivered_utc, last_update_utc, trace_parent";
         private readonly BlackBoxSqlDialect _Sql;
 
         internal NotificationDeliveryMethods(BlackBoxSqlDialect sql)
@@ -32,7 +32,7 @@ namespace Armada.Core.Database
             int changed = 0;
             await _Sql.WriteAsync(async (conn, tx) =>
             {
-                changed = await _Sql.ExecuteAsync(conn, tx, "INSERT INTO " + _Table + " (" + _Columns + ") VALUES (@id, @tenant, @endpoint, @event, @severity, @subject_type, @subject_id, @dedupe, @payload, @state, @attempts, @next, @status, @error, @test, @created, @delivered, @updated)"
+                changed = await _Sql.ExecuteAsync(conn, tx, "INSERT INTO " + _Table + " (" + _Columns + ") VALUES (@id, @tenant, @endpoint, @event, @severity, @subject_type, @subject_id, @dedupe, @payload, @state, @attempts, @next, @status, @error, @test, @created, @delivered, @updated, @trace)"
                     + " ON CONFLICT (endpoint_id, dedupe_key) DO NOTHING;", cmd => Bind(cmd, delivery), token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
             return changed == 1;
@@ -129,6 +129,7 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@subject_id", delivery.SubjectId);
             _Sql.Add(cmd, "@dedupe", delivery.DedupeKey);
             _Sql.Add(cmd, "@payload", delivery.Payload);
+            _Sql.Add(cmd, "@trace", delivery.TraceParent);
             _Sql.Add(cmd, "@state", delivery.State.ToString());
             _Sql.Add(cmd, "@attempts", delivery.Attempts);
             _Sql.AddDate(cmd, "@next", delivery.NextAttemptUtc);
@@ -153,6 +154,7 @@ namespace Armada.Core.Database
                 SubjectId = BlackBoxSqlDialect.ReadString(reader["subject_id"]),
                 DedupeKey = BlackBoxSqlDialect.ReadString(reader["dedupe_key"]) ?? String.Empty,
                 Payload = BlackBoxSqlDialect.ReadString(reader["payload"]) ?? String.Empty,
+                TraceParent = BlackBoxSqlDialect.ReadString(reader["trace_parent"]),
                 State = BlackBoxSqlDialect.ReadEnum(reader["state"], NotificationDeliveryStateEnum.Failed),
                 Attempts = BlackBoxSqlDialect.ReadNullableInt(reader["attempts"]) ?? 0,
                 NextAttemptUtc = _Sql.ReadDate(reader["next_attempt_utc"]),

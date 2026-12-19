@@ -1,6 +1,8 @@
 namespace Armada.Core.Services
 {
+    using System;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
 
     /// <summary>
     /// What each harness can do with a tool server for one run (AG-6.10, the AG-0.17 harness table in docs/CAPTAINS.md).
@@ -8,15 +10,35 @@ namespace Armada.Core.Services
     public static class ToolServerHarness
     {
         /// <summary>
-        /// Whether a harness takes the variables and headers of one tool server from a configuration that is private to the run.
-        /// Codex takes them from its own environment only, where its shell commands read them too, and Cursor and Pi from a file in
-        /// the working directory.
+        /// Why a harness cannot give a tool server its secrets and keep them out of the rest of the run, or null when it can
+        /// (AG-8.5).
         /// </summary>
-        /// <param name="runtime">Harness.</param>
-        /// <returns>True when it does.</returns>
-        public static bool CanCarrySecrets(AgentRuntimeEnum runtime)
+        /// <param name="runtime">Runtime.</param>
+        /// <param name="server">A server that needs secrets.</param>
+        /// <returns>The reason, or null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when server is null.</exception>
+        public static string? RefuseSecrets(AgentRuntimeEnum runtime, ToolServer server)
         {
-            return runtime == AgentRuntimeEnum.ClaudeCode || runtime == AgentRuntimeEnum.Gemini || runtime == AgentRuntimeEnum.OpenCode;
+            ArgumentNullException.ThrowIfNull(server);
+            // Claude Code and Gemini read them from a private file of the run. The others start a stdio server through a private
+            // script, so what is left are the headers of an HTTP server.
+            if (server.Headers.Count == 0) return null;
+            switch (runtime)
+            {
+                // Codex reads a header from a variable that its shell commands do not inherit.
+                case AgentRuntimeEnum.Codex:
+                    return null;
+                case AgentRuntimeEnum.Mux:
+                    return server.Headers.Count == 1 ? null : "Mux sends one header to a tool server, and this one needs " + server.Headers.Count;
+                // Their configuration is a file in the workspace or a variable: a value there reaches every command of the run.
+                case AgentRuntimeEnum.OpenCode:
+                case AgentRuntimeEnum.Cursor:
+                case AgentRuntimeEnum.Pi:
+                    return runtime + " cannot send a secret header without giving the secret to the whole run. Use a stdio server, or a captain of another harness";
+                case AgentRuntimeEnum.Antigravity:
+                default:
+                    return null;
+            }
         }
 
         /// <summary>

@@ -51,9 +51,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [voyage.blockers_changed](#voyageblockers_changed)
   - [captain.changed](#captainchanged)
   - [employee.changed](#employeechanged)
-  - [finding.changed](#findingchanged)
   - [lineage.changed and freeze.changed](#lineagechanged-and-freezechanged)
-  - [guard.tripped](#guardtripped)
   - [employee.retuned and trial.changed](#employeeretuned-and-trialchanged)
   - [employee.hired](#employeehired)
   - [task.changed](#taskchanged)
@@ -61,7 +59,6 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [artifact.created](#artifactcreated)
   - [wake.changed, trigger.fired and report.filed](#wakechanged-triggerfired-and-reportfiled)
   - [peer.changed](#peerchanged)
-  - [escalation.changed and dispute.changed](#escalationchanged-and-disputechanged)
   - [login.changed](#loginchanged)
   - [login.renewal_failed](#loginrenewal_failed)
   - [objective.changed](#objectivechanged)
@@ -135,8 +132,8 @@ entitled to:
 
 | Event family | Delivered to |
 |---|---|
-| Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `voyage.blockers_changed`, `captain.changed`, `employee.changed`, `finding.changed`, `login.changed`, `login.renewal_failed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
-| Other entity changes (`objective.changed`, `lineage.changed`, `freeze.changed`, `guard.tripped`, `wake.changed`, `trigger.fired`, `report.filed`, `peer.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
+| Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `voyage.blockers_changed`, `captain.changed`, `employee.changed`, `login.changed`, `login.renewal_failed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
+| Other entity changes (`objective.changed`, `lineage.changed`, `freeze.changed`, `wake.changed`, `trigger.fired`, `report.filed`, `peer.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
 | Black box events (`blackbox.*`) | Sockets of the entry's tenant, plus global admins opted in to all tenants (not narrowed to the entry's owner). `blackbox.gc_completed` has no tenant and goes to global admins only. |
 | Ask Armada events (`conversation.*`, `turn.*` and `proposal.*`) | Only the sockets of the thread owner (same tenant and user). The all-tenants opt-in does not apply. |
 | CLI permission events (`cli_permission.*`) | The request's approvers and owner: global admins of the request's tenant or opted in to all tenants, the tenant's tenant admins, and the owner of the conversation or mission. Each copy carries that recipient's own `canDecide` and `canRemember`. |
@@ -342,7 +339,7 @@ aggregate that `GET /api/v1/status` returns for the socket's identity: a global 
       "Complete": 10,
       "Failed": 1
     },
-    "recentEvents": [],
+    "recentSignals": [],
     "remoteTunnel": {
       "enabled": false,
       "state": "Disabled",
@@ -748,29 +745,6 @@ hired (null for a person), and `payload` holds `EmployeeId`, `HirerEmployeeId`, 
 and `AuthorityItemIds`. A hire that becomes a hire request has hired nobody yet, so it raises no event. See
 [HIRING.md](HIRING.md).
 
-### finding.changed
-
-Sent when a [finding](REST_API.md#findings) is raised, answered, checked or decided (2.0.0). It carries ids and states only; read
-the finding with `get_finding`.
-
-```json
-{
-  "type": "finding.changed",
-  "data": {
-    "id": "fnd_abc123",
-    "state": "Answered",
-    "subjectKind": "Change",
-    "severity": "Blocking",
-    "disposition": "Fixed",
-    "authorEmployeeId": "emp_judge",
-    "addresseeEmployeeId": "emp_worker",
-    "lineageId": "lin_abc123",
-    "voyageId": "vyg_abc123",
-    "missionId": "msn_abc123"
-  }
-}
-```
-
 ### task.changed
 
 Broadcast (2.0.0) to the sockets of the tenant when a manager assigns work with `assign_work` and when the task changes state.
@@ -806,28 +780,6 @@ the payload of a delivery. See [STANDING_ORDERS.md](STANDING_ORDERS.md), [TRIGGE
 Broadcast (2.0.0) to the sockets of the tenant when a peer or its remote agent changes, with `id`, `change`, `peerState` and
 `agentState`. See [REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md).
 
-### consult.changed and message.sent
-
-Broadcast (2.0.0) to the sockets of the tenant: `consult.changed` when an employee asks another one and at each state of the
-consult, `message.sent` for each message to an employee. The payloads carry ids and the state only, never the text: read
-`GET /api/v1/consults/{id}` or `GET /api/v1/message-threads/{id}` for it. See
-[CONSULTS_AND_MESSAGES.md](CONSULTS_AND_MESSAGES.md).
-
-```json
-{ "type": "consult.changed", "data": { "id": "cns_abc123", "state": "Answered", "askerEmployeeId": "emp_abc123", "employeeId": "emp_def456", "lineageId": "lin_abc123" }, "timestamp": "2026-12-18T09:00:00Z" }
-{ "type": "message.sent", "data": { "id": "emg_abc123", "messageThreadId": "mth_abc123", "senderEmployeeId": "emp_abc123", "urgency": "Normal", "lineageId": "lin_abc123" }, "timestamp": "2026-12-18T09:00:00Z" }
-```
-
-### escalation.changed and dispute.changed
-
-Broadcast (2.0.0) to the sockets of the tenant when an escalation or a dispute opens, goes up a level, or ends. `level` is who
-holds it now: `Manager`, `Executive` or `Person`. `holderEmployeeId` is null for a person. The payload carries ids and the state
-only: read `GET /api/v1/escalations/{id}` or `GET /api/v1/disputes/{id}` for the rest. See [ESCALATIONS.md](ESCALATIONS.md).
-
-```json
-{ "type": "escalation.changed", "data": { "id": "esc_abc123", "state": "Open", "level": "Person", "holderEmployeeId": null, "lineageId": "lin_abc123", "missionId": "msn_abc123" }, "timestamp": "2026-12-18T09:00:00Z" }
-```
-
 ### lineage.changed and freeze.changed
 
 Broadcast (2.0.0) to the sockets of the tenant when a lineage opens, is frozen, is released or closes, and when a freeze is
@@ -850,15 +802,6 @@ The `freeze` and `unfreeze` commands run as their routes, so the rules of
 [FREEZES.md](FREEZES.md#who-may-freeze-and-release) decide who may place and release a freeze, and a refusal carries the same
 status and message as on REST. A member of an executive's office may freeze it; releasing takes an approver of the office, a
 tenant admin, or for a freeze of the server a global admin.
-
-### guard.tripped
-
-Broadcast (2.0.0) to the sockets of the tenant each time a [guard](GUARDS.md) trips. Read the whole trip, with the acts that led
-to it, with the `guard_events` enumeration.
-
-```json
-{ "type": "guard.tripped", "data": { "id": "gev_abc123", "guard": "LineageWork", "action": "FreezeLineage", "lineageId": "lin_abc123", "employeeId": "emp_abc123", "freezeId": "frz_abc123", "limit": 200, "used": 201 }, "timestamp": "2026-12-18T09:00:00Z" }
-```
 
 ---
 
@@ -890,6 +833,32 @@ It goes to the admins of the token's tenant, the token's owner and the global ad
 | `data.createdUtc` | string | When |
 
 ---
+
+### secret.expiring
+
+Broadcast (2.0.0) to the admins of the tenant and the global admins when a secret of the vault enters a stage on the way to its
+expiry: `Notice` from a quarter of its life, `Urgent` in its last three days, `Expired` after it. Each stage is sent once for a
+value, also across a restart.
+
+| Field | Type | What it is |
+|---|---|---|
+| `data.secretId` | string | The secret |
+| `data.stage` | string | `Notice`, `Urgent` or `Expired` |
+| `data.message` | string | Its name and the date. Never its value |
+| `data.createdUtc` | string | When, in UTC |
+
+### secret.granted, secret.grant_revoked, secret.withheld
+
+Broadcast (2.0.0) to the tenant when a secret is [granted](VAULT.md#giving-a-secret-to-an-employee), when a grant is taken back, and
+when a mission started without a secret that was granted to its employee. None of them holds a value.
+
+| Field | Type | What it is |
+|---|---|---|
+| `data.grantId`, `data.secretId` | string | The grant and its secret |
+| `data.employeeId`, `data.workflowProfileId`, `data.toolServerId` | string \| null | Who holds the grant. Not in `secret.withheld` |
+| `data.missionId`, `data.reason` | string | Only in `secret.withheld`: the mission, and why, for example `WrongHost` or `WrongRegistry` |
+| `data.message` | string | The same in words |
+| `data.createdUtc` | string | When, in UTC |
 
 ### secret.revealed
 
@@ -1465,6 +1434,7 @@ same payload. The generic event types in 1.0 (also listed in [API_SURFACE_2.0.md
 | Fleet | `fleet.batch_deleted` |
 | Merge queue | `merge.purged`, `merge.batch_purged` |
 | Mission | `mission.completed`, `mission.deleted`, `mission.landing_failed`, `mission.manual_complete_no_dock`, `mission.pull_request_open`, `mission.restarted`, `mission.review_approved`, `mission.review_denied`, `mission.work_produced`, `mission.batch_deleted`, the 1.7.0 stage time events `mission.stage_over_budget`, `mission.stage_rerouted` and `mission.stage_tiered_up_for_time` (see below), and [`mission.status_changed`](#missionstatus_changed) (which adds `status` and `previousStatus`) |
+| Signal | `signal.batch_deleted` |
 | Vessel | `vessel.batch_deleted` |
 | Voyage | `voyage.deleted`, `voyage.batch_deleted` |
 
@@ -2714,6 +2684,9 @@ All `list_*` actions and the `enumerate` action support an optional `query` obje
 | `voyageId` | string | null | Filter by voyage ID |
 | `missionId` | string | null | Filter by mission ID |
 | `eventType` | string | null | Filter events by type |
+| `signalType` | string | null | Filter signals by [SignalTypeEnum](#signaltypeenum) |
+| `toCaptainId` | string | null | Filter signals by recipient captain |
+| `unreadOnly` | bool | false | Filter signals to unread only |
 
 ### Enumeration Response Format
 
@@ -2877,7 +2850,7 @@ recognize.
 | `openVoyages` | int | Number of Open voyages |
 | `memoryPressureDeferrals` | int | Cumulative dispatch attempts deferred because the host was under memory pressure |
 | `missionsByStatus` | object | Map of status string to count (e.g., `{"Pending": 3, "InProgress": 2}`) |
-| `recentEvents` | array | The 10 most recent [ArmadaEvent](#armadaevent) objects, newest first |
+| `recentSignals` | array | List of recent [Signal](#signal) objects |
 | `remoteTunnel` | [RemoteTunnelStatus](#remotetunnelstatus) | Current outbound remote tunnel status |
 | `timestampUtc` | string | ISO 8601 UTC timestamp of the snapshot |
 
@@ -2995,6 +2968,18 @@ mission or a voyage's missions are read; WebSocket commands and events do not co
 | `createdUtc` | string | ISO 8601 creation timestamp |
 | `lastUpdateUtc` | string | ISO 8601 last update timestamp |
 
+#### Signal
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | string | Signal ID (prefix `sig_`) |
+| `fromCaptainId` | string \| null | Sender captain ID (null = Admiral) |
+| `toCaptainId` | string \| null | Recipient captain ID (null = Admiral) |
+| `type` | string | [SignalTypeEnum](#signaltypeenum) value |
+| `payload` | string \| null | JSON payload string |
+| `read` | bool | Whether the signal has been read |
+| `createdUtc` | string | ISO 8601 creation timestamp |
+
 #### ArmadaEvent
 
 | Field | Type | Description |
@@ -3098,6 +3083,18 @@ mission or a voyage's missions are read; WebSocket commands and events do not co
 | `Stopping` | In process of stopping |
 | `Quarantined` | Excluded from dispatch until its quarantine expires (usage-limit or auth failure, or crash loop) |
 | `Analyzing` | Reserved for a one-off analysis job (for example fleet categorization of imported repositories) |
+
+#### SignalTypeEnum
+
+| Value | Description |
+|---|---|
+| `Assignment` | Mission assignment notification |
+| `Progress` | Progress update from captain |
+| `Completion` | Mission completion notification |
+| `Error` | Error notification |
+| `Heartbeat` | Heartbeat signal |
+| `Nudge` | Ephemeral nudge message |
+| `Mail` | Persistent mail message |
 
 #### AgentRuntimeEnum
 

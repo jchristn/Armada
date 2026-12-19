@@ -20,10 +20,12 @@ import {
   approveProposal,
   approveDeployment,
   approveMissionReview,
+  approveRelease,
   decideCliPermissionRequest,
   denyDeployment,
   denyMissionReview,
   rejectProposal,
+  rejectRelease,
   restartMission,
   retryMissionLanding,
   stopCaptain,
@@ -41,7 +43,9 @@ export type ApprovalTarget =
   /** A mission awaiting review (InboxItemKinds.Review). */
   | { kind: 'review'; missionId: string }
   /** A deployment awaiting approval (InboxItemKinds.DeploymentApproval). */
-  | { kind: 'deployment_approval'; deploymentId: string };
+  | { kind: 'deployment_approval'; deploymentId: string }
+  /** A release that waits for its version, or a withdrawal (InboxItemKinds.ReleaseApproval). */
+  | { kind: 'release_approval'; approvalId: string };
 
 export type ApprovalDecision = 'approve' | 'deny';
 
@@ -100,6 +104,8 @@ export function approvalTargetFromInboxItem(item: Pick<InboxItem, 'kind' | 'enti
       return id ? { kind: 'review', missionId: id } : null;
     case INBOX_KINDS.deploymentApproval:
       return id ? { kind: 'deployment_approval', deploymentId: id } : null;
+    case INBOX_KINDS.releaseApproval:
+      return id ? { kind: 'release_approval', approvalId: id } : null;
     default:
       return null;
   }
@@ -126,6 +132,7 @@ export function approvalTargetKey(target: ApprovalTarget): string {
     case 'cli_permission': return `cli_permission:${target.requestId}`;
     case 'review': return `review:${target.missionId}`;
     case 'deployment_approval': return `deployment_approval:${target.deploymentId}`;
+    case 'release_approval': return `release_approval:${target.approvalId}`;
   }
 }
 
@@ -143,6 +150,7 @@ function statusOf(value: unknown): string | null {
  *   cli_permission       POST /cli-permissions/requests/{id}/decide  (AllowOnce | AllowAndRemember | AllowForConversation | Deny)
  *   review               POST /missions/{id}/review/approve | deny
  *   deployment_approval  POST /deployments/{id}/approve | deny
+ *   release_approval     POST /release-approvals/{id}/approve | reject  (the proposed version)
  */
 export async function decideApproval(target: ApprovalTarget, decision: ApprovalDecision, options: ApprovalOptions = {}): Promise<ApprovalResult> {
   const approve = decision === 'approve';
@@ -187,6 +195,9 @@ export async function decideApproval(target: ApprovalTarget, decision: ApprovalD
       break;
     case 'deployment_approval':
       result = approve ? await approveDeployment(target.deploymentId, comment) : await denyDeployment(target.deploymentId, comment);
+      break;
+    case 'release_approval':
+      result = approve ? await approveRelease(target.approvalId, { comment }) : await rejectRelease(target.approvalId, { comment });
       break;
   }
   const outcome: ApprovalResult = { target, decision, status: statusOf(result) };

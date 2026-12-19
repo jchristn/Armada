@@ -144,6 +144,7 @@ namespace Test.Shared.Suites.Services
                 }),
                 Case("background_refresh_and_remote_identity", async ct =>
                 {
+                    using MeasurementLog measured = new MeasurementLog("armada.storage.");
                     using (TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                     {
                         string root = Temp("storage_inventory");
@@ -165,6 +166,10 @@ namespace Test.Shared.Suites.Services
                             inventory.RequestRefresh(); await WaitAsync(inventory, ct).ConfigureAwait(false);
                             AssertEqual(2, inventory.Read().History.Count);
                             AssertTrue(inventory.Read().Retention.ContainsKey("BuildSlots"));
+                            measured.ReadGauges();
+                            AssertTrue(measured.Sum("armada.storage.collections", "outcome=Succeeded") >= 3, "collections are counted");
+                            foreach (string name in new[] { "armada.storage.collection_duration", "armada.storage.stage_duration", "armada.storage.observed_bytes" })
+                                AssertTrue(measured.Entries.Any(e => e.Name == name), name + " is recorded");
                         }
                     }
                 })

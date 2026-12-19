@@ -539,6 +539,15 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Alerts an organization raises to its owners (AG-9.11).
+        /// </summary>
+        public IOrgAlertMethods OrgAlerts
+        {
+            get => _OrgAlerts;
+            protected set => _OrgAlerts = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// Budgets that people set (AG-7.16).
         /// </summary>
         public IBudgetMethods Budgets
@@ -1309,6 +1318,7 @@ namespace Armada.Core.Database
         private IEmployeeEnvelopeMethods _EmployeeEnvelopes = null!;
         private IPlanSliceMethods _PlanSlices = null!;
         private IBudgetMethods _Budgets = null!;
+        private IOrgAlertMethods _OrgAlerts = null!;
         private ILineageRetrospectiveMethods _LineageRetrospectives = null!;
         private IReviewDetectionMethods _ReviewDetections = null!;
         private ISecretMethods _VaultSecrets = null!;

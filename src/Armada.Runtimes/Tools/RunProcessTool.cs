@@ -26,6 +26,7 @@ namespace Armada.Runtimes.Tools
         private static readonly bool _IsWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
         private readonly ToolLimits _Limits;
         private readonly IReadOnlyDictionary<string, string>? _Environment;
+        private readonly bool _WithoutHostCredentials;
 
         #endregion
 
@@ -36,8 +37,10 @@ namespace Armada.Runtimes.Tools
         /// </summary>
         /// <param name="limits">The output limits for this run, or null for the limits of an unknown context window.</param>
         /// <param name="environment">Variables every command gets on top of the inherited ones (the run's granted secrets), or null.</param>
-        public RunProcessTool(ToolLimits? limits = null, IReadOnlyDictionary<string, string>? environment = null)
+        /// <param name="withoutHostCredentials">Whether commands inherit no variable of the host that looks like a credential (a Publish stage).</param>
+        public RunProcessTool(ToolLimits? limits = null, IReadOnlyDictionary<string, string>? environment = null, bool withoutHostCredentials = false)
         {
+            _WithoutHostCredentials = withoutHostCredentials;
             _Limits = limits ?? new ToolLimits();
             _Environment = environment;
         }
@@ -133,6 +136,7 @@ namespace Armada.Runtimes.Tools
                 string resolvedWorkDir = ResolvePath(processWorkDir, workingDirectory);
 
                 ProcessStartInfo startInfo = BuildStartInfo(command, args.Args, resolvedWorkDir);
+                if (_WithoutHostCredentials) LaunchEnvironment.StripCredentials(startInfo.Environment);
                 if (_Environment != null)
                 {
                     foreach (KeyValuePair<string, string> variable in _Environment) startInfo.Environment[variable.Key] = variable.Value;

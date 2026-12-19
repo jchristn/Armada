@@ -20,6 +20,7 @@
  *   ARMADA_MCP_URL                     Armada MCP endpoint (http://host:port/mcp)
  *   ARMADA_MCP_TOKEN                   mission- or thread-scoped session token (sent as X-Token)
  *   ARMADA_PERMISSION_TIMEOUT_SECONDS  seconds to wait for a decision (Armada's own prompt timeout plus a margin)
+ *   ARMADA_PERMISSION_EVERY_TOOL       1 when the file, search and orchestrator tools need approval too (a Publish stage)
  *
  * Written as plain JavaScript (types in JSDoc) so pi's TypeScript loader and a plain `node` test harness both run it.
  */
@@ -31,11 +32,12 @@ const PROMPT_TOOL = "cli_permission_prompt";
 /**
  * Whether a pi tool call must be approved in Armada.
  * @param {string} toolName pi tool name
+ * @param {boolean} [everyTool] whether the file and search tools need approval too
  * @returns {boolean}
  */
-export function needsApproval(toolName) {
+export function needsApproval(toolName, everyTool = false) {
 	if (typeof toolName !== "string" || toolName.length === 0) return true;
-	if (NO_PROMPT_TOOLS.has(toolName)) return false;
+	if (!everyTool && NO_PROMPT_TOOLS.has(toolName)) return false;
 	if (toolName.startsWith("mcp__armada__")) return false;
 	return true;
 }
@@ -73,7 +75,7 @@ function readRpcResponse(body, id) {
 
 /**
  * Create the gate. Exported for tests; pi uses the default export.
- * @param {{ url?: string, token?: string, timeoutSeconds?: number, fetch?: typeof fetch }} options
+ * @param {{ url?: string, token?: string, timeoutSeconds?: number, everyTool?: boolean, fetch?: typeof fetch }} options
  */
 export function createGate(options) {
 	const url = options.url || "";
@@ -161,7 +163,7 @@ export function createGate(options) {
 	 * @param {{ toolName: string, input?: any, toolCallId?: string }} event
 	 */
 	function onToolCall(event) {
-		if (!needsApproval(event.toolName)) return Promise.resolve(undefined);
+		if (!needsApproval(event.toolName, options.everyTool === true)) return Promise.resolve(undefined);
 		const decided = queue.then(() => ask(event.toolName, event.input, event.toolCallId));
 		queue = decided.then(
 			() => undefined,
@@ -186,6 +188,7 @@ export default function (pi) {
 		url: process.env.ARMADA_MCP_URL,
 		token: process.env.ARMADA_MCP_TOKEN,
 		timeoutSeconds: Number.isFinite(timeout) && timeout > 0 ? timeout : DEFAULT_TIMEOUT_SECONDS,
+		everyTool: process.env.ARMADA_PERMISSION_EVERY_TOOL === "1",
 	});
 	pi.on("tool_call", async (event) => gate.onToolCall(event));
 }

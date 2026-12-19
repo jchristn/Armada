@@ -30,6 +30,11 @@ namespace Armada.Harbor
         Secrets,
 
         /// <summary>
+        /// The tools this computer builds and publishes with, and whether it is kept for publishing.
+        /// </summary>
+        Toolchains,
+
+        /// <summary>
         /// Harbor's log, the logs of jobs run on this computer, and the Admiral's logs when it is on this computer.
         /// </summary>
         Logs

@@ -20,6 +20,7 @@ def _get_kwargs(
     continuation_token: str | Unset = UNSET,
     employee_id: str | Unset = UNSET,
     parent_consult_id: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     order: PostConsultsEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
@@ -38,6 +39,8 @@ def _get_kwargs(
     params["employeeId"] = employee_id
 
     params["parentConsultId"] = parent_consult_id
+
+    params["lineageId"] = lineage_id
 
     params["status"] = status
 
@@ -92,6 +95,7 @@ def sync(
     continuation_token: str | Unset = UNSET,
     employee_id: str | Unset = UNSET,
     parent_consult_id: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     order: PostConsultsEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
@@ -114,6 +118,7 @@ def sync(
             after it. Keep every filter and the order the same
         employee_id (str | Unset): Filter: employeeId
         parent_consult_id (str | Unset): Filter: parentConsultId
+        lineage_id (str | Unset): Filter: lineageId
         status (str | Unset): Filter: status
         order (PostConsultsEnumerateOrder | Unset): CreatedDescending (default) or
             CreatedAscending
@@ -132,6 +137,7 @@ def sync(
             continuation_token=continuation_token,
             employee_id=employee_id,
             parent_consult_id=parent_consult_id,
+            lineage_id=lineage_id,
             status=status,
             order=order,
             created_after=created_after,
@@ -150,6 +156,7 @@ async def asyncio(
     continuation_token: str | Unset = UNSET,
     employee_id: str | Unset = UNSET,
     parent_consult_id: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     order: PostConsultsEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
@@ -172,6 +179,7 @@ async def asyncio(
             after it. Keep every filter and the order the same
         employee_id (str | Unset): Filter: employeeId
         parent_consult_id (str | Unset): Filter: parentConsultId
+        lineage_id (str | Unset): Filter: lineageId
         status (str | Unset): Filter: status
         order (PostConsultsEnumerateOrder | Unset): CreatedDescending (default) or
             CreatedAscending
@@ -190,6 +198,7 @@ async def asyncio(
             continuation_token=continuation_token,
             employee_id=employee_id,
             parent_consult_id=parent_consult_id,
+            lineage_id=lineage_id,
             status=status,
             order=order,
             created_after=created_after,

@@ -180,8 +180,8 @@ namespace Armada.Core.Services.Releases
             ReleaseKeyGrant? grant = registry.SecretId == null ? null : await _Keys.FindGrantAsync(run, registry, run.EmployeeId!, token).ConfigureAwait(false);
             if (grant?.Problem != null) throw new ReleaseBlockedException(ReleaseConditionEnum.RegistryGrant, grant.Problem);
             if (registry.Brokered || grant?.Brokered == true) return null;
-            if (!CliPermissionPolicyResolver.SupportsPromptHook(captain.Runtime))
-                throw new ReleaseBlockedException(ReleaseConditionEnum.CommandPolicy, "A " + captain.Runtime + " captain cannot be held to the release commands. Give the employee a Claude Code, Pi, Mux or API endpoint captain, or let Armada push itself (Brokered).");
+            if (!CliPermissionPolicyResolver.CanAskEveryTool(captain.Runtime))
+                throw new ReleaseBlockedException(ReleaseConditionEnum.CommandPolicy, "A " + captain.Runtime + " captain cannot be held to the release commands. Give the employee a Claude Code, Pi or API endpoint captain, or let Armada push itself (Brokered).");
 
             List<PublishIntent> open = (await _Database.PublishIntents.EnumerateByReleaseAsync(run.ReleaseId, token).ConfigureAwait(false))
                 .Where(i => i.RegistryId == registry.Id && (i.State == PublishIntentStateEnum.Intent || i.State == PublishIntentStateEnum.Partial)).ToList();

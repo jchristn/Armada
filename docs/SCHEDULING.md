@@ -37,6 +37,13 @@ Zero means unlimited for every limit except captain slots, which are at least 1.
 
 **Live view.** `GET /api/v1/vessels/{id}/concurrency` (MCP `vessel_concurrency`) returns the slots in use, the holding voyages, waiting missions and slot wait over 24 hours and 7 days; `GET /api/v1/voyages/{id}/tree` (MCP `voyage_tree`) returns the voyage's logical missions. The dashboard, TUI and Mobile show both on the vessel and voyage pages.
 
+**Several executives.** Their work shares the same captains and, often, the same repositories. Within a priority they are
+served in turn ([Turns Within Same Priority](#turns-within-same-priority)), and an executive's `Dispatch` authority can limit how much it
+runs at once. At the defaults one repository still does one plan at a time, so the second executive waits for the whole plan
+of the first. Raise `MaxParallelVoyages` on a repository that several executives work in: at 3, each of three started within two
+seconds instead of after 34 and 56 ([the measurement](PERFORMANCE.md#three-executives-at-once-200)). More at once also means more
+branches that land beside each other, so raise `MaxParallelSlices` after it, not before.
+
 **Turns.** An Ask Armada turn is admitted by the same dispatcher as missions, before them in each pass, and oldest first. It
 takes one slot of its captain and counts in every limit above except the vessel's. A waiting turn has a reason from the same list as a
 mission (see [Why a Mission Is Waiting](#why-a-mission-is-waiting)).

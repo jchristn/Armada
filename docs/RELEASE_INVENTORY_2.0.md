@@ -81,7 +81,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Routing, pipelines, recovery and captains | `docs/CAPTAINS.md`, `docs/CAPTAIN_ROUTING.md`, `docs/MODEL_HETEROGENEITY.md`, `docs/OPEN_MODELS.md` and 2 more | AG-2.1, AG-6.30, AG-7.30 |
 | Releases and delivery | `docs/DELIVERY_OPERATIONS.md`, `docs/RELEASING.md` | AG-8.35 |
 | Harbor, its protocol and runtime logins | `docs/HARBOR.md`, `docs/HARBOR_PROTOCOL.md`, `docs/RUNTIME_LOGINS.md` | AG-1.32, AG-8.35 |
-| Operations, telemetry, usage and security review | `docs/INSIGHTS.md`, `docs/OPERATIONS.md`, `docs/SECURITY_REVIEW.md`, `docs/TELEMETRY.md` and 1 more | AG-9.25, AG-11.1 |
+| Operations, telemetry, usage and security review | `docs/ALERTS.md`, `docs/INSIGHTS.md`, `docs/OPERATIONS.md`, `docs/SECURITY_REVIEW.md` and 2 more | AG-9.25, AG-11.1 |
 | Navigation and localization | `docs/DASHBOARD_NAVIGATION.md`, `docs/LOCALIZATION.md` | AG-1.29, AG-2.29 |
 | How text from outside is marked | `docs/CONTAINMENT.md`, `docs/UNTRUSTED_CONTENT.md` | AG-2.28 |
 | Demo Admiral | `docs/DEMO_ADMIRAL.md` | AG-14.3 |
@@ -116,7 +116,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Upgrade test | `scripts/common/`, `scripts/linux/`, `scripts/macos/`, `scripts/windows/` and 2 more | AG-1.35, AG-11.8 |
 | Build, install, run and test scripts | `build-admiral.bat`, `build-admiral.sh`, `build-all.bat`, `build-all.sh` and 18 more | AG-11.10 |
 | Continuous integration | `.github/workflows/` | AG-11.10 |
-| Benchmarks, chaos runs and the gate's configuration | `benchmarks/.gitignore`, `benchmarks/README.md`, `benchmarks/chaos/`, `benchmarks/config/` and 9 more | AG-11.7, AG-12.9 |
+| Benchmarks, chaos runs and the gate's configuration | `benchmarks/.gitignore`, `benchmarks/README.md`, `benchmarks/chaos/`, `benchmarks/config/` and 10 more | AG-11.7, AG-12.9 |
 | Benchmark results of earlier releases | `benchmarks/RESULTS.md`, `benchmarks/VERIFICATION_1.5.0.md`, `benchmarks/baselines/`, `benchmarks/e2e/` | No change. History: a record of work already done. It keeps the words of its time. |
 | Model battery packs | `battery/README.md`, `battery/csharp/`, `battery/go/`, `battery/java/` and 6 more | AG-1.9 |
 

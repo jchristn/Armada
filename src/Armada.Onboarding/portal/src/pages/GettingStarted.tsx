@@ -79,6 +79,12 @@ export function GettingStarted({ platform }: { platform?: VisitorPlatform }) {
           Pair each computer once. The credential opens the link of that one Harbor and nothing else, and Harbor keeps it in
           <code> ~/.armada-harbor/settings.json</code> (on Windows, <code>%USERPROFILE%\.armada-harbor\settings.json</code>).
         </p>
+        <h3>Your secrets stay on your Harbor</h3>
+        <p>
+          A key or token that agents use, such as a package registry key, stays on your computer. Enter it in Harbor
+          under <strong>Status &gt; Secrets</strong>. Harbor encrypts it there, and our servers get its name and never its value.
+          Keep a copy where you got it: we cannot recover it for you.
+        </p>
       </section>
 
       <section className="card" aria-labelledby="gs-executive">

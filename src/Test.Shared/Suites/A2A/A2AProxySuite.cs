@@ -14,6 +14,7 @@ namespace Test.Shared.Suites.A2A
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Triggers;
     using Armada.Core.Settings;
     using Armada.Proxy;
     using Armada.Proxy.Services;
@@ -51,6 +52,12 @@ namespace Test.Shared.Suites.A2A
                 Case("caller_leaves", "When the caller of a stream leaves, the Admiral stops following for it", null, CallerLeavesAsync),
                 Case("limits", "The proxy refuses bodies over 8 MiB, callers over their rate, other methods, and everything that is not A2A", settings => settings.A2ARequestsPerMinute = 12, LimitsAsync),
                 Case("portal", "The portal reads which cards an instance publishes, for a signed-in person only", null, PortalAsync),
+                Case("webhook", "A delivery to a trigger goes through the proxy with no session, its signature checked by the Admiral, and nothing else of the REST API does", settings => settings.WebhooksPerMinute = 8, WebhookAsync),
+                Case("webhook_off", "A proxy with the webhook relay off answers for no trigger", settings => settings.WebhookRelay = false, async (world, proxy, agentUrl) =>
+                {
+                    using HttpClient sender = new HttpClient();
+                    AssertEqual(HttpStatusCode.NotFound, (await sender.PostAsync(world.Server.Settings.A2A.PublicBaseUrl + "/api/v1/triggers/trg_x/webhook", new StringContent("{}")).ConfigureAwait(false)).StatusCode);
+                }),
                 Case("off", "A proxy with the relay off answers for no agent", settings => settings.A2ARelay = false, OffAsync)
             });
         }
@@ -216,6 +223,7 @@ namespace Test.Shared.Suites.A2A
         {
             string root = agentUrl.Substring(0, agentUrl.IndexOf("/instances/", StringComparison.Ordinal));
             string cards = root + "/proxy-api/v1/instances/" + _Instance + "/a2a";
+            using HttpClient anyone = new HttpClient();
             using HttpClient person = new HttpClient();
             AssertEqual(HttpStatusCode.Unauthorized, (await person.GetAsync(cards).ConfigureAwait(false)).StatusCode, "without a proxy session");
             ChallengeAnswer challenge = JsonSerializer.Deserialize<ChallengeAnswer>(await person.GetStringAsync(root + "/proxy-api/v1/auth/challenge").ConfigureAwait(false), RemoteTunnelProtocol.JsonOptions)!;
@@ -233,6 +241,50 @@ namespace Test.Shared.Suites.A2A
             AssertEqual(0, answer.Published!.PublicCount);
             AssertEqual(1, answer.Published.TenantCount);
             AssertFalse(tenantOnly.Contains(world.Executive.Name, StringComparison.Ordinal), "a card for the tenant is counted and not named");
+
+            // What other agents and senders of webhooks asked through the proxy, for each instance (AG-9.20).
+            string instances = root + "/proxy-api/v1/instances";
+            AssertEqual(HttpStatusCode.Unauthorized, (await anyone.GetAsync(instances).ConfigureAwait(false)).StatusCode, "the counts need a session too");
+            string before = (await person.GetStringAsync(instances).ConfigureAwait(false)).Replace(" ", "", StringComparison.Ordinal);
+            AssertContains("\"a2ARequestsRelayed\":0,\"webhooksRelayed\":0", before);
+            (await anyone.GetAsync(agentUrl + "/.well-known/agent-card.json").ConfigureAwait(false)).Dispose();
+            (await anyone.PostAsync(agentUrl.Substring(0, agentUrl.IndexOf("/a2a/", StringComparison.Ordinal)) + "/api/v1/triggers/trg_none/webhook", new StringContent("{}")).ConfigureAwait(false)).Dispose();
+            (await anyone.PostAsync(root + "/instances/elsewhere/api/v1/triggers/trg_none/webhook", new StringContent("{}")).ConfigureAwait(false)).Dispose();
+            AssertContains("\"a2ARequestsRelayed\":1,\"webhooksRelayed\":1", (await person.GetStringAsync(instances).ConfigureAwait(false)).Replace(" ", "", StringComparison.Ordinal), "one of each, and none for an instance it does not know");
+        }
+
+        private static async Task WebhookAsync(A2AWorld world, ArmadaProxyServer proxy, string agentUrl)
+        {
+            TriggerWriteResult trigger = (await world.Person.Triggers.CreateAsync(new TriggerWriteRequest { Name = "deploys", Kind = TriggerKindEnum.Webhook, TargetKind = TriggerTargetKindEnum.Employee, Employee = world.Executive.Id }).ConfigureAwait(false))!;
+            string root = world.Server.Settings.A2A.PublicBaseUrl!;
+            byte[] body = Encoding.UTF8.GetBytes("{\"service\":\"api\",\"status\":\"failed\"}");
+            string signature = TriggerSignature.SignArmada(trigger.SigningSecret!, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), body);
+            using HttpClient sender = new HttpClient();
+            const string trace = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
+            async Task<HttpResponseMessage> DeliverAsync(string path, byte[] bytes, string? signed)
+            {
+                using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, root + path) { Content = new ByteArrayContent(bytes) };
+                request.Headers.TryAddWithoutValidation(LineageTrace.TraceParentHeader, trace);
+                if (signed != null) request.Headers.TryAddWithoutValidation(TriggerSignature.ArmadaHeader, signed);
+                return await sender.SendAsync(request).ConfigureAwait(false);
+            }
+
+            using HttpResponseMessage accepted = await DeliverAsync(trigger.Trigger.WebhookPath!, body, signature).ConfigureAwait(false);
+            AssertEqual(HttpStatusCode.Accepted, accepted.StatusCode, await accepted.Content.ReadAsStringAsync().ConfigureAwait(false));
+            TriggerFire fire = (await world.Server.Server!.Database.TriggerFires.ReadAsync(trigger.Trigger.TenantId!, JsonSerializer.Deserialize<TriggerReceipt>(await accepted.Content.ReadAsStringAsync().ConfigureAwait(false), RemoteTunnelProtocol.JsonOptions)!.FireId!).ConfigureAwait(false))!;
+            AssertEqual(trace, fire.TraceParent, "the trace of the sender goes on");
+            using HttpResponseMessage replayed = await DeliverAsync(trigger.Trigger.WebhookPath!, body, signature).ConfigureAwait(false);
+            AssertContains("Replayed", await replayed.Content.ReadAsStringAsync().ConfigureAwait(false));
+            using HttpResponseMessage forged = await DeliverAsync(trigger.Trigger.WebhookPath!, body, "t=1,v1=00").ConfigureAwait(false);
+            AssertEqual(HttpStatusCode.Unauthorized, forged.StatusCode);
+            using HttpResponseMessage large = await DeliverAsync(trigger.Trigger.WebhookPath!, new byte[300 * 1024], signature).ConfigureAwait(false);
+            AssertEqual(HttpStatusCode.RequestEntityTooLarge, large.StatusCode);
+            using HttpResponseMessage test = await DeliverAsync("/api/v1/triggers/" + trigger.Trigger.Id + "/test", body, signature).ConfigureAwait(false);
+            AssertEqual(HttpStatusCode.NotFound, test.StatusCode, "only the webhook has an address");
+            HttpStatusCode last = HttpStatusCode.OK;
+            for (int i = 0; i < 12 && last != HttpStatusCode.TooManyRequests; i++)
+                using (HttpResponseMessage more = await DeliverAsync(trigger.Trigger.WebhookPath!, body, null).ConfigureAwait(false)) last = more.StatusCode;
+            AssertEqual(HttpStatusCode.TooManyRequests, last, "the proxy's rate");
         }
 
         private static async Task OffAsync(A2AWorld world, ArmadaProxyServer proxy, string agentUrl)

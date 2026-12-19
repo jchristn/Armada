@@ -29,6 +29,7 @@ namespace Test.Shared.Suites.Services
                 Case("ended_or_inactive", "An expired grant, an expired secret, a deleted secret and an employee that is not active receive nothing", TestTags.Negative, EndedAsync),
                 Case("hosts", "A value that a Harbor holds is used there only, and one the Admiral keeps goes to a Harbor only when the grant names it", TestTags.Negative, HostsAsync),
                 Case("registry", "A registry key needs the run's registry and the release pipeline's consent", TestTags.Negative, RegistryAsync),
+                Case("publish_receives_its_key_only", "A Publish stage receives the key of its registry, and no other grant its employee holds", TestTags.Negative, PublishOnlyAsync),
                 Case("checks", "A check receives what it declares when a person starts it with the profile's own command or its employee holds the grant", TestTags.Negative, ChecksAsync),
                 Case("variable_and_file", "A value is a variable or an owner-only file outside the workspace, which is gone when the run ends; the use is recorded without it", TestTags.Positive, MaterialAsync),
                 Case("hosted", "A hosted Admiral hands out no value that it keeps itself", TestTags.Negative, HostedAsync)
@@ -128,6 +129,19 @@ namespace Test.Shared.Suites.Services
             AssertEqual(SecretWithheldEnum.ReleaseBlocked, await fx.WithheldAsync(fx.Run(fx.Org.Builder, r => r.RegistryId = "reg_test")).ConfigureAwait(false));
             SecretDeliveryPlanner without = new SecretDeliveryPlanner(fx.Org.Db);
             AssertEqual(SecretWithheldEnum.ReleaseBlocked, (await without.PlanAsync(fx.Run(fx.Org.Builder, r => r.RegistryId = "reg_test")).ConfigureAwait(false)).Withheld.Single().Reason, "no pipeline, no key");
+        }
+
+        private static async Task PublishOnlyAsync()
+        {
+            using SecretGrantFixture fixture = await SecretGrantFixture.CreateAsync().ConfigureAwait(false);
+            Employee employee = fixture.Org.Builder;
+            await fixture.SecretAsync("deploy").ConfigureAwait(false);
+            SecretGrant grant = await fixture.GrantAsync("deploy", employee).ConfigureAwait(false);
+            AssertNull(await fixture.WithheldAsync(fixture.Run(employee)).ConfigureAwait(false), "a build receives it");
+            SecretRun publish = fixture.Run(employee, r => r.RegistryId = "reg_one");
+            SecretDeliveryPlan plan = await fixture.Planner.PlanAsync(publish).ConfigureAwait(false);
+            AssertEqual(0, plan.Deliveries.Count, "a Publish stage does not");
+            AssertEqual(SecretWithheldEnum.WrongRegistry, plan.Withheld.Single(w => w.GrantId == grant.Id).Reason);
         }
 
         private static async Task ChecksAsync()

@@ -150,8 +150,9 @@ fields are in [EMPLOYEES.md](EMPLOYEES.md#fields).
 | Tested | Worker -> Test Engineer -> Judge | Implementation + testing + review |
 | FullPipeline | Product Manager -> Architect -> Worker -> Usability Engineer -> Test Engineer -> Linter -> Judge -> Recorder | Full lifecycle: frame, plan, implement, refine, test, lint, review, and record durable memory |
 | Recorded | Worker -> Recorder | Do the work, then distill durable memories from it |
+| Release | Prepare (`Release`) -> Judge -> Publish (`Release`) | The captain stages of a [release](PUBLISHING.md#the-release-pipeline). Started as a release; a dispatch with it is refused |
 
-The built-in pipelines run unattended: no stage has a human review gate, so finished work lands with the server's
+Except for Release, where a person approves the version, the built-in pipelines run unattended: no stage has a human review gate, so finished work lands with the server's
 landing mode (MergeAndPush by default) as soon as the last stage completes. The Judge is the automatic quality gate: a
 Judge that does not PASS fails the pipeline and nothing lands. Judge stages are seeded with
 `ReviewDenyAction = FailPipeline`. To have a person approve a stage, turn on its `RequiresReview` (see

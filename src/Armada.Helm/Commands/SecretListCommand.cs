@@ -4,8 +4,10 @@ namespace Armada.Helm.Commands
     using System.Collections.Generic;
     using System.ComponentModel;
     using System.Globalization;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Tui.Screens.Admin;
     using Spectre.Console;
     using Spectre.Console.Cli;
     using Armada.Core.Enums;
@@ -30,16 +32,18 @@ namespace Armada.Helm.Commands
             }
 
             Table table = TableRenderer.CreateTable("Secrets (" + secrets.Count + ")", null);
-            foreach (string column in new[] { "Name", "Kind", "Where", "Value", "Expires", "Last revealed", "Id" }) table.AddColumn(column);
+            // The ID stays whole on its own line below the name; the rest shares what is left of 80 columns.
+            table.AddColumn(ListNotes.NamedColumn("Secret", secrets.Select(s => s.Id)));
+            foreach (string column in new[] { "Kind", "Where", "Expires" }) table.AddColumn(column);
             foreach (Secret secret in secrets)
             {
                 bool held = secret.Location == Secret.LocationAdmiral || secret.Location == Secret.LocationHarbor;
-                string value = !secret.HasValue ? "none" : !held ? "not kept here" : secret.ValuePreview == null ? "stored" : "..." + secret.ValuePreview;
+                string value = !held ? "" : !secret.HasValue ? "no value yet" : secret.ValuePreview == null ? "" : "ends with " + secret.ValuePreview.TrimStart('*');
                 SecretExpiryStageEnum stage = SecretExpiry.StageOf(secret, DateTime.UtcNow);
                 string expires = secret.ExpiresUtc == null ? "-" : secret.ExpiresUtc.Value.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 if (stage == SecretExpiryStageEnum.Expired) expires = "[red]" + expires + " (expired)[/]";
                 else if (stage != SecretExpiryStageEnum.None) expires = "[gold1]" + expires + " (soon)[/]";
-                table.AddRow(Markup.Escape(secret.Name), secret.Kind.ToString(), Markup.Escape(WhereOf(secret)), Markup.Escape(value), expires, secret.LastRevealedUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "never", Markup.Escape(secret.Id));
+                table.AddRow(ListNotes.Named(secret.Name, secret.Id), Markup.Escape(SecretDialogs.KindText(secret.Kind)), Markup.Escape(WhereOf(secret) + (value.Length == 0 ? "" : ", " + value)), expires);
             }
 
             AnsiConsole.Write(table);

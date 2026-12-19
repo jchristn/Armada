@@ -155,7 +155,8 @@ namespace Test.Shared.Suites.Database
             LineageSummariesSchema.Definition,
             TenantTimeZoneSchema.Definition,
             InsightsIndexesSchema.Definition,
-            AttributionBackfillSchema.Definition
+            AttributionBackfillSchema.Definition,
+            TraceAndOrgAlertsSchema.Definition
         };
 
         /// <summary>

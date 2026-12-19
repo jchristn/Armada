@@ -26,6 +26,9 @@ const localeValue = {
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast: vi.fn() }) }));
 vi.mock('../components/vessels/health/VesselHealthButton', () => ({ default: () => null }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ isAdmin: true, isTenantAdmin: true }) }));
+vi.mock('../components/vessels/ReadyToPublish', () => ({ default: () => null }));
+vi.mock('../components/vessels/ReleaseSettingsCard', () => ({ default: () => null }));
 vi.mock('../components/vessels/VesselConversations', () => ({ default: () => null }));
 
 function page<T>(objects: T[]) {

@@ -99,12 +99,20 @@ namespace Armada.Core.Services
             // the mission stays Pending for the next dispatch cycle instead of failing the caller.
             // A duplicate attempt records nothing: the attempt in flight owns this mission's admission result.
             if (_InFlightAssignments.ContainsKey(mission.Id)) return false;
+            DateTime started = DateTime.UtcNow;
             for (int attempt = 1; ; attempt++)
             {
                 try
                 {
                     bool assigned = await TryAssignAsync(mission, vessel, launchInBackground, singleAttempt: true, token).ConfigureAwait(false);
                     await _Context.MissionWaitCoordinator.RecordAttemptWaitAsync(mission, assigned, token).ConfigureAwait(false);
+                    // A pass that assigns nothing comes back every few seconds and leaves no span.
+                    if (assigned)
+                    {
+                        await LineageTrace.EnsureAsync(_Database, mission.LineageId, token).ConfigureAwait(false);
+                        LineageTrace.Record(LineageTrace.DispatchSpan, RunWork.Of(mission), started, DateTime.UtcNow, "assigned", "armada.captain.id", mission.CaptainId);
+                    }
+
                     return assigned;
                 }
                 catch (Exception ex) when (!TransientDatabaseError.IsTransient(ex) && !(ex is OperationCanceledException))
@@ -602,7 +610,7 @@ namespace Armada.Core.Services
                     return false;
                 }
                 claimed = receipt.Claimed;
-                MissionUsageSelector.RecordAdmissionTelemetry(admissionStage, usageSelection, decision, receipt);
+                MissionUsageSelector.RecordAdmissionTelemetry(mission, admissionStage, usageSelection, decision, receipt);
                 if (claimed)
                 {
                     _UsageSelection.ClearCarry(mission.Id);

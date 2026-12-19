@@ -195,7 +195,7 @@ namespace Armada.Server
             handler = _Components.AskActions.WrapTool(name, handler);
             handler = FollowWork(name, handler);
             // The record is outermost, so a call that a freeze refuses is recorded as refused.
-            handler = _Components.McpRecords.Wrap(name, GateRuns(name, handler));
+            handler = _Components.McpRecords.Wrap(name, Mcp.McpToolTrace.Wrap(_Components.Database, name, GateRuns(name, handler)));
             inputSchema = Records.McpCallRecords.SchemaOf(name, inputSchema);
             lock (_Components.RegisteredMcpToolsLock)
             {

@@ -160,6 +160,7 @@ namespace Test.Shared.Suites.Services
             stub.Replies["POST /api/v1/lineages/enumerate"] = Page(lineage);
             stub.Replies["GET /api/v1/lineages/lin_" + LongId] = Json(new LineageDetail { Lineage = lineage, Missions = new List<LineageMission> { new LineageMission { Id = "msn_1", Title = "Add tests", Status = MissionStatusEnum.InProgress, EmployeeId = worker.Id, Hop = 1 } } });
             stub.Replies["POST /api/v1/agent-tasks/enumerate"] = Page(new AgentTask { Id = "tsk_" + LongId, Title = "Write the release notes", State = AgentTaskStateEnum.InputRequired, CallerEmployeeId = lead.Id, EmployeeId = worker.Id });
+            stub.Replies["GET /api/v1/employees/emp_worker/track-record"] = Json(new EmployeeTrackRecordReport { EmployeeId = worker.Id });
             stub.Replies["POST /api/v1/employees/emp_worker/authority/preview"] = Json(new AuthorityPreview());
             stub.Replies["POST /api/v1/employees/emp_worker/authority/enumerate"] = Page(new AuthorityItem { Id = "aui_" + LongId, EmployeeId = worker.Id, Kind = AuthorityKindEnum.Dispatch, Scopes = new List<AuthorityScope> { new AuthorityScope(AuthorityScopeKindEnum.Vessel, "vsl_app") }, GrantedByUserId = "usr_boss" });
             stub.Replies["POST /api/v1/audit/agents/enumerate"] = Page(new AgentAct { EmployeeId = worker.Id, Tool = "dispatch", Decision = AgentActDecisionEnum.NeedsApproval, Result = AgentActResultEnum.NotPerformed, ProposalId = "aap_" + LongId, LineageId = lineage.Id });

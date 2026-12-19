@@ -9,6 +9,8 @@ namespace Armada.Helm.Commands
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Helm.Rendering;
+    using Armada.Tui.Screens.Publishing;
+    using Armada.Tui.Widgets;
     using Spectre.Console;
     using Spectre.Console.Cli;
 
@@ -35,10 +37,21 @@ namespace Armada.Helm.Commands
             }
 
             Table table = TableRenderer.CreateTable("Registries (" + registries.Count + ")", null);
-            foreach (string column in new[] { "Id", "Name", "Kind", "Address", "Packages", "Key ends", "Key" }) table.AddColumn(column);
+            bool wide = AnsiConsole.Profile.Width >= 120;
+            table.AddColumn(ListNotes.NamedColumn("Registry", registries.Select(r => r.Id)));
+            foreach (string column in wide ? new[] { "Kind", "Packages", "Key", "Address" } : new[] { "Kind", "Packages", "Key" }) table.AddColumn(column);
             foreach (PackageRegistry registry in registries)
-                table.AddRow(registry.Id, Markup.Escape(registry.Name) + (registry.Enabled ? "" : " [dim](off)[/]"), registry.Kind.ToString(), Markup.Escape(registry.Url), Markup.Escape(String.Join(", ", registry.Packages.Select(package => package.Package))),
-                    registry.Key?.ExpiresUtc?.ToLocalTime().ToString("yyyy-MM-dd") ?? "-", registry.Key == null ? "none needed" : registry.KeyState == RegistryKeyStateEnum.Suspect ? "[red]refused[/]" : registry.Key.Window == RegistryKeyWindowEnum.Expired ? "[red]ended[/]" : registry.KeyState.ToString());
+            {
+                string key = PublishingText.Key(OrganizationWords.English, registry, DateTime.UtcNow, out StatusSeverityEnum severity);
+                List<string> cells = new List<string>
+                {
+                    ListNotes.Named(registry.Name + (registry.Enabled ? "" : " (off)"), registry.Id), Markup.Escape(PublishingText.Kind(OrganizationWords.English, registry.Kind)), Markup.Escape(PublishingText.Packages(registry)),
+                    severity == StatusSeverityEnum.Error ? "[red]" + Markup.Escape(key) + "[/]" : severity == StatusSeverityEnum.Warning ? "[gold1]" + Markup.Escape(key) + "[/]" : Markup.Escape(key)
+                };
+                if (wide) cells.Add(Markup.Escape(registry.Url));
+                table.AddRow(cells.ToArray());
+            }
+
             AnsiConsole.Write(table);
             return 0;
         }

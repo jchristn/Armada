@@ -71,6 +71,7 @@ const ArtifactDetail = lazy(() => import('./pages/ArtifactDetail'));
 const PipelineCompose = lazy(() => import('./pages/PipelineCompose'));
 const ScratchWorkspace = lazy(() => import('./pages/ScratchWorkspace'));
 const ToolServerDetail = lazy(() => import('./pages/ToolServerDetail'));
+const RegistryDetail = lazy(() => import('./pages/RegistryDetail'));
 const ModelProfileDetail = lazy(() => import('./pages/ModelProfileDetail'));
 
 /** The dashboard's routes; `layout` is the element every page renders inside (it must render an Outlet). */
@@ -165,6 +166,7 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
         <Route path="deployments/:id" element={<DeploymentDetail />} />
         <Route path="releases/new" element={<ReleaseDetail />} />
         <Route path="releases/:id" element={<ReleaseDetail />} />
+        <Route path="registries/:id" element={<RegistryDetail />} />
         <Route path="incidents/:id" element={<IncidentDetail />} />
         <Route path="runbooks/:id" element={<RunbookDetail />} />
         <Route path="requests/:id" element={<RequestHistory />} />

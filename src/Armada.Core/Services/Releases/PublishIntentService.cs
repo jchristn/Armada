@@ -162,6 +162,7 @@ namespace Armada.Core.Services.Releases
                     if (intent.State == PublishIntentStateEnum.Burned) return decision;
                     intent.Reason = decision.Reason;
                     if (!await MoveAsync(intent, registry, PublishIntentStateEnum.Burned, decision.Reason, token).ConfigureAwait(false)) return Moved();
+                    PublishTelemetry.Attempted(registry.Kind, PublishAttemptOutcomeEnum.VerificationFailed, SinceStart(intent));
                     return decision;
 
                 case PublishSettlementEnum.Publish:
@@ -187,7 +188,9 @@ namespace Armada.Core.Services.Releases
             if (intent.State != PublishIntentStateEnum.Pushed) return false;
             intent.ConfirmedUtc = Now();
             PublishTelemetry.Confirmed(registry.Kind, Math.Max(0, (intent.ConfirmedUtc.Value - (intent.PushedUtc ?? intent.ConfirmedUtc.Value)).TotalSeconds));
-            return await MoveAsync(intent, registry, PublishIntentStateEnum.Confirmed, registry.Name + " serves " + intent.Package + " " + intent.Version + " with the digest that was built.", token).ConfigureAwait(false);
+            if (!await MoveAsync(intent, registry, PublishIntentStateEnum.Confirmed, registry.Name + " serves " + intent.Package + " " + intent.Version + " with the digest that was built.", token).ConfigureAwait(false)) return false;
+            PublishTelemetry.Attempted(registry.Kind, intent.AlreadyPublished ? PublishAttemptOutcomeEnum.AlreadyPublished : PublishAttemptOutcomeEnum.Published, SinceStart(intent));
+            return true;
         }
 
         /// <summary>
@@ -235,6 +238,12 @@ namespace Armada.Core.Services.Releases
         private DateTime Now()
         {
             return _Time.GetUtcNow().UtcDateTime;
+        }
+
+        private double? SinceStart(PublishIntent intent)
+        {
+            DateTime? started = intent.PushStartedUtc ?? intent.PushedUtc;
+            return started.HasValue ? (Now() - started.Value).TotalSeconds : null;
         }
 
         private static PublishDecision Moved()

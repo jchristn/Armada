@@ -57,6 +57,11 @@ namespace Armada.Core.Hosting
         public bool IsVersionLine { get; set; } = false;
 
         /// <summary>
+        /// True for the line that counts what waits for the signed-in person; its text comes from the host.
+        /// </summary>
+        public bool IsNeedsYouLine { get; set; } = false;
+
+        /// <summary>
         /// True for the tray's login warning: an item that runs <see cref="Command"/>, whose text the host supplies, shown only
         /// while the host has a warning (a login is signed out).
         /// </summary>
@@ -148,6 +153,16 @@ namespace Armada.Core.Hosting
         public static HarborMenuEntry WarningLine(HarborMenuCommandEnum command)
         {
             return new HarborMenuEntry { IsWarningLine = true, Command = command };
+        }
+
+        /// <summary>
+        /// The line that counts what waits for the signed-in person.
+        /// </summary>
+        /// <param name="command">Command it runs.</param>
+        /// <returns>The entry.</returns>
+        public static HarborMenuEntry NeedsYouLine(HarborMenuCommandEnum command)
+        {
+            return new HarborMenuEntry { IsNeedsYouLine = true, Header = "Needs You", Command = command };
         }
 
         #endregion

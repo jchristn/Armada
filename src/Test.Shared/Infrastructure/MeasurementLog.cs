@@ -27,6 +27,7 @@ namespace Test.Shared.Infrastructure
                 if (instrument.Meter.Name == ArmadaMetrics.MeterName && prefixes.Any(p => instrument.Name.StartsWith(p, StringComparison.Ordinal))) listener.EnableMeasurementEvents(instrument);
             };
             _Listener.SetMeasurementEventCallback<long>((instrument, value, tags, state) => Add(instrument, value, tags));
+            _Listener.SetMeasurementEventCallback<int>((instrument, value, tags, state) => Add(instrument, value, tags));
             _Listener.SetMeasurementEventCallback<double>((instrument, value, tags, state) => Add(instrument, value, tags));
             _Listener.Start();
         }

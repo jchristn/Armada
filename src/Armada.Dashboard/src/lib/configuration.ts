@@ -200,6 +200,7 @@ export const WORKFLOW_INPUT_PROVIDERS: Array<{ value: WorkflowInputReferenceProv
   { value: 'AzureKeyVaultSecret', label: 'Azure Key Vault' },
   { value: 'HashiCorpVault', label: 'HashiCorp Vault' },
   { value: 'OnePassword', label: '1Password' },
+  { value: 'VaultSecret', label: 'Vault' },
 ];
 
 export function inputReferencePlaceholder(input: WorkflowInputReference): string {
@@ -218,6 +219,8 @@ export function inputReferencePlaceholder(input: WorkflowInputReference): string
       return 'secret/data/armada/prod/database';
     case 'OnePassword':
       return 'op://Engineering/Armada Prod/database-password';
+    case 'VaultSecret':
+      return 'ci-registry';
     default:
       return 'Input reference';
   }

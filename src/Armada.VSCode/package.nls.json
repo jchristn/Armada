@@ -229,5 +229,20 @@
   "welcome.armadaReports.connecting": "Connecting to the Armada Admiral...",
   "welcome.armadaReports.connect": "Connect to an Armada Admiral to read what your executives report.\n[Connect](command:armada.connect)",
   "welcome.armadaStandingOrders.connecting": "Connecting to the Armada Admiral...",
-  "welcome.armadaStandingOrders.connect": "Connect to an Armada Admiral to see what your employees look after by themselves.\n[Connect](command:armada.connect)"
+  "welcome.armadaStandingOrders.connect": "Connect to an Armada Admiral to see what your employees look after by themselves.\n[Connect](command:armada.connect)",
+  "command.armada.releases.refresh": "Refresh Releases",
+  "command.armada.releases.more": "Load More Releases",
+  "command.armada.release.open": "Open Release...",
+  "command.armada.release.review": "Review Release Version...",
+  "command.armada.release.approve": "Approve Release",
+  "command.armada.release.reject": "Deny Release",
+  "command.armada.release.retry": "Try Release Again...",
+  "command.armada.release.accept": "Go On With Release Anyway...",
+  "command.armada.release.cancel": "Stop Release...",
+  "command.armada.release.withdraw": "Withdraw Release...",
+  "command.armada.release.settle": "Close Repositories Left for a Person",
+  "view.armadaReleases.name": "Releases",
+  "view.armadaReleases.contextualTitle": "Armada: Releases",
+  "welcome.armadaReleases.connecting": "Connecting to the Armada Admiral...",
+  "welcome.armadaReleases.connect": "Connect to an Armada Admiral to see where your releases stand.\n[Connect](command:armada.connect)"
 }

@@ -247,10 +247,16 @@ namespace Test.Shared.Suites.Services
             InsightsRollupStatus never = await fx.Insights.ReadStatusAsync(fx.Org.Admin);
             AssertFalse(never.Healthy);
             AssertContains("never written", never.Problem!);
-            List<string> rolled = new List<string>();
-            fx.Rollup.OnTableRolled = (table, ms) => rolled.Add(table);
-            await fx.RollAsync();
-            AssertTrue(rolled.Contains(EmployeeDailyRollupsSchema.Table) && rolled.Contains(OrgDailyRollupsSchema.Table));
+            using (MeasurementLog log = new MeasurementLog("armada.insights."))
+            {
+                await fx.Rollup.RunAsync();
+                foreach (string table in new[] { EmployeeDailyRollupsSchema.Table, OrgDailyRollupsSchema.Table })
+                {
+                    AssertTrue(log.Entries.Any(e => e.Name == "armada.insights.rollup.duration" && e.Tags.Contains("table=" + table)), "the time of " + table);
+                    AssertTrue(log.Entries.Any(e => e.Name == "armada.insights.rollup.lag" && e.Tags.Contains("table=" + table) && e.Value < 60), "the lag of " + table);
+                }
+            }
+
             AssertTrue((await fx.Insights.ReadStatusAsync(fx.Org.Admin)).Healthy);
             fx.Now = fx.Now.AddHours(2);
             InsightsRollupStatus late = await fx.Insights.ReadStatusAsync(fx.Org.Admin);

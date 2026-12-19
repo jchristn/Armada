@@ -7963,6 +7963,8 @@ Delivery runs on a background worker: it never blocks or fails the operation tha
 | `landing_failed` | `LandingFailed` | A mission enters `LandingFailed` | As `failed` |
 | `release_approval` | `ReleaseApproval` | A release or a withdrawal asks for a person | Whoever started it and the tenant's admins |
 | `key_expiry` | `KeyExpiry` | A registry key enters its last three days, expires or is refused, once for each | The tenant's admins |
+| `release_published` | `ReleaseResult` | A release is published. A dry run sends nothing | As `failed` |
+| `release_failed` | `ReleaseResult` | A release fails, or stops until a person acts | As `failed` |
 | `stalled_captain` | `CaptainStalled` | A captain becomes `Stalled` | As `failed` |
 | `voyage_finished` | `VoyageFinished` | A voyage becomes `Complete` or `Failed` | As `failed` |
 
@@ -9056,6 +9058,7 @@ then `Warning`), then by `Title`. Every item is returned (no category is capped)
 | `wake_attention` | `Warning` | `wake` | A standing order held by a wake that ended `Attention` or `Escalated`, for the person who requested it, the owner of its employee and admins; `EntityId` is the wake. Answer with `resume` or `pause` |
 | `background_job_failed` | `Warning` | `job` | Latest actionable failed background task attempt within the same tenant, user, kind and name; a new attempt supersedes it |
 | `budget_warning` | `Info` | `budget` | A budget that warns is used up. One notice in its period; it goes when the period ends or the budget is changed or cleared |
+| `org_alert` | `Info` | `org_alert` | An alert of an organization, for its owner, the members of its office and administrators: a question that waited on a person for a day, a first-pass rate that fell, a manager at its span limit, or a guard that tripped three times on one employee in seven days. It goes when the condition ends. See [ALERTS.md](ALERTS.md#alerts-of-an-organization) |
 | `selection_blocked` | `Warning` | `mission` | A Pending mission whose latest Enforce-mode captain-selection decision has waited at least 15 minutes for a reason an operator must fix (account identity, capture configuration or failure, candidate limit, or a needed fallback permission). One item per mission; a new decision replaces it. Reserve, quota, cooldown and capacity waits are not listed |
 | `card_changed` | `Warning` | `employee` | A [remote employee](REMOTE_EMPLOYEES.md) whose changed Agent Card waits for a person to accept it; the employee takes no work until then. Listed for its owner and administrators, and gone once the card is accepted |
 | `stalled_captain` | `Warning` | `captain` | Captain in `Stalled` |
@@ -13940,7 +13943,8 @@ Ownership scope for Category B configuration entities (see [Data Scoping](#data-
 owner and the tenant's admins), `RuntimeLogin` (1.6.0: kind `login_signed_out` when verification finds a login signed
 out or expired, once until it verifies again, and kind `login_renewal_failed` when its automatic renewal fails twice in
 a row; `entityId` is the login id and `url` is `/captains/logins/{id}`; sent to the login's owner and the tenant's
-admins; expiry warnings are not pushed) (see [Push Notifications](#push-notifications)).
+admins; expiry warnings are not pushed), `ReleaseApproval`, `KeyExpiry`, `ReleaseResult` (kinds `release_published` and
+`release_failed`, `entityId` is the release), `Brief` and `WakeAttention` (see [Push Notifications](#push-notifications)).
 
 #### PushTestStatusEnum
 

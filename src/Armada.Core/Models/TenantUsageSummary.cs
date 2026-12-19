@@ -69,6 +69,18 @@ namespace Armada.Core.Models
         /// </summary>
         public long ScratchStorageBytes { get; set; } = 0;
 
+        /// <summary>MCP tool servers the tenant registered.</summary>
+        public long ToolServers { get; set; } = 0;
+
+        /// <summary>Secrets in the tenant's vault, the ones whose value is on a Harbor included.</summary>
+        public long Secrets { get; set; } = 0;
+
+        /// <summary>Package registries.</summary>
+        public long Registries { get; set; } = 0;
+
+        /// <summary>Releases created in the range.</summary>
+        public long ReleasesInRange { get; set; } = 0;
+
         /// <summary>
         /// Wakes of standing orders created in the range.
         /// </summary>

@@ -96,6 +96,18 @@ namespace Armada.Runtimes
         public virtual bool SupportsReadOnly => false;
 
         /// <summary>
+        /// Whether every tool call of the launch is put to Armada first, whatever the CLI's own settings allow (AG-8.12). Set
+        /// for a Publish stage, together with Approve in Armada. The process then also inherits no variable of the host that
+        /// looks like a credential, except those of its own harness.
+        /// </summary>
+        public bool AskEveryTool { get; set; } = false;
+
+        /// <summary>
+        /// Whether this runtime can be held to <see cref="AskEveryTool"/>.
+        /// </summary>
+        public virtual bool SupportsAskEveryTool => false;
+
+        /// <summary>
         /// When true together with <see cref="StructuredProgress"/>, the CLI still runs with its structured mission output
         /// (Claude Code stream-json without partial messages, Codex exec --json, Mux jsonl), but the runtime does not
         /// decode it: every stdout line is raised unchanged on <see cref="OnOutputReceived"/> and
@@ -143,6 +155,12 @@ namespace Armada.Runtimes
         /// Whether this launch continues <see cref="SessionId"/> instead of starting it.
         /// </summary>
         public bool ResumeSession { get; set; } = false;
+
+        /// <summary>
+        /// Address to connect to in place of <see cref="McpUrl"/>, or null. A Harbor's relay for a run with secrets (AG-8.7). The
+        /// host's own entries are still recognized by <see cref="McpUrl"/>.
+        /// </summary>
+        public string? McpRelayUrl { get; set; } = null;
 
         /// <summary>
         /// Armada's full MCP URL when it is not <c>http://host:port/mcp</c> (a Harbor may be given an https address), or null to
@@ -329,11 +347,12 @@ namespace Armada.Runtimes
                     WorkingDirectory = workingDirectory,
                     SessionToken = McpSessionToken ?? String.Empty,
                     LoginConfigDirectory = loginPlan.ConfigDirectory,
-                    ToolServers = ToolServers
+                    ToolServers = ToolServers,
+                    AskEveryTool = AskEveryTool
                 };
                 if (Uri.TryCreate(McpUrl, UriKind.Absolute, out Uri? mcpUri))
                 {
-                    isolationRequest.McpUrl = McpUrl;
+                    isolationRequest.McpUrl = McpRelayUrl ?? McpUrl;
                     isolationRequest.McpPort = mcpUri.Port;
                     isolationRequest.McpHost = mcpUri.Host;
                 }
@@ -390,6 +409,7 @@ namespace Armada.Runtimes
 
             // Armada's own variables configure the Admiral and stay with it. What this run needs of them is set below.
             LaunchEnvironment.Strip(startInfo.Environment);
+            if (AskEveryTool) LaunchEnvironment.StripCredentials(startInfo.Environment);
 
             // A bound login never inherits the host's credentials: strip them before anything else is applied.
             loginPlan.StripInherited(startInfo.Environment);

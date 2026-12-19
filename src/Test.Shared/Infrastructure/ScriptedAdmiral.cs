@@ -59,8 +59,9 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         /// <param name="label">Label for its directory and its database.</param>
         /// <param name="configure">Changes the settings before it starts, or null.</param>
+        /// <param name="time">The clock of its schedules, or null for the system clock.</param>
         /// <returns>The running Admiral.</returns>
-        public static async Task<ScriptedAdmiral> StartAsync(string label, Action<ArmadaSettings>? configure = null)
+        public static async Task<ScriptedAdmiral> StartAsync(string label, Action<ArmadaSettings>? configure = null, TimeProvider? time = null)
         {
             string dataDirectory = TestTemp.NewDirectory(label);
             IsolatedTestDatabase database = await IsolatedTestDatabase.CreateAsync(label.Replace('-', '_'), dataDirectory).ConfigureAwait(false);
@@ -71,7 +72,7 @@ namespace Test.Shared.Infrastructure
                 {
                     s.MinAvailableMemoryBytesForLaunch = 0;
                     configure?.Invoke(s);
-                }).ConfigureAwait(false);
+                }, time).ConfigureAwait(false);
                 return new ScriptedAdmiral(server, database, dataDirectory);
             }
             catch

@@ -46,6 +46,11 @@ namespace Armada.Core.Hosting
         Logins,
 
         /// <summary>
+        /// Open what waits for the signed-in person in the dashboard, or sign in first.
+        /// </summary>
+        NeedsYou,
+
+        /// <summary>
         /// Start the link loop.
         /// </summary>
         Connect,

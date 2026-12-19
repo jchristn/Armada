@@ -32,7 +32,7 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 | MCP tools | 390 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 709 | 0 |
-| WebSocket event types | 104 | 0 |
+| WebSocket event types | 107 | 0 |
 | CLI commands | 317 | 0 |
 | Settings keys | 559 | 12 |
 | A2A protocol endpoints | 15 | 0 |
@@ -1426,7 +1426,10 @@ Generic events carry a `message` and the payload `{ entityType, entityId, captai
 | `report.filed` | tenant | `id`, `employeeId`, `kind`, `health`, `audience` |
 | `runbook-execution.changed` | tenant | `RunbookExecution` |
 | `secret.expiring` | tenant | `secretId`, `stage`, `message`, `createdUtc` |
+| `secret.grant_revoked` | tenant | `grantId`, `secretId`, `employeeId`, `workflowProfileId`, `toolServerId`, `message`, `createdUtc` |
+| `secret.granted` | tenant | `grantId`, `secretId`, `employeeId`, `workflowProfileId`, `toolServerId`, `message`, `createdUtc` |
 | `secret.revealed` | tenant | `revealId`, `secretId`, `revealedByUserId`, `tokenId`, `scopedByUserId`, `reason`, `createdUtc` |
+| `secret.withheld` | tenant | `grantId`, `secretId`, `missionId`, `reason`, `message`, `createdUtc` |
 | `status.snapshot` | connection | `ArmadaStatus` + `allTenants` |
 | `task.changed` | tenant | `id`, `kind`, `state`, `employeeId`, `callerEmployeeId`, `lineageId` |
 | `trial.changed` | tenant | `trialId`, `employeeId`, `revisionId`, `state`, `outcome`, `changedUtc` |
@@ -2146,7 +2149,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `publishing.requestSeconds` | int | `60` |  |
 | `publishing.settleMinutes` | int | `15` |  |
 | `push` | object |  |  |
-| `push.categories` | array<enum PushCategoryEnum (Proposal\|CliPermission\|MissionReview\|DeploymentApproval\|MissionFailed\|LandingFailed\|CaptainStalled\|VoyageFinished\|ModelAlert\|MissionTieredUp\|RecoveryExhausted\|RuntimeLogin\|ReleaseApproval\|KeyExpiry\|Brief\|WakeAttention)> | `["Proposal","CliPermission","MissionReview","DeploymentApproval","MissionFail...` |  |
+| `push.categories` | array<enum PushCategoryEnum (Proposal\|CliPermission\|MissionReview\|DeploymentApproval\|MissionFailed\|LandingFailed\|CaptainStalled\|VoyageFinished\|ModelAlert\|MissionTieredUp\|RecoveryExhausted\|RuntimeLogin\|ReleaseApproval\|KeyExpiry\|ReleaseResult\|Brief\|WakeAttention)> | `["Proposal","CliPermission","MissionReview","DeploymentApproval","MissionFail...` |  |
 | `push.dedupeWindowSeconds` | int | `300` |  |
 | `push.enabled` | bool | `true` |  |
 | `push.expoAccessTokenSecret` | string | `null` |  |

@@ -71,6 +71,10 @@ armada release status rel_...
 | Tag | The tag is pushed. For GitHub Releases and tag-driven workflows it is pushed first |
 | Propagate | Repositories that use the package get an update, see [Dependent updates](#dependent-updates) |
 
+Prepare, Verify and Publish are the stages of the built-in pipeline `Release`. Edit it like any pipeline to set, for every release, who
+verifies or publishes, a captain target or time limits. An employee that does not hold the stage's duty is passed over, and the one that
+publishes never verifies. A dispatch with this pipeline is refused.
+
 `GET` and `PUT /api/v1/vessels/{id}/release-settings` hold the tag pattern, the smoke command and the **version locations**: a file and a
 pattern for each place that names the version. Armada finds the common ones itself. A change to one of them outside a release is
 refused, unless a person approved that version for the objective.
@@ -86,12 +90,14 @@ grant covers the registry; the release holds the publish intent; the key is ther
 not hold.
 
 The stage has no source tree. Its directory holds the verified files and one script for each push, with a home directory of
-its own. The key is in no file. A request to run anything else is refused, and so is a script or a package that changed. With
+its own. The key is in no file, and no other secret the employee holds is handed over. The stage also
+loses every variable of the host that looks like a credential, except those its own harness signs in with. A request to run anything else is refused, and so is a script or a package that changed. With
 `--brokered true`, or a brokered grant, the agent never has the key: it calls `publish_package`, and Armada pushes. Choose that
 where you can.
 
 **What remains.** An agent that holds a key can use it in another way than its script does. A captain that runs outside the CLI
-permission prompt is not stopped by it. The reach of the key and the registry's own rules are the last line, so prefer brokered registries.
+permission prompt is not stopped by it, so a Publish stage runs only on a captain that can be made to ask for everything: Claude Code, Pi, or
+an API endpoint. For Claude Code the host's and the repository's own settings, hooks and allow rules are not read in that stage. The reach of the key and the registry's own rules are the last line, so prefer brokered registries.
 
 ### Once, and what happens after a crash
 
@@ -121,8 +127,12 @@ deletes, whatever the registry offers. The number stays used, and whoever downlo
 
 ### What does not work yet
 
-A release runs on the Admiral's own host: a vessel whose captains run on a Harbor, or a hosted Admiral, is refused with the
-reason.
+A release runs on the Admiral's own host. A Publish stage whose captain runs on a Harbor is refused with the reason. A hosted
+Admiral refuses a preview and a release before anything starts, because it builds nothing itself and keeps no registry key. A tenant
+of a hosted Admiral publishes outside Armada until a Harbor can build and publish a release.
+
+Asking a registry works there: a key that lives on a Harbor is used on that Harbor, and the Admiral only hears whether the version
+is there.
 
 ## Release branches and tags
 
@@ -163,7 +173,9 @@ theirs, in dependency order. They run in batches no wider than the fan-out width
 - **An update is not a release.** It changes the dependency and opens the change for review. A dependent ships only when a person
   approved that vessel, at that version, after the update started and for this work. An earlier approval does not count, and a run of an
   update cannot mark a release shipped.
-- **It cannot come back.** A release in the chain never updates a repository that was released earlier in the same chain.
+- **It cannot come back.** A release in the chain never updates a repository that was released earlier in the same chain. A
+  release links the missions whose commits landed since the last one, so it stays in the chain of an update it ships, also when
+  a person starts it. A commit that was squashed outside Armada is not recognized.
 - **Left for a person.** Repositories that depend on each other in a circle, and those whose default pipeline would publish, are
   named on the propagation and not updated. They wait in Needs You as `propagation_left`, until a person closes that with
   `armada release settle <propagation>`.

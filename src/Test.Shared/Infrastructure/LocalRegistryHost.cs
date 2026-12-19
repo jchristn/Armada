@@ -44,6 +44,11 @@ namespace Test.Shared.Infrastructure
         public string? Key { get; set; } = null;
 
         /// <summary>
+        /// Whether it also wants the key from whoever reads.
+        /// </summary>
+        public bool Private { get; set; } = false;
+
+        /// <summary>
         /// What a push may do: called with "npm name version", "pypi file", "blob name" or "manifest name reference"
         /// before it is stored.
         /// </summary>
@@ -194,7 +199,7 @@ namespace Test.Shared.Infrastructure
                 string path = Uri.UnescapeDataString(context.Request.Url!.AbsolutePath);
                 string method = context.Request.HttpMethod;
                 bool writes = method != "GET" && method != "HEAD";
-                if (writes && Key != null && !Holds(context.Request.Headers["Authorization"], Key)) { Send(context, 401, "{\"error\":\"unauthorized\"}"); return; }
+                if ((writes || Private) && Key != null && !Holds(context.Request.Headers["Authorization"], Key)) { Send(context, 401, "{\"error\":\"unauthorized\"}"); return; }
                 if (!writes && Down) { Send(context, 503, "down"); return; }
                 if (path.StartsWith("/npm/", StringComparison.Ordinal)) Npm(context, method, path.Substring(5), body);
                 else if (path.StartsWith("/simple/", StringComparison.Ordinal)) PythonIndex(context, path.Substring(8).Trim('/'));

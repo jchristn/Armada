@@ -314,6 +314,14 @@ function renderMenu() {
   });
 }
 
+// What other agents and senders of webhooks asked of a deployment through this proxy.
+function formatRelayed(instance) {
+  const agents = Number(instance.a2ARequestsRelayed) || 0;
+  const webhooks = Number(instance.webhooksRelayed) || 0;
+  if (!agents && !webhooks) return 'None';
+  return `<span>${agents.toLocaleString()} A2A</span> <span>${webhooks.toLocaleString()} ${webhooks === 1 ? 'webhook' : 'webhooks'}</span>`;
+}
+
 // Which Agent Cards a deployment publishes through this proxy, as one line under its name.
 function renderCards(instance) {
   if (!relaysA2A(instance)) return '';
@@ -330,12 +338,11 @@ function renderCards(instance) {
   const tenant = published.tenantCount
     ? ` ${published.tenantCount} more ${published.tenantCount === 1 ? 'is' : 'are'} for callers with a credential.`
     : '';
-  const relayed = answer.relayed ? ` ${answer.relayed} A2A ${answer.relayed === 1 ? 'request' : 'requests'} relayed.` : '';
   let line;
   if (count === 0) {
-    line = `<div class="instance-meta">Publishes no Agent Cards.${tenant}${relayed}</div>`;
+    line = `<div class="instance-meta">Publishes no Agent Cards.${tenant}</div>`;
   } else if (count <= 3) {
-    line = `<div class="instance-meta">Publishes ${links.join(', ')}.${tenant}${relayed}</div>`;
+    line = `<div class="instance-meta">Publishes ${links.join(', ')}.${tenant}</div>`;
   } else {
     const hidden = count > cards.length ? `<li>and ${count - cards.length} more</li>` : '';
     line = `
@@ -343,7 +350,7 @@ function renderCards(instance) {
         <summary>Publishes ${count} Agent Cards</summary>
         <ul>${links.map((link) => `<li>${link}</li>`).join('')}${hidden}</ul>
       </details>
-      ${tenant || relayed ? `<div class="instance-meta">${`${tenant}${relayed}`.trim()}</div>` : ''}`;
+      ${tenant ? `<div class="instance-meta">${tenant.trim()}</div>` : ''}`;
   }
 
   const warning = count > 0 && (published.addressMismatch || !published.publicBaseUrl)
@@ -372,7 +379,7 @@ function renderInstances() {
   if (!state.instances.length) {
     elements.instanceList.innerHTML = `
       <tr class="instance-empty">
-        <td colspan="6">No deployments are currently available from this proxy.</td>
+        <td colspan="7">No deployments are currently available from this proxy.</td>
       </tr>
     `;
     return;
@@ -406,6 +413,7 @@ function renderInstances() {
         <td class="instance-ip" data-label="IP address">${escapeHtml(formatIpAddress(instance.remoteAddress))}</td>
         <td class="instance-version" data-label="Version">${escapeHtml(instance.armadaVersion || '-')}</td>
         <td class="instance-last-seen" data-label="Last seen">${escapeHtml(formatTimestamp(instance.lastSeenUtc))}</td>
+        <td class="instance-relayed" data-label="Relayed requests"><div>${formatRelayed(instance)}</div></td>
         <td data-label="State">
           <span class="state-pill ${escapeHtml(stateClass)}">${escapeHtml(formatState(instance.state))}</span>
         </td>

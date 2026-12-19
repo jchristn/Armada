@@ -1,3 +1,5 @@
+import ReadyToPublish from '../components/vessels/ReadyToPublish';
+import ReleaseSettingsCard from '../components/vessels/ReleaseSettingsCard';
 import VesselConcurrencyCard from '../components/vessels/VesselConcurrencyCard';
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
@@ -19,6 +21,7 @@ import ReadinessPanel from '../components/shared/ReadinessPanel';
 import VesselHealthButton from '../components/vessels/health/VesselHealthButton';
 import { useLocale } from '../context/LocaleContext';
 import { usePersistedPageSize } from '../lib/usePersistedPageSize';
+import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import { buildVesselDuplicatePayload } from '../lib/duplicates';
 import VesselFormModal from '../components/vessels/VesselFormModal';
@@ -28,6 +31,7 @@ import VesselConversations from '../components/vessels/VesselConversations';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 
 export default function VesselDetail() {
+  const { isAdmin, isTenantAdmin } = useAuth();
   const { t, formatDateTime, formatRelativeTime } = useLocale();
   const deletion = useDeleteProgress();
   const { pushToast } = useNotifications();
@@ -466,6 +470,8 @@ export default function VesselDetail() {
         </div>
       )}
 
+      <ReadyToPublish key={`${vessel.id}:${vessel.releasePublisher ?? ''}`} vessel={vessel} />
+      <ReleaseSettingsCard key={vessel.id} vessel={vessel} canManage={isAdmin || isTenantAdmin} onSaved={() => { void load(); }} />
       <VesselConcurrencyCard vesselId={vessel.id} />
       <VesselReservationsCard vesselId={vessel.id} serializeOverlappingMissions={vessel.serializeOverlappingMissions} />
       <VesselBlackBoxDoctorCard vesselId={vessel.id} onApplied={() => { void load(); }} />

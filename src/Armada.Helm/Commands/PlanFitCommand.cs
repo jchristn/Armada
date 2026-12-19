@@ -5,6 +5,7 @@ namespace Armada.Helm.Commands
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Helm.Infrastructure;
@@ -55,7 +56,7 @@ namespace Armada.Helm.Commands
             }
 
             AnsiConsole.Write(table);
-            foreach (SliceFit slice in report.Slices.Where(s => PlanSliceText.Blocks(s.Result) && s.Reasons.Count > 0)) AnsiConsole.MarkupLine("Slice " + slice.Slice + ": " + Markup.Escape(String.Join("; ", slice.Reasons.Select(r => r.TrimEnd('.')))));
+            foreach (SliceFit slice in report.Slices.Where(s => s.Result != SliceFitResultEnum.Fits && s.Reasons.Count > 0)) AnsiConsole.MarkupLine("Slice " + slice.Slice + ": " + Markup.Escape(String.Join("; ", slice.Reasons.Select(r => r.TrimEnd('.')))));
             foreach (PlanSliceFinding finding in report.Findings) HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(finding.ToString()) + "[/]");
             foreach (string error in report.ContractErrors) HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(error) + "[/]");
             AnsiConsole.MarkupLine((report.Fits ? "[green]Fits.[/] " : "[red]Does not fit.[/] ") + Markup.Escape(report.Summary));

@@ -75,6 +75,9 @@ A turn runs fresh, with the whole prompt and a new session, when the setting is 
 a Harbor, another captain answered last, the last turn did not complete, or messages fell out of the history window. A session
 that cannot be continued (the harness lost it) runs the turn fresh at once.
 
+The tool results of earlier turns stay in a continued session. Each such turn therefore opens with a reminder that records
+change and have to be read again, since a model otherwise answers from what it read before.
+
 Each turn records whether it continued a session and how long its prompt was (`turns.session_resumed`,
 `turns.prompt_chars`), and `armada_sessions_turns_total` and `armada_sessions_prompt_chars` count them by outcome. Codex, Mux,
 OpenCode and Antigravity can resume too, but by an id their harness chooses; until Armada captures it their turns run fresh

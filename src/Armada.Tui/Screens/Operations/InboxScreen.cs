@@ -10,6 +10,7 @@ namespace Armada.Tui.Screens.Operations
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Organization;
+    using Armada.Tui.Screens.Publishing;
     using Armada.Tui.Services;
     using Armada.Tui.Text;
     using Armada.Tui.Widgets;
@@ -189,6 +190,7 @@ namespace Armada.Tui.Screens.Operations
                 case ApprovalKindEnum.ModelAlert:
                     return key == 'a' && ModelAlertActions.Show(Context, item.Inbox?.ModelAlert);
                 default:
+                    if (PublishingInbox.Decide(Context, item, key)) return true;
                     if (item.Inbox?.Kind != InboxItemKinds.WakeAttention || (key != 'u' && key != 'p')) return false;
                     return Answers.Send(item, new InboxAnswerRequest { Option = key == 'u' ? "resume" : "pause" });
             }

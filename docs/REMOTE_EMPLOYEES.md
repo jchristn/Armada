@@ -35,12 +35,17 @@ Armada uses, and a credential: the ID of a secret in the vault that Armada sends
   follows it by stream when the card says the agent streams and otherwise polls the task, and cancels it at the agent
   when it runs over `RemoteEmployees.TaskTimeoutSeconds` or when the task or its stage is cancelled in Armada. Over MCP, it calls the named tool with `text`, `duty` and
   `taskId`.
+- **A stage's message** carries what the agent cannot fetch: the title and description, the prior stage's handoff (its
+  findings, checks, diff and output, cut to `HandoffBudgetTokens`, with delivered secrets removed) and, for a duty with
+  an output contract, the JSON Schema of the answer. A pipeline that gives a stage to a remote employee therefore sends
+  it the code the stage is about.
 - **The chain** goes with each A2A message as `metadata["armada.dev"]`: the task, the lineage, the hop and the duty
   ([A2A_API.md](A2A_API.md#the-chain-a-task-belongs-to)). An agent that asks this Admiral something back within it joins the
   same lineage. Work already handed on more than `Guards.HopLimit` (8) times is not sent, and answers `GuardTripped`.
 - **A remote employee runs on no Harbor**, and no captain or login is chosen for it.
 - **What comes back** is wrapped as untrusted content (source `remote employee`). For a duty with an output contract
-  (Plan, Specify, Judge and the others), the agent's data part must meet the contract and is stored as the stage's
+  (Plan, Specify, Judge and the others), the agent's data part, or a JSON object in its text (the whole text or a
+  fenced block, for an agent that answers with text alone), must meet the contract and is stored as the stage's
   submission. A duty with no contract takes the agent's report as the stage's output.
 - **A person sends it a task** with `POST /api/v1/agent-tasks`, `armada employee say`, the dashboard, the TUI or VS Code
   ([AGENT_TASKS.md](AGENT_TASKS.md#a-person-asks-an-employee)). It holds no conversations.

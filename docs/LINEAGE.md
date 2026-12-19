@@ -97,10 +97,27 @@ acts of people and releases. [Insights](INSIGHTS.md) counts its autonomy rate fr
 
 ## Following a lineage elsewhere
 
-The lineage id is on every turn and mission record, in the agent audit (`armada audit agents --lineage lin_abc123`), and in
-the structured log lines written while a turn runs or a mission starts or ends (`armada.lineage.id`). Each turn has a root
-span with the lineage id, and its captain process gets the trace context. Metrics of closed lineages (hops, work items,
-duration) are in [TELEMETRY.md](TELEMETRY.md).
+The lineage id is on every turn and mission record, and in the agent audit (`armada audit agents --lineage lin_abc123`).
+
+When the Admiral exports [traces and logs](TELEMETRY.md#traces), you can also follow the work as one trace and as one list of
+log lines. On the page of a lineage, an administrator has the links "Trace" and "Log lines", which open both in Grafana. Without
+the dashboard:
+
+- **The trace.** `TraceParent` on the lineage (`GET /api/v1/lineages/{id}`) is its trace context. The second part, 32
+  characters, is the trace id to look up in Tempo or in your own tracing tool. It is empty when nothing collected traces while
+  the lineage ran.
+- **The log lines.** Every line written inside a run of the lineage has the field `armada.lineage.id`, with the employee, the
+  mission or turn and the duty beside it. In Loki: `{service_name="armada"} | armada_lineage_id="lin_abc123"`.
+
+One trace id runs from the first message to the published package. It covers the turns, the authority decisions, the tools the
+employees called, each stage of each mission with its checks, consults, messages, the time an escalation waited, landings and
+publishes, also when a Harbor ran them. Lineages that this one caused share its trace. A release
+stays in the trace of the changes it ships when one lineage made them all, and otherwise has a trace of its own with a link to
+each. A standing order or trigger starts a trace of its own that links back. A task from a [peer](PEERS.md) that sends trace context continues the trace of the peer, so
+two Armadas show one trace.
+
+The trace and the log lines say what ran, when and how it ended. They never hold a prompt, a message or a secret. Metrics of
+closed lineages (hops, work items, duration) are in [TELEMETRY.md](TELEMETRY.md).
 
 ## For developers
 

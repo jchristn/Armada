@@ -274,6 +274,24 @@ namespace Armada.Core.Services.Localization
         /// <summary>Push title.</summary>
         public const string ReleaseApproval = "Release approval";
 
+        /// <summary>Push title.</summary>
+        public const string ReleasePublished = "Release published";
+
+        /// <summary>Push body. The release is its vessel and version.</summary>
+        public const string ReleasePublishedBody = "{{release}} is published.";
+
+        /// <summary>Push title.</summary>
+        public const string ReleaseFailed = "Release failed";
+
+        /// <summary>Push body.</summary>
+        public const string ReleaseFailedBody = "{{release}} failed. Open it to see why and what is published already.";
+
+        /// <summary>Push title.</summary>
+        public const string ReleaseStopped = "Release stopped";
+
+        /// <summary>Push body.</summary>
+        public const string ReleaseStoppedBody = "{{release}} waits for a person. Open it to see what is missing.";
+
         /// <summary>Inbox detail.</summary>
         public const string InboxDeploymentApprovalDetail = "A deployment is waiting for your approval before it runs.";
 
@@ -387,6 +405,30 @@ namespace Armada.Core.Services.Localization
 
         /// <summary>Inbox detail. The guard is its stable name.</summary>
         public const string InboxGuardFrozeOrganizationDetail = "{{guard}} counted {{used}} and the limit is {{limit}}. Release it to allow as much again today. It stays frozen until then.";
+
+        /// <summary>Inbox title of an escalation nobody has answered for a day.</summary>
+        public const string InboxOrgEscalationWaiting = "A question waits for an answer: {{employee}}";
+
+        /// <summary>Inbox detail of it.</summary>
+        public const string InboxOrgEscalationWaitingDetail = "Days without an answer: {{days}}. Its work may stand still until a person answers.";
+
+        /// <summary>Inbox title of an employee whose first-pass rate fell.</summary>
+        public const string InboxOrgFirstPassFell = "First-pass rate fell: {{employee}}";
+
+        /// <summary>Inbox detail of it.</summary>
+        public const string InboxOrgFirstPassFellDetail = "Passed the first time in the last 30 days: {{passed}} of {{verified}}. In the 30 days before: {{passedBefore}} of {{verifiedBefore}}. Look at what changed: its captains, its instructions or the size of its work.";
+
+        /// <summary>Inbox title of a manager at its span limit.</summary>
+        public const string InboxOrgSpanLimit = "No room for another direct report: {{employee}}";
+
+        /// <summary>Inbox detail of it.</summary>
+        public const string InboxOrgSpanLimitDetail = "Direct reports: {{reports}} of {{limit}}. A hire or a move under this manager is refused. Move some of them, or raise the limit.";
+
+        /// <summary>Inbox title of an employee the same guard keeps stopping.</summary>
+        public const string InboxOrgGuardRepeated = "The same limit keeps stopping {{employee}}";
+
+        /// <summary>Inbox detail of it.</summary>
+        public const string InboxOrgGuardRepeatedDetail = "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.";
 
         /// <summary>Inbox title. The scope is an employee, a lineage or the tenant.</summary>
         public const string InboxBudgetWarning = "Budget used up: {{scope}}";

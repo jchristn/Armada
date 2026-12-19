@@ -255,7 +255,7 @@ namespace Armada.Core.Services.Triggers
                 EmployeeId = employee?.Id,
                 EmployeeName = employee?.Name,
                 AuthorityKinds = trigger.AuthorityKinds.ToList(),
-                Delivered = delivery.Summary
+                Delivered = Digest(trigger, delivery)
             };
 
             if (delivery.IgnoredBecause != null)
@@ -352,6 +352,17 @@ namespace Armada.Core.Services.Triggers
 
         #region Private-Methods
 
+        // What the employee would read: the digest of a batch with this one delivery.
+        private static string Digest(Trigger trigger, TriggerDelivery delivery)
+        {
+            TriggerFire sample = new TriggerFire
+            {
+                Id = "sample", TriggerId = trigger.Id, EventName = delivery.EventName, Action = delivery.Action, SourceId = delivery.SourceId, Summary = delivery.Summary
+            };
+            return TriggerDigest.Render(trigger, new[] { sample }, new Dictionary<string, TriggerDelivery>(StringComparer.Ordinal) { [sample.Id] = delivery });
+        }
+
+
         private string? Scope(AuthContext caller)
         {
             return caller.IsAdmin && !_Settings.HostedMode ? null : caller.TenantId ?? "";
@@ -415,7 +426,7 @@ namespace Armada.Core.Services.Triggers
                 List<AuthorityItem> held = await _Database.AuthorityItems.EnumerateHeldAsync(trigger.TenantId, trigger.EmployeeId, token).ConfigureAwait(false);
                 List<AuthorityKindEnum> missing = trigger.AuthorityKinds.Where(k => !held.Any(i => i.Kind == k)).ToList();
                 if (missing.Count > 0)
-                    throw new TriggerRefusedException("AuthorityNotHeld", 400, "The employee does not hold " + String.Join(", ", missing) + ". A trigger names only part of the authority its employee holds.");
+                    throw new TriggerRefusedException("AuthorityNotHeld", 400, "The employee does not hold " + String.Join(", ", missing) + ". A trigger names only part of the authority its employee holds. Give the employee the authority first, or leave the kind out: the work then asks a person before such an act.");
             }
         }
 

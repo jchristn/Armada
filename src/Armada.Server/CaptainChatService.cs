@@ -232,8 +232,8 @@ namespace Armada.Server
 
             // The captain's spans and the log lines below belong to the turn that its run token was minted for.
             RunToken? run = String.IsNullOrEmpty(options.McpSessionToken) ? null : await _Database.RunTokens.ReadByHashAsync(CredentialTokens.Hash(options.McpSessionToken), token).ConfigureAwait(false);
-            using IDisposable logScope = RunLogScope.Push(run?.LineageId);
-            Activity? turnSpan = TurnTelemetry.Find(run?.TurnId);
+            using IDisposable logScope = RunLogScope.Push(new RunWork { LineageId = run?.LineageId, EmployeeId = run?.EmployeeId, TurnId = run?.TurnId, Duty = DutyEnum.Converse });
+            Activity? turnSpan = HeldSpans.Find(run?.TurnId);
             if (turnSpan != null) Activity.Current = turnSpan;
 
             // A turn in a harness session keeps one scratch directory for the session: Claude Code finds a session by the
@@ -700,6 +700,16 @@ namespace Armada.Server
                         && Armada.Core.Services.CaptainThreadMcpPlanner.SupportsApprovalGating(captain.Runtime))
                     {
                         remoteRuntime.McpSessionToken = options.McpSessionToken;
+
+                        // AG-6.28: an employee's turn gets the tool servers that may run on this Harbor. None that needs a secret.
+                        if (LaunchRouter != null && LaunchRouter.HarborSupports(remoteRuntime.HarborId, Armada.Core.Harbor.HarborCapabilityFlags.ToolServers))
+                        {
+                            Armada.Core.Models.ToolServerLaunchSet remoteServers = await Armada.Core.Services.ToolServerLaunchPlanner.PlanAsync(_Database, options.TenantId, options.EmployeeId,
+                                remoteRuntime.HarborId, captain.Runtime, false, token: token).ConfigureAwait(false);
+                            remoteRuntime.ToolServers = remoteServers.Entries;
+                            string remoteSection = Armada.Core.Services.ToolServerLaunchPlanner.PromptSection(remoteServers.Entries);
+                            if (remoteSection.Length > 0) prompt += "\n\n" + remoteSection;
+                        }
                     }
 
                     // API-endpoint Harbors require an explicit policy; omitted values fail closed there.
@@ -756,10 +766,11 @@ namespace Armada.Server
                     }
                 }
 
-                if (turnSpan?.Id != null)
+                string? traceParent = turnSpan?.Id ?? LineageTrace.TraceParentOf(run?.LineageId);
+                if (traceParent != null)
                 {
                     environment ??= new Dictionary<string, string>();
-                    environment[TurnTelemetry.TraceParentVariable] = turnSpan.Id;
+                    environment[LineageTrace.TraceParentVariable] = traceParent;
                 }
 
                 try

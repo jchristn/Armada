@@ -1,4 +1,4 @@
-import { ApiError, getCliPermissionRequest, getDeployment, getInboxItem, getMission, isApiStatus, listUsers, NetworkError, TimeoutError } from 'armada-ai-client';
+import { ApiError, getCliPermissionRequest, getDeployment, getInboxItem, getMission, getReleaseApproval, isApiStatus, listUsers, NetworkError, TimeoutError } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Proposal } from 'armada-ai-client/types/models';
 import type { Translate } from '@dashboard/lib/deploymentApprovalLabel';
@@ -84,6 +84,10 @@ export async function readItemState(kind: string, itemId: string): Promise<ItemS
       case INBOX_KINDS.deploymentApproval: {
         const deployment = await getDeployment(itemId);
         return { waiting: deployment.status === 'PendingApproval', status: deployment.status, byUserId: deployment.approvedByUserId };
+      }
+      case INBOX_KINDS.releaseApproval: {
+        const approval = await getReleaseApproval(itemId);
+        return { waiting: approval.state === 'Open', status: approval.state, byUserId: approval.answeredByUserId };
       }
       default:
         return { waiting: (await getInboxItem(itemId)).kind === kind };

@@ -8,6 +8,9 @@ A manifest never holds secrets, secret grants, people or ids. Captains, logins, 
 pipelines of an authority are named by name, so the same file applies on any Admiral that has them under those names. An
 authority over a fleet, vessel or pipeline the Admiral does not have is not granted, and its step says so.
 
+A remote employee is not written either, because its agent's address and credential belong to the Admiral that added it;
+the export's notes name each one to add again ([REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md)).
+
 The JSON Schema is [docs/schemas/organization-manifest.v1.schema.json](schemas/organization-manifest.v1.schema.json).
 An exported file starts with a `yaml-language-server` comment that points editors at it. A complete example is
 [examples/organizations/platform-team.yaml](../examples/organizations/platform-team.yaml).

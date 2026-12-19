@@ -269,6 +269,25 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(CliPermissionDecisionSourceEnum.Approver, outcome.Request!.DecisionSource);
             }));
 
+            cases.Add(Case("mux_prompt_parks_before_mux_gives_up", "A Mux prompt waits less than the 100 seconds after which Mux drops the call, and other runtimes wait for the setting", async () =>
+            {
+                using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
+                CliPermissionService svc = Service(h);
+                foreach (AgentRuntimeEnum runtime in new[] { AgentRuntimeEnum.Mux, AgentRuntimeEnum.ClaudeCode })
+                {
+                    Conversation thread = await NewThreadAsync(h, "usr_wait_" + runtime).ConfigureAwait(false);
+                    CliPermissionPromptContext context = ThreadContext(thread, null);
+                    context.Runtime = runtime;
+                    using CancellationTokenSource cancel = new CancellationTokenSource();
+                    Task<CliPermissionPromptOutcome> prompt = svc.PromptAsync(context, "Bash", BashInput, cancel.Token);
+                    CliPermissionRequest pending = await WaitForPendingAsync(h, thread.Id).ConfigureAwait(false);
+                    double expected = runtime == AgentRuntimeEnum.Mux ? CliPermissionService.MuxPromptWait.TotalSeconds : h.Settings.Permissions.PromptParkSeconds;
+                    AssertTrue(Math.Abs((pending.ExpiresUtc - pending.CreatedUtc).TotalSeconds - expected) < 1, runtime + " waits " + expected + " seconds");
+                    cancel.Cancel();
+                    await prompt.ConfigureAwait(false);
+                }
+            }));
+
             cases.Add(Case("cancellation_never_uses_timeout_approval", "Cancelling a prompt with Approve as its timeout default still denies it", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);

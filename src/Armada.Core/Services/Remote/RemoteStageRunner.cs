@@ -14,7 +14,8 @@ namespace Armada.Core.Services.Remote
 
     /// <summary>
     /// Runs the stages of remote employees (AG-4.13): a stage whose employee is remote is sent to its agent as a task instead
-    /// of to a captain. A returned data part is checked against the duty's contract and stored as the stage's submission; a
+    /// of to a captain. The agent is sent the prior
+    /// stage's handoff and the contract. Its data part, or the JSON object in its text, is checked against the duty's contract and stored as the stage's submission; a
     /// duty with no contract takes the agent's report. What came back is the stage's output, wrapped as untrusted content,
     /// and the stage then completes as any other does. An agent that cannot be reached is tried again while the
     /// RemoteUnavailable allowance lasts, and the stage fails after that.
@@ -189,7 +190,7 @@ namespace Armada.Core.Services.Remote
                 Mission? mission = await _Database.Missions.ReadAsync(missionId, Stopping).ConfigureAwait(false);
                 if (mission == null) return;
                 _ = WithdrawWhenStoppedAsync(missionId, task.Id, ended.Token);
-                string text = mission.Title + "\n\n" + (mission.Description ?? String.Empty);
+                string text = RemoteStageText.Compose(mission, await PriorStageAsync(mission, Stopping).ConfigureAwait(false), StageSubmissionTools.KindFor(DutyResolver.OfOrBuild(mission)));
                 RemoteRunResult result = await _Sender.SendAsync(employee, agent, task, text, async accepted =>
                 {
                     task.State = AgentTaskStateEnum.Working;
@@ -232,6 +233,20 @@ namespace Armada.Core.Services.Remote
             }
         }
 
+        // The prior stage's handoff, rendered for a reader that can fetch nothing more: it is all the agent will see of the work.
+        private async Task<HandoffRendering?> PriorStageAsync(Mission mission, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(mission.DependsOnMissionId)) return null;
+            Mission? prior = await _Database.Missions.ReadAsync(mission.DependsOnMissionId, token).ConfigureAwait(false);
+            if (prior == null || !MissionHandoffService.IsPipelineHandoffPrepared(mission, prior)) return null;
+            HandoffArtifactService artifacts = new HandoffArtifactService(_Database, _Logging);
+            HandoffArtifact artifact = await artifacts.ReadForLaunchAsync(prior, token).ConfigureAwait(false);
+            List<HandoffArtifact> earlier = await artifacts.ReadEarlierChainAsync(prior, token).ConfigureAwait(false);
+            await artifacts.MarkOutsideOutputAsync(prior, artifact, earlier, token).ConfigureAwait(false);
+            HandoffReader reader = new HandoffReader { HasMcpTools = false, CanReadFiles = false };
+            return HandoffRenderer.RenderChainWithBudget(artifact, earlier, reader, HandoffRenderer.ResolveBudget(reader, _Settings.HandoffBudgetTokens));
+        }
+
         // A stage that someone cancelled or restarted is cancelled at the agent too, instead of running on for nobody.
         private async Task WithdrawWhenStoppedAsync(string missionId, string taskId, CancellationToken ended)
         {
@@ -262,7 +277,9 @@ namespace Armada.Core.Services.Remote
             StageSubmissionKindEnum? contract = StageSubmissionTools.KindFor(duty);
             if (contract.HasValue)
             {
-                if (String.IsNullOrWhiteSpace(result.DataJson))
+                // An agent that answers with text alone, as another Admiral's employee does, puts the object in its text.
+                string? data = String.IsNullOrWhiteSpace(result.DataJson) ? RemoteStageText.DataIn(result.RawText) : result.DataJson;
+                if (data == null)
                 {
                     await EndTaskAsync(task, AgentTaskStateEnum.Failed, null, "No data part came back for the " + contract.Value + " contract.").ConfigureAwait(false);
                     await FailAsync(mission, new[] { MissionStatusEnum.InProgress }, employee.Name + " (remote) returned no data part, and a " + duty + " stage needs one that meets the "
@@ -271,7 +288,7 @@ namespace Armada.Core.Services.Remote
                 }
 
                 StageSubmitResult submitted = await new StageSubmissionService(_Database, _Logging, _Settings.Concurrency.MaxHierarchyDepth)
-                    .SubmitAsync(mission, contract.Value, result.DataJson, StageSubmissionSourceEnum.Native, CancellationToken.None).ConfigureAwait(false);
+                    .SubmitAsync(mission, contract.Value, data, StageSubmissionSourceEnum.Native, CancellationToken.None).ConfigureAwait(false);
                 if (!submitted.Accepted)
                 {
                     string errors = String.Join(" ", submitted.Errors.Take(10));

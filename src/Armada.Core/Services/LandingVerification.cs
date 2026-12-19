@@ -31,22 +31,24 @@ namespace Armada.Core.Services
             MergeEntry? entry = null, CancellationToken token = default)
         {
             string sha = mission?.CommitHash ?? "unresolved";
-            bool initiallyClean;
+            GitWorkingTreeStatus initial;
             try
             {
                 sha = await git.GetHeadCommitHashAsync(path, token).ConfigureAwait(false)
                     ?? throw new InvalidOperationException("Landing verification cannot resolve the integration commit.");
-                initiallyClean = (await git.GetWorkingTreeStatusAsync(path, token).ConfigureAwait(false)).IsClean;
+                initial = await git.GetWorkingTreeStatusAsync(path, token).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
                 await RecordAsync("CouldNotRun", null, null, ex.Message, DateTime.UtcNow).ConfigureAwait(false);
                 throw;
             }
-            if (!initiallyClean)
+            if (!initial.IsClean)
             {
-                await RecordAsync("Failed", null, null, "The integration dock has uncommitted changes; they are not included in the commit to publish.", DateTime.UtcNow).ConfigureAwait(false);
-                throw new InvalidOperationException("The integration dock has uncommitted changes. Commit or resolve them before verifying and landing.");
+                // Named, because the files are usually leftovers of the captain and nothing else says which.
+                string files = initial.Paths.Count == 0 ? "" : " (" + String.Join(", ", initial.Paths) + ")";
+                await RecordAsync("Failed", null, null, "The integration dock has uncommitted changes" + files + "; they are not included in the commit to publish.", DateTime.UtcNow).ConfigureAwait(false);
+                throw new InvalidOperationException("The integration dock has uncommitted changes" + files + ". Commit or resolve them before verifying and landing.");
             }
             DateTime deadline = DateTime.UtcNow.AddMinutes(timeoutMinutes);
             if (commands.Count == 0)

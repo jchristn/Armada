@@ -1414,8 +1414,8 @@ namespace Armada.Core.Services
         {
             try
             {
-                KeyValuePair<string, object?> kindTag = new KeyValuePair<string, object?>("kind", kind.ToString());
-                ArmadaMetrics.FleetActionTargets.Add(1, kindTag, new KeyValuePair<string, object?>("outcome", target.Status.ToString()));
+                KeyValuePair<string, object?> kindTag = new KeyValuePair<string, object?>("kind", TelemetryLabel.Name(kind));
+                ArmadaMetrics.FleetActionTargets.Add(1, kindTag, new KeyValuePair<string, object?>("outcome", TelemetryLabel.Name(target.Status)));
 
                 bool executed = target.Status == FleetActionTargetStatusEnum.Findings
                     || target.Status == FleetActionTargetStatusEnum.Succeeded

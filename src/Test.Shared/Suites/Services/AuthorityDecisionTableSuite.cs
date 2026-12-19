@@ -165,6 +165,10 @@ namespace Test.Shared.Suites.Services
             AssertDecision(AuthorityOutcomeEnum.NeedsApproval, AuthorityReasonEnum.OutOfScope, await fx.EvaluateAsync(fx.Director, "hire_employee", hire.Replace("[\"Build\"]", "[\"Build\",\"Plan\"]", StringComparison.Ordinal)), "every duty must be covered");
             AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.OutsideSubtree, await fx.EvaluateAsync(fx.Director, "hire_employee", hire.Replace(fx.Director.Id, fx.Vp.Id, StringComparison.Ordinal)));
             AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.CoveredByItem, await fx.EvaluateAsync(fx.Director, "hire_employee", "{\"name\":\"Mine\",\"duties\":[\"Build\"]}"), "with no manager the hire goes under the hirer");
+            string preview = JsonHelper.Serialize(new { name = "New", duties = new[] { "Build" } });
+            AssertEqual(AuthorityOutcomeEnum.Allowed, (await fx.EvaluateAsync(fx.Director, "preview_hire", preview)).Outcome, "the name of a new employee is nobody outside the team");
+            AssertEqual(AuthorityOutcomeEnum.Allowed, (await fx.EvaluateAsync(fx.Director, "preview_hire", hire)).Outcome, "a place under the hirer");
+            AssertEqual(AuthorityKindEnum.ReadAcross, (await fx.EvaluateAsync(fx.Director, "preview_hire", hire.Replace(fx.Director.Id, fx.Other.Id, StringComparison.Ordinal))).MissingKind, "a place in another team");
             AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.PersonOnly, await fx.EvaluateAsync(fx.Director, "create_employee", hire), "create_employee stays a person's act");
             await fx.Employees.HireAsync(fx.Admin, "Second", fx.Director);
             AssertDecision(AuthorityOutcomeEnum.NeedsApproval, AuthorityReasonEnum.LimitReached, await fx.EvaluateAsync(fx.Director, "hire_employee", hire));
@@ -321,6 +325,16 @@ namespace Test.Shared.Suites.Services
             AssertFalse(shown.Contains("dispatch") || shown.Contains("get_captain_log") || shown.Contains("armada_submit_plan") || shown.Contains("approve_deployment"), String.Join(",", shown));
             HashSet<string> manager = await fx.Authority.ListToolsAsync(fx.RunOf(fx.Director), McpToolAuthorizationRegistry.GetDeclaredTools());
             AssertTrue(manager.Contains("get_captain_log") && !manager.Contains("dispatch"), "a manager reads, and sees the act tools it holds an authority for");
+
+            // A model calls only what it is shown, so a turn must see the tools it assigns, reports and ends a wake with.
+            AuthContext turn = fx.RunOf(fx.Director);
+            turn.ConversationId = "ath_tools_test";
+            turn.TurnId = "trn_tools_test";
+            HashSet<string> inTurn = await fx.Authority.ListToolsAsync(turn, McpToolAuthorizationRegistry.GetDeclaredTools());
+            foreach (string tool in new[] { "assign_work", "file_report", "armada_submit_wake_outcome", "read_incoming", "whoami", "request_authority" })
+                AssertTrue(inTurn.Contains(tool), "a turn sees " + tool);
+            foreach (string tool in new[] { "armada_submit_plan", "armada_submit_result", "armada_submit_verdict", "publish_package" })
+                AssertFalse(inTurn.Contains(tool), "a turn holds no stage, so it does not see " + tool);
         }
 
         private static async Task GrantsAreCheckedAsync(AuthorityFixture fx)

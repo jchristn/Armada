@@ -276,7 +276,9 @@ The Admiral can notify your phone about the things that need a person, the same 
 | Mission tiered up | A mission moved to the next captain on its employee's tier-up ladder (one per tier-up; category `MissionTieredUp`, kind `tiered_up`) | The owner (the tenant's admins when there is no active owner) |
 | Recovery exhausted | A failed mission used up its rescue attempts and needs a person (one per recovery incident) | The owner and the tenant's admins |
 | Runtime login | A login signed out or expired (kind `login_signed_out`, once until it verifies again), or its automatic renewal failed twice in a row (kind `login_renewal_failed`) | The login's owner and the tenant's admins |
-
+| Release approval | A release waits for its version, or a withdrawal for a yes or no (category `ReleaseApproval`) | Whoever started it and the tenant's admins |
+| Release result | A release was published (`release_published`), or failed or stopped until a person acts (`release_failed`); category `ReleaseResult` | Whoever started it (the tenant's admins when there is no active owner) |
+| Registry key | The key of a registry has three days left, expired or was refused (category `KeyExpiry`) | The tenant's admins |
 | Executive brief | An executive filed its brief (category `Brief`, kind `brief`) | The executive's owner |
 | Wake needs you | A standing order's wake ended in Attention or Escalated (category `WakeAttention`, kind `wake_attention`), or an order was paused after failures (`standing_order_paused`) | The executive's owner |
 
@@ -338,8 +340,15 @@ app never acts on one that does not name a device it registered, but it can stil
 belongs to one user at a time: when another account registers the same phone, the previous registration is deleted
 and the new one gets a new device id.
 
-Two categories belong to publishing: `ReleaseApproval` when a version or a withdrawal waits for a person, and `KeyExpiry` when a
-registry key has three days left, expired or was refused.
+A release that waits for its version is decided from its card in Needs You: the proposed number and the alternatives (or one
+you type), what changed, where the packages go, and what cannot be undone. Approving always asks for a fresh biometric
+check (the password when the device has none enrolled), and never works from the notification itself. The release page shows
+every step and package, why a release stopped, and lets an administrator try again, go on, stop or ask for a withdrawal.
+Keys are never typed or shown on a phone; registries, grants and release settings are on the dashboard.
+
+Three categories belong to publishing: `ReleaseApproval` when a version or a withdrawal waits for a person, `ReleaseResult` when
+a release is published, fails or stops until a person acts, and `KeyExpiry` when a registry key has three days left, expired or
+was refused. A dry run sends nothing. None of them can be answered from the lock screen.
 
 The device API (`/api/v1/push/devices`) and the payload format are documented in
 [REST_API.md](REST_API.md#push-notifications).

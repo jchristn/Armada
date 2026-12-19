@@ -25,7 +25,7 @@ namespace Armada.Core.Services
             Func<Dictionary<MissionWaitGateEnum, int>>? source = _Waiting;
             if (source == null) yield break;
             foreach (KeyValuePair<MissionWaitGateEnum, int> pair in source())
-                yield return new Measurement<int>(pair.Value, new KeyValuePair<string, object?>("gate", pair.Key.ToString()));
+                yield return new Measurement<int>(pair.Value, new KeyValuePair<string, object?>("gate", TelemetryLabel.Name(pair.Key)));
         }
 
         internal static IEnumerable<Measurement<int>> ByRuntime(Func<ConcurrencyGaugeSnapshot, Dictionary<string, int>> select)

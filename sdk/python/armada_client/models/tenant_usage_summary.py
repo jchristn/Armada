@@ -31,6 +31,10 @@ _WIRE_NAMES = camel_names(
     "OutputTokensInRange",
     "ArtifactStorageBytes",
     "ScratchStorageBytes",
+    "ToolServers",
+    "Secrets",
+    "Registries",
+    "ReleasesInRange",
     "WakesInRange",
     "A2ATasksInRange",
 )
@@ -59,6 +63,10 @@ class TenantUsageSummary:
         output_tokens_in_range (int):
         artifact_storage_bytes (int):
         scratch_storage_bytes (int):
+        tool_servers (int):
+        secrets (int):
+        registries (int):
+        releases_in_range (int):
         wakes_in_range (int):
         a2a_tasks_in_range (int):
     """
@@ -82,6 +90,10 @@ class TenantUsageSummary:
     output_tokens_in_range: int
     artifact_storage_bytes: int
     scratch_storage_bytes: int
+    tool_servers: int
+    secrets: int
+    registries: int
+    releases_in_range: int
     wakes_in_range: int
     a2a_tasks_in_range: int
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -125,6 +137,14 @@ class TenantUsageSummary:
 
         scratch_storage_bytes = self.scratch_storage_bytes
 
+        tool_servers = self.tool_servers
+
+        secrets = self.secrets
+
+        registries = self.registries
+
+        releases_in_range = self.releases_in_range
+
         wakes_in_range = self.wakes_in_range
 
         a2a_tasks_in_range = self.a2a_tasks_in_range
@@ -152,6 +172,10 @@ class TenantUsageSummary:
                 "OutputTokensInRange": output_tokens_in_range,
                 "ArtifactStorageBytes": artifact_storage_bytes,
                 "ScratchStorageBytes": scratch_storage_bytes,
+                "ToolServers": tool_servers,
+                "Secrets": secrets,
+                "Registries": registries,
+                "ReleasesInRange": releases_in_range,
                 "WakesInRange": wakes_in_range,
                 "A2ATasksInRange": a2a_tasks_in_range,
             }
@@ -200,6 +224,14 @@ class TenantUsageSummary:
 
         scratch_storage_bytes = d.pop("ScratchStorageBytes")
 
+        tool_servers = d.pop("ToolServers")
+
+        secrets = d.pop("Secrets")
+
+        registries = d.pop("Registries")
+
+        releases_in_range = d.pop("ReleasesInRange")
+
         wakes_in_range = d.pop("WakesInRange")
 
         a2a_tasks_in_range = d.pop("A2ATasksInRange")
@@ -224,6 +256,10 @@ class TenantUsageSummary:
             output_tokens_in_range=output_tokens_in_range,
             artifact_storage_bytes=artifact_storage_bytes,
             scratch_storage_bytes=scratch_storage_bytes,
+            tool_servers=tool_servers,
+            secrets=secrets,
+            registries=registries,
+            releases_in_range=releases_in_range,
             wakes_in_range=wakes_in_range,
             a2a_tasks_in_range=a2a_tasks_in_range,
         )

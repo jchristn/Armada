@@ -39,6 +39,7 @@ _WIRE_NAMES = camel_names(
     "CausedByLineageId",
     "ClosedUtc",
     "ClosedByUserId",
+    "TraceParent",
 )
 
 
@@ -66,6 +67,7 @@ class Lineage:
         caused_by_lineage_id (None | str | Unset):
         closed_utc (datetime.datetime | None | Unset):
         closed_by_user_id (None | str | Unset):
+        trace_parent (None | str | Unset):
     """
 
     id: str
@@ -88,6 +90,7 @@ class Lineage:
     caused_by_lineage_id: None | str | Unset = UNSET
     closed_utc: datetime.datetime | None | Unset = UNSET
     closed_by_user_id: None | str | Unset = UNSET
+    trace_parent: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -160,6 +163,12 @@ class Lineage:
         else:
             closed_by_user_id = self.closed_by_user_id
 
+        trace_parent: None | str | Unset
+        if isinstance(self.trace_parent, Unset):
+            trace_parent = UNSET
+        else:
+            trace_parent = self.trace_parent
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -192,6 +201,8 @@ class Lineage:
             field_dict["ClosedUtc"] = closed_utc
         if closed_by_user_id is not UNSET:
             field_dict["ClosedByUserId"] = closed_by_user_id
+        if trace_parent is not UNSET:
+            field_dict["TraceParent"] = trace_parent
 
         return field_dict
 
@@ -295,6 +306,15 @@ class Lineage:
 
         closed_by_user_id = _parse_closed_by_user_id(d.pop("ClosedByUserId", UNSET))
 
+        def _parse_trace_parent(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        trace_parent = _parse_trace_parent(d.pop("TraceParent", UNSET))
+
         lineage = cls(
             id=id,
             root_kind=root_kind,
@@ -316,6 +336,7 @@ class Lineage:
             caused_by_lineage_id=caused_by_lineage_id,
             closed_utc=closed_utc,
             closed_by_user_id=closed_by_user_id,
+            trace_parent=trace_parent,
         )
 
         lineage.additional_properties = d

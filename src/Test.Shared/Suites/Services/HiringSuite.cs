@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Services
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Text.Json;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -10,8 +11,11 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Services.Authority;
     using Armada.Core.Services.Hiring;
     using Armada.Core.Settings;
+    using Armada.Server.Mcp;
+    using Armada.Server.Mcp.Tools;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
+    using Voltaic.Core;
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
@@ -29,6 +33,7 @@ namespace Test.Shared.Suites.Services
             {
                 Case("person_hires_from_a_template", "A person hires from a template: its duties and title, origin Person and no hirer", TestTags.Positive, PersonHiresAsync),
                 Case("authority_is_the_intersection", "A hire's authority is what was asked cut down to what the hirer may pass on, and no more", TestTags.Negative, IntersectionAsync),
+                Case("unknown_authority_field_is_refused", "A hire tool call with a field an authority item does not have is refused, so a misspelled limit never widens the grant", TestTags.Negative, UnknownAuthorityFieldAsync),
                 Case("hirer_records_and_origin", "An employee's hire records the hirer, the passed-down source and a SelfInitiated or PersonDirected revision 1", TestTags.Positive, HirerAndOriginAsync),
                 Case("manager_is_the_hirer_or_below", "An employee hires under itself or below it, never above or beside", TestTags.Negative, ManagerBelowAsync),
                 Case("tree_depth_refuses", "The tree depth guard refuses a hire too deep and records the trip", TestTags.Negative, TreeDepthAsync),
@@ -82,6 +87,24 @@ namespace Test.Shared.Suites.Services
             List<AuthorityItem> stored = await cx.Fx.Db.AuthorityItems.EnumerateHeldAsync(EmployeeFixture.TenantA, hired.Value.Employee!.Id);
             AssertEqual(1, stored.Count, "stored with the employee");
             AssertFalse(hired.Value.Employee.HasOffice, "a hire has no office");
+        }
+
+        private static async Task UnknownAuthorityFieldAsync(HiringTestContext cx)
+        {
+            await cx.Fx.GrantAsync(cx.Fx.Director, AuthorityKindEnum.Hire, r => { r.HeadcountLimit = 8; r.Delegable = true; }, new AuthorityScope(AuthorityScopeKindEnum.Duty, AuthorityScope.Any));
+            Dictionary<string, Func<JsonElement?, Task<object>>> tools = new Dictionary<string, Func<JsonElement?, Task<object>>>(StringComparer.Ordinal);
+            McpHiringTools.Register(McpToolRegistrar.MapToolExceptions((name, description, schema, handler) => tools[name] = handler), cx.Hiring);
+            const string hire = "{\"name\":\"Lead\",\"duties\":[\"Manage\"],\"authority\":[{\"kind\":\"Hire\",\"scopes\":[{\"kind\":\"Duty\",\"value\":\"*\"}],LIMIT}]}";
+            AuthContext run = cx.Fx.RunOf(cx.Fx.Director);
+            using (RpcCallContext.Push(McpCaller.Context(run)))
+            {
+                object refused = await tools["hire_employee"](JsonHelper.Deserialize<JsonElement>(hire.Replace("LIMIT", "\"limits\":{\"headcount\":4}", StringComparison.Ordinal)));
+                AssertTrue(refused is McpToolError, "an unknown field is refused");
+                AssertNull(await cx.Fx.Db.Employees.ReadByNameAsync(EmployeeFixture.TenantA, "Lead"), "and hires nobody");
+                object preview = await tools["preview_hire"](JsonHelper.Deserialize<JsonElement>(hire.Replace("LIMIT", "\"headcountLimit\":4", StringComparison.Ordinal)));
+                AssertFalse(preview is McpToolError, (preview as McpToolError)?.Error ?? "the named limit is taken");
+                AssertEqual(4, ((HirePreview)preview).Authority.Single().Granted!.HeadcountLimit, "as asked");
+            }
         }
 
         private static async Task HirerAndOriginAsync(HiringTestContext cx)

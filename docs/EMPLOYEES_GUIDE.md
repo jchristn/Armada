@@ -120,6 +120,7 @@ previous one.
 | **Tested** | Worker -> Test Engineer -> Judge | Work is implemented, tests are written, then everything is reviewed. |
 | **FullPipeline** | Product Manager -> Architect -> Worker -> Usability Engineer -> Test Engineer -> Linter -> Judge -> Recorder | Full lifecycle: frame, plan, implement, refine, test, lint, review, and record durable memory. |
 | **Recorded** | Worker -> Recorder | Do the work, then distill durable memories from it. |
+| **Release** | Prepare -> Judge -> Publish | The captain stages of a [release](PUBLISHING.md#the-release-pipeline). It runs as a release, not as a dispatch. Its `Release` duty has no built-in employee: hire one. |
 
 ### Judge strength
 

@@ -108,6 +108,11 @@ namespace Armada.Tui.Screens.Configuration
         /// </summary>
         public Armada.Tui.Screens.Tools.ToolGrantsPanel Tools { get; }
 
+        /// <summary>
+        /// The secrets it may use. Never null.
+        /// </summary>
+        public Armada.Tui.Screens.Publishing.EmployeeSecretsPanel Secrets { get; }
+
         #endregion
 
         #region Private-Members
@@ -141,6 +146,7 @@ namespace Armada.Tui.Screens.Configuration
             Authority = new AuthorityPanel(context);
             Envelope = new Armada.Tui.Screens.Plans.EnvelopePanel(context);
             Tools = new Armada.Tui.Screens.Tools.ToolGrantsPanel(context);
+            Secrets = new Armada.Tui.Screens.Publishing.EmployeeSecretsPanel(context);
             Incoming = new EmployeeInboxPanel(context);
             Notes = new EmployeeNotesPanel(context);
             Desk = new DeskPanel(context);
@@ -236,6 +242,8 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("stop-trial", "Stop Trial", () => Trials.Stop(), () => OnHistory() && CanEditEmployee() && Trials.CanStop(), "X");
             AddAction("grant", "Give a permission", () => Authority.Grant(), () => ActivePanel == "authority" && CanEditEmployee(), "g");
             AddAction("revoke", "Take back", Authority.Revoke, () => ActivePanel == "authority" && CanEditEmployee() && Authority.CanRevoke(), "t");
+            AddAction("give-secret", "Let It Use a Secret", Secrets.Give, () => ActivePanel == "secrets" && Secrets.CanChange(), "k");
+            AddAction("take-secret", "Take a Secret Back", Secrets.TakeBack, () => ActivePanel == "secrets" && Secrets.CanChange() && Secrets.Grid.Current?.State == SecretGrantStateEnum.Active, "x");
             AddAction("acts", "Agent Acts", Authority.OpenActs, () => ActivePanel == "authority");
             AddAction("give-tool", "Give a Tool Server", Tools.Give, () => ActivePanel == "limits" && Tools.CanChange(), "g");
             AddAction("take-tool", "Take Tool Server Back", Tools.TakeBack, () => ActivePanel == "limits" && Tools.CanChange() && Tools.Grid.Current != null, "t");
@@ -281,6 +289,7 @@ namespace Armada.Tui.Screens.Configuration
             authority.Add(Authority.Meaning, null, "What this means", 2);
             authority.Add(Authority.Grid, null, "Permissions");
             AddPanel("authority", "Authority", authority);
+            AddPanel("secrets", "Secrets", Secrets.Grid);
             StackPanel limits = new StackPanel();
             limits.Add(Envelope.Grid, null, "Largest task it does reliably");
             limits.Add(Tools.Grid, null, "Tool servers it has");
@@ -351,6 +360,7 @@ namespace Armada.Tui.Screens.Configuration
             Authority.Show(p);
             Envelope.Show(p, _Captains);
             Tools.Show(p);
+            Secrets.Show(p);
             Desk.Show(p.Id);
             Incoming.Show(p.Id);
             Notes.Show(p);

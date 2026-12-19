@@ -143,6 +143,8 @@ Armada ships a pi extension, `Pi/armada-permission-gate.ts`, next to its binarie
 - File tools (`read`, `edit`, `write`, `grep`, `find`, `ls`), `tool_search`, `codemode` (its nested tool calls go through the same hook) and Armada's own MCP tools run without a prompt, like Claude Code's `acceptEdits`. Every other tool, including `powershell` and tools added by repository extensions, needs approval.
 - pi decides parallel tool calls one at a time, so a pending approval holds the other calls of the same response.
 
+In a [Publish stage](PUBLISHING.md#the-publish-stage) Armada also sets `ARMADA_PERMISSION_EVERY_TOOL=1`: the file and search tools then wait for a decision too.
+
 The gate needs a scoped MCP token: without one (or when the extension file is missing) the launch runs as Refuse. A Harbor runs the same extension from its own installation.
 
 Armada's own MCP tools stay governed by Ask proposals and per-tool authorization regardless of the CLI policy.

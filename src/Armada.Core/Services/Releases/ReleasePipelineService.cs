@@ -138,7 +138,7 @@ namespace Armada.Core.Services.Releases
                 preview.Conditions.RemoveAll(c => c.Condition == ReleaseConditionEnum.RegistryGrant);
             }
 
-            string? refused = StartProblem(vessel, settings, registries);
+            string? refused = StartProblem(vessel, settings, registries, Parts.Settings.HostedMode);
             if (refused != null) preview.Conditions.Add(new ReleaseConditionResult { Condition = ReleaseConditionEnum.PublishingHost, Holds = false, Message = refused });
             if (registries.Count == 0 && (run.EmployeeId == null || run.VerifierEmployeeId == null)) preview.Conditions.Add(new ReleaseConditionResult { Condition = ReleaseConditionEnum.SeparateEmployees, Holds = false, Message = EmployeeProblem(run) });
             preview.Ready = proposal.TotalChanges > 0 && preview.Conditions.All(c => c.Holds);
@@ -162,7 +162,7 @@ namespace Armada.Core.Services.Releases
             string tenantId = vessel.TenantId ?? caller.TenantId ?? "";
             VesselReleaseSettings settings = await Parts.Proposer.SettingsAsync(vessel, null, null, token).ConfigureAwait(false);
             List<PackageRegistry> registries = await Parts.Proposer.RegistriesAsync(tenantId, vessel.Id, token).ConfigureAwait(false);
-            string? problem = StartProblem(vessel, settings, registries);
+            string? problem = StartProblem(vessel, settings, registries, Parts.Settings.HostedMode);
             if (problem != null) throw new ReleaseBlockedException(ReleaseConditionEnum.PublishingHost, problem);
 
             ReleaseRun run = new ReleaseRun { TenantId = tenantId, UserId = caller.UserId, VesselId = vessel.Id, DryRun = request.DryRun };
@@ -177,7 +177,7 @@ namespace Armada.Core.Services.Releases
                     TenantId = tenantId, UserId = caller.UserId, VesselId = vessel.Id, Title = String.IsNullOrWhiteSpace(request.Title) ? (request.DryRun ? "Dry run of " : "Release of ") + vessel.Name : request.Title.Trim(), Status = ReleaseStatusEnum.Draft
                 }, token).ConfigureAwait(false);
                 run.ReleaseId = release.Id;
-                Lineage lineage = await _Lineages.OpenAsync(new LineageOpening { TenantId = tenantId, RootKind = LineageRootKindEnum.Release, RootReference = release.Id, UserIds = caller.UserId == null ? new List<string>() : new List<string> { caller.UserId } }, token).ConfigureAwait(false);
+                Lineage lineage = await _Lineages.OpenAsync(new LineageOpening { TenantId = tenantId, RootKind = LineageRootKindEnum.Release, RootReference = release.Id, Cause = await _Lineages.PositionOfAsync(caller, token).ConfigureAwait(false), UserIds = caller.UserId == null ? new List<string>() : new List<string> { caller.UserId }, WorkTraceParents = await ShippedWork.TracesAsync(Parts.Database, tenantId, vessel.Id, token).ConfigureAwait(false) }, token).ConfigureAwait(false);
                 run.LineageId = lineage.Id;
                 Conductor.Enter(run, ReleaseStageEnum.Prepare);
                 run.Message = "Started.";
@@ -631,8 +631,9 @@ namespace Armada.Core.Services.Releases
             return run.EmployeeId == null ? "No employee holds the Release duty, or several do. Hire one, or name the employee that publishes." : "No other employee holds the Judge duty, so nobody can verify the release.";
         }
 
-        private static string? StartProblem(Vessel vessel, VesselReleaseSettings settings, List<PackageRegistry> registries)
+        private static string? StartProblem(Vessel vessel, VesselReleaseSettings settings, List<PackageRegistry> registries, bool hosted)
         {
+            if (hosted) return ReleaseGit.HostedRefusal;
             if (vessel.ReleasePublisher != ReleasePublisherEnum.Agent) return "Vessel " + vessel.Name + " is released by its CI workflow" + (String.IsNullOrWhiteSpace(vessel.ReleaseWorkflow) ? "" : " " + vessel.ReleaseWorkflow) + ". Set its release publisher to Agent to release it here.";
             if (registries.Any(r => r.Kind == RegistryKindEnum.GitHubReleases) && settings.TagPattern != "v{version}" && settings.TagPattern != "{version}") return "A GitHub release needs the tag pattern v{version} or {version}.";
             return null;
@@ -659,11 +660,14 @@ namespace Armada.Core.Services.Releases
             else
             {
                 List<Employee> publishers = everybody.Where(e => e.Duties.Contains(DutyEnum.Release)).ToList();
-                run.EmployeeId = publishers.Count == 1 ? publishers[0].Id : null;
+                Employee? chosen = ReleasePipeline.Named(await ReleasePipeline.StageAsync(Parts.Database, ReleaseStageEnum.Publish, token).ConfigureAwait(false), publishers);
+                run.EmployeeId = chosen?.Id ?? (publishers.Count == 1 ? publishers[0].Id : null);
             }
 
             // One that only judges comes before one that also does other work.
-            run.VerifierEmployeeId = everybody.Where(e => e.Duties.Contains(DutyEnum.Judge) && !e.Duties.Contains(DutyEnum.Release) && e.Id != run.EmployeeId).OrderBy(e => e.IsBuiltIn ? 0 : 1).ThenBy(e => e.Duties.Count).ThenBy(e => e.Name, StringComparer.Ordinal).FirstOrDefault()?.Id;
+            List<Employee> judges = everybody.Where(e => e.Duties.Contains(DutyEnum.Judge) && !e.Duties.Contains(DutyEnum.Release) && e.Id != run.EmployeeId).ToList();
+            Employee? judge = ReleasePipeline.Named(await ReleasePipeline.StageAsync(Parts.Database, ReleaseStageEnum.Verify, token).ConfigureAwait(false), judges);
+            run.VerifierEmployeeId = judge?.Id ?? judges.OrderBy(e => e.IsBuiltIn ? 0 : 1).ThenBy(e => e.Duties.Count).ThenBy(e => e.Name, StringComparer.Ordinal).FirstOrDefault()?.Id;
         }
 
         private async Task<ReleaseRun> ManagedAsync(AuthContext caller, string releaseId, string act, CancellationToken token)

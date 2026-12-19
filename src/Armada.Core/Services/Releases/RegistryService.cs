@@ -7,6 +7,7 @@ namespace Armada.Core.Services.Releases
     using System.Threading.Tasks;
     using Armada.Core.Database;
     using Armada.Core.Enums;
+    using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Settings;
     using SyslogLogging;
@@ -23,6 +24,11 @@ namespace Armada.Core.Services.Releases
         /// Reads the key of a registry that answers nobody without one, or null to ask without keys only.
         /// </summary>
         public IReleaseKeys? Keys { get; set; } = null;
+
+        /// <summary>
+        /// Asks a registry with a key that only a Harbor can read. Null when no Harbor can be asked.
+        /// </summary>
+        public IHarborRegistryProbe? Harbors { get; set; } = null;
 
         #endregion
 
@@ -181,13 +187,11 @@ namespace Armada.Core.Services.Releases
         public async Task<RegistryProbeResult> ProbeAsync(PackageRegistry registry, string package, string version, string runId, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(registry);
-            using System.Diagnostics.Activity? span = PublishTelemetry.StartSpan("probe", null, registry.Name, package);
+            using System.Diagnostics.Activity? span = PublishTelemetry.StartSpan("probe", RunLogScope.LineageId, null, registry.Name, package);
             RegistryProbeResult result = await _Probe.CheckAsync(registry, package, version, null, token).ConfigureAwait(false);
             if (result.State == RegistryVersionStateEnum.NeedsCredential && registry.SecretId != null && Keys != null)
             {
-                SecretResolution key = await Keys.ResolveAsync(registry, runId, null, token).ConfigureAwait(false);
-                if (key.IsAvailable && key.Value != null) result = await _Probe.CheckAsync(registry, package, version, key.Value, token).ConfigureAwait(false);
-                else result.Message += " The key could not be used: " + key.Message;
+                result = await WithKeyAsync(registry, result, runId, token).ConfigureAwait(false);
             }
 
             PublishTelemetry.Probed(registry.Kind, result.State);
@@ -258,6 +262,44 @@ namespace Armada.Core.Services.Releases
         private static string TenantOf(AuthContext caller)
         {
             return String.IsNullOrEmpty(caller.TenantId) ? Constants.DefaultTenantId : caller.TenantId;
+        }
+
+        // A key that lives on a Harbor is used there, and the Admiral only hears what the registry said.
+        private async Task<RegistryProbeResult> WithKeyAsync(PackageRegistry registry, RegistryProbeResult asked, string runId, CancellationToken token)
+        {
+            Secret? secret = await _Database.VaultSecrets.ReadAsync(registry.TenantId, registry.SecretId!, token).ConfigureAwait(false);
+            string? problem;
+            if (secret?.HarborId != null)
+            {
+                Armada.Core.Models.Harbor? harbor = await _Database.Harbors.ReadAsync(registry.TenantId, secret.HarborId, token).ConfigureAwait(false);
+                if (harbor == null || Harbors == null) problem = "The Harbor that holds it is gone.";
+                else
+                {
+                    HarborRegistryProbeResult answer = await Harbors.ProbeAsync(harbor.Id, new HarborRegistryProbeRequest
+                    {
+                        TenantId = registry.TenantId, RegistryId = registry.Id, Kind = registry.Kind, Url = registry.Url, Package = asked.Package, Version = asked.Version, Secret = secret.ToReference()
+                    }, token).ConfigureAwait(false);
+                    if (answer.Result != null)
+                    {
+                        answer.Result.RegistryId = registry.Id;
+                        answer.Result.Package = asked.Package;
+                        answer.Result.Version = asked.Version;
+                        return answer.Result;
+                    }
+
+                    problem = answer.Error;
+                }
+            }
+            else if (_Settings.HostedMode) problem = "This Admiral is hosted and asks a registry with no key of its own. Keep the key on a Harbor.";
+            else
+            {
+                SecretResolution key = await Keys!.ResolveAsync(registry, runId, null, token).ConfigureAwait(false);
+                if (key.IsAvailable && key.Value != null) return await _Probe.CheckAsync(registry, asked.Package, asked.Version, key.Value, token).ConfigureAwait(false);
+                problem = key.Message;
+            }
+
+            asked.Message += " The key could not be used: " + problem;
+            return asked;
         }
 
         private async Task<PackageRegistry> FillAsync(PackageRegistry registry, CancellationToken token)

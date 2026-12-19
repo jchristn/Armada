@@ -168,6 +168,8 @@ namespace Armada.Core.Services
         public Task SendAsync(HarborMessage message, CancellationToken token = default)
         {
             if (message == null) throw new ArgumentNullException(nameof(message));
+            // Heartbeats and handshakes belong to the link, not to any work.
+            if (message is not HarborHeartbeatAck && message is not HarborHandshakeAck) message.TraceParent ??= LineageTrace.Current();
             return _Send(message, token);
         }
 

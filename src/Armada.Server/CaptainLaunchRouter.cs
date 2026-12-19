@@ -212,6 +212,17 @@ namespace Armada.Server
         }
 
         /// <summary>
+        /// Whether a connected Harbor advertises a capability.
+        /// </summary>
+        /// <param name="harborId">Harbor identifier.</param>
+        /// <param name="flag">Name from <c>HarborCapabilityFlags</c>.</param>
+        /// <returns>True when it does.</returns>
+        public bool HarborSupports(string? harborId, string flag)
+        {
+            return _Harbors != null && !String.IsNullOrWhiteSpace(harborId) && _Harbors.Supports(harborId!, flag);
+        }
+
+        /// <summary>
         /// Whether a Harbor is linked to this Admiral right now.
         /// </summary>
         /// <param name="harborId">Harbor identifier.</param>

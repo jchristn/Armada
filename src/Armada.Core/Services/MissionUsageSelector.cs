@@ -268,6 +268,7 @@ namespace Armada.Core.Services
                     CaptainSelectionDecision stored = await _Database.CaptainSelections.CreateDecisionAsync(waiting, token).ConfigureAwait(false);
                     CaptainSelectionTelemetry.Decision(snapshot.Settings.Mode, CaptainSelectionOutcomes.Waiting, waiting.Decision.Trigger, snapshot.Routing.Target?.Kind, snapshot.Routing.Strategy);
                     CaptainSelectionTelemetry.Wait(snapshot.Settings.Mode, stored.PrimaryReasonCode);
+                    LineageTrace.Record(LineageTrace.SelectionSpan, RunWork.Of(mission), stored.CreatedUtc, DateTime.UtcNow, CaptainSelectionOutcomes.Waiting, "armada.selection.id", stored.Id);
                     NotifySelectionChanged(mission, stored.Id, CaptainSelectionOutcomes.Waiting);
                     await RecordSelectionWaitingEventAsync(mission, stored, token).ConfigureAwait(false);
                 }
@@ -343,12 +344,13 @@ namespace Armada.Core.Services
         }
 
         // Admission outcome labels: Admitted, Replayed (already committed) or Conflict (slot, revision or evidence changed).
-        internal static void RecordAdmissionTelemetry(CaptainSelectionStage stage, UsageSelectionSnapshot snapshot, CaptainSelectionRecordSet records, CaptainSelectionAdmissionReceipt receipt)
+        internal static void RecordAdmissionTelemetry(Mission mission, CaptainSelectionStage stage, UsageSelectionSnapshot snapshot, CaptainSelectionRecordSet records, CaptainSelectionAdmissionReceipt receipt)
         {
             string outcome = receipt.Claimed ? CaptainSelectionOutcomes.Admitted : receipt.AlreadyCommitted ? "Replayed" : "Conflict";
             stage.Complete(outcome);
             if (!receipt.Claimed) return;
             CaptainSelectionTelemetry.Decision(snapshot.Settings.Mode, CaptainSelectionOutcomes.Admitted, records.Decision.Trigger, snapshot.Routing.Target?.Kind, snapshot.Routing.Strategy);
+            LineageTrace.Record(LineageTrace.SelectionSpan, RunWork.Of(mission), records.Decision.CreatedUtc, DateTime.UtcNow, CaptainSelectionOutcomes.Admitted, "armada.selection.id", records.Decision.Id);
             if (snapshot.Settings.Mode == UsageSelectionModeEnum.Observe && !String.Equals(records.Decision.HypotheticalCaptainId, snapshot.ActualCaptainId, StringComparison.Ordinal))
                 CaptainSelectionTelemetry.ObserveDivergence(snapshot.Settings.Strategy);
         }

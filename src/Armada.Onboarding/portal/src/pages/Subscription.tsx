@@ -7,6 +7,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Meter } from '../components/Meter';
 import { PageHeader } from '../components/PageHeader';
 import { StatusTag } from '../components/StatusTag';
+import { UsageRows } from '../components/UsageRows';
 import { useSession } from '../context/SessionContext';
 import { errorMessage, formatDate, formatMoney, formatNumber } from '../lib/format';
 
@@ -106,11 +107,19 @@ export function Subscription() {
           <Meter label="Executives" used={u?.Executives} limit={e?.MaxExecutives} />
           <Meter label="Artifact storage" used={u?.ArtifactStorageBytes} limit={e?.MaxArtifactStorageBytes} unit="bytes" />
           <Meter label="Scratch workspace storage" used={u?.ScratchStorageBytes} limit={e?.MaxScratchStorageBytes} unit="bytes" />
+          <Meter label="Tool servers" used={u?.ToolServers} limit={e?.MaxToolServers} />
+          <Meter label="Secrets" used={u?.Secrets} limit={e?.MaxSecrets} />
+          <Meter label="Registries" used={u?.Registries} limit={e?.MaxRegistries} />
         </div>
         <dl className="details">
           <dt>Missions at once</dt><dd>{limitText(e?.MaxConcurrentMissions)}</dd>
+          <dt>Standing orders</dt><dd>{limitText(e?.MaxStandingOrders)}</dd>
+          <UsageRows usage={u} entitlements={e} />
+          <dt>Triggers</dt><dd>{limitText(e?.MaxTriggers)}</dd>
+          <dt>Tool servers</dt><dd>{limitText(e?.MaxToolServers)}</dd>
           <dt>History kept</dt><dd>{limitText(e?.RetentionDays, ' days')}</dd>
           {u && <><dt>Missions, last 30 days</dt><dd>{formatNumber(u.MissionsInRange)}</dd></>}
+          {u && <><dt>Releases, last 30 days</dt><dd>{formatNumber(u.ReleasesInRange ?? 0)}</dd></>}
           {u && <><dt>Tokens, last 30 days</dt><dd>{formatNumber(u.InputTokensInRange)} in, {formatNumber(u.OutputTokensInRange)} out</dd></>}
         </dl>
       </section>
@@ -136,6 +145,10 @@ export function Subscription() {
                       <li>Employees: {limitText(plan.Entitlements.MaxEmployees)}</li>
                       <li>Executives: {limitText(plan.Entitlements.MaxExecutives)}</li>
                       <li>Missions at once: {limitText(plan.Entitlements.MaxConcurrentMissions)}</li>
+                      <li>Standing orders: {limitText(plan.Entitlements.MaxStandingOrders)}</li>
+                      <li>Wakes per day: {limitText(plan.Entitlements.MaxWakesPerDay)}</li>
+                      <li>Triggers: {limitText(plan.Entitlements.MaxTriggers)}</li>
+                      <li>Tool servers: {limitText(plan.Entitlements.MaxToolServers)}</li>
                     </ul>
                   )}
                   {isCurrent

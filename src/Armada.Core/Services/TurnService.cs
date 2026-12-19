@@ -97,7 +97,6 @@ namespace Armada.Core.Services
             if (Lineages != null) await Lineages.PlaceTurnAsync(turn, token).ConfigureAwait(false);
             Turn created = await _Database.Turns.CreateAsync(turn, token).ConfigureAwait(false);
             if (Lineages != null) await Lineages.CountTurnAsync(created, token).ConfigureAwait(false);
-            TurnTelemetry.Queued(created);
             CrashPoints.Hit(CrashPointNames.TurnQueued);
             return created;
         }

@@ -1508,6 +1508,7 @@ namespace Test.Shared.Suites.Services
                     Armada.Core.Models.GitWorkingTreeStatus status = await service.GetWorkingTreeStatusAsync(repoDir).ConfigureAwait(false);
                     AssertEqual(1, status.ModifiedCount);
                     AssertEqual(1, status.UntrackedCount);
+                    AssertEqual("READ ME.md|" + unusualName, String.Join("|", status.Paths), "the paths, spaces kept");
                 }
                 finally
                 {

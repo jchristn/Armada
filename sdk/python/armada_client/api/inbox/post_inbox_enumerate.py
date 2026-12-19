@@ -67,9 +67,9 @@ def sync(
     (review, landing_failed, merge_failed, deployment_failed, deployment_approval, proposal,
     cli_permission, release_approval, key_expiry, propagation_left, wake_attention, dispute,
     guard_freeze, escalation, lineage_renewal, failed, stalled_captain, selection_blocked, card_changed,
-    background_job_failed, model_alert, budget_warning), newest first within a kind; TotalRecords is the
-    exact count. Paging and filters come from the JSON body (EnumerationQuery) or the querystring
-    (maxResults 1 to 1000, default 10, skip, continuationToken).
+    background_job_failed, model_alert, budget_warning, org_alert), newest first within a kind;
+    TotalRecords is the exact count. Paging and filters come from the JSON body (EnumerationQuery) or
+    the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).
 
     Args:
         max_results (int | Unset): Most records to return, 1 to 1000 (default 10)
@@ -107,9 +107,9 @@ async def asyncio(
     (review, landing_failed, merge_failed, deployment_failed, deployment_approval, proposal,
     cli_permission, release_approval, key_expiry, propagation_left, wake_attention, dispute,
     guard_freeze, escalation, lineage_renewal, failed, stalled_captain, selection_blocked, card_changed,
-    background_job_failed, model_alert, budget_warning), newest first within a kind; TotalRecords is the
-    exact count. Paging and filters come from the JSON body (EnumerationQuery) or the querystring
-    (maxResults 1 to 1000, default 10, skip, continuationToken).
+    background_job_failed, model_alert, budget_warning, org_alert), newest first within a kind;
+    TotalRecords is the exact count. Paging and filters come from the JSON body (EnumerationQuery) or
+    the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).
 
     Args:
         max_results (int | Unset): Most records to return, 1 to 1000 (default 10)

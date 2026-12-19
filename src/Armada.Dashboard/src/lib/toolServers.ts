@@ -113,7 +113,7 @@ export function refusedInShadowRuns(effectClass: ToolServerEffectClass): boolean
 /** What a person should know before an employee gets a server, as catalog keys, the most important first. */
 export function grantNotes(server: Pick<ToolServer, 'effectClass' | 'environment' | 'headers' | 'hosts' | 'health'>): string[] {
   const notes: string[] = [];
-  if ((server.environment?.length ?? 0) + (server.headers?.length ?? 0) > 0) notes.push('It needs a secret, and this release does not hand secrets to a run. Runs start without it.');
+  if ((server.environment?.length ?? 0) + (server.headers?.length ?? 0) > 0) notes.push('It needs a secret. Give the employee that secret for this tool server in the vault, or its runs start without the server.');
   if (server.hosts.length > 0 && !server.hosts.includes(ADMIRAL_HOST)) notes.push('It is not allowed on the Admiral\'s machine, and Armada does not send tool servers to a Harbor yet. Runs start without it.');
   if (refusedInShadowRuns(server.effectClass)) {
     notes.push('Shadow runs start without it, because a shadow run must not change anything. Such a run can do worse for that reason alone.');

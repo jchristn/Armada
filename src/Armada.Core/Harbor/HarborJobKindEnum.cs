@@ -36,6 +36,12 @@ namespace Armada.Core.Harbor
         Consult,
 
         /// <summary>
+        /// A turn of an employee that a standing order or a trigger woke.
+        /// </summary>
+        [EnumMember(Value = "Wake")]
+        Wake,
+
+        /// <summary>
         /// A vessel's model context build.
         /// </summary>
         [EnumMember(Value = "ContextBuild")]

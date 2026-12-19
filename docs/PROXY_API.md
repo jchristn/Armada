@@ -58,6 +58,8 @@ Configuration is read from the first file found among: the path passed on the co
 | `handshakeTimeoutSeconds` | `15` | 1-300 (browser login challenges live at least 30 seconds) |
 | `staleAfterSeconds` | `90` | 5-86400; a connected instance with no traffic for this long is reported `stale` |
 | `requestTimeoutSeconds` | `20` | 1-300; relayed request timeout |
+| `webhookRelay` | `true` | Relay deliveries to the triggers of the instances (below) |
+| `webhooksPerMinute` | `120` | 1-100000; deliveries one client address may send in a minute |
 | `a2ARelay` | `true` | Relay A2A callers to the instances (below) |
 | `a2ARequestsPerMinute` | `120` | 1-100000; A2A requests one client address may send in a minute |
 | `a2AOpenRequestsPerCaller` | `16` | 1-1000; A2A requests one client address may have open, streams included |
@@ -245,11 +247,15 @@ Requires a proxy session (`401` otherwise). Returns `{ "count": 1, "instances": 
   "lastDisconnectUtc": null,
   "lastError": null,
   "recentEventCount": 12,
-  "pendingRequestCount": 0
+  "pendingRequestCount": 0,
+  "a2ARequestsRelayed": 12,
+  "webhooksRelayed": 3
 }
 ```
 
-`state` is `connected`, `stale`, or `offline`.
+`state` is `connected`, `stale`, or `offline`. `a2ARequestsRelayed` and `webhooksRelayed` count what the proxy passed on to the
+instance since the proxy started, also when the instance then refused it; what the proxy refused itself is not counted. The
+portal shows both in the column Relayed requests.
 
 ### `GET /proxy-api/v1/instances/{instanceId}/a2a`
 
@@ -356,6 +362,15 @@ for an instance that advertises `a2a.http.relay`. No proxy session is asked for 
 and the Admiral answers 401 itself. Server-Sent Events are passed on as they come, with a comment line every 15 seconds.
 Errors of the proxy are `{ "code": ..., "message": ... }` with status 404, 405, 413, 429 (with `Retry-After`), 503 or 504. Setup
 is in [TUNNEL_OPERATIONS.md](TUNNEL_OPERATIONS.md#publishing-employees-through-the-proxy).
+
+## Relayed Webhooks
+
+`POST /instances/{instanceId}/api/v1/triggers/{id}/webhook` goes to that instance's
+`/api/v1/triggers/{id}/webhook` ([TRIGGERS.md](TRIGGERS.md#through-the-proxy)), which is how GitHub reaches an Admiral at home.
+No proxy session is asked for: the Admiral checks the signature of the body. Only the signature, `X-GitHub-*` and `traceparent` headers
+and the content type are passed on, and no other route of the REST API has an address there. The proxy refuses another method (405),
+a body over 256 KiB (413), an address over `webhooksPerMinute` (429 with `Retry-After`) and an instance it does not know (404); an
+instance that is not connected answers 503. `webhookRelay` set to `false` turns it off.
 
 ## Relay Policy
 

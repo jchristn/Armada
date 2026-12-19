@@ -252,6 +252,10 @@ namespace Armada.Core.Services
             summary.ScratchStorageBytes = await _Database.ScratchWorkspaces.SumBytesAsync(tenantId, token).ConfigureAwait(false);
             summary.WakesInRange = await _Database.Tenants.CountRowsAsync(tenantId, "wakes", from, to, token).ConfigureAwait(false);
             summary.A2ATasksInRange = await _Database.Insights.CountRemoteTasksAsync(tenantId, from, to, token).ConfigureAwait(false);
+            summary.ToolServers = await TenantEntitlementGuard.CountAsync(_Database, tenantId, TenantLimitKindEnum.ToolServers, token).ConfigureAwait(false);
+            summary.Secrets = await TenantEntitlementGuard.CountAsync(_Database, tenantId, TenantLimitKindEnum.Secrets, token).ConfigureAwait(false);
+            summary.Registries = await TenantEntitlementGuard.CountAsync(_Database, tenantId, TenantLimitKindEnum.Registries, token).ConfigureAwait(false);
+            summary.ReleasesInRange = await _Database.Tenants.CountRowsAsync(tenantId, "releases", from, to, token).ConfigureAwait(false);
             return summary;
         }
 

@@ -139,6 +139,13 @@ namespace Armada.Server.Ask
         }
 
         /// <summary>
+        /// Opens every prompt of a continued session: the tool results of earlier turns are still in front of the model, and
+        /// without this it answers from them after the records have changed.
+        /// </summary>
+        internal const string ResumeCaution = "Time has passed since your last reply, and others change Armada's records. Tool results from your earlier turns may be out of date: "
+            + "before you state the status, number, priority or content of anything in Armada, read it again now.";
+
+        /// <summary>
         /// Write the prompt of a turn that continues a harness session: the messages the session has not seen and Armada's note.
         /// </summary>
         /// <param name="unseen">Messages the session has not seen, oldest first.</param>
@@ -150,6 +157,7 @@ namespace Armada.Server.Ask
         {
             ArgumentNullException.ThrowIfNull(unseen);
             StringBuilder builder = new StringBuilder();
+            builder.AppendLine(ResumeCaution).AppendLine();
             builder.AppendLine("The conversation continues. New since your last reply:");
             foreach (ConversationMessage message in unseen)
             {

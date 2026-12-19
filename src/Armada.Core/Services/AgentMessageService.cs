@@ -189,6 +189,8 @@ namespace Armada.Core.Services
             {
                 DateTime? at = message.Recipients.FirstOrDefault()?.DeliveredUtc;
                 MessageTelemetry.Count(message.SenderEmployeeId == null, message.Urgency, MessageTelemetry.Delivered, (at ?? DateTime.UtcNow) - message.CreatedUtc);
+                await LineageTrace.EnsureAsync(_Database, message.LineageId, token).ConfigureAwait(false);
+                LineageTrace.Record(LineageTrace.MessageSpan, new RunWork { LineageId = message.LineageId, EmployeeId = message.SenderEmployeeId, TurnId = turn.Id }, message.CreatedUtc, at ?? DateTime.UtcNow, MessageTelemetry.Delivered, "armada.message.id", message.Id);
             }
 
             return delivered.Count;

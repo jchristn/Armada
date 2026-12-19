@@ -124,7 +124,7 @@ Sysadmin, or a tenant admin of that tenant. Range defaults to the last 30 days.
   "TenantId": "ten_...", "FromUtc": "...", "ToUtc": "...",
   "Users": 3, "Captains": 4, "Harbors": 1, "HarborsConnected": 1, "Vessels": 6, "Fleets": 2,
   "Employees": 5, "Executives": 1,
-  "ArtifactStorageBytes": 1048576, "ScratchStorageBytes": 52428800,
+  "ArtifactStorageBytes": 1048576, "ScratchStorageBytes": 52428800, "ToolServers": 2, "Secrets": 4, "Registries": 1, "ReleasesInRange": 3,
   "MissionsTotal": 120, "MissionsInRange": 40, "VoyagesTotal": 30, "VoyagesInRange": 9,
   "InputTokensInRange": 123456, "OutputTokensInRange": 23456
 }

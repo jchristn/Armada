@@ -897,7 +897,7 @@ namespace Armada.Core.Services
             else
             {
                 await _Database.AgentTasks.CreateAsync(task, manager.Name + " assigned it.", token).ConfigureAwait(false);
-                if (report.RuntimeKind == EmployeeRuntimeKindEnum.Remote) A2ATrace.Under(caller.TurnId, () => Remote!.Start(task, report));
+                if (report.RuntimeKind == EmployeeRuntimeKindEnum.Remote) A2ATrace.Under(caller.TurnId ?? caller.MissionId, () => Remote!.Start(task, report));
                 else await FileAsync(task, report, token).ConfigureAwait(false);
             }
 
@@ -988,7 +988,7 @@ namespace Armada.Core.Services
                     if (reports[i].RuntimeKind == EmployeeRuntimeKindEnum.Remote)
                     {
                         Employee outside = reports[i];
-                        A2ATrace.Under(caller.TurnId, () => Remote!.Start(task, outside));
+                        A2ATrace.Under(caller.TurnId ?? caller.MissionId, () => Remote!.Start(task, outside));
                     }
                     else await FileAsync(task, reports[i], token).ConfigureAwait(false);
                 }

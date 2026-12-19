@@ -550,6 +550,7 @@ export default function WorkflowProfileDetail() {
                       <option value="AzureKeyVaultSecret">{t('Azure Key Vault')}</option>
                       <option value="HashiCorpVault">{t('HashiCorp Vault')}</option>
                       <option value="OnePassword">{t('1Password')}</option>
+                      <option value="VaultSecret">{t('Vault')}</option>
                     </select>
                   </label>
                   <label className="playbook-editor-field" title={t(INPUT_ENV_TIP)}>
