@@ -49,7 +49,8 @@ armada lineage show lin_abc123
 
 `show` prints the lineage with the totals of its root (turns, missions, highest hop), its missions, the lineages it caused,
 the freeze that holds it and the guard events of its root. In the dashboard, lineages are under Activity
-(`/activity?source=lineages`), and each has its own page at `/lineages/{id}`.
+(`/activity?source=lineages`), and each has its own page at `/lineages/{id}`. With an ID from a log line, paste it into the field
+above that list, into the palette of the terminal UI (`Ctrl+K`), or give it to `armada lineage show`.
 
 | State | Meaning |
 |---|---|

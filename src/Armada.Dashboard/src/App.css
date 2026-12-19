@@ -9947,6 +9947,7 @@ tr.is-wanted-row > td { background: color-mix(in srgb, var(--accent) 12%, transp
 .employee-skills, .vessel-conversations, .employee-trials { margin-top: 1rem; }
 .track-rate { display: grid; }
 .employee-track-record { margin-top: 1.5rem; }
+.reviewer-battery-preview > p { margin: 0.75rem 0 0; font-size: 0.85rem; }
 .reviewer-battery-preview > h4 { margin: 1.25rem 0 0.6rem; }
 .employee-skill-list { margin: 0 0 0.5rem; padding-inline-start: 1.1rem; }
 .employee-skill-choices { border: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }

@@ -10,6 +10,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Insights;
+    using Armada.Server.Mcp.Tools;
     using Test.Shared.Infrastructure;
     using Test.Shared.Infrastructure.ApiSurface;
     using Touchstone.Core;
@@ -38,6 +39,7 @@ namespace Test.Shared.Suites.Services
                 Pure("definitions", "Every value says what it divides, and the document has the definitions word for word", TestTags.Positive, Definitions),
                 Pure("csv", "An exported row keeps its interval and its reason, and no name runs as a formula", TestTags.Negative, Csv),
                 Case("digest", "The digest goes out once on Monday morning where the tenant lives, only to a tenant that takes it", TestTags.Positive, DigestAsync),
+                Case("brief", "The brief of a root executive counts the week as Insights does, and links to the tab that shows it", TestTags.Positive, BriefAsync),
                 Case("team", "A manager reads its direct reports, each with its own work only", TestTags.Positive, TeamAsync),
                 Case("tenant_usage", "An operator counts wakes and tasks of peers of one tenant", TestTags.Positive, UsageAsync)
             };
@@ -114,6 +116,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual("Only 11 of the 30 days before were counted, so there is nothing to compare with.", eleven.UnavailableReason);
             AssertEqual(InsightVerdictEnum.Unavailable, InsightNumbers.Compare(acts, eleven, InsightNumbers.Compute(acts, 108, null)).Verdict);
             AssertEqual("37", InsightNumbers.WholeOnly(acts, InsightNumbers.Compute(acts, 37, null), 30, 30).Text, "every day counted");
+            AssertEqual("$2.00 (estimate)", McpInsightTools.Text(new InsightValue { Text = "$2.00", Estimated = true }), "an executive is told what is estimated");
             AssertFalse(InsightNumbers.WholeOnly(Definition(InsightCatalog.FirstPassRate), Rate(37, 63), 11, 30).Unavailable, "a rate has its own denominator");
             AssertFalse(InsightNumbers.WholeOnly(Definition(InsightCatalog.Employees), InsightNumbers.Compute(Definition(InsightCatalog.Employees), 18, null), 11, 30).Unavailable, "a headcount is no sum of days");
         }
@@ -176,6 +179,25 @@ namespace Test.Shared.Suites.Services
             await digest.RunAsync();
             AssertEqual(1, sent.Raised.Count, "switched off");
             AssertNull(await digest.ComposeAsync(tenant, DateOnly.FromDateTime(monday.AddDays(-21))), "a week with no work has no digest");
+        }
+
+        private static async Task BriefAsync(InsightsFixture fx)
+        {
+            for (int i = 0; i < 6; i++) await fx.WorkAsync(fx.Org.Report, i < 4);
+            await fx.RollAsync();
+            Employee root = (await fx.Db.Employees.ReadAsync(fx.Org.Executive.Id))!;
+            root.HasOffice = true;
+            root.OwnerUserId = Constants.DefaultUserId;
+            await fx.Db.Employees.UpdateAsync(root, null, null);
+            ReportService reports = new ReportService(fx.Db, fx.Org.Logging) { Insights = fx.Insights };
+            Report brief = await reports.FileAsync(root, new ReportFiling { Title = "Your week", Kind = ReportKindEnum.Brief }, null, null);
+            InsightsReport week = await fx.Insights.ReadAsync(InsightsFixture.Run(fx.Org.Executive), InsightViewEnum.Organization, new InsightsQuery { SubtreeId = root.Id });
+            ReportMetric missions = brief.Metrics.Single(m => m.Name == "week_" + InsightCatalog.MissionsFinished);
+            AssertEqual(6.0, missions.Value);
+            AssertEqual(week.Values[InsightCatalog.MissionsFinished].Value, missions.Value, "the same number");
+            ReportMetric rate = brief.Metrics.Single(m => m.Name == "week_" + InsightCatalog.FirstPassRate);
+            AssertContains(week.Values[InsightCatalog.FirstPassRate].Text, rate.Label, "counts and interval");
+            AssertStartsWith("/insights?tab=organization&", rate.Source);
         }
 
         private static async Task TeamAsync(InsightsFixture fx)
