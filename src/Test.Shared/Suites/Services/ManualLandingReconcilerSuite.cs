@@ -94,6 +94,31 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("completing_stage_not_reconciled", "A mission whose stage still holds its dock is left until the stage has ended", TestTags.Negative, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    string repo = TestGitRepoHelper.CreateWorkingRepoCopy();
+                    try
+                    {
+                        RunGit(repo, "branch", "armada/no-commits");
+                        Mission mission = await CreateMissionAsync(testDb, repo, LandingModeEnum.None, "armada/no-commits");
+                        Dock dock = await testDb.Driver.Docks.CreateAsync(new Dock(mission.VesselId!));
+                        mission.DockId = dock.Id;
+                        await testDb.Driver.Missions.UpdateAsync(mission);
+                        ManualLandingReconciler reconciler = CreateReconciler(testDb);
+                        AssertFalse(await reconciler.ReconcileMissionAsync(mission), "its stage is still ending");
+                        dock.Active = false;
+                        await testDb.Driver.Docks.UpdateAsync(dock);
+                        AssertTrue(await reconciler.ReconcileMissionAsync(mission), "the dock is released");
+                    }
+                    finally
+                    {
+                        TestTemp.TryDelete(repo);
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("missing_branch_not_reconciled", "A mission whose branch does not exist is not completed", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())

@@ -33,6 +33,7 @@ namespace Armada.Core.Services
         private readonly IRepositoryInspector _Git;
         private readonly LoggingModule _Logging;
         private readonly int _MaxPerCycle = 25;
+        private static readonly TimeSpan _CompletionGrace = TimeSpan.FromMinutes(5);
 
         #endregion
 
@@ -164,6 +165,14 @@ namespace Armada.Core.Services
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             if (mission.Status != MissionStatusEnum.WorkProduced) return false;
             if (String.IsNullOrEmpty(mission.BranchName) || String.IsNullOrEmpty(mission.VesselId)) return false;
+
+            // The stage's own completion still holds the dock: it captures the commit and stores the mission once more, and a
+            // branch with no commit of its own already counts as merged. The next pass takes the mission.
+            if (!String.IsNullOrEmpty(mission.DockId) && DateTime.UtcNow - mission.LastUpdateUtc < _CompletionGrace)
+            {
+                Dock? held = await _Database.Docks.ReadAsync(mission.DockId, token).ConfigureAwait(false);
+                if (held != null && held.Active) return false;
+            }
 
             Vessel? vessel = await _Database.Vessels.ReadAsync(mission.VesselId, token).ConfigureAwait(false);
             if (vessel == null) return false;
