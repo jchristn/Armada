@@ -705,7 +705,7 @@ namespace Test.Shared.Suites.Services
             yield return M(BlackBoxStepEnum.QueuePush, BlackBoxPhaseEnum.MergeQueue, facts, queue, MissionFailureKindEnum.Infra, "WorkProduced", "LandingFailed");
             yield return M(BlackBoxStepEnum.RescueFailed, BlackBoxPhaseEnum.Recovery, recovery, recovery, MissionFailureKindEnum.Crash, "Failed", "Failed");
             yield return M(BlackBoxStepEnum.RedispatchExhausted, BlackBoxPhaseEnum.Recovery, health, health, MissionFailureKindEnum.Infra, "InProgress", "Failed");
-            yield return M(BlackBoxStepEnum.OrphanedExit, BlackBoxPhaseEnum.Recovery, phases, phases, MissionFailureKindEnum.Infra, "InProgress", "WorkProduced");
+            yield return M(BlackBoxStepEnum.OrphanedExit, BlackBoxPhaseEnum.Recovery, phases, ProcessExitsFile, MissionFailureKindEnum.Infra, "InProgress", "Failed");
             yield return M(BlackBoxStepEnum.UnconfirmedStop, BlackBoxPhaseEnum.Recovery, CaptainLinkMonitorFile, CaptainLinkMonitorFile, MissionFailureKindEnum.Infra, "InProgress", "InProgress");
             yield return M(BlackBoxStepEnum.MissingMergeHandoff, BlackBoxPhaseEnum.Recovery, phases, phases, MissionFailureKindEnum.Infra, "WorkProduced", "LandingFailed");
             yield return V(BlackBoxStepEnum.SettlementFailed, settlement, "InProgress", "Failed");

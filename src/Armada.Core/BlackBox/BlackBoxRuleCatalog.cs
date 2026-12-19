@@ -1298,18 +1298,18 @@ namespace Armada.Core.BlackBox
 
             rules.Add(new BlackBoxRule("BBX-RECOV-003", "Orphaned captain exit", r => BlackBoxRuleFacts.Step(r) == BlackBoxStepEnum.OrphanedExit)
                 .In(BlackBoxPhaseEnum.Recovery)
-                .Because("The captain of {missionId|this mission} exited while Armada was not tracking it (an orphaned exit), so the handoff of its work did not run.", BlackBoxConfidenceEnum.Medium, BlackBoxObjectNames.AgentOutput, "handoff.autoRecoveries")
+                .Because("The captain of {missionId|this mission} exited while Armada was not tracking it (an orphaned exit), so nothing confirmed how its run ended, and the stage could not be started again.", BlackBoxConfidenceEnum.Medium, BlackBoxObjectNames.AgentOutput, "handoff.autoRecoveries")
                 .Votes(BlackBoxTriageEnum.ArmadaDefect, 2)
                 .Recover(new BlackBoxRulePath { Key = "restart", Title = "Restart the mission", Steps = { RestartStep() }, Risk = BlackBoxSeverityEnum.Low, ExpectedOutcome = "The mission runs again." })
                 .Heals(Heal(BlackBoxSelfHealableEnum.Yes,
-                    "adopted the orphaned exit (read the captain's output and the dock's commits) and resumed the normal completion handoff, instead of holding the work",
+                    "adopted the orphaned exit (read the captain's output and the dock's commits) and resumed the normal completion handoff, instead of starting the stage again",
                     BlackBoxDetectionGapEnum.StateNotPersisted,
                     "The captain's process handle was lost (a restart or a Harbor reconnect) and the exit was not reconciled with the mission's state.",
                     "Every captain exit, tracked or not, runs the completion handoff for its mission exactly once.",
                     "Services.AdmiralService",
                     "Restart the Admiral while a captain is running, let the captain exit, and assert the orphaned exit runs the completion handoff.",
                     new[] { D.Orphans, "src/Armada.Core/Services/AdmiralRecoveryPhases.cs:RecoverOrphanedMissionsAsync", D.Completion },
-                    BlackBoxRuleChange.Of("Adopt orphaned exits and run the completion handoff", "RecoverOrphanedMissionAsync should read the orphaned captain's output and the dock's commits and run HandleCompletionAsync for the mission, instead of holding it as WorkProduced for a person.", "Services.AdmiralService: an orphaned exit with commits completes and lands like a tracked one.", BlackBoxSeverityEnum.Medium, D.Orphans, D.Completion))));
+                    BlackBoxRuleChange.Of("Adopt orphaned exits and run the completion handoff", "RecoverOrphanedMissionAsync should read the orphaned captain's output and the dock's commits and run HandleCompletionAsync for the mission, instead of starting the stage again until its allowance is used up.", "Services.AdmiralService: an orphaned exit with commits completes and lands like a tracked one.", BlackBoxSeverityEnum.Medium, D.Orphans, D.Completion))));
 
             rules.Add(new BlackBoxRule("BBX-RECOV-004", "Missing merge handoff", r => BlackBoxRuleFacts.Step(r) == BlackBoxStepEnum.MissingMergeHandoff)
                 .In(BlackBoxPhaseEnum.Recovery)

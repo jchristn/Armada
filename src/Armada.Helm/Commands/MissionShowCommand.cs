@@ -36,6 +36,8 @@ namespace Armada.Helm.Commands
                 List<Mission>? all = allResult?.Objects;
                 if (all != null)
                     mission = EntityResolver.ResolveMission(all, settings.Id);
+                // Only a mission read by its id says what it waits for.
+                if (mission != null) mission = await GetAsync<Mission>($"/api/v1/missions/{mission.Id}").ConfigureAwait(false) ?? mission;
             }
 
             if (IsJsonMode(settings))
@@ -59,6 +61,7 @@ namespace Armada.Helm.Commands
             rows.Add(new Markup($"[dodgerblue1]Title:[/]       [bold]{Markup.Escape(mission.Title)}[/]"));
             rows.Add(new Markup($"[dodgerblue1]Description:[/] {Markup.Escape(mission.Description ?? "-")}"));
             rows.Add(new Markup($"[dodgerblue1]Status:[/]      [{statusColor}]{mission.Status}[/]"));
+            if (mission.AssignmentBlocker != null) rows.Add(new Markup($"[dodgerblue1]Waiting:[/]     {Markup.Escape(mission.AssignmentBlocker.Summary)}"));
             rows.Add(new Markup($"[dodgerblue1]Priority:[/]    {mission.Priority}"));
             rows.Add(new Markup($"[dodgerblue1]Voyage:[/]      {Markup.Escape(mission.VoyageId ?? "-")}"));
             rows.Add(repository ? new Markup($"[dodgerblue1]Vessel:[/]      {Markup.Escape(mission.VesselId ?? "-")}")

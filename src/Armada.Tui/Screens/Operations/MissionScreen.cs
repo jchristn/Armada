@@ -521,7 +521,7 @@ namespace Armada.Tui.Screens.Operations
             string meta = LandingPreview?.SourceBranch != null
                 ? LandingPreview.SourceBranch + " -> " + LandingPreview.TargetBranch
                 : (m.BranchName ?? Tr("No branch selected"));
-            if (m.Status == MissionStatusEnum.Pending && m.AssignmentBlocker != null) RenderBlocker(doc, m.AssignmentBlocker);
+            if ((m.Status == MissionStatusEnum.Pending || m.Status == MissionStatusEnum.AwaitingAmendment) && m.AssignmentBlocker != null) RenderBlocker(doc, m.AssignmentBlocker);
             // First, because it is what a person who opens a failed mission came for.
             if (!String.IsNullOrEmpty(m.FailureReason))
             {
@@ -638,7 +638,7 @@ namespace Armada.Tui.Screens.Operations
         {
             doc.Section("Why This Mission Is Waiting");
             doc.Field("Reason", Tr(MissionBlockerText.ReasonLabel(blocker.Reason)));
-            doc.Text(blocker.Summary, blocker.Reason == MissionAssignmentBlockerReasonEnum.AwaitingDispatch ? doc.Theme.Text : doc.Theme.Warning);
+            doc.Text(ServerWords.Say(Context.Loc, blocker.SummaryKey, blocker.SummaryParams, blocker.Summary), blocker.Reason == MissionAssignmentBlockerReasonEnum.AwaitingDispatch ? doc.Theme.Text : doc.Theme.Warning);
             if (blocker.Advice.Count > 0)
             {
                 doc.Field("Next steps", String.Join(Environment.NewLine, blocker.Advice.Select(advice => advice.Text)));

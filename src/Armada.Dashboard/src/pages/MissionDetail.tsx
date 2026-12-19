@@ -534,7 +534,7 @@ export default function MissionDetail() {
 
       {mission.status === 'Verifying' && <VerificationStatusCard />}
 
-      {mission.status === 'Pending' && mission.assignmentBlocker && (
+      {(mission.status === 'Pending' || mission.status === 'AwaitingAmendment') && mission.assignmentBlocker && (
         <AssignmentBlockerCard blocker={mission.assignmentBlocker} />
       )}
       {mission.duty === 'Plan' && <PlanReviewPanel mission={mission} captains={captains} />}
