@@ -1,0 +1,59 @@
+# Chat: Slack and Microsoft Teams
+
+Added in 2.0.0. People talk to an executive from the chat service they already use. Armada keeps the record and chat shows
+it: a conversation in a Slack thread is the same conversation that the dashboard, the phone and the TUI show, and work does
+not stop when a chat service is down.
+
+## What the providers allow
+
+These facts were read in the vendors' own documentation on 2026-12-19. Nothing here was tried in a real workspace or tenant yet.
+
+### Slack
+
+| Fact | Source |
+|---|---|
+| Socket Mode is a WebSocket that the app opens, so the Admiral needs no public address. `apps.connections.open` gives the address. It takes an app-level token (`xapp-`) with the scope `connections:write` | [apps.connections.open](https://docs.slack.dev/reference/methods/apps.connections.open/) |
+| Each envelope is acknowledged by its `envelope_id`. Slack closes a connection every few hours and says so first (`warning`, `refresh_requested`). At most 10 connections are open at once, and any of them may get an event | [Socket Mode](https://docs.slack.dev/apis/events-api/using-socket-mode/) |
+| An app that uses Socket Mode cannot be listed in the Slack Marketplace. Each organization creates its own app, which is what Armada's manifest is for | [Socket Mode](https://docs.slack.dev/apis/events-api/using-socket-mode/) |
+| An `event_id` is unique across all workspaces. Over HTTP a delivery that is not acknowledged within 3 seconds is sent again, up to 3 times | [Events API](https://docs.slack.dev/apis/events-api/) |
+| `chat.postMessage` allows about one message a second in a channel, with short bursts, and several hundred a minute in a workspace. Over the limit it answers 429 with `Retry-After` | [Rate limits](https://docs.slack.dev/apis/web-api/rate-limits/), [chat.postMessage](https://docs.slack.dev/reference/methods/chat.postMessage/) |
+| Text should stay under 4,000 characters. Longer text may be split, and text over 40,000 is cut. An update of more than 4,000 is refused | [chat.postMessage](https://docs.slack.dev/reference/methods/chat.postMessage/), [chat.update](https://docs.slack.dev/reference/methods/chat.update/) |
+| A post may carry another name and picture with the scope `chat:write.customize`. Where that makes a message look like a person's, Slack wants that person's permission, a user action behind it and a clear notice before | [chat.postMessage](https://docs.slack.dev/reference/methods/chat.postMessage/), [the scope](https://docs.slack.dev/reference/scopes/chat.write.customize/) |
+| A mention arrives as `app_mention` (`app_mentions:read`), and not in direct messages. Every message of a public channel arrives as `message` with the scope `channels:history` | [app_mention](https://docs.slack.dev/reference/events/app_mention/), [message.channels](https://docs.slack.dev/reference/events/message.channels/) |
+| A button press arrives as an interaction, has to be acknowledged within 3 seconds, and names the person and the message | [Interactions](https://docs.slack.dev/interactivity/handling-user-interaction/) |
+
+Armada uses another name only for its employees, marked as agents, and never the name of a person.
+
+### Microsoft Teams
+
+| Fact | Source |
+|---|---|
+| The Bot Framework SDK is no longer supported since 2025-12-31. The Teams SDK (`Microsoft.Teams.Apps` for .NET) follows it, and Microsoft also documents the protocol for a bot that uses no SDK | [BotBuilder migration](https://learn.microsoft.com/en-us/microsoftteams/platform/botbuilder-migration/overview), [botframework-sdk](https://github.com/microsoft/botframework-sdk), [Without an SDK](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/connect-agent-without-sdk) |
+| A new bot is a single-tenant app registration. New multi-tenant bots ended on 2025-07-31 | [Register a bot](https://learn.microsoft.com/en-us/azure/bot-service/bot-service-quickstart-registration?view=azure-bot-service-4.0) |
+| The standard way to receive is a public HTTPS address. Each call carries a signed token: issuer `https://api.botframework.com`, audience the bot's app id, a key from Microsoft's published list, and a `serviceUrl` claim equal to the activity's. The answer is due within 25 seconds | [Authentication](https://learn.microsoft.com/en-us/azure/bot-service/rest-api/bot-framework-rest-connector-authentication?view=azure-bot-service-4.0), [Without an SDK](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/connect-agent-without-sdk) |
+| **Socket mode (Preview)** is a connection the bot opens over SignalR, with no public address. It is in public preview, works only for newly created bots, and not for bots in the Teams Store. Microsoft recommends HTTPS for production. A bot uses one way at a time | [Delivery methods](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/configure-delivery-methods-for-agents) |
+| A bot hears only messages that mention it. With the permission `ChannelMessage.Read.Group` in its manifest, accepted by the team's owner, it hears every message of people in the team's channels (`ChatMessage.Read.Chat` for a group chat) | [Receive all messages](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/enable-receive-all-chat-messages) |
+| **Bots do not hear each other.** Teams does not deliver what another bot wrote, even with those permissions | [Receive all messages](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/enable-receive-all-chat-messages) |
+| A first message needs the app installed in that team or for that person. It goes to the `serviceUrl` of an earlier activity, or to Microsoft's global address | [Proactive messages](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/conversations/send-proactive-messages) |
+| A reply in a thread is posted to `replyChains/{root message id}` of the channel. The incoming activity names the root in `channelData.replyChain.id`. Microsoft marks threading as a preview | [Threads](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/conversations/agent-chat-threads) |
+| A button is an Adaptive Card action (`Action.Execute`) and arrives as the invoke `adaptiveCard/action` | [Universal Actions](https://learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/universal-actions-for-adaptive-cards/work-with-universal-actions-for-adaptive-cards) |
+| In one conversation a bot may send 7 messages in a second, 60 in 30 seconds and 1,800 in an hour, and 50 requests a second in a tenant. 429, 412, 502 and 504 are tried again | [Rate limits](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/rate-limit) |
+| A message should stay under 80 KB | [Formatting](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/format-your-bot-messages) |
+| A bot cannot post in a private channel | [Channel conversations](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/conversations/channel-and-group-conversations) |
+
+### What could not be confirmed
+
+- Slack does not say how long it waits for an acknowledgment over Socket Mode. Armada stores the event and acknowledges at once.
+- Slack does not say whether an app gets the messages it posted itself. Armada ignores its own posts by the app, the bot and the
+  message id.
+- The pages read do not say when Teams delivers an activity twice. Armada handles each message once, by its id.
+- Issue 14673 of `msteams-docs` could not be opened. The documentation itself now says that bots do not hear each other.
+- None of it was tried in a real workspace or tenant. That is AG-16.22 and AG-16.23 of the plan.
+
+### Libraries
+
+Armada talks to both with small clients of its own over `HttpClient` and `ClientWebSocket`. Slack publishes no .NET library, and
+Armada needs five of its methods. The Teams SDK hosts its own ASP.NET Core application, and Armada's server is Watson; Microsoft
+documents the HTTP protocol in full, and it is one token request, three calls and one check of a signature. Every call of these
+clients passes Armada's [outbound address policy](VAULT.md#outbound-addresses), which a vendor's client would not do. Teams' socket mode
+runs over SignalR, for which Microsoft names its client `Microsoft.AspNetCore.SignalR.Client`: that is the one package added.
