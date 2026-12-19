@@ -90,7 +90,7 @@ function shapeOf(part: TS.Expression | undefined): Shape {
   return shape;
 }
 
-const has = (shape: Shape, key: string): boolean => shape.added.has(key) || shape.types.some((t) => !!t.getProperty(key));
+const has = (shape: Shape, key: string): boolean => shape.added.has(key) || shape.types.some((t) => !!t.getProperty(key) || !!t.getStringIndexType());
 const known = (shape: Shape): boolean => shape.types.some((t) => t.getProperties().length > 0);
 
 /** Reports each key read from `name` in a function that its records do not have. */
@@ -167,7 +167,7 @@ before(() => {
   checker = program.getTypeChecker();
   for (const file of FILES) sources.push(program.getSourceFile(file) as TS.SourceFile);
   const merge = (key: string, parts: Parts): void => {
-    const kind = kinds.get(key) ?? { parts: new Map(), actions: [], list: shapeOf(undefined), get: shapeOf(undefined) };
+    const kind: Kind = kinds.get(key) ?? { parts: new Map(), actions: [], list: shapeOf(undefined), get: shapeOf(undefined) };
     kinds.set(key, kind);
     for (const [name, part] of parts) if (name === 'actions') kind.actions.push(part); else if (!kind.parts.has(name)) kind.parts.set(name, part);
   };

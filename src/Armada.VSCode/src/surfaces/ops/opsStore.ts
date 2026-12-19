@@ -34,12 +34,12 @@ export const FINISHED_MISSION_STATUSES = ['Complete', 'Failed', 'LandingFailed',
 /** Which domains an Admiral event type touches. */
 export function domainsForEvent(type: string): OpsDomain[] {
   const t = type.toLowerCase();
-  if (t.startsWith('mission.')) return ['missions', 'voyages', 'inbox'];
+  if (t.startsWith('mission.')) return ['missions', 'voyages', 'merge', 'inbox'];
   if (t.startsWith('voyage.')) return ['voyages', 'missions'];
   if (t.startsWith('captain.')) return ['captains', 'inbox'];
   if (t.startsWith('merge')) return ['merge', 'missions'];
   if (t.startsWith('vessel.') || t.startsWith('fleet.')) return ['fleet'];
-  if (t.startsWith('cli_permission.') || t.startsWith('deployment.') || t.startsWith('model-alert') || t.startsWith('inbox') || t.startsWith('proposal.') || t.startsWith('escalation.') || t.startsWith('dispute.') || t.startsWith('guard.')) return ['inbox'];
+  if (t.startsWith('cli_permission.') || t.startsWith('deployment.') || t.startsWith('release.approval') || t.startsWith('wake.') || t.startsWith('proposal.') || t.startsWith('escalation.') || t.startsWith('dispute.') || t.startsWith('guard.')) return ['inbox'];
   if (t.startsWith('freeze.')) return ['freezes', 'inbox'];
   return [];
 }

@@ -1063,9 +1063,9 @@ armada blackbox storage migrate [options]
 | Argument or option | What it does |
 |---|---|
 | `--batch-size <COUNT>` | Entries per batch |
-| `--delete-source` | Delete the source objects after copying |
-| `--from <TARGET>` | Source storage (default the current target) |
-| `--to <TARGET>` | Target storage: Database, Disk, AzureBlob, GoogleCloud, Cifs, Nfs |
+| `--delete-source` | Delete each source copy once its copy is verified (default: keep the source) |
+| `--from <TARGET>` | Source storage (default every other target) |
+| `--to <TARGET>` | Target storage: Database, Disk, S3, AzureBlob, GoogleCloud, Cifs, Nfs |
 
 ```bash
 armada blackbox storage migrate --to Disk
