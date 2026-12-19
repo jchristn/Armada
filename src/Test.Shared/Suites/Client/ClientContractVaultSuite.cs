@@ -27,6 +27,7 @@ namespace Test.Shared.Suites.Client
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
             {
                 ClientContract.Case(Suite, this, "secrets_and_reveal", "A person writes, lists, reveals and deletes a secret; a scoped token reveals it", SecretsAsync),
+                ClientContract.Case(Suite, this, "secret_grants", "A person previews, makes, lists and takes back a secret grant; a token makes none", GrantsAsync),
                 ClientContract.Case(Suite, this, "allowed_networks", "The tenant's allowed outbound networks are set and read", NetworksAsync)
             };
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Armada.Client contract: vault", cases: cases);
@@ -65,6 +66,29 @@ namespace Test.Shared.Suites.Client
             AssertEqual(value, (await c.Secrets.RevealAsync(secret.Id, "after the key change"))!.Value);
             await c.Secrets.DeleteAsync(secret.Id);
             await ClientContract.ExpectErrorAsync(() => c.Secrets.GetAsync(secret.Id), "deleted", 404, 404);
+        }
+
+        private static async Task GrantsAsync(ArmadaClient c, E2EServerFixture fx)
+        {
+            string suffix = ClientContract.Suffix();
+            Secret secret = (await c.Secrets.CreateAsync("granted-" + suffix, "contract-value-" + suffix + "-0123"))!;
+            Employee employee = (await c.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Granted " + suffix, Duties = new List<DutyEnum> { DutyEnum.Build } }))!;
+            SecretGrantRequest request = new SecretGrantRequest { Secret = secret.Name, Employee = employee.Id, VariableName = "CONTRACT_KEY" };
+            request.Scopes.Add(new SecretGrantScope(SecretGrantScopeKindEnum.Vessel, "*"));
+            using ArmadaClient bearer = new ArmadaClient(new ArmadaClientOptions(fx.BaseUrl) { BearerToken = fx.AdminToken });
+            ArmadaApiException refused = await ClientContract.ExpectErrorAsync(() => bearer.SecretGrants.GrantAsync(request), "a token makes no grant", 403, 403);
+            AssertEqual(ActRefusal.PersonOnly, refused.Code);
+            AssertNull((await c.SecretGrants.PreviewAsync(request))!.Refusal);
+            SecretGrant grant = (await c.SecretGrants.GrantAsync(request))!;
+            AssertStartsWith("sgr_", grant.Id, "id prefix");
+            AssertEqual(secret.Id, (await bearer.SecretGrants.GetAsync(grant.Id))!.SecretId);
+            AssertTrue((await c.SecretGrants.ListAsync())!.Objects.Any(g => g.Id == grant.Id), "listed");
+            AssertEqual(grant.Id, (await c.SecretGrants.EnumerateAsync(new SecretGrantQuery { EmployeeId = employee.Id }))!.Objects.Single().Id, "of one employee");
+            AssertEqual(0, (await c.SecretGrants.EnumerateUsesAsync(new SecretUseQuery { GrantId = grant.Id }))!.Objects.Count, "no run had it");
+            AssertNotNull(await c.SecretGrants.ListUsesAsync());
+            await c.SecretGrants.RevokeAsync(grant.Id);
+            AssertEqual(SecretGrantStateEnum.Revoked, (await c.SecretGrants.GetAsync(grant.Id))!.State);
+            await ClientContract.ExpectErrorAsync(() => c.SecretGrants.GetAsync("sgr_none"), "unknown", 404, 404);
         }
 
         private static async Task NetworksAsync(ArmadaClient c, E2EServerFixture fx)

@@ -600,7 +600,7 @@ namespace Test.Shared.Suites.Services
                     Vessel vessel = CreateVessel("ten_ready", "usr_ready", workingDirectory);
                     await testDb.Driver.Vessels.CreateAsync(vessel).ConfigureAwait(false);
 
-                    string missingVariable = "ARMADA_TEST_INPUT_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
+                    string missingVariable = "TEST_INPUT_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
                     WorkflowProfile profile = new WorkflowProfile
                     {
                         TenantId = "ten_ready",
@@ -764,8 +764,8 @@ namespace Test.Shared.Suites.Services
                 Directory.CreateDirectory(workingDirectory);
                 Directory.CreateDirectory(Path.Combine(workingDirectory, ".git"));
 
-                string buildVariable = "ARMADA_TEST_BUILD_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
-                string deployVariable = "ARMADA_TEST_DEPLOY_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
+                string buildVariable = "TEST_BUILD_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
+                string deployVariable = "TEST_DEPLOY_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
                 string? originalBuildVariable = Environment.GetEnvironmentVariable(buildVariable);
                 string? originalDeployVariable = Environment.GetEnvironmentVariable(deployVariable);
                 string? originalAwsRegion = Environment.GetEnvironmentVariable("AWS_REGION");
@@ -1000,7 +1000,7 @@ namespace Test.Shared.Suites.Services
                     Vessel vessel = CreateVessel("ten_blocked", "usr_blocked", workingDirectory);
                     await testDb.Driver.Vessels.CreateAsync(vessel).ConfigureAwait(false);
 
-                    string missingVariable = "ARMADA_TEST_BLOCK_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
+                    string missingVariable = "TEST_BLOCK_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
                     WorkflowProfile profile = new WorkflowProfile
                     {
                         TenantId = "ten_blocked",

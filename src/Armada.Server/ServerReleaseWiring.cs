@@ -62,7 +62,6 @@ namespace Armada.Server
             components.Publishing.Audits.Approvals = parts.Approvals;
             components.Publishing.Workflows.Approvals = parts.Approvals;
             components.Publishing.Workflows.FollowUp = new ReleaseWorkflowFollowUp(components.Releases);
-            components.Publishing.Posts.Redactor = new Armada.Core.Services.Secrets.DeliveredOutwardRedactor();
             conductor.WorkflowStage = new ReleaseWorkflowStage(components.Database, components.Publishing.Workflows, parts.Intents, parts.Preconditions, parts.Registries);
             components.Publishing.Audits.Sources.Add(new PublishAuditSource(components.Database));
             components.Publishing.Dependencies.PublishedPackages = new PublishedPackageSource(components.Database);
@@ -78,6 +77,7 @@ namespace Armada.Server
             ArgumentNullException.ThrowIfNull(components);
             ReleasePipelineService releases = components.Releases ?? throw new InvalidOperationException("The release pipeline was not built.");
             components.CliPermissions.PublishStage = releases.Parts.Gate;
+            if (components.Publishing != null) components.Publishing.Posts.Redactor = components.SecretText;
             releases.Parts.Events.OnEvent = evt =>
             {
                 components.WebSocketHub?.BroadcastToTenant(evt.TenantId, evt.EventType, new

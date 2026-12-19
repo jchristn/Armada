@@ -73,7 +73,7 @@ namespace Armada.Server.Mcp.Tools
             };
 
             register("register_tool_server",
-                "Register an MCP tool server for employees of this tenant. Nothing uses it until it is granted with grant_tool_server. A server that needs a vault secret (environment or headers) is registered and granted but not launched before AG-8.4. An employee's call becomes a proposal.",
+                "Register an MCP tool server for employees of this tenant. Nothing uses it until it is granted with grant_tool_server. A server that needs a vault secret (environment or headers) receives it only when a person grants the secret to it with a secret grant. An employee's call becomes a proposal.",
                 new { type = "object", properties = fields, required = new[] { "name", "transport", "effectClass" } },
                 args => RunAsync(access, async a =>
                 {

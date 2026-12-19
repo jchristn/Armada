@@ -45,6 +45,7 @@ namespace Test.Shared.Suites.Services
                 Case("short_values", "A value shorter than eight characters is refused as a secret", TestTags.Negative, ShortAsync),
                 Case("kept_after_the_run", "The values of a run are removed for a day after it ended, and restored after a restart", TestTags.Positive, KeptAsync),
                 Case("stored_text", "Events, signals, memories, messages, tasks, missions and artifacts are stored without it", TestTags.Positive, StoredAsync),
+                Case("text_by_tenant", "A text written outside a run's output loses the value of every granted secret of the tenant, also one handed out long ago", TestTags.Positive, TextAsync),
                 Case("what_leaves", "Tool arguments, black box text, spans and what a Harbor sends carry none", TestTags.Positive, LeavesAsync),
                 Case("harbor_run", "A run on a Harbor receives the value, and its output and the Harbor's own log of it do not show it", TestTags.Process, HarborRunAsync)
             });
@@ -181,6 +182,26 @@ namespace Test.Shared.Suites.Services
             mission.AgentOutput = "again " + value;
             await org.Db.Missions.UpdateAsync(mission).ConfigureAwait(false);
             Clean(value, (await org.Db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!.AgentOutput, "mission after an update");
+        }
+
+        private static async Task TextAsync()
+        {
+            string value = SecretGrantFixture.Canary();
+            using SecretGrantFixture fx = await SecretGrantFixture.CreateAsync().ConfigureAwait(false);
+            await fx.SecretAsync("old", SecretKindEnum.Token, value).ConfigureAwait(false);
+            string text = "release notes " + value + " " + Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
+            SecretTextRedactor redactor = new SecretTextRedactor(fx.Org.Db, new StoredSecretProvider(fx.Vault));
+            AssertEqual(text, await redactor.RedactAsync(SecretGrantFixture.Tenant, null, text).ConfigureAwait(false), "nobody was given it");
+            SecretGrant grant = await fx.GrantAsync("old", fx.Org.Builder).ConfigureAwait(false);
+            await fx.Grants.RevokeAsync(fx.Org.Grantor, grant.Id).ConfigureAwait(false);
+            AssertEqual(text, DeliveredSecrets.Redact(text), "no run of the last day had it");
+            Clean(value, await redactor.RedactAsync(SecretGrantFixture.Tenant, "msn_any", text).ConfigureAwait(false), "a post");
+            AssertEqual("plain", await redactor.RedactAsync(SecretGrantFixture.Tenant, null, "plain").ConfigureAwait(false));
+
+            string replaced = SecretGrantFixture.Canary();
+            Secret secret = (await fx.Vault.ReadAsync(SecretGrantFixture.Tenant, "old").ConfigureAwait(false))!;
+            await fx.Vault.UpdateAsync(secret, null, null, replaced, fx.Org.Admin.UserId).ConfigureAwait(false);
+            Clean(replaced, await redactor.RedactAsync(SecretGrantFixture.Tenant, null, "now " + replaced).ConfigureAwait(false), "the value that replaced it");
         }
 
         private static Task LeavesAsync()

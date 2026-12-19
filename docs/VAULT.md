@@ -147,6 +147,74 @@ last revealed one.
 A scoped token is as good as the secrets it names. Where captains run under the account the token is stored on, they can
 reveal with it too. Keep it on a machine and account of its own, the way [CONTAINMENT.md](CONTAINMENT.md) describes.
 
+## Giving a secret to an employee
+
+A run gets a secret only through a secret grant (`sgr_`): one secret, for one employee, tool server of an employee, or workflow
+profile. Look first, then grant:
+
+```bash
+armada secret grant npm-publish --employee Publisher --vessel my-lib --variable NPM_TOKEN --preview
+armada secret grant npm-publish --employee Publisher --vessel my-lib --variable NPM_TOKEN --expires-days 30
+armada secret grant signing --employee Publisher --vessel my-lib --file --variable SIGNING_KEY_FILE --file-name key.pem
+armada secret grant test-db --workflow-profile wfp_abc123 --vessel my-lib --variable TEST_DB_URL
+armada secret grants
+armada secret revoke sgr_abc123
+```
+
+| A grant says | |
+|---|---|
+| Where it applies | At least one vessel (`*` for all), and, when you name them, duties. A `RegistryKey` also names its registries, never all of them |
+| How the run gets the value | In an environment variable, as a file that only its owner reads, or brokered: Armada uses it in a tool of its own and the run never has it |
+| On which host | The value of a secret that the Admiral stores goes to a Harbor only when the grant names that Harbor |
+| Until when | An optional expiry |
+| What the key itself can do | `--key-reach`, in your words. Armada cannot read it from the key |
+| Whether it can be passed down | `--delegable`, off by default |
+
+**Who grants.** A tenant admin, signed in, with a fresh [elevation](AUTHORITY.md#elevation). No token makes a first grant. An
+employee that holds a delegable grant may pass it to employees below it, in its own run (`grant_secret`), with the same reach or
+less: never more vessels, duties, registries, time, or another way of delivery. What it passes down ends when its own grant ends.
+A [remote employee](REMOTE_EMPLOYEES.md) never receives a secret, because it runs outside Armada.
+
+The preview lists the open missions that would receive the value and says of the others why not. It and every list state
+[how well the value is kept apart](CONTAINMENT.md). Retiring an employee revokes its grants, and bringing it back does not
+restore them.
+
+## What a run receives
+
+One planner in the server decides it when a process starts, for captains and checks, on the Admiral's host and on a Harbor:
+
+- **A mission** receives a secret when its employee is active and holds a grant that covers the vessel and the duty, on a host
+  where the value may be. A secret that a Harbor holds sends its missions to that Harbor.
+- **A turn never does**: a conversation turn, a hiring turn, a heartbeat, and a check that a turn starts receive none. Neither
+  does a shadow run of a trial.
+- **A check** receives the `VaultSecret` entries of its workflow profile's `RequiredInputs`, when the profile holds the grant and
+  a person started the check, or when the stage's employee holds it. A check with a command of the caller's own receives none,
+  and a retry runs the profile's command. Readiness asks the store on the host that will run the check, and says so when a
+  profile declares nothing: its checks then inherit the environment of that host.
+- **A tool server** receives what its `Environment` or `Headers` name, when the secret is granted to it for that employee.
+- **A release** receives a registry's key only in the stage that publishes, after its conditions hold.
+
+A file is written outside the workspace, in a folder of the run's own, and removed when the run ends. A restart removes what a
+stopped Armada left. No captain and no check inherits a variable whose name starts with `ARMADA_`, except those that Armada sets
+for that run. A grant cannot set `PATH`, `HOME`, a loader variable such as `LD_PRELOAD`, or a name that starts with `ARMADA_`.
+
+The value is in no prompt, instruction file, handoff, message or memory. `armada secret uses` lists which run received which
+secret, on which host, when, and when that run ended. A granted secret that stayed away is the event `secret.withheld`, with the
+reason.
+
+### What is taken out of what a run says
+
+While a run lasts and for a day after, Armada replaces every value that was handed out with `[REDACTED]` in captain output and
+logs, check output, tool arguments, events, messages, memories, signals, missions and their diffs, agent tasks, the black box,
+socket broadcasts, trace attributes, text sent to other Admirals, and what a Harbor sends. It finds the value whole or split over
+pieces of output, each line of a value with several lines, and its base64, URL, JSON, HTML and hex forms. A binary artifact that
+contains a value is refused.
+
+**What it does not find:** a value that a run changed in another way: reversed, split with other text between, compressed or
+encrypted. A value that only a Harbor holds is never known to the Admiral, so it is taken out of what that Harbor sends, and
+not out of what a run sends to the Admiral's tools by itself. Armada also does not read what a run writes to a file of its workspace, a commit, or a website. A captain that has a value
+can use it. Give it one with as little reach as the work needs, and see [CONTAINMENT.md](CONTAINMENT.md).
+
 ## What a copy of the data exposes
 
 | Someone who has | Can read |

@@ -28,6 +28,7 @@ namespace Armada.Server
             components.SecretPlanner = planner;
             components.SecretDelivery = delivery;
             components.SecretGrants = new SecretGrantService(components.Database, components.Authority ?? new AuthorityService(components.Database), planner) { Containment = components.Containment, Release = components.ReleaseSecretGate };
+            components.SecretText = new SecretTextRedactor(components.Database, components.SecretProviders);
             components.CheckRunService.Secrets = checks;
             missions.CheckSecrets = checks;
             components.VesselReadinessService.Inputs = new WorkflowInputCheck(components.Database, components.SecretProviders);

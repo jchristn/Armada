@@ -179,8 +179,8 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
 
-                string missingVariable = "ARMADA_AUTOMATED_INPUT_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
-                string stagingVariable = "ARMADA_AUTOMATED_STAGING_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
+                string missingVariable = "AUTOMATED_INPUT_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
+                string stagingVariable = "AUTOMATED_STAGING_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
 
                 HttpResponseMessage profileResponse = await authClient.PostAsync("/api/v1/workflow-profiles",
                     JsonHelper.ToJsonContent(new

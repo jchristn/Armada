@@ -237,6 +237,17 @@ personal token whose reveal scope names it, and each reveal is recorded beside t
 tenant's behalf reach public addresses only, unless a tenant admin allowed a private address or range with
 `PUT /api/v1/outbound/allowed-networks`; a hosted Admiral ignores that list. See [VAULT.md](VAULT.md#outbound-addresses).
 
+### Secrets that runs receive
+
+A run gets a secret only through a secret grant ([VAULT.md](VAULT.md#giving-a-secret-to-an-employee)). Its value is in the
+environment of that process, or in a file that only its owner reads under the temporary directory, in a folder whose name starts
+with `armada-secrets-`. The file is removed when the run ends, and a restart removes what a stopped Armada left. To see what a
+run received, use `armada secret uses --run <id>`. To stop a secret from reaching any new run, revoke its grants or delete it;
+a run that already has the value keeps it until it ends, so also replace the value at its source when it may have leaked.
+
+Captains and checks inherit no variable whose name starts with `ARMADA_`. A check that read one, such as `ARMADA_DATA_DIR`, has
+to name it as a secret or get it under another name.
+
 ### Access settings
 
 | Setting | Default | Meaning |

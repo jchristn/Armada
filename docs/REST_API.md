@@ -1548,6 +1548,12 @@ The vault: see [VAULT.md](VAULT.md) for the rules. No route returns a value exce
 | `DELETE /api/v1/secrets/{id}` | TenantAdmin, elevated session | Also deletes the reveal scopes that name it. `409` for the key of an endpoint or vessel |
 | `POST /api/v1/vault/rotate-key` | AdminOnly, elevated session | Changes the master key and encrypts every stored secret and token again. Answers `Secrets`, `Tokens`, `Unreadable` and `Location`; `409` for a key mounted read-only. See [VAULT.md](VAULT.md#changing-the-master-key) |
 | `POST /api/v1/secrets/{id}/reveal` | Elevated tenant admin session with `Reason`, or a personal token whose scope names it | `200` with `Value` and `RevealId`, `Cache-Control: no-store`; `403` `PersonOnly`, `OutsideRevealScope`, `RevealScopeSuspended`; `409` `NotRevealable` |
+| `GET /api/v1/secret-grants`, `POST /api/v1/secret-grants/enumerate` | Authenticated | Who may use which secret, where and how ([VAULT.md](VAULT.md#giving-a-secret-to-an-employee)), with `State` and `Containment`. The body may name `SecretId`, `EmployeeId`, `WorkflowProfileId`, `GrantedByEmployeeId` and `IncludeRevoked` |
+| `GET /api/v1/secret-grants/{id}` | Authenticated | One grant |
+| `POST /api/v1/secret-grants` | TenantAdmin, elevated session | `{ "Secret", "Employee" or "ToolServer" or "WorkflowProfileId", "Scopes": [{ "Kind": "Vessel", "Value": "vsl_..." }], "DeliveryMode", "VariableName", "FileName", "HarborId", "KeyReach", "ExpiresUtc", "Delegable" }`. `403` `PersonOnly` for a token |
+| `POST /api/v1/secret-grants/preview` | TenantAdmin | The same body. Answers the runs that would receive the value, why the others would not, warnings, and `Refusal` when the grant would be refused. Stores nothing |
+| `DELETE /api/v1/secret-grants/{id}` | TenantAdmin | Takes it back, with the grants passed down from it |
+| `GET /api/v1/secret-uses`, `POST /api/v1/secret-uses/enumerate` | Authenticated | Which run received which secret, when, and when the run ended. The body may name `SecretId`, `GrantId`, `EmployeeId` and `RunId` |
 | `GET /api/v1/credentials/{id}/reveal-scope` | The token's owner or an admin | The secrets a personal token may reveal, `Suspended` per row |
 | `PUT /api/v1/credentials/{id}/reveal-scope` | TenantAdmin, elevated session | `{ "Secrets": ["name-or-id"] }`, at most 100; an empty list takes the right away |
 | `GET /api/v1/outbound/allowed-networks` | TenantAdmin | The private addresses and CIDR ranges the tenant's outbound requests may reach |

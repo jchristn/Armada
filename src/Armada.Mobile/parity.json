@@ -2761,6 +2761,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateSecretGrants",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateSecretUses",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateSecrets",
       "status": "implemented",
       "mobile": "src/screens/system/VaultTab.tsx",
@@ -3905,6 +3921,14 @@
     },
     {
       "kind": "api",
+      "key": "getSecretGrant",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getSettings",
       "status": "implemented",
       "mobile": "src/screens/system/ServerSettingsTab.tsx (Server*Sections)",
@@ -4286,6 +4310,14 @@
       "mobile": "src/components/executives/GrantAuthoritySheet.tsx",
       "workstream": "AG-2.40",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "grantSecret",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault: scopes and networks (2.0.0)"
     },
     {
       "kind": "api",
@@ -4889,6 +4921,22 @@
     },
     {
       "kind": "api",
+      "key": "listSecretGrants",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "listSecretUses",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listSecrets",
       "status": "not-applicable",
       "mobile": "",
@@ -5310,6 +5358,14 @@
       "mobile": "src/components/approvals/OrganizationRequestDetails.tsx",
       "workstream": "AG-3.25",
       "notes": "the diff and the cited findings, each with whether it recurred, of a retune request in Needs You (ProposalCard)"
+    },
+    {
+      "kind": "api",
+      "key": "previewSecretGrant",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault: scopes and networks (2.0.0)"
     },
     {
       "kind": "api",
@@ -5750,6 +5806,14 @@
       "mobile": "",
       "workstream": "W4.4",
       "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "revokeSecretGrant",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault: scopes and networks (2.0.0)"
     },
     {
       "kind": "api",

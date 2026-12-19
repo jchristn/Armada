@@ -304,19 +304,18 @@ namespace Test.Shared.Suites.E2E
             },
             new NameTableRow("Secret grant")
             {
-                Word = "secret-grant",
+                Word = "secret",
                 Routes = new List<string> { "GET /api/v1/secret-grants", "POST /api/v1/secret-grants", "POST /api/v1/secret-grants/enumerate", "POST /api/v1/secret-grants/preview", "GET /api/v1/secret-grants/{id}", "DELETE /api/v1/secret-grants/{id}" },
                 Tools = new List<string> { "grant_secret", "preview_secret_grant", "revoke_secret_grant" },
                 SocketCommands = new List<string> { "list_secret_grants", "grant_secret", "preview_secret_grant", "get_secret_grant", "revoke_secret_grant" },
                 EntityTypes = new List<string> { "secret_grants" },
                 Commands = new List<string> { "secret grant", "secret grants", "secret revoke" },
                 Client = "SecretGrantsClient",
-                Events = new List<string> { "secret.granted", "secret.grant_revoked" },
                 IdPrefix = "sgr_"
             },
             new NameTableRow("Secret use")
             {
-                Word = "secret-use",
+                Word = "secret",
                 Routes = new List<string> { "GET /api/v1/secret-uses", "POST /api/v1/secret-uses/enumerate" },
                 SocketCommands = new List<string> { "list_secret_uses" },
                 EntityTypes = new List<string> { "secret_uses" },

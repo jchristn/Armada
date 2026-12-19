@@ -44,6 +44,19 @@ namespace Armada.Core.Services.Secrets
         }
 
         /// <summary>
+        /// The span of handing one run its secrets: names, never a value.
+        /// </summary>
+        internal static Activity? StartDelivery(SecretDeliveryPlan plan)
+        {
+            Activity? activity = plan.Deliveries.Count == 0 ? null : _Source.StartActivity("vault.deliver");
+            activity?.SetTag("secret.names", String.Join(",", plan.Deliveries.Select(d => d.SecretName).Distinct(StringComparer.Ordinal)));
+            activity?.SetTag("run.id", plan.Run.RunId);
+            activity?.SetTag("run.kind", plan.Run.Kind.ToString());
+            activity?.SetTag("harbor.id", plan.Run.HarborId);
+            return activity;
+        }
+
+        /// <summary>
         /// Count the secrets close to their expiry, for the gauge. Called on the health tick.
         /// </summary>
         internal static async Task PublishExpiryAsync(DatabaseDriver database, DateTime nowUtc, CancellationToken token)

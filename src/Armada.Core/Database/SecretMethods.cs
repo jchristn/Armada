@@ -135,7 +135,7 @@ namespace Armada.Core.Database
         public Task<List<SecretValueChange>> ReadChangesAsync(string secretId, int limit, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(secretId)) throw new ArgumentNullException(nameof(secretId));
-            return _Sql.QueryAsync("SELECT * FROM " + SecretPlacementSchema.ChangesTable + " WHERE secret_id = @secret_id ORDER BY change_number DESC" + _Sql.Page(0, Math.Clamp(limit, 1, 1000)) + ";",
+            return _Sql.QueryAsync("SELECT * FROM " + SecretPlacementSchema.ChangesTable + " WHERE secret_id = @secret_id ORDER BY change_number DESC, secret_id" + _Sql.Page(0, Math.Clamp(limit, 1, 1000)) + ";",
                 cmd => _Sql.Add(cmd, "@secret_id", secretId), reader => new SecretValueChange
                 {
                     ChangeNumber = Convert.ToInt32(reader["change_number"]),

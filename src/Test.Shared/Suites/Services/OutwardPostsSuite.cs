@@ -104,7 +104,7 @@ namespace Test.Shared.Suites.Services
         {
             using PublishingFixture fx = await PublishingFixture.CreateAsync();
             fx.Issue(4);
-            fx.Posts.Redactor = new Armada.Core.Services.Secrets.DeliveredOutwardRedactor();
+            fx.Posts.Redactor = new Armada.Core.Services.Secrets.SecretTextRedactor(fx.Db, null);
             string canary = SecretGrantFixture.Canary();
             Armada.Core.Services.Secrets.DeliveredSecrets.Register("msn_outward_canary", canary);
             string encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(canary));

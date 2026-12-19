@@ -2,6 +2,7 @@ namespace Armada.Core.Services.Secrets
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
@@ -48,9 +49,11 @@ namespace Armada.Core.Services.Secrets
         public async Task<SecretRunMaterial> PrepareAsync(SecretDeliveryPlan plan, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(plan);
+            using Activity? activity = VaultTelemetry.StartDelivery(plan);
             SecretRunMaterial material = plan.Run.HarborId == null
                 ? await _Builder.BuildAsync(plan.Run.TenantId, plan.Run.RunId, plan.Deliveries, null, token).ConfigureAwait(false)
                 : await _Builder.BuildForHarborAsync(plan.Run.TenantId, plan.Run.RunId, plan.Deliveries, token).ConfigureAwait(false);
+            if (material.Failed.Count > 0) activity?.SetStatus(ActivityStatusCode.Error, String.Join(",", material.Failed.Select(f => f.Reason).Distinct()));
             foreach (SecretWithheld failed in material.Failed) SecretDeliveryTelemetry.RecordWithheld(failed.Reason, plan.Run.Kind);
             return material;
         }
