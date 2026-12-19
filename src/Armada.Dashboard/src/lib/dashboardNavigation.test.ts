@@ -85,7 +85,8 @@ describe('Complete dashboard navigation inventory', () => {
     '/configuration': 'Configuration', '/delivery': 'DeliveryHub', '/server': 'ServerHub', '/activity': 'Activity', '/fleet-actions': 'FleetActions',
   };
   it.each(dashboardHubs)('$path breadcrumb coverage matches every mounted hub tab', hub => {
-    const source = sources[`/src/pages/${hubPages[hub.path]}.tsx`];
+    // Insights takes its tabs from the words that every client shares.
+    const source = hub.path === '/insights' ? sources['/src/lib/insights.ts'].split('TAB_NEEDS')[0] : sources[`/src/pages/${hubPages[hub.path]}.tsx`];
     const tabs = [...source.matchAll(/\{ key: '([^']+)', label: '([^']+)'/g)].map(match => ({ key: match[1], label: match[2] }));
     expect(tabs).toEqual(hub.tabs);
   });

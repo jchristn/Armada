@@ -4621,6 +4621,11 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
     border-color: color-mix(in srgb, var(--warning, #d98a00) 40%, transparent);
 }
 
+.voyage-tiers, .voyage-continuing { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.voyage-tiers li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.voyage-continuing li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; overflow-wrap: anywhere; }
+.voyage-tier-path { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+
 /* Per-employee captain assignment rows on the Dispatch page */
 .captain-assignment-row {
     display: grid;
@@ -9796,6 +9801,87 @@ tr.is-wanted-row > td { background: color-mix(in srgb, var(--accent) 12%, transp
     .executive-desk, .approval-facts > div, .lineage-timeline li { grid-template-columns: minmax(0, 1fr); }
     .approval-facts > div, .lineage-timeline li { gap: 0.1rem; }
     .executive-bar-links { margin-left: 0; }
+}
+
+/* Insights (AG-9.13). The series colors were checked for color blindness on both cards; every second one is also drawn with lines. */
+:root, [data-theme="light"] {
+    --insight-1: #257de0; --insight-2: #f47230; --insight-3: #00b894; --insight-4: #f2a600; --insight-5: #ee7fac; --insight-6: #008a17; --insight-7: #6a4ce2; --insight-8: #ec4647; --insight-other: #8a94a6;
+    --insight-shade-1: #cce3fd; --insight-shade-2: #93c3f8; --insight-shade-3: #4f97ee; --insight-shade-4: #1f69c4; --insight-shade-5: #0e3d7e; --insight-track: #eceff4;
+}
+[data-theme="dark"] {
+    --insight-1: #338ced; --insight-2: #e76624; --insight-3: #00a888; --insight-4: #d28e05; --insight-5: #e24d8b; --insight-6: #0aac23; --insight-7: #9887ef; --insight-8: #eb6263; --insight-other: #6b7688;
+    --insight-shade-1: #17365f; --insight-shade-2: #1f569b; --insight-shade-3: #338ced; --insight-shade-4: #7cb7f7; --insight-shade-5: #cce3fd; --insight-track: #1f2937;
+}
+.insight-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; margin-bottom: 0.6rem; }
+.insight-filters label { display: grid; gap: 0.2rem; margin: 0; font-size: 0.8rem; min-width: 0; }
+.insight-filters select { max-width: 15rem; }
+.insight-period { margin: 0 0 1rem; font-size: 0.82rem; }
+.insight-period-note { display: block; }
+.insight-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; margin-top: 1rem; }
+.insight-card { min-width: 0; margin: 0; }
+.insight-card-wide { grid-column: 1 / -1; }
+.insight-card-head { margin-bottom: 0.6rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.75rem; }
+.insight-card-head h3 { margin: 0; font-size: 1rem; }
+.insight-card-tools { display: flex; align-items: center; gap: 0.4rem; }
+.insight-chart-id { margin-inline-start: 0.5rem; font-size: 0.7rem; font-weight: 500; color: var(--text-dim); }
+.insight-switch { margin: 0; }
+.insight-switch .segmented-option { background: none; border-top: none; border-bottom: none; border-left: none; font: inherit; font-size: 0.78rem; padding: 0.25rem 0.6rem; }
+.insight-switch .segmented-option.active { background: color-mix(in srgb, var(--accent) 14%, var(--bg-card)); }
+.insight-switch .segmented-option:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.insight-help { margin: -0.35rem 0 0.75rem; font-size: 0.82rem; }
+.insight-note { margin: 0.5rem 0 0; font-size: 0.78rem; }
+.insight-empty { margin: 0.5rem 0; color: var(--text-dim); }
+.insight-chart { min-width: 0; }
+.insight-chart svg { display: block; max-width: 100%; }
+.insight-chart svg rect[fill="transparent"], .insight-hit { fill: transparent; }
+.insight-hit:hover { fill: color-mix(in srgb, var(--text) 6%, transparent); }
+.insight-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin: 0 0 0.5rem; padding: 0; font-size: 0.78rem; }
+.insight-legend li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.insight-tip { white-space: normal; }
+.insight-tip-row { display: flex; align-items: center; gap: 0.4rem; }
+.insight-tip-row strong { margin-inline-start: auto; padding-inline-start: 0.75rem; text-align: end; }
+.insight-whisker { margin-bottom: 0.3rem; }
+.insight-whisker-text { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; font-size: 0.82rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.insight-bars { display: grid; gap: 0.6rem; }
+.insight-bar-detail { font-size: 0.78rem; margin-top: 0.15rem; }
+.insight-tree { --insight-indent: 1.5rem; list-style: none; margin: 0; padding: 0; }
+.insight-tree li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; padding-block: 0.1rem; font-size: 0.85rem; }
+.insight-tree-name { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.insight-tree-numbers { font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.insight-ramp { display: inline-flex; align-items: center; gap: 3px; margin-inline-end: 0.5rem; }
+.insight-definitions { margin-top: 0.75rem; font-size: 0.8rem; }
+.insight-definitions summary { cursor: pointer; color: var(--text-dim); }
+.insight-definitions dl { margin: 0.5rem 0 0; display: grid; gap: 0.5rem; }
+.insight-definitions dt { font-weight: 600; }
+.insight-definitions dd { margin: 0; color: var(--text-dim); }
+.insight-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.75rem; }
+.insight-tile { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 0.9rem; min-width: 0; }
+.insight-tile-name { font-size: 0.8rem; color: var(--text-dim); }
+.insight-tile-value { font-size: 1.45rem; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+.insight-tile-none { font-size: 1rem; line-height: 1.9; color: var(--text-dim); }
+.insight-tile-full, .insight-tile-before { font-size: 0.78rem; color: var(--text-dim); overflow-wrap: anywhere; }
+.insight-verdict-better strong { color: var(--green); }
+.insight-verdict-worse strong { color: var(--red); }
+.insight-answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.insight-question { margin: 0; min-width: 0; }
+.insight-question:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.insight-question h3 { margin: 0 0 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--text-dim); }
+.insight-question p { margin: 0 0 0.35rem; font-size: 0.85rem; overflow-wrap: anywhere; }
+.insight-question .insight-answer { display: flex; gap: 0.5rem; font-size: 1.05rem; font-weight: 600; line-height: 1.4; }
+.insight-tone { flex: none; width: 1.3rem; height: 1.3rem; margin-top: 0.1rem; border-radius: 50%; border: 1.5px solid currentColor; display: inline-grid; place-items: center; font-size: 0.75rem; font-weight: 700; color: var(--text-dim); }
+.insight-tone-good { color: var(--green); }
+.insight-tone-bad { color: var(--red); }
+.insight-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.insight-section { margin: 1.25rem 0 0.6rem; font-size: 1rem; }
+@media (max-width: 1100px) {
+    .insight-grid, .insight-answers { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+    .insight-filters label { flex: 1 1 9rem; }
+    .insight-filters select { max-width: none; width: 100%; }
+    .insight-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .insight-tree { --insight-indent: 0.75rem; }
+    .insight-tree-numbers { flex-basis: 100%; padding-inline-start: 36px; }
 }
 
 /* Org Chart as the working view (AG-3.24): health, advice, provenance, Move To, the boxes and the manifest dialogs. */

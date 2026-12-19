@@ -55,6 +55,7 @@ const ApiExplorer = lazy(() => import('./pages/ApiExplorer'));
 const Configuration = lazy(() => import('./pages/Configuration'));
 const Activity = lazy(() => import('./pages/Activity'));
 const ServerHub = lazy(() => import('./pages/ServerHub'));
+const InsightsHub = lazy(() => import('./pages/InsightsHub'));
 const OrganizationHub = lazy(() => import('./pages/OrganizationHub'));
 const ExecutiveCreate = lazy(() => import('./pages/ExecutiveCreate'));
 const VesselsHub = lazy(() => import('./pages/VesselsHub'));
@@ -125,6 +126,7 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
         <Route path="voyages/:id" element={<VoyageDetail />} />
 
         <Route path="activity" element={<Activity />} />
+        <Route path="insights" element={<InsightsHub />} />
         <Route path="signals" element={<LegacyPageRedirect to="/activity?source=events" />} />
         <Route path="signals/:id" element={<LegacyPageRedirect to="/activity?source=events" />} />
 

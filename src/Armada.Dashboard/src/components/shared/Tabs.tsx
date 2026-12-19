@@ -79,7 +79,8 @@ export default function Tabs({ tabs, param = 'tab', defaultTabKey, actions, aria
     const over = tab.offsetLeft + tab.offsetWidth - strip.offsetLeft - strip.clientWidth;
     if (over > strip.scrollLeft) strip.scrollLeft = over;
     else if (tab.offsetLeft - strip.offsetLeft < strip.scrollLeft) strip.scrollLeft = tab.offsetLeft - strip.offsetLeft;
-  }, [activeKey]);
+    // A tab that appears later moves the open one along.
+  }, [activeKey, visibleTabs.length]);
 
   const activeTab = visibleTabs.find((tab) => tab.key === activeKey);
   const location = useLocation();

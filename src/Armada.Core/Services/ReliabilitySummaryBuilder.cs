@@ -105,6 +105,7 @@ namespace Armada.Core.Services
                 if (outcome.FailureKind.HasValue) Increment(row.FailureKinds, outcome.FailureKind.Value.ToString());
                 if (outcome.RuntimeFailureKind.HasValue && outcome.RuntimeFailureKind.Value != RuntimeFailureKindEnum.Clean)
                     Increment(row.RuntimeFailureKinds, outcome.RuntimeFailureKind.Value.ToString());
+                if (outcome.CaptainTier.HasValue) Increment(row.Tiers, outcome.CaptainTier.Value.ToString());
                 if (outcome.DurationMs.HasValue && outcome.DurationMs.Value >= 0) durations.Add(outcome.DurationMs.Value);
             }
 

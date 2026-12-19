@@ -77,6 +77,13 @@ namespace Armada.Core.Models
         public Dictionary<string, int> RuntimeFailureKinds { get; set; } = new Dictionary<string, int>(StringComparer.Ordinal);
 
         /// <summary>
+        /// Attempts per capability tier of the captain that ran them (Economy, Standard, Premium). An attempt that recorded
+        /// no tier is left out, so the counts may add up to less than <see cref="Attempts"/>.
+        /// </summary>
+        [CollectionBound(8, Reason = "One per capability tier")]
+        public Dictionary<string, int> Tiers { get; set; } = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        /// <summary>
         /// Median attempt duration in milliseconds, or null when none recorded one.
         /// </summary>
         public long? MedianDurationMs { get; set; } = null;

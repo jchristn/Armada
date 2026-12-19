@@ -38,6 +38,9 @@ namespace Test.Shared.Suites.Services
                     Outcome(null, null, StageDispositionEnum.Failed, RuntimeFailureKindEnum.Crash, null, null)
                 };
                 outcomes[4].FailureKind = MissionFailureKindEnum.Crash;
+                outcomes[0].CaptainTier = CaptainTierEnum.Economy;
+                outcomes[1].CaptainTier = CaptainTierEnum.Economy;
+                outcomes[2].CaptainTier = CaptainTierEnum.Standard;
                 ReliabilitySummary summary = ReliabilitySummaryBuilder.Build(outcomes, new ReliabilitySummaryQuery(), DateTime.UtcNow.AddDays(-1), DateTime.UtcNow, false);
 
                 AssertEqual(3, summary.TotalRecords, "model and employee group case-insensitively");
@@ -52,9 +55,12 @@ namespace Test.Shared.Suites.Services
                 AssertEqual((long?)200, qwen.MedianDurationMs, "median");
                 AssertEqual(1, qwen.RuntimeFailureKinds["Unclassified"], "Clean excluded");
                 AssertFalse(qwen.RuntimeFailureKinds.ContainsKey("Clean"), "Clean excluded");
+                AssertEqual(2, qwen.Tiers["Economy"], "attempts per tier");
+                AssertEqual(1, qwen.Tiers["Standard"], "attempts per tier");
                 ReliabilitySummaryRow unknown = summary.Rows.Single(r => r.Model == ReliabilitySummaryBuilder.UnknownModel);
                 AssertEqual(ReliabilitySummaryBuilder.NoEmployee, unknown.EmployeeName);
                 AssertEqual(1, unknown.FailureKinds["Crash"]);
+                AssertEqual(0, unknown.Tiers.Count, "an attempt without a tier is not counted as one");
                 AssertEqual(5, summary.Totals.Attempts, "totals");
                 AssertEqual(ReliabilitySummaryBuilder.All, summary.Totals.Model);
             }));

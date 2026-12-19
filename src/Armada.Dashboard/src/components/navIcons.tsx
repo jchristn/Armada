@@ -43,6 +43,7 @@ export const icons: Record<string, ReactNode> = {
   docks: svg(<><rect x="2" y="7" width="20" height="14" rx="2" ry="2" /><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /></>),
   blackbox: svg(<><rect x="3" y="6" width="18" height="14" rx="2" /><path d="M8 6V4h8v2" /><path d="M12 10v4" /><path d="M12 17h.01" /></>),
   activity: svg(<><path d="M3 12h18" /><path d="M12 3v18" /><circle cx="12" cy="12" r="9" /></>),
+  insights: svg(<><path d="M3 3v18h18" /><path d="M8 17v-5" /><path d="M13 17V7" /><path d="M18 17v-8" /></>),
   history: svg(<><path d="M3 12h18" /><path d="M12 3v18" /><circle cx="12" cy="12" r="9" /></>),
   events: svg(<><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></>),
   notifications: svg(<><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></>),

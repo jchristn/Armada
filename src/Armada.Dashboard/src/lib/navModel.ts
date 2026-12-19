@@ -53,7 +53,7 @@ export const navModelSections: NavModelSection[] = [
     matchers: [
       '/inbox', '/dispatch', '/fleet-actions', '/planning', '/backlog', '/objectives', '/voyages', '/missions', '/merge-queue',
       '/activity', '/history', '/requests', '/events', '/jobs', '/blackbox', '/lineages', '/agent-tasks', '/artifacts',
-      '/findings', '/escalations', '/consults', '/message-threads',
+      '/findings', '/escalations', '/consults', '/message-threads', '/insights',
     ],
     items: [
       { to: '/inbox', label: 'Needs You', tooltip: 'Reviews, failures, and stalls awaiting your attention', icon: 'needsYou' },
@@ -61,6 +61,7 @@ export const navModelSections: NavModelSection[] = [
       { to: '/fleet-actions', label: 'Fleet Actions', tooltip: 'Run a command or mission across many vessels and watch each run', icon: 'fleetActions' },
       { to: '/missions', label: 'Missions', tooltip: 'Work units, plus Voyages, the full Merge Queue, Feedback, and the Black Box of failures as tabs', icon: 'missions' },
       { to: '/activity', label: 'Activity', tooltip: 'One log across requests, events, history, usage, what employees did on their own, their tasks, and lineages.', icon: 'activity' },
+      { to: '/insights', label: 'Insights', tooltip: 'How your organization does, what it takes from you, and where the allowance goes', icon: 'insights' },
     ],
   },
   {

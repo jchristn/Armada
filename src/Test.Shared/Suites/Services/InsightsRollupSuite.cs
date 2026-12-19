@@ -161,6 +161,12 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(all ?? 0, employees.Rows.Sum(r => r.Values[column].Numerator ?? 0), view + " " + column + " by employee");
                 }
             }
+
+            InsightsReport capacity = await fx.Insights.ReadAsync(fx.Org.Admin, InsightViewEnum.Capacity);
+            InsightTable days = capacity.Tables.Single(t => t.Id == "by_executive_trend");
+            foreach (InsightRow organization in capacity.Tables.Single(t => t.Id == "by_executive").Rows.Where(r => r.Values["tokens"].Numerator > 0))
+                AssertEqual(organization.Values["tokens"].Numerator, days.Rows.Where(r => r.Group == organization.Key).Sum(r => r.Values["tokens"].Numerator ?? 0), "the days of " + organization.Name + " add up");
+            AssertTrue(days.Rows.Count > 0 && days.Rows.All(r => r.Bucket != null && r.Name != null), "each point names its organization");
         }
 
         private static async Task BackfillAsync(InsightsFixture fx)

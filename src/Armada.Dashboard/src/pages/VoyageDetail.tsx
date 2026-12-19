@@ -8,6 +8,7 @@ import {
   getMission,
   purgeVoyage,
   cancelVoyage,
+  listStageOutcomes,
   listMissions,
   getMissionDiff,
   getMissionLog,
@@ -16,7 +17,7 @@ import {
   listCaptains,
 } from 'armada-ai-client';
 import { listAll, pageAt, pageCount } from 'armada-ai-client/paging';
-import type { Voyage, VoyageProgress, Mission, Vessel, Captain, MissionPlaybookSnapshot, SelectedPlaybook, VoyageBlockerReport } from 'armada-ai-client/types/models';
+import type { StageOutcome, Voyage, VoyageProgress, Mission, Vessel, Captain, MissionPlaybookSnapshot, SelectedPlaybook, VoyageBlockerReport } from 'armada-ai-client/types/models';
 import VoyageBlockerBanner from '../components/voyages/VoyageBlockerBanner';
 import VoyageBlockerChip from '../components/voyages/VoyageBlockerChip';
 import { blockersByMission } from '../lib/voyageBlockers';
@@ -27,6 +28,9 @@ import VoyageAssignmentsCard from '../components/missions/VoyageAssignmentsCard'
 import VoyageCascadeGraph from '../components/blackbox/VoyageCascadeGraph';
 import { DispatchWarningsBanner } from '../components/blackbox/DispatchWarnings';
 import { dispatchWarningsFromState } from '../lib/dispatchPreview';
+import ContinuingMissionsDialog, { cancelRemainder, type CancelRemainder } from '../components/voyages/ContinuingMissionsDialog';
+import VoyageTierMix, { MissionTiers } from '../components/voyages/VoyageTierMix';
+import { tierMixOf } from '../lib/tierMix';
 import StatusBadge from '../components/shared/StatusBadge';
 import EvaluationBadge from '../components/shared/EvaluationBadge';
 import ErrorModal from '../components/shared/ErrorModal';
@@ -67,6 +71,10 @@ export default function VoyageDetail() {
   const [error, setError] = useState('');
   // Why the voyage is not finished (R17-6.4); advisory, so a failed read shows no banner.
   const [blockers, setBlockers] = useState<VoyageBlockerReport | null>(null);
+  // Every attempt of the voyage, for the tiers that did the work. Advisory, like the blockers.
+  const [outcomes, setOutcomes] = useState<StageOutcome[]>([]);
+  const tierMix = useMemo(() => tierMixOf(outcomes), [outcomes]);
+  const [remainder, setRemainder] = useState<CancelRemainder | null>(null);
   const blockerMap = useMemo(() => blockersByMission(blockers), [blockers]);
 
   // Modals
@@ -107,6 +115,7 @@ export default function VoyageDetail() {
       setMissions([]);
       setVoyageSnapshots([]);
       setBlockers(null);
+      setOutcomes([]);
       setError('');
     }
     try {
@@ -118,6 +127,9 @@ export default function VoyageDetail() {
       void Promise.resolve().then(() => getVoyageBlockers(routeId))
         .then(report => { if (current()) setBlockers(report ?? null); })
         .catch(() => { if (current()) setBlockers(null); });
+      void Promise.resolve().then(() => listAll((page) => listStageOutcomes({ ...page, voyageId: routeId })))
+        .then(all => { if (current()) setOutcomes(all.objects ?? []); })
+        .catch(() => undefined);
       try {
         const page = await listMissions({ ...pageAt(missionPage.pageNumber, missionPage.pageSize), filters: { voyageId: routeId, order: 'CreatedAscending' } });
         if (!current()) return;
@@ -166,13 +178,14 @@ export default function VoyageDetail() {
     setConfirm({
       open: true,
       title: t('Cancel Voyage'),
-      message: t('Cancel this voyage? All pending missions will be cancelled.'),
+      message: t('Cancel this voyage? Missions that wait are cancelled. Missions that already run go on.'),
       danger: true,
       onConfirm: async () => {
         setConfirm(c => ({ ...c, open: false }));
         try {
-          await cancelVoyage(voyage.id);
+          const result = await cancelVoyage(voyage.id);
           pushToast('warning', t('Voyage "{{title}}" cancelled.', { title: voyage.title || voyage.id }));
+          setRemainder(cancelRemainder([result]));
           loadVoyage();
         } catch (e: unknown) {
           setError(t('Cancel failed: {{message}}', { message: e instanceof Error ? e.message : String(e) }));
@@ -346,6 +359,7 @@ export default function VoyageDetail() {
         </div>
 
         <VoyageAssignmentsCard assignments={voyageCaptainAssignments(voyage)} target={voyage.captainTarget} captains={captains} />
+        <VoyageTierMix mix={tierMix} />
 
         <div className="card">
           <h3>{t('Timestamps')}</h3>
@@ -478,6 +492,10 @@ export default function VoyageDetail() {
               render: (m) => m.captainId ? <Link to={`/captains/${m.captainId}`} onClick={e => e.stopPropagation()}>{captainName(m.captainId)}</Link> : '-',
             },
             {
+              key: 'tier', label: t('Tier'), headerTitle: t('The capability tier of the captains that ran the mission, in order.'), cellClassName: 'cell-nowrap',
+              render: (m) => <MissionTiers tiers={tierMix.byMission.get(m.id)} />,
+            },
+            {
               key: 'branch', label: t('Branch'), headerTitle: t('Git branch that holds the mission\'s commits. Its work lands from this branch by merge, pull request or push.'), cellClassName: 'mono text-muted',
               cellTitle: (m) => m.branchName || undefined,
               render: (m) => <span className="cell-clip"><span>{m.branchName || '-'}</span></span>,
@@ -501,6 +519,7 @@ export default function VoyageDetail() {
 
       {/* Shared modals */}
       {deletion.dialog}
+      <ContinuingMissionsDialog remainder={remainder} onClose={() => setRemainder(null)} />
       <ConfirmDialog
         open={confirm.open}
         title={confirm.title}

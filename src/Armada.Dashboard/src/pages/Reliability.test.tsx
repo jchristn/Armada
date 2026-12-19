@@ -29,7 +29,7 @@ vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pu
 function row(model: string, employee: string, completionRate: number) {
   return {
     model, employeeName: employee, attempts: 40, completed: Math.round(40 * completionRate), failed: 4, relaunched: 2, repairs: 3, tierUps: 2,
-    unclassified: 1, completionRate, unclassifiedRate: 0.025, failureKinds: { ToolCallMalformed: 3, NoOp: 1 }, runtimeFailureKinds: {}, medianDurationMs: 60000,
+    unclassified: 1, completionRate, unclassifiedRate: 0.025, failureKinds: { ToolCallMalformed: 3, NoOp: 1 }, runtimeFailureKinds: {}, medianDurationMs: 60000, tiers: { Economy: 30, Standard: 10 },
   };
 }
 
@@ -56,6 +56,7 @@ describe('Reliability', () => {
     render(<MemoryRouter><Reliability /></MemoryRouter>);
     expect(await screen.findByText('qwen3.8')).toBeInTheDocument();
     expect(screen.getByText('75%')).toBeInTheDocument();
+    expect(screen.getByText('qwen3.8').closest('tr')).toHaveTextContent('Economy 30Standard 10');
     expect(screen.getAllByText('ToolCallMalformed 3, NoOp 1').length).toBe(2);
     expect(screen.getByTestId('reliability-totals')).toHaveTextContent('80 attempts, 80% completed, 6 repairs, 4 tier-ups, 3% unclassified');
     expect(await screen.findByTestId('gate-report')).toHaveTextContent('Completion rate');
