@@ -32,7 +32,7 @@ describe('EmployeeTrackRecord', () => {
   it('says in words that nothing was measured, and offers to measure', async () => {
     show();
     expect(await screen.findByText('Nobody has measured yet how well this employee catches defects.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Measure' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Measure it' })).toBeInTheDocument();
     expect(screen.queryByText('0%')).toBeNull();
   });
 
@@ -54,11 +54,11 @@ describe('EmployeeTrackRecord', () => {
     auth.isTenantAdmin = false;
     const { unmount } = show();
     await screen.findByText(/Nobody has measured/);
-    expect(screen.queryByRole('button', { name: 'Measure' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Measure it' })).toBeNull();
     unmount();
     auth.isTenantAdmin = true;
     show({ ...judge, duties: ['Build'] } as Employee);
     expect(await screen.findByText('This employee has finished no work yet, so there is nothing to show.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Measure' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Measure it' })).toBeNull();
   });
 });

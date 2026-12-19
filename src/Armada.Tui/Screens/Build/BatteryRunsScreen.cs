@@ -9,6 +9,7 @@ namespace Armada.Tui.Screens.Build
     using Armada.Core.Models;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Operations;
+    using Armada.Tui.Screens.Organization;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
@@ -24,7 +25,7 @@ namespace Armada.Tui.Screens.Build
         /// <inheritdoc />
         public override string? Subtitle
         {
-            get { return "Full captain evaluations and acceptance gate runs, newest first."; }
+            get { return "Full captain evaluations, acceptance gate runs and measurements of reviewers, newest first."; }
         }
 
         /// <summary>
@@ -66,6 +67,7 @@ namespace Armada.Tui.Screens.Build
             RowActions.Add(new OpsAction<BatteryRun>("captain", "Open Captain", r => Context.Navigate("/captains/" + Uri.EscapeDataString(r.CaptainId!)), "C", r => !String.IsNullOrEmpty(r.CaptainId)));
             RowActions.Add(new OpsAction<BatteryRun>("copy-id", "Copy ID", r => Copy(r.Id, "Battery Run ID"), "y"));
 
+            if (ReviewerBatteryDialogs.CanStart(context)) ScreenActions.Add(new OpsScreenAction("measure", "Measure the reviewers", () => new ReviewerBatteryDialogs(Context).Open(null, Refresh), "M"));
             Start("createdUtc", true);
         }
 

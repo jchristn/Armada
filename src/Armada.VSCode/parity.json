@@ -3634,10 +3634,10 @@
     {
       "kind": "api",
       "key": "getEmployeeTrackRecord",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.open",
       "milestone": "",
-      "notes": "Employees and the organization (2.0.0)"
+      "notes": "Show Track Record on an employee's page, read only, opens it as markdown"
     },
     {
       "kind": "api",

@@ -81,7 +81,7 @@ export default function EmployeeTrackRecord({ employee, captainName }: EmployeeT
     <section className="detail-section" aria-labelledby="employee-track-record-heading">
       <div className="authority-sections-head">
         <h3 id="employee-track-record-heading">{t(TRACK_RECORD_TEXT.title)}</h3>
-        {canMeasure && <button type="button" className="btn btn-sm" onClick={() => setMeasuring(true)} title={t('Let this employee check changes with planted defects and count what it finds. You see first what runs.')}>{t('Measure')}</button>}
+        {canMeasure && <button type="button" className="btn btn-sm" onClick={() => setMeasuring(true)} title={t('Let this employee check changes with planted defects and count what it finds. You see first what runs.')}>{t('Measure it')}</button>}
       </div>
       {checks && <p className="text-dim section-intro">{t(TRACK_RECORD_TEXT.intro)}</p>}
       {error && <ErrorState message={error} onRetry={() => void load()} />}

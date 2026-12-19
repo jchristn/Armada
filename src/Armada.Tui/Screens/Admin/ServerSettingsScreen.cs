@@ -29,8 +29,7 @@ namespace Armada.Tui.Screens.Admin
     /// Settings, Server tab (dashboard <c>Server.tsx</c> with <c>RepositoryHealthSettingsSection</c>,
     /// <c>ImportFleetActionSettings</c>, <c>CliPermissionSettings</c>, <c>RetentionSettings</c>, <c>ExecutiveSettings</c>, and
     /// <c>WeathertopSettings</c>):
-    /// health, uptime,
-    /// connection, and tunnel
+    /// the minimum for reviewers; health, uptime, connection, and tunnel
     /// cards; server detail fields; every settings group with its own Save (and Discard where the dashboard has it),
     /// the dashboard's validation messages, and <c>Ctrl+S</c> saving the group that holds focus; MCP snippets and
     /// system paths to copy; database backup to a chosen path and restore from a chosen file; and the server actions
@@ -279,6 +278,15 @@ namespace Armada.Tui.Screens.Admin
 
         /// <summary>Usage cost: Test connection (refresh the rate cards now and show the status).</summary>
         public Button WeathertopTestButton { get; }
+
+        /// <summary>Minimum for reviewers: percent of the planted defects for Economy work, or empty.</summary>
+        public InputField MinimumEconomy { get; } = new InputField();
+
+        /// <summary>Minimum for reviewers: percent of the planted defects for Standard work, or empty.</summary>
+        public InputField MinimumStandard { get; } = new InputField();
+
+        /// <summary>Minimum for reviewers: percent of the planted defects for Premium work, or empty.</summary>
+        public InputField MinimumPremium { get; } = new InputField();
 
         /// <summary>Last Weathertop pricing status, or null before it loads (or when the server predates it).</summary>
         public UsagePricingStatus? WeathertopStatus { get; private set; } = null;
@@ -722,6 +730,7 @@ namespace Armada.Tui.Screens.Admin
             BuildRetention();
             BuildBlackBoxRetention();
             BuildAsk();
+            BuildVerification();
             BuildWeathertop();
             BuildRemoteControl();
             BuildMcp();
@@ -1309,6 +1318,45 @@ namespace Armada.Tui.Screens.Admin
             AddButtons(g);
         }
 
+        private void BuildVerification()
+        {
+            Form.AddSection("Minimum for Reviewers");
+            AddNote("The share of planted defects a reviewer must have found before it may review work of a tier. Armada sets none: while a box is empty, nobody is refused for it.");
+            AddNote("A reviewer that was measured below the minimum does not get the review. The work waits for another one, or goes on with a note, as the Judge strength rule of the pipeline says; with the rule off, this does nothing. A reviewer that was never measured is not refused. A few reviews can be far off the truth, so measure with several runs first.");
+            if (!IsAdmin) AddNote("Only administrators can change these settings.");
+            ServerSettingsGroup g = Group("verification", "Save Minimums", SaveVerification, () => DiscardGroup("verification"));
+            g.RequireDirty = true;
+            AddMinimum(g, "Economy", MinimumEconomy);
+            AddMinimum(g, "Standard", MinimumStandard);
+            AddMinimum(g, "Premium", MinimumPremium);
+            AddButtons(g);
+        }
+
+        private void AddMinimum(ServerSettingsGroup group, string tier, InputField field)
+        {
+            _AdminOnlyEditable.Add(field);
+            field.Placeholder = "Not set";
+            AddNumber(group, Context.Loc.T("{{tier}} work (%)", LocalizationArgs.Of("tier", Context.Loc.T(tier))), field, "0 to 100 percent, or empty for none.", v => String.IsNullOrWhiteSpace(v) || ServerSettingsRules.ParseDouble(v) is >= 0 and <= 100 ? null : Context.Loc.T("Must be from 0 to 100, or empty."));
+        }
+
+        private void SaveVerification()
+        {
+            SaveWith(_Groups["verification"], () => new SettingsData
+            {
+                Verification = new VerificationSettings { MinDetectionRate = new TierRateSettings { Economy = Share(MinimumEconomy), Standard = Share(MinimumStandard), Premium = Share(MinimumPremium) } }
+            }, "The minimums for reviewers are saved and apply from the next review.");
+        }
+
+        private static double? Share(InputField field)
+        {
+            return ServerSettingsRules.ParseDouble(field.Value) / 100;
+        }
+
+        private static string PercentOf(double? share)
+        {
+            return share.HasValue ? Math.Round(share.Value * 100, 1).ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
+        }
+
         private void BuildWeathertop()
         {
             Form.AddSection("Usage Cost (Weathertop)");
@@ -1556,6 +1604,7 @@ namespace Armada.Tui.Screens.Admin
             // Captain selection is a global-admin policy; an environment override makes it read-only for everyone.
             _Groups["usageSelection"].Editable = !locked && IsAdmin && Settings != null && !SelectionReadOnly;
             _Groups["permissions"].Editable = !locked && IsAdmin && Settings != null;
+            _Groups["verification"].Editable = !locked && IsAdmin && Settings != null && Settings.Verification != null;
             _Groups["weathertop"].Editable = !locked && IsAdmin && Settings != null && Settings.Weathertop != null;
             if (Form.Scope.Focused is ArmadaWidget focused && !focused.CanFocus) Form.Scope.FocusFirst();
         }
@@ -1725,6 +1774,13 @@ namespace Armada.Tui.Screens.Admin
                 AskTrackerInterval.Value = Num(a.TrackerIntervalSeconds);
                 AskNarrationTimeout.Value = Num(a.NarrationTimeoutSeconds);
                 AskTurnTimeout.Value = Num(a.TurnTimeoutMinutes);
+            });
+            Apply("verification", force, () =>
+            {
+                TierRateSettings minimum = (s.Verification ?? new VerificationSettings()).MinDetectionRate;
+                MinimumEconomy.Value = PercentOf(minimum.Economy);
+                MinimumStandard.Value = PercentOf(minimum.Standard);
+                MinimumPremium.Value = PercentOf(minimum.Premium);
             });
             Apply("weathertop", force, () =>
             {

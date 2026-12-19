@@ -77,40 +77,6 @@ namespace Armada.Helm.Commands
             if (preview.GeneralFallback) AnsiConsole.MarkupLine("[dim]No priority can run now; the employee falls back to any eligible captain.[/]");
         }
 
-        /// <summary>
-        /// Write what an employee has done, how its findings were settled, and how many seeded defects it catches. Writes nothing for an
-        /// employee with no record.
-        /// </summary>
-        /// <param name="record">Track record from the Admiral.</param>
-        /// <exception cref="ArgumentNullException">When record is null.</exception>
-        public static void WriteTrackRecord(EmployeeTrackRecordReport record)
-        {
-            if (record == null) throw new ArgumentNullException(nameof(record));
-            long attempts = record.Records.Sum(r => r.SampleCount);
-            if (attempts > 0) AnsiConsole.MarkupLine("Track record: " + Markup.Escape(RateText(TrackRecordRate.From(record.Records.Sum(r => r.SuccessCount), attempts))) + " attempts succeeded");
-            if (record.Findings.Raised > 0) AnsiConsole.MarkupLine("Findings upheld: " + Markup.Escape(RateText(record.Precision)));
-            if (record.Detection.Count == 0) return;
-            Table table = TableRenderer.CreateTable("Seeded defects", null);
-            table.AddColumn("Captain");
-            table.AddColumn("Model");
-            table.AddColumn("Defects found");
-            table.AddColumn("Clean changes stopped");
-            foreach (ReviewerDetection row in record.Detection)
-                table.AddRow(Markup.Escape(row.CaptainId), Markup.Escape(row.ModelIdentity), Markup.Escape(RateText(row.DetectionRate)), Markup.Escape(RateText(row.FalsePositiveRate)));
-            AnsiConsole.Write(table);
-        }
-
-        private static string RateText(TrackRecordRate rate)
-        {
-            if (!rate.Rate.HasValue) return "not measured";
-            return Percent(rate.Rate) + " (" + rate.Count.ToString(CultureInfo.InvariantCulture) + " of " + rate.Of.ToString(CultureInfo.InvariantCulture) + ", 95% " + Percent(rate.Lower) + " to " + Percent(rate.Upper) + ")";
-        }
-
-        private static string Percent(double? share)
-        {
-            return Math.Round((share ?? 0) * 100).ToString(CultureInfo.InvariantCulture) + "%";
-        }
-
         private static string ReasonText(string? code)
         {
             switch (code)

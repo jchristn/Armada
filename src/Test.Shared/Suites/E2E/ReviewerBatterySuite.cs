@@ -61,6 +61,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(16, preview.ReviewsPerRun);
                 AssertEqual(sharp.Id, preview.Runs.Single().CaptainId, "its default captain");
                 AssertNull(preview.Runs.Single().RunId, "a preview starts nothing");
+                AssertNull(preview.Runs.Single().EstimatedTokens, "nothing to estimate from yet");
                 AssertEqual(0, (await c.Employees.GetTrackRecordAsync(judge.Id).ConfigureAwait(false))!.Detection.Count);
 
                 ask.Preview = false;

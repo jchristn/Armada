@@ -208,7 +208,7 @@ namespace Armada.Helm
 
             HelpHeading("Employees and model profiles");
             HelpRow("employee list", "List employees");
-            HelpRow("employee show <name>", "Captain priorities and tier-up ladder");
+            HelpRow("employee show <name>", "Captain priorities, tier-up ladder and track record");
             HelpRow("employee priorities <name>", "Replace captain priorities (--priority, --clear) or --strategy");
             HelpRow("employee stage-time <name>", "Show or set the stage time budget and timeouts");
             HelpRow("employee ladder <name>", "Show or replace the tier-up ladder (--rung, --clear)");
@@ -240,6 +240,8 @@ namespace Armada.Helm
             HelpHeading("Battery and gate (armada battery ...)");
             HelpRow("battery runs", "List battery runs (--status, --captain)");
             HelpRow("battery cancel <run>", "Cancel a battery run (--reason)");
+            HelpRow("battery reviewers", "Measure what your reviewers catch (--employee, --captain, --runs, --dry-run)");
+            HelpRow("battery minimum", "What a reviewer must have found (--economy, --standard, --premium)");
             HelpRow("battery report [id]", "Latest reliability gate report, or one by ID");
 
             HelpHeading("Fleets (armada fleet ...)");
@@ -515,6 +517,14 @@ namespace Armada.Helm
                 battery.AddCommand<BatteryCancelCommand>("cancel")
                     .WithDescription("Cancel a battery run (cancels its open mission, releases its dock)")
                     .WithExample("battery", "cancel", "bat_example", "--reason", "\"Wrong pack\"");
+                battery.AddCommand<BatteryReviewersCommand>("reviewers")
+                    .WithDescription("Measure which planted defects the employees that check work catch. Shows what runs, then asks")
+                    .WithExample("battery", "reviewers", "--dry-run")
+                    .WithExample("battery", "reviewers", "--employee", "Judge", "--runs", "5");
+                battery.AddCommand<BatteryMinimumCommand>("minimum")
+                    .WithDescription("Show or set the share of planted defects a reviewer must have found, by tier of the work")
+                    .WithExample("battery", "minimum")
+                    .WithExample("battery", "minimum", "--premium", "80", "--economy", "off");
                 battery.AddCommand<BatteryReportCommand>("report")
                     .WithDescription("Show the latest reliability gate report (or one by ID)")
                     .WithExample("battery", "report")
@@ -574,7 +584,7 @@ namespace Armada.Helm
                 employee.AddCommand<EmployeeListCommand>("list")
                     .WithDescription("List employees");
                 employee.AddCommand<EmployeeShowCommand>("show")
-                    .WithDescription("Show an employee's captain priorities and tier-up ladder");
+                    .WithDescription("Show an employee's captain priorities, tier-up ladder and track record");
                 employee.AddCommand<EmployeePrioritiesCommand>("priorities")
                     .WithDescription("Replace an employee's captain priorities, or set its selection strategy")
                     .WithExample("employee", "priorities", "Worker", "--priority", "login=personal", "--priority", "runtime=ClaudeCode", "--strategy", "lowest-usage")

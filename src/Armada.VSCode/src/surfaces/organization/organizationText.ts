@@ -6,6 +6,7 @@
 
 import type { Duty } from 'armada-ai-client/types/models';
 import { DUTY_EXPLANATION, dutyName as translatedDutyName } from '@dashboard/lib/duties';
+import { TRACK_RECORD_TEXT } from '@dashboard/lib/trackRecord';
 import { t } from '../../i18n';
 
 /** Every display string of the organization surfaces. */
@@ -94,6 +95,7 @@ export const EMPLOYEE_TEXT = keys({
   cliPolicy: 'Set CLI Tool Permission Policy...',
   cliPolicyInherit: 'Inherit (captain, then server default)',
   showDuties: 'Show Duties',
+  showTrackRecord: 'Show Track Record',
   showRevisions: 'Show Revisions',
   showRevision: 'Show a Revision...',
   rollBack: 'Roll Back to a Revision...',
@@ -118,6 +120,9 @@ export const EMPLOYEE_TEXT = keys({
   pick: 'Which employee?',
   notFound: 'Armada: there is no employee "{{name}}".',
 });
+
+// The track record's words are the dashboard's (lib/trackRecord.ts).
+keys({ ...TRACK_RECORD_TEXT });
 
 /** The hint of a pipeline's stages field. */
 export const STAGES_HINT = EMPLOYEE_TEXT.stagesHint;

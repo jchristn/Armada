@@ -26,7 +26,7 @@ namespace Armada.Tui.Screens.Configuration
     /// content (<c>Ctrl+E</c> opens <c>$EDITOR</c>) with Save Prompt, Reset to Default for built-in templates, and Open
     /// Full Template. The History panel lists the revisions of the definition (<see cref="EmployeeRevisionsPanel"/>) and,
     /// beside them, the trials and shadow runs of draft revisions (<see cref="EmployeeTrialsPanel"/>).
-    /// <c>?tab=</c> with <c>overview</c>, <c>definition</c>, <c>authority</c> or <c>history</c> opens a panel, as on the dashboard.
+    /// <c>?tab=</c> with <c>overview</c>, <c>definition</c>, <c>authority</c>, <c>track-record</c> or <c>history</c> opens a panel, as on the dashboard.
     /// </summary>
     public class EmployeeScreen : EntityDetailScreen<Employee>
     {
@@ -72,6 +72,11 @@ namespace Armada.Tui.Screens.Configuration
         /// What the employee is told at the start of every turn.
         /// </summary>
         public DeskPanel Desk { get; }
+
+        /// <summary>
+        /// How well it did.
+        /// </summary>
+        public TrackRecordPanel TrackRecord { get; }
 
         /// <summary>
         /// Backing prompt summary.
@@ -150,6 +155,7 @@ namespace Armada.Tui.Screens.Configuration
             Incoming = new EmployeeInboxPanel(context);
             Notes = new EmployeeNotesPanel(context);
             Desk = new DeskPanel(context);
+            TrackRecord = new TrackRecordPanel(context);
         }
 
         #endregion
@@ -251,6 +257,7 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("change-size", "Change Size", () => Envelope.Edit(false), () => ActivePanel == "limits" && CanEditEmployee() && Envelope.Grid.Current != null, "w");
             AddAction("accept-size", "Use Measured Size", Envelope.Accept, () => ActivePanel == "limits" && CanEditEmployee() && Envelope.CanAccept(), "a");
             AddAction("clear-size", "Remove Size", Envelope.Clear, () => ActivePanel == "limits" && CanEditEmployee() && Envelope.Grid.Current?.Configured != null, "x");
+            AddAction("measure", "Measure it", () => new ReviewerBatteryDialogs(Context).Open(Entity, () => Context.Navigate("/captains?tab=battery-runs")), () => ActivePanel == "track-record" && TrackRecord.CanMeasure(), "M");
             AddAction("read-item", "Read it", Incoming.Read, () => ActivePanel == "incoming" && Incoming.Grid.Current != null);
             AddAction("open-item", "Open the conversation or lineage", () => Context.Navigate(Incoming.Address()!), () => ActivePanel == "incoming" && Incoming.Address() != null, "o");
             AddAction("new-note", "New note", () => Notes.Write(), () => ActivePanel == "memory", "n");
@@ -294,6 +301,7 @@ namespace Armada.Tui.Screens.Configuration
             limits.Add(Envelope.Grid, null, "Largest task it does reliably");
             limits.Add(Tools.Grid, null, "Tool servers it has");
             AddPanel("limits", "Size and Tools", limits);
+            AddPanel("track-record", "Track record", TrackRecord.View);
             AddPanel("desk", "Desk", Desk.View);
             AddPanel("incoming", "Incoming", Incoming.Grid);
             AddPanel("memory", "Memory", Notes.Grid);
@@ -362,6 +370,7 @@ namespace Armada.Tui.Screens.Configuration
             Tools.Show(p);
             Secrets.Show(p);
             Desk.Show(p.Id);
+            TrackRecord.Show(p, _Captains);
             Incoming.Show(p.Id);
             Notes.Show(p);
             Revisions.Show(p, _LoadedTemplate?.Content, _Captains);

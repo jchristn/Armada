@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import * as client from 'armada-ai-client';
 import type { Employee, EmployeeRevision, OrganizationTreeNode, PromptTemplate } from 'armada-ai-client/types/models';
 import WorkLayout from '../app/(app)/(work)/_layout';
@@ -311,6 +311,29 @@ describe('the employee page', () => {
     await act(async () => { await fireEvent.press(screen.getByTestId('employee-talk')); });
     expect(api.createConversation).toHaveBeenCalledWith({ employeeId: 'emp_2', title: 'Talk with Director' });
     await waitFor(() => expect(h.getPathname()).toBe('/conversations/cnv_7'));
+  });
+
+  it('the track record is read only: words when nobody measured it, a range when few samples were counted', async () => {
+    const nothing = { count: 0, of: 0, rate: null, lower: null, upper: null };
+    const report = { employeeId: 'emp_1', employeeName: 'Judge', records: [], detection: [], findings: { raised: 0, upheld: 0, notUpheld: 0, unsettled: 0 }, precision: nothing };
+    api.getEmployee.mockResolvedValue(employee({ name: 'Judge', duties: ['Judge'], currentRevisionId: 'erv_2' }));
+    api.getEmployeeTrackRecord.mockResolvedValue(report as never);
+    await renderW4Routes(ROUTES, '/employees/emp_1');
+    await waitFor(() => expect(screen.getByTestId('employee-track-record')).toHaveTextContent(/Nobody has measured yet how well this employee catches defects/));
+    await cleanup();
+    api.getEmployeeTrackRecord.mockResolvedValue({
+      ...report, findings: { raised: 2, upheld: 1, notUpheld: 0, unsettled: 1 }, precision: { count: 1, of: 2, rate: 0.5, lower: 0.09, upper: 0.91 },
+      detection: [{ employeeId: 'emp_1', duty: 'Judge', captainId: 'cpt_1', modelIdentity: 'model:gpt-6.1', revisionId: 'erv_1', defectiveChanges: 8, cleanChanges: 8, unreviewed: 0, falseFindings: 0, detectionRate: { count: 15, of: 15, rate: 1, lower: 0.796, upper: 1 }, falsePositiveRate: nothing, firstReviewUtc: '2026-12-01T00:00:00Z', lastReviewUtc: '2026-12-02T00:00:00Z' }],
+    } as never);
+    await renderW4Routes(ROUTES, '/employees/emp_1');
+    await waitFor(() => expect(screen.getByTestId('employee-track-record')).toHaveTextContent(/Ada, gpt-6\.1/));
+    const card = screen.getByTestId('employee-track-record');
+    expect(card).toHaveTextContent(/Earlier definition/);
+    expect(card).toHaveTextContent(/80% to 100%15 of 15, too few to be sure/);
+    expect(card).toHaveTextContent(/Not measured/);
+    expect(card).toHaveTextContent(/9% to 91%/);
+    expect(card).toHaveTextContent(/Not settled yet: 1\./);
+    expect(within(card).queryByRole('button')).toBeNull();
   });
 
   it('a remote employee holds no conversation: the summary says where to send it a task', async () => {
