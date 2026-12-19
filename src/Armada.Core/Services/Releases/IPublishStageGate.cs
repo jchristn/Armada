@@ -23,11 +23,11 @@ namespace Armada.Core.Services.Releases
         /// <param name="mission">A mission that <see cref="GovernsAsync"/> names.</param>
         /// <param name="captain">The captain that starts.</param>
         /// <param name="workspace">Its workspace.</param>
-        /// <param name="onHarbor">Whether it starts on a Harbor.</param>
+        /// <param name="harborId">The Harbor it starts on, or null for the Admiral's host.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The grant that must deliver the key, or null when the captain gets none.</returns>
         /// <exception cref="ReleaseBlockedException">Thrown when a condition does not hold. No push may begin then.</exception>
-        Task<string?> PrepareAsync(Mission mission, Captain captain, string workspace, bool onHarbor, CancellationToken token = default);
+        Task<string?> PrepareAsync(Mission mission, Captain captain, string workspace, string? harborId, CancellationToken token = default);
 
         /// <summary>
         /// Take back that a push may begin, for a stage whose key could not be handed over. Its process never started.

@@ -83,6 +83,11 @@ namespace Armada.Runtimes
         public bool ReadOnly { get; set; } = false;
 
         /// <summary>
+        /// Ask the Harbor to put every tool call to Armada first (a Publish stage, AG-8.22). It refuses the launch when it cannot.
+        /// </summary>
+        public bool AskEveryTool { get; set; } = false;
+
+        /// <summary>
         /// Seconds Armada waits for a permission decision, sent with <see cref="CliPermissionPolicy"/>.
         /// </summary>
         public int? PermissionPromptTimeoutSeconds { get; set; } = null;
@@ -313,6 +318,7 @@ namespace Armada.Runtimes
                 McpSessionToken = String.IsNullOrEmpty(McpSessionToken) ? null : McpSessionToken,
                 CliPermissionPolicy = CliPermissionPolicy,
                 ReadOnly = ReadOnly,
+                AskEveryTool = AskEveryTool,
                 PermissionPromptTimeoutSeconds = CliPermissionPolicy.HasValue ? PermissionPromptTimeoutSeconds : null,
                 ScratchWorkingDirectory = UseScratchWorkingDirectory,
                 StreamJsonOutput = streamsJson || decodeHere,

@@ -28,8 +28,9 @@ namespace Armada.Core.Services.Releases
         /// <param name="intents">The publish intents that still need a push.</param>
         /// <param name="grant">How the key is delivered, or null for a registry without one.</param>
         /// <param name="tag">Tag of the version.</param>
+        /// <param name="windows">Whether the scripts run on Windows.</param>
         /// <returns>The steps.</returns>
-        public static List<PublishStep> Plan(ReleaseRun run, PackageRegistry registry, IReadOnlyCollection<PublishIntent> intents, ReleaseKeyGrant? grant, string tag)
+        public static List<PublishStep> Plan(ReleaseRun run, PackageRegistry registry, IReadOnlyCollection<PublishIntent> intents, ReleaseKeyGrant? grant, string tag, bool windows)
         {
             ArgumentNullException.ThrowIfNull(run);
             ArgumentNullException.ThrowIfNull(registry);
@@ -40,7 +41,6 @@ namespace Armada.Core.Services.Releases
             {
                 string template = registry.Packages.FirstOrDefault(p => p.VesselId == run.VesselId && p.Package == package.Package)?.PublishCommand ?? rule.PublishCommand;
                 string command = RegistryKindRules.Fill(template.Replace("{tag}", RegistryKindRules.Plain(tag, "tag"), StringComparison.Ordinal), registry, package.Package, run.ApprovedVersion ?? "", package.FileName);
-                bool windows = OperatingSystem.IsWindows();
                 steps.Add(new PublishStep
                 {
                     Script = "publish-" + (steps.Count + 1) + (windows ? ".cmd" : ".sh"), Command = command, FileName = package.FileName, Sha256 = package.Sha256 ?? "", Package = package.Package,

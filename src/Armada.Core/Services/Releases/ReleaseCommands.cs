@@ -27,7 +27,6 @@ namespace Armada.Core.Services.Releases
         #region Private-Members
 
         private readonly ArmadaSettings _Settings;
-        private readonly IHostCommandExecutor _Commands;
         private readonly CheckRunService _Checks;
 
         #endregion
@@ -38,12 +37,10 @@ namespace Armada.Core.Services.Releases
         /// Instantiate.
         /// </summary>
         /// <param name="settings">Settings.</param>
-        /// <param name="commands">Runs commands on the Admiral's host.</param>
         /// <param name="checks">Check runs.</param>
-        public ReleaseCommands(ArmadaSettings settings, IHostCommandExecutor commands, CheckRunService checks)
+        public ReleaseCommands(ArmadaSettings settings, CheckRunService checks)
         {
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
-            _Commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _Checks = checks ?? throw new ArgumentNullException(nameof(checks));
         }
 
@@ -55,24 +52,35 @@ namespace Armada.Core.Services.Releases
         /// Run a command line in a directory.
         /// </summary>
         /// <param name="run">The release.</param>
+        /// <param name="host">The host of the release.</param>
         /// <param name="type">Kind of check it is recorded as.</param>
         /// <param name="label">Label of the check.</param>
-        /// <param name="command">Command line.</param>
-        /// <param name="directory">Directory.</param>
-        /// <param name="environment">Variables to add, or null. A variable that holds a key is never recorded.</param>
+        /// <param name="command">The command. Its key is never recorded.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The recorded check, with its redacted output.</returns>
-        public async Task<CheckRun> RunAsync(ReleaseRun run, CheckRunTypeEnum type, string label, string command, string directory, Dictionary<string, string>? environment = null, CancellationToken token = default)
+        public async Task<CheckRun> RunAsync(ReleaseRun run, IReleaseHost host, CheckRunTypeEnum type, string label, ReleaseHostCommand command, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(run);
+            ArgumentNullException.ThrowIfNull(host);
+            ArgumentNullException.ThrowIfNull(command);
             DateTime started = DateTime.UtcNow;
-            HostCommandRequest request = ShellRequest(command, directory, _Settings.Publishing.CommandMinutes * 60000);
-            request.Environment = environment;
-            HostCommandResult result = await _Commands.RunAsync(request, token).ConfigureAwait(false);
+            if (command.TimeoutMs <= 0) command.TimeoutMs = _Settings.Publishing.CommandMinutes * 60000;
+            HostCommandResult result = await host.RunAsync(command, token).ConfigureAwait(false);
+            return await RecordAsync(run, type, label, command.Command, command.Directory, result.ExitCode, OutputOf(result), started, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// What a command printed, redacted and cut to its end.
+        /// </summary>
+        /// <param name="result">Result of the command.</param>
+        /// <returns>The text.</returns>
+        public static string OutputOf(HostCommandResult result)
+        {
+            ArgumentNullException.ThrowIfNull(result);
             string output = result.StandardOutput + (result.StandardError.Length == 0 ? "" : (result.StandardOutput.Length == 0 ? "" : "\n") + result.StandardError) + (result.TimedOut ? "\nIt ran out of time." : "");
             output = SecretRedactor.Redact(DeliveredSecrets.Redact(output) ?? "");
             if (output.Length > MaxOutput) output = "(the start was cut)\n" + output.Substring(output.Length - MaxOutput);
-            return await RecordAsync(run, type, label, command, directory, result.ExitCode, output, started, token).ConfigureAwait(false);
+            return output;
         }
 
         /// <summary>
@@ -121,20 +129,6 @@ namespace Armada.Core.Services.Releases
             ArgumentNullException.ThrowIfNull(check);
             string text = (check.Output ?? "").Trim();
             return text.Length <= 600 ? text : "..." + text.Substring(text.Length - 600);
-        }
-
-        #endregion
-
-        #region Private-Methods
-
-        private static HostCommandRequest ShellRequest(string command, string directory, int timeoutMs)
-        {
-            bool windows = OperatingSystem.IsWindows();
-            return new HostCommandRequest
-            {
-                Executable = windows ? "cmd.exe" : "/bin/sh", WorkingDirectory = directory, TimeoutMs = timeoutMs,
-                Arguments = new List<string> { windows ? "/c" : "-c", command }
-            };
         }
 
         #endregion

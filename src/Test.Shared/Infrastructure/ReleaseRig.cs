@@ -96,6 +96,21 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public string Verdict { get; set; } = "PASS";
 
+        /// <summary>
+        /// Name of the captain that prepares and publishes.
+        /// </summary>
+        public string PublisherCaptain { get; private set; } = "";
+
+        /// <summary>
+        /// Name of the captain that judges.
+        /// </summary>
+        public string JudgeCaptain { get; private set; } = "";
+
+        /// <summary>
+        /// Data folder of the Admiral.
+        /// </summary>
+        public string DataDirectory => _Directory;
+
         private string _Directory = "";
         private string? _SecretId = null;
 
@@ -121,6 +136,8 @@ namespace Test.Shared.Infrastructure
             rig.Attach();
             Captain publisher = await LiveServerSetup.CreateCaptainAsync(rig.Admin, "release-publisher").ConfigureAwait(false);
             Captain judge = await LiveServerSetup.CreateCaptainAsync(rig.Admin, "release-judge").ConfigureAwait(false);
+            rig.PublisherCaptain = publisher.Name;
+            rig.JudgeCaptain = judge.Name;
             rig.Captains.Play(publisher.Name, run => new ScriptedCaptainScript().Then(rig.PublisherAsync));
             rig.Captains.Play(judge.Name, run => new ScriptedCaptainScript().Then(rig.JudgeAsync));
             rig.Publisher = (await rig.Admin.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Release manager", Duties = new List<DutyEnum> { DutyEnum.Release }, DefaultCaptainId = publisher.Id }).ConfigureAwait(false))!;
@@ -213,6 +230,15 @@ namespace Test.Shared.Infrastructure
                     Scopes = new List<AuthorityScope> { new AuthorityScope(AuthorityScopeKindEnum.Registry, registry.Id), new AuthorityScope(AuthorityScopeKindEnum.Vessel, Repository.Vessel.Id) }
                 }).ConfigureAwait(false);
             return registry;
+        }
+
+        /// <summary>
+        /// Let the registries that are added from now on take their key from a secret that exists.
+        /// </summary>
+        /// <param name="secretId">The secret.</param>
+        public void UseKey(string? secretId)
+        {
+            _SecretId = secretId;
         }
 
         /// <summary>
@@ -322,6 +348,14 @@ namespace Test.Shared.Infrastructure
         public async Task<CliPermissionPromptOutcome> AskAsync(ScriptedCaptainRun run, string command)
         {
             ArgumentNullException.ThrowIfNull(run);
+            if (run.AskedOverMcp)
+            {
+                ScriptedCaptainCall call = await run.CallAsync("cli_permission_prompt", new { tool_name = "Bash", input = new { command } }).ConfigureAwait(false);
+                bool allowed = run.AsksEveryTool && !call.IsError && call.Text.Contains("\"allow\"", StringComparison.Ordinal);
+                Asked.Add(command + ": " + (allowed ? "allowed" : "denied, " + call.Text));
+                return new CliPermissionPromptOutcome { Allowed = allowed, Message = call.Text };
+            }
+
             Captain captain = (await Server.Server!.Database.Captains.ReadByNameAsync(run.CaptainName).ConfigureAwait(false))!;
             CliPermissionPromptOutcome outcome = await Server.Server.Components.CliPermissions.PromptAsync(new CliPermissionPromptContext
             {

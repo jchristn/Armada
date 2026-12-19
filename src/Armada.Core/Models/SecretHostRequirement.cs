@@ -28,6 +28,11 @@ namespace Armada.Core.Models
         /// </summary>
         public string? Conflict { get; set; } = null;
 
+        /// <summary>
+        /// Why only that Harbor will do, or null for a granted secret.
+        /// </summary>
+        public string? Reason { get; set; } = null;
+
         #endregion
     }
 }

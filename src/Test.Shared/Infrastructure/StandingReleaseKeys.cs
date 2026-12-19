@@ -39,6 +39,12 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <inheritdoc/>
+        public Task<SecretReference> ReferAsync(PackageRegistry registry, string harborId, string runId, ReleaseRun? run, CancellationToken token = default)
+        {
+            return Task.FromResult(new SecretReference { SecretId = registry.SecretId, HarborId = harborId });
+        }
+
+        /// <inheritdoc/>
         public Task<string> ContainmentAsync(ReleaseRun run, CancellationToken token = default)
         {
             return Task.FromResult("The captain runs on this computer.");

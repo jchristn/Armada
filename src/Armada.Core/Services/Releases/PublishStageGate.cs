@@ -26,6 +26,7 @@ namespace Armada.Core.Services.Releases
         private readonly PublishIntentService _Intents;
         private readonly ArtifactService _Artifacts;
         private readonly IReleaseKeys _Keys;
+        private readonly ReleaseHosts _Hosts;
         private readonly ConcurrentDictionary<string, ReleaseBlockedException> _Refusals = new ConcurrentDictionary<string, ReleaseBlockedException>(StringComparer.Ordinal);
 
         #endregion
@@ -40,13 +41,15 @@ namespace Armada.Core.Services.Releases
         /// <param name="intents">Publish intents.</param>
         /// <param name="artifacts">Artifacts.</param>
         /// <param name="keys">Keys of registries.</param>
-        public PublishStageGate(DatabaseDriver database, ReleasePreconditions preconditions, PublishIntentService intents, ArtifactService artifacts, IReleaseKeys keys)
+        /// <param name="hosts">The computers releases run on.</param>
+        public PublishStageGate(DatabaseDriver database, ReleasePreconditions preconditions, PublishIntentService intents, ArtifactService artifacts, IReleaseKeys keys, ReleaseHosts hosts)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Preconditions = preconditions ?? throw new ArgumentNullException(nameof(preconditions));
             _Intents = intents ?? throw new ArgumentNullException(nameof(intents));
             _Artifacts = artifacts ?? throw new ArgumentNullException(nameof(artifacts));
             _Keys = keys ?? throw new ArgumentNullException(nameof(keys));
+            _Hosts = hosts ?? throw new ArgumentNullException(nameof(hosts));
         }
 
         #endregion
@@ -65,14 +68,14 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <inheritdoc />
-        public async Task<string?> PrepareAsync(Mission mission, Captain captain, string workspace, bool onHarbor, CancellationToken token = default)
+        public async Task<string?> PrepareAsync(Mission mission, Captain captain, string workspace, string? harborId, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(mission);
             ArgumentNullException.ThrowIfNull(captain);
             if (String.IsNullOrWhiteSpace(workspace)) throw new ArgumentNullException(nameof(workspace));
             try
             {
-                return await PrepareCoreAsync(mission, captain, workspace, onHarbor, token).ConfigureAwait(false);
+                return await PrepareCoreAsync(mission, captain, workspace, harborId, token).ConfigureAwait(false);
             }
             catch (ReleaseBlockedException ex)
             {
@@ -106,13 +109,25 @@ namespace Armada.Core.Services.Releases
             List<PublishIntent> begun = (await _Database.PublishIntents.EnumerateByMissionAsync(missionId, token).ConfigureAwait(false)).Where(i => i.PushStartedUtc.HasValue).ToList();
             ReleaseKeyGrant? grant = registry.SecretId == null ? null : await _Keys.FindGrantAsync(run, registry, run.EmployeeId ?? "", token).ConfigureAwait(false);
             if (grant?.Problem != null) return Deny(grant.Problem);
-            List<PublishStep> steps = grant?.Brokered == true || registry.Brokered ? new List<PublishStep>() : PublishWorkspace.Plan(run, registry, begun, grant, await TagAsync(run, token).ConfigureAwait(false));
+            HarborReleaseHost? harbor = null;
+            if (run.HarborId != null)
+            {
+                try { harbor = await _Hosts.HarborAsync(run.HarborId, run.TenantId, token).ConfigureAwait(false); }
+                catch (ReleaseBlockedException ex) { return Deny(ex.Message); }
+            }
+
+            // Where Armada laid the stage out counts, and not what the caller says.
+            workspace = (await _Database.ScratchWorkspaces.ReadByMissionAsync(missionId, token).ConfigureAwait(false))?.Path ?? workspace;
+            bool windows = harbor?.Windows ?? OperatingSystem.IsWindows();
+            List<PublishStep> steps = grant?.Brokered == true || registry.Brokered ? new List<PublishStep>() : PublishWorkspace.Plan(run, registry, begun, grant, await TagAsync(run, token).ConfigureAwait(false), windows);
             string only = steps.Count == 0 ? "This stage runs no commands. Call publish_package for each package." : "This stage runs only its release commands: " + String.Join(", ", steps.Select(s => "./" + s.Script)) + ".";
 
             string? command = CommandOf(tool, input);
-            PublishStep? step = command == null ? null : steps.FirstOrDefault(s => Runs(command, s.Script, workspace));
+            PublishStep? step = command == null ? null : steps.FirstOrDefault(s => Runs(command, s.Script, workspace, windows));
             if (step == null || String.IsNullOrEmpty(workspace)) return Deny(only);
-            string? difference = PublishWorkspace.Difference(workspace, step);
+            string? difference;
+            try { difference = harbor == null ? PublishWorkspace.Difference(workspace, step) : await harbor.DifferenceAsync(workspace, step, token).ConfigureAwait(false); }
+            catch (InvalidOperationException ex) { return Deny("The script could not be checked. " + ex.Message); }
             return difference == null ? new PublishToolDecision(true, "") : Deny(difference + " Nothing is pushed.");
         }
 
@@ -132,6 +147,13 @@ namespace Armada.Core.Services.Releases
             ArgumentNullException.ThrowIfNull(mission);
             ReleaseRun? run = DutyResolver.Of(mission) == DutyEnum.Release ? await _Database.ReleaseRuns.ReadByMissionAsync(mission.Id, token).ConfigureAwait(false) : null;
             return run != null && run.PublishMissionId == mission.Id ? run.VesselId : null;
+        }
+
+        /// <inheritdoc />
+        public async Task<string?> ReadHostAsync(Mission mission, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(mission);
+            return (await _Database.ReleaseRuns.ReadByMissionAsync(mission.Id, token).ConfigureAwait(false))?.HarborId;
         }
 
         /// <inheritdoc />
@@ -167,12 +189,14 @@ namespace Armada.Core.Services.Releases
 
         #region Private-Methods
 
-        private async Task<string?> PrepareCoreAsync(Mission mission, Captain captain, string workspace, bool onHarbor, CancellationToken token)
+        private async Task<string?> PrepareCoreAsync(Mission mission, Captain captain, string workspace, string? harborId, CancellationToken token)
         {
             ReleaseRun? run = await _Database.ReleaseRuns.ReadByMissionAsync(mission.Id, token).ConfigureAwait(false);
             if (run == null || run.PublishMissionId != mission.Id || run.Stage != ReleaseStageEnum.Publish || run.State != ReleaseRunStateEnum.Running || run.PublishRegistryId == null)
                 throw new ReleaseBlockedException(ReleaseConditionEnum.PublishIntent, "This Publish mission is no longer the one of its release. A stopped publish is never started again as it was: the release asks the registry first.");
-            if (onHarbor) throw new ReleaseBlockedException(ReleaseConditionEnum.PublishingHost, "A Publish stage runs on the Admiral's host. Give the employee a captain that runs there.");
+            if (!String.Equals(harborId, run.HarborId, StringComparison.Ordinal))
+                throw new ReleaseBlockedException(ReleaseConditionEnum.PublishingHost, "This release runs on " + (run.HarborId == null ? "the Admiral's host" : "Harbor " + run.HarborId) + ", and its Publish stage only there. Give the employee a captain that runs there.");
+            IReleaseHost host = await _Hosts.OpenAsync(run.HarborId, run.TenantId, token).ConfigureAwait(false);
             PackageRegistry registry = await _Database.Registries.ReadAsync(run.TenantId, run.PublishRegistryId, token).ConfigureAwait(false) ?? throw new ReleaseBlockedException(ReleaseConditionEnum.RegistryUsable, "The registry of this release is gone.");
             if (!String.Equals(mission.EmployeeId, run.EmployeeId, StringComparison.Ordinal)) throw new ReleaseBlockedException(ReleaseConditionEnum.SeparateEmployees, "The mission does not run for the employee that publishes this release.");
             await _Preconditions.RequireAsync(run, registry, token).ConfigureAwait(false);
@@ -183,12 +207,30 @@ namespace Armada.Core.Services.Releases
             if (!CliPermissionPolicyResolver.CanAskEveryTool(captain.Runtime))
                 throw new ReleaseBlockedException(ReleaseConditionEnum.CommandPolicy, "A " + captain.Runtime + " captain cannot be held to the release commands. Give the employee a Claude Code, Pi or API endpoint captain, or let Armada push itself (Brokered).");
 
+            if (harborId != null && !_Hosts.CanAsk(harborId, captain.Runtime))
+                throw new ReleaseBlockedException(ReleaseConditionEnum.CommandPolicy, "A " + captain.Runtime + " captain on Harbor " + harborId + " cannot ask Armada before each command. Give the employee a Claude Code or Pi captain there, or let Armada push itself (Brokered).");
+
             List<PublishIntent> open = (await _Database.PublishIntents.EnumerateByReleaseAsync(run.ReleaseId, token).ConfigureAwait(false))
                 .Where(i => i.RegistryId == registry.Id && (i.State == PublishIntentStateEnum.Intent || i.State == PublishIntentStateEnum.Partial)).ToList();
             if (open.Count == 0 || open.Any(i => i.PushStartedUtc.HasValue)) throw new ReleaseBlockedException(ReleaseConditionEnum.PublishIntent, "A push to " + registry.Name + " began already. The registry is asked before anything is pushed again.");
-            List<PublishStep> steps = PublishWorkspace.Plan(run, registry, open, grant, await TagAsync(run, token).ConfigureAwait(false));
+            List<PublishStep> steps = PublishWorkspace.Plan(run, registry, open, grant, await TagAsync(run, token).ConfigureAwait(false), host.Windows);
             Dictionary<string, string?> files = run.Packages.Where(p => p.RegistryId == registry.Id).GroupBy(p => p.FileName).ToDictionary(g => g.Key, g => g.First().ArtifactId);
-            await PublishWorkspace.WriteAsync(workspace, registry, steps, step => ReadAsync(run, files[step.FileName], token)).ConfigureAwait(false);
+            if (host is HarborReleaseHost harbor)
+            {
+                try
+                {
+                    foreach (PublishStep step in steps) await harbor.WriteAsync(workspace, step.FileName, await ReadAsync(run, files[step.FileName], token).ConfigureAwait(false), token).ConfigureAwait(false);
+                    await harbor.StageAsync(workspace, registry, steps, token).ConfigureAwait(false);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    throw new ReleaseBlockedException(ReleaseConditionEnum.PublishingHost, "The Publish stage could not be laid out. " + ex.Message);
+                }
+            }
+            else
+            {
+                await PublishWorkspace.WriteAsync(workspace, registry, steps, step => ReadAsync(run, files[step.FileName], token)).ConfigureAwait(false);
+            }
 
             foreach (PublishIntent intent in open)
                 if (!await _Intents.TryStartPushAsync(intent, mission.Id, token).ConfigureAwait(false))
@@ -220,17 +262,17 @@ namespace Armada.Core.Services.Releases
         }
 
         // One script and nothing before, after or around it.
-        private static bool Runs(string command, string script, string? workspace)
+        private static bool Runs(string command, string script, string? workspace, bool windows)
         {
             string text = command.Trim();
             List<string> forms = new List<string> { "./" + script, "sh " + script, "sh ./" + script, "bash " + script, "bash ./" + script, script, ".\\" + script };
             if (!String.IsNullOrEmpty(workspace))
             {
-                string full = Path.Combine(workspace, script);
+                string full = workspace.TrimEnd('/', '\\') + (windows ? "\\" : "/") + script;
                 forms.AddRange(new[] { full, "sh " + full, "\"" + full + "\"", "sh \"" + full + "\"" });
             }
 
-            return forms.Contains(text, StringComparer.Ordinal) && (text != script || OperatingSystem.IsWindows());
+            return forms.Contains(text, StringComparer.Ordinal) && (text != script || windows);
         }
 
         #endregion

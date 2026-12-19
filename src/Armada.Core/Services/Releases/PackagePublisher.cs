@@ -10,6 +10,7 @@ namespace Armada.Core.Services.Releases
     using System.Threading.Tasks;
     using Armada.Core.Database;
     using Armada.Core.Enums;
+    using Armada.Core.Harbor;
     using Armada.Core.Models;
 
     /// <summary>
@@ -27,7 +28,7 @@ namespace Armada.Core.Services.Releases
         private readonly RegistryService _Registries;
         private readonly RegistryHttp _Http;
         private readonly ArtifactService _Artifacts;
-        private readonly ReleaseBuilder _Builder;
+        private readonly ReleaseHosts _Hosts;
         private readonly ReleaseCommands _Commands;
         private readonly IReleaseKeys _Keys;
 
@@ -44,10 +45,10 @@ namespace Armada.Core.Services.Releases
         /// <param name="registries">Registries.</param>
         /// <param name="http">Requests to registries.</param>
         /// <param name="artifacts">Artifacts.</param>
-        /// <param name="builder">Names the directories of releases.</param>
+        /// <param name="hosts">The computers releases run on.</param>
         /// <param name="commands">Runs and records commands.</param>
         /// <param name="keys">Keys of registries.</param>
-        public PackagePublisher(DatabaseDriver database, ReleasePreconditions preconditions, PublishIntentService intents, RegistryService registries, RegistryHttp http, ArtifactService artifacts, ReleaseBuilder builder, ReleaseCommands commands, IReleaseKeys keys)
+        public PackagePublisher(DatabaseDriver database, ReleasePreconditions preconditions, PublishIntentService intents, RegistryService registries, RegistryHttp http, ArtifactService artifacts, ReleaseHosts hosts, ReleaseCommands commands, IReleaseKeys keys)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Preconditions = preconditions ?? throw new ArgumentNullException(nameof(preconditions));
@@ -55,7 +56,7 @@ namespace Armada.Core.Services.Releases
             _Registries = registries ?? throw new ArgumentNullException(nameof(registries));
             _Http = http ?? throw new ArgumentNullException(nameof(http));
             _Artifacts = artifacts ?? throw new ArgumentNullException(nameof(artifacts));
-            _Builder = builder ?? throw new ArgumentNullException(nameof(builder));
+            _Hosts = hosts ?? throw new ArgumentNullException(nameof(hosts));
             _Commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _Keys = keys ?? throw new ArgumentNullException(nameof(keys));
         }
@@ -90,7 +91,8 @@ namespace Armada.Core.Services.Releases
             ArgumentNullException.ThrowIfNull(registry);
             ArgumentNullException.ThrowIfNull(intent);
             await _Preconditions.RequireAsync(run, registry, token).ConfigureAwait(false);
-            string? key = await KeyAsync(run, registry, missionId, run, token).ConfigureAwait(false);
+            IReleaseHost host = await _Hosts.OpenAsync(run.HarborId, run.TenantId, token).ConfigureAwait(false);
+            ReleaseKey? key = await KeyAsync(run, registry, missionId, run, token).ConfigureAwait(false);
             List<ReleasePackage> packages = run.Packages.Where(p => p.PublishIntentId == intent.Id).OrderBy(p => p.Ordinal).ToList();
             List<byte[]> files = new List<byte[]>();
             foreach (ReleasePackage package in packages)
@@ -101,13 +103,16 @@ namespace Armada.Core.Services.Releases
                 files.Add(data);
             }
 
+            // The files are on the Harbor before anything is written down, so a link that closes here leaves no push to ask about.
+            HarborReleaseRequest? remote = host is HarborReleaseHost ? await StageOnHarborAsync(run, registry, intent, packages, files, host, key, missionId, token).ConfigureAwait(false) : null;
             if (!await _Intents.TryStartPushAsync(intent, missionId, token).ConfigureAwait(false))
                 throw new ReleaseBlockedException(ReleaseConditionEnum.PublishIntent, "A push of " + intent.Package + " " + intent.Version + " began already. Nothing is pushed twice: Armada asks the registry first.");
             CrashPoints.Hit(CrashPointNames.PublishPushStarted);
             using System.Diagnostics.Activity? span = PublishTelemetry.StartSpan("push", run.ReleaseId, registry.Name, intent.Package);
 
             // From here on the push runs to its end. A caller that hangs up does not stop it in the middle.
-            CheckRun check = registry.Kind == RegistryKindEnum.Oci ? await PushImageAsync(run, registry, intent, files[0], key).ConfigureAwait(false) : await PushFilesAsync(run, registry, intent, packages, files, key).ConfigureAwait(false);
+            CheckRun check = remote != null ? await PushOnHarborAsync(run, registry, intent, (HarborReleaseHost)host, remote).ConfigureAwait(false)
+                : registry.Kind == RegistryKindEnum.Oci ? await PushImageAsync(run, registry, intent, files[0], key?.Value).ConfigureAwait(false) : await PushFilesAsync(run, host, registry, intent, packages, files, key).ConfigureAwait(false);
             if (check.Status != CheckRunStatusEnum.Passed)
             {
                 if (key != null && SaysRefused(check.Output)) await _Registries.RecordKeyUseAsync(registry, false, "The registry refused the key while " + intent.Package + " " + intent.Version + " was pushed.", CancellationToken.None).ConfigureAwait(false);
@@ -118,6 +123,55 @@ namespace Armada.Core.Services.Releases
             if (key != null) await _Registries.RecordKeyUseAsync(registry, true, null, CancellationToken.None).ConfigureAwait(false);
             await _Intents.MarkPushedAsync(intent, registry, CancellationToken.None).ConfigureAwait(false);
             return "Pushed " + intent.Package + " " + intent.Version + " to " + registry.Name + " (check " + check.Id + ").";
+        }
+
+        /// <summary>
+        /// Let the Harbor of a release close a push that began and that nobody saw end. After that no process there pushes it any more.
+        /// </summary>
+        /// <param name="run">The release, which runs on a Harbor.</param>
+        /// <param name="registry">The registry.</param>
+        /// <param name="intent">The intent. It is Pushed when the Harbor saw its push succeed.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Null when the push is over, else why it may still run.</returns>
+        /// <exception cref="ReleaseHostAwayException">Thrown when the Harbor is away. Nothing is known then.</exception>
+        public async Task<string?> SettleAsync(ReleaseRun run, PackageRegistry registry, PublishIntent intent, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(run);
+            ArgumentNullException.ThrowIfNull(registry);
+            ArgumentNullException.ThrowIfNull(intent);
+            HarborReleaseHost harbor = await _Hosts.HarborAsync(run.HarborId ?? throw new ArgumentException("The release runs on no Harbor.", nameof(run)), run.TenantId, token).ConfigureAwait(false);
+            string? workspace = intent.MissionId == null ? null : (await _Database.ScratchWorkspaces.ReadByMissionAsync(intent.MissionId, token).ConfigureAwait(false))?.Path;
+            HarborReleaseResult answer = await harbor.SettleAsync(new List<string> { PushIdOf(intent) }, intent.MissionId, workspace, token).ConfigureAwait(false);
+            if (answer.StillRunning) return "A push of " + intent.Package + " " + intent.Version + " may still run on its Harbor. Nothing is pushed until it ended.";
+            foreach (string part in answer.Pushes.SelectMany(p => p.Parts)) await _Intents.PartPushedAsync(intent, part, token).ConfigureAwait(false);
+            if (answer.Pushes.Any(p => p.State == HarborPushStateEnum.Succeeded)) await _Intents.MarkPushedAsync(intent, registry, token).ConfigureAwait(false);
+            return null;
+        }
+
+        /// <summary>
+        /// Remove the scripts and the home directory of a Publish stage that ended.
+        /// </summary>
+        /// <param name="run">The release.</param>
+        /// <param name="workspace">The workspace of the mission.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>A task.</returns>
+        public async Task ClearAsync(ReleaseRun run, string workspace, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(run);
+            if (run.HarborId == null) PublishWorkspace.Clear(workspace);
+            else await (await _Hosts.HarborAsync(run.HarborId, run.TenantId, token).ConfigureAwait(false)).ClearAsync(workspace, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Whether the host of a release runs on Windows.
+        /// </summary>
+        /// <param name="run">The release.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when it does.</returns>
+        public async Task<bool> IsWindowsAsync(ReleaseRun run, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(run);
+            return (await _Hosts.OpenAsync(run.HarborId, run.TenantId, token).ConfigureAwait(false)).Windows;
         }
 
         /// <summary>
@@ -153,17 +207,18 @@ namespace Armada.Core.Services.Releases
             // A package with a publish command of its own is not pushed with the tool this dry run would test.
             bool own = registry.Packages.Any(p => p.VesselId == run.VesselId && p.Package == package.Package && !String.IsNullOrWhiteSpace(p.PublishCommand));
             if (template == null || own) return null;
-            string directory = Fresh(run, "dry-run");
+            IReleaseHost host = await _Hosts.OpenAsync(run.HarborId, run.TenantId, token).ConfigureAwait(false);
+            string directory = await host.CreateDirectoryAsync(run.ReleaseId, "dry-run", token).ConfigureAwait(false);
             try
             {
                 Artifact artifact = await _Database.Artifacts.ReadAsync(run.TenantId, package.ArtifactId!, token).ConfigureAwait(false) ?? throw new ReleaseStoppedException("The stored file " + package.FileName + " is gone.", failed: true);
-                await File.WriteAllBytesAsync(Path.Combine(directory, package.FileName), await _Artifacts.ReadBytesAsync(artifact, token).ConfigureAwait(false), token).ConfigureAwait(false);
-                Dictionary<string, string> environment = PublishWorkspace.WriteHome(directory, registry, true);
-                return await _Commands.RunAsync(run, CheckRunTypeEnum.PublishArtifact, "Dry run of " + package.Package, RegistryKindRules.Fill(template, registry, package.Package, run.ApprovedVersion!, package.FileName), directory, environment, token).ConfigureAwait(false);
+                await host.WriteAsync(directory, package.FileName, await _Artifacts.ReadBytesAsync(artifact, token).ConfigureAwait(false), token).ConfigureAwait(false);
+                string command = RegistryKindRules.Fill(template, registry, package.Package, run.ApprovedVersion!, package.FileName);
+                return await _Commands.RunAsync(run, host, CheckRunTypeEnum.PublishArtifact, "Dry run of " + package.Package, new ReleaseHostCommand { Command = command, Directory = directory, Registry = registry, ForPush = true }, token).ConfigureAwait(false);
             }
             finally
             {
-                Remove(directory);
+                await RemoveAsync(host, directory).ConfigureAwait(false);
             }
         }
 
@@ -180,7 +235,8 @@ namespace Armada.Core.Services.Releases
             ArgumentNullException.ThrowIfNull(run);
             ArgumentNullException.ThrowIfNull(registries);
             List<CheckRun> checks = new List<CheckRun>();
-            string directory = Fresh(run, "install");
+            IReleaseHost host = await _Hosts.OpenAsync(run.HarborId, run.TenantId, token).ConfigureAwait(false);
+            string directory = await host.CreateDirectoryAsync(run.ReleaseId, "install", token).ConfigureAwait(false);
             try
             {
                 foreach (PackageRegistry registry in registries)
@@ -189,22 +245,24 @@ namespace Armada.Core.Services.Releases
                     {
                         string? template = registry.Packages.FirstOrDefault(p => p.VesselId == run.VesselId && p.Package == package)?.InstallCommand ?? RegistryKindRules.For(registry.Kind).InstallCommand;
                         if (template == null) continue;
-                        Dictionary<string, string> environment = PublishWorkspace.WriteHome(directory, registry, false);
                         RegistryProbeResult asked = await _Registries.ProbeAsync(registry, package, run.ApprovedVersion!, run.ReleaseId, token).ConfigureAwait(false);
-                        if (asked.UsedCredential && await KeyAsync(run, registry, run.ReleaseId, null, token).ConfigureAwait(false) is string key) environment[RegistryKindRules.For(registry.Kind).KeyVariable] = key;
-                        CheckRun check = await _Commands.RunAsync(run, CheckRunTypeEnum.SmokeTest, "Install " + package, RegistryKindRules.Fill(template, registry, package, run.ApprovedVersion!, null, false), directory, environment, token).ConfigureAwait(false);
+                        ReleaseKey? key = asked.UsedCredential ? await KeyAsync(run, registry, run.ReleaseId, null, token).ConfigureAwait(false) : null;
+                        CheckRun check = await _Commands.RunAsync(run, host, CheckRunTypeEnum.SmokeTest, "Install " + package, new ReleaseHostCommand
+                        {
+                            Command = RegistryKindRules.Fill(template, registry, package, run.ApprovedVersion!, null, false), Directory = directory, Registry = registry, Key = key, RunId = run.ReleaseId
+                        }, token).ConfigureAwait(false);
                         checks.Add(check);
                         if (check.Status != CheckRunStatusEnum.Passed) return checks;
                     }
                 }
 
                 if (!String.IsNullOrWhiteSpace(smokeCommand))
-                    checks.Add(await _Commands.RunAsync(run, CheckRunTypeEnum.SmokeTest, "Smoke test", ReleaseCommands.WithVersion(smokeCommand, run.ApprovedVersion!), directory, null, token).ConfigureAwait(false));
+                    checks.Add(await _Commands.RunAsync(run, host, CheckRunTypeEnum.SmokeTest, "Smoke test", new ReleaseHostCommand { Command = ReleaseCommands.WithVersion(smokeCommand, run.ApprovedVersion!), Directory = directory }, token).ConfigureAwait(false));
                 return checks;
             }
             finally
             {
-                Remove(directory);
+                await RemoveAsync(host, directory).ConfigureAwait(false);
             }
         }
 
@@ -220,6 +278,7 @@ namespace Armada.Core.Services.Releases
         {
             ArgumentNullException.ThrowIfNull(run);
             ArgumentNullException.ThrowIfNull(registries);
+            IReleaseHost host = await _Hosts.OpenAsync(run.HarborId, run.TenantId, token).ConfigureAwait(false);
             List<string> done = new List<string>();
             foreach (IGrouping<string, ReleasePackage> group in run.Packages.Where(p => p.PublishIntentId != null).GroupBy(p => p.PublishIntentId!))
             {
@@ -236,26 +295,27 @@ namespace Armada.Core.Services.Releases
                     continue;
                 }
 
-                string? key = await KeyAsync(run, registry, run.ReleaseId, null, token).ConfigureAwait(false);
+                ReleaseKey? key = await KeyAsync(run, registry, run.ReleaseId, null, token).ConfigureAwait(false);
                 DateTime started = DateTime.UtcNow;
                 CheckRun check;
                 if (template == null)
                 {
-                    RegistryResponse answer = await new OciRegistryClient(_Http, registry, package, key).DeleteTagAsync(run.ApprovedVersion!, token).ConfigureAwait(false);
-                    check = await _Commands.RecordAsync(run, CheckRunTypeEnum.Rollback, "Withdraw " + package, "delete the tag " + run.ApprovedVersion, null, answer.Success || answer.Status == 404 ? 0 : 1, "The registry answered " + answer.Status + ".", started, token).ConfigureAwait(false);
+                    HarborReleaseOutput answer = host is HarborReleaseHost harbor ? await harbor.DeleteTagAsync(registry, package, run.ApprovedVersion!, key, run.ReleaseId, token).ConfigureAwait(false) : await DeleteTagAsync(registry, package, run.ApprovedVersion!, key?.Value, token).ConfigureAwait(false);
+                    check = await _Commands.RecordAsync(run, CheckRunTypeEnum.Rollback, "Withdraw " + package, "delete the tag " + run.ApprovedVersion, null, answer.ExitCode, answer.StandardOutput, started, token).ConfigureAwait(false);
                 }
                 else
                 {
-                    string directory = Fresh(run, "withdraw");
+                    string directory = await host.CreateDirectoryAsync(run.ReleaseId, "withdraw", token).ConfigureAwait(false);
                     try
                     {
-                        Dictionary<string, string> environment = PublishWorkspace.WriteHome(directory, registry, true);
-                        if (key != null) environment[rule.KeyVariable] = key;
-                        check = await _Commands.RunAsync(run, CheckRunTypeEnum.Rollback, "Withdraw " + package, RegistryKindRules.Fill(template, registry, package, run.ApprovedVersion!, null), directory, environment, token).ConfigureAwait(false);
+                        check = await _Commands.RunAsync(run, host, CheckRunTypeEnum.Rollback, "Withdraw " + package, new ReleaseHostCommand
+                        {
+                            Command = RegistryKindRules.Fill(template, registry, package, run.ApprovedVersion!, null), Directory = directory, Registry = registry, ForPush = true, Key = key, RunId = run.ReleaseId
+                        }, token).ConfigureAwait(false);
                     }
                     finally
                     {
-                        Remove(directory);
+                        await RemoveAsync(host, directory).ConfigureAwait(false);
                     }
                 }
 
@@ -275,12 +335,14 @@ namespace Armada.Core.Services.Releases
 
         #region Private-Methods
 
-        private async Task<string?> KeyAsync(ReleaseRun run, PackageRegistry registry, string runId, ReleaseRun? publisher, CancellationToken token)
+        private async Task<ReleaseKey?> KeyAsync(ReleaseRun run, PackageRegistry registry, string runId, ReleaseRun? publisher, CancellationToken token)
         {
             if (registry.SecretId == null) return null;
+            // A key on a Harbor is used there, and only its name is read here.
+            if (run.HarborId != null) return new ReleaseKey(await _Keys.ReferAsync(registry, run.HarborId, runId, publisher, token).ConfigureAwait(false));
             SecretResolution resolution = await _Keys.ResolveAsync(registry, runId, publisher, token).ConfigureAwait(false);
             if (!resolution.IsAvailable || resolution.Value == null) throw new ReleaseBlockedException(ReleaseConditionEnum.RegistryUsable, "The key of " + registry.Name + " for release " + run.ReleaseId + " could not be read: " + resolution.Message);
-            return resolution.Value;
+            return new ReleaseKey(resolution.Value);
         }
 
         private async Task<CheckRun> PushImageAsync(ReleaseRun run, PackageRegistry registry, PublishIntent intent, byte[] data, string? key)
@@ -304,20 +366,17 @@ namespace Armada.Core.Services.Releases
             }
         }
 
-        private async Task<CheckRun> PushFilesAsync(ReleaseRun run, PackageRegistry registry, PublishIntent intent, List<ReleasePackage> packages, List<byte[]> files, string? key)
+        private async Task<CheckRun> PushFilesAsync(ReleaseRun run, IReleaseHost host, PackageRegistry registry, PublishIntent intent, List<ReleasePackage> packages, List<byte[]> files, ReleaseKey? key)
         {
-            string directory = Fresh(run, "push");
+            string directory = await host.CreateDirectoryAsync(run.ReleaseId, "push").ConfigureAwait(false);
             try
             {
-                Release? release = await _Database.Releases.ReadAsync(run.ReleaseId).ConfigureAwait(false);
-                List<PublishStep> steps = PublishWorkspace.Plan(run, registry, new List<PublishIntent> { intent }, null, release?.TagName ?? "v" + run.ApprovedVersion);
+                List<PublishStep> steps = PublishWorkspace.Plan(run, registry, new List<PublishIntent> { intent }, null, await TagAsync(run).ConfigureAwait(false), host.Windows);
                 await PublishWorkspace.WriteAsync(directory, registry, steps, step => Task.FromResult(files[packages.FindIndex(p => p.FileName == step.FileName)])).ConfigureAwait(false);
-                Dictionary<string, string> environment = new Dictionary<string, string>();
-                if (key != null) environment[RegistryKindRules.For(registry.Kind).KeyVariable] = key;
                 CheckRun? last = null;
                 foreach (PublishStep step in steps)
                 {
-                    last = await _Commands.RunAsync(run, CheckRunTypeEnum.PublishArtifact, "Publish " + step.FileName, (OperatingSystem.IsWindows() ? ".\\" : "./") + step.Script, directory, environment).ConfigureAwait(false);
+                    last = await _Commands.RunAsync(run, host, CheckRunTypeEnum.PublishArtifact, "Publish " + step.FileName, new ReleaseHostCommand { Command = (host.Windows ? ".\\" : "./") + step.Script, Directory = directory, Registry = registry, ForPush = true, Key = key, RunId = intent.MissionId ?? run.ReleaseId }).ConfigureAwait(false);
                     if (last.Status != CheckRunStatusEnum.Passed) return last;
                     await _Intents.PartPushedAsync(intent, step.FileName).ConfigureAwait(false);
                 }
@@ -326,21 +385,59 @@ namespace Armada.Core.Services.Releases
             }
             finally
             {
-                Remove(directory);
+                await RemoveAsync(host, directory).ConfigureAwait(false);
             }
         }
 
-        private string Fresh(ReleaseRun run, string folder)
+        private static async Task RemoveAsync(IReleaseHost host, string directory)
         {
-            string directory = _Builder.DirectoryOf(run.ReleaseId, folder);
-            Remove(directory);
-            Directory.CreateDirectory(directory);
-            return directory;
+            try { await host.RemoveDirectoryAsync(directory, CancellationToken.None).ConfigureAwait(false); }
+            catch (ReleaseHostAwayException)
+            {
+                // It is emptied when the step runs again.
+            }
         }
 
-        private static void Remove(string directory)
+        private async Task<string> TagAsync(ReleaseRun run)
         {
-            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+            return (await _Database.Releases.ReadAsync(run.ReleaseId).ConfigureAwait(false))?.TagName ?? "v" + run.ApprovedVersion;
+        }
+
+        private async Task<HarborReleaseOutput> DeleteTagAsync(PackageRegistry registry, string package, string version, string? key, CancellationToken token)
+        {
+            RegistryResponse answer = await new OciRegistryClient(_Http, registry, package, key).DeleteTagAsync(version, token).ConfigureAwait(false);
+            return new HarborReleaseOutput { Name = package, ExitCode = answer.Success || answer.Status == 404 ? 0 : 1, StandardOutput = "The registry answered " + answer.Status + "." };
+        }
+
+        private static string PushIdOf(PublishIntent intent)
+        {
+            return intent.Id + ":" + intent.Attempts;
+        }
+
+        private async Task<HarborReleaseRequest> StageOnHarborAsync(ReleaseRun run, PackageRegistry registry, PublishIntent intent, List<ReleasePackage> packages, List<byte[]> files, IReleaseHost host, ReleaseKey? key, string missionId, CancellationToken token)
+        {
+            string directory = await host.CreateDirectoryAsync(run.ReleaseId, "push-" + intent.Id, token).ConfigureAwait(false);
+            List<PublishStep> steps = PublishWorkspace.Plan(run, registry, new List<PublishIntent> { intent }, null, await TagAsync(run).ConfigureAwait(false), host.Windows);
+            foreach (PublishStep step in steps) await host.WriteAsync(directory, step.FileName, files[packages.FindIndex(p => p.FileName == step.FileName)], token).ConfigureAwait(false);
+            return new HarborReleaseRequest { ReleaseId = run.ReleaseId, RunId = missionId, Directory = directory, Registry = registry, ForPush = true, Secret = key?.Held, Package = intent.Package, Version = intent.Version, Steps = steps };
+        }
+
+        // Without an answer the push may have happened, so the intent stays as it is and the Harbor is asked before another one.
+        private async Task<CheckRun> PushOnHarborAsync(ReleaseRun run, PackageRegistry registry, PublishIntent intent, HarborReleaseHost harbor, HarborReleaseRequest push)
+        {
+            DateTime started = DateTime.UtcNow;
+            push.PushId = PushIdOf(intent);
+            HarborReleaseResult result = await harbor.PushAsync(push).ConfigureAwait(false);
+            if (result.Error != null)
+            {
+                await _Intents.NeverBeganAsync(intent).ConfigureAwait(false);
+                throw new ReleaseBlockedException(result.KeyProblem ? ReleaseConditionEnum.RegistryUsable : ReleaseConditionEnum.PublishingHost, "The Harbor did not begin the push of " + intent.Package + " " + intent.Version + ": " + result.Error);
+            }
+
+            foreach (string part in result.Pushes.SelectMany(p => p.Parts)) await _Intents.PartPushedAsync(intent, part).ConfigureAwait(false);
+            bool succeeded = result.Pushes.Any(p => p.PushId == push.PushId && p.State == HarborPushStateEnum.Succeeded);
+            string output = String.Join("\n", result.Outputs.Select(o => ReleaseCommands.OutputOf(new HostCommandResult { ExitCode = o.ExitCode, StandardOutput = o.StandardOutput, StandardError = o.StandardError, TimedOut = o.TimedOut })));
+            return await _Commands.RecordAsync(run, CheckRunTypeEnum.PublishArtifact, "Publish " + intent.Package, "push " + intent.Package + " " + intent.Version, push.Directory, succeeded ? 0 : 1, output.Length == 0 ? "The Harbor began this push before." : output, started).ConfigureAwait(false);
         }
 
         #endregion

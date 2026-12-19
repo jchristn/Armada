@@ -171,6 +171,16 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
+        /// Whether it asks for its commands over its own connection, as a captain on a Harbor does.
+        /// </summary>
+        public bool AskedOverMcp { get; set; } = false;
+
+        /// <summary>
+        /// Whether its harness was started to ask for every command.
+        /// </summary>
+        public bool AsksEveryTool { get; set; } = false;
+
+        /// <summary>
         /// Say a line: it goes to standard output and becomes part of the final message.
         /// </summary>
         /// <param name="line">Line.</param>

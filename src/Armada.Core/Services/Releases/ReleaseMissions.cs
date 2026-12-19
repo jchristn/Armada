@@ -115,9 +115,10 @@ namespace Armada.Core.Services.Releases
         /// <param name="registry">The registry.</param>
         /// <param name="intents">The intents that need a push.</param>
         /// <param name="brokered">Whether Armada pushes itself.</param>
+        /// <param name="windows">Whether the scripts run on Windows.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The mission.</returns>
-        public async Task<Mission> PublishAsync(ReleaseRun run, Vessel vessel, PackageRegistry registry, List<PublishIntent> intents, bool brokered, CancellationToken token = default)
+        public async Task<Mission> PublishAsync(ReleaseRun run, Vessel vessel, PackageRegistry registry, List<PublishIntent> intents, bool brokered, bool windows, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(registry);
             ArgumentNullException.ThrowIfNull(intents);
@@ -129,9 +130,9 @@ namespace Armada.Core.Services.Releases
             }
             else
             {
-                string script = OperatingSystem.IsWindows() ? ".cmd" : ".sh";
+                string script = windows ? ".cmd" : ".sh";
                 how = "Your working directory holds the verified files and one script for each. Run each script once, in this order, exactly as written. Nothing else runs:\n"
-                    + String.Join("\n", packages.Select((p, i) => "- " + (OperatingSystem.IsWindows() ? "" : "./") + "publish-" + (i + 1) + script + " (" + p.FileName + ")"));
+                    + String.Join("\n", packages.Select((p, i) => "- " + (windows ? "" : "./") + "publish-" + (i + 1) + script + " (" + p.FileName + ")"));
             }
 
             string text = "Publish " + run.ApprovedVersion + " of " + vessel.Name + " to " + registry.Name + " (" + RegistryKindRules.For(registry.Kind).Name + "). " + RegistryKindRules.For(registry.Kind).Permanence + "\n\n" + how

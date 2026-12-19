@@ -24,6 +24,17 @@ namespace Armada.Core.Services.Interfaces
         }
 
         /// <summary>
+        /// The Harbor that a mission of a release runs on, because the release is built and published there.
+        /// </summary>
+        /// <param name="mission">Mission.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The Harbor, or null when the release binds it to none.</returns>
+        Task<string?> ReadHostAsync(Mission mission, CancellationToken token = default)
+        {
+            return Task.FromResult<string?>(null);
+        }
+
+        /// <summary>
         /// The registry a mission publishes to.
         /// </summary>
         /// <param name="mission">The mission.</param>

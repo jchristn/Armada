@@ -78,6 +78,7 @@ namespace Test.Shared.Infrastructure
         /// <param name="docks">Harbor-side dock manager, or null for a Harbor that predates Harbor-side docks.</param>
         /// <param name="usageProbe">Host-side usage helper the Harbor runs account usage capture probes with, or null for a
         /// Harbor that predates usage probes (it does not advertise the capability).</param>
+        /// <param name="configure">Sets what else the Harbor answers, before it connects.</param>
         /// <returns>The connected Harbor.</returns>
         public static async Task<InProcessHarbor> ConnectAsync(
             HarborConnectionManager manager,
@@ -90,14 +91,20 @@ namespace Test.Shared.Infrastructure
             IHostCommandExecutor? commands = null,
             IHarborJobRunner? jobs = null,
             HarborDockManager? docks = null,
-            IUsageProbe? usageProbe = null)
+            IUsageProbe? usageProbe = null,
+            Action<HarborLinkClient>? configure = null)
         {
             string scratchRoot = TestTemp.NewDirectory("harbor_scratch");
             RecordingHarborJobRunner runner = new RecordingHarborJobRunner(jobs ?? new LocalHarborJobRunner(logging, runtimes, scratchRoot));
             List<HarborCapability> advertised = new List<HarborCapability>();
-            foreach (string name in capabilities) advertised.Add(new HarborCapability { Name = name, Available = true });
+            foreach (string name in capabilities)
+            {
+                string[] parts = name.Split('=', 2);
+                advertised.Add(new HarborCapability { Name = parts[0], Available = true, Detail = parts.Length > 1 ? parts[1] : null });
+            }
 
             HarborLinkClient client = new HarborLinkClient(harborId, harborId, advertised, 4, commands ?? new LocalHostCommandExecutor(), logging, 0, null, runner, docks, usageProbe);
+            configure?.Invoke(client);
             LoopbackHarborTransport transport = new LoopbackHarborTransport(manager, harborId, tenantId, userId);
             InProcessHarbor harbor = new InProcessHarbor(harborId, runner, scratchRoot, transport, client);
 

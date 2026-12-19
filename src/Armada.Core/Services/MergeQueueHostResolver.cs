@@ -137,6 +137,8 @@ namespace Armada.Core.Services
         /// </summary>
         internal async Task<Dock?> FindBranchDockAsync(MergeEntry entry, Mission? mission, CancellationToken token)
         {
+            Dock? release = _Queue.ReleaseBranches == null ? null : await _Queue.ReleaseBranches.FindAsync(entry, token).ConfigureAwait(false);
+            if (release != null) return release;
             string? vesselId = !String.IsNullOrEmpty(entry.VesselId) ? entry.VesselId : mission?.VesselId;
             if (!String.IsNullOrEmpty(vesselId) && !String.IsNullOrEmpty(entry.BranchName))
             {

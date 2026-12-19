@@ -75,18 +75,21 @@ namespace Armada.Core.Services.Releases
             ArgumentNullException.ThrowIfNull(request);
             Vessel vessel = await VesselAsync(caller, request.VesselId, token).ConfigureAwait(false);
             string tenantId = vessel.TenantId ?? caller.TenantId ?? "";
-            string clone = await Parts.Git.RefreshAsync(vessel, token).ConfigureAwait(false);
-            string tip = await Parts.Git.TipAsync(clone, vessel, token).ConfigureAwait(false);
-            VesselReleaseSettings settings = await Parts.Proposer.SettingsAsync(vessel, clone, tip, token).ConfigureAwait(false);
-            ReleaseProposal proposal = await Parts.Proposer.ProposeAsync(vessel, settings, clone, token).ConfigureAwait(false);
             List<PackageRegistry> registries = await Parts.Proposer.RegistriesAsync(tenantId, vessel.Id, token).ConfigureAwait(false);
-            ReleaseRun run = new ReleaseRun { TenantId = tenantId, VesselId = vessel.Id, UserId = caller.UserId, DryRun = true };
+            ReleasePlacement placement = await Parts.Hosts.ChooseAsync(vessel, tenantId, registries, token).ConfigureAwait(false);
+            // A hosted Admiral has nothing to show without a Harbor. Another one still shows what it would do, and what stops it.
+            if (placement.Problem != null && Parts.Settings.HostedMode) throw new ReleaseBlockedException(ReleaseConditionEnum.PublishingHost, placement.Problem);
+            ReleaseRepository repository = await Parts.Git.RefreshAsync(vessel, placement.HarborId, tenantId, token).ConfigureAwait(false);
+            string tip = await Parts.Git.TipAsync(repository, vessel, token).ConfigureAwait(false);
+            VesselReleaseSettings settings = await Parts.Proposer.SettingsAsync(vessel, repository, tip, token).ConfigureAwait(false);
+            ReleaseProposal proposal = await Parts.Proposer.ProposeAsync(vessel, settings, repository, token).ConfigureAwait(false);
+            ReleaseRun run = new ReleaseRun { TenantId = tenantId, VesselId = vessel.Id, UserId = caller.UserId, DryRun = true, HarborId = placement.HarborId };
             await ChooseEmployeesAsync(run, request.EmployeeId, token).ConfigureAwait(false);
             string version = proposal.Version;
             string tag = ReleaseProposer.TagOf(settings, version);
             ReleasePreview preview = new ReleasePreview
             {
-                VesselId = vessel.Id, EmployeeId = run.EmployeeId, VerifierEmployeeId = run.VerifierEmployeeId, TagName = tag, FirstRelease = proposal.CurrentVersion == null, Proposal = proposal,
+                VesselId = vessel.Id, HarborId = placement.HarborId, EmployeeId = run.EmployeeId, VerifierEmployeeId = run.VerifierEmployeeId, TagName = tag, FirstRelease = proposal.CurrentVersion == null, Proposal = proposal,
                 PermanenceNote = ReleaseApprovalService.Permanence(registries), Containment = await Parts.Keys.ContainmentAsync(run, token).ConfigureAwait(false)
             };
             preview.Files = settings.Locations.Select((l, i) => new ReleaseApprovalLine { Ordinal = i, Kind = ReleaseApprovalLineKindEnum.File, Label = l.Path }).ToList();
@@ -138,7 +141,7 @@ namespace Armada.Core.Services.Releases
                 preview.Conditions.RemoveAll(c => c.Condition == ReleaseConditionEnum.RegistryGrant);
             }
 
-            string? refused = StartProblem(vessel, settings, registries, Parts.Settings.HostedMode);
+            string? refused = StartProblem(vessel, settings, registries) ?? placement.Problem;
             if (refused != null) preview.Conditions.Add(new ReleaseConditionResult { Condition = ReleaseConditionEnum.PublishingHost, Holds = false, Message = refused });
             if (registries.Count == 0 && (run.EmployeeId == null || run.VerifierEmployeeId == null)) preview.Conditions.Add(new ReleaseConditionResult { Condition = ReleaseConditionEnum.SeparateEmployees, Holds = false, Message = EmployeeProblem(run) });
             preview.Ready = proposal.TotalChanges > 0 && preview.Conditions.All(c => c.Holds);
@@ -162,10 +165,11 @@ namespace Armada.Core.Services.Releases
             string tenantId = vessel.TenantId ?? caller.TenantId ?? "";
             VesselReleaseSettings settings = await Parts.Proposer.SettingsAsync(vessel, null, null, token).ConfigureAwait(false);
             List<PackageRegistry> registries = await Parts.Proposer.RegistriesAsync(tenantId, vessel.Id, token).ConfigureAwait(false);
-            string? problem = StartProblem(vessel, settings, registries, Parts.Settings.HostedMode);
+            ReleasePlacement placement = await Parts.Hosts.ChooseAsync(vessel, tenantId, registries, token).ConfigureAwait(false);
+            string? problem = StartProblem(vessel, settings, registries) ?? placement.Problem;
             if (problem != null) throw new ReleaseBlockedException(ReleaseConditionEnum.PublishingHost, problem);
 
-            ReleaseRun run = new ReleaseRun { TenantId = tenantId, UserId = caller.UserId, VesselId = vessel.Id, DryRun = request.DryRun };
+            ReleaseRun run = new ReleaseRun { TenantId = tenantId, UserId = caller.UserId, VesselId = vessel.Id, DryRun = request.DryRun, HarborId = placement.HarborId };
             await ChooseEmployeesAsync(run, request.EmployeeId, token).ConfigureAwait(false);
             if (run.VerifierEmployeeId == null || !request.DryRun && run.EmployeeId == null) throw new ReleaseBlockedException(ReleaseConditionEnum.SeparateEmployees, EmployeeProblem(run));
             using (await Conductor.HoldAsync("vessel:" + vessel.Id, token).ConfigureAwait(false))
@@ -450,7 +454,8 @@ namespace Armada.Core.Services.Releases
             if (settings.Locations.Count > 0 || vessel.LocalPath == null) return settings;
             try
             {
-                return await Parts.Proposer.SettingsAsync(vessel, vessel.LocalPath, await Parts.Git.TipAsync(vessel.LocalPath, vessel, token).ConfigureAwait(false), token).ConfigureAwait(false);
+                ReleaseRepository? repository = await Parts.Git.ReopenAsync(vessel, null, vessel.TenantId ?? "", token).ConfigureAwait(false);
+                return await Parts.Proposer.SettingsAsync(vessel, repository, await Parts.Git.TipAsync(repository!, vessel, token).ConfigureAwait(false), token).ConfigureAwait(false);
             }
             catch (InvalidOperationException)
             {
@@ -631,9 +636,8 @@ namespace Armada.Core.Services.Releases
             return run.EmployeeId == null ? "No employee holds the Release duty, or several do. Hire one, or name the employee that publishes." : "No other employee holds the Judge duty, so nobody can verify the release.";
         }
 
-        private static string? StartProblem(Vessel vessel, VesselReleaseSettings settings, List<PackageRegistry> registries, bool hosted)
+        private static string? StartProblem(Vessel vessel, VesselReleaseSettings settings, List<PackageRegistry> registries)
         {
-            if (hosted) return ReleaseGit.HostedRefusal;
             if (vessel.ReleasePublisher != ReleasePublisherEnum.Agent) return "Vessel " + vessel.Name + " is released by its CI workflow" + (String.IsNullOrWhiteSpace(vessel.ReleaseWorkflow) ? "" : " " + vessel.ReleaseWorkflow) + ". Set its release publisher to Agent to release it here.";
             if (registries.Any(r => r.Kind == RegistryKindEnum.GitHubReleases) && settings.TagPattern != "v{version}" && settings.TagPattern != "{version}") return "A GitHub release needs the tag pattern v{version} or {version}.";
             return null;
@@ -735,8 +739,9 @@ namespace Armada.Core.Services.Releases
 
             Vessel vessel = await Parts.Database.Vessels.ReadAsync(run.TenantId, run.VesselId, token).ConfigureAwait(false) ?? throw new KeyNotFoundException("The vessel is gone.");
             string tag = ReleaseProposer.TagOf(await Parts.Proposer.SettingsAsync(vessel, null, null, token).ConfigureAwait(false), version);
-            if (!await Parts.Git.IsTagNameAsync(vessel.LocalPath!, tag, token).ConfigureAwait(false)) throw new ArgumentException(tag + " cannot be a tag.", nameof(answer));
-            if (await Parts.Git.RemoteTagAsync(vessel.LocalPath!, tag, token).ConfigureAwait(false) != null) throw new ArgumentException("The tag " + tag + " exists already. Choose another version.", nameof(answer));
+            ReleaseRepository repository = await Parts.Git.ReopenAsync(vessel, run.HarborId, run.TenantId, token).ConfigureAwait(false) ?? throw new InvalidOperationException("The clone of " + vessel.Name + " is gone.");
+            if (!await Parts.Git.IsTagNameAsync(repository, tag, token).ConfigureAwait(false)) throw new ArgumentException(tag + " cannot be a tag.", nameof(answer));
+            if (await Parts.Git.RemoteTagAsync(repository, tag, token).ConfigureAwait(false) != null) throw new ArgumentException("The tag " + tag + " exists already. Choose another version.", nameof(answer));
             if (!await Parts.Approvals.TryCloseAsync(card, ReleaseApprovalStateEnum.Approved, caller, version, answer.Comment, "Version " + version + " was approved.", token).ConfigureAwait(false)) throw new OrganizationRefusedException("Conflict", "This was answered already.");
             await Conductor.ApproveWithAsync(run, card, token).ConfigureAwait(false);
             _ = Wake(run.ReleaseId);

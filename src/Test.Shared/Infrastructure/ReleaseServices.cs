@@ -46,18 +46,18 @@ namespace Test.Shared.Infrastructure
         /// <param name="authority">Authority.</param>
         /// <param name="keys">Keys.</param>
         /// <param name="time">Clock.</param>
-        public ReleaseServices(DatabaseDriver database, ArmadaSettings settings, LoggingModule logging, AuthorityService authority, IReleaseKeys keys, System.TimeProvider time)
+        /// <param name="harbors">Connected Harbors, or null.</param>
+        public ReleaseServices(DatabaseDriver database, ArmadaSettings settings, LoggingModule logging, AuthorityService authority, IReleaseKeys keys, System.TimeProvider time, HarborConnectionManager? harbors = null)
         {
             LocalHostCommandExecutor commands = new LocalHostCommandExecutor();
             RegistryHttp http = new RegistryHttp(settings);
             WorkflowProfileService profiles = new WorkflowProfileService(database, logging);
-            ReleaseCommands runner = new ReleaseCommands(settings, commands, new CheckRunService(database, profiles, new VesselReadinessService(database, profiles, logging), logging));
+            ReleaseCommands runner = new ReleaseCommands(settings, new CheckRunService(database, profiles, new VesselReadinessService(database, profiles, logging), logging));
             Artifacts = new ArtifactService(database, settings, logging);
             Registries = new RegistryService(database, settings, new RegistryProbe(settings, http), logging, time) { Keys = keys };
             Preconditions = new ReleasePreconditions(database, settings, authority, Registries) { Keys = keys };
             Intents = new PublishIntentService(database, settings, new ReleaseEvents(database, logging), time);
-            ReleaseBuilder builder = new ReleaseBuilder(settings, new ReleaseGit(database, settings, new GitService(logging), commands), runner, profiles, Artifacts);
-            Publisher = new PackagePublisher(database, Preconditions, Intents, Registries, http, Artifacts, builder, runner, keys);
+            Publisher = new PackagePublisher(database, Preconditions, Intents, Registries, http, Artifacts, new ReleaseHosts(database, settings, commands, harbors), runner, keys);
         }
     }
 }

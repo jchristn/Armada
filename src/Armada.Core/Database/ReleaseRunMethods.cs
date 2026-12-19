@@ -118,6 +118,7 @@ namespace Armada.Core.Database
                 .Value("user_id", run.UserId)
                 .Value("vessel_id", run.VesselId)
                 .Value("lineage_id", run.LineageId)
+                .Value("harbor_id", run.HarborId)
                 .Value("employee_id", run.EmployeeId)
                 .Value("verifier_employee_id", run.VerifierEmployeeId)
                 .Value("stage", run.Stage.ToString())
@@ -161,6 +162,7 @@ namespace Armada.Core.Database
                 UserId = BlackBoxSqlDialect.ReadString(reader["user_id"]),
                 VesselId = BlackBoxSqlDialect.ReadString(reader["vessel_id"]) ?? "",
                 LineageId = BlackBoxSqlDialect.ReadString(reader["lineage_id"]),
+                HarborId = BlackBoxSqlDialect.ReadString(reader["harbor_id"]),
                 EmployeeId = BlackBoxSqlDialect.ReadString(reader["employee_id"]),
                 VerifierEmployeeId = BlackBoxSqlDialect.ReadString(reader["verifier_employee_id"]),
                 Stage = BlackBoxSqlDialect.ReadEnum(reader["stage"], ReleaseStageEnum.Prepare),

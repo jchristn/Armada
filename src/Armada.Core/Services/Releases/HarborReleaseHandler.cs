@@ -159,7 +159,7 @@ namespace Armada.Core.Services.Releases
                     string compared = DirectoryOf(request, true);
                     return new HarborReleaseResult { Difference = PublishWorkspace.Difference(compared, StepsOf(compared, request).Single()) };
                 case HarborReleaseOperationEnum.Clear:
-                    PublishWorkspace.Clear(DirectoryOf(request, true));
+                    Clear(request);
                     return new HarborReleaseResult();
                 case HarborReleaseOperationEnum.Push:
                     return await PushAsync(host, request, token).ConfigureAwait(false);
@@ -294,9 +294,16 @@ namespace Armada.Core.Services.Releases
             return "release-" + (request.RunId ?? request.RequestId) + "-" + request.RequestId;
         }
 
+        private void Clear(HarborReleaseRequest request)
+        {
+            // A workspace that was reclaimed meanwhile holds nothing any more.
+            if (!String.IsNullOrEmpty(request.Directory) && Directory.Exists(request.Directory)) PublishWorkspace.Clear(DirectoryOf(request, true));
+        }
+
         private static async Task StageAsync(string directory, HarborReleaseRequest request)
         {
             if (request.Registry == null) throw new ArgumentException("The step names no registry.");
+            PublishWorkspace.Clear(directory);
             await PublishWorkspace.WriteAsync(directory, request.Registry, StepsOf(directory, request), step => File.ReadAllBytesAsync(Path.Combine(directory, step.FileName))).ConfigureAwait(false);
         }
 
@@ -307,7 +314,7 @@ namespace Armada.Core.Services.Releases
             string pushId = String.IsNullOrWhiteSpace(request.PushId) ? throw new ArgumentException("The step names no push.") : request.PushId;
             if (RegistryHttp.FolderOf(registry.Url) != null) return Refuse("A Harbor does not push into a folder.");
             List<PublishStep> steps = StepsOf(directory, request);
-            bool image = registry.Kind == RegistryKindEnum.Oci && steps.All(s => String.IsNullOrEmpty(s.Content));
+            bool image = registry.Kind == RegistryKindEnum.Oci;
             HarborReleaseWork work = new HarborReleaseWork(true, CancellationToken.None);
             if (!_Work.TryAdd(directory, work)) return Refuse("Another command still runs in " + directory + ".");
             SecretResolution? key = null;
@@ -347,12 +354,19 @@ namespace Armada.Core.Services.Releases
                     succeeded = result.Outputs.Count > 0 && result.Outputs.All(o => o.ExitCode == 0 && !o.TimedOut);
                     CrashPoints.Hit(CrashPointNames.HarborPushEnded);
                 }
-                finally
+                catch (Exception ex)
                 {
-                    result.Pushes.Add(_Ledger.End(pushId, succeeded));
+                    // It began, so nothing that goes wrong now may read as a push that never did.
+                    result.Outputs.Add(new HarborReleaseOutput { Name = request.Package ?? "", ExitCode = 1, StandardOutput = Clean(ex.Message) });
                 }
 
-                await host.RemoveDirectoryAsync(directory).ConfigureAwait(false);
+                result.Pushes.Add(Ended(pushId, succeeded));
+                try { await host.RemoveDirectoryAsync(directory).ConfigureAwait(false); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    // It holds the released files and no key. The next push makes it again.
+                }
+
                 return result;
             }
             finally
@@ -360,6 +374,19 @@ namespace Armada.Core.Services.Releases
                 _Work.TryRemove(directory, out _);
                 work.Ended();
                 await ReleaseAsync(request, key).ConfigureAwait(false);
+            }
+        }
+
+        private HarborPushRecord Ended(string pushId, bool succeeded)
+        {
+            try
+            {
+                return _Ledger.End(pushId, succeeded);
+            }
+            catch (InvalidOperationException)
+            {
+                // The file still says that it began. After a restart its end counts as unknown, and the registry is asked.
+                return new HarborPushRecord { PushId = pushId, State = succeeded ? HarborPushStateEnum.Succeeded : HarborPushStateEnum.Failed };
             }
         }
 
@@ -419,7 +446,7 @@ namespace Armada.Core.Services.Releases
             HarborReleaseResult result = new HarborReleaseResult();
             foreach (string pushId in request.PushIds ?? new List<string>()) result.Pushes.Add(_Ledger.Close(pushId));
             if (!String.IsNullOrEmpty(request.MissionId) && StopMission != null && await StopMission(request.MissionId, token).ConfigureAwait(false)) result.StillRunning = true;
-            if (!String.IsNullOrEmpty(request.Directory)) PublishWorkspace.Clear(DirectoryOf(request, true));
+            Clear(request);
             result.StillRunning |= result.Pushes.Any(p => p.State == HarborPushStateEnum.Running);
             return result;
         }

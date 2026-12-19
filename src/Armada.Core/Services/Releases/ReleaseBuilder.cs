@@ -5,11 +5,11 @@ namespace Armada.Core.Services.Releases
     using System.IO;
     using System.IO.Enumeration;
     using System.Linq;
+    using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
-    using Armada.Core.Settings;
 
     /// <summary>
     /// Builds, tests and packs an approved version (AG-8.10). Armada runs the vessel's own commands on a branch of the release, so
@@ -17,9 +17,17 @@ namespace Armada.Core.Services.Releases
     /// </summary>
     public sealed class ReleaseBuilder
     {
+        #region Public-Members
+
+        /// <summary>
+        /// Start of the name of every release branch. The release follows.
+        /// </summary>
+        public const string BranchPrefix = "armada/release/";
+
+        #endregion
+
         #region Private-Members
 
-        private readonly ArmadaSettings _Settings;
         private readonly ReleaseGit _Git;
         private readonly ReleaseCommands _Commands;
         private readonly WorkflowProfileService _Profiles;
@@ -33,14 +41,12 @@ namespace Armada.Core.Services.Releases
         /// <summary>
         /// Instantiate.
         /// </summary>
-        /// <param name="settings">Settings.</param>
         /// <param name="git">Git.</param>
         /// <param name="commands">Runs and records commands.</param>
         /// <param name="profiles">Workflow profiles.</param>
         /// <param name="artifacts">Artifacts.</param>
-        public ReleaseBuilder(ArmadaSettings settings, ReleaseGit git, ReleaseCommands commands, WorkflowProfileService profiles, ArtifactService artifacts)
+        public ReleaseBuilder(ReleaseGit git, ReleaseCommands commands, WorkflowProfileService profiles, ArtifactService artifacts)
         {
-            _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Git = git ?? throw new ArgumentNullException(nameof(git));
             _Commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _Profiles = profiles ?? throw new ArgumentNullException(nameof(profiles));
@@ -51,17 +57,6 @@ namespace Armada.Core.Services.Releases
         #endregion
 
         #region Public-Methods
-
-        /// <summary>
-        /// The directory of a release on this host.
-        /// </summary>
-        /// <param name="releaseId">Release.</param>
-        /// <param name="folder">Folder inside it.</param>
-        /// <returns>The path.</returns>
-        public string DirectoryOf(string releaseId, string folder)
-        {
-            return Path.Combine(_Settings.DataDirectory, "releases", releaseId, folder);
-        }
 
         /// <summary>
         /// Build the release. Sets its branch, commit and packages.
@@ -83,34 +78,40 @@ namespace Armada.Core.Services.Releases
             string version = run.ApprovedVersion ?? throw new InvalidOperationException("No version was approved.");
             AuthContext owner = new AuthContext { IsAuthenticated = true, TenantId = run.TenantId, UserId = run.UserId };
             WorkflowProfile? profile = await _Profiles.ResolveForVesselAsync(owner, vessel, profileId, token).ConfigureAwait(false);
-            string clone = await _Git.RefreshAsync(vessel, token).ConfigureAwait(false);
-            string directory = DirectoryOf(run.ReleaseId, "source");
-            run.BranchName = "armada/release/" + run.ReleaseId;
+            ReleaseRepository repository = await _Git.RefreshAsync(vessel, run.HarborId, run.TenantId, token).ConfigureAwait(false);
+            IReleaseHost host = repository.Host;
+            run.BranchName = BranchPrefix + run.ReleaseId;
             run.ReleaseCommit = null;
             run.VerifiedCommit = null;
             run.Packages = new List<ReleasePackage>();
-            await _Git.CheckoutAsync(clone, directory, run.BranchName, run.BaseCommit ?? throw new InvalidOperationException("The release has no commit."), token).ConfigureAwait(false);
+            string directory = await _Git.CheckoutAsync(repository, run.ReleaseId, "source", run.BranchName, run.BaseCommit ?? throw new InvalidOperationException("The release has no commit."), token).ConfigureAwait(false);
             List<CheckRun> checks = new List<CheckRun>();
             try
             {
-                if (String.IsNullOrWhiteSpace(profile?.ReleaseVersioningCommand)) WriteVersion(directory, settings.Locations, version);
-                else await StepAsync(run, checks, CheckRunTypeEnum.ReleaseVersioning, "Write the version", profile.ReleaseVersioningCommand, version, directory, token).ConfigureAwait(false);
-                if (!String.IsNullOrWhiteSpace(profile?.ChangelogGenerationCommand)) await StepAsync(run, checks, CheckRunTypeEnum.Changelog, "Write the changelog", profile.ChangelogGenerationCommand, version, directory, token).ConfigureAwait(false);
+                if (String.IsNullOrWhiteSpace(profile?.ReleaseVersioningCommand)) await WriteVersionAsync(host, directory, settings.Locations, version, token).ConfigureAwait(false);
+                else await StepAsync(run, host, checks, CheckRunTypeEnum.ReleaseVersioning, "Write the version", profile.ReleaseVersioningCommand, version, directory, token).ConfigureAwait(false);
+                if (!String.IsNullOrWhiteSpace(profile?.ChangelogGenerationCommand)) await StepAsync(run, host, checks, CheckRunTypeEnum.Changelog, "Write the changelog", profile.ChangelogGenerationCommand, version, directory, token).ConfigureAwait(false);
 
-                List<string> wrong = VersionGuard.Mismatches(settings.Locations, version, path => ReadText(directory, path));
+                Dictionary<string, string?> texts = new Dictionary<string, string?>(StringComparer.Ordinal);
+                foreach (VersionLocation location in settings.Locations) texts[location.Path] = await ReadTextAsync(host, directory, location.Path, token).ConfigureAwait(false);
+                List<string> wrong = VersionGuard.Mismatches(settings.Locations, version, path => texts.GetValueOrDefault(path));
                 if (wrong.Count > 0) throw new ReleaseStoppedException("The version locations do not all say " + version + ". " + String.Join(" ", wrong), failed: true);
-                run.ReleaseCommit = await _Git.CommitAsync(directory, "Release " + version, token).ConfigureAwait(false);
+                run.ReleaseCommit = await _Git.CommitAsync(repository, directory, "Release " + version, token).ConfigureAwait(false);
 
-                if (!String.IsNullOrWhiteSpace(profile?.BuildCommand)) await StepAsync(run, checks, CheckRunTypeEnum.Build, "Build", profile.BuildCommand, version, directory, token).ConfigureAwait(false);
-                if (!String.IsNullOrWhiteSpace(profile?.UnitTestCommand)) await StepAsync(run, checks, CheckRunTypeEnum.UnitTest, "Test", profile.UnitTestCommand, version, directory, token).ConfigureAwait(false);
-                if (!String.IsNullOrWhiteSpace(profile?.PackageCommand)) await StepAsync(run, checks, CheckRunTypeEnum.Package, "Package", profile.PackageCommand, version, directory, token).ConfigureAwait(false);
-                await CollectAsync(run, owner, vessel, registries, directory, version, token).ConfigureAwait(false);
+                if (!String.IsNullOrWhiteSpace(profile?.BuildCommand)) await StepAsync(run, host, checks, CheckRunTypeEnum.Build, "Build", profile.BuildCommand, version, directory, token).ConfigureAwait(false);
+                if (!String.IsNullOrWhiteSpace(profile?.UnitTestCommand)) await StepAsync(run, host, checks, CheckRunTypeEnum.UnitTest, "Test", profile.UnitTestCommand, version, directory, token).ConfigureAwait(false);
+                if (!String.IsNullOrWhiteSpace(profile?.PackageCommand)) await StepAsync(run, host, checks, CheckRunTypeEnum.Package, "Package", profile.PackageCommand, version, directory, token).ConfigureAwait(false);
+                await CollectAsync(run, host, owner, vessel, registries, directory, version, token).ConfigureAwait(false);
                 return checks;
             }
             finally
             {
                 // The branch keeps the commit, and the artifacts are stored.
-                await _Git.RemoveAsync(clone, directory, CancellationToken.None).ConfigureAwait(false);
+                try { await _Git.RemoveAsync(repository, directory, CancellationToken.None).ConfigureAwait(false); }
+                catch (ReleaseHostAwayException)
+                {
+                    // The next build makes the directory again, and stops what still runs in it.
+                }
             }
         }
 
@@ -118,37 +119,35 @@ namespace Armada.Core.Services.Releases
 
         #region Private-Methods
 
-        private async Task StepAsync(ReleaseRun run, List<CheckRun> checks, CheckRunTypeEnum type, string label, string command, string version, string directory, CancellationToken token)
+        private async Task StepAsync(ReleaseRun run, IReleaseHost host, List<CheckRun> checks, CheckRunTypeEnum type, string label, string command, string version, string directory, CancellationToken token)
         {
             Dictionary<string, string> environment = new Dictionary<string, string> { ["ARMADA_RELEASE_VERSION"] = version };
-            CheckRun check = await _Commands.RunAsync(run, type, label, ReleaseCommands.WithVersion(command, version), directory, environment, token).ConfigureAwait(false);
+            CheckRun check = await _Commands.RunAsync(run, host, type, label, new ReleaseHostCommand { Command = ReleaseCommands.WithVersion(command, version), Directory = directory, Environment = environment }, token).ConfigureAwait(false);
             checks.Add(check);
             if (check.Status != CheckRunStatusEnum.Passed) throw new ReleaseStoppedException(label + " failed with exit code " + check.ExitCode + " (check " + check.Id + "): " + ReleaseCommands.Tail(check), failed: true);
         }
 
-        private static string? ReadText(string directory, string path)
+        private static async Task<string?> ReadTextAsync(IReleaseHost host, string directory, string path, CancellationToken token)
         {
-            string file = Path.Combine(directory, path);
-            return Armada.Core.Services.ManagedPaths.IsStrictlyUnder(file, directory) && File.Exists(file) ? File.ReadAllText(file) : null;
+            byte[]? data = await host.ReadAsync(directory, path, token).ConfigureAwait(false);
+            if (data == null) return null;
+            using StreamReader reader = new StreamReader(new MemoryStream(data));
+            return await reader.ReadToEndAsync(token).ConfigureAwait(false);
         }
 
-        private static void WriteVersion(string directory, List<VersionLocation> locations, string version)
+        private static async Task WriteVersionAsync(IReleaseHost host, string directory, List<VersionLocation> locations, string version, CancellationToken token)
         {
             foreach (VersionLocation location in locations)
             {
-                string? text = ReadText(directory, location.Path);
+                string? text = await ReadTextAsync(host, directory, location.Path, token).ConfigureAwait(false);
                 string? changed = text == null ? null : VersionGuard.Write(location, text, version);
-                if (changed != null && changed != text) File.WriteAllText(Path.Combine(directory, location.Path), changed);
+                if (changed != null && changed != text) await host.WriteAsync(directory, location.Path, Encoding.UTF8.GetBytes(changed), token).ConfigureAwait(false);
             }
         }
 
-        private async Task CollectAsync(ReleaseRun run, AuthContext owner, Vessel vessel, List<PackageRegistry> registries, string directory, string version, CancellationToken token)
+        private async Task CollectAsync(ReleaseRun run, IReleaseHost host, AuthContext owner, Vessel vessel, List<PackageRegistry> registries, string directory, string version, CancellationToken token)
         {
-            List<string> files = new FileSystemEnumerable<string>(directory, (ref FileSystemEntry e) => Path.GetRelativePath(directory, e.ToFullPath()).Replace('\\', '/'), new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint })
-            {
-                ShouldIncludePredicate = (ref FileSystemEntry e) => !e.IsDirectory,
-                ShouldRecursePredicate = (ref FileSystemEntry e) => !e.FileName.SequenceEqual(".git") && !e.FileName.SequenceEqual("node_modules") && !e.FileName.SequenceEqual("obj")
-            }.ToList();
+            List<string> files = await host.ListAsync(directory, token).ConfigureAwait(false);
             Dictionary<string, Artifact> stored = new Dictionary<string, Artifact>(StringComparer.Ordinal);
             foreach (PackageRegistry registry in registries)
             {
@@ -157,7 +156,7 @@ namespace Armada.Core.Services.Releases
                 {
                     foreach (string file in Select(files, package.ArtifactPattern, rule, registry.Kind, package.Package, version))
                     {
-                        byte[] data = await File.ReadAllBytesAsync(Path.Combine(directory, file), token).ConfigureAwait(false);
+                        byte[] data = await host.ReadAsync(directory, file, token).ConfigureAwait(false) ?? throw new ReleaseStoppedException(file + " is gone or leads out of the build directory.", failed: true);
                         List<string> problems = _Inspector.Problems(registry.Kind, package.Package, version, data);
                         if (problems.Count > 0) throw new ReleaseStoppedException(file + " cannot be released. " + String.Join(" ", problems), failed: true);
                         if (!stored.TryGetValue(file, out Artifact? artifact))

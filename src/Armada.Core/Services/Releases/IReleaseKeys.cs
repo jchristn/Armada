@@ -33,6 +33,19 @@ namespace Armada.Core.Services.Releases
         Task<SecretResolution> ResolveAsync(PackageRegistry registry, string runId, ReleaseRun? run, CancellationToken token = default);
 
         /// <summary>
+        /// The name of the registry's key for an act that a Harbor does: its value stays there and is never read here (AG-8.22). The
+        /// use is recorded.
+        /// </summary>
+        /// <param name="registry">The registry.</param>
+        /// <param name="harborId">The Harbor of the release.</param>
+        /// <param name="runId">The mission or release it is for.</param>
+        /// <param name="run">The release whose employee publishes, or null when Armada only asks.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The reference, without a value.</returns>
+        /// <exception cref="ReleaseBlockedException">Thrown when the Harbor does not hold the key, or the employee has no grant for it.</exception>
+        Task<SecretReference> ReferAsync(PackageRegistry registry, string harborId, string runId, ReleaseRun? run, CancellationToken token = default);
+
+        /// <summary>
         /// What holds against the captain that gets the key, in one sentence.
         /// </summary>
         /// <param name="run">The release.</param>

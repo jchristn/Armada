@@ -45,6 +45,11 @@ namespace Armada.Core.Services
         /// </summary>
         public DockHostResolver? DockHosts { get; set; } = null;
 
+        /// <summary>
+        /// Finds the branches of releases that a Harbor built, or null when there is no release pipeline.
+        /// </summary>
+        public Armada.Core.Services.Releases.IReleaseBranchHosts? ReleaseBranches { get; set; } = null;
+
         /// <summary>Optional executor for local final checks; git still runs on the entry's owning host.</summary>
         public IHostCommandExecutor? LocalVerificationCommands { get; set; }
 

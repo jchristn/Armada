@@ -36,6 +36,11 @@ namespace Armada.Core.Models
         public string? LineageId { get; set; } = null;
 
         /// <summary>
+        /// The Harbor it is built and published on (<c>hbr_</c>), or null for the Admiral's own computer.
+        /// </summary>
+        public string? HarborId { get; set; } = null;
+
+        /// <summary>
         /// The employee that prepares and publishes. It holds the Release duty.
         /// </summary>
         public string? EmployeeId { get; set; } = null;

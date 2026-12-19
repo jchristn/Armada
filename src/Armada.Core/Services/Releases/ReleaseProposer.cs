@@ -42,17 +42,17 @@ namespace Armada.Core.Services.Releases
         /// How a vessel is released, with its version locations found when nobody set them.
         /// </summary>
         /// <param name="vessel">Vessel.</param>
-        /// <param name="clone">Its clone, or null to look for nothing.</param>
+        /// <param name="repository">Its repository, or null to look for nothing.</param>
         /// <param name="commit">Commit to look at, or null.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The settings. Detected locations are not stored.</returns>
-        public async Task<VesselReleaseSettings> SettingsAsync(Vessel vessel, string? clone = null, string? commit = null, CancellationToken token = default)
+        public async Task<VesselReleaseSettings> SettingsAsync(Vessel vessel, ReleaseRepository? repository = null, string? commit = null, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(vessel);
             VesselReleaseSettings settings = await _Database.VesselReleaseSettings.ReadAsync(vessel.Id, token).ConfigureAwait(false)
                 ?? new VesselReleaseSettings { VesselId = vessel.Id, TenantId = vessel.TenantId ?? "" };
-            if (settings.Locations.Count == 0 && clone != null && commit != null)
-                settings.Locations = await VersionLocationDetector.DetectAsync(await _Git.ListFilesAsync(clone, commit, token).ConfigureAwait(false), path => _Git.ReadFileAsync(clone, commit, path, token)).ConfigureAwait(false);
+            if (settings.Locations.Count == 0 && repository != null && commit != null)
+                settings.Locations = await VersionLocationDetector.DetectAsync(await _Git.ListFilesAsync(repository, commit, token).ConfigureAwait(false), path => _Git.ReadFileAsync(repository, commit, path, token)).ConfigureAwait(false);
             return settings;
         }
 
@@ -61,16 +61,16 @@ namespace Armada.Core.Services.Releases
         /// </summary>
         /// <param name="vessel">Vessel.</param>
         /// <param name="settings">How it is released.</param>
-        /// <param name="clone">Its clone, with the newest refs.</param>
+        /// <param name="repository">Its repository, with the newest refs.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The proposal.</returns>
-        public async Task<ReleaseProposal> ProposeAsync(Vessel vessel, VesselReleaseSettings settings, string clone, CancellationToken token = default)
+        public async Task<ReleaseProposal> ProposeAsync(Vessel vessel, VesselReleaseSettings settings, ReleaseRepository repository, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(vessel);
             ArgumentNullException.ThrowIfNull(settings);
-            string commit = await _Git.TipAsync(clone, vessel, token).ConfigureAwait(false);
-            string? tag = await _Git.LastTagAsync(clone, commit, settings.TagPattern, token).ConfigureAwait(false);
-            List<ReleaseChange> changes = await _Git.ChangesAsync(clone, tag, commit, token).ConfigureAwait(false);
+            string commit = await _Git.TipAsync(repository, vessel, token).ConfigureAwait(false);
+            string? tag = await _Git.LastTagAsync(repository, commit, settings.TagPattern, token).ConfigureAwait(false);
+            List<ReleaseChange> changes = await _Git.ChangesAsync(repository, tag, commit, token).ConfigureAwait(false);
             return ReleaseVersionAdvisor.Propose(tag, tag == null ? null : ReleaseGit.VersionOfTag(tag, settings.TagPattern), commit, changes);
         }
 

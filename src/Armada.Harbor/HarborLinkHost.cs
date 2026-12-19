@@ -79,6 +79,7 @@ namespace Armada.Harbor
         private readonly HarborAppSettings _Settings;
         private Armada.Runtimes.Logins.RuntimeLoginHostOperations? _RuntimeLoginHandler = null;
         private Armada.Core.Services.Releases.HarborRegistryProbeHandler? _RegistryProbes = null;
+        private Armada.Core.Services.Releases.HarborReleaseHandler? _Releases = null;
         private readonly LoggingModule _Logging;
         private readonly HarborRuntimeDetector _RuntimeDetector = new HarborRuntimeDetector();
         private LocalHostCommandExecutor? _Executor = null;
@@ -171,6 +172,8 @@ namespace Armada.Harbor
                 _JobRunner.ProcessLedger = ledger;
                 // Reads the live settings on every request, so repository edits apply without reconnecting.
                 _DockManager = new HarborDockManager(() => _Settings.BuildDockSettings(), _Logging, _Executor);
+                _Releases = new Armada.Core.Services.Releases.HarborReleaseHandler(providers, new Armada.Core.Settings.ArmadaSettings(), _DockManager,
+                    new Armada.Core.Services.Releases.HarborPushLedger(Path.Combine(HarborAppSettings.SettingsDirectory(), "release-pushes.json")), _Executor);
                 // The Workspace's Open in Terminal opens a terminal on this desktop in a vessel's checkout.
                 _DockManager.TerminalLauncher = (string folder) => Armada.Core.Hosting.DesktopShellLauncher.OpenTerminal(folder, "This Harbor");
             }
@@ -209,6 +212,8 @@ namespace Armada.Harbor
                     client.RuntimeLoginHandler = runtimeLoginHandler;
                     client.HeldSecrets = HeldSecrets;
                     client.RegistryProbes = _RegistryProbes!.HandleAsync;
+                    _Releases!.StopMission = client.StopMissionAsync;
+                    client.Releases = _Releases.HandleAsync;
                     client.StorageCollector = async storageToken =>
                     {
                         HarborDockSettings storageDocks = _Settings.BuildDockSettings();

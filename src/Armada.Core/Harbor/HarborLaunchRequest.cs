@@ -139,6 +139,12 @@ namespace Armada.Core.Harbor
         public bool ReadOnly { get; set; } = false;
 
         /// <summary>
+        /// Put every tool call to Armada before it runs (a Publish stage, AG-8.22). A Harbor that cannot hold the runtime to it
+        /// refuses the launch. Sent only to a Harbor with the capability release-publish-v1.
+        /// </summary>
+        public bool AskEveryTool { get; set; } = false;
+
+        /// <summary>
         /// Seconds Armada waits for a decision on a permission prompt (Permissions.PromptParkSeconds), so the CLI's
         /// own wait can be set above it. Null uses 600.
         /// </summary>

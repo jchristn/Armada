@@ -84,6 +84,8 @@ namespace Armada.Server
         {
             if (runtime is ApiAgentRuntime api) api.AskEveryTool = true;
             else if (runtime is BaseAgentRuntime local && local.SupportsAskEveryTool) local.AskEveryTool = true;
+            // The Harbor holds its own harness to it, and refuses the launch when it cannot.
+            else if (runtime is RemoteAgentRuntime remote) remote.AskEveryTool = true;
             else throw new NotSupportedException(runtime.Name + " cannot be made to ask Armada about every tool, so it cannot run a Publish stage.");
         }
 

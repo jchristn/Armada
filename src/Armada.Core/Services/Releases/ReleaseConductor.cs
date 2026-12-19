@@ -45,6 +45,7 @@ namespace Armada.Core.Services.Releases
 
         #region Private-Members
 
+        private static readonly TimeSpan _HostAway = TimeSpan.FromMinutes(1);
         private readonly string _Header = "[ReleaseConductor] ";
         private readonly DatabaseDriver _Database;
         private readonly ArmadaSettings _Settings;
@@ -194,9 +195,9 @@ namespace Armada.Core.Services.Releases
             }
 
             Vessel vessel = await VesselAsync(run, token).ConfigureAwait(false);
-            string clone = await _Git.RefreshAsync(vessel, token).ConfigureAwait(false);
-            VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, clone, run.BaseCommit, token).ConfigureAwait(false);
-            ReleaseProposal proposal = await _Proposer.ProposeAsync(vessel, settings, clone, token).ConfigureAwait(false);
+            ReleaseRepository repository = await _Git.RefreshAsync(vessel, run.HarborId, run.TenantId, token).ConfigureAwait(false);
+            VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, repository, run.BaseCommit, token).ConfigureAwait(false);
+            ReleaseProposal proposal = await _Proposer.ProposeAsync(vessel, settings, repository, token).ConfigureAwait(false);
             run.NextCheckUtc = Now() + FreshnessInterval;
             if (proposal.CommitHash == run.BaseCommit && proposal.ChangeSetHash == run.ChangeSetHash)
             {
@@ -294,15 +295,15 @@ namespace Armada.Core.Services.Releases
         }
 
         // What the tools of the registry wrote to their home goes when the mission ended. The files it published stay for a look.
-        private async Task ClearWorkspaceAsync(string missionId, CancellationToken token)
+        private async Task ClearWorkspaceAsync(ReleaseRun run, string missionId, CancellationToken token)
         {
             string? path = (await _Database.ScratchWorkspaces.ReadByMissionAsync(missionId, token).ConfigureAwait(false))?.Path;
             if (String.IsNullOrEmpty(path)) return;
             try
             {
-                PublishWorkspace.Clear(path);
+                await _Publisher.ClearAsync(run, path, token).ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException && run.HarborId != null)
             {
                 _Logging.Warn(_Header + "could not clear " + path + " after mission " + missionId + ": " + ex.Message);
             }
@@ -315,7 +316,19 @@ namespace Armada.Core.Services.Releases
 
         private async Task MoveAsync(ReleaseRun run, CancellationToken token)
         {
-            if (run.State == ReleaseRunStateEnum.WaitingForPerson && run.Stage == ReleaseStageEnum.ApproveVersion) await RefreshApprovalAsync(run, token).ConfigureAwait(false);
+            if (run.State == ReleaseRunStateEnum.WaitingForPerson && run.Stage == ReleaseStageEnum.ApproveVersion)
+            {
+                try
+                {
+                    await RefreshApprovalAsync(run, token).ConfigureAwait(false);
+                }
+                catch (ReleaseBlockedException ex) when (run.HarborId != null && ex.Condition == ReleaseConditionEnum.PublishingHost)
+                {
+                    // The question stays open. The answer asks the Harbor again before it counts.
+                    await WaitAsync(run, _HostAway, run.Message ?? ex.Message, token).ConfigureAwait(false);
+                }
+            }
+
             while (run.State == ReleaseRunStateEnum.Running)
             {
                 token.ThrowIfCancellationRequested();
@@ -343,6 +356,11 @@ namespace Armada.Core.Services.Releases
                     case ReleaseStageEnum.Propagate: return await PropagateAsync(run, token).ConfigureAwait(false);
                     default: return false;
                 }
+            }
+            catch (ReleaseHostAwayException ex)
+            {
+                // Nobody has to decide anything. The stage starts over when the Harbor is back, and each stage can.
+                await WaitAsync(run, _HostAway, ex.Message, token).ConfigureAwait(false);
             }
             catch (ReleaseBlockedException ex)
             {
@@ -427,9 +445,9 @@ namespace Armada.Core.Services.Releases
                 return true;
             }
 
-            string clone = await _Git.RefreshAsync(vessel, token).ConfigureAwait(false);
-            VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, clone, await _Git.TipAsync(clone, vessel, token).ConfigureAwait(false), token).ConfigureAwait(false);
-            ReleaseProposal proposal = await _Proposer.ProposeAsync(vessel, settings, clone, token).ConfigureAwait(false);
+            ReleaseRepository repository = await _Git.RefreshAsync(vessel, run.HarborId, run.TenantId, token).ConfigureAwait(false);
+            VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, repository, await _Git.TipAsync(repository, vessel, token).ConfigureAwait(false), token).ConfigureAwait(false);
+            ReleaseProposal proposal = await _Proposer.ProposeAsync(vessel, settings, repository, token).ConfigureAwait(false);
             if (proposal.TotalChanges == 0) throw new ReleaseStoppedException("Nothing landed since " + (proposal.PreviousTag ?? "the start") + ", so there is nothing to release.", failed: true);
             if (settings.Locations.Count > 0 && (await _Database.VesselReleaseSettings.ReadAsync(vessel.Id, token).ConfigureAwait(false))?.Locations.Count is null or 0) await _Database.VesselReleaseSettings.SaveAsync(settings, token).ConfigureAwait(false);
             Adopt(run, proposal);
@@ -459,9 +477,9 @@ namespace Armada.Core.Services.Releases
             }
 
             Vessel vessel = await VesselAsync(run, token).ConfigureAwait(false);
-            string clone = await _Git.RefreshAsync(vessel, token).ConfigureAwait(false);
-            VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, clone, run.BaseCommit, token).ConfigureAwait(false);
-            ReleaseProposal proposal = await _Proposer.ProposeAsync(vessel, settings, clone, token).ConfigureAwait(false);
+            ReleaseRepository repository = await _Git.RefreshAsync(vessel, run.HarborId, run.TenantId, token).ConfigureAwait(false);
+            VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, repository, run.BaseCommit, token).ConfigureAwait(false);
+            ReleaseProposal proposal = await _Proposer.ProposeAsync(vessel, settings, repository, token).ConfigureAwait(false);
             if (proposal.CommitHash != run.BaseCommit || proposal.ChangeSetHash != run.ChangeSetHash) Adopt(run, proposal);
             ReleaseApproval? open = (await _Database.ReleaseApprovals.EnumerateByReleaseAsync(run.ReleaseId, token).ConfigureAwait(false)).FirstOrDefault(a => a.Kind == ReleaseApprovalKindEnum.Version && a.State == ReleaseApprovalStateEnum.Open);
             if (open != null) await _Approvals.TryCloseAsync(open, ReleaseApprovalStateEnum.Closed, null, null, null, "The question for the version is asked again.", token).ConfigureAwait(false);
@@ -473,13 +491,13 @@ namespace Armada.Core.Services.Releases
         {
             Vessel vessel = await VesselAsync(run, token).ConfigureAwait(false);
             Release release = await _Database.Releases.ReadAsync(run.ReleaseId, null, token).ConfigureAwait(false) ?? throw new ReleaseStoppedException("The release record is gone.", failed: true);
-            string clone = await _Git.RefreshAsync(vessel, token).ConfigureAwait(false);
-            VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, clone, run.BaseCommit, token).ConfigureAwait(false);
+            ReleaseRepository repository = await _Git.RefreshAsync(vessel, run.HarborId, run.TenantId, token).ConfigureAwait(false);
+            VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, repository, run.BaseCommit, token).ConfigureAwait(false);
             List<PackageRegistry> registries = await _Proposer.RegistriesAsync(run.TenantId, run.VesselId, token).ConfigureAwait(false);
             await RequireLandedAsync(vessel, token).ConfigureAwait(false);
             if (vessel.ReleasePublisher != ReleasePublisherEnum.Agent)
             {
-                await WorkflowOf(vessel).AdoptAsync(run, vessel, settings, registries, path => _Git.ReadFileAsync(clone, run.BaseCommit!, path, token), token).ConfigureAwait(false);
+                await WorkflowOf(vessel).AdoptAsync(run, vessel, settings, registries, path => _Git.ReadFileAsync(repository, run.BaseCommit!, path, token), token).ConfigureAwait(false);
                 run.VerifyMissionId = null;
                 Enter(run, ReleaseStageEnum.Verify);
                 await SaveAsync(run, "Commit " + run.ReleaseCommit + " is what the workflow " + vessel.ReleaseWorkflow + " would publish.", token).ConfigureAwait(false);
@@ -508,7 +526,7 @@ namespace Armada.Core.Services.Releases
                 List<CheckRun> checks = new List<CheckRun>();
                 foreach (string id in release?.CheckRunIds ?? new List<string>())
                     if (await _Database.CheckRuns.ReadAsync(id, null, token).ConfigureAwait(false) is CheckRun check) checks.Add(check);
-                VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, vessel.LocalPath, run.ReleaseCommit, token).ConfigureAwait(false);
+                VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, await _Git.ReopenAsync(vessel, run.HarborId, run.TenantId, token).ConfigureAwait(false), run.ReleaseCommit, token).ConfigureAwait(false);
                 await _Missions.VerifyAsync(run, vessel, settings, checks, token).ConfigureAwait(false);
                 await WaitAsync(run, TimeSpan.FromMinutes(1), "Another employee verifies what was built.", token).ConfigureAwait(false);
                 return false;
@@ -594,7 +612,7 @@ namespace Armada.Core.Services.Releases
                 if (refusal == null && !ReleaseMissions.Ended(mission)) { await WaitAsync(run, TimeSpan.FromMinutes(1), run.Message ?? "Publishing.", token).ConfigureAwait(false); return false; }
                 PackageRegistry? was = registries.FirstOrDefault(r => r.Id == run.PublishRegistryId);
                 if (was?.SecretId != null && mission != null && PackagePublisher.SaysRefused(mission.AgentOutput)) await _Registries.RecordKeyUseAsync(was, false, "The registry refused the key during mission " + mission.Id + ".", token).ConfigureAwait(false);
-                await ClearWorkspaceAsync(run.PublishMissionId, token).ConfigureAwait(false);
+                await ClearWorkspaceAsync(run, run.PublishMissionId, token).ConfigureAwait(false);
                 run.PublishMissionId = null;
                 await _Database.ReleaseRuns.UpdateAsync(run, token).ConfigureAwait(false);
                 // What the mission said does not count. The registries say below what they hold.
@@ -611,6 +629,15 @@ namespace Armada.Core.Services.Releases
                 {
                     if (intent.State == PublishIntentStateEnum.Pushed || intent.State == PublishIntentStateEnum.Confirmed) continue;
                     RegistryProbeResult probe = await _Registries.ProbeAsync(registry, intent.Package, intent.Version, run.ReleaseId, token).ConfigureAwait(false);
+                    if (run.HarborId != null && intent.PushStartedUtc.HasValue && _Intents.WouldPublish(intent, registry, probe, run.PublishConsent))
+                    {
+                        // Only the Harbor can say that its push is over. Until it does, nothing is pushed again.
+                        string? running = await _Publisher.SettleAsync(run, registry, intent, token).ConfigureAwait(false);
+                        if (running != null) { await WaitAsync(run, _HostAway, running, token).ConfigureAwait(false); return false; }
+                        if (intent.State == PublishIntentStateEnum.Pushed) continue;
+                        probe = await _Registries.ProbeAsync(registry, intent.Package, intent.Version, run.ReleaseId, token).ConfigureAwait(false);
+                    }
+
                     PublishDecision decision = await _Intents.SettleAsync(intent, registry, probe, run.PublishConsent, token).ConfigureAwait(false);
                     switch (decision.Settlement)
                     {
@@ -637,7 +664,7 @@ namespace Armada.Core.Services.Releases
                 if (run.PublishAttempts >= _Settings.Publishing.MaxPublishAttempts)
                     throw new ReleaseStoppedException("Publishing to " + registry.Name + " was tried " + run.PublishAttempts + (run.PublishAttempts == 1 ? " time" : " times") + " and the registry does not hold " + String.Join(", ", open.Select(i => i.Package + " " + i.Version)) + ". Read the last Publish mission, then retry.");
                 ReleaseKeyGrant? grant = registry.SecretId == null ? null : await _Keys.FindGrantAsync(run, registry, run.EmployeeId!, token).ConfigureAwait(false);
-                await _Missions.PublishAsync(run, await VesselAsync(run, token).ConfigureAwait(false), registry, open, registry.Brokered || grant?.Brokered == true, token).ConfigureAwait(false);
+                await _Missions.PublishAsync(run, await VesselAsync(run, token).ConfigureAwait(false), registry, open, registry.Brokered || grant?.Brokered == true, await _Publisher.IsWindowsAsync(run, token).ConfigureAwait(false), token).ConfigureAwait(false);
                 await WaitAsync(run, TimeSpan.FromMinutes(1), "Publishing to " + registry.Name + ".", token).ConfigureAwait(false);
                 return false;
             }
@@ -730,10 +757,10 @@ namespace Armada.Core.Services.Releases
             await RequireLandedAsync(vessel, token).ConfigureAwait(false);
             VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, null, null, token).ConfigureAwait(false);
             string tag = ReleaseProposer.TagOf(settings, run.ApprovedVersion!);
-            string clone = await _Git.RefreshAsync(vessel, token).ConfigureAwait(false);
-            string? there = await _Git.RemoteTagAsync(clone, tag, token).ConfigureAwait(false);
+            ReleaseRepository repository = await _Git.RefreshAsync(vessel, run.HarborId, run.TenantId, token).ConfigureAwait(false);
+            string? there = await _Git.RemoteTagAsync(repository, tag, token).ConfigureAwait(false);
             if (there != null && there != run.ReleaseCommit) throw new ReleaseStoppedException("The remote already has the tag " + tag + " at commit " + there + " and not at " + run.ReleaseCommit + ". Armada does not move a tag. A person looks at who made it.", condition: ReleaseConditionEnum.PublishIntent);
-            if (there == null) await _Git.PushTagAsync(clone, tag, run.ReleaseCommit!, token).ConfigureAwait(false);
+            if (there == null) await _Git.PushTagAsync(repository, tag, run.ReleaseCommit!, token).ConfigureAwait(false);
             CrashPoints.Hit(CrashPointNames.ReleaseTagPushed);
             run.TagPushedUtc = Now();
             await _Database.ReleaseRuns.UpdateAsync(run, token).ConfigureAwait(false);

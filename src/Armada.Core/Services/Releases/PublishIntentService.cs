@@ -133,6 +133,32 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <summary>
+        /// Whether the answer of a registry would let an intent be pushed again. Nothing is written.
+        /// </summary>
+        /// <param name="intent">The intent.</param>
+        /// <param name="registry">The registry.</param>
+        /// <param name="probe">The answer.</param>
+        /// <param name="consent">Whether a person said to go on.</param>
+        /// <returns>True when it would.</returns>
+        public bool WouldPublish(PublishIntent intent, PackageRegistry registry, RegistryProbeResult probe, bool consent = false)
+        {
+            ArgumentNullException.ThrowIfNull(registry);
+            return PublishIntentRules.Decide(registry.Kind, intent, probe, Now(), TimeSpan.FromMinutes(_Settings.Publishing.SettleMinutes), consent).Settlement == PublishSettlementEnum.Publish;
+        }
+
+        /// <summary>
+        /// Take back that a push may begin, when it is certain that it never did.
+        /// </summary>
+        /// <param name="intent">The intent.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>A task.</returns>
+        public async Task NeverBeganAsync(PublishIntent intent, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(intent);
+            if (await _Database.PublishIntents.TryClearPushAsync(intent.Id, intent.Attempts, token).ConfigureAwait(false)) intent.PushStartedUtc = null;
+        }
+
+        /// <summary>
         /// Settle an intent with the answer of its registry, and write down what that answer means.
         /// </summary>
         /// <param name="intent">The intent. Updated with what was written.</param>

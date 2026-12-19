@@ -95,6 +95,21 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <inheritdoc />
+        public async Task<SecretReference> ReferAsync(PackageRegistry registry, string harborId, string runId, ReleaseRun? run, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(registry);
+            Secret? secret = await _Database.VaultSecrets.ReadAsync(registry.TenantId, registry.SecretId ?? "", token).ConfigureAwait(false);
+            if (secret == null) throw new ReleaseBlockedException(ReleaseConditionEnum.RegistryUsable, "The secret of " + registry.Name + " is gone.");
+            if (secret.HarborId != harborId) throw new ReleaseBlockedException(ReleaseConditionEnum.RegistryUsable, "The key of " + registry.Name + " is not on the Harbor that this release runs on. Cancel the release and start it again.");
+            if (run?.EmployeeId == null) return secret.ToReference();
+            SecretDeliveryPlan plan = await PlanAsync(run, registry, run.EmployeeId, runId, token).ConfigureAwait(false);
+            SecretDelivery? delivery = Find(plan, registry);
+            if (delivery == null) throw new ReleaseBlockedException(ReleaseConditionEnum.RegistryGrant, plan.Withheld.FirstOrDefault(w => w.SecretId == registry.SecretId)?.Message ?? "The employee has no secret grant that reaches " + registry.Name + ".");
+            await _Deliveries.RecordAsync(plan, new[] { delivery }, token).ConfigureAwait(false);
+            return secret.ToReference();
+        }
+
+        /// <inheritdoc />
         public async Task<string> ContainmentAsync(ReleaseRun run, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(run);
@@ -116,7 +131,7 @@ namespace Armada.Core.Services.Releases
         {
             return _Planner.PlanAsync(new SecretRun
             {
-                TenantId = run.TenantId, Kind = SecretRunKindEnum.Mission, RunId = runId, EmployeeId = employeeId, Duty = DutyEnum.Release, VesselId = run.VesselId, RegistryId = registry.Id
+                TenantId = run.TenantId, Kind = SecretRunKindEnum.Mission, RunId = runId, EmployeeId = employeeId, Duty = DutyEnum.Release, VesselId = run.VesselId, HarborId = run.HarborId, RegistryId = registry.Id
             }, token);
         }
 

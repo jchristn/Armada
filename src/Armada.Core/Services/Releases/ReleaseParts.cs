@@ -30,6 +30,11 @@ namespace Armada.Core.Services.Releases
         public required ReleaseGit Git { get; init; }
 
         /// <summary>
+        /// The computers releases run on.
+        /// </summary>
+        public required ReleaseHosts Hosts { get; init; }
+
+        /// <summary>
         /// Proposals.
         /// </summary>
         public required ReleaseProposer Proposer { get; init; }

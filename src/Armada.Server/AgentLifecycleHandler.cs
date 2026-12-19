@@ -702,7 +702,7 @@ namespace Armada.Server
             try
             {
                 bool publish = PublishStage != null && await PublishStage.GovernsAsync(mission).ConfigureAwait(false);
-                string? keyGrant = publish ? await PublishStage!.PrepareAsync(mission, captain, dock.WorktreePath ?? "", runtime is RemoteAgentRuntime).ConfigureAwait(false) : null;
+                string? keyGrant = publish ? await PublishStage!.PrepareAsync(mission, captain, dock.WorktreePath ?? "", (runtime as RemoteAgentRuntime)?.HarborId).ConfigureAwait(false) : null;
                 if (SecretDelivery != null) secrets = await SecretDelivery.PrepareAsync(mission, runtime, captain.Runtime).ConfigureAwait(false);
                 if (keyGrant != null && secrets?.Material.Delivered.Any(d => d.GrantId == keyGrant) != true) throw await PublishStage!.WithoutKeyAsync(mission.Id, secrets?.Reason(keyGrant) ?? "No secret was delivered.").ConfigureAwait(false);
                 await ReportSecretsAsync(mission, secrets, logFilePath).ConfigureAwait(false);

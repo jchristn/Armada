@@ -152,6 +152,13 @@ namespace Armada.Runtimes
                 readOnly.ReadOnly = true;
             }
 
+            if (request.AskEveryTool)
+            {
+                if (!(runtime is BaseAgentRuntime asking) || !asking.SupportsAskEveryTool || request.CliPermissionPolicy != Armada.Core.Enums.CliPermissionPolicyEnum.ApproveInArmada)
+                    throw new NotSupportedException(runtimeType + " cannot be made to ask Armada about every tool on this host, so it cannot run a Publish stage.");
+                asking.AskEveryTool = true;
+            }
+
 
             // A mission whose Admiral decodes the structured output itself (StructuredProgress with StreamJsonOutput): run
             // the CLI in its mission structured mode (Claude Code stream-json without partial messages, Codex exec
@@ -341,9 +348,11 @@ namespace Armada.Runtimes
 
             // Approve in Armada: the CLI's permission prompts go to Armada's prompt tool on the scoped MCP server bound above.
             // Without that binding the tool is unreachable, so the launch stays as the auto-approve option says (Refuse).
+            bool asks = false;
             if (request.CliPermissionPolicy == Armada.Core.Enums.CliPermissionPolicyEnum.ApproveInArmada)
             {
                 bool prompts = bindMcp && CliPermissionPromptSetup.Configure(runtime, Armada.Core.Enums.CliPermissionPolicyEnum.ApproveInArmada, request.PermissionPromptTimeoutSeconds ?? 600);
+                asks = prompts;
                 string note = prompts
                     ? "permission prompts go to Armada (Approve in Armada)"
                     : "Approve in Armada runs as Refuse here (" + (bindMcp ? "this host's " + runtimeType + " cannot send permission prompts" : "no scoped MCP binding") + ")";
@@ -358,6 +367,7 @@ namespace Armada.Runtimes
             SecretMcpRelay? relay = null;
             try
             {
+                if (request.AskEveryTool && !asks) throw new NotSupportedException("This host cannot send permission prompts to Armada for " + runtimeType + ", so it cannot run a Publish stage.");
                 if (request.Secrets != null && request.Secrets.Count > 0 && !String.IsNullOrEmpty(request.McpSessionToken)
                     && Uri.TryCreate(mcpBaseUrl, UriKind.Absolute, out Uri? admiral) && (admiral.Scheme == Uri.UriSchemeHttp || admiral.Scheme == Uri.UriSchemeHttps))
                 {
@@ -386,6 +396,7 @@ namespace Armada.Runtimes
                         DeliveredGrantIds = secrets.Delivered.Select(d => d.GrantId).Distinct(StringComparer.Ordinal).ToList(),
                         Failed = secrets.Failed.ToList()
                     }));
+                    if (request.AskEveryTool && secrets.Failed.Count > 0) throw new InvalidOperationException("The key of the Publish stage could not be delivered on this host: " + secrets.Failed[0].Message);
                 }
 
                 if (request.ToolServers != null && request.ToolServers.Count > 0)

@@ -43,20 +43,22 @@ namespace Armada.Server
             registries.Harbors = new HarborLinkRegistryProbe(components.HarborConnectionManager);
             ReleasePreconditions preconditions = new ReleasePreconditions(components.Database, components.Settings, components.Authority, registries) { Keys = keys };
             PublishIntentService intents = new PublishIntentService(components.Database, components.Settings, events);
-            ReleaseGit git = new ReleaseGit(components.Database, components.Settings, components.Git, commands);
-            ReleaseCommands runner = new ReleaseCommands(components.Settings, commands, components.CheckRunService);
-            ReleaseBuilder builder = new ReleaseBuilder(components.Settings, git, runner, components.WorkflowProfileService, components.Artifacts);
-            PublishStageGate gate = new PublishStageGate(components.Database, preconditions, intents, components.Artifacts, keys);
+            ReleaseHosts hosts = new ReleaseHosts(components.Database, components.Settings, commands, components.HarborConnectionManager);
+            ReleaseGit git = new ReleaseGit(components.Database, components.Settings, components.Git, hosts);
+            ReleaseCommands runner = new ReleaseCommands(components.Settings, components.CheckRunService);
+            ReleaseBuilder builder = new ReleaseBuilder(git, runner, components.WorkflowProfileService, components.Artifacts);
+            PublishStageGate gate = new PublishStageGate(components.Database, preconditions, intents, components.Artifacts, keys, hosts);
             ReleaseParts parts = new ReleaseParts
             {
-                Database = components.Database, Settings = components.Settings, Logging = components.Logging, Git = git, Proposer = new ReleaseProposer(components.Database, git), Builder = builder,
+                Database = components.Database, Settings = components.Settings, Logging = components.Logging, Git = git, Hosts = hosts, Proposer = new ReleaseProposer(components.Database, git), Builder = builder,
                 Missions = new ReleaseMissions(components.Database, components.Admiral), Approvals = new ReleaseApprovalService(components.Database, events), Registries = registries, Intents = intents,
                 Preconditions = preconditions, Gate = gate, Events = events, Keys = keys,
-                Publisher = new PackagePublisher(components.Database, preconditions, intents, registries, http, components.Artifacts, builder, runner, keys)
+                Publisher = new PackagePublisher(components.Database, preconditions, intents, registries, http, components.Artifacts, hosts, runner, keys)
             };
             ReleaseConductor conductor = new ReleaseConductor(parts) { MergeQueue = components.MergeQueue, DependentUpdates = components.ReleaseService.DependentUpdates };
             components.Releases = new ReleasePipelineService(parts, conductor, components.WorkflowProfileService, components.LineageContext!);
             components.ReleaseSecretGate = gate;
+            if (components.MergeQueue is MergeQueueService queue) queue.ReleaseBranches = new ReleaseBranchHosts(components.Database, git);
             components.AgentLifecycle.PublishStage = gate;
             components.ReleaseService.Approvals = parts.Approvals;
             if (components.Publishing == null) return;

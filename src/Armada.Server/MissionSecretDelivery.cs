@@ -70,6 +70,8 @@ namespace Armada.Server
         public async Task<SecretHostRequirement> PlaceAsync(Mission mission, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(mission);
+            string? release = _Release == null ? null : await _Release.ReadHostAsync(mission, token).ConfigureAwait(false);
+            if (release != null) return new SecretHostRequirement { HarborId = release, Reason = "its release runs on Harbor " + release + " only" };
             if (String.IsNullOrEmpty(mission.EmployeeId)) return new SecretHostRequirement();
             return await _Planner.PlaceAsync(await SecretRunReader.ReadAsync(_Database, _Release, mission, null, token).ConfigureAwait(false), token).ConfigureAwait(false);
         }
