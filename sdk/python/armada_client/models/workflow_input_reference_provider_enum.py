@@ -9,3 +9,4 @@ class WorkflowInputReferenceProviderEnum(OpenStrEnum):
     FILE_PATH = "FilePath"
     HASHI_CORP_VAULT = "HashiCorpVault"
     ONE_PASSWORD = "OnePassword"
+    VAULT_SECRET = "VaultSecret"

@@ -26,6 +26,7 @@ _WIRE_NAMES = camel_names(
     "ConnectionStatus",
     "MaxConcurrentJobs",
     "Enabled",
+    "PublishingHost",
     "ProtocolVersion",
     "OsPlatform",
     "Architecture",
@@ -48,6 +49,7 @@ class HarborInput:
         connection_status (HarborConnectionStatusEnum | Unset):
         max_concurrent_jobs (int | Unset):
         enabled (bool | Unset):
+        publishing_host (bool | Unset):
         protocol_version (None | str | Unset):
         os_platform (None | str | Unset):
         architecture (None | str | Unset):
@@ -65,6 +67,7 @@ class HarborInput:
     connection_status: HarborConnectionStatusEnum | Unset = UNSET
     max_concurrent_jobs: int | Unset = UNSET
     enabled: bool | Unset = UNSET
+    publishing_host: bool | Unset = UNSET
     protocol_version: None | str | Unset = UNSET
     os_platform: None | str | Unset = UNSET
     architecture: None | str | Unset = UNSET
@@ -105,6 +108,8 @@ class HarborInput:
         max_concurrent_jobs = self.max_concurrent_jobs
 
         enabled = self.enabled
+
+        publishing_host = self.publishing_host
 
         protocol_version: None | str | Unset
         if isinstance(self.protocol_version, Unset):
@@ -167,6 +172,8 @@ class HarborInput:
             field_dict["MaxConcurrentJobs"] = max_concurrent_jobs
         if enabled is not UNSET:
             field_dict["Enabled"] = enabled
+        if publishing_host is not UNSET:
+            field_dict["PublishingHost"] = publishing_host
         if protocol_version is not UNSET:
             field_dict["ProtocolVersion"] = protocol_version
         if os_platform is not UNSET:
@@ -230,6 +237,8 @@ class HarborInput:
         max_concurrent_jobs = d.pop("MaxConcurrentJobs", UNSET)
 
         enabled = d.pop("Enabled", UNSET)
+
+        publishing_host = d.pop("PublishingHost", UNSET)
 
         def _parse_protocol_version(data: object) -> None | str | Unset:
             if data is None:
@@ -315,6 +324,7 @@ class HarborInput:
             connection_status=connection_status,
             max_concurrent_jobs=max_concurrent_jobs,
             enabled=enabled,
+            publishing_host=publishing_host,
             protocol_version=protocol_version,
             os_platform=os_platform,
             architecture=architecture,

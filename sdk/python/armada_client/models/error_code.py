@@ -100,6 +100,7 @@ class ErrorCode(OpenStrEnum):
     PLAN_DOES_NOT_FIT = "PlanDoesNotFit"
     RECOVERY_PENDING = "RecoveryPending"
     RECOVERY_REVISION_CONFLICT = "RecoveryRevisionConflict"
+    RELEASE_BLOCKED = "ReleaseBlocked"
     REMOTE_UNAVAILABLE = "RemoteUnavailable"
     REMOVED = "Removed"
     RETUNE_LIMIT_REACHED = "RetuneLimitReached"

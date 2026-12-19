@@ -371,6 +371,36 @@ namespace Test.Shared.Suites.E2E
                 Commands = new List<string> { "deps show" },
                 Client = "FleetsClient"
             },
+            new NameTableRow("Registry")
+            {
+                Word = "registr",
+                Routes = new List<string> { "GET /api/v1/registries", "POST /api/v1/registries", "POST /api/v1/registries/enumerate", "GET /api/v1/registries/{id}", "PUT /api/v1/registries/{id}", "DELETE /api/v1/registries/{id}", "POST /api/v1/registries/{id}/probe" },
+                Tools = new List<string> { "add_registry", "update_registry", "remove_registry", "probe_registry" },
+                SocketCommands = new List<string> { "list_registries", "add_registry", "get_registry", "update_registry", "remove_registry", "probe_registry" },
+                EntityTypes = new List<string> { "registries" },
+                Commands = new List<string> { "registry list", "registry add", "registry update", "registry remove", "registry probe" },
+                Client = "RegistriesClient",
+                IdPrefix = "reg_"
+            },
+            new NameTableRow("Publish intent")
+            {
+                Word = "publish",
+                Routes = new List<string> { "GET /api/v1/publish-intents", "POST /api/v1/publish-intents/enumerate", "GET /api/v1/publish-intents/{id}", "POST /api/v1/publish-intents/{id}/abandon" },
+                Tools = new List<string> { "claim_publish_intent", "publish_package", "check_published" },
+                SocketCommands = new List<string> { "list_publish_intents", "get_publish_intent", "abandon_publish_intent" },
+                EntityTypes = new List<string> { "publish_intents" },
+                Client = "RegistriesClient",
+                IdPrefix = "pin_"
+            },
+            new NameTableRow("Release approval")
+            {
+                Word = "release",
+                Routes = new List<string> { "GET /api/v1/release-approvals", "POST /api/v1/release-approvals/enumerate", "GET /api/v1/release-approvals/{id}", "POST /api/v1/release-approvals/{id}/approve", "POST /api/v1/release-approvals/{id}/reject" },
+                SocketCommands = new List<string> { "list_release_approvals", "get_release_approval", "approve_release", "reject_release" },
+                Commands = new List<string> { "release approve" },
+                Client = "ReleaseApprovalsClient",
+                IdPrefix = "rap_"
+            },
             new NameTableRow("Propagation")
             {
                 Word = "propagation",

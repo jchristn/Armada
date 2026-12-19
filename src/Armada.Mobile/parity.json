@@ -1137,6 +1137,14 @@
     },
     {
       "kind": "api",
+      "key": "abandonPublishIntent",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "acceptAgentCard",
       "status": "not-applicable",
       "mobile": "",
@@ -1249,11 +1257,27 @@
     },
     {
       "kind": "api",
+      "key": "approveObjectiveVersion",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "approveProposal",
       "status": "implemented",
       "mobile": "useAskConversation",
       "workstream": "W1.1",
       "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+    },
+    {
+      "kind": "api",
+      "key": "approveRelease",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -1358,6 +1382,14 @@
       "mobile": "",
       "workstream": "W4.3",
       "notes": "the mobile app has no captain or model endpoint evaluation screen: the dashboard runs and cancels Quick and Full Evaluates from the captain page and the endpoint health dialog (MODEL_HETEROGENEITY.md Phase 5 item 4); the app adds one when evaluation needs it on the go"
+    },
+    {
+      "kind": "api",
+      "key": "cancelRelease",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -1686,6 +1718,14 @@
       "mobile": "",
       "workstream": "W4.4",
       "notes": "Credentials (admin). No token is revealed on a phone: creating, replacing and revealing a token stay in the dashboard on a computer. Server > Access shows what each token may do."
+    },
+    {
+      "kind": "api",
+      "key": "createRegistry",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -2030,6 +2070,14 @@
       "mobile": "src/screens/configuration/ProjectProfilesTab, ProjectProfileDetail",
       "workstream": "W4.2",
       "notes": "Project profiles"
+    },
+    {
+      "kind": "api",
+      "key": "deleteRegistry",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -3593,6 +3641,14 @@
     },
     {
       "kind": "api",
+      "key": "getOutwardPost",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getPeer",
       "status": "not-applicable",
       "mobile": "",
@@ -3633,11 +3689,27 @@
     },
     {
       "kind": "api",
+      "key": "getPropagation",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getProxySessionContext",
       "status": "implemented",
       "mobile": "proxyApi.sessionContext (AuthContext)",
       "workstream": "W5.4",
       "notes": "Auth; checked on launch and on every 401 to tell an expired proxy session from an expired Admiral token"
+    },
+    {
+      "kind": "api",
+      "key": "getPublishIntent",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -3649,6 +3721,14 @@
     },
     {
       "kind": "api",
+      "key": "getRegistry",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getRelease",
       "status": "implemented",
       "mobile": "src/screens/delivery/ReleasesTab.tsx, ReleaseDetail.tsx",
@@ -3657,11 +3737,43 @@
     },
     {
       "kind": "api",
+      "key": "getReleaseApproval",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getReleaseAudit",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getReleaseGitHubPullRequests",
       "status": "implemented",
       "mobile": "src/screens/delivery/ReleasesTab.tsx, ReleaseDetail.tsx",
       "workstream": "W4.1",
       "notes": "Releases"
+    },
+    {
+      "kind": "api",
+      "key": "getReleaseRun",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getReleaseWorkflow",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -4038,6 +4150,22 @@
       "mobile": "src/screens/vessels",
       "workstream": "W3.1",
       "notes": "Vessels"
+    },
+    {
+      "kind": "api",
+      "key": "getVesselReleaseSettings",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getVesselRemoteProtection",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -4457,6 +4585,14 @@
     },
     {
       "kind": "api",
+      "key": "listFleetDependencies",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listFleets",
       "status": "implemented",
       "mobile": "src/screens/fleets",
@@ -4593,11 +4729,27 @@
     },
     {
       "kind": "api",
+      "key": "listObjectiveVersions",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listObjectives",
       "status": "implemented",
       "mobile": "src/screens/delivery/ReleaseDetail.tsx, src/screens/activity/HistoryTab.tsx",
       "workstream": "W3.3",
       "notes": "called by Release detail and History (W4.1, W4.3), not by the backlog screens"
+    },
+    {
+      "kind": "api",
+      "key": "listOutwardPosts",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -4630,6 +4782,38 @@
       "mobile": "src/screens/configuration/PromptTemplatesTab, PromptTemplateDetail",
       "workstream": "W4.2",
       "notes": "Prompt Templates"
+    },
+    {
+      "kind": "api",
+      "key": "listPropagations",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "listPublishIntents",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "listRegistries",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "listReleaseApprovals",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -4750,6 +4934,14 @@
       "mobile": "",
       "workstream": "W4.4",
       "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "listToolchains",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -4953,6 +5145,14 @@
     },
     {
       "kind": "api",
+      "key": "openDependentUpdates",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "openRuntimeLoginTerminal",
       "status": "implemented",
       "mobile": "RuntimeLoginDetailScreen",
@@ -4974,6 +5174,14 @@
       "mobile": "",
       "workstream": "W2.2",
       "notes": "black box browsing, evidence, maintenance and administration are dashboard, TUI, CLI and MCP surfaces (MISSION_BLACKBOX_PLAN.md 11); the app reads entries, briefs, resolve and recovery only"
+    },
+    {
+      "kind": "api",
+      "key": "postOutward",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -5073,6 +5281,14 @@
     },
     {
       "kind": "api",
+      "key": "previewRelease",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "previewRetire",
       "status": "implemented",
       "mobile": "src/screens/organization/useRetireEmployee.tsx",
@@ -5113,11 +5329,27 @@
     },
     {
       "kind": "api",
+      "key": "probeRegistry",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "probeToolServer",
       "status": "planned",
       "mobile": "",
       "workstream": "W4.4",
       "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "probeToolchains",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -5134,6 +5366,14 @@
       "mobile": "MergeEntryDetail",
       "workstream": "W2.4",
       "notes": "also row actions in MergeQueueList"
+    },
+    {
+      "kind": "api",
+      "key": "proposeReleaseVersion",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -5270,6 +5510,14 @@
       "mobile": "useAskConversation",
       "workstream": "W1.1",
       "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+    },
+    {
+      "kind": "api",
+      "key": "rejectRelease",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -5441,6 +5689,14 @@
     },
     {
       "kind": "api",
+      "key": "retryRelease",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "retuneEmployee",
       "status": "not-applicable",
       "mobile": "",
@@ -5478,6 +5734,14 @@
       "mobile": "src/screens/organization/EmployeeAuthority.tsx",
       "workstream": "AG-2.40",
       "notes": "Take back on an employee's Permissions tab"
+    },
+    {
+      "kind": "api",
+      "key": "revokeObjectiveVersion",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -5622,6 +5886,14 @@
       "mobile": "",
       "workstream": "W3.1",
       "notes": "Vessels"
+    },
+    {
+      "kind": "api",
+      "key": "scanFleetDependencies",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -5774,6 +6046,22 @@
       "mobile": "src/components/approvals/SnoozeButton.tsx",
       "workstream": "W1.3",
       "notes": "Needs-you inbox"
+    },
+    {
+      "kind": "api",
+      "key": "startRelease",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "startReleaseWorkflow",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -6105,6 +6393,14 @@
     },
     {
       "kind": "api",
+      "key": "updateRegistry",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "updateRelease",
       "status": "implemented",
       "mobile": "src/screens/delivery/ReleasesTab.tsx, ReleaseDetail.tsx",
@@ -6201,6 +6497,14 @@
     },
     {
       "kind": "api",
+      "key": "updateVesselReleaseSettings",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "updateWorkflowProfile",
       "status": "implemented",
       "mobile": "src/screens/configuration/WorkflowProfilesTab, WorkflowProfileDetail",
@@ -6286,6 +6590,14 @@
       "mobile": "",
       "workstream": "AG-3.25",
       "notes": "the evaluation sets that judge a retune are approved by people on the dashboard and in the CLI"
+    },
+    {
+      "kind": "api",
+      "key": "withdrawRelease",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",

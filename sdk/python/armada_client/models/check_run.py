@@ -42,6 +42,7 @@ _WIRE_NAMES = camel_names(
     "ExternalId",
     "ExternalUrl",
     "EnvironmentName",
+    "CommandOverridden",
     "WorkingDirectory",
     "BranchName",
     "CommitHash",
@@ -80,6 +81,7 @@ class CheckRun:
         external_id (None | str | Unset):
         external_url (None | str | Unset):
         environment_name (None | str | Unset):
+        command_overridden (bool | None | Unset):
         working_directory (None | str | Unset):
         branch_name (None | str | Unset):
         commit_hash (None | str | Unset):
@@ -113,6 +115,7 @@ class CheckRun:
     external_id: None | str | Unset = UNSET
     external_url: None | str | Unset = UNSET
     environment_name: None | str | Unset = UNSET
+    command_overridden: bool | None | Unset = UNSET
     working_directory: None | str | Unset = UNSET
     branch_name: None | str | Unset = UNSET
     commit_hash: None | str | Unset = UNSET
@@ -220,6 +223,12 @@ class CheckRun:
             environment_name = UNSET
         else:
             environment_name = self.environment_name
+
+        command_overridden: bool | None | Unset
+        if isinstance(self.command_overridden, Unset):
+            command_overridden = UNSET
+        else:
+            command_overridden = self.command_overridden
 
         working_directory: None | str | Unset
         if isinstance(self.working_directory, Unset):
@@ -333,6 +342,8 @@ class CheckRun:
             field_dict["ExternalUrl"] = external_url
         if environment_name is not UNSET:
             field_dict["EnvironmentName"] = environment_name
+        if command_overridden is not UNSET:
+            field_dict["CommandOverridden"] = command_overridden
         if working_directory is not UNSET:
             field_dict["WorkingDirectory"] = working_directory
         if branch_name is not UNSET:
@@ -494,6 +505,15 @@ class CheckRun:
 
         environment_name = _parse_environment_name(d.pop("EnvironmentName", UNSET))
 
+        def _parse_command_overridden(data: object) -> bool | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(bool | None | Unset, data)
+
+        command_overridden = _parse_command_overridden(d.pop("CommandOverridden", UNSET))
+
         def _parse_working_directory(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -646,6 +666,7 @@ class CheckRun:
             external_id=external_id,
             external_url=external_url,
             environment_name=environment_name,
+            command_overridden=command_overridden,
             working_directory=working_directory,
             branch_name=branch_name,
             commit_hash=commit_hash,

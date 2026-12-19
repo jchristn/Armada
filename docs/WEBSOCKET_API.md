@@ -1489,7 +1489,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-602 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+634 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1567,6 +1567,26 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `list_account_notices` | `POST /api/v1/account-notices/enumerate` |  | `EnumerationQuery` | Authenticated |
 | `mark_account_notice_sent` | `POST /api/v1/account-notices/{id}/sent` | `id` |  | AdminOnly |
 
+### Vault
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_secret_grants` | `POST /api/v1/secret-grants/enumerate` |  | `SecretGrantQuery` | Authenticated |
+| `grant_secret` | `POST /api/v1/secret-grants` |  | `SecretGrantRequest` | TenantAdmin |
+| `preview_secret_grant` | `POST /api/v1/secret-grants/preview` |  | `SecretGrantRequest` | TenantAdmin |
+| `get_secret_grant` | `GET /api/v1/secret-grants/{id}` | `id` |  | Authenticated |
+| `revoke_secret_grant` | `DELETE /api/v1/secret-grants/{id}` | `id` |  | TenantAdmin |
+| `list_secret_uses` | `POST /api/v1/secret-uses/enumerate` |  | `SecretUseQuery` | Authenticated |
+| `list_secrets` | `POST /api/v1/secrets/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `create_secret` | `POST /api/v1/secrets` |  | `SecretWriteRequest` | TenantAdmin |
+| `get_secret` | `GET /api/v1/secrets/{id}` | `id` |  | Authenticated |
+| `update_secret` | `PUT /api/v1/secrets/{id}` | `id` | `SecretWriteRequest` | TenantAdmin |
+| `delete_secret` | `DELETE /api/v1/secrets/{id}` | `id` |  | TenantAdmin |
+| `reveal_secret` | `POST /api/v1/secrets/{id}/reveal` | `id` | `RevealRequest` | Authenticated |
+| `rotate_master_key` | `POST /api/v1/vault/rotate-key` |  |  | AdminOnly |
+| `get_outbound_allowed_networks` | `GET /api/v1/outbound/allowed-networks` |  |  | TenantAdmin |
+| `update_outbound_allowed_networks` | `PUT /api/v1/outbound/allowed-networks` |  | `OutboundAllowedNetworksRequest` | TenantAdmin |
+
 ### Tool servers
 
 | Command | Route | Fields | Body | Who |
@@ -1580,20 +1600,6 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `list_employee_tool_grants` | `GET /api/v1/employees/{id}/tool-grants` | `id` |  | Authenticated |
 | `grant_tool_server` | `POST /api/v1/employees/{id}/tool-grants` | `id` | `ToolGrantRequest` | TenantAdmin |
 | `revoke_tool_server_grant` | `DELETE /api/v1/employees/{id}/tool-grants/{serverId}` | `id`, `path.serverId` |  | TenantAdmin |
-
-### Vault
-
-| Command | Route | Fields | Body | Who |
-|---|---|---|---|---|
-| `list_secrets` | `POST /api/v1/secrets/enumerate` |  | `EnumerationQuery` | Authenticated |
-| `create_secret` | `POST /api/v1/secrets` |  | `SecretWriteRequest` | TenantAdmin |
-| `get_secret` | `GET /api/v1/secrets/{id}` | `id` |  | Authenticated |
-| `update_secret` | `PUT /api/v1/secrets/{id}` | `id` | `SecretWriteRequest` | TenantAdmin |
-| `delete_secret` | `DELETE /api/v1/secrets/{id}` | `id` |  | TenantAdmin |
-| `reveal_secret` | `POST /api/v1/secrets/{id}/reveal` | `id` | `RevealRequest` | Authenticated |
-| `rotate_master_key` | `POST /api/v1/vault/rotate-key` |  |  | AdminOnly |
-| `get_outbound_allowed_networks` | `GET /api/v1/outbound/allowed-networks` |  |  | TenantAdmin |
-| `update_outbound_allowed_networks` | `PUT /api/v1/outbound/allowed-networks` |  | `OutboundAllowedNetworksRequest` | TenantAdmin |
 
 ### Fleets
 
@@ -1624,6 +1630,31 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_release_workflow` | `GET /api/v1/releases/{id}/workflow` | `id` |  | Authenticated |
 | `start_release_workflow` | `POST /api/v1/releases/{id}/workflow` | `id` |  | TenantAdmin |
 | `get_release_audit` | `GET /api/v1/releases/{id}/audit` | `id` |  | Authenticated |
+| `list_registries` | `POST /api/v1/registries/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `add_registry` | `POST /api/v1/registries` |  | `PackageRegistry` | TenantAdmin |
+| `get_registry` | `GET /api/v1/registries/{id}` | `id` |  | Authenticated |
+| `update_registry` | `PUT /api/v1/registries/{id}` | `id` | `PackageRegistry` | TenantAdmin |
+| `remove_registry` | `DELETE /api/v1/registries/{id}` | `id` |  | TenantAdmin |
+| `probe_registry` | `POST /api/v1/registries/{id}/probe` | `id` | `RegistryProbeRequest` | Authenticated |
+| `list_publish_intents` | `POST /api/v1/publish-intents/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_publish_intent` | `GET /api/v1/publish-intents/{id}` | `id` |  | Authenticated |
+| `abandon_publish_intent` | `POST /api/v1/publish-intents/{id}/abandon` | `id` | `PublishIntentAbandonRequest` | Authenticated |
+| `preview_release` | `POST /api/v1/releases/preview` |  | `ReleaseStartRequest` | Authenticated |
+| `start_release` | `POST /api/v1/releases/start` |  | `ReleaseStartRequest` | Authenticated |
+| `get_release_run` | `GET /api/v1/releases/{id}/run` | `id` |  | Authenticated |
+| `propose_version` | `POST /api/v1/releases/{id}/version` | `id` | `ReleaseVersionProposalRequest` | Authenticated |
+| `retry_release` | `POST /api/v1/releases/{id}/retry` | `id` | `ReleaseResumeRequest` | Authenticated |
+| `cancel_release` | `POST /api/v1/releases/{id}/cancel` | `id` |  | Authenticated |
+| `propose_withdrawal` | `POST /api/v1/releases/{id}/withdraw` | `id` | `ReleaseWithdrawRequest` | Authenticated |
+| `list_release_approvals` | `POST /api/v1/release-approvals/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_release_approval` | `GET /api/v1/release-approvals/{id}` | `id` |  | Authenticated |
+| `approve_release` | `POST /api/v1/release-approvals/{id}/approve` | `id` | `ReleaseAnswerRequest` | Authenticated |
+| `reject_release` | `POST /api/v1/release-approvals/{id}/reject` | `id` | `ReleaseAnswerRequest` | Authenticated |
+| `get_vessel_release_settings` | `GET /api/v1/vessels/{id}/release-settings` | `id` |  | Authenticated |
+| `update_vessel_release_settings` | `PUT /api/v1/vessels/{id}/release-settings` | `id` | `VesselReleaseSettings` | TenantAdmin |
+| `list_objective_versions` | `GET /api/v1/objectives/{id}/versions` | `id` |  | Authenticated |
+| `approve_objective_version` | `POST /api/v1/objectives/{id}/versions` | `id` | `ObjectiveVersionRequest` | Authenticated |
+| `revoke_objective_version` | `DELETE /api/v1/objectives/{id}/versions/{version}` | `id`, `path.version` |  | Authenticated |
 
 ### Vessels
 
@@ -2384,10 +2415,14 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `captain_selection_candidate` | `captain_selection_candidates` | `POST /api/v1/captain-selection-decisions/{id}/candidates/enumerate` | `id` |
 | `reveals` | `reveal` | `POST /api/v1/reveals/enumerate` |  |
 | `secrets` | `secret` | `POST /api/v1/secrets/enumerate` |  |
+| `secret_grants` | `secret_grant` | `POST /api/v1/secret-grants/enumerate` |  |
+| `secret_uses` | `secret_use` | `POST /api/v1/secret-uses/enumerate` |  |
 | `artifacts` | `artifact` | `POST /api/v1/artifacts/enumerate` |  |
 | `scratch_workspaces` | `scratch_workspace` | `POST /api/v1/scratch-workspaces/enumerate` |  |
 | `propagations` | `propagation` | `POST /api/v1/propagations/enumerate` |  |
 | `outward_posts` | `outward_post` | `POST /api/v1/outward-posts/enumerate` |  |
+| `registries` | `registry` | `POST /api/v1/registries/enumerate` |  |
+| `publish_intents` | `publish_intent` | `POST /api/v1/publish-intents/enumerate` |  |
 | `tool_servers` | `tool_server` | `POST /api/v1/tool-servers/enumerate` |  |
 | `blackbox` | `black_box`, `blackbox_entries` | `POST /api/v1/blackbox/enumerate` |  |
 
