@@ -9,6 +9,7 @@ import StorageTable from '../components/storage/StorageTable';
 import type { StorageHostReport, StorageSnapshot } from 'armada-ai-client/types/storage';
 import { formatStorageBytes } from '../lib/storageFormatting';
 import './Storage.css';
+import { percentOf } from '../lib/numbers';
 
 export default function Storage() {
   const { isAdmin } = useAuth();
@@ -140,7 +141,7 @@ export default function Storage() {
           { key: 'totalBytes', label: t('storage.capacity'), render: v => bytes(v.totalBytes) },
           { key: 'availableBytes', label: t('storage.available'), render: v => bytes(v.availableBytes) },
           { key: 'status', label: t('storage.status'), render: v => state(v.status) },
-          { key: 'utilization', label: t('storage.utilization'), render: v => v.utilization != null ? new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(v.utilization) : t('storage.unavailable') },
+          { key: 'utilization', label: t('storage.utilization'), render: v => v.utilization != null ? percentOf(v.utilization, 1) : t('storage.unavailable') },
         ]} /></>}
         {tab === 'files' && <><p className="text-dim">{t('storage.filesHelp')}</p><StorageTable name="files" rows={files} columns={[
           { key: 'host', label: t('storage.host'), required: true, render: f => f.host },

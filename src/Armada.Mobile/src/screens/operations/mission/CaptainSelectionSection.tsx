@@ -16,6 +16,7 @@ import { SelectionExplanationView, hasExplanation } from './SelectionExplanation
 import { useLoginLookup } from '../../../data/useLoginLookup';
 import { loginIdentity } from '@dashboard/lib/runtimeLogins';
 import { pageAt, pageCount } from 'armada-ai-client/paging';
+import { percentOf } from '@dashboard/lib/numbers';
 
 /** Rows per page of the history, comparison and preview lists. */
 const SELECTION_PAGE_SIZE = 10;
@@ -27,7 +28,7 @@ export function CaptainSelectionSection(props: SelectionProps) {
   return <CaptainSelectionBody key={props.missionId} {...props} />;
 }
 function CaptainSelectionBody({ missionId, status, revision, onOpen }: SelectionProps) {
-  const { t, locale, formatDateTime } = useLocale();
+  const { t, formatDateTime } = useLocale();
   const { colors } = useTheme();
   const [summary, setSummary] = useState<CaptainSelectionSummary | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -50,7 +51,7 @@ function CaptainSelectionBody({ missionId, status, revision, onOpen }: Selection
   const initialFocus = useRef(true);
   const latest = record ?? summary?.currentAttempt ?? summary?.latestDecision;
   const percent = (value?: number | null) => value == null || !Number.isFinite(value) ? t('Unknown')
-    : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(value / 100);
+    : percentOf(value / 100, 1);
   const load = useCallback(async () => {
     if (!focused.current) return;
     abort.current?.abort();
