@@ -32,8 +32,8 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 | MCP tools | 390 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 709 | 0 |
-| WebSocket event types | 108 | 0 |
-| CLI commands | 321 | 0 |
+| WebSocket event types | 113 | 0 |
+| CLI commands | 322 | 0 |
 | Settings keys | 559 | 12 |
 | A2A protocol endpoints | 15 | 0 |
 
@@ -1337,6 +1337,7 @@ Generic events carry a `message` and the payload `{ entityType, entityId, captai
 | `account.changed_from_outside` | tenant | `ArmadaEvent` |
 | `approval-needed` | tenant | `entityType`, `entityId`, `missionId`, `title`, `status`, `vesselId`, `voyageId`, `reviewRequestedUtc` |
 | `artifact.created` | tenant | `ArmadaEvent` |
+| `authority.changed` | tenant | `id`, `employeeId` |
 | `blackbox.analyzed` | tenant | `BlackBoxAnalyzedPayload` + `entryId`, `missionId`, `voyageId`, `state`, `triage`, `rulesVersion` |
 | `blackbox.capture_failed` | tenant | `BlackBoxCaptureFailedPayload` + `missionId`, `voyageId`, `step`, `error` |
 | `blackbox.captured` | tenant | `BlackBoxCapturedPayload` + `entryId`, `missionId`, `voyageId`, `vesselId`, `phase`, `step`, `kind`, `attempt`, `captureMode` |
@@ -1345,6 +1346,7 @@ Generic events carry a `message` and the payload `{ entityType, entityId, captai
 | `blackbox.recovery_run` | tenant | `BlackBoxRecoveryRunPayload` + `entryId`, `pathId`, `recommendationId`, `dryRun`, `succeeded`, `stepsRun`, `stepsFailed`, `userId` |
 | `blackbox.resolved` | tenant | `BlackBoxResolvedPayload` + `entryId`, `missionId`, `voyageId`, `resolution` |
 | `blackbox.storage_fallback` | tenant | `BlackBoxStorageFallbackPayload` + `entryId`, `from`, `to`, `error` |
+| `budget.changed` | tenant | `id`, `employeeId` |
 | `captain-selection.changed` | tenant | `missionId`, `voyageId`, `decisionId`, `outcome` |
 | `captain.batch_deleted` | tenant | generic |
 | `captain.changed` | tenant | `id`, `name`, `state`, `loginId` |
@@ -1417,9 +1419,12 @@ Generic events carry a `message` and the payload `{ entityType, entityId, captai
 | `mission.waiting_long` | tenant | generic |
 | `mission.work_produced` | tenant | generic |
 | `objective.changed` | tenant | `Objective` |
+| `outward.changed` | tenant | `id`, `employeeId` |
 | `peer.changed` | tenant | `id`, `change`, `peerState`, `agentState` |
 | `plan.fit` | tenant | `ArmadaEvent` |
+| `propagation.changed` | tenant | `id`, `employeeId` |
 | `proposal.changed` | user | `conversationId`, `proposal` |
+| `registry.changed` | tenant | `id`, `employeeId` |
 | `release.approval` | tenant | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
 | `release.intent` | tenant | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
 | `release.progress` | tenant | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
@@ -1712,6 +1717,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada secret revoke` | `<GRANT>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada secret rotate-key` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada secret uses` |  | `--grant`, `--json`, `--profile`, `--run`, `--secret`, `--server`, `--token`, `--verbose` |
+| `armada server reset-admin` |  | `--continuation-token`, `--email`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada server restart` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada server start` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada server status` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |

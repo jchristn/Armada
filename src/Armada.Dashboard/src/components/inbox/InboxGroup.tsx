@@ -28,7 +28,7 @@ export function sharedAnswer(items: InboxItem[]): string | undefined {
 }
 
 /** The button that gives several items one answer, after a question. Says which of them refused it, and why. */
-export function AnswerAllButton({ items, onChanged }: { items: InboxItem[]; onChanged: () => void }) {
+export function AnswerAllButton({ items, onSent, onChanged }: { items: InboxItem[]; onSent: (item: InboxItem) => void; onChanged: () => void }) {
   const { t } = useLocale();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,6 +45,7 @@ export function AnswerAllButton({ items, onChanged }: { items: InboxItem[]; onCh
       if (!item.id) continue;
       try {
         await answerInboxItem(item.id, { option: option! });
+        onSent(item);
       } catch (err: unknown) {
         failures.push(apiErrorMessage(err, t('The answer was not saved. Try again.')));
       }
@@ -67,12 +68,14 @@ interface InboxGroupProps {
   items: InboxItem[];
   /** Open from the start, for items that wait for a decision or the one a link points at. */
   open: boolean;
+  /** One of the items took the answer. */
+  onSent: (item: InboxItem) => void;
   onChanged: () => void;
   children: ReactNode;
 }
 
 /** Items of one kind from one piece of work, under one line, with an answer for all of them where the kind takes one. */
-export default function InboxGroup({ items, open, onChanged, children }: InboxGroupProps) {
+export default function InboxGroup({ items, open, onSent, onChanged, children }: InboxGroupProps) {
   const { t } = useLocale();
   const [first] = items;
 
@@ -81,7 +84,7 @@ export default function InboxGroup({ items, open, onChanged, children }: InboxGr
       <summary>{t(GROUP_TEXT[first.kind] ?? OTHER_TEXT, { count: items.length })}</summary>
       <div className="inbox-group-tools">
         {first.lineageId && <Link to={lineageHref(first.lineageId)}>{t('Everything this piece of work caused')}</Link>}
-        <AnswerAllButton items={items} onChanged={onChanged} />
+        <AnswerAllButton items={items} onSent={onSent} onChanged={onChanged} />
       </div>
       <div className="inbox-group-items">{children}</div>
     </details>

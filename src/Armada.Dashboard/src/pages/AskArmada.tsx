@@ -108,6 +108,8 @@ interface AskArmadaProps {
   executiveName?: string | null;
   /** The open conversation is with this executive. */
   onExecutive: (executiveId: string) => void;
+  /** The open conversation could not be read, so nobody knows whose it is. */
+  onUnknownExecutive?: () => void;
 }
 
 /**
@@ -115,7 +117,7 @@ interface AskArmadaProps {
  * replies, show confirm cards for state-changing actions, and follow the work they start with live cards and
  * milestone messages, all driven by owner-scoped `ask.*` WebSocket events.
  */
-export default function AskArmada({ executiveId, executiveName, onExecutive }: AskArmadaProps) {
+export default function AskArmada({ executiveId, executiveName, onExecutive, onUnknownExecutive }: AskArmadaProps) {
   const params = useParams();
   const routeConversationId = params.conversationId ?? null;
   const navigate = useNavigate();
@@ -131,8 +133,8 @@ export default function AskArmada({ executiveId, executiveName, onExecutive }: A
   const draftsKeyRef = useRef('');
   draftsKeyRef.current = userId ? `${DRAFTS_STORAGE_KEY}:${userId}` : DRAFTS_STORAGE_KEY;
   // Read by the loaders, which must not run again because the office became known.
-  const officeRef = useRef({ executiveId, homePath, onExecutive, userId });
-  officeRef.current = { executiveId, homePath, onExecutive, userId };
+  const officeRef = useRef({ executiveId, homePath, onExecutive, onUnknownExecutive, userId });
+  officeRef.current = { executiveId, homePath, onExecutive, onUnknownExecutive, userId };
   // The id the office was redirected to from storage; if it no longer loads, the page returns to the office.
   const restoringThreadIdRef = useRef<string | null>(null);
 
@@ -331,6 +333,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive }: A
         forgetLastThread([id]);
         if (restoring) { navigate(officeRef.current.homePath, { replace: true, state: NEW_CONVERSATION_STATE }); return; }
       }
+      if (!officeRef.current.executiveId) officeRef.current.onUnknownExecutive?.();
       if (err instanceof ApiError && err.status === 404) setConvError(t('This conversation was not found. It was deleted, or is no longer shared with you.'));
       else setConvError(errorText(err, t('Failed to load the conversation.')));
     } finally {
@@ -831,7 +834,9 @@ export default function AskArmada({ executiveId, executiveName, onExecutive }: A
     <div className="ask-empty">
       <p className="ask-empty-greeting">{t(greeting)}</p>
       <p className="ask-empty-sub">
-        {t('Ask anything about your fleet, or start work with a quick action.')}
+        {activeCaptain || executiveName
+          ? t('{{name}} answers questions about your fleet. Type one, or start work with a quick action.', { name: executiveName ?? activeCaptain?.name ?? '' })
+          : t('Ask anything about your fleet, or start work with a quick action.')}
       </p>
       <div className="ask-empty-actions">
         {quickActions.map((action) => (
@@ -854,7 +859,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive }: A
           threads={threads}
           selectedId={routeConversationId}
           activity={activity}
-          loading={listLoading}
+          loading={listLoading && (!!executiveId || !convError)}
           error={listError}
           search={search}
           onSearchChange={setSearch}

@@ -17,14 +17,15 @@ but a backup. [UPGRADING.md](docs/UPGRADING.md#changes-to-act-on-when-coming-to-
 installation, and [REMOVED_IN_2.0.md](docs/REMOVED_IN_2.0.md) lists every removed name with its replacement.
 
 - **See what the upgrade would do.** `armada doctor --upgrade-check`, run with the 2.0 CLI while 1.x is still installed,
-  changes nothing. It lists what moves, what is dropped and what would stop the upgrade.
+  changes nothing. It lists what moves, what is dropped and what would stop the upgrade, and only settings that hold something.
+  The 2.0 CLI can also stop a 1.7.0 Admiral on the same computer (`armada server stop`).
 - **PostgreSQL: confirm a dump.** The Admiral does not start until you confirm a backup for exactly the target schema
   version (`ARMADA_CONFIRM_BACKUP_FOR_SCHEMA_VERSION`). On SQLite it takes and checks a copy itself.
 - **Kubernetes: create the Secret `armada-admiral-master-key`** before you apply the new manifests. With a Docker Compose
   file of your own, mount the key file and the volume `admiral-data`; `docker/update.sh` makes the key for the files that
   ship with Armada. Keep a copy of the key apart from the database.
 - **Everyone signs in again.** `apiKey`, `X-Api-Key`, the token `default` and the password `password` of `admin@armada` no
-  longer work. A script needs a token of its own (`armada token create`), and each MCP client is connected again with
+  longer work. `armada server start` names the file with the first sign-in. A script needs a token of its own (`armada token create`), and each MCP client is connected again with
   `armada mcp install`. Replace the old tokens too: `armada token rotate --issued-before-upgrade`.
 - **Update every Harbor and pair it again.** The Admiral and the Harbor refuse a 1.x partner, and a 1.x access key is
   refused.
@@ -74,7 +75,8 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 #### Work
 
 - **Plans say who does each slice and why it fits.** A slice too large for its captain is found before dispatch, and you can
-  give a slice to somebody else. See `docs/WORK_BREAKDOWN.md`.
+  give a slice to somebody else. A builder that finds its slice wrong waits until the planner has changed the plan. See
+  `docs/WORK_BREAKDOWN.md`.
 - **Work without a repository**, in a scratch workspace or none, with stored artifacts. See `docs/WORKSPACES.md` and
   `docs/ARTIFACTS.md`.
 - **Tool servers** are registered once and granted to employees, and run on the Admiral or on a Harbor. See
@@ -114,22 +116,31 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   and traces. See `docs/VAULT.md`.
 - **Sessions and tokens by kind.** `armada login`, `logout` and `whoami`, with one session for the CLI and the TUI.
   `armada token` manages personal, harness and Harbor credentials. A harness token works on MCP only, and you can lend it
-  kinds of approval. An enrollment code gives an unattended machine its first token.
+  kinds of approval, also later (`armada token update <id> --approve <kinds>`). An enrollment code gives an unattended machine
+  its first token.
 
 #### Clients, API and SDKs
 
 - **Every client has the organization:** executives, Needs You, findings, releases, the vault and Insights are in the
   dashboard, the TUI and the mobile app, and most of them in VS Code and the CLI. The Harbor app shows the work of each
   employee on that computer and can tell you what waits. A phone never shows a secret or a token.
+- **Search reads the whole list.** Missions, voyages, docks, the merge queue and events take `search` over REST, WebSocket and
+  MCP, and the dashboard, the mobile app and the TUI use it. Before, the filters of the dashboard looked at the rows of the
+  page you were on.
+- **A client says when your sign-in ended**, offers to sign in again, and recovers by itself after an outage. An answer that
+  somebody gave on another device is shown with its name.
 - **The setup wizard ends with a first answer** of your executive about the repository you added. It can create captains on
   an API endpoint.
 - **The mobile app works with a 1.x Admiral** for sign-in, approvals, missions, voyages and notifications, and says what needs
   2.0.
 - **`/openapi.json` is OpenAPI 3.1** with a schema for every request and answer, and nearly every route has a WebSocket
   command. [ERRORS.md](docs/ERRORS.md) and [CLI_REFERENCE.md](docs/CLI_REFERENCE.md) list every error code and command.
+- **A place to try 2.0.** `docs/REVIEW_2.0.md` starts an Admiral with sample data by one command, with stand-ins for the agent
+  CLIs, and walks through the version.
 - **Safe retries.** Calls that create something take an `Idempotency-Key` header, or `idempotencyKey` over MCP.
 - **Tool lists stay inside a token budget.** A caller sees the MCP tools it may use and is likely to need; `find_tools`
-  searches and calls the rest. A model whose context window cannot hold its prompt and tools is refused before it starts.
+  searches the rest, and `call_read_tool` and `call_acting_tool` run what it finds. A person's list always holds every tool that
+  deletes, approves or publishes. A model whose context window cannot hold its prompt and tools is refused before it starts.
 - **TypeScript and Python clients** in `sdk/typescript` and `sdk/python`. Neither is in a public registry yet. See
   `docs/SDKS.md`.
 
@@ -155,6 +166,8 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   row, so nothing repeats or goes missing while rows arrive. See `docs/ENUMERATION.md`.
 - **What a list cannot read is refused (breaking).** An unknown filter answers `UnknownFilter`, and an unknown status, date or
   order answers `FilterValueInvalid`. 1.x ignored it or returned an empty list.
+- **A voyage needs a vessel and a mission (breaking).** `POST /api/v1/voyages` without them answers `400`, unless `Draft`
+  (`draft` over MCP) is true. 1.x made an empty voyage and dropped the missions of a request that named no vessel.
 - **More requests are checked (breaking).** A mission on its own refuses the fields of a voyage and needs a title or a
   description. A stage for an employee or a duty that nobody has is refused instead of running without a check.
   `POST /api/v1/blackbox/storage/migrate` needs `To`. A vessel's `RepoUrl` may not start with `-` or hold spaces.
@@ -203,17 +216,47 @@ Nothing. What 1.x had deprecated is removed.
 
 - A deployment approved twice at once could run twice, and one whose call was cut off stayed Running. The second call is now
   refused, and the cut-off one ends as Failed.
+- A mission whose run had ended when the Admiral stopped could stay unfinished, because its checks never ran. They run again
+  after the restart, before anything lands.
+- A pull request was opened against the repository's default branch, whatever default branch the vessel names. A landing that
+  was cut off after it opened one failed when it ran again; it now uses the open pull request.
+- With more than ten open pull requests, the others were never checked for a merge.
+- Cancelling a merge queue entry while it was being pushed could mark landed work as Cancelled, and a long merge queue test held
+  up dispatch and recovery.
+- A landing deleted the mission branch before it stored the result, so one that was cut off there could not run again.
+- A fleet action cut off while it dispatched a repository could dispatch it twice. That repository now ends as Failed and says to
+  check for a voyage first.
+- Retry Failed on a voyage made new missions beside the failed ones. It now starts the failed missions again, with the stages that
+  waited for them.
+- A memory search did not look at the key or the summary of a memory.
 - Cancelling a mission at the moment it started could report a cancel that did not happen.
 - A captain with a runtime login could be sent to a Harbor without that login. It now waits for its login's Harbor.
 - A Claude Code permission prompt ended after 300 seconds whatever the setting said.
 - Two parallel slices that change the same line failed the voyage when the conflict was found early. The later slice now goes
   back for rework.
+- A landing into a vessel registered from a local checkout was refused when that checkout had the target branch open. Armada now
+  moves the checkout along, if nothing in it is modified.
+- A merge queue entry failed when its remote could not be reached. It now waits, and is tried again.
+- An entry that a person cancelled in the merge queue could be queued again. Its work now waits for Retry landing.
+- A mission whose pull request was closed without merging stayed open forever. It now ends as a failed landing with that reason.
+- A voyage stayed Failed after its failed landing was retried and landed.
+- Work whose run ended unseen could go to the next stage without its checks. The stage now starts again from its branch.
+- A voyage dispatched from the dashboard denied every review that nobody answered within ten minutes. A review now waits, unless
+  you set a limit.
+- A command on a Harbor ran on after it was cancelled or timed out. The Harbor now stops it, and drops one that has not started.
+- A Harbor whose settings file could not be read started with a new identity. It now uses the newest saved version it can read.
+- A black box entry deleted while it was being analyzed could come back, and one written while its store was away lost evidence.
+- VS Code: moving the black box storage ignored the target you named, moved the records into the database and deleted the source.
+  Purges, fleet action runs, vessel health, import batches, battery packs and Mux endpoints read or sent the wrong fields.
+- The .NET client's socket ignored a path in the server address, so it did not connect behind a proxy that adds one.
+- Two default workflow profiles for the same scope went unnoticed. The profiles page names them and lets you keep one.
 - Searches with a space found nothing in the dashboard, the mobile app and VS Code.
 - A PostgreSQL migration stopped after 30 seconds, so a large table could not be upgraded.
 - A captain launch that failed could leave its configuration file behind.
 - An Admiral that reconnected to the Proxy could be shown as offline.
 - The MCP port of a local Admiral answers to `localhost`, `127.0.0.1` and `::1`.
-- The TUI shows the reason the server gave for a failed call, and commands, lists and refusals say what to do next.
+- The TUI shows the reason the server gave for a failed call, and commands, lists and refusals say what to do next. "Not found"
+  names the kind and the id you asked for, and `armada doctor` says why it skipped a check.
 - Text that was English only in the dashboard, the TUI, the mobile app and VS Code is translated, and numbers follow the
   language.
 

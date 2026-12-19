@@ -468,6 +468,14 @@ namespace Armada.Core.Services.Releases
             if (proposal.TotalChanges == 0)
             {
                 // Nobody has to decide anything, and a release that waited here would hold back the next one.
+                Release? empty = await _Database.Releases.ReadAsync(run.ReleaseId, null, token).ConfigureAwait(false);
+                if (empty != null)
+                {
+                    empty.Status = ReleaseStatusEnum.NothingToRelease;
+                    empty.LastUpdateUtc = Now();
+                    await _Database.Releases.UpdateAsync(empty, token).ConfigureAwait(false);
+                }
+
                 await EndAsync(run, ReleaseRunStateEnum.Completed, "Nothing landed since " + (proposal.PreviousTag ?? "the start") + ", so nothing was released.", token).ConfigureAwait(false);
                 return false;
             }

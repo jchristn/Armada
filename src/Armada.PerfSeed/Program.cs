@@ -123,6 +123,14 @@ namespace Armada.PerfSeed
                     Report("runtime logins (" + captains.Count + " captains bound)", options.Logins, total);
                 }
 
+                List<Employee> employees = new List<Employee>();
+                if (options.Employees > 0)
+                {
+                    employees = await OrganizationSeeder.SeedAsync(db, tenant, user, options, random).ConfigureAwait(false);
+                    await WorkHistorySeeder.BackdateTenantAsync(dbSettings, tenant, now.AddDays(-30)).ConfigureAwait(false);
+                    Report("employees (" + options.Executives + " executives, " + options.InboxItems + " inbox items)", options.Employees, total);
+                }
+
                 // About 10% of voyages are still in flight (missions WorkProduced or PullRequestOpen awaiting landing);
                 // the rest finished. Missions are spread evenly across voyages.
                 int activeVoyages = Math.Max(1, options.Voyages / 10);
@@ -157,7 +165,16 @@ namespace Armada.PerfSeed
                     if (mission.Status == MissionStatusEnum.PullRequestOpen) mission.PrUrl = "https://example.invalid/perf/pull/" + i;
                     if (mission.Status == MissionStatusEnum.Failed || mission.Status == MissionStatusEnum.LandingFailed) mission.FailureReason = "Seeded failure";
                     mission.BranchName = "armada/perf/" + i.ToString("D5");
+                    if (employees.Count > 0)
+                    {
+                        Employee worker = employees[random.Next(employees.Count)];
+                        mission.EmployeeId = worker.Id;
+                        mission.EmployeeName = worker.Name;
+                        mission.Duty = worker.Duties[0];
+                    }
+
                     Mission created = await db.Missions.CreateAsync(mission).ConfigureAwait(false);
+                    if (employees.Count > 0) await WorkHistorySeeder.SeedAsync(db, created, random).ConfigureAwait(false);
                     if (created.Status == MissionStatusEnum.Complete && finished.Count < 200) finished.Add(created);
                     if ((i + 1) % 2500 == 0 && i + 1 < options.Missions) Report("missions", i + 1, total);
                 }
@@ -219,11 +236,11 @@ namespace Armada.PerfSeed
                     ids.RuntimeLoginId = runtimeLoginId;
                 }
 
-                if (options.Employees > 0)
+                if (employees.Count > 0)
                 {
                     ids = ids ?? new PerfSeedIds();
-                    ids.ExecutiveId = await OrganizationSeeder.SeedAsync(db, tenant, user, options, random).ConfigureAwait(false);
-                    Report("employees (" + options.Executives + " executives, " + options.InboxItems + " inbox items, " + options.StandingOrders + " standing orders)", options.Employees, total);
+                    ids.ExecutiveId = employees[0].Id;
+                    await OrganizationSeeder.SeedOrdersAsync(db, tenant, user, employees, options).ConfigureAwait(false);
                 }
 
                 if (ids != null)

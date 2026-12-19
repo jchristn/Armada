@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import type { TrackedWorkMissionSnapshot, TrackedWorkTargetSnapshot, TrackedWork, TrackedWorkSnapshot } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import StatusBadge from '../shared/StatusBadge';
-import { entityTypeLabel, isFailedChildStatus, isWorkActive, statusCounts, workProgress, workRoute } from '../../lib/askWork';
+import { awaitsMerge, entityTypeLabel, isFailedChildStatus, isWorkActive, statusCounts, workProgress, workRoute } from '../../lib/askWork';
 import AskBlackBoxCard from './AskBlackBoxCard';
 
 /** Localized label for a tracked entity type; unknown types render as-is. */
@@ -18,7 +18,7 @@ interface AskWorkCardProps {
   highlighted?: boolean;
 }
 
-function MissionRow({ mission }: { mission: TrackedWorkMissionSnapshot }) {
+function MissionRow({ mission, settled }: { mission: TrackedWorkMissionSnapshot; settled: boolean }) {
   const { t } = useLocale();
   const failed = isFailedChildStatus(mission.status);
   return (
@@ -86,6 +86,11 @@ function MissionRow({ mission }: { mission: TrackedWorkMissionSnapshot }) {
         )}
       </dl>
       {mission.failureReason && <p className="ask-work-row-reason">{mission.failureReason}</p>}
+      {settled && awaitsMerge(mission.status) && !mission.prUrl && (
+        <p className="ask-work-row-reason">
+          {t('The change is finished and not merged yet.')} <Link to={`/missions/${encodeURIComponent(mission.id)}`}>{t('Review and merge')}</Link>
+        </p>
+      )}
     </li>
   );
 }
@@ -189,7 +194,7 @@ export default function AskWorkCard({ work, snapshot, highlighted }: AskWorkCard
 
       {missions.length > 0 && (
         <ul className="ask-work-rows" aria-label={t('Missions')}>
-          {missions.map((m) => <MissionRow key={m.id} mission={m} />)}
+          {missions.map((m) => <MissionRow key={m.id} mission={m} settled={!active} />)}
         </ul>
       )}
       {missions.length === 0 && targets.length > 0 && (

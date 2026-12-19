@@ -176,6 +176,10 @@ namespace Test.Shared.Suites.Services
 
             Mission run = (await rig.Db.Missions.ReadAsync(finding.AmendmentMissionId!))!;
             AssertContains("can be changed", run.Description ?? "", "the planner knows that it may change the slice");
+            MissionAssignmentBlocker? said = await missions.GetAssignmentBlockerAsync((await rig.Db.Missions.ReadAsync(rig.Run.Mission.Id))!);
+            AssertEqual(MissionAssignmentBlockerReasonEnum.AwaitingAmendment, said?.Reason, "every client reads why it waits");
+            AssertEqual(run.EmployeeName, said!.SummaryParams!["holder"], "and who holds it");
+            AssertEqual(run.Id, said.BlockingMissionIds.Single());
             AuthContext planner = rig.Fx.RunOf(rig.Fx.Director);
             planner.MissionId = run.Id;
             planner.LineageId = run.LineageId;

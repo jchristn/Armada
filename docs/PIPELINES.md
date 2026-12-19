@@ -110,19 +110,19 @@ fields are in [EMPLOYEES.md](EMPLOYEES.md#fields).
 
 **Mission**:
 - `EmployeeName`, `EmployeeId` and `Duty`: who does the mission and which duty it carries. A mission without an employee counts as `Build`.
-- `DependsOnMissionId` (string?) -- Mission ID this mission depends on. Cannot be assigned until dependency completes.
-- `RequiresReview` / `ReviewDenyAction` -- Copied from the owning pipeline stage when the mission is created.
-- `WaitForVoyageWorkers` (bool) -- Set by an Architect plan to defer a worker until the voyage's other workers settle.
-- `ParentMissionId` (string?), `BranchStrategy`, `OwnedPaths`, `Depth` -- The mission hierarchy (v1.3.0); see [Mission hierarchy](#mission-hierarchy).
+- `DependsOnMissionId` (string?): Mission ID this mission depends on. Cannot be assigned until dependency completes.
+- `RequiresReview` / `ReviewDenyAction`: Copied from the owning pipeline stage when the mission is created.
+- `WaitForVoyageWorkers` (bool): Set by an Architect plan to defer a worker until the voyage's other workers settle.
+- `ParentMissionId` (string?), `BranchStrategy`, `OwnedPaths`, `Depth`: The mission hierarchy (v1.3.0); see [Mission hierarchy](#mission-hierarchy).
 
 **Captain**:
 - `AllowedDuties` (list): duties this captain may do. Empty means every duty.
 
 **Voyage**:
-- `PipelineId` (string?) -- The pipeline the voyage ran (2.0.0). Voyages created before 2.0.0 have none.
+- `PipelineId` (string?): The pipeline the voyage ran (2.0.0). Voyages created before 2.0.0 have none.
 
 **Fleet / Vessel**:
-- `DefaultPipelineId` (string?) -- Default pipeline for dispatches to this fleet/vessel.
+- `DefaultPipelineId` (string?): Default pipeline for dispatches to this fleet/vessel.
 
 ---
 
@@ -132,8 +132,8 @@ fields are in [EMPLOYEES.md](EMPLOYEES.md#fields).
 
 | Name | Template | Description |
 |------|----------|-------------|
-| Worker | `employee.worker` | Standard mission executor -- writes code, makes changes, commits |
-| Architect | `employee.architect` | Plans work, decomposes goals into missions in one `armada-plan` JSON block (contract version 4) |
+| Worker | `employee.worker` | Standard mission executor: writes code, makes changes, commits |
+| Architect | `employee.architect` | Plans work, decomposes goals into missions in one `armada-plan` JSON block (contract version 5) |
 | Product Manager | `employee.product_manager` | Shapes the product picture, clarifies user outcomes, turns work into durable requirements |
 | Usability Engineer | `employee.usability_engineer` | Improves usability, edge-case experience, and consistency with the surrounding product |
 | Test Engineer | `employee.test_engineer` | Writes tests for changes, follows existing test patterns |
@@ -171,7 +171,7 @@ User calls dispatch(title, vesselId, missions, pipeline: "Reviewed")
     |
     v
 VoyageCreationService.CreateAsync(caller, request)
-    |  REST, MCP, WebSocket, planning, fleet actions and battery runs all call it
+    |  REST, MCP, WebSocket, fleet actions and battery runs all call it
     |  Checks: objective, pipeline by id or name, caller can see the vessel
     v
 ResolvePipelineAsync(pipelineId, vessel)
@@ -214,7 +214,7 @@ replaces the stage employee.
 
 ## 5. Pipeline Resolution
 
-The Admiral resolves which pipeline to use in `ResolvePipelineAsync`. Resolution follows a strict precedence order -- **highest priority wins**:
+The Admiral resolves which pipeline to use in `ResolvePipelineAsync`. Resolution follows a strict precedence order, **highest priority first**:
 
 | Priority | Source | How to Set |
 |----------|--------|------------|
@@ -225,8 +225,8 @@ The Admiral resolves which pipeline to use in `ResolvePipelineAsync`. Resolution
 
 ```
 1. If pipelineId is provided (explicit dispatch override):
-   a. Try ReadAsync(pipelineId)      -- lookup by ID
-   b. Try ReadByNameAsync(pipelineId) -- lookup by name (convenience)
+   a. Try ReadAsync(pipelineId): lookup by ID
+   b. Try ReadByNameAsync(pipelineId): lookup by name (convenience)
    c. If found, use it (highest priority)
    d. If not found: reject the dispatch (PipelineNotFoundException; REST and MCP
       validation report PipelineNotFound first). The defaults below are NOT used.
@@ -323,7 +323,7 @@ if (!String.IsNullOrEmpty(mission.DependsOnMissionId))
     Mission? dependency = await _Database.Missions.ReadAsync(mission.DependsOnMissionId);
     if (dependency == null) return false;
     if (dependency.Status != Complete && dependency.Status != WorkProduced)
-        return false;  // Dependency not satisfied -- skip assignment
+        return false;  // Dependency not satisfied: skip assignment
     if (dependency.Status == WorkProduced && !IsPipelineHandoffPrepared(mission, dependency))
         return false;  // Handoff (branch + context) not written yet
 }
@@ -504,15 +504,15 @@ When a mission reaches `WorkProduced` status (and is not waiting at a review gat
 ### Stage-lag branch hardening
 
 Before handing off, the handoff force-advances the shared branch to the prior
-stage's produced commit. A stage's dock can end on a **detached HEAD** -- its
+stage's produced commit. A stage's dock can end on a **detached HEAD**: its
 commit lives at the dock's live `HEAD` but the shared branch ref still points at
 the older commit. Because the next stage reuses that same branch, it would
 otherwise check out stale code and miss the prior stage's work.
 
 `HardenStageBranchAsync` resolves the completed stage's dock's live `HEAD`
 (`IGitService.GetHeadCommitHashAsync`) and lifts it onto the branch ref via
-`IGitService.ForceAdvanceBranchAsync` (a `git update-ref`, which -- unlike
-`git branch -f` -- tolerates a branch that is checked out or detached in a
+`IGitService.ForceAdvanceBranchAsync` (a `git update-ref`, which, unlike
+`git branch -f`, tolerates a branch that is checked out or detached in a
 worktree sharing the repository). The step is best-effort: a git failure is
 logged and the handoff continues. Architect fan-out does not use it, because the
 worker missions it produces start on fresh branches.
@@ -547,9 +547,8 @@ The Architect employee is special: instead of passing context to the next stage,
 Every stage's output contract comes from one place, `StageOutputContract` (Armada.Core): the Worker's completion line,
 the sections the Test Engineer, Linter, Usability Engineer and Product Manager report, the Judge's sections and
 accepted verdict lines (generated from `JudgeVerdictEnum`, including `SPEC_CONFLICT`), and the Architect's contract
-version 4 plan with a complete JSON example and a field table generated from the plan models. The mission instructions
-state it once, under `## Output Contract`, at the end of the file (since RS-6.11; RS-6.1 placed it after the employee
-prompt); employee templates (Current, Lean and Compact),
+version 5 plan with a complete JSON example and a field table generated from the plan models. The mission instructions
+state it once, under `## Output Contract`, at the end of the file. Employee templates (Current, Lean and Compact),
 captain instructions and the runtime signals list no longer repeat it, and markers are shown on their own lines rather
 than in backticks. The launch prompt's one-line role summary and the format repair turn use the same source.
 
@@ -560,7 +559,7 @@ sentence states it twice; remove that sentence from the template to state it onc
 ### How the instructions file is composed
 
 Every launch kind (a first run, a rework round, an output repair rerun and a rescue) builds its instructions file the
-same way (`InstructionsComposer`, RS-6.11). The employee template is chosen first and its declared slots decide where the
+same way (`InstructionsComposer`). The employee template is chosen first and its declared slots decide where the
 prior stage's handoff goes: a template that contains `{PreviousStageOutput}` (Judge, Test Engineer, Linter) carries the
 evidence, and the description's prior-stage section gets a note instead of a second copy; a template without the slot
 (for example an operator-edited one) gets the evidence in the description, or, when the description has no prior-stage
@@ -581,33 +580,33 @@ trimmed.
 ### Validated slice contracts
 
 Contract version 5 (2.0.0) adds who does each slice and how large it is (`duty`, `employee`, `captainTarget`, `tier`,
-`estimate`, `verifier`), and the fit check that runs before the plan is dispatched. Version 4 plans keep working. See
+`estimate`, `verifier`), and the fit check that runs before the plan is dispatched. See
 [WORK_BREAKDOWN.md](WORK_BREAKDOWN.md).
 
-Built-in Architect prompts request `contractVersion: 4` in the `armada-plan` JSON (version 4 adds the hierarchy fields described under [Contract version 4](#contract-version-4-hierarchy-and-owned-paths); versions 2 and 3 are still accepted). The top level contains `requirements` (stable objective IDs), `decisions` (resolved design choices), and `missions`. Each mission includes `title`, `description`, `kind` (`implementation`, `investigation`, or `integration`), `parent`, `waitForOtherMissions`, `validationCommands`, and `acceptanceCriteria`.
+Built-in Architect prompts request `contractVersion: 5` in the `armada-plan` JSON (version 4 added the hierarchy fields described under [Contract version 4](#contract-version-4-hierarchy-and-owned-paths); versions 2, 3 and 4 are still accepted). The top level contains `requirements` (stable objective IDs), `decisions` (resolved design choices), and `missions`. Each mission includes `title`, `description`, `kind` (`implementation`, `investigation`, or `integration`), `parent`, `waitForOtherMissions`, `validationCommands`, and `acceptanceCriteria`.
 
 Each criterion contains `id` (unique plan-wide), `requirementIds`, `decisionIndexes`, `scenario`, `expected`, `verification`, and `negativeCases`; use `negativeCasesNotApplicableReason` when no negative case applies. Every objective ID must be covered. With two or more missions, the last one must be `integration` with `waitForOtherMissions: true`; a change that fits one slice is a single `implementation` (or `investigation`) mission with no integration slice. Fan-out drops an integration slice that follows a single slice and owns no files (plans written to the older contract), because it would only rerun that slice's checks through a whole extra Worker, Test Engineer and Judge round. Invalid dependencies, duplicate IDs/titles, missing evidence fields or coverage, and missing integration barriers reject the plan before Worker fan-out. Mission details show the contract failure and remediation; dependents are cancelled. Criteria and commands are rendered into the persisted slice for all downstream stages. Optional mission-level `decisionIndexes` select the relevant top-level decisions by unique 1-based index; `[]` copies none, while omission preserves older plans by copying all decisions. Built-in prompts request scoped indexes. Out-of-range or duplicate indexes reject the plan. A full-plan mission/API reference remains in every slice, so omitted context is retrievable without copying the entire plan.
 
-Architects should split compound design decisions into separately verifiable rules, so one partial check cannot stand in for several requirements. In version 3, each criterion explicitly lists the one-based plan decisions it verifies in `decisionIndexes` (`[]` for a general check). These links must be unique, valid and within the slice's decision scope. Every top-level decision must have at least one named acceptance check somewhere in the plan; an orphan is rejected with its decision number and remediation. Persisted slice descriptions number decisions as D1, D2, etc. and show the links beside each criterion for every downstream role. Version 2 remains supported without these new requirements. Untouched previous built-in employee briefs upgrade automatically; operator-edited briefs are preserved.
+Architects should split compound design decisions into separately verifiable rules, so one partial check cannot stand in for several requirements. Since version 3, each criterion explicitly lists the one-based plan decisions it verifies in `decisionIndexes` (`[]` for a general check). These links must be unique, valid and within the slice's decision scope. Every top-level decision must have at least one named acceptance check somewhere in the plan; an orphan is rejected with its decision number and remediation. Persisted slice descriptions number decisions as D1, D2, etc. and show the links beside each criterion for every downstream role. Version 2 remains supported without these new requirements. Untouched previous built-in employee briefs upgrade automatically; operator-edited briefs are preserved.
 
 This gate validates structure and declared traceability, not semantic correctness, completeness of the objective inventory, or whether an agent actually ran its tests. Independent review remains required. Legacy unversioned plans remain supported for customized templates. A malformed or rejected fenced plan does not fall back to loose prose or an older valid block; correct it before restarting the Architect.
 
-FullPipeline rework repeats Worker -> Usability Engineer -> Test Engineer -> Linter -> Judge, retaining the actual original intervening stage sequence and routing/review settings. Recorder follows the replacement Judge. Judge routing excludes the Worker and intervening contributing captains on that slice, rather than checking only its immediate predecessor.
+FullPipeline rework repeats Worker -> Usability Engineer -> Test Engineer -> Linter -> Judge, retaining the actual original intervening stage sequence and routing/review settings. Recorder follows the replacement Judge. Judge routing looks at every captain that contributed to the slice, not only at the one before it: another captain is preferred, and with `ExcludeReviewAuthorsFromJudge` on the contributors are left out.
 
 Dispatch offers **Wait for selected captain**. Its API field is `captainAssignments[].strictCaptain: true` with a `captainId`. Busy, unavailable, or deleted selected captains leave the mission pending; automatic tier-up cannot substitute a different captain. If bounded rework would require tier-up, the mission reports failure and remediation instead. Omitted/false preserves the existing preferred-captain fallback behavior. C# clients use the shared `CaptainAssignmentOverride.StrictCaptain`; dashboard and mobile use the same request shape.
 
 ### Contract version 4: hierarchy and owned paths
 
-Each mission in a version 4 plan may also carry:
+Each mission in a plan of version 4 or later may also carry:
 
 - `parent`: the 1-based index of an earlier mission whose code this one needs, or null. The child starts after the parent's last stage finishes and builds on its result. A parent must name an earlier mission, never itself, and the chain may be at most `Concurrency.MaxHierarchyDepth` deep (4).
 - `ownedPaths`: the files or `dir/` prefixes (globs `*` and `**` allowed) the mission may change. When the plan has more than one implementation mission each must name them (1.7.0); a single implementation mission without them gets a warning. Paths must stay inside the repository and outside `.armada/`.
 - `readsPaths`: context the mission must read but not change.
 - `branchStrategy`: `continue` (build on the parent's branch) or `fork` (branch from the parent's head). It needs a parent. When omitted, the first child continues the parent's branch and later children fork.
 
-Two missions that can run at the same time (neither is an ancestor of the other) must not own the same path: a version 4 plan with such an overlap is rejected with the two missions and the shared path, and the remedy is to make one the parent of the other, merge them, or split ownership. Version 3 plans only warn. `dependsOn` was removed (D-026): a plan of any version that sets it is rejected with an error asking for `parent`.
+Two missions that can run at the same time (neither is an ancestor of the other) must not own the same path: a plan with such an overlap is rejected with the two missions and the shared path, and the remedy is to make one the parent of the other, merge them, or split ownership. Version 3 plans only warn. `dependsOn` was removed (D-026): a plan of any version that sets it is rejected with an error asking for `parent`.
 
-After a Worker finishes, the files it changed outside its owned paths are recorded as an `OwnershipViolation` warning on the mission and in the scorecard; v1.3.0 does not fail the mission for it.
+After a Worker finishes, the files it changed outside its owned paths are recorded as an `OwnershipViolation` warning on the mission and in the scorecard. The mission does not fail for it.
 
 ### Legacy structured output format
 
@@ -689,7 +688,7 @@ If the Architect produces no valid mission definitions, the Architect mission is
 Slices of one plan run at the same time, each in its own dock, when they are disjoint (1.7.0). Two slices are disjoint
 when neither is the other's ancestor, both name `ownedPaths`, their owned paths do not overlap (globs included), and
 neither owns a path the other reads. Paths are compared without case on Windows and macOS and for a vessel placed on a
-Harbor. A version 4 plan with more than one implementation slice must give every slice `ownedPaths`, and a declared path
+Harbor. A plan of version 4 or later with more than one implementation slice must give every slice `ownedPaths`, and a declared path
 may not be absolute, climb out with `..`, or name `.armada/`.
 
 - **Gate.** Before the first stage of a slice starts, it waits with `SliceOverlap` while an earlier or running slice of
@@ -867,20 +866,20 @@ Every route above has a command, such as `create_employee`, `enumerate_pipelines
 
 ### Pages
 
-- **Employees** (**Organization > Employees**, `/organization?tab=employees`; detail at `/employees/{id}`) -- List, create, edit, retire. Prompt template name is a dropdown.
-- **Pipelines** (**Configuration > Pipelines**, `/configuration?tab=pipelines`; detail at `/pipelines/{name}`) -- List, create, edit with up/down stage reordering. Employee name is a dropdown, and each stage has review-gate and deny-action settings; the stage chain shows `[review]` on gated stages.
-- **Compose a pipeline** (`/pipelines/compose`, from **Pipelines**) -- Put steps together for one piece of work, see the policy's objections beside each step, then use the result in Dispatch or save it under a name.
-- **Prompt Templates** (**Configuration > Prompts**, `/configuration?tab=prompts`) -- List with a category filter. Click to open the two-column editor.
-- **Prompt Template Editor** (`/prompt-templates/{name}`) -- Monospace editor + parameter reference panel with click-to-insert.
+- **Employees** (**Organization > Employees**, `/organization?tab=employees`; detail at `/employees/{id}`): List, create, edit, retire. Prompt template name is a dropdown.
+- **Pipelines** (**Configuration > Pipelines**, `/configuration?tab=pipelines`; detail at `/pipelines/{name}`): List, create, edit with up/down stage reordering. Employee name is a dropdown, and each stage has review-gate and deny-action settings; the stage chain shows `[review]` on gated stages.
+- **Compose a pipeline** (`/pipelines/compose`, from **Pipelines**): Put steps together for one piece of work, see the policy's objections beside each step, then use the result in Dispatch or save it under a name.
+- **Prompt Templates** (**Configuration > Prompts**, `/configuration?tab=prompts`): List with a category filter. Click to open the two-column editor.
+- **Prompt Template Editor** (`/prompt-templates/{name}`): Monospace editor + parameter reference panel with click-to-insert.
 
 ### Pipeline fields on other pages
 
-- **Vessel Detail** -- `Default Pipeline` dropdown (not a text field)
-- **Fleet Detail** -- `Default Pipeline` dropdown
-- **Captain Detail** -- the allowed duties
-- **Mission Detail** -- `Employee` field, `Depends On` link to dependency mission, **Resolve Review** for a mission waiting at a review gate
-- **Dispatch** -- Pipeline dropdown showing stage names
-- **Voyage Create** -- Pipeline dropdown
+- **Vessel Detail**: `Default Pipeline` dropdown (not a text field)
+- **Fleet Detail**: `Default Pipeline` dropdown
+- **Captain Detail**: the allowed duties
+- **Mission Detail**: `Employee` field, `Depends On` link to dependency mission, **Resolve Review** for a mission waiting at a review gate
+- **Dispatch**: Pipeline dropdown showing stage names
+- **Voyage Create**: Pipeline dropdown
 
 ### Navigation
 
@@ -901,7 +900,7 @@ Set a default pipeline on a vessel so all dispatches to it use a specific workfl
 
 ### Per-Fleet Default
 
-Set at the fleet level -- applies to all vessels in the fleet unless overridden:
+Set at the fleet level. It applies to all vessels in the fleet unless overridden:
 
 ```jsonc
 // update_fleet

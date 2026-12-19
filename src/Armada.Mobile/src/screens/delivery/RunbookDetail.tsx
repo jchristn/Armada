@@ -10,7 +10,7 @@ import type { Runbook, RunbookExecution, RunbookExecutionStatus, RunbookParamete
 import { buildRunbookDuplicatePayload } from '@dashboard/lib/duplicates';
 import { cloneExecution, createDefaultParameter, createDefaultStep } from '@dashboard/lib/deliveryForms';
 import { canEdit as canEditScoped, resolveCreateScope, scopeLabel } from '@dashboard/lib/scoping';
-import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
+import { ActionBar, DangerActions, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
 import { FormSheet, str } from '../../components/resource/FormSheet';
 import { ResourceRow, useConfirm } from '../../components/resource/ResourceRow';
 import { resourceStyles } from '../../components/resource/styles';
@@ -163,7 +163,6 @@ export function RunbookDetailView({ id, prefill = null, executionId, embedded, o
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
         {canManage ? <Button label={t('Edit')} variant="secondary" icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="runbook-edit" /> : null}
         {canManage ? <Button label={t('Duplicate|verb')} variant="ghost" busy={busy} style={resourceStyles.action} onPress={() => void duplicate()} /> : null}
-        {canManage ? <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} testID="runbook-delete" /> : null}
       </ActionBar>
 
       <FieldCard title={t('Overview')}>
@@ -300,6 +299,7 @@ export function RunbookDetailView({ id, prefill = null, executionId, embedded, o
           onChanged?.();
         }}
       />
+      {canManage ? <DangerActions><Button label={t('Delete')} variant="dangerQuiet" style={resourceStyles.action} onPress={remove} testID="runbook-delete" /></DangerActions> : null}
       <JsonSheet open={jsonOpen} title={r.title} data={r} onClose={() => setJsonOpen(false)} />
       {dialog}
     </DetailBody>
@@ -386,8 +386,8 @@ function ExecutionProgress({ execution, steps, onSaved, onDeleted }: {
         <Button label={saving ? t('Saving...') : t('Save Progress')} busy={saving} style={resourceStyles.action} onPress={() => void save()} testID="runbook-save-progress" />
         <Button label={t('Mark Completed')} variant="secondary" disabled={saving} style={resourceStyles.action} onPress={() => void save('Completed')} testID="runbook-mark-completed" />
         <Button label={t('Cancel Execution')} variant="secondary" disabled={saving} style={resourceStyles.action} onPress={() => void save('Cancelled')} />
-        <Button label={t('Delete Execution')} variant="danger" disabled={saving} style={resourceStyles.action} onPress={remove} />
       </ActionBar>
+      <DangerActions><Button label={t('Delete Execution')} variant="dangerQuiet" disabled={saving} style={resourceStyles.action} onPress={remove} /></DangerActions>
       {dialog}
     </>
   );

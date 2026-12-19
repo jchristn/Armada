@@ -4,7 +4,7 @@ How to choose and evaluate models to run as Armada captains, employee by employe
 
 Models differ in five ways that matter to Armada: how well they reason, how well they code, whether they can call
 tools reliably, how fast they are, and which tasks they happen to be good at. No model is best at all five, and the
-eight built-in employees need very different mixes of them. A model that is a poor Worker can be a fine Recorder; a
+eight employees of the full pipeline need very different mixes of them. A model that is a poor Worker can be a fine Recorder; a
 model that writes excellent code can still be a poor Judge.
 
 So start from the employee, not the model. Decide what the role needs, check the hard requirements, run a small
@@ -107,7 +107,7 @@ inside the dispatched scope. First stage of `FullPipeline`.
 ### Architect
 
 Reads the codebase and decomposes the goal into right-sized missions, emitted as an `armada-plan` block
-(`contractVersion` 4). In v4 each mission names a
+(`contractVersion` 5). Each mission names a
 `parent` only when it needs another mission's code, and lists its `ownedPaths`; two missions that can run in
 parallel must not own the same file, or Armada rejects the plan and asks for a repair.
 

@@ -17,6 +17,8 @@ namespace Armada.DemoSeed.StandIns
 
         private static readonly Regex _Update = new Regex(@"^\s*Rewrite this status update .*?\nUpdate: (.+?)(?:\nWork: |$)", RegexOptions.Compiled | RegexOptions.Singleline);
 
+        private static readonly Regex _Ended = new Regex(@"^The [a-z]+ you assigned to (.+?) \(task .+?\) ended [A-Za-z]+[:.]?(.*)", RegexOptions.Compiled | RegexOptions.Singleline);
+
         private readonly string _Prompt;
         private readonly StandInTools _Tools;
         private readonly StandInVoice _Voice;
@@ -50,8 +52,10 @@ namespace Armada.DemoSeed.StandIns
 
             if (_Prompt.Contains("\nArmada: Work this conversation started has finished", StringComparison.Ordinal))
             {
-                bool failed = _Prompt.LastIndexOf(": Failed (status", StringComparison.Ordinal) > _Prompt.LastIndexOf("has finished. Results:", StringComparison.Ordinal);
-                _Voice.Say(failed ? "It stopped before it was done. What happened is in the update above, and the failed mission is in Needs You." : "That work is done and landed. The update above says what changed and how long each part took.");
+                string results = _Prompt.Substring(Math.Max(0, _Prompt.LastIndexOf("has finished. Results:", StringComparison.Ordinal)));
+                if (results.Contains(": Failed (status", StringComparison.Ordinal)) _Voice.Say("It stopped before it was done. What happened is in the update above, and the failed mission is in Needs You.");
+                else if (results.Contains(": work produced", StringComparison.Ordinal)) _Voice.Say("The work is done and passed its checks. It lands when you approve it, here or in Needs You.");
+                else _Voice.Say("That work is done and landed. The update above says what changed and how long each part took.");
                 return;
             }
 
@@ -105,6 +109,13 @@ namespace Armada.DemoSeed.StandIns
                 _Voice.Say(request.Contains("It ran successfully.", StringComparison.Ordinal)
                         ? request.Contains("Dispatch voyage", StringComparison.Ordinal) ? "Thank you. The work has started, and each step shows here." : "Thank you. It is done, and you see the result above."
                     : request.Contains("It failed:", StringComparison.Ordinal) ? "You agreed, but it did not work. The reason is above." : "Understood. I leave it as it is.");
+                return;
+            }
+
+            Match ended = _Ended.Match(request);
+            if (ended.Success)
+            {
+                _Voice.Say(ended.Groups[1].Value + " answers: " + ended.Groups[2].Value.Trim());
                 return;
             }
 
@@ -170,12 +181,15 @@ namespace Armada.DemoSeed.StandIns
             throw new InvalidOperationException("The repository " + name + " was not found in: " + answer);
         }
 
-        // The last thing somebody said, without what Armada adds after it.
+        // The last thing somebody said, a person or Armada for an employee, without what Armada adds after it. What was said
+        // before it is answered already: to take that for the request again would hand out the same work without end.
         private string Request()
         {
-            int at = _Prompt.LastIndexOf("\nUser: ", StringComparison.Ordinal);
+            int user = _Prompt.LastIndexOf("\nUser: ", StringComparison.Ordinal);
+            int armada = _Prompt.LastIndexOf("\nArmada: ", StringComparison.Ordinal);
+            int at = Math.Max(user, armada);
             if (at < 0) return _Prompt;
-            string text = _Prompt.Substring(at + 7);
+            string text = _Prompt.Substring(_Prompt.IndexOf(": ", at, StringComparison.Ordinal) + 2);
             int end = text.IndexOf("\n## ", StringComparison.Ordinal);
             text = (end < 0 ? text : text.Substring(0, end)).Trim();
             return text.Length == 0 ? "?" : text;

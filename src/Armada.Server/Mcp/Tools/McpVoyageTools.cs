@@ -139,7 +139,7 @@ namespace Armada.Server.Mcp.Tools
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
                     if (request.ApprovalOptions != null && (request.ApprovalOptions.ApproveAll || request.ApprovalOptions.TimeoutDecision == ApprovalTimeoutDecisionEnum.Approve)
                         && !McpToolHelpers.HasPresentedCredential())
-                        return (object)McpToolError.Forbidden("Automatic approval requires an administrator's credential; unauthenticated loopback callers cannot enable it.");
+                        return (object)McpToolError.Forbidden("Automatic approval requires an administrator's credential.");
                     // One creation path for every surface (RS-4.1): validation, caller scope, pipeline, playbooks,
                     // hierarchy, landing mode, and objective linking are the same as REST.
                     Voyage voyage = await admiral.CreateVoyageAsync(caller, new VoyageCreationRequest

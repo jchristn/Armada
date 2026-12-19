@@ -279,6 +279,58 @@ namespace Test.Shared.Suites.E2E
                 AssertNull(McpEnumerateFilters.CheckValues("missions", new EnumerateArgs { Status = "pending", Order = "CreatedAscending" }), "MCP reads good ones");
             }));
 
+            cases.Add(Case("search_reads_every_page", "A search finds a mission that is not on the first page, counts its matches, and takes wildcards as text, on REST, the WebSocket and MCP", async token =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                string mark = "Sextant 50%_" + Guid.NewGuid().ToString("N").Substring(0, 8);
+                List<string> found = new List<string>();
+                foreach (string title in new[] { "Polish the " + mark, "Sell the " + mark, "Other one", "Other two", "Other three" })
+                {
+                    using HttpResponseMessage made = await fx.AuthClient.PostAsync("/api/v1/missions", JsonHelper.ToJsonContent(new { Title = title }), token).ConfigureAwait(false);
+                    AssertEqual(HttpStatusCode.Created, made.StatusCode, await made.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+                }
+
+                string wanted = Uri.EscapeDataString(mark.ToUpperInvariant());
+                foreach (string route in new[] { "/api/v1/missions", "/api/v1/missions/summaries" })
+                {
+                    found.Clear();
+                    for (int page = 1; page <= 2; page++)
+                    {
+                        using HttpResponseMessage got = await fx.AuthClient.GetAsync(route + "?maxResults=1&skip=" + (page - 1) + "&search=" + wanted, token).ConfigureAwait(false);
+                        EnumerationResult<Mission> read = await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(got).ConfigureAwait(false);
+                        AssertEqual(2L, read.TotalRecords, route + " counts the matches: " + await got.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+                        found.AddRange(read.Objects.Select(m => m.Title));
+                    }
+
+                    AssertEqual("Polish the " + mark + "|Sell the " + mark, String.Join("|", found.OrderBy(t => t, StringComparer.Ordinal)), route);
+                }
+
+                using (HttpResponseMessage none = await fx.AuthClient.GetAsync("/api/v1/missions?search=" + Uri.EscapeDataString("Sextant%" + mark.Substring(12)), token).ConfigureAwait(false))
+                    AssertEqual(0L, (await JsonHelper.DeserializeAsync<EnumerationResult<Mission>>(none).ConfigureAwait(false)).TotalRecords, "a percent sign is text");
+
+                // The other lists with a search box read it as well.
+                foreach (string route in new[] { "/api/v1/voyages", "/api/v1/docks", "/api/v1/events", "/api/v1/merge-queue" })
+                {
+                    using HttpResponseMessage got = await fx.AuthClient.GetAsync(route + "?search=" + Uri.EscapeDataString(mark + "-none"), token).ConfigureAwait(false);
+                    string body = await got.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+                    AssertEqual(HttpStatusCode.OK, got.StatusCode, route + ": " + body);
+                    AssertEqual(0L, JsonNode.Parse(body)!["TotalRecords"]!.GetValue<long>(), route + " has no such row");
+                }
+
+                Dictionary<string, object> query = new Dictionary<string, object> { ["search"] = mark, ["maxResults"] = 1 };
+                using (WebSocketTestClient client = await WebSocketTestClient.ConnectAsync(fx.RestPort, fx.Admin.Session, null).ConfigureAwait(false))
+                {
+                    CommandReplyFrame listed = await CommandReplyFrame.CallAsync(client, "list_missions", new Dictionary<string, object> { ["query"] = query }).ConfigureAwait(false);
+                    AssertEqual("command.result", listed.Type, "list_missions: " + listed.Error);
+                    AssertContains("\"totalRecords\":2", listed.Data!.ToJsonString(), "the WebSocket counts the matches");
+                }
+
+                using HttpClient mcp = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
+                mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
+                string told = ToolText(await McpTestCalls.CallToolAsync(mcp, "enumerate", new { entityType = "missions", search = mark, maxResults = 1 }).ConfigureAwait(false));
+                AssertEqual(2L, (JsonNode.Parse(told)!["TotalRecords"] ?? JsonNode.Parse(told)!["totalRecords"])!.GetValue<long>(), "MCP counts the matches: " + told);
+            }));
+
             cases.Add(Case("mistakes_say_what_to_do", "A wrong address, method, credential or command is answered with what to send instead", async token =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);

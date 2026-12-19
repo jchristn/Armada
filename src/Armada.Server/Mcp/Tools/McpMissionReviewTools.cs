@@ -115,7 +115,7 @@ namespace Armada.Server.Mcp.Tools
             if (String.IsNullOrWhiteSpace(request.MissionId)) return McpToolError.InvalidArgument("missionId is required.");
             AuthContext caller = McpToolHelpers.ResolveCallerContext();
             if (!McpToolHelpers.HasPresentedCredential() || CliPermissionAccess.IsCaptainSession(caller))
-                return McpToolError.Forbidden("Deciding a review gate requires a person's credential; captain sessions and the unauthenticated loopback identity cannot.");
+                return McpToolError.Forbidden("Deciding a review gate requires a person's credential; a captain's session cannot.");
             Mission? mission = await McpCallerScope.ReadMissionAsync(database, caller, request.MissionId).ConfigureAwait(false);
             if (mission == null) return McpToolError.NotFound("Mission not found");
             if (mission.Status != MissionStatusEnum.Review) return McpToolError.Conflict("Mission " + mission.Id + " is " + mission.Status + ", not waiting for review.");

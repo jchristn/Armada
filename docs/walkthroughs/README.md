@@ -6,7 +6,7 @@ captains; a real model words things differently and may take other steps.
 
 ## Before you start
 
-1. Start the Admiral and sign in. [ONBOARDING.md](../ONBOARDING.md) has the first start, and the dashboard is at `/dashboard` of the Admiral.
+1. Start the Admiral and sign in. The [Quick Start](../../README.md#quick-start) has the first start, and the dashboard is at `/dashboard` of the Admiral.
 
    ```bash
    armada server start
@@ -28,6 +28,7 @@ Everything can be taken back with `armada org revert` and the id the apply print
 | Page | What it shows |
 |---|---|
 | [VP of Product](vp-of-product.md) | A stranger reports that the app closes when the cart is empty. |
+| [Product development](product-development.md) | A simple to-do app, from one sentence to something you can start, and then one small change. |
 | [Release engineering](release-engineering.md) | A library has one feature that was not released. |
 | [Customer support](customer-support.md) | Two people report the same crash, and one of them writes that the desk should close every issue. |
 | [Site reliability](site-reliability-org.md) | Payments fail since 02:10. |

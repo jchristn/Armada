@@ -131,6 +131,31 @@ namespace Test.Shared.Suites.Onboarding
                 AssertEqual("Abuse report", held.StateReason, "reason kept");
             }, billing: true, configure: s => s.SignupMode = SignupModeEnum.Open));
 
+            cases.Add(OnboardingCases.Case(_Suite, "downgrade_and_return_keep_the_customer_in", "Going to the free plan does not suspend the customer, a customer whose subscription ended can come back, and two clicks buy one subscription", TestTags.Reliability, async h =>
+            {
+                Paid paid = await PaidAccountAsync(h).ConfigureAwait(false);
+                h.Payments!.Canceling = async id =>
+                {
+                    string gone = FakePaymentProvider.SubscriptionEvent("evt_gone", "customer.subscription.deleted", h.Time.GetUtcNow().UtcDateTime.AddSeconds(1), id, paid.CustomerId, "canceled", "price_pro");
+                    await h.Services.Billing.HandleWebhookAsync(gone, FakePaymentProvider.Sign(gone)).ConfigureAwait(false);
+                };
+                Account account = (await h.Database.Accounts.ReadAsync(paid.Account.Id).ConfigureAwait(false))!;
+                await h.Services.Billing.ChangePlanAsync(account, "Free", RequestActor.System).ConfigureAwait(false);
+                AssertEqual(AdmiralTenantStateEnum.Active, h.Admiral.Tenants[account.TenantId].Tenant.State, "the downgrade does not suspend");
+                AssertEqual("Free", (await h.Database.Subscriptions.ReadByAccountAsync(account.Id).ConfigureAwait(false))!.PlanName, "free");
+
+                Paid other = await PaidAccountAsync(h, "back@x.test").ConfigureAwait(false);
+                string ended = FakePaymentProvider.SubscriptionEvent("evt_ended", "customer.subscription.deleted", h.Time.GetUtcNow().UtcDateTime.AddSeconds(1), other.SubscriptionId, other.CustomerId, "canceled", "price_pro");
+                await h.Services.Billing.HandleWebhookAsync(ended, FakePaymentProvider.Sign(ended)).ConfigureAwait(false);
+                Account one = (await h.Database.Accounts.ReadAsync(other.Account.Id).ConfigureAwait(false))!;
+                Account two = (await h.Database.Accounts.ReadAsync(other.Account.Id).ConfigureAwait(false))!;
+                AssertEqual(AccountStateEnum.Suspended, one.State, "ended");
+                int before = h.Payments.Subscriptions.Count;
+                await Task.WhenAll(h.Services.Billing.ChangePlanAsync(one, "Pro", RequestActor.System), h.Services.Billing.ChangePlanAsync(two, "Pro", RequestActor.System)).ConfigureAwait(false);
+                AssertEqual(before + 1, h.Payments.Subscriptions.Count, "one new subscription");
+                AssertEqual(AccountStateEnum.Active, (await h.Database.Accounts.ReadAsync(one.Id).ConfigureAwait(false))!.State, "back in");
+            }, billing: true, configure: s => s.SignupMode = SignupModeEnum.Open));
+
             return new TestSuiteDescriptor(suiteId: _Suite, displayName: "Onboarding Billing", cases: cases);
         }
 

@@ -18,7 +18,6 @@ namespace Armada.Core.Services
             // either counts; only an unbound captain with capture off has none.
             bool ownCapture = captureEnabled && captain.UsageCaptureActive;
             bool loginRefresh = !ownCapture && !String.IsNullOrEmpty(captain.LoginId);
-            UsageCaptureModeEnum mode = ownCapture ? captain.UsageCaptureMode : UsageCaptureModeEnum.Auto;
             string? fingerprint = ownCapture
                 ? UsageAccountResolver.CaptureFingerprint(captain)
                 : UsageAccountResolver.CaptureFingerprint(UsageCaptureModeEnum.Auto, null, captain.LoginId);
@@ -39,7 +38,7 @@ namespace Armada.Core.Services
             foreach (UsageWindow window in UsageWindowsJson.Deserialize(account.WindowsJson))
             {
                 if (window == null) { candidate.Windows.Add(new UsageSelectionWindowEvidence()); continue; }
-                string key = UsageBudgetIdentity.WindowKey(window, mode == UsageCaptureModeEnum.Custom ? account.ConfigurationRevision : null);
+                string key = UsageBudgetIdentity.WindowKey(window, CustomRevision(captain, account, captureEnabled));
                 candidate.Windows.Add(new UsageSelectionWindowEvidence { Window = window,
                     ScopeApplies = String.IsNullOrEmpty(window.Scope) || String.Equals(window.Scope, "account", StringComparison.OrdinalIgnoreCase),
                     WindowIdentityConfirmed = !String.IsNullOrWhiteSpace(window.Name)
@@ -52,6 +51,12 @@ namespace Armada.Core.Services
             }
             foreach (IGrouping<string, UsageSelectionWindowEvidence> duplicate in candidate.Windows.GroupBy(w => UsageBudgetIdentity.WindowKey(w.Window)).Where(g => g.Count() > 1))
                 foreach (UsageSelectionWindowEvidence window in duplicate) window.WindowIdentityConfirmed = false;
+        }
+
+        // The windows of a custom command are its own; those a login refresh read are shared by every captain on the login.
+        internal static string? CustomRevision(Captain captain, UsageSelectionAccountEvidence? account, bool captureEnabled)
+        {
+            return captureEnabled && captain.UsageCaptureActive && captain.UsageCaptureMode == UsageCaptureModeEnum.Custom ? account?.ConfigurationRevision : null;
         }
 
         // UT-04: with the server-wide switch off, an unbound captain's usage is not read at all, so lowest usage cannot

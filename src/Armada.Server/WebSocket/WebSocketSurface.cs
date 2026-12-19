@@ -3,6 +3,7 @@ namespace Armada.Server.WebSocket
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Core.Models;
 
     /// <summary>
     /// The declared public WebSocket contract of the Admiral: endpoints, client routes, the fields a client message may
@@ -198,6 +199,8 @@ namespace Armada.Server.WebSocket
             events.Add(new WebSocketEventDescriptor("trigger.fired", "tenant", false, null, new[] { "id", "triggerId", "kind", "outcome", "result", "startedKind", "startedId", "lineageId" }, false));
             events.Add(new WebSocketEventDescriptor("freeze.changed", "tenant", false, null, new[] { "id", "scope", "scopeId", "state" }, false));
             events.Add(new WebSocketEventDescriptor("guard.tripped", "tenant", false, null, new[] { "id", "guard", "action", "lineageId", "employeeId", "freezeId", "limit", "used" }, false));
+            foreach (string changed in new[] { RecordChange.PropagationChanged, RecordChange.OutwardChanged, RecordChange.BudgetChanged, RecordChange.AuthorityChanged, RecordChange.RegistryChanged })
+                events.Add(new WebSocketEventDescriptor(changed, "tenant", false, null, new[] { "id", "employeeId" }, false));
             events.Add(new WebSocketEventDescriptor("employee.retuned", "tenant", false, null, new[] { "employeeId", "revisionId", "origin", "classes", "effect", "trialId", "changedUtc" }, false));
             events.Add(new WebSocketEventDescriptor("trial.changed", "tenant", false, null, new[] { "trialId", "employeeId", "revisionId", "state", "outcome", "changedUtc" }, false));
             events.Add(new WebSocketEventDescriptor("report.filed", "tenant", false, null, new[] { "id", "employeeId", "kind", "health", "audience" }, false));

@@ -318,7 +318,10 @@ namespace Armada.Tui.Screens.Ask
             block.Lines.Add(StyledText.Empty);
             block.Lines.AddRange(AskCardRenderer.Para(loc.T(ask.Greeting), theme.Accent.WithAttribute(CellAttributes.Bold, true), w));
             block.Lines.Add(StyledText.Empty);
-            string sub = loc.T("Ask anything about your fleet, or start work with a quick action.");
+            Captain? captain = ask.ActiveCaptain;
+            string sub = captain != null
+                ? loc.T("{{name}} answers questions about your fleet. Type one, or start work with a quick action.", LocalizationArgs.Of("name", captain.Name))
+                : loc.T("Ask anything about your fleet, or start work with a quick action.");
             block.Lines.AddRange(AskCardRenderer.Para(sub, theme.Muted, w));
             block.Lines.Add(StyledText.Empty);
             foreach (ConversationAction action in ask.QuickActions)

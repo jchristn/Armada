@@ -689,6 +689,8 @@ export interface AuthenticateResult {
   token: string | null;
   expiresUtc: string | null;
   passwordChangeRequired?: boolean;
+  /** The first sign-in with the password the Admiral made for itself: it is written nowhere any more. Offer to choose another. */
+  generatedPassword?: boolean;
   /**
    * On a 403 sign-in (2.0.0): the password was right but the account's tenant is suspended or pending deletion.
    * Absent or null otherwise.
@@ -1153,6 +1155,9 @@ export interface MissionAssignmentBlocker {
   advice?: AssignmentBlockerAdvice[];
   reason: MissionAssignmentBlockerReason;
   summary: string;
+  /** Catalog key and values of summary; absent when it is English only. */
+  summaryKey?: string | null;
+  summaryParams?: Record<string, string> | null;
   untilUtc: string | null;
   dependsOnMissionId: string | null;
   /** The first 25 holding missions; blockingMissionCount is the full count. */
@@ -2683,7 +2688,7 @@ export interface CheckRunImportRequest {
   completedUtc?: string | null;
 }
 
-export type ReleaseStatus = 'Draft' | 'Candidate' | 'Shipped' | 'Failed' | 'RolledBack';
+export type ReleaseStatus = 'Draft' | 'Candidate' | 'Shipped' | 'Failed' | 'RolledBack' | 'NothingToRelease';
 
 export type EnvironmentKind = 'Development' | 'Test' | 'Staging' | 'Production' | 'CustomerHosted' | 'Custom';
 
@@ -5405,6 +5410,19 @@ export interface InboxItemDetail {
   dispute?: Dispute | null;
   /** Name of the peer whose task waits for this answer, or null when no peer does. */
   waitingPeerName?: string | null;
+  /** Who answered it, for an item that no longer waits but can still be read, such as a proposal. */
+  answered?: AlreadyAnsweredDetail | null;
+}
+
+/** Who answered an item first, what and when. It is the data of the 409 (code AlreadyAnswered) that a second answer gets. */
+export interface AlreadyAnsweredDetail {
+  code: string;
+  /** The answer, such as Approved or the label of the chosen option, or null when it is not kept. */
+  answer?: string | null;
+  answeredByUserId?: string | null;
+  answeredByEmployeeId?: string | null;
+  answeredByName?: string | null;
+  answeredUtc?: string | null;
 }
 
 export interface InboxAnswerRequest {

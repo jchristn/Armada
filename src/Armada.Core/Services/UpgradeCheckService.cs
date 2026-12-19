@@ -3,6 +3,7 @@ namespace Armada.Core.Services
     using System;
     using System.Collections.Generic;
     using System.Globalization;
+    using System.IO;
     using System.Linq;
     using System.Text.Json;
     using System.Threading;
@@ -136,7 +137,7 @@ namespace Armada.Core.Services
                 reader => BlackBoxSqlDialect.ReadBool(reader["active"], true) && PasswordHasher.MatchesDefaultPassword(BlackBoxSqlDialect.ReadString(reader["password_sha256"])), token).ConfigureAwait(false);
             if (passwords.Contains(true))
                 report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.DefaultCredential, UpgradeFindingSeverityEnum.Warning, Constants.DefaultUserEmail,
-                    Constants.DefaultUserEmail + " still has the password every installation starts with. 2.0 stops accepting it. Change it before you upgrade, or you lose that sign-in."));
+                    Constants.DefaultUserEmail + " still has the password every installation starts with. 2.0 stops accepting it. Sign in after the upgrade with armada login --code: the Admiral writes a one-time code to first-sign-in.txt in its data directory, and you then choose a password."));
 
             if (!await context.ColumnExistsAsync("credentials", "bearer_token", token).ConfigureAwait(false)) return;
             List<bool> tokens = await context.QueryAsync("SELECT active FROM credentials WHERE bearer_token = '" + Constants.DefaultBearerToken + "'", reader => BlackBoxSqlDialect.ReadBool(reader["active"], true), token).ConfigureAwait(false);
@@ -161,11 +162,14 @@ namespace Armada.Core.Services
 
         private void AddSettings(UpgradeCheckReport report)
         {
+            // 1.x wrote every key to the file, so most of them hold nothing. Only what somebody set is worth reading about.
             List<RetiredSurfaceEntry> keys = RetiredSettingsScan.ScanFile(_Settings.EffectiveSettingsFilePath);
-            List<RetiredSurfaceEntry> secrets = keys.Where(LeftoverSettings.IsSecret).ToList();
+            List<SettingsSecretSlot> clear = keys.Any(LeftoverSettings.IsSecret) ? SettingsSecretSlot.FindClear(File.ReadAllText(_Settings.EffectiveSettingsFilePath)) : new List<SettingsSecretSlot>();
+            List<RetiredSurfaceEntry> secrets = keys.Where(key => clear.Any(slot => String.Equals(slot.Path, key.Name, StringComparison.OrdinalIgnoreCase))).ToList();
+            List<RetiredSurfaceEntry> ignored = keys.Where(key => !LeftoverSettings.IsSecret(key)).ToList();
             foreach (RetiredSurfaceEntry key in secrets)
                 report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, "The first start moves " + key.Name + " into the vault and takes it out of settings.json. It becomes " + key.Replacement + "."));
-            foreach (RetiredSurfaceEntry key in keys.Except(secrets))
+            foreach (RetiredSurfaceEntry key in ignored)
                 report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, "2.0 ignores the setting " + key.Name + ". Use instead: " + key.Replacement + "."));
 
             bool templated = !String.IsNullOrEmpty(_ReadEnvironment("KUBERNETES_SERVICE_HOST"));

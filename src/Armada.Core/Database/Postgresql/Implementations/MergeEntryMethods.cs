@@ -289,6 +289,11 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 List<string> conditions = new List<string>();
                 List<NpgsqlParameter> parameters = new List<NpgsqlParameter>();
 
+                if (!String.IsNullOrWhiteSpace(query.Search))
+                {
+                    conditions.Add(EnumerationSearch.Condition(EnumerationSearch.MergeEntries));
+                    parameters.Add(new NpgsqlParameter(EnumerationSearch.Parameter, EnumerationSearch.Pattern(query.Search)));
+                }
                 if (query.CreatedAfter.HasValue)
                 {
                     conditions.Add("created_utc > @created_after");
@@ -329,6 +334,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     foreach (NpgsqlParameter p in parameters) cmd.Parameters.Add(new NpgsqlParameter(p.ParameterName, p.NpgsqlDbType) { Value = p.Value });
                     totalCount = (long)(await cmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
                 }
+                if (totalCount <= query.Offset) return EnumerationResult<MergeEntry>.Create(query, new List<MergeEntry>(), totalCount);
 
                 // Query
                 List<MergeEntry> results = new List<MergeEntry>();
@@ -489,6 +495,11 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 List<string> conditions = new List<string> { "tenant_id = @tenant_id" };
                 List<NpgsqlParameter> parameters = new List<NpgsqlParameter> { new NpgsqlParameter("@tenant_id", tenantId) };
 
+                if (!String.IsNullOrWhiteSpace(query.Search))
+                {
+                    conditions.Add(EnumerationSearch.Condition(EnumerationSearch.MergeEntries));
+                    parameters.Add(new NpgsqlParameter(EnumerationSearch.Parameter, EnumerationSearch.Pattern(query.Search)));
+                }
                 if (query.CreatedAfter.HasValue)
                 {
                     conditions.Add("created_utc > @created_after");
@@ -529,6 +540,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     foreach (NpgsqlParameter p in parameters) cmd.Parameters.Add(new NpgsqlParameter(p.ParameterName, p.NpgsqlDbType) { Value = p.Value });
                     totalCount = (long)(await cmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
                 }
+                if (totalCount <= query.Offset) return EnumerationResult<MergeEntry>.Create(query, new List<MergeEntry>(), totalCount);
 
                 // Query
                 List<MergeEntry> results = new List<MergeEntry>();
@@ -682,6 +694,11 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 List<string> conditions = new List<string> { "tenant_id = @tenant_id", "user_id = @user_id" };
                 List<NpgsqlParameter> parameters = new List<NpgsqlParameter> { new NpgsqlParameter("@tenant_id", tenantId), new NpgsqlParameter("@user_id", userId) };
 
+                if (!String.IsNullOrWhiteSpace(query.Search))
+                {
+                    conditions.Add(EnumerationSearch.Condition(EnumerationSearch.MergeEntries));
+                    parameters.Add(new NpgsqlParameter(EnumerationSearch.Parameter, EnumerationSearch.Pattern(query.Search)));
+                }
                 if (query.CreatedAfter.HasValue)
                 {
                     conditions.Add("created_utc > @created_after");
@@ -722,6 +739,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     foreach (NpgsqlParameter p in parameters) cmd.Parameters.Add(new NpgsqlParameter(p.ParameterName, p.NpgsqlDbType) { Value = p.Value });
                     totalCount = (long)(await cmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
                 }
+                if (totalCount <= query.Offset) return EnumerationResult<MergeEntry>.Create(query, new List<MergeEntry>(), totalCount);
 
                 // Query
                 List<MergeEntry> results = new List<MergeEntry>();

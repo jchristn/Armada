@@ -23,12 +23,12 @@ export function RequestCard({ item, onChanged }: { item: InboxItem; onChanged: (
 }
 
 /** The open requests of employees, one card each. Each proposal card reads its own request, so a long list opens in steps. */
-export default function PendingApprovals({ items, onChanged }: { items: InboxItem[]; onChanged: () => void }) {
+export default function PendingApprovals({ items, onChanged }: { items: InboxItem[]; onChanged: (item: InboxItem) => void }) {
   const { t } = useLocale();
   const [limit, setLimit] = useState(STEP);
   return (
     <div className="cli-perm-list">
-      {items.slice(0, limit).map((item, index) => <RequestCard key={inboxItemKey(item, index)} item={item} onChanged={onChanged} />)}
+      {items.slice(0, limit).map((item, index) => <RequestCard key={inboxItemKey(item, index)} item={item} onChanged={() => onChanged(item)} />)}
       {items.length > limit && (
         <button type="button" className="btn btn-sm" onClick={() => setLimit(limit + STEP)}>{t('Show more ({{count}} left)', { count: items.length - limit })}</button>
       )}

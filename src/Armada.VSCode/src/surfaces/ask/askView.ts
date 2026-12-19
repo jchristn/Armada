@@ -784,11 +784,14 @@ export function chatHtml(nonce: string, inEditor: boolean): string {
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Armada</title>
 <style>
 html, body { height: 100%; margin: 0; padding: 0; }
-body { font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); color: var(--vscode-foreground); display: flex; flex-direction: column; }
+body { font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); color: var(--vscode-foreground); }
+main { height: 100%; display: flex; flex-direction: column; }
+#messages:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
 header { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-bottom: 1px solid var(--vscode-sideBarSectionHeader-border, var(--vscode-panel-border)); }
-header .title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--vscode-descriptionForeground); }
+header .title { flex: 1; margin: 0; font-size: 1em; font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--vscode-descriptionForeground); }
 .exec { font: inherit; font-weight: 600; color: var(--vscode-foreground); background: none; border: 1px solid transparent; border-radius: 4px; padding: 2px 6px; cursor: pointer; max-width: 50%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .exec:hover { background: var(--vscode-toolbar-hoverBackground); }
 .badge { font-size: 0.8em; padding: 0 6px; border-radius: 8px; color: var(--vscode-statusBarItem-warningForeground, var(--vscode-foreground)); background: var(--vscode-statusBarItem-warningBackground, var(--vscode-inputValidation-warningBackground)); }
@@ -857,13 +860,14 @@ textarea { resize: none; border: none; background: transparent; color: var(--vsc
 </style>
 </head>
 <body>
+<main>
 <header>
   <button class="exec" id="executive" aria-haspopup="listbox">Armada</button>
   <span class="badge" id="frozen" data-w="frozen" hidden></span>
-  <span class="title" id="title"></span>
+  <h1 class="title" id="title"></h1>
   <button class="icon" id="desk" data-w-title="desk" hidden>&#9432;</button>
   ${inEditor ? '' : '<button class="icon" id="openInEditor" data-w-title="openInEditor">⧉</button>'}
-  <button class="icon" id="quick" data-w-title="quick">⚡</button>
+  <button class="icon" id="quick" data-w-title="quick">⚡&#xFE0E;</button>
   <button class="icon" id="history" data-w-title="history">⟲</button>
   <button class="icon" id="new" data-w-title="newConversation">＋</button>
 </header>
@@ -876,7 +880,7 @@ textarea { resize: none; border: none; background: transparent; color: var(--vsc
   <label data-w-hint="runOnHint"><span data-w="runOn"></span> <select id="runon"></select></label>
   <span class="folder" data-w-hint="folderHint"><span class="label" data-w="folder"></span> <code id="folder"></code> <button class="link" id="chooseFolder" data-w="chooseFolder"></button> <button class="link" id="clearFolder" data-w="clearFolder"></button></span>
 </div>
-<div id="messages" role="log" aria-live="polite"></div>
+<div id="messages" role="log" aria-live="polite" tabindex="0"></div>
 <div class="error" id="error" role="alert" hidden></div>
 <footer>
   <div class="readonly" id="guest" hidden></div>
@@ -885,6 +889,7 @@ textarea { resize: none; border: none; background: transparent; color: var(--vsc
     <div class="row"><span class="hint" id="hint" data-w="hint"></span><span><button class="btn secondary" id="stop" data-w="stop" hidden></button> <button class="btn" id="send" data-w="send"></button></span></div>
   </div>
 </footer>
+</main>
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();
 const $ = (id) => document.getElementById(id);

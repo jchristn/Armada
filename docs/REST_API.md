@@ -11,7 +11,7 @@ The live `UsageSelection` settings group supports `FirstAvailable`, `MostRemaini
 
 Migrations 119–121 complete the storage transition. Captain responses contain `MaxConcurrency`, `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; `CurrentMissionId` and `CurrentDockId` are removed. Read each mission for its `DockId`, `ProcessId`, heartbeat and recovery attempts. Captain `ProcessId` is reserved for exclusive sessions. Vessel requests use `MaxParallelVoyages` and `MaxParallelMissionsPerVoyage`; `AllowConcurrentMissions` is removed. Helm rejects `--allow-concurrent` with replacement options.
 
-Mission metadata adds `RescueOfMissionId`, `BranchStrategy`, `BaseBranchName`, `ReadyUtc`, `AssignedUtc`, `Depth`, `OwnedPathsJson` and `ReadsPathsJson`. Rescue links migrate out of `ParentMissionId`; deleting the original clears the rescue link. Assignment time is recorded atomically with the slot claim. A live agent’s `Testing` marker is progress information; execution remains `InProgress` so capacity and exit ownership are retained. Migration 121 normalizes live legacy Testing jobs and preserves their process handles. Hierarchy execution, branch strategies and wait reporting remain separate plan items; persisted metadata and wait storage do not imply those operations are available yet.
+Mission metadata adds `RescueOfMissionId`, `BranchStrategy`, `BaseBranchName`, `ReadyUtc`, `AssignedUtc`, `Depth`, `OwnedPathsJson` and `ReadsPathsJson`. Rescue links migrate out of `ParentMissionId`; deleting the original clears the rescue link. Assignment time is recorded atomically with the slot claim. A live agent’s `Testing` marker is progress information; execution remains `InProgress` so capacity and exit ownership are retained. Migration 121 normalizes live legacy Testing jobs and preserves their process handles.
 
 This is an owner-approved compatibility exception for v1.3.0; see [compatibility](COMPATIBILITY.md#history) and [upgrade guidance](UPGRADING.md#v120-to-v130). Back up before upgrading and restore that backup before running an older release.
 
@@ -535,6 +535,7 @@ Query string parameters **override** body values on POST enumerate endpoints, al
 | `order` | string | `CreatedDescending` | `CreatedAscending`, `CreatedDescending` | Sort order by creation date |
 | `createdAfter` | datetime | null | ISO 8601 | Filter: created after this timestamp |
 | `createdBefore` | datetime | null | ISO 8601 | Filter: created before this timestamp |
+| `search` | string | null | any text | Filter: text to find in every page, in either case; `%` and `_` are plain characters. Missions: title, branch, ID. Voyages: title, ID. Docks: branch, worktree path, ID. Merge queue: branch, target branch, ID. Events: message, event type, entity type, entity ID, ID. Memories: see [below](#memory-enumeration) |
 
 A refused paging value is 400 with a code in `Data.Code`:
 
@@ -767,7 +768,7 @@ Every REST error is an `ApiErrorResponse` with a stable `Error` code that matche
 - Unhandled exceptions become `500 InternalError` with the exception message in `Message`. A database unique-constraint
   violation is never one of them: it is a `409 Conflict` duplicate (below) whose message is Armada's own, so database
   provider text (for example `SQLite Error 19: UNIQUE constraint failed`) never reaches a client.
-- Exceptions to the shape, frozen for 1.0 and documented with their routes: `POST /api/v1/authenticate` returns
+- Exceptions to the shape, documented with their routes: `POST /api/v1/authenticate` returns
   `AuthenticateResult { Success: false, ... }` with 401 on bad credentials, `POST /api/v1/onboarding` returns
   `OnboardingResult { Success: false, ErrorMessage }` with 400/403/409, and the vessel git helpers
   (`GET /api/v1/vessels/{id}/git-status`, `POST /api/v1/vessels/{id}/branches/enumerate`, `GET /api/v1/vessels/{id}/history/activity`,
@@ -945,7 +946,7 @@ The change ends every other session of the user. The session that made it stays,
 
 #### POST /api/v1/tenants/lookup
 
-Look up which tenants a given email address belongs to. Used by the login flows (dashboard, mobile, TUI) to determine the tenant before authentication. Returns one page of the active tenants in which a user with the email exists, ordered by tenant name then id, paged and counted in the database. `MaxResults` (1 to 1000, default 10), `Skip` and `ContinuationToken` come from the body; querystring `maxResults`, `skip` and `continuationToken` override them. A login picker that needs every tenant follows `ContinuationToken` until it is null.
+Look up which tenants a given email address belongs to. Used by the login flows (dashboard, mobile, TUI) to determine the tenant before authentication. Returns one page of the active tenants in which a user with the email exists, ordered by tenant name then id, paged and counted in the database. An email without an account is answered with the default tenant, so the answer does not tell whether the email exists. `MaxResults` (1 to 1000, default 10), `Skip` and `ContinuationToken` come from the body; querystring `maxResults`, `skip` and `continuationToken` override them. A login picker that needs every tenant follows `ContinuationToken` until it is null.
 
 **Permission:** NoAuthRequired
 
@@ -2140,7 +2141,7 @@ Initiates a graceful shutdown of the Admiral server.
 
 #### POST /api/v1/server/rebuild
 
-**Experimental:** excluded from the 1.0 compatibility promise; the Harbor-supervised cutover is not yet live-verified (see [COMPATIBILITY.md](COMPATIBILITY.md)).
+**Experimental:** excluded from the compatibility promise; the Harbor-supervised cutover is not yet live-verified (see [COMPATIBILITY.md](COMPATIBILITY.md)).
 
 Rebuilds the Admiral from source and cuts over to the new build. Publishes the configured Armada source (resolved from `SelfVesselId`, or an explicit `SourcePath`) into a fresh versioned slot from a detached `git worktree` at the requested ref, backs up the database, flips the active-slot pointer, and hands over to the new build. The build runs while the current instance keeps serving; only a successful server publish triggers a cutover. Returns immediately with the initial status; poll `GET /api/v1/server/rebuild/status` for progress. See [SERVER_REBUILD.md](SERVER_REBUILD.md).
 
@@ -2171,7 +2172,7 @@ Rebuilds the Admiral from source and cuts over to the new build. Publishes the c
 
 #### GET /api/v1/server/rebuild/status
 
-**Experimental:** excluded from the 1.0 compatibility promise; the Harbor-supervised cutover is not yet live-verified (see [COMPATIBILITY.md](COMPATIBILITY.md)).
+**Experimental:** excluded from the compatibility promise; the Harbor-supervised cutover is not yet live-verified (see [COMPATIBILITY.md](COMPATIBILITY.md)).
 
 Returns the most recent rebuild status and its accumulated build log, or `{"status":"none"}` when no rebuild has run. Values for `Status`: `Building`, `CuttingOver`, `Succeeded`, `Failed`, `RolledBack`.
 
@@ -2183,7 +2184,7 @@ Returns the most recent rebuild status and its accumulated build log, or `{"stat
 
 #### POST /api/v1/server/rollback
 
-**Experimental:** excluded from the 1.0 compatibility promise; the Harbor-supervised cutover is not yet live-verified (see [COMPATIBILITY.md](COMPATIBILITY.md)).
+**Experimental:** excluded from the compatibility promise; the Harbor-supervised cutover is not yet live-verified (see [COMPATIBILITY.md](COMPATIBILITY.md)).
 
 Rolls the last rebuild back to the previous slot. When the rebuild migrated the database schema (the live schema version differs from the version recorded before the rebuild), the pre-rebuild backup is restored first, discarding any data written since the cutover; otherwise the previous slot is relaunched with no restore. Then this instance stops so the previous slot binds.
 
@@ -2986,9 +2987,9 @@ Every vessel created by an import gets `RepoUrl` set to the repository's `origin
 
 | Field | Default | Range | Description |
 |---|---|---|---|
-| `AllowedRoots` | `[]` | -- | Roots that browse and discover are limited to. Empty means the user profile directory. |
+| `AllowedRoots` | `[]` | none | Roots that browse and discover are limited to. Empty means the user profile directory. |
 | `MaxDepth` | `6` | 1-16 | Directory levels below a scan root that discovery searches. |
-| `ExcludedDirectoryNames` | `bin`, `obj`, `node_modules`, `dist`, `.git`, `.vs`, `packages`, `TestResults`, `.armada`, `target`, `venv`, `.venv`, `__pycache__` | -- | Names never descended into. Names starting with `.` are always skipped. |
+| `ExcludedDirectoryNames` | `bin`, `obj`, `node_modules`, `dist`, `.git`, `.vs`, `packages`, `TestResults`, `.armada`, `target`, `venv`, `.venv`, `__pycache__` | none | Names never descended into. Names starting with `.` are always skipped. |
 | `InlineBatchLimit` | `25` | 1-500 | Largest selection imported inside the request; larger selections run as a background job. |
 | `CategorizationTimeoutMinutes` | `20` | 1-240 | Longest a captain may spend recommending fleets for an import before its process is stopped and the categorization fails. |
 
@@ -3704,7 +3705,7 @@ A voyage is a batch of related missions tracked together.
 
 #### Per-run approvals
 
-Dispatch and Apply Fleet Action offer **Approve all**, an approval countdown (10–3600 seconds, initially 600), and a default answer (**Deny** initially, or **Approve**). These cover tool permissions and human mission reviews. Automated checks, endpoint tool restrictions, tenant boundaries, landing modes, merge policies, and deployment approvals continue to apply.
+Dispatch and Apply Fleet Action offer **Approve all** and, when you ask for a limit, an approval countdown (10–3600 seconds, initially 600) with a default answer (**Deny** initially, or **Approve**). The dashboard sends nothing until you choose one of them: a mission review then waits for `ReviewTimeoutMinutes`, and its work is kept. These cover tool permissions and human mission reviews. Automated checks, endpoint tool restrictions, tenant boundaries, landing modes, merge policies, and deployment approvals continue to apply.
 
 Pass this optional object as `ApprovalOptions` in `POST /api/v1/voyages`, or as `Overrides.ApprovalOptions` when starting a saved/ad hoc fleet action:
 
@@ -4305,7 +4306,7 @@ branch yourself, for example from Manage Branches), and `MissionStatus`. A `Comp
 
 #### PUT /api/v1/missions/{id}
 
-Update a mission. Does not change status -- use the status transition endpoint for that.
+Update a mission. Does not change status - use the status transition endpoint for that.
 
 **Permission:** TenantAdmin
 
@@ -4590,7 +4591,7 @@ Dry-run the vessel's auto-land predicate against the mission's captured diff wit
 |---|---|
 | `id` | Mission ID (`msn_` prefix) |
 
-**Response:** `200 OK` -- `{ "Land": true }` or `{ "Land": false, "HoldReason": "..." }`
+**Response:** `200 OK` - `{ "Land": true }` or `{ "Land": false, "HoldReason": "..." }`
 **Errors:** `404` mission not found; `400` mission has no associated vessel
 
 ---
@@ -7752,7 +7753,7 @@ is null unless an administrator sets it, and null means the global setting appli
 applied (six with `TierUpAfterResumes`), plus `ModelProfileId`. Stall recovery of a captain whose process stopped reporting keeps using
 `MaxRecoveryAttempts`.
 
-`Timeouts` holds per-model timeout overrides (RS-8.8). Each value is null unless set:
+`Timeouts` holds per-model timeout overrides. Each value is null unless set:
 
 | Field | Range | Overrides | Effect |
 |---|---|---|---|
@@ -7813,7 +7814,7 @@ curl "http://localhost:7890/api/v1/model-profiles/mdl_abc123/scorecard?employee=
 
 ## Model Alerts
 
-**Model alerts** (docs/MODEL_HETEROGENEITY.md, Alerts, Phase 5 item 3) turn the [Model scorecard](#model-scorecard) into
+**Model alerts** ([MODEL_HETEROGENEITY.md](MODEL_HETEROGENEITY.md)) turn the [Model scorecard](#model-scorecard) into
 inbox items. An evaluation pass (every `ModelAlerts.IntervalMinutes`, default 60, while `ModelAlerts.Enabled`; or on
 demand) computes the scorecard of every (model profile, employee) with production attempts in the last 30 days - and, with
 `ModelAlerts.IncludeVessels`, of each vessel on its own - and checks every revision group against the employee's
@@ -7884,7 +7885,7 @@ captain for every stage, and uses landing mode `None`. Each task is graded per i
 - `Mutation`: the tests must pass and kill every mutant.
 - `SeededSet`: findings matched against seeded defects; false positives are counted, and an expected Judge verdict
   can be required.
-- `Rubric`: recorded as `PendingEvaluation` with the raw output for the evaluator (Phase 5), after an optional
+- `Rubric`: recorded as `PendingEvaluation` with the raw output for the evaluator, after an optional
   `armada-plan` schema check.
 
 A task whose toolchain the Harbor lacks is `CouldNotRun`, never `Failed`, and later tasks of the run that need the
@@ -8203,7 +8204,7 @@ Paginated enumeration of docks with optional filtering and sorting.
 }
 ```
 
-**Response:** `200 OK` -- Same shape as `GET /api/v1/docks`.
+**Response:** `200 OK` - Same shape as `GET /api/v1/docks`.
 
 ---
 
@@ -8530,7 +8531,7 @@ Skipped entries include the entry ID and the reason (e.g., "Not found" or "Not i
 
 ### Harbors
 
-Harbor records register host-side runners that let the Admiral run detached (in Docker or on another host) while agent CLIs, git, and worktrees execute on a developer machine over an authenticated client-to-server link. These routes manage the Harbor registrations only -- creating, reading, updating, enabling, disabling, and deleting them. Runtime state such as `ConnectionStatus`, `LastSeenUtc`, `ProtocolVersion`, `OsPlatform`, and `Architecture` is reported by the link and is not operator-editable; the operator-editable fields are `Name`, `MaxConcurrentJobs`, and `Enabled`. **Experimental:** the Harbor routes are excluded from the 1.0 compatibility promise (their OpenAPI summaries start with `[Experimental]`), because Harbor split mode and its link transport are experimental (see [docs/HARBOR.md](HARBOR.md), [docs/HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md), and [COMPATIBILITY.md](COMPATIBILITY.md)).
+Harbor records register host-side runners that let the Admiral run detached (in Docker or on another host) while agent CLIs, git, and worktrees execute on a developer machine over an authenticated client-to-server link. These routes manage the Harbor registrations only - creating, reading, updating, enabling, disabling, and deleting them. Runtime state such as `ConnectionStatus`, `LastSeenUtc`, `ProtocolVersion`, `OsPlatform`, and `Architecture` is reported by the link and is not operator-editable; the operator-editable fields are `Name`, `MaxConcurrentJobs`, and `Enabled`. **Experimental:** the Harbor routes are excluded from the compatibility promise (their OpenAPI summaries start with `[Experimental]`), because Harbor split mode and its link transport are experimental (see [docs/HARBOR.md](HARBOR.md), [docs/HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md), and [COMPATIBILITY.md](COMPATIBILITY.md)).
 
 #### POST /api/v1/harbors/enumerate
 
@@ -10136,7 +10137,7 @@ change only those. An employee the caller may not see, another tenant's included
 
 Each priority has optional Runtime (AgentRuntimeEnum), Model (exact case-insensitive identifier, maximum 1024 characters), Endpoint (Mux endpoint name, case-insensitive, when Runtime is Mux; exact case-sensitive managed inference endpoint ID matching Captain.ModelEndpointId when Runtime is ApiEndpoint; maximum 1024 characters), MinimumTier (Economy, Standard, Premium), CaptainId (an exact captain, 1.6.0) and LoginId (an exact runtime login, 1.6.0). At least one field is required. Entries combine their fields with AND; array order defines priority. Other runtimes cannot specify Endpoint. For example, `{ "Runtime": "ApiEndpoint", "Endpoint": "mep_your_endpoint" }` restricts the priority to captains bound to that endpoint. Runtime ApiEndpoint without Endpoint preserves the legacy any-API-captain match. Invalid routing returns 400.
 
-`Ladder` (RS-5.6) lists captain classes, lowest rung first, that a work stage of this employee moves up when
+`Ladder` lists captain classes, lowest rung first, that a work stage of this employee moves up when
 its captain cannot finish: after its resumes are spent (or after the model profile's `TierUpAfterResumes`), after an
 `Unclassified` exit past its resume, after two unparsable tool calls in a row, after two iteration-limit stops in a row, after repeated no-op completions, or when
 the Judge rejects the work past the rework budget. The mission goes, on the same branch with the work so far, to the
@@ -10435,7 +10436,7 @@ Create a new pipeline with stages.
 | `Name` | string | yes | Pipeline name |
 | `Description` | string | no | Pipeline description |
 | `Stages` | array | yes | Ordered list of pipeline stages |
-| `JudgeStrength` | string | no | Judge strength rule (RS-8.7): `Wait` (default when omitted), `ProceedAndFlag` or `Off`. A Judge must be at least the highest tier among the stages it reviews; `Wait` holds it with a `judge_strength` blocker until such a captain is free, `ProceedAndFlag` runs the best available Judge and records a `mission.judge_strength_exception` event |
+| `JudgeStrength` | string | no | Judge strength rule: `Wait` (default when omitted), `ProceedAndFlag` or `Off`. A Judge must be at least the highest tier among the stages it reviews; `Wait` holds it with a `judge_strength` blocker until such a captain is free, `ProceedAndFlag` runs the best available Judge and records a `mission.judge_strength_exception` event |
 | `MaxArchitectSlices` | int | no | Most slices the pipeline's Architect may plan (1.7.0): 0 is unlimited (the 1.6.0 behavior), 1 to 50 caps it. Null or omitted uses the size probe's recommendation for the request (server defaults 1, 2 and 4 for Small, Medium and Large; see [OPERATIONS.md](OPERATIONS.md#sizing-the-plan)). A value outside 0 to 50 is 400 |
 | `MaxParallelSlices` | int | no | Most slices of one plan that run at once (1.7.0): 0 is no slice limit, 1 to 20 limits it. Null or omitted uses the server's `MaxParallelSlices` (default 2). Slices run together only when they are disjoint (see [PIPELINES.md](PIPELINES.md#parallel-slices)). A value outside 0 to 20 is 400 |
 
@@ -13605,7 +13606,7 @@ A managed reference to an external embedding or inference model behind a provide
 | `Dimensionality` | int | 0 | Embedding dimensionality |
 | `TimeoutMs` | int | 120000 | Request timeout in milliseconds (clamped to [1000, 600000]) |
 | `Enabled` | bool | true | Whether the endpoint participates in health sweeps |
-| `ApiKey` | string | -- | Write-only input (provider key / service-account JSON / AWS secret). Accepted on create/update; never returned on reads. |
+| `ApiKey` | string | none | Write-only input (provider key / service-account JSON / AWS secret). Accepted on create/update; never returned on reads. |
 | `HasApiKey` | bool | false | Read-only. Indicates whether a provider key/credential is stored. |
 | `AuthType` | string | `ProviderDefault` | `ProviderDefault`, `None`, `Bearer`, `Basic`, `Header`, or `QueryParameter`; see Create Model Endpoint. |
 | `AuthUsername` | string? | null | User name for `Basic` authentication. |
@@ -15322,8 +15323,8 @@ All responses include permissive CORS headers:
 ```
 Access-Control-Allow-Origin: *
 Access-Control-Allow-Methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
-Access-Control-Allow-Headers: Content-Type, X-Token, Authorization, X-Armada-Elevation, X-Armada-Contract
-Access-Control-Expose-Headers: Retry-After
+Access-Control-Allow-Headers: Content-Type, X-Token, Authorization, X-Armada-Elevation, Idempotency-Key, X-Armada-Contract
+Access-Control-Expose-Headers: Retry-After, Idempotency-Replayed, X-Armada-Contract
 ```
 
 ### .NET SDK employee priorities
@@ -15456,10 +15457,6 @@ Existing event reads expose `concurrency.limit_exceeded` from health-tick observ
 Global occupancy counts Assigned/InProgress in a single SQL snapshot. Runtime and endpoint accounting match admission, including staged legacy Working-state compatibility and normalized shared endpoint URLs. Different alias limits are ambiguous and stay unknown. Unchanged observations are deduplicated within the process; startup resets the baseline. Observation does not preempt running work.
 
 `mission.admission_stuck` is scoped to its mission and links to that mission. Its payload contains `ReadyObservations` (3), `MissionVersionUtc`, `BlockedSinceUtc` (when the mission first waited for this reason), and `LastResult` (the last dispatch result summary). It is raised when the same Pending version was attempted by three consecutive heartbeat dispatch passes and every admission gate was open each time, yet no captain claim landed (for example a lost claim, a lock timeout, or an assignment error). The monitor reads the typed result each dispatch attempt records and never evaluates admission itself, so it claims, launches and persists nothing. Dependency, capacity, memory, launch-policy, placement and launch-failure waits are typed blockers and do not count. It is an investigation signal, not an automatic retry or cancel. Unchanged episodes are deduplicated; a version change, a blocker, or a pass that skips the mission resets the count. Event endpoints and response fields remain unchanged.
-
-## v1.3.0 exclusive session ownership
-
-(2.0.0 removed planning and refinement sessions; this note is history.) Planning and backlog refinement reserved a captain atomically before provisioning or activating the session. They require an active idle captain with no execution slots; spare mission capacity does not permit an exclusive session. Competing creation keeps the existing REST conflict response (409) or MCP tool error and cannot release the winner. Runtime updates and stop/failure cleanup are scoped to the session id. Recovery reclaims an available captain or its matching owner; if another session or mission owns it, the recovering session fails with an ownership explanation while that work is preserved. Pending waiting links use the recorded session owner. No request fields or response shapes change.
 
 ## v1.3.0 mission worktree isolation
 

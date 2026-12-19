@@ -92,7 +92,7 @@ namespace Armada.Core.Database
                 if (requestedByUserId != null) _Sql.Add(cmd, "@requested_by_user_id", requestedByUserId);
             };
             long total = await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM " + ReleaseApprovalsSchema.Table + " " + where + ";", bind, token).ConfigureAwait(false);
-            List<ReleaseApproval> page = await SelectAsync(where + SqlPaging.Order(_Sql, query), bind, token).ConfigureAwait(false);
+            List<ReleaseApproval> page = total <= query.Offset ? new List<ReleaseApproval>() : await SelectAsync(where + SqlPaging.Order(_Sql, query), bind, token).ConfigureAwait(false);
             return EnumerationResult<ReleaseApproval>.Create(query, page, total);
         }
 

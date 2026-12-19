@@ -10,6 +10,7 @@
 #  Needs Docker. The seeder runs from this checkout in the .NET SDK image.
 #  Passwords come from the environment or ./.env next to this file (never Git):
 #    ARMADA_DEMO_ADMIN_PASSWORD, ARMADA_DEMO_REVIEWER_PASSWORD (8+ characters)
+#    ARMADA_DEMO_PORT (default 7890) and ARMADA_DEMO_IMAGE (optional, the server image to run)
 #    ARMADA_DEMO_TUNNEL_URL and ARMADA_DEMO_TUNNEL_PASSWORD (optional, remote control)
 #
 #  To pull a newer server image without reseeding, use ../update.sh demo/compose.yaml.
@@ -36,7 +37,8 @@ echo "[1/3] Stopping the demo Admiral..."
 docker compose -f "$COMPOSE_FILE" down
 
 echo "[2/3] Reseeding ${DATA_DIR}..."
-rm -rf "${DATA_DIR}"
+# The last run gave the folder to the user of the server image, so it is deleted in a container.
+docker run --rm -v "${SCRIPT_DIR}:/demo" alpine rm -rf /demo/data
 mkdir -p "${DATA_DIR}/logs"
 docker run --rm \
   -e ARMADA_DEMO_ADMIN_PASSWORD -e ARMADA_DEMO_REVIEWER_PASSWORD -e ARMADA_DEMO_TUNNEL_PASSWORD \

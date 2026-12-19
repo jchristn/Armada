@@ -102,6 +102,7 @@ export class NavTreeProvider implements vscode.TreeDataProvider<NavNode>, vscode
     item.command = { command: OPEN_PAGE, title: t('Open|verb'), arguments: [hub.route] };
     const count = this._Counts[hub.key]?.();
     item.description = count ? String(count) : undefined;
+    if (count) item.accessibilityInformation = { label: `${t(hub.label)} (${count})` };
     item.contextValue = `armadaNav armadaNav.hub.${hub.key}`;
     return item;
   }

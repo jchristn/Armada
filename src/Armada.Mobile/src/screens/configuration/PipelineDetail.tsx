@@ -4,7 +4,7 @@ import { createPipeline, createVoyage, deletePipeline, getPipeline, updatePipeli
 import type { Pipeline } from 'armada-ai-client/types/models';
 import { buildPipelineDuplicatePayload } from '@dashboard/lib/duplicates';
 import { canEdit } from '@dashboard/lib/scoping';
-import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet } from '../../components/resource/DetailParts';
+import { ActionBar, DangerActions, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet } from '../../components/resource/DetailParts';
 import { FormSheet, str } from '../../components/resource/FormSheet';
 import { ResourceRow, useConfirm } from '../../components/resource/ResourceRow';
 import { resourceStyles } from '../../components/resource/styles';
@@ -118,7 +118,6 @@ export function PipelineDetailView({ name, embedded, onDeleted, onChanged }: Pip
         {canManage ? <Button label={t('Edit')} variant="secondary" icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="pipeline-edit" /> : null}
         <Button label={t('Duplicate|verb')} variant="secondary" style={resourceStyles.action} onPress={() => void duplicate()} />
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
-        {canManage ? <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} disabled={p.isBuiltIn} /> : null}
       </ActionBar>
       <FieldCard>
         <Field label={t('Description')} value={p.description} />
@@ -210,6 +209,7 @@ export function PipelineDetailView({ name, embedded, onDeleted, onChanged }: Pip
           }
         }}
       />
+      {canManage ? <DangerActions><Button label={t('Delete')} variant="dangerQuiet" style={resourceStyles.action} onPress={remove} disabled={p.isBuiltIn} /></DangerActions> : null}
       <JsonSheet open={jsonOpen} title={t('Pipeline: {{name}}', { name: p.name })} data={p} onClose={() => setJsonOpen(false)} />
       {dialog}
     </DetailBody>

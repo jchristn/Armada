@@ -71,7 +71,8 @@ namespace Armada.Core.Services.Releases
             string commit = await _Git.TipAsync(repository, vessel, token).ConfigureAwait(false);
             string? tag = await _Git.LastTagAsync(repository, commit, settings.TagPattern, token).ConfigureAwait(false);
             List<ReleaseChange> changes = await _Git.ChangesAsync(repository, tag, commit, token).ConfigureAwait(false);
-            return ReleaseVersionAdvisor.Propose(tag, tag == null ? null : ReleaseGit.VersionOfTag(tag, settings.TagPattern), commit, changes);
+            ReleaseVersion? written = tag == null ? await WrittenAsync(settings, repository, commit, token).ConfigureAwait(false) : null;
+            return ReleaseVersionAdvisor.Propose(tag, tag == null ? null : ReleaseGit.VersionOfTag(tag, settings.TagPattern), commit, changes, written);
         }
 
         /// <summary>
@@ -116,6 +117,23 @@ namespace Armada.Core.Services.Releases
             }
 
             return String.Join("\n", lines);
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private async Task<ReleaseVersion?> WrittenAsync(VesselReleaseSettings settings, ReleaseRepository repository, string commit, CancellationToken token)
+        {
+            ReleaseVersion? highest = null;
+            foreach (VersionLocation location in settings.Locations)
+            {
+                string? text = await _Git.ReadFileAsync(repository, commit, location.Path, token).ConfigureAwait(false);
+                if (!ReleaseVersion.TryParse(VersionGuard.Read(location, text) ?? "", out ReleaseVersion? found) || found!.ToString() == "0.0.0") continue;
+                if (highest == null || found.CompareTo(highest) > 0) highest = found;
+            }
+
+            return highest;
         }
 
         #endregion

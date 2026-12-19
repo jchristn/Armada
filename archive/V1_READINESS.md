@@ -229,7 +229,7 @@ maintainer's explicit instruction.
 
 ## Out of scope for 1.0
 
-The optional Phase D items in `docs/CODEHUB_CAPABILITIES.md` (GitHub signals, more dependency ecosystems, health
+The optional Phase D items in `archive/CODEHUB_CAPABILITIES_PLAN.md` (GitHub signals, more dependency ecosystems, health
 history), captain-suggested Ask thread titles, commit-message enforcement at landing, and the terminal client in
 `archive/TUI_APP_PLAN.md` are post-1.0 unless a decision below pulls them in.
 

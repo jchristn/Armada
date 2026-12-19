@@ -165,7 +165,7 @@ export function inboxTier(item: Pick<InboxItem, 'tier' | 'kind' | 'severity'>): 
   return String(item.severity) === 'Info' ? 'Notice' : 'Problem';
 }
 
-const TIER_TEXT = keys({ decision: 'Waiting for your answer', problem: 'Problems to fix', notice: 'Good to know' });
+const TIER_TEXT = keys({ decision: 'Waiting for your approval', problem: 'Needs intervention', notice: 'Good to know' });
 
 const TIERS: ReadonlyArray<{ tier: InboxTier; label: string; icon: string }> = [
   { tier: 'Decision', label: TIER_TEXT.decision, icon: 'bell-dot' },
@@ -219,11 +219,6 @@ export class NeedsYouTreeProvider extends OpsTreeProvider {
 export class MissionsTreeProvider extends OpsTreeProvider {
   public constructor(store: OpsStore, now?: () => Date) {
     super(store, ['missions', 'fleet', 'captains'], now);
-  }
-
-  public badge(): vscode.ViewBadge | undefined {
-    const count = this.store.missionsIn(ACTIVE_MISSION_STATUSES).length;
-    return count ? { value: count, tooltip: tf('{count, plural, one {# active mission} other {# active missions}}', { count }) } : undefined;
   }
 
   protected idPrefix(): string {
@@ -499,13 +494,14 @@ const FEEDBACK_ICONS: Record<FeedbackKind, { icon: string; color: string }> = {
 
 function inboxItem(entry: InboxItem, index: number, idPrefix: string, now: Date): vscode.TreeItem {
   const request = requestKind(entry);
-  const item = new vscode.TreeItem(inboxTitle(entry), vscode.TreeItemCollapsibleState.None);
+  const title = inboxTitle(entry);
+  const item = new vscode.TreeItem(title, vscode.TreeItemCollapsibleState.None);
   item.id = `${idPrefix}:inbox:${entry.kind}:${entry.entityId ?? index}`;
   // A hire or retune request says so first; opening it shows the proposed definition or the diff.
   item.iconPath = request ? new vscode.ThemeIcon(request === 'hire' ? 'person-add' : 'edit', new vscode.ThemeColor('list.warningForeground')) : themeIcon(inboxLook(entry.severity));
   const feedback = isFeedbackKind(entry.kind) ? FEEDBACK_ICONS[entry.kind] : undefined;
   if (feedback) item.iconPath = new vscode.ThemeIcon(feedback.icon, new vscode.ThemeColor(feedback.color));
-  item.description = [isFeedbackKind(entry.kind) ? t(FEEDBACK_KIND_TEXT[entry.kind]) : undefined, request ? t(request === 'hire' ? REQUEST_TEXT.hireRequest : REQUEST_TEXT.retuneRequest) : undefined, entry.entityName ?? undefined, entry.expiresUtc ? formatExpiry(entry.expiresUtc, now) : undefined].filter(Boolean).join(' · ') || humanize(entry.kind);
+  item.description = [isFeedbackKind(entry.kind) ? t(FEEDBACK_KIND_TEXT[entry.kind]) : undefined, request ? t(request === 'hire' ? REQUEST_TEXT.hireRequest : REQUEST_TEXT.retuneRequest) : undefined, entry.entityName && !title.includes(entry.entityName) ? entry.entityName : undefined, entry.expiresUtc ? formatExpiry(entry.expiresUtc, now) : undefined].filter(Boolean).join(' · ') || (entry.entityName ? '' : humanize(entry.kind));
   item.tooltip = md([`$(${inboxLook(entry.severity).icon}) **${escapeMd(inboxTitle(entry))}**`, escapeMd(inboxDetail(entry)), entry.cliPermission?.summaryText && code(entry.cliPermission.summaryText), entry.entityId && code(entry.entityId)]);
   item.contextValue = `armadaInbox armadaInbox.${entry.kind}${entry.entityType ? ` armadaInbox.entity.${entry.entityType}` : ''}${entry.id ? ' armadaInbox.answerable' : ''}${request ? ` armadaInbox.request.${request}` : ''}`;
   item.command = { command: OPEN_INBOX_ITEM_COMMAND, title: t('Open|verb'), arguments: [entry] };

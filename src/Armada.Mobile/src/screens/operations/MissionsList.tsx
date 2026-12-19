@@ -11,7 +11,8 @@ import {
   transitionMission,
 } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import { MISSION_LIST_STATUSES, canRetryLanding, matchesMissionColumnFilters } from '@dashboard/lib/missionActions';
+import { MISSION_LIST_STATUSES, canRetryLanding } from '@dashboard/lib/missionActions';
+import { listFilters } from '@dashboard/lib/listFilters';
 import type { MissionSummary, UserMaster } from 'armada-ai-client/types/models';
 import { useAuth } from '../../auth/AuthContext';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
@@ -33,6 +34,7 @@ import { errorMessage } from '../../data/errors';
 import { useInterval } from '../../data/useInterval';
 import { useLiveRefresh } from '../../data/useLiveRefresh';
 import { useNameLookups } from '../../data/useNameLookups';
+import { useDebounced } from '../../data/useDebounced';
 import { usePagedList } from '../../data/usePagedList';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
@@ -50,12 +52,9 @@ import { useHardwareBack } from '../../navigation/useHardwareBack';
 /** The dashboard Missions page's auto-refresh fallback (the socket is the primary source of updates). */
 export const MISSIONS_POLL_MS = 30000;
 
-/** Pure: the server filters for the list (status and the admin "view as user" scope). */
-export function missionServerFilters(status: string, userId: string): Record<string, string> {
-  const filters: Record<string, string> = {};
-  if (status) filters.status = status;
-  if (userId) filters.userId = userId;
-  return filters;
+/** Pure: the server filters for the list (search, status and the admin "view as user" scope). */
+export function missionServerFilters(search: string, status: string, userId: string): Record<string, string> {
+  return listFilters({ search, status, userId });
 }
 
 /** Pure: a user's label in the scope picker (the dashboard's UserScopeFilter). */
@@ -71,7 +70,7 @@ export interface MissionsListProps extends OperationsListProps {
 
 /**
  * The Missions list, at parity with the dashboard's Missions page: server-side status and user scope filters,
- * text search (the dashboard's title / status / branch column filters), endless scroll, live updates, row actions
+ * search (title, branch and ID over all missions), endless scroll, live updates, row actions
  * (detail, restart, retry landing, diff, log, transition, JSON, cancel, purge), multi-select purge (long press),
  * and Create Mission.
  */
@@ -85,6 +84,7 @@ export function MissionsList({ onSelect, selectedId, onOpenTab }: MissionsListPr
   const [status, setStatus] = useState('');
   const [userScope, setUserScope] = useState('');
   const [search, setSearch] = useState('');
+  const wanted = useDebounced(search.trim());
   const [users, setUsers] = useState<UserMaster[]>([]);
   const [menuFor, setMenuFor] = useState<MissionSummary | null>(null);
   const [transitionFor, setTransitionFor] = useState<MissionSummary | null>(null);
@@ -104,26 +104,15 @@ export function MissionsList({ onSelect, selectedId, onOpenTab }: MissionsListPr
   }, [canScope]);
 
   const list = usePagedList<MissionSummary>(
-    (page) => listMissionSummaries({ ...page, filters: missionServerFilters(status, userScope) }),
+    (page) => listMissionSummaries({ ...page, filters: missionServerFilters(wanted, status, userScope) }),
     (m) => m.id,
-    [status, userScope],
+    [wanted, status, userScope],
     25,
     t('Failed to load missions.'),
   );
   const reload = list.reload;
   useLiveRefresh(['mission.'], () => { void reload(); });
   useInterval(() => { void reload(); }, MISSIONS_POLL_MS);
-
-  const shown = useMemo(() => {
-    const term = search.trim();
-    if (!term) return list.items;
-    // One search box on a phone stands for the dashboard's title, status, and branch column filters.
-    return list.items.filter((m) =>
-      matchesMissionColumnFilters(m, { title: term, status: '', branch: '' })
-      || matchesMissionColumnFilters(m, { title: '', status: term, branch: '' })
-      || matchesMissionColumnFilters(m, { title: '', status: '', branch: term }));
-  }, [list.items, search]);
-  const view = useMemo(() => ({ ...list, items: shown }), [list, shown]);
 
   const act = useCallback(async (action: () => Promise<unknown>, success: string, failure: string) => {
     try {
@@ -301,7 +290,7 @@ export function MissionsList({ onSelect, selectedId, onOpenTab }: MissionsListPr
           <Button
             label={t('Select All')}
             variant="ghost"
-            onPress={() => setSelection(shown.map((m) => m.id))}
+            onPress={() => setSelection(list.items.map((m) => m.id))}
             testID="missions-select-all"
             style={styles.flex}
           />
@@ -322,11 +311,11 @@ export function MissionsList({ onSelect, selectedId, onOpenTab }: MissionsListPr
     <View style={styles.fill}>
       <PagedList
         testID="missions-list"
-        state={view}
+        state={list}
         header={header}
         keyExtractor={(m) => m.id}
         loadingLabel={t('Loading missions...')}
-        emptyTitle={list.items.length > 0 ? t('No missions match the current filters.') : t('No missions found.')}
+        emptyTitle={wanted || status ? t('No missions match the current filters.') : t('No missions found.')}
         renderItem={({ item: m }) => {
           const checked = selection?.includes(m.id) ?? false;
           const subtitle = [

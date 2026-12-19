@@ -22,6 +22,7 @@ def _get_kwargs(
     order: PostVoyagesProgressEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
+    search: str | Unset = UNSET,
     status: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
@@ -51,6 +52,8 @@ def _get_kwargs(
     if not isinstance(created_before, Unset):
         json_created_before = utc_text(created_before)
     params["createdBefore"] = json_created_before
+
+    params["search"] = search
 
     params["status"] = status
 
@@ -91,6 +94,7 @@ def sync(
     order: PostVoyagesProgressEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
+    search: str | Unset = UNSET,
     status: str | Unset = UNSET,
 ) -> EnumerationResultOfVoyageProgress:
     """Enumerate voyage progress
@@ -116,6 +120,7 @@ def sync(
         created_after (datetime.datetime | Unset): Only records created after this time (ISO 8601)
         created_before (datetime.datetime | Unset): Only records created before this time (ISO
             8601)
+        search (str | Unset): Filter: search
         status (str | Unset): Filter: status
         body (EnumerationQuery | Unset):
 
@@ -131,6 +136,7 @@ def sync(
             order=order,
             created_after=created_after,
             created_before=created_before,
+            search=search,
             status=status,
         ),
         _parse_response,
@@ -148,6 +154,7 @@ async def asyncio(
     order: PostVoyagesProgressEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
+    search: str | Unset = UNSET,
     status: str | Unset = UNSET,
 ) -> EnumerationResultOfVoyageProgress:
     """Enumerate voyage progress
@@ -173,6 +180,7 @@ async def asyncio(
         created_after (datetime.datetime | Unset): Only records created after this time (ISO 8601)
         created_before (datetime.datetime | Unset): Only records created before this time (ISO
             8601)
+        search (str | Unset): Filter: search
         status (str | Unset): Filter: status
         body (EnumerationQuery | Unset):
 
@@ -188,6 +196,7 @@ async def asyncio(
             order=order,
             created_after=created_after,
             created_before=created_before,
+            search=search,
             status=status,
         ),
         _parse_response,

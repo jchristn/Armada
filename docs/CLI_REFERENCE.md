@@ -4938,6 +4938,20 @@ armada secret uses [options]
 
 Manage the Admiral server
 
+### armada server reset-admin
+
+Give an administrator who lost the password a one-time sign-in code, on the Admiral's computer
+
+```
+armada server reset-admin [options]
+```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
+| Argument or option | What it does |
+|---|---|
+| `--email <EMAIL>` | The administrator's email (default: the first administrator, or the only one) |
+
 ### armada server restart
 
 Restart the Admiral server

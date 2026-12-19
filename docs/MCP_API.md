@@ -11,7 +11,7 @@
 
 Migrations 119–121 complete the storage transition. Captain responses contain `MaxConcurrency`, `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; `CurrentMissionId` and `CurrentDockId` are removed. Read each mission for its `DockId`, `ProcessId`, heartbeat and recovery attempts. Captain `ProcessId` is reserved for exclusive sessions. Vessel requests use `MaxParallelVoyages` and `MaxParallelMissionsPerVoyage`; `AllowConcurrentMissions` is removed. Helm rejects `--allow-concurrent` with replacement options.
 
-Mission metadata adds `RescueOfMissionId`, `BranchStrategy`, `BaseBranchName`, `ReadyUtc`, `AssignedUtc`, `Depth`, `OwnedPathsJson` and `ReadsPathsJson`. Rescue links migrate out of `ParentMissionId`; deleting the original clears the rescue link. Assignment time is recorded atomically with the slot claim. A live agent’s `Testing` marker is progress information; execution remains `InProgress` so capacity and exit ownership are retained. Migration 121 normalizes live legacy Testing jobs and preserves their process handles. Hierarchy execution, branch strategies and wait reporting remain separate plan items; persisted metadata and wait storage do not imply those operations are available yet.
+Mission metadata adds `RescueOfMissionId`, `BranchStrategy`, `BaseBranchName`, `ReadyUtc`, `AssignedUtc`, `Depth`, `OwnedPathsJson` and `ReadsPathsJson`. Rescue links migrate out of `ParentMissionId`; deleting the original clears the rescue link. Assignment time is recorded atomically with the slot claim. A live agent’s `Testing` marker is progress information; execution remains `InProgress` so capacity and exit ownership are retained. Migration 121 normalizes live legacy Testing jobs and preserves their process handles.
 
 This is an owner-approved compatibility exception for v1.3.0; see [compatibility](COMPATIBILITY.md#history) and [upgrade guidance](UPGRADING.md#v120-to-v130). Back up before upgrading and restore that backup before running an older release.
 
@@ -28,15 +28,8 @@ Captain create/update accepts `MaxConcurrency` (JSON `maxConcurrency`), clamped 
 
 ## Remote Control Note
 
-`v1.2.0` does not proxy Armada MCP traffic through the new remote-control tunnel or `Armada.Proxy`.
-
-Remote control in this release is limited to:
-
-- Armada-side tunnel configuration and status surfaces
-- proxy websocket tunnel termination
-- proxy REST instance summary/detail endpoints
-
-If/when MCP-over-tunnel is added, this document will gain explicit routed-tool semantics and capability rules.
+Neither the remote-control tunnel nor `Armada.Proxy` carries MCP traffic. Connect an MCP client to the MCP port of the Admiral
+itself; see [REMOTE_SERVER.md](REMOTE_SERVER.md).
 
 ---
 
@@ -609,7 +602,7 @@ which schemas are sent, not what the mission may do. CLI runtimes load MCP schem
 | Kind | Tools |
 |---|---|
 | Captain (called by a mission with its run token) | `armada_submit_plan`, `armada_submit_verdict`, `armada_submit_result` (only a captain may call these), `armada_discover_mcp_tools`, and the employee scope above (`DutyToolScope`): `get_handoff_artifact`, `search_memory`, `mission_status`, `update_vessel_context`, `voyage_status`, `get_mission_log`, `create_memory`, `update_memory`, `delete_memory` |
-| Operator (people, scripts and Ask) | Every other tool, including the reliability and battery tools (`get_reliability_summary`, `list_gate_reports`, `get_gate_report`, `list_battery_runs`, `cancel_battery_run`, `run_battery`), `update_model_profile`, the pipeline and employee writers, and the runtime login tools (`get_runtime_login`, `get_runtime_logins_summary`, `create_runtime_login`, `update_runtime_login`, `delete_runtime_login`, `verify_runtime_login`, `get_runtime_login_sign_in`, `open_runtime_login_terminal`, `discover_runtime_logins`). The battery and reliability summary tools refuse captain sessions |
+| Operator (people, scripts and executives) | Every other tool, including the reliability and battery tools (`get_reliability_summary`, `list_gate_reports`, `get_gate_report`, `list_battery_runs`, `cancel_battery_run`, `run_battery`), `update_model_profile`, the pipeline and employee writers, and the runtime login tools (`get_runtime_login`, `get_runtime_logins_summary`, `create_runtime_login`, `update_runtime_login`, `delete_runtime_login`, `verify_runtime_login`, `get_runtime_login_sign_in`, `open_runtime_login_terminal`, `discover_runtime_logins`). The battery and reliability summary tools refuse captain sessions |
 
 The scope only decides which schemas a captain sees first. `get_mission_attempts`, found through
 `armada_discover_mcp_tools`, reads the captain's own mission and the missions of its voyage.
@@ -628,7 +621,7 @@ Every other runtime that can hold a call for approval (Codex, Gemini, Cursor, Mu
 token too, in an isolated launch. Antigravity and Custom captains cannot, so a turn on one
 is refused. What a turn may do, and who answers its proposals, is in [AUTHORITY.md](AUTHORITY.md).
 
-The MCP authentication handler checks that the turn is still running and adds an `conversationId` claim. Every tool
+The MCP authentication handler checks that the turn is still running and adds a `conversationId` claim. Every tool
 handler is registered through the approval gate, which checks that claim:
 
 - **Read-only tools** run normally: `status`, `enumerate` (including the `inbox`, `cli_permission_rules`, and
@@ -1091,7 +1084,7 @@ blocker with `get_mission` / `mission_status`, and a voyage's missions with `voy
 | `includePayload` | events | `false` | Include full Payload. Returns `payloadLength` hint when false. |
 | `includeOutput` | fleet_action_run_target | `false` | Include RenderedText, OutputText and ErrorText. Returns `outputLength`, `errorLength` and `renderedLength` hints when false. |
 
-**Example -- page 2 of in-progress missions, 25 per page:**
+**Example - page 2 of in-progress missions, 25 per page:**
 
 ```json
 {
@@ -1130,7 +1123,7 @@ work?"*. It replaces the removed `inbox` tool (D-012), which returned every item
 - **Awaiting your decision (human-in-the-loop):** a mission in `Review` (approve or reject), a deployment in `PendingApproval`, a pending proposal you may approve, or a pending CLI permission request (a captain waiting to run one of its own tools, such as a shell command).
 - **Failed and needs intervention (human-out-of-the-loop):** a failed mission, a mission whose work could not be merged (landing failed), a failed merge, a failed or verification-failed deployment, a stalled captain, or the latest actionable background task failure.
 
-Purely informational events (completions, normal progress) are deliberately excluded -- the inbox answers *"what needs me?"*, not *"what happened?"* (use `enumerate` or the Activity log for history). An empty page (`TotalRecords` 0) means nothing currently needs the operator. Operational items are scoped like other reads (global admin: everything; tenant admin: the tenant; regular user: own items); a proposal is listed for the people who may approve it, and one whose deadline has passed is left out. `Id` is what `answer_inbox_item` takes, and `Options` names the answers. Every item is returned (no category is capped), so `count` is the true number of items needing attention; only pending CLI permission requests stop at 1000, since they expire within minutes. Items are ordered by severity (`Critical` first), then title.
+Purely informational events (completions, normal progress) are deliberately excluded - the inbox answers *"what needs me?"*, not *"what happened?"* (use `enumerate` or the Activity log for history). An empty page (`TotalRecords` 0) means nothing currently needs the operator. Operational items are scoped like other reads (global admin: everything; tenant admin: the tenant; regular user: own items); a proposal is listed for the people who may approve it, and one whose deadline has passed is left out. `Id` is what `answer_inbox_item` takes, and `Options` names the answers. Every item is returned (no category is capped), so `count` is the true number of items needing attention; only pending CLI permission requests stop at 1000, since they expire within minutes. Items are ordered by severity (`Critical` first), then title.
 
 **Item kinds and severity:**
 
@@ -1262,7 +1255,7 @@ Built-in actions are soft-deleted and never re-seeded. **Response:** `{ "Deleted
 
 ### run_fleet_action
 
-Optional `approvalOptions` uses the same fields as `dispatch`: `approveAll`, `timeoutSeconds`, and `timeoutDecision`. It applies to saved and ad hoc Mission actions and is forwarded to each target voyage. Automatic approval requires a presented administrator credential; unauthenticated loopback and scoped captain identities cannot enable it. REST/SDK callers use `Overrides.ApprovalOptions` instead of this MCP argument.
+Optional `approvalOptions` uses the same fields as `dispatch`: `approveAll`, `timeoutSeconds`, and `timeoutDecision`. It applies to saved and ad hoc Mission actions and is forwarded to each target voyage. Automatic approval requires an administrator's credential; a captain's run token cannot enable it. REST/SDK callers use `Overrides.ApprovalOptions` instead of this MCP argument.
 
 Start a run. Pass `actionId` for a saved action, or the inline definition fields for an ad hoc run.
 
@@ -1392,13 +1385,13 @@ tenant memories it could read in 1.x plus every note its employee reads. A refus
 
 Search memories (use before writing, to consolidate against existing ones). Ordered by salience, newest first.
 
-- `search` (string) -- substring across content, topic, tags
-- `type` (string) -- `Episodic`, `Semantic`, or `Procedural`
-- `topic` (string) -- exact topic/grouping
-- `vesselId` (string) -- associated or originating vessel
-- `memoryScope` (string) -- `Tenant`, `Employee`, `Team`, or `Organization`
-- `pinned` (boolean) -- only pinned (true) or unpinned (false) notes
-- `employee` (string) -- for a person: the employee (id or name) whose notes, and what it reads, to search; ignored for a run
+- `search` (string) - substring across content, topic, tags
+- `type` (string) - `Episodic`, `Semantic`, or `Procedural`
+- `topic` (string) - exact topic/grouping
+- `vesselId` (string) - associated or originating vessel
+- `memoryScope` (string) - `Tenant`, `Employee`, `Team`, or `Organization`
+- `pinned` (boolean) - only pinned (true) or unpinned (false) notes
+- `employee` (string) - for a person: the employee (id or name) whose notes, and what it reads, to search; ignored for a run
 - `maxResults` (integer), `skip`, `continuationToken`
 
 Returns a paged `EnumerationResult` of memories.
@@ -3834,10 +3827,10 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
 | `draft` | boolean | No | `true` to create the voyage empty and add its missions later with `create_mission` and `voyageId`; it then takes no `missions`. Default `false` |
 | `missions` | array | Yes, unless a draft | At least one. Array of mission objects with `title` and optional `description`, `requestedCaptainId` (runs this mission, the first stage in a pipeline, overriding employee priorities), `tier` (minimum captain tier for every stage), `employee` (when every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it), and `mode` (`Implementation` by default, or the read-only report modes `Audit` and `Research`). |
 | `pipelineId` | string | No | Pipeline ID to use for this voyage (overrides vessel/fleet default) |
-| `pipeline` | string | No | Pipeline name to use (convenience alias for `pipelineId` -- resolves by name; a bad name is rejected) |
+| `pipeline` | string | No | Pipeline name to use (convenience alias for `pipelineId` - resolves by name; a bad name is rejected) |
 | `objectiveId` | string | No | Objective (prefix `obj_`) to link this voyage to; must exist |
 | `selectedPlaybooks` | array | No | Ordered playbook selections with `playbookId` and `deliveryMode` |
-| `captainAssignments` | array | No | Per-employee captain overrides. Array of `{ employeeName` (required)`, captainId, fallbackTier` (`Economy`/`Standard`/`Premium`)` }` -- binds a pipeline step (employee) to a preferred captain and a fallback tier. Applied before the first stage is assigned. |
+| `captainAssignments` | array | No | Per-employee captain overrides. Array of `{ employeeName` (required)`, captainId, fallbackTier` (`Economy`/`Standard`/`Premium`)` }` - binds a pipeline step (employee) to a preferred captain and a fallback tier. Applied before the first stage is assigned. |
 | `landingMode` | string | No | `LocalMerge`, `MergeAndPush`, `PullRequest`, `MergeQueue`, or `None` for this voyage (overrides the vessel and server default) |
 | `isEvaluation` | boolean | No | `true` for evaluation work (fixture battery, model evaluation): the voyage and every mission it creates are flagged `IsEvaluation`, and their stage outcomes never count as production data. Default `false` |
 
@@ -3927,7 +3920,7 @@ time with [enumerate](#enumerate) (`entityType` `missions`, `voyageId`).
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `voyageId` | string | Yes | -- | Voyage ID (prefix `vyg_`) |
+| `voyageId` | string | Yes | none | Voyage ID (prefix `vyg_`) |
 | `summary` | boolean | No | `true` | Trimmed voyage (`Id`, `Title`, `Description`, `Status`, `CreatedUtc`, `LastUpdateUtc`, `ApprovalOptions`, `IsEvaluation`, `LastBlackBoxEntryId`) with the counts; `false` returns the full voyage with the counts |
 | `includeBlockers` | boolean | No | `false` | Add `Blockers`, the [get_voyage_blockers](#get_voyage_blockers) report (1.7.0) |
 
@@ -5612,7 +5605,7 @@ parameters. Same as `GET /api/v1/stage-speed`.
 
 ### update_captain
 
-Update a captain's properties (name, runtime, model, tier, employees, Mux options). Operational fields (state, process, mission) are preserved.
+Update a captain's properties (name, runtime, model, tier, allowed duties, Mux options). Operational fields (state, process, mission) are preserved.
 
 **Input Schema:**
 
@@ -6540,7 +6533,7 @@ Returns `{ "Error": "entryIds is required and must not be empty", "ErrorCode": "
 ### get_harbor
 
 > **Experimental.** The Harbor tools below (`get_harbor`, `get_harbor_metrics`, `create_harbor`, `update_harbor`, `delete_harbor`,
-> `set_harbor_enabled`, `list_harbor_jobs`, `stop_harbor_job`) belong to Harbor split mode, which is experimental for 1.0 and excluded from the compatibility
+> `set_harbor_enabled`, `list_harbor_jobs`, `stop_harbor_job`) belong to Harbor split mode, which is experimental and excluded from the compatibility
 > promise. Their descriptions start with `[Experimental]`.
 
 Inspect one registered Harbor (host runner) by ID, including its advertised capabilities and connection status.
@@ -7181,7 +7174,7 @@ Start a guided runbook execution with optional parameter overrides and deploymen
 
 ### list_prompt_templates
 
-List prompt templates (lightweight, paginated), optionally filtered by category. Returns metadata only -- name, category, description, active flag, and a `contentLength` hint -- not the template body. Fetch a single template's full content with [get_prompt_template](#get_prompt_template).
+List prompt templates (lightweight, paginated), optionally filtered by category. Returns metadata only - name, category, description, active flag, and a `contentLength` hint - not the template body. Fetch a single template's full content with [get_prompt_template](#get_prompt_template).
 
 **Input Schema:**
 
@@ -7204,7 +7197,7 @@ List prompt templates (lightweight, paginated), optionally filtered by category.
 | `skip` | integer | No | Records to pass over from the start (default 0) |
 | `continuationToken` | string | No | Token of the last result, to read the next page; not with `skip` |
 
-**Response:** a paginated envelope `{ success, maxResults, skip, continuationToken, totalRecords, objects }`, where each item in `objects` carries `name`, `category`, `description`, `active`, `isBuiltIn`, `contentLength`, and `lastUpdateUtc`. The template body is intentionally omitted -- retrieve it per-template via [get_prompt_template](#get_prompt_template). Rows are ordered by category, then name, then id, and the page is cut in the database with the caller's visibility (tenant-wide templates, the caller's own, and shared templates stored without a tenant) applied before counting, so `totalRecords` is exact.
+**Response:** a paginated envelope `{ success, maxResults, skip, continuationToken, totalRecords, objects }`, where each item in `objects` carries `name`, `category`, `description`, `active`, `isBuiltIn`, `contentLength`, and `lastUpdateUtc`. The template body is intentionally omitted - retrieve it per-template via [get_prompt_template](#get_prompt_template). Rows are ordered by category, then name, then id, and the page is cut in the database with the caller's visibility (tenant-wide templates, the caller's own, and shared templates stored without a tenant) applied before counting, so `totalRecords` is exact.
 
 ---
 
@@ -7464,7 +7457,7 @@ Create a custom pipeline with stages. `stages` holds at most 256 entries (also o
 | `name` | string | Yes | Pipeline name |
 | `description` | string | No | Pipeline description |
 | `stages` | array | Yes | Ordered list of pipeline stages, each with `employeeName` (required), `isOptional` (optional, default false), `description` (optional), `requiresReview` (optional, default false), and `reviewDenyAction` (optional, `RetryStage` or `FailPipeline`, default `RetryStage`; any other value is `InvalidArgument`), and the 1.7.0 stage time settings `firstResponseTimeoutMs` (1000 to 1800000), `stageBudgetMinutes` (1 to 1440) and `overrunAction` (`RerouteThenTierUp`, `WarnOnly`, `Fail`), each optional and null to inherit |
-| `judgeStrength` | string | No | Judge strength rule (RS-8.7): `Wait` (the default for a new pipeline), `ProceedAndFlag` or `Off`. A Judge must be at least the highest tier among the stages it reviews. `Wait` holds it with a `judge_strength` blocker until such a captain is free; `ProceedAndFlag` runs the best available Judge and records `mission.judge_strength_exception` |
+| `judgeStrength` | string | No | Judge strength rule: `Wait` (the default for a new pipeline), `ProceedAndFlag` or `Off`. A Judge must be at least the highest tier among the stages it reviews. `Wait` holds it with a `judge_strength` blocker until such a captain is free; `ProceedAndFlag` runs the best available Judge and records `mission.judge_strength_exception` |
 | `maxArchitectSlices` | integer \| null | No | Most slices the pipeline's Architect may plan (1.7.0): 0 is unlimited, 1 to 50 caps it; null or omitted uses the size probe's recommendation (server defaults 1, 2 and 4 for Small, Medium and Large) |
 | `maxParallelSlices` | integer \| null | No | Most slices of one plan that run at once (1.7.0): 0 is no slice limit, 1 to 20 limits it; null or omitted uses the server's `MaxParallelSlices` (default 2). Slices run together only when they are disjoint |
 
@@ -7944,7 +7937,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `add_vessel` | Register a new vessel (git repository) in a fleet | `fleetId`*, `name`*, `repoUrl`*, `auditCommand`, `defaultBranch`, `defaultPipelineId`, `enableModelContext`, `gitHubTokenOverride`, `idempotencyKey`, `lintCommand`, `maxParallelMissionsPerVoyage`, `maxParallelVoyages`, `projectContext`, `serializeOverlappingMissions`, `styleGuide`, `testCommand`, `workerEnvelope`, `workingDirectory` | TenantAdmin |
 | `annotate_blackbox` | Add a note to a black box entry (body 1-8000 characters; recorded with authorKind Agent, or AskArmada from an Ask Armada conversation). | `body`*, `entryId`, `idempotencyKey`, `missionId`, `voyageId` | Authenticated |
 | `answer_escalation` | Answer an escalation that waits for you, with option (its number), answer (words) or both. | `escalationId`*, `answer`, `idempotencyKey`, `language`, `option`, `options`, `passUp`, `question`, `reason`, `recommendation` | Authenticated |
-| `answer_inbox_item` | Answer an item of your inbox (enumerate inbox lists them with the options each takes). review: approve, deny. landing_failed: retry_landing. deployment_approval: approve, deny. proposal: approve, approve_and_allow, deny. cli_permission: allow_once, allow_for_conversation, allow_and_remember, deny. wake_attention: resume, pause. dispute: uphold, overrule, amend_plan, amend_specification. guard_freeze: release, raise_limit, close_lineage. escalation: choose, answer. lineage_renewal: release, raise_limit, close_lineage. failed: restart. model_alert: apply, ignore. | `itemId`*, `option`*, `choice`, `idempotencyKey`, `reason` | Authenticated |
+| `answer_inbox_item` | Answer an item of your inbox (enumerate inbox lists them with the options each takes). review: approve, deny. landing_failed: retry_landing, cancel. deployment_approval: approve, deny. proposal: approve, approve_and_allow, deny. cli_permission: allow_once, allow_for_conversation, allow_and_remember, deny. wake_attention: resume, pause. dispute: uphold, overrule, amend_plan, amend_specification. guard_freeze: release, raise_limit, close_lineage. escalation: choose, answer. lineage_renewal: release, raise_limit, close_lineage. failed: restart. model_alert: apply, ignore. | `itemId`*, `option`*, `choice`, `idempotencyKey`, `reason` | Authenticated |
 | `apply_blackbox_recommendation` | Apply one configuration recommendation recorded in a black box entry's analysis (recommendationId) to prevent the failure next time; it runs only the recorded applyAction (for example an update_vessel patch), authorized as that tool. | `recommendationId`*, `confirmToken`, `dryRun`, `entryId`, `idempotencyKey`, `missionId`, `voyageId` | Authenticated |
 | `apply_fleet_recommendations` | Apply fleet recommendations to an import batch: reuses tenant fleets with the same name (case-insensitive) or creates them, and assigns each listed vessel. | `batchId`*, `fleets`, `idempotencyKey` | TenantAdmin |
 | `apply_manifest` | Apply an organization manifest: hire, change, move and retire employees as it says, with revisions of origin Manifest, and record the apply so that revert_manifest undoes it. | `manifest`*, `grantAuthority`, `idempotencyKey`, `only`, `reason` | Authenticated |
@@ -8640,7 +8633,7 @@ Paginated result wrapper returned by `enumerate`.
 | `State` | string | DockStateEnum value. Authoritative lifecycle state of the dock. Occupancy is tracked here rather than inferred from captain/mission rows, so a stuck or orphaned dock can be detected and reclaimed deterministically. |
 | `LeaseExpiresUtc` | string \| null | UTC time at which the current lease expires. A leased dock whose lease has elapsed without renewal is eligible for reclamation even in a multi-instance deployment. Null when the dock is not leased. |
 | `OwnerToken` | string \| null | Opaque token identifying the current lease holder (typically the owning captain plus a generation stamp). Used for compare-and-swap lease acquisition and renewal so two instances cannot both claim the same dock. Null when the dock is not leased. |
-| `GitAnchorsJson` | string \| null | Resolved git anchors captured at dock provisioning, serialized as JSON (start commit, target branch, working branch, recent-commit and subject-term summaries). This is a documented, intentional raw-JSON snapshot for the dashboard and for a resuming captain -- not a general data blob. Null when anchors were not resolved. |
+| `GitAnchorsJson` | string \| null | Resolved git anchors captured at dock provisioning, serialized as JSON (start commit, target branch, working branch, recent-commit and subject-term summaries). This is a documented, intentional raw-JSON snapshot for the dashboard and for a resuming captain - not a general data blob. Null when anchors were not resolved. |
 
 #### Playbook
 
@@ -9149,10 +9142,6 @@ Existing event reads expose `concurrency.limit_exceeded` from health-tick observ
 Global occupancy counts Assigned/InProgress in a single SQL snapshot. Runtime and endpoint accounting match admission, including staged legacy Working-state compatibility and normalized shared endpoint URLs. Different alias limits are ambiguous and stay unknown. Unchanged observations are deduplicated within the process; startup resets the baseline. Observation does not preempt running work.
 
 `mission.admission_stuck` is scoped to its mission and links to that mission. Its payload contains `ReadyObservations` (3), `MissionVersionUtc`, `BlockedSinceUtc` (when the mission first waited for this reason), and `LastResult` (the last dispatch result summary). It is raised when the same Pending version was attempted by three consecutive heartbeat dispatch passes and every admission gate was open each time, yet no captain claim landed (for example a lost claim, a lock timeout, or an assignment error). The monitor reads the typed result each dispatch attempt records and never evaluates admission itself, so it claims, launches and persists nothing. Dependency, capacity, memory, launch-policy, placement and launch-failure waits are typed blockers and do not count. It is an investigation signal, not an automatic retry or cancel. Unchanged episodes are deduplicated; a version change, a blocker, or a pass that skips the mission resets the count. Event endpoints and response fields remain unchanged.
-
-## v1.3.0 exclusive session ownership
-
-(2.0.0 removed planning and refinement sessions; this note is history.) Planning and backlog refinement reserved a captain atomically before provisioning or activating the session. They require an active idle captain with no execution slots; spare mission capacity does not permit an exclusive session. Competing creation keeps the existing REST conflict response (409) or MCP tool error and cannot release the winner. Runtime updates and stop/failure cleanup are scoped to the session id. Recovery reclaims an available captain or its matching owner; if another session or mission owns it, the recovering session fails with an ownership explanation while that work is preserved. Pending waiting links use the recorded session owner. No request fields or response shapes change.
 
 ## v1.3.0 mission worktree isolation
 

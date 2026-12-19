@@ -40,6 +40,21 @@ function Probe() {
 }
 
 describe('Needs You approvals (F15)', () => {
+  it('keeps a card that was answered on another device, with who answered what, until it is dismissed', async () => {
+    vi.mocked(getInbox).mockResolvedValueOnce([{ ...item('stalled_captain', 'Keep the old table?', '/inbox'), id: 'esc_1', entityId: 'esc_1' }]).mockResolvedValue([]);
+    const { ApiError } = await import('armada-ai-client');
+    const refusal = Object.assign(new ApiError('Ada already answered this.', 409, null), { status: 409, data: { code: 'AlreadyAnswered', answer: 'Replace it', answeredByUserId: 'usr_2', answeredByName: 'Ada', answeredUtc: '2026-12-19T16:39:00Z' } });
+    vi.mocked(getInboxItem).mockRejectedValue(refusal);
+    render(<MemoryRouter initialEntries={['/inbox']}><Inbox /></MemoryRouter>);
+    await screen.findByText('Keep the old table?');
+    act(() => { handlers.forEach((h) => h({ type: 'escalation.changed', data: {} } as WebSocketMessage)); });
+    const card = await screen.findByTestId('elsewhere-esc_1');
+    expect(card).toHaveTextContent('Ada answered this: Replace it 2026-12-19T16:39:00Z');
+    fireEvent.click(within(card).getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByTestId('elsewhere-esc_1')).not.toBeInTheDocument();
+    vi.mocked(getInboxItem).mockReset();
+  });
+
   it('lists pending Ask proposals and deployment approvals under Waiting for your approval, with links', async () => {
     vi.mocked(getInboxItem).mockResolvedValue({ item: {} as InboxItem, proposal: { id: 'proposal_1', conversationId: 'ath_1', toolName: 'dispatch', summaryText: 'Dispatch voyage Fix login to vessel gateway', status: 'Pending', source: 'Captain' }, waitingPeerName: 'Partner Co' } as never);
     vi.mocked(getInbox).mockResolvedValue([
@@ -250,6 +265,24 @@ describe('Recent alerts preview', () => {
   });
 });
 
+describe('Needs You offers every option an item declares', () => {
+  it('cancels the mission of a closed pull request after a question, beside the retry', async () => {
+    const closed = { ...item('landing_failed', 'Landing failed: Append line', '/missions/msn_9', 'Critical'), id: 'msn_9', entityId: 'msn_9', entityName: 'Append line', options: ['retry_landing', 'cancel', 'hand_over'] };
+    vi.mocked(getInbox).mockResolvedValueOnce([closed]).mockResolvedValue([]);
+    vi.mocked(answerInboxItem).mockClear().mockResolvedValue({} as never);
+    render(<MemoryRouter initialEntries={['/inbox']}><Routes><Route path="*" element={<><Inbox /><Probe /></>} /></Routes></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel Mission' }));
+    expect(screen.getByRole('button', { name: 'Hand over' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Retry Landing' })).toHaveLength(1);
+    expect(answerInboxItem).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Cancel mission "Append line"?');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel Mission' }));
+    await waitFor(() => expect(answerInboxItem).toHaveBeenCalledWith('msn_9', { option: 'cancel' }));
+    expect(screen.getByTestId('location').textContent).toBe('/inbox');
+  });
+});
+
 describe('Needs You landing failures (A4)', () => {
   it('shows the full failure reason preformatted and retries landing in one click', async () => {
     const reason = 'Landing was blocked: the checkout at /Users/dev/Code/app has uncommitted changes.\n M src/app.ts\n?? notes.txt';
@@ -272,6 +305,33 @@ describe('Needs You landing failures (A4)', () => {
     await waitFor(() => expect(retryMissionLanding).toHaveBeenCalledWith('msn_9'));
     // The button acts in place; it does not open the mission.
     expect(screen.getByTestId('location')).toHaveTextContent('/inbox');
+  });
+});
+
+describe('Needs You errors', () => {
+  const open = () => render(<MemoryRouter initialEntries={['/inbox']}><Routes><Route path="*" element={<Inbox />} /></Routes></MemoryRouter>);
+
+  it('keeps what a failed retry says after the list is read again, and sends it once', async () => {
+    vi.mocked(getInbox).mockResolvedValue([{ ...item('landing_failed', 'Landing failed: Append line', '/missions/msn_9', 'Critical'), entityId: 'msn_9' }]);
+    let refuse: (err: Error) => void = () => {};
+    vi.mocked(retryMissionLanding).mockClear().mockReturnValue(new Promise((_resolve, reject) => { refuse = reject; }) as never);
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry Landing' }));
+    expect(screen.getByRole('button', { name: 'Landing...' })).toBeDisabled();
+    const reads = vi.mocked(getInbox).mock.calls.length;
+    await act(async () => { refuse(new Error('dirty')); });
+    await waitFor(() => expect(vi.mocked(getInbox).mock.calls.length).toBeGreaterThan(reads));
+    expect(await screen.findByRole('button', { name: 'Retry Landing' })).toBeEnabled();
+    expect(screen.getByText('Landing failed.')).toBeInTheDocument();
+  });
+
+  it('does not say that nothing waits when the list could not be read', async () => {
+    vi.mocked(getInbox).mockRejectedValueOnce(new Error('down')).mockResolvedValue([]);
+    open();
+    expect(await screen.findByText('Failed to load inbox.')).toBeInTheDocument();
+    expect(screen.queryByText('You are all caught up.')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('You are all caught up.')).toBeInTheDocument();
   });
 });
 

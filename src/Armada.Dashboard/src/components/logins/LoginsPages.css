@@ -122,6 +122,7 @@ th.cell-nowrap { white-space: nowrap; }
 .logins-summary-attention { border-left: 3px solid var(--red); }
 .logins-summary-label { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-dim); }
 .logins-summary-value { font-size: 1.05rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.logins-summary-value.is-name { font-size: 0.95rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .logins-summary-account { font-weight: 650; overflow-wrap: anywhere; }
 .logins-summary-note { font-size: 0.8rem; }
 .logins-summary-note.usage-level-warning { color: var(--tag-review-fg); font-weight: 600; }

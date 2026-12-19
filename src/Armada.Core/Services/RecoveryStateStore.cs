@@ -88,14 +88,15 @@ namespace Armada.Core.Services
         /// <typeparam name="T">Value type.</typeparam>
         /// <param name="kind">Kind.</param>
         /// <param name="token">Cancellation token.</param>
+        /// <param name="purge">False only reads: expired values stay stored and may be returned.</param>
         /// <returns>Values by key.</returns>
-        public async Task<Dictionary<string, T>> LoadAsync<T>(string kind, CancellationToken token = default) where T : class
+        public async Task<Dictionary<string, T>> LoadAsync<T>(string kind, CancellationToken token = default, bool purge = true) where T : class
         {
             Dictionary<string, T> values = new Dictionary<string, T>(StringComparer.Ordinal);
             if (_Database.RecoveryState == null) return values;
             try
             {
-                await _Database.RecoveryState.PurgeExpiredAsync(token).ConfigureAwait(false);
+                if (purge) await _Database.RecoveryState.PurgeExpiredAsync(token).ConfigureAwait(false);
                 foreach (RecoveryStateEntry entry in await _Database.RecoveryState.EnumerateAsync(kind, token).ConfigureAwait(false))
                 {
                     try

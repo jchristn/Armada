@@ -239,8 +239,7 @@ namespace Armada.Core.Services
             {
                 // The Harbor's repository is often the user's own checkout: leave its branches alone and build the
                 // integration worktree straight from the remote's target branch.
-                if (fetch) await RunGitAsync(host, host.RepoPath, token, "fetch", "origin").ConfigureAwait(false);
-                if (fetch) _Queue.MarkFetched(host, state);
+                if (fetch) await FetchAsync(host, state, t => RunGitAsync(host, host.RepoPath, t, "fetch", "origin"), token).ConfigureAwait(false);
                 await RunGitAsync(host, host.RepoPath, token, "worktree", "add", "-b", integrationBranch, integrationPath, "origin/" + targetBranch).ConfigureAwait(false);
                 return;
             }
@@ -248,12 +247,47 @@ namespace Armada.Core.Services
             if (fetch)
             {
                 // Fetch latest so the target branch ref is up to date
-                await _Queue.Git.FetchAsync(host.RepoPath, token).ConfigureAwait(false);
-                _Queue.MarkFetched(host, state);
+                await FetchAsync(host, state, t => _Queue.Git.FetchAsync(host.RepoPath, t), token).ConfigureAwait(false);
             }
 
             // Create a temporary worktree from the current target branch, without fetching again.
             await _Queue.Git.CreateWorktreeFromFetchedRefsAsync(host.RepoPath, integrationPath, integrationBranch, targetBranch, token).ConfigureAwait(false);
+        }
+
+        // A fetch that fails while the remote does not answer says nothing about the work; the entry waits. Any other
+        // failure of a fetch (a locked ref, a full disk) fails the entry as before.
+        private async Task FetchAsync(MergeQueueHost host, MergeQueueGroupState state, Func<CancellationToken, Task> fetch, CancellationToken token)
+        {
+            string? unreachable = state.UnreachableReason(host);
+            if (unreachable != null) throw new RemoteUnavailableException(unreachable);
+            try
+            {
+                await fetch(token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested) && !_Queue.Hosts.HarborGone(host))
+            {
+                if (!host.IsHarbor && !Directory.Exists(host.RepoPath)) throw;
+                if (!(ex is TimeoutException) && await RemoteAnswersAsync(host, token).ConfigureAwait(false)) throw;
+                throw new RemoteUnavailableException(ex.Message, ex);
+            }
+
+            _Queue.MarkFetched(host, state);
+            await _Queue.Outages.ClearAsync(host, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Whether the remote of a repository answers git at all.
+        /// </summary>
+        internal async Task<bool> RemoteAnswersAsync(MergeQueueHost host, CancellationToken token)
+        {
+            try
+            {
+                return (await RunGitCaptureAsync(host, host.RepoPath, token, "ls-remote", "--heads", "origin").ConfigureAwait(false)).ExitCode == 0;
+            }
+            catch (TimeoutException)
+            {
+                return false;
+            }
         }
 
         /// <summary>

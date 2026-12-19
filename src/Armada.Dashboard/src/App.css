@@ -940,7 +940,7 @@ h3 { font-size: 1.1rem; margin-bottom: 0.5rem; font-weight: 600; margin-top: 1re
 .tag.idle, .tag.pending, .tag.queued { background: var(--tag-idle-bg); color: var(--tag-idle-fg); }
 .tag.working, .tag.inprogress, .tag.assigned, .tag.open, .tag.testing, .tag.verifying, .tag.running { background: var(--tag-working-bg); color: var(--tag-working-fg); }
 .tag.workproduced { background: var(--tag-review-bg); color: var(--tag-review-fg); }
-.tag.complete, .tag.completed, .tag.succeeded, .tag.landed, .tag.passed, .tag.pass, .tag.healthy, .tag.valid { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }
+.tag.complete, .tag.completed, .tag.succeeded, .tag.landed, .tag.shipped, .tag.passed, .tag.pass, .tag.healthy, .tag.valid { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }
 .tag.unhealthy { background: var(--tag-failed-bg); color: var(--tag-failed-fg); }
 .tag.unknown { background: var(--tag-idle-bg); color: var(--tag-idle-fg); }
 .tag.connected { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }
@@ -4531,6 +4531,8 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
 .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-danger { background: var(--danger-solid, #dc2626); color: #fff; }
 .btn-danger:hover { opacity: 0.85; }
+/* In a page header, what deletes or ends the record stands last, apart from the other actions and without their weight. */
+.page-actions > .btn-danger { order: 1; margin-left: 0.75rem; background: transparent; color: var(--red); border: 1px solid currentColor; }
 .btn:not(.btn-primary):not(.btn-danger) {
     background: var(--bg-hover);
     color: var(--text);

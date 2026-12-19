@@ -1,7 +1,9 @@
 namespace Armada.Core.Services
 {
     using System;
+    using System.Collections.Generic;
     using System.IO;
+    using System.Linq;
     using System.Net;
     using System.Threading;
     using System.Threading.Tasks;
@@ -34,6 +36,11 @@ namespace Armada.Core.Services
         /// File in the data directory that holds the first password or code until the first sign-in.
         /// </summary>
         public const string NoticeFileName = "first-sign-in.txt";
+
+        /// <summary>
+        /// Event recorded when an administrator's sign-in was reset on the Admiral's computer.
+        /// </summary>
+        public const string ResetEvent = "account.sign_in_reset";
 
         #endregion
 
@@ -134,6 +141,47 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Let an administrator who lost the password in again: the password and every session of the account end, and a
+        /// code signs in once within 24 hours and then sets a new password. For a caller that holds the database itself.
+        /// </summary>
+        /// <param name="email">The administrator's email, or null for the first administrator, or the only one when that is gone.</param>
+        /// <param name="account">Account of the computer that did it, for the record.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The email and the code.</returns>
+        /// <exception cref="KeyNotFoundException">No active administrator has this email.</exception>
+        /// <exception cref="InvalidOperationException">Several administrators fit, so one must be named.</exception>
+        public async Task<FirstSignIn> ResetAsync(string? email, string account, CancellationToken token = default)
+        {
+            UserMaster user = await FindAdministratorAsync(email, token).ConfigureAwait(false);
+            FirstSignIn reset = new FirstSignIn { Email = user.Email, Code = CredentialTokens.CreateCode() };
+            await _Database.OneTimeCodes.DeleteUnusedAsync(user.Id, OneTimeCodeKindEnum.SignIn, token).ConfigureAwait(false);
+            await _Database.OneTimeCodes.CreateAsync(new OneTimeCode
+            {
+                TenantId = user.TenantId,
+                UserId = user.Id,
+                Kind = OneTimeCodeKindEnum.SignIn,
+                CredentialKind = CredentialKindEnum.Session,
+                CodeHash = CredentialTokens.HashCode(reset.Code),
+                ExpiresUtc = DateTime.UtcNow.AddHours(24)
+            }, token).ConfigureAwait(false);
+
+            // The code comes first: a password that is gone before there is a code would lock the installation.
+            user.PasswordSha256 = UserMaster.PasswordDisabled;
+            user.LastUpdateUtc = DateTime.UtcNow;
+            await _Database.Users.UpdateAsync(user, token).ConfigureAwait(false);
+            int ended = await UserSessions.EndAsync(_Database, null, user.TenantId, user.Id, null, token).ConfigureAwait(false);
+            await _Database.Events.CreateAsync(new ArmadaEvent(ResetEvent, "The sign-in of " + user.Email + " was reset on the Admiral's computer by the account " + account + "; " + ended + " session(s) ended")
+            {
+                TenantId = user.TenantId,
+                UserId = user.Id,
+                EntityType = "user",
+                EntityId = user.Id
+            }, token).ConfigureAwait(false);
+            _Logging.Warn(_Header + "the sign-in of " + user.Email + " was reset by the account " + account);
+            return reset;
+        }
+
+        /// <summary>
         /// Register the enrollment code of the environment, once. A code that was used, or registered by an earlier start, is
         /// not registered again.
         /// </summary>
@@ -173,14 +221,45 @@ namespace Armada.Core.Services
         /// Remove the file with the first password or code, after the administrator signed in.
         /// </summary>
         /// <param name="userId">User who signed in.</param>
-        public void SignedIn(string? userId)
+        /// <returns>True when this sign-in removed it, so the password or code is written nowhere any more.</returns>
+        public bool SignedIn(string? userId)
         {
-            if (String.Equals(userId, Constants.DefaultUserId, StringComparison.Ordinal)) RemoveNotice();
+            if (!String.Equals(userId, Constants.DefaultUserId, StringComparison.Ordinal) || !File.Exists(_NoticePath)) return false;
+            RemoveNotice();
+            return true;
         }
 
         #endregion
 
         #region Private-Methods
+
+        private async Task<UserMaster> FindAdministratorAsync(string? email, CancellationToken token)
+        {
+            if (!String.IsNullOrWhiteSpace(email))
+            {
+                List<UserMaster> named = (await _Database.Users.ReadByEmailAnyTenantAsync(email.Trim(), token).ConfigureAwait(false)).Where(IsAdministrator).ToList();
+                return named.Count == 1 ? named[0] : throw new KeyNotFoundException("No active administrator of this Admiral has the email " + email.Trim() + ".");
+            }
+
+            UserMaster? first = await _Database.Users.ReadByIdAsync(Constants.DefaultUserId, token).ConfigureAwait(false);
+            if (first != null && IsAdministrator(first)) return first;
+            List<UserMaster> all = new List<UserMaster>();
+            EnumerationQuery query = new EnumerationQuery { MaxResults = 100 };
+            EnumerationResult<UserMaster> page;
+            do
+            {
+                page = await _Database.Users.EnumerateAsync(query, token).ConfigureAwait(false);
+                all.AddRange(page.Objects.Where(IsAdministrator));
+            }
+            while (query.MoveNext(page));
+            if (all.Count == 1) return all[0];
+            throw new InvalidOperationException(all.Count == 0 ? "This Admiral has no active administrator." : "Several administrators exist. Name one with --email: " + String.Join(", ", all.Select(u => u.Email)) + ".");
+        }
+
+        private static bool IsAdministrator(UserMaster user)
+        {
+            return user.Active && user.IsAdmin && !String.Equals(user.Id, Constants.SystemUserId, StringComparison.Ordinal);
+        }
 
         private async Task SetPasswordAsync(UserMaster user, string password, CancellationToken token)
         {

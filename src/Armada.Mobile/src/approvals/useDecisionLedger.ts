@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { isApiStatus } from 'armada-ai-client';
 import type { InboxItem } from 'armada-ai-client/types/models';
-import { inboxItemTitle } from '@dashboard/lib/deploymentApprovalLabel';
+import { inboxItemTitle, type Translate } from '@dashboard/lib/deploymentApprovalLabel';
 import { isApprovalKind } from '@dashboard/lib/inboxKinds';
 import { useLocale } from '../i18n/LocaleContext';
 import { appPathFromLink } from '../navigation/deepLinks';
 import type { Severity } from '../notifications/NotificationContext';
-import { answerIsUnknown, decisionKey, elsewhereText, isOpen, readItemState, readPeople, type Decision } from './decisions';
+import { answerIsUnknown, decisionKey, elsewhereText, isOpen, readItemState, readPeople, type Decision, type ItemState } from './decisions';
 
 /** Answers kept on screen, newest first. */
 const KEPT = 20;
@@ -39,6 +39,12 @@ export interface DecisionLedger {
   noteHidden: (kind: string, itemId: string) => void;
 }
 
+/** Who answered first and what, with the time when it is known. */
+function saidElsewhere(words: { t: Translate; formatDateTime: (utc: string) => string; userId: string | null }, state: ItemState, people: ReadonlyMap<string, string>): string {
+  const text = elsewhereText(words.t, state, words.userId, people);
+  return state.atUtc ? `${text} (${words.formatDateTime(state.atUtc)})` : text;
+}
+
 /** Every answer given on this device in this session, and what became of it. */
 export function useDecisionLedger({ enabled, userId, reconnectCount, toast, onSettled }: {
   enabled: boolean;
@@ -48,10 +54,10 @@ export function useDecisionLedger({ enabled, userId, reconnectCount, toast, onSe
   /** The Admiral's state changed, or turned out to be different. */
   onSettled: () => void;
 }): DecisionLedger {
-  const { t } = useLocale();
+  const { t, formatDateTime } = useLocale();
   const [decisions, setDecisions] = useState<Decision[]>([]);
-  const latest = useRef({ t, userId, toast, onSettled, enabled });
-  useEffect(() => { latest.current = { t, userId, toast, onSettled, enabled }; });
+  const latest = useRef({ t, formatDateTime, userId, toast, onSettled, enabled });
+  useEffect(() => { latest.current = { t, formatDateTime, userId, toast, onSettled, enabled }; });
   const requests = useRef(new Map<string, DecisionRequest<unknown>>());
   const open = useRef(new Map<string, Decision>());
   const hidden = useRef(new Set<string>());
@@ -92,7 +98,7 @@ export function useDecisionLedger({ enabled, userId, reconnectCount, toast, onSe
       return;
     }
     people.current ??= readPeople();
-    settle(decision, 'elsewhere', elsewhereText(words.t, state, words.userId, await people.current));
+    settle(decision, 'elsewhere', saidElsewhere(words, state, await people.current));
   }, [settle]);
 
   const decide = useCallback(async <T,>(request: DecisionRequest<T>): Promise<T | null> => {
@@ -174,7 +180,7 @@ export function useDecisionLedger({ enabled, userId, reconnectCount, toast, onSe
         const words = latest.current;
         if (!state || state.waiting || !words.enabled || known.current.some((decision) => decision.key === key)) continue;
         people.current ??= readPeople();
-        const message = elsewhereText(words.t, state, words.userId, await people.current);
+        const message = saidElsewhere(words, state, await people.current);
         put({ key, itemId, kind: item.kind, title: inboxItemTitle(words.t, item), phase: 'elsewhere', message, path: appPathFromLink(item.href), atMs: Date.now() });
       }
     })();

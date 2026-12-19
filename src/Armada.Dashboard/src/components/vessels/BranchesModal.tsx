@@ -92,7 +92,7 @@ export default function BranchesModal({ vesselId, vesselName, open, onClose, ini
       await load();
       onMerged?.();
     } catch (e) {
-      pushToast('error', t('Merge failed: {{message}}', { message: e instanceof Error ? e.message : String(e) }));
+      pushToast('error', e instanceof Error ? e.message : t('Merge failed: {{message}}', { message: String(e) }));
     } finally {
       setBusy('');
     }

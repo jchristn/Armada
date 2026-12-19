@@ -16134,7 +16134,7 @@
           "required": false
         }
       ],
-      "description": "Answer an item of your inbox (enumerate inbox lists them with the options each takes). review: approve, deny. landing_failed: retry_landing. deployment_approval: approve, deny. proposal: approve, approve_and_allow, deny. cli_permission: allow_once, allow_for_conversation, allow_and_remember, deny. wake_attention: resume, pause. dispute: uphold, overrule, amend_plan, amend_specification. guard_freeze: release, raise_limit, close_lineage. escalation: choose, answer. lineage_renewal: release, raise_limit, close_lineage. failed: restart. model_alert: apply, ignore. An approval works only for a token its owner lent that approval. The answers that allow something from now on are for a person in an Armada client.",
+      "description": "Answer an item of your inbox (enumerate inbox lists them with the options each takes). review: approve, deny. landing_failed: retry_landing, cancel. deployment_approval: approve, deny. proposal: approve, approve_and_allow, deny. cli_permission: allow_once, allow_for_conversation, allow_and_remember, deny. wake_attention: resume, pause. dispute: uphold, overrule, amend_plan, amend_specification. guard_freeze: release, raise_limit, close_lineage. escalation: choose, answer. lineage_renewal: release, raise_limit, close_lineage. failed: restart. model_alert: apply, ignore. An approval works only for a token its owner lent that approval. The answers that allow something from now on are for a person in an Armada client.",
       "experimental": false
     },
     {
@@ -19057,7 +19057,7 @@
           "required": false
         }
       ],
-      "description": "Allow once, allow and remember (store an allow rule; admins only), allow for the conversation (set the conversation to Bypass; the admin thread owner only), or deny a pending CLI permission request. Deciding requires a global admin or a tenant admin of the request's tenant, or the mission or conversation owner when Permissions.AllowOwnerApproval is on. Requires a credential (not the unauthenticated loopback identity) and is refused for captain sessions, so a captain can never approve its own prompt.",
+      "description": "Allow once, allow and remember (store an allow rule; admins only), allow for the conversation (set the conversation to Bypass; the admin thread owner only), or deny a pending CLI permission request. Deciding requires a global admin or a tenant admin of the request's tenant, or the mission or conversation owner when Permissions.AllowOwnerApproval is on. Is refused for captain sessions, so a captain can never approve its own prompt.",
       "experimental": false
     },
     {
@@ -31145,6 +31145,17 @@
         "generic": false
       },
       {
+        "type": "authority.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "employeeId"
+        ],
+        "generic": false
+      },
+      {
         "type": "blackbox.analyzed",
         "scope": "tenant",
         "hasMessage": true,
@@ -31266,6 +31277,17 @@
           "from",
           "to",
           "error"
+        ],
+        "generic": false
+      },
+      {
+        "type": "budget.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "employeeId"
         ],
         "generic": false
       },
@@ -32312,6 +32334,17 @@
         "generic": false
       },
       {
+        "type": "outward.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "employeeId"
+        ],
+        "generic": false
+      },
+      {
         "type": "peer.changed",
         "scope": "tenant",
         "hasMessage": false,
@@ -32333,6 +32366,17 @@
         "generic": false
       },
       {
+        "type": "propagation.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "employeeId"
+        ],
+        "generic": false
+      },
+      {
         "type": "proposal.changed",
         "scope": "user",
         "hasMessage": false,
@@ -32340,6 +32384,17 @@
         "fields": [
           "conversationId",
           "proposal"
+        ],
+        "generic": false
+      },
+      {
+        "type": "registry.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "employeeId"
         ],
         "generic": false
       },
@@ -55324,6 +55379,84 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "server reset-admin",
+      "description": "Give an administrator who lost the password a one-time sign-in code, on the Admiral's computer",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "email",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
           "required": false
         },
         {

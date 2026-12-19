@@ -42,6 +42,7 @@ export function LoginsSummary({ reloadKey, onOpen }: { reloadKey: number; onOpen
       <KpiCard
         label={t('Needs attention')}
         value={first ? loginIdentity(first.login) : t('None')}
+        isName={!!first}
         onPress={first ? () => onOpen(first.login.id) : undefined}
         accessibilityValue={first ? t(LOGIN_ATTENTION_TEXT[first.reason]) : undefined}
         testID="logins-summary-attention"
@@ -50,13 +51,13 @@ export function LoginsSummary({ reloadKey, onOpen }: { reloadKey: number; onOpen
         {summary.attentionCount > 1 ? <AppText variant="caption" muted style={styles.note}>{t('and {{count}} more', { count: summary.attentionCount - 1 })}</AppText> : null}
       </KpiCard>
       {weekly ? (
-        <KpiCard label={t('Closest to its weekly limit')} value={loginIdentity(weekly.login)} onPress={() => onOpen(weekly.login.id)}
+        <KpiCard label={t('Closest to its weekly limit')} value={loginIdentity(weekly.login)} isName onPress={() => onOpen(weekly.login.id)}
           accessibilityValue={t('{{percent}} of the weekly limit left', { percent: percentText(weekly.leftPercent) })} testID="logins-summary-weekly">
           <AppText variant="caption" muted style={styles.note}>{t('{{percent}} of the weekly limit left', { percent: percentText(weekly.leftPercent) })}</AppText>
         </KpiCard>
       ) : null}
       {fiveHour ? (
-        <KpiCard label={t('Closest to its 5-hour limit')} value={loginIdentity(fiveHour.login)} onPress={() => onOpen(fiveHour.login.id)}
+        <KpiCard label={t('Closest to its 5-hour limit')} value={loginIdentity(fiveHour.login)} isName onPress={() => onOpen(fiveHour.login.id)}
           accessibilityValue={t('{{percent}} of the 5-hour limit left', { percent: percentText(fiveHour.leftPercent) })} testID="logins-summary-five-hour">
           <AppText variant="caption" muted style={styles.note}>{t('{{percent}} of the 5-hour limit left', { percent: percentText(fiveHour.leftPercent) })}</AppText>
         </KpiCard>

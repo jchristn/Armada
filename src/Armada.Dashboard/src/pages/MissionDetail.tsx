@@ -534,7 +534,7 @@ export default function MissionDetail() {
 
       {mission.status === 'Verifying' && <VerificationStatusCard />}
 
-      {mission.status === 'Pending' && mission.assignmentBlocker && (
+      {(mission.status === 'Pending' || mission.status === 'AwaitingAmendment') && mission.assignmentBlocker && (
         <AssignmentBlockerCard blocker={mission.assignmentBlocker} />
       )}
       {mission.duty === 'Plan' && <PlanReviewPanel mission={mission} captains={captains} />}
@@ -545,7 +545,8 @@ export default function MissionDetail() {
       <MissionWaitsCard missionId={mission.id} revision={mission.lastUpdateUtc} readyUtc={mission.readyUtc} assignedUtc={mission.assignedUtc} />
       <MissionAttemptsCard missionId={mission.id} revision={mission.lastUpdateUtc} />
       <MissionSubmissionsCard missionId={mission.id} revision={mission.lastUpdateUtc} />
-      <FindingsCard of={{ missionId: mission.id }} />
+      {/* A review that failed waits for findings that an earlier stage raised, so they are the ones of the voyage. */}
+      <FindingsCard of={mission.duty === 'Judge' && mission.status === 'Failed' && mission.voyageId ? { voyageId: mission.voyageId } : { missionId: mission.id }} />
       <MissionHierarchyCard mission={mission} />
 
       {showManualMerge && mission.vesselId && (

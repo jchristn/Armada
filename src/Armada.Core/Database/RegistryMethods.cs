@@ -139,7 +139,7 @@ namespace Armada.Core.Database
             string where = SqlPaging.Where(query, tenantId, null);
             Action<DbCommand> bind = cmd => SqlPaging.Bind(_Sql, cmd, query, tenantId);
             long total = await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM " + RegistriesSchema.Table + " " + where + ";", bind, token).ConfigureAwait(false);
-            List<PackageRegistry> page = await SelectAsync(where + SqlPaging.Order(_Sql, query), bind, token).ConfigureAwait(false);
+            List<PackageRegistry> page = total <= query.Offset ? new List<PackageRegistry>() : await SelectAsync(where + SqlPaging.Order(_Sql, query), bind, token).ConfigureAwait(false);
             return EnumerationResult<PackageRegistry>.Create(query, page, total);
         }
 
