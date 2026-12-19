@@ -28,6 +28,15 @@ namespace Armada.Core.Database.Interfaces
         Task SettleAsync(OutwardPost post, CancellationToken token = default);
 
         /// <summary>
+        /// Mark the posts that were made before a time and are still being sent as unconfirmed.
+        /// </summary>
+        /// <param name="beforeUtc">Time (UTC).</param>
+        /// <param name="message">What to say about them.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many changed.</returns>
+        Task<int> SettleInterruptedAsync(DateTime beforeUtc, string message, CancellationToken token = default);
+
+        /// <summary>
         /// A post, or null.
         /// </summary>
         /// <param name="tenantId">Tenant, or null for every tenant where the method allows it.</param>

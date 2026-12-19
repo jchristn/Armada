@@ -209,6 +209,11 @@ namespace Armada.Server.Routes
                 tenant.Id = req.Parameters["id"];
                 tenant.CreatedUtc = existing.CreatedUtc;
                 tenant.IsProtected = existing.IsProtected;
+                // Suspending and deleting have routes of their own: a rename neither lifts a suspension nor cancels a deletion.
+                tenant.State = existing.State;
+                tenant.StateReason = existing.StateReason;
+                tenant.StateChangedUtc = existing.StateChangedUtc;
+                tenant.DeletionScheduledUtc = existing.DeletionScheduledUtc;
                 tenant = await _database.Tenants.UpdateAsync(tenant).ConfigureAwait(false);
                 return (object)tenant;
             },

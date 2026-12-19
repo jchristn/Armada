@@ -1,6 +1,7 @@
 namespace Armada.Core.Services
 {
     using System;
+    using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Linq;
     using System.Net.Http;
@@ -33,6 +34,8 @@ namespace Armada.Core.Services
         private readonly DeploymentEnvironmentService _Environments;
         private readonly CheckRunService _CheckRuns;
         private readonly LoggingModule _Logging;
+        // The deployments this process deploys, verifies, rolls back or monitors now. One thing at a time happens to each.
+        private readonly ConcurrentDictionary<string, byte> _Acting = new ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
 
         /// <summary>
         /// Instantiate.
@@ -90,6 +93,7 @@ namespace Armada.Core.Services
             CollectionBounds.Validate(request);
 
             ResolvedDeploymentDraft draft = await ResolveDraftAsync(auth, null, request, token).ConfigureAwait(false);
+            bool autoExecute = request.AutoExecute ?? true;
             Deployment deployment = new Deployment
             {
                 TenantId = draft.Vessel.TenantId,
@@ -105,21 +109,22 @@ namespace Armada.Core.Services
                 SourceRef = draft.SourceRef,
                 Summary = draft.Summary,
                 Notes = draft.Notes,
-                Status = draft.ApprovalRequired ? DeploymentStatusEnum.PendingApproval : DeploymentStatusEnum.Running,
+                // One that does not start now waits for somebody to start it: nothing would ever run a Running one.
+                Status = draft.ApprovalRequired || !autoExecute ? DeploymentStatusEnum.PendingApproval : DeploymentStatusEnum.Running,
                 VerificationStatus = DeploymentVerificationStatusEnum.NotRun,
                 ApprovalRequired = draft.ApprovalRequired,
                 CreatedUtc = DateTime.UtcNow,
                 LastUpdateUtc = DateTime.UtcNow
             };
 
-            deployment = await _Database.Deployments.CreateAsync(deployment, token).ConfigureAwait(false);
-            EmitChanged(deployment);
-
-            bool autoExecute = request.AutoExecute ?? true;
-            if (!deployment.ApprovalRequired && autoExecute)
+            deployment = await ActAsync(deployment.Id, async () =>
             {
-                deployment = await ExecuteAsync(auth, deployment, draft.WorkflowProfile, draft.Environment, token).ConfigureAwait(false);
-            }
+                Deployment created = await _Database.Deployments.CreateAsync(deployment, token).ConfigureAwait(false);
+                EmitChanged(created);
+                return created.Status == DeploymentStatusEnum.Running
+                    ? await ExecuteAsync(auth, created, draft.WorkflowProfile, draft.Environment, token).ConfigureAwait(false)
+                    : created;
+            }).ConfigureAwait(false);
 
             _Logging.Info(_Header + "created deployment " + deployment.Id + " for vessel " + deployment.VesselId);
             return deployment;
@@ -177,6 +182,11 @@ namespace Armada.Core.Services
             if (auth == null) throw new ArgumentNullException(nameof(auth));
             if (String.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));
 
+            return await ActAsync(id, () => ApproveCoreAsync(auth, id, comment, token)).ConfigureAwait(false);
+        }
+
+        private async Task<Deployment> ApproveCoreAsync(AuthContext auth, string id, string? comment, CancellationToken token)
+        {
             Deployment deployment = await ReadAsync(auth, id, token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Deployment not found.");
             if (deployment.Status != DeploymentStatusEnum.PendingApproval)
@@ -214,6 +224,11 @@ namespace Armada.Core.Services
             if (auth == null) throw new ArgumentNullException(nameof(auth));
             if (String.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));
 
+            return await ActAsync(id, () => DenyCoreAsync(auth, id, comment, token)).ConfigureAwait(false);
+        }
+
+        private async Task<Deployment> DenyCoreAsync(AuthContext auth, string id, string? comment, CancellationToken token)
+        {
             Deployment deployment = await ReadAsync(auth, id, token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Deployment not found.");
             if (deployment.Status != DeploymentStatusEnum.PendingApproval)
@@ -241,6 +256,11 @@ namespace Armada.Core.Services
             if (auth == null) throw new ArgumentNullException(nameof(auth));
             if (String.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));
 
+            return await ActAsync(id, () => VerifyCoreAsync(auth, id, token)).ConfigureAwait(false);
+        }
+
+        private async Task<Deployment> VerifyCoreAsync(AuthContext auth, string id, CancellationToken token)
+        {
             Deployment deployment = await ReadAsync(auth, id, token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Deployment not found.");
             if (String.IsNullOrWhiteSpace(deployment.VesselId) || String.IsNullOrWhiteSpace(deployment.EnvironmentId))
@@ -271,6 +291,11 @@ namespace Armada.Core.Services
             if (auth == null) throw new ArgumentNullException(nameof(auth));
             if (String.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));
 
+            return await ActAsync(id, () => RollbackCoreAsync(auth, id, token)).ConfigureAwait(false);
+        }
+
+        private async Task<Deployment> RollbackCoreAsync(AuthContext auth, string id, CancellationToken token)
+        {
             Deployment deployment = await ReadAsync(auth, id, token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Deployment not found.");
             if (String.IsNullOrWhiteSpace(deployment.VesselId) || String.IsNullOrWhiteSpace(deployment.EnvironmentName))
@@ -410,6 +435,68 @@ namespace Armada.Core.Services
             deployment = await _Database.Deployments.UpdateAsync(deployment, token).ConfigureAwait(false);
             EmitChanged(deployment);
             return deployment;
+        }
+
+        // Two approvals at once would deploy twice, and a rollback during a deploy would race it on the same environment, so the
+        // second is refused. What ends in an exception or a cancel ends Failed, since nothing else would end it.
+        private async Task<Deployment> ActAsync(string id, Func<Task<Deployment>> act)
+        {
+            if (!_Acting.TryAdd(id, 0)) throw new InvalidOperationException("Deployment " + id + " is being worked on. Wait until that ends.");
+            try
+            {
+                return await act().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    await FailInterruptedAsync(id, ex is OperationCanceledException ? "The call was cancelled while this ran." : ex.Message, CancellationToken.None).ConfigureAwait(false);
+                }
+                catch (Exception failed)
+                {
+                    _Logging.Warn(_Header + "could not store that deployment " + id + " failed: " + failed.Message);
+                }
+
+                throw;
+            }
+            finally
+            {
+                _Acting.TryRemove(id, out _);
+            }
+        }
+
+        private async Task<bool> FailInterruptedAsync(string id, string reason, CancellationToken token)
+        {
+            Deployment? deployment = await _Database.Deployments.ReadAsync(id, null, token).ConfigureAwait(false);
+            if (deployment == null || deployment.Status != DeploymentStatusEnum.Running && deployment.Status != DeploymentStatusEnum.RollingBack) return false;
+            deployment.Summary = (deployment.Status == DeploymentStatusEnum.RollingBack ? "The rollback" : "The deployment") + " did not finish. " + reason + " Check the environment before you go on.";
+            deployment.Status = DeploymentStatusEnum.Failed;
+            deployment.CompletedUtc = DateTime.UtcNow;
+            deployment.LastUpdateUtc = DateTime.UtcNow;
+            deployment = await _Database.Deployments.UpdateAsync(deployment, token).ConfigureAwait(false);
+            EmitChanged(deployment);
+            return true;
+        }
+
+        // Deployments that say they run and that no call of this process works on: the Admiral that ran them stopped.
+        private async Task FailAbandonedAsync(CancellationToken token)
+        {
+            foreach (DeploymentStatusEnum status in new[] { DeploymentStatusEnum.Running, DeploymentStatusEnum.RollingBack })
+            {
+                foreach (Deployment open in await _Database.Deployments.EnumerateAllAsync(new DeploymentQuery { Status = status, MaxResults = 1000 }, token).ConfigureAwait(false))
+                {
+                    if (!_Acting.TryAdd(open.Id, 0)) continue;
+                    try
+                    {
+                        if (await FailInterruptedAsync(open.Id, "Armada stopped while it ran.", token).ConfigureAwait(false))
+                            _Logging.Warn(_Header + "deployment " + open.Id + " was cut off by a stop of the Admiral and is Failed");
+                    }
+                    finally
+                    {
+                        _Acting.TryRemove(open.Id, out _);
+                    }
+                }
+            }
         }
 
         private async Task<Deployment> ExecuteAsync(
@@ -699,6 +786,7 @@ namespace Armada.Core.Services
         /// </summary>
         public async Task<int> MonitorRolloutWindowsAsync(CancellationToken token = default)
         {
+            await FailAbandonedAsync(token).ConfigureAwait(false);
             DateTime utcNow = DateTime.UtcNow;
             List<Deployment> deployments = await _Database.Deployments.EnumerateAllAsync(new DeploymentQuery
             {
@@ -726,9 +814,13 @@ namespace Armada.Core.Services
                 }
 
                 Deployment updated;
+                if (!_Acting.TryAdd(deployment.Id, 0)) continue;
                 try
                 {
-                    updated = await RunRolloutMonitoringPassAsync(deployment, environment, token).ConfigureAwait(false);
+                    // A rollback or a new check may have ended since the list was read.
+                    Deployment? current = await _Database.Deployments.ReadAsync(deployment.Id, null, token).ConfigureAwait(false);
+                    if (current == null || !ShouldMonitorDeployment(current, utcNow)) continue;
+                    updated = await RunRolloutMonitoringPassAsync(current, environment, token).ConfigureAwait(false);
                 }
                 catch (CollectionLimitExceededException limit)
                 {
@@ -736,6 +828,10 @@ namespace Armada.Core.Services
                     // checks whose results could not be linked.
                     _Logging.Warn(_Header + "rollout monitoring skipped for deployment " + deployment.Id + ": " + limit.Message);
                     continue;
+                }
+                finally
+                {
+                    _Acting.TryRemove(deployment.Id, out _);
                 }
 
                 monitoredCount += 1;

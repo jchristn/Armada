@@ -176,6 +176,9 @@ namespace Test.Shared.Suites.E2E
                         PasswordVerifyResult wrongResult = await JsonHelper.DeserializeAsync<PasswordVerifyResult>(wrong).ConfigureAwait(false);
                         AssertFalse(wrongResult.Valid, "wrong password");
 
+                        HttpResponseMessage renamed = await admin.PutAsync("/api/v1/tenants/" + created.Id, JsonHelper.ToJsonContent(new { Name = "Suspend Co 2", Active = true })).ConfigureAwait(false);
+                        AssertEqual(200, (int)renamed.StatusCode, "rename");
+                        AssertEqual(TenantStateEnum.Suspended, (await JsonHelper.DeserializeAsync<TenantMetadata>(renamed).ConfigureAwait(false)).State, "a rename does not lift the suspension");
                         HttpResponseMessage reactivate = await admin.PutAsync("/api/v1/tenants/" + created.Id + "/state",
                             JsonHelper.ToJsonContent(new { State = "Active" })).ConfigureAwait(false);
                         AssertEqual(200, (int)reactivate.StatusCode, "reactivate");

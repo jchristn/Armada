@@ -299,6 +299,15 @@ namespace Test.Shared.Suites.Runtimes
                 }
             }));
 
+            cases.Add(CaseAsync("helper_process_with_a_child_left_behind_times_out", "A helper process that exits while a child it left holds its output open ends at the timeout", TestTags.Reliability, async () =>
+            {
+                if (OperatingSystem.IsWindows()) return;
+                Task<Armada.Core.Security.ProcessResult> run = Armada.Core.Security.ProcessRunner.RunAsync("sh", new[] { "-c", "sleep 12 & echo started" }, null, 500);
+                Task ended = await Task.WhenAny(run, Task.Delay(8000)).ConfigureAwait(false);
+                AssertTrue(ReferenceEquals(ended, run), "it waited for the child");
+                AssertEqual(-1, (await run.ConfigureAwait(false)).ExitCode);
+            }));
+
             cases.Add(CaseAsync("agent_exiting_before_prompt_is_read_reports_exit", "An Agent That Exits Without Reading A Pipe-Overflowing Prompt Is Reported Through OnProcessExited, Not Thrown", TestTags.Negative, async () =>
             {
                 // The agent never reads stdin and exits at once; a 1 MiB prompt exceeds any pipe buffer, so the prompt

@@ -290,6 +290,8 @@ namespace Armada.Core.Services
                 run.Status = FleetActionRunStatusEnum.Cancelled;
                 run.LastUpdateUtc = _UtcNow();
                 await _Database.FleetActionRuns.UpdateAsync(run, token).ConfigureAwait(false);
+                // A cancelled run cannot be cancelled again, so a caller that leaves does not stop what is left of it.
+                token = CancellationToken.None;
 
                 List<FleetActionRunTarget> targets = await _Database.FleetActionRunTargets.ReadAllByRunAsync(runId, token).ConfigureAwait(false);
                 foreach (FleetActionRunTarget target in targets)
@@ -1197,7 +1199,8 @@ namespace Armada.Core.Services
             target.VoyageId = voyageId;
             target.Status = FleetActionTargetStatusEnum.Running;
             target.LastUpdateUtc = _UtcNow();
-            await _Database.FleetActionRunTargets.UpdateAsync(target, token).ConfigureAwait(false);
+            // The voyage runs: a target that does not name it would be dispatched a second time.
+            await _Database.FleetActionRunTargets.UpdateAsync(target, CancellationToken.None).ConfigureAwait(false);
             return true;
         }
 

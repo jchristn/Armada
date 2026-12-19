@@ -1042,7 +1042,7 @@ namespace Armada.Server.Ask
                         error = "The turn was answered without its captain.";
                     }
 
-                    await _Turns.EndAsync(handle.TurnId, end, end == TurnStateEnum.Cancelled && error == null ? (handle.ParkedOn == null ? "Stopped." : "Waits for an answer to the permission prompt for " + handle.ParkedOn + ".") : error).ConfigureAwait(false);
+                    await _Turns.EndAsync(handle.TurnId, end, ReasonOf(handle, end, error)).ConfigureAwait(false);
                     if (end == TurnStateEnum.Finished) await _Turns.MarkToldAsync(told, handle.TurnId).ConfigureAwait(false);
                     break;
                 }
@@ -1050,10 +1050,16 @@ namespace Armada.Server.Ask
                 {
                     _Logging.Warn(_Header + "could not store the end of turn " + handle.TurnId + " (attempt " + attempt + "): " + ex.Message);
                     if (attempt < 3) await Task.Delay(500 * attempt).ConfigureAwait(false);
+                    else _Turns.EndLater(handle.TurnId, end, ReasonOf(handle, end, error), _Dispatcher.SlotFreed);
                 }
             }
 
             _Dispatcher.SlotFreed();
+        }
+
+        private static string? ReasonOf(AskTurnHandle handle, TurnStateEnum end, string? error)
+        {
+            return end == TurnStateEnum.Cancelled && error == null ? (handle.ParkedOn == null ? "Stopped." : "Waits for an answer to the permission prompt for " + handle.ParkedOn + ".") : error;
         }
 
         private async Task NotifyTurnEndedAsync(AskTurnHandle handle, string state, string? text)
