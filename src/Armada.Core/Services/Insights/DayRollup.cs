@@ -38,7 +38,7 @@ namespace Armada.Core.Services.Insights
             if (cost.HasValue)
             {
                 long micros = (long)Math.Round(cost.Value * 1000000m);
-                if (micros != 0) Add(Copy(usage.Key, InsightMeasures.CostMicros, usage.Coordination ? Coordination : Work, micros, usage.Usage.ReportedCost == null));
+                if (micros != 0) Add(Copy(usage.Key, InsightMeasures.CostMicros, usage.Coordination ? Coordination : Work, micros, true));
             }
             else if (usage.Usage.TotalTokens != 0)
             {
