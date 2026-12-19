@@ -10,6 +10,9 @@ namespace Armada.Core.Services.Secrets
     {
         internal HashSet<string> Forms { get; } = new HashSet<string>(StringComparer.Ordinal);
 
+        // The values themselves, by secret. Commits are searched for them in stricter groups than text is redacted by.
+        internal Dictionary<string, HashSet<string>> Values { get; } = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+
         internal DateTime? EndedUtc { get; set; } = null;
     }
 }

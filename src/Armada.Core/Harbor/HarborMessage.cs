@@ -49,6 +49,8 @@ namespace Armada.Core.Harbor
     [JsonDerivedType(typeof(HarborRegistryProbeResult), "registryProbeResult")]
     [JsonDerivedType(typeof(HarborReleaseRequest), "release")]
     [JsonDerivedType(typeof(HarborReleaseResult), "releaseResult")]
+    [JsonDerivedType(typeof(HarborCommitCheckRequest), "commitCheck")]
+    [JsonDerivedType(typeof(HarborCommitCheckResult), "commitCheckResult")]
     public abstract class HarborMessage
     {
         #region Public-Members

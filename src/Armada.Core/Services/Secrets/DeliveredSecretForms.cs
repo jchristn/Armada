@@ -68,17 +68,48 @@ namespace Armada.Core.Services.Secrets
 
         #endregion
 
+        #region Internal-Methods
+
+        /// <summary>
+        /// The value as one text in each of its encodings, without the parts it falls into.
+        /// </summary>
+        internal static HashSet<string> Encodings(string text)
+        {
+            HashSet<string> forms = new HashSet<string>(StringComparer.Ordinal);
+            AddEncoded(forms, text);
+            return forms;
+        }
+
+        /// <summary>
+        /// Its base64 as the usual tools wrap it, one list of lines for each width.
+        /// </summary>
+        internal static IEnumerable<List<string>> Wrapped(string text)
+        {
+            string encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
+            foreach (int width in _WrapWidths)
+            {
+                if (encoded.Length <= width) continue;
+                List<string> lines = new List<string>();
+                for (int at = 0; at < encoded.Length; at += width) lines.Add(encoded.Substring(at, Math.Min(width, encoded.Length - at)));
+                yield return lines;
+            }
+        }
+
+        /// <summary>
+        /// Whether a line is the first or last of a PEM block, which are the same in every key.
+        /// </summary>
+        internal static bool IsMarker(string line)
+        {
+            return line.StartsWith("-----", StringComparison.Ordinal) && line.EndsWith("-----", StringComparison.Ordinal);
+        }
+
+        #endregion
+
         #region Private-Methods
 
         private static void Add(HashSet<string> forms, string form)
         {
             if (form.Length >= MinLength && !String.IsNullOrWhiteSpace(form)) forms.Add(form);
-        }
-
-        // The first and last line of a PEM block are the same in every key.
-        private static bool IsMarker(string line)
-        {
-            return line.StartsWith("-----", StringComparison.Ordinal) && line.EndsWith("-----", StringComparison.Ordinal);
         }
 
         private static void AddEncoded(HashSet<string> forms, string text)
@@ -135,12 +166,7 @@ namespace Armada.Core.Services.Secrets
 
         private static void AddWrapped(HashSet<string> forms, string text)
         {
-            string encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
-            foreach (int width in _WrapWidths)
-            {
-                if (encoded.Length <= width) continue;
-                for (int at = 0; at < encoded.Length; at += width) Add(forms, encoded.Substring(at, Math.Min(width, encoded.Length - at)));
-            }
+            foreach (string line in Wrapped(text).SelectMany(lines => lines)) Add(forms, line);
         }
 
         private static string Json(string text, JsonSerializerOptions? options)

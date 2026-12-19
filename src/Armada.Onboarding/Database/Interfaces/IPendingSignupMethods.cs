@@ -52,6 +52,26 @@ namespace Armada.Onboarding.Database.Interfaces
         Task<PendingSignup> UpdateAsync(PendingSignup signup, CancellationToken token = default);
 
         /// <summary>
+        /// Give a sign-up a new verification link: succeeds only while it is Pending and not verified.
+        /// </summary>
+        /// <param name="id">Id.</param>
+        /// <param name="tokenHash">SHA-256 of the new verification token.</param>
+        /// <param name="expiresUtc">When the link expires.</param>
+        /// <param name="now">Now.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when the link was replaced.</returns>
+        Task<bool> TryRenewLinkAsync(string id, string tokenHash, DateTime expiresUtc, DateTime now, CancellationToken token = default);
+
+        /// <summary>
+        /// Record that a sign-up's email was verified, unless it was before. Changes nothing else of the sign-up.
+        /// </summary>
+        /// <param name="id">Id.</param>
+        /// <param name="now">Now.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when this call verified it.</returns>
+        Task<bool> SetVerifiedAsync(string id, DateTime now, CancellationToken token = default);
+
+        /// <summary>
         /// Claim a sign-up for provisioning: succeeds only while it is Pending, or Provisioning with a stale claim.
         /// </summary>
         /// <param name="id">Id.</param>

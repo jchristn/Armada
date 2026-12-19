@@ -47,6 +47,16 @@ namespace Test.Shared.Suites.Onboarding
         public int FailCreateTenant { get; set; } = 0;
 
         /// <summary>
+        /// How many of the next state changes are applied and then answered by a timeout.
+        /// </summary>
+        public int LoseStateAnswers { get; set; } = 0;
+
+        /// <summary>
+        /// Runs when a tenant is read, with its id, or null.
+        /// </summary>
+        public Func<string, Task>? ReadingTenant { get; set; } = null;
+
+        /// <summary>
         /// Status of the next purge call (0 for success).
         /// </summary>
         public int PurgeStatus { get; set; } = 0;
@@ -234,11 +244,12 @@ namespace Test.Shared.Suites.Onboarding
         }
 
         /// <inheritdoc />
-        public Task<AdmiralTenant?> GetTenantAsync(string tenantId, CancellationToken token = default)
+        public async Task<AdmiralTenant?> GetTenantAsync(string tenantId, CancellationToken token = default)
         {
+            if (ReadingTenant != null) await ReadingTenant(tenantId).ConfigureAwait(false);
             lock (_Lock)
             {
-                return Task.FromResult(Tenants.TryGetValue(tenantId, out FakeAdmiralTenant? found) ? found.Tenant : null);
+                return Tenants.TryGetValue(tenantId, out FakeAdmiralTenant? found) ? found.Tenant : null;
             }
         }
 
@@ -252,6 +263,12 @@ namespace Test.Shared.Suites.Onboarding
                 found.Tenant.State = request.State;
                 found.Tenant.StateReason = request.Reason;
                 found.Tenant.DeletionScheduledUtc = request.DeletionScheduledUtc;
+                if (LoseStateAnswers > 0)
+                {
+                    LoseStateAnswers--;
+                    throw new AdmiralGatewayException(0, "The request timed out.");
+                }
+
                 return Task.FromResult(found.Tenant);
             }
         }

@@ -33,7 +33,7 @@ namespace Armada.Core.Services.Secrets
         internal string? Accept(SecretDelivery delivery, string value)
         {
             if (value.Trim().Length < DeliveredSecretForms.MinLength) return Fail(delivery, "The value has fewer than " + DeliveredSecretForms.MinLength + " characters, which cannot be removed from output safely.");
-            DeliveredSecrets.Register(_RunId, value);
+            DeliveredSecrets.Register(_RunId, value, delivery.Reference.SecretId);
             return value;
         }
 

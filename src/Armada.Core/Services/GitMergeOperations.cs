@@ -342,8 +342,10 @@ namespace Armada.Core.Services
                     {
                         await _Git.Processes.PushAsync(worktreePath, token, "origin", "HEAD:refs/heads/" + targetBranch).ConfigureAwait(false);
                     }
-                    catch (GitCommandException)
+                    catch (Exception ex) when (ex is GitCommandException || ex is TimeoutException || ex is OperationCanceledException)
                     {
+                        // A push that was stopped may still have arrived; then the merge is landed.
+                        if (!(ex is GitCommandException) && await RemoteHoldsHeadAsync(worktreePath, targetBranch).ConfigureAwait(false)) return;
                         // The merge was asked for with its push. Left in this clone alone it would count as landed.
                         await _Git.Processes.RunGitAsync(worktreePath, "reset", "--hard", before).ConfigureAwait(false);
                         throw;
@@ -354,6 +356,21 @@ namespace Armada.Core.Services
             {
                 try { await _Git.Processes.RunGitAsync(repoPath, "worktree", "remove", "--force", worktreePath).ConfigureAwait(false); } catch { }
                 try { if (_Git.CommandsExecutor == null && Directory.Exists(worktreePath)) Directory.Delete(worktreePath, true); } catch { }
+            }
+        }
+
+        private async Task<bool> RemoteHoldsHeadAsync(string worktreePath, string targetBranch)
+        {
+            try
+            {
+                string head = await _Git.ResolveCommitAsync(worktreePath, "HEAD").ConfigureAwait(false);
+                string listed = await _Git.Processes.RunGitAsync(worktreePath, "ls-remote", "origin", "refs/heads/" + targetBranch).ConfigureAwait(false);
+                return listed.StartsWith(head.Trim(), StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception ex) when (ex is GitCommandException || ex is TimeoutException)
+            {
+                _Git.Logging.Warn(_Header + "could not read " + targetBranch + " from the remote after a stopped push: " + ex.Message);
+                return false;
             }
         }
 

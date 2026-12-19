@@ -13,6 +13,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
+    using Microsoft.Data.Sqlite;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -262,6 +263,28 @@ namespace Test.Shared.Suites.Services
                     AssertNotNull(reclaimedDock, "Dock row should remain readable after reclaim");
                     AssertFalse(reclaimedDock!.Active, "Dock should be reclaimed after landing approval");
                 }
+            }));
+
+            cases.Add(CaseAsync("overdue_review_keeps_a_decision_made_meanwhile", "A reviewer's decision made while the overdue reviews are handled is not overwritten", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                ReviewScenario scenario = await CreateScenarioAsync(testDb.Driver, false).ConfigureAwait(false);
+                for (int i = 0; i < 2; i++)
+                    await testDb.Driver.Missions.CreateAsync(new Mission("Overdue " + i, "x") { VesselId = scenario.Vessel.Id, Status = MissionStatusEnum.Review, ReviewDeadlineUtc = DateTime.UtcNow.AddMinutes(-1) }).ConfigureAwait(false);
+                using (SqliteConnection connection = new SqliteConnection(testDb.ConnectionString))
+                {
+                    // While one review is handled, the reviewer sends the other back for a retry.
+                    await connection.OpenAsync().ConfigureAwait(false);
+                    using SqliteCommand command = connection.CreateCommand();
+                    command.CommandText = "CREATE TRIGGER decide_other_review AFTER INSERT ON events WHEN NEW.event_type = 'mission.review_overdue' AND (SELECT COUNT(*) FROM events WHERE event_type = 'mission.review_overdue') = 1 BEGIN "
+                        + "UPDATE missions SET status = 'Pending', last_update_utc = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+1 second') WHERE title LIKE 'Overdue %' AND id <> NEW.mission_id AND status = 'Review'; END;";
+                    await command.ExecuteNonQueryAsync().ConfigureAwait(false);
+                }
+
+                await scenario.Admiral.Recovery.RecoverOverdueReviewsAsync(CancellationToken.None).ConfigureAwait(false);
+                List<Mission> after = (await testDb.Driver.Missions.EnumerateByVesselAsync(scenario.Vessel.Id).ConfigureAwait(false)).Where(m => m.Title.StartsWith("Overdue ", StringComparison.Ordinal)).ToList();
+                AssertEqual(1, after.Count(m => m.Status == MissionStatusEnum.Review), "the unanswered review stays");
+                AssertEqual(1, after.Count(m => m.Status == MissionStatusEnum.Pending), "the decided one keeps the reviewer's decision");
             }));
 
             return new TestSuiteDescriptor(

@@ -156,6 +156,40 @@ namespace Test.Shared.Suites.Onboarding
                 AssertEqual(AccountStateEnum.Active, (await h.Database.Accounts.ReadAsync(one.Id).ConfigureAwait(false))!.State, "back in");
             }, billing: true, configure: s => s.SignupMode = SignupModeEnum.Open));
 
+            cases.Add(OnboardingCases.Case(_Suite, "reconciliation_keeps_a_suspension_made_meanwhile", "An account that staff suspend while the reconciliation runs stays suspended", TestTags.Negative, async h =>
+            {
+                SessionIssue first = await h.SignUpAsync("one@x.test", "One Co").ConfigureAwait(false);
+                SessionIssue second = await h.SignUpAsync("two@x.test", "Two Co").ConfigureAwait(false);
+                string? suspended = null;
+                h.Admiral.ReadingTenant = async tenantId =>
+                {
+                    if (suspended != null) return;
+                    suspended = tenantId == first.Session.TenantId ? second.Session.AccountId! : first.Session.AccountId!;
+                    await h.Services.Staff.SetStateAsync(suspended, new AccountStateRequest { State = AccountStateEnum.Suspended, Reason = "Abuse report" }, RequestActor.System).ConfigureAwait(false);
+                };
+                await h.Services.Billing.ReconcileAsync().ConfigureAwait(false);
+                Account held = (await h.Database.Accounts.ReadAsync(suspended!).ConfigureAwait(false))!;
+                AssertEqual(AccountStateEnum.Suspended, held.State, "still suspended");
+                AssertTrue(held.StaffHold, "by staff");
+                AssertEqual(AdmiralTenantStateEnum.Suspended, h.Admiral.Tenants[held.TenantId].Tenant.State, "on the Admiral too");
+                AssertEqual(SubscriptionStatusEnum.Active, (await h.Services.Staff.ListAccountsAsync(null, 1, 10).ConfigureAwait(false)).Objects.First().SubscriptionStatus, "staff see the subscription's status");
+            }, configure: s => s.SignupMode = SignupModeEnum.Open));
+
+            cases.Add(OnboardingCases.Case(_Suite, "declined_card_can_be_replaced", "After a declined card the same plan can be bought with another one", TestTags.Negative, async h =>
+            {
+                SessionIssue owner = await h.SignUpAsync("card@x.test", "Card Co").ConfigureAwait(false);
+                Account account = (await h.Database.Accounts.ReadAsync(owner.Session.AccountId!).ConfigureAwait(false))!;
+                await h.Services.Billing.CreateSetupAsync(account, RequestActor.System).ConfigureAwait(false);
+                h.Payments!.AddCard((await h.Database.Subscriptions.ReadByAccountAsync(account.Id).ConfigureAwait(false))!.ProviderCustomerId!);
+                h.Payments.DeclineCreate = true;
+                h.Time.Advance(TimeSpan.FromSeconds(1));
+                await OnboardingCases.ExpectStatusAsync(400, () => h.Services.Billing.ChangePlanAsync(account, "Pro", RequestActor.System), "declined").ConfigureAwait(false);
+                h.Payments.DeclineCreate = false;
+                h.Time.Advance(TimeSpan.FromMinutes(1));
+                SubscriptionView bought = await h.Services.Billing.ChangePlanAsync(account, "Pro", RequestActor.System).ConfigureAwait(false);
+                AssertEqual("Pro", bought.PlanName);
+            }, billing: true, configure: s => s.SignupMode = SignupModeEnum.Open));
+
             return new TestSuiteDescriptor(suiteId: _Suite, displayName: "Onboarding Billing", cases: cases);
         }
 

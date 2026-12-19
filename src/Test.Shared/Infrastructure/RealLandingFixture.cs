@@ -64,7 +64,7 @@ namespace Test.Shared.Infrastructure
         /// <summary>
         /// Mission row (WorkProduced).
         /// </summary>
-        public Mission Mission { get; private set; } = null!;
+        public Mission Mission { get; set; } = null!;
 
         /// <summary>
         /// The mission's commit.
