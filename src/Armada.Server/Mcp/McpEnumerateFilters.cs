@@ -139,7 +139,7 @@ namespace Armada.Server.Mcp
                 Type("blackbox", Names(dates, "status", "search", "fleetId", "vesselId", "voyageId", "missionId", "captainId"), "black_box", "blackbox_entries", "blackbox-entries"),
                 Type("reveals", dates, "reveal"),
                 Type("secrets", dates, "secret"),
-                Type("artifacts", Names(dates, "missionId", "employeeId"), "artifact"),
+                Type("artifacts", Names(dates, "missionId", "employeeId", "lineageId", "conversationId"), "artifact"),
                 Type("scratch_workspaces", Names(dates, "status", "missionId", "voyageId", "employeeId"), "scratch_workspace"),
                 Type("tool_servers", Names(dates, "status"), "tool_server"),
                 Type("reports", Names(dates, "employeeId", "status"), "report"),

@@ -1240,13 +1240,21 @@ export const updateCredentialApprovals = (id: string, approvals: LentApprovalReq
 
 // ==================== Artifacts (2.0.0) ====================
 /** Filters of the artifact lists. */
-export type ArtifactListParams = PageParams & { missionId?: string };
+export type ArtifactListParams = PageParams & { missionId?: string; lineageId?: string; /** Stored by or given to a turn of this conversation. */ conversationId?: string };
 /** One page of artifacts, newest first, without their bytes. */
 export const enumerateArtifacts = (params?: ArtifactListParams) =>
-  post<EnumerationResult<Artifact>>('/api/v1/artifacts/enumerate', { ...pageBody(params), ...(params?.missionId ? { MissionId: params.missionId } : {}) });
+  post<EnumerationResult<Artifact>>('/api/v1/artifacts/enumerate', {
+    ...pageBody(params),
+    ...(params?.missionId ? { MissionId: params.missionId } : {}),
+    ...(params?.lineageId ? { LineageId: params.lineageId } : {}),
+    ...(params?.conversationId ? { ConversationId: params.conversationId } : {}),
+  });
 /** The first page of artifacts. */
 export const listArtifacts = (params?: ArtifactListParams) =>
-  get<EnumerationResult<Artifact>>(`/api/v1/artifacts${buildQuery({ ...params, ...(params?.missionId ? { filters: { missionId: params.missionId } } : {}) })}`);
+  get<EnumerationResult<Artifact>>(`/api/v1/artifacts${buildQuery({
+    ...params,
+    filters: { missionId: params?.missionId ?? '', lineageId: params?.lineageId ?? '', conversationId: params?.conversationId ?? '' },
+  })}`);
 /** One artifact and what it is attached to, without its bytes. */
 export const getArtifact = (id: string) => get<Artifact>(`/api/v1/artifacts/${encodeURIComponent(id)}`);
 /**

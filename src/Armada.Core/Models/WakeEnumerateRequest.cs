@@ -30,11 +30,6 @@ namespace Armada.Core.Models
         /// </summary>
         public string? StandingOrderId { get; set; } = null;
 
-        /// <summary>
-        /// Only the wakes of this lineage.
-        /// </summary>
-        public string? LineageId { get; set; } = null;
-
         #endregion
 
         #region Public-Methods

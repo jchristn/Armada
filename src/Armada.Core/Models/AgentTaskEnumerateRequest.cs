@@ -21,11 +21,6 @@ namespace Armada.Core.Models
         public string? EmployeeId { get; set; } = null;
 
         /// <summary>
-        /// Tasks of this lineage (lin_).
-        /// </summary>
-        public string? LineageId { get; set; } = null;
-
-        /// <summary>
         /// Tasks about this objective (obj_).
         /// </summary>
         public string? ObjectiveId { get; set; } = null;
