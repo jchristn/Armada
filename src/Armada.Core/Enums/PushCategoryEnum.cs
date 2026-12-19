@@ -83,6 +83,18 @@ namespace Armada.Core.Enums
         RuntimeLogin,
 
         /// <summary>
+        /// A release waits for its version, or for a person to take it back (2.0.0).
+        /// </summary>
+        [EnumMember(Value = "ReleaseApproval")]
+        ReleaseApproval,
+
+        /// <summary>
+        /// The key of a registry is in its last three days, expired, or was refused (2.0.0).
+        /// </summary>
+        [EnumMember(Value = "KeyExpiry")]
+        KeyExpiry,
+
+        /// <summary>
         /// A root executive filed a brief for its owner (2.0.0, AG-5.10).
         /// </summary>
         [EnumMember(Value = "Brief")]

@@ -4,6 +4,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Services.Secrets;
     using Npgsql;
     using Armada.Core.Database.Interfaces;
     using Armada.Core.Enums;
@@ -416,7 +417,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             cmd.Parameters.AddWithValue("@topic", (object?)memory.Topic ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@memory_key", (object?)memory.Key ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@summary", (object?)memory.Summary ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@content", memory.Content ?? String.Empty);
+            cmd.Parameters.AddWithValue("@content", DeliveredSecrets.Redact(memory.Content) ?? String.Empty);
             cmd.Parameters.AddWithValue("@salience", memory.Salience);
             cmd.Parameters.AddWithValue("@version", memory.Version);
             cmd.Parameters.AddWithValue("@source_kind", memory.SourceKind.ToString());

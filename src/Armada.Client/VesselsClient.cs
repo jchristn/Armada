@@ -346,6 +346,19 @@ namespace Armada.Client
             return _Transport.PostAsync<MergeBranchResult>($"/api/v1/vessels/{ArmadaQueryString.Escape(id)}/branches/merge", new { Source = source, Target = target, Push = push }, null, token);
         }
 
+        /// <summary>
+        /// GET /api/v1/vessels/{id}/remote-protection: what GitHub protects on a vessel's release branch and tags.
+        /// </summary>
+        /// <param name="id">Vessel id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getVesselRemoteProtection")]
+        public Task<RemoteProtection?> GetRemoteProtectionAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<RemoteProtection>($"/api/v1/vessels/{ArmadaQueryString.Escape(id)}/remote-protection", null, token);
+        }
+
         #endregion
     }
 }

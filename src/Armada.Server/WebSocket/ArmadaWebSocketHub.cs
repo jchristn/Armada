@@ -9,6 +9,7 @@ namespace Armada.Server.WebSocket
     using System.Text.Json.Serialization;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Services.Secrets;
     using SyslogLogging;
     using WatsonWebserver.Core;
     using WatsonWebserver.Core.WebSockets;
@@ -666,6 +667,16 @@ namespace Armada.Server.WebSocket
         }
 
         /// <summary>
+        /// Tell the admins of a tenant that a secret came closer to its expiry (<c>secret.expiring</c>). The value is not in it.
+        /// </summary>
+        /// <param name="evt">The recorded event.</param>
+        public void BroadcastSecretExpiring(ArmadaEvent evt)
+        {
+            if (evt == null) return;
+            BroadcastToRecordReaders(evt.TenantId, null, Secret.ExpiringEventType, new { secretId = evt.EntityId, stage = evt.Payload, message = evt.Message, createdUtc = evt.CreatedUtc });
+        }
+
+        /// <summary>
         /// Tell the admins of a tenant and the person it belongs to that somebody outside the tenant changed an administrator's
         /// account (<c>account.changed_from_outside</c>).
         /// </summary>
@@ -1018,7 +1029,7 @@ namespace Armada.Server.WebSocket
         {
             try
             {
-                string json = JsonSerializer.Serialize(payload, _JsonOptions);
+                string json = DeliveredSecrets.Redact(JsonSerializer.Serialize(payload, _JsonOptions));
 
                 foreach (KeyValuePair<Guid, WebSocketClientState> kvp in _Clients)
                 {

@@ -59,6 +59,8 @@ namespace Armada.Core.Services
                 case TenantLimitKindEnum.ShadowReplays: return entitlements.MaxShadowReplaysPerDay;
                 case TenantLimitKindEnum.Peers: return entitlements.MaxPeers;
                 case TenantLimitKindEnum.ToolServers: return entitlements.MaxToolServers;
+                case TenantLimitKindEnum.Secrets: return entitlements.MaxSecrets;
+                case TenantLimitKindEnum.Registries: return entitlements.MaxRegistries;
                 case TenantLimitKindEnum.Triggers: return entitlements.MaxTriggers;
                 case TenantLimitKindEnum.StandingOrders: return entitlements.MaxStandingOrders;
                 case TenantLimitKindEnum.WakesPerDay: return entitlements.MaxWakesPerDay;
@@ -100,6 +102,10 @@ namespace Armada.Core.Services
                     return await database.A2APeers.CountLiveAsync(tenantId, token).ConfigureAwait(false);
                 case TenantLimitKindEnum.ToolServers:
                     return (int)(await database.ToolServers.EnumerateAsync(new EnumerationQuery { MaxResults = 1 }, tenantId, token).ConfigureAwait(false)).TotalRecords;
+                case TenantLimitKindEnum.Secrets:
+                    return (int)await database.VaultSecrets.CountAsync(tenantId, token).ConfigureAwait(false);
+                case TenantLimitKindEnum.Registries:
+                    return (int)(await database.Registries.EnumerateAsync(new EnumerationQuery { MaxResults = 1 }, tenantId, token).ConfigureAwait(false)).TotalRecords;
                 case TenantLimitKindEnum.Triggers:
                     return (int)await database.Triggers.CountAsync(tenantId, token).ConfigureAwait(false);
                 case TenantLimitKindEnum.StandingOrders:

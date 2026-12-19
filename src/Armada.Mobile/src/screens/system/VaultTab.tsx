@@ -9,7 +9,7 @@ import { usePagedLoad } from '../activity/usePagedLoad';
 
 /** English words for each kind; the text is the translation key. */
 export const SECRET_KIND_TEXT: Record<SecretKind, string> = {
-  Token: 'Token', Password: 'Password', SigningKey: 'Signing key', WebhookSecret: 'Webhook secret', PeerCredential: 'Peer credential', Other: 'Other',
+  Token: 'Token', Password: 'Password', SigningKey: 'Signing key', WebhookSecret: 'Webhook secret', PeerCredential: 'Peer credential', RegistryKey: 'Registry key', File: 'File', KeyPair: 'Key pair', Other: 'Other',
 };
 
 /** Settings > Vault: the secrets by name and kind. A phone never shows a value, and no row here opens or changes one. */

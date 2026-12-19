@@ -10,6 +10,15 @@ namespace Armada.Core.Database.Interfaces
     public interface IRevealMethods
     {
         /// <summary>
+        /// Whether a reveal was recorded, for one that a Harbor reports again.
+        /// </summary>
+        /// <param name="id">Reveal (rvl_).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when it was.</returns>
+        /// <exception cref="System.ArgumentNullException">The identifier is missing.</exception>
+        Task<bool> ExistsAsync(string id, CancellationToken token = default);
+
+        /// <summary>
         /// Record a reveal.
         /// </summary>
         /// <param name="reveal">Reveal.</param>

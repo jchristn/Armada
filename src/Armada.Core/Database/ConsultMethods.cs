@@ -12,6 +12,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Secrets;
 
     /// <summary>
     /// Consults on either provider, the same SQL for both. Thread safe.
@@ -42,15 +43,15 @@ namespace Armada.Core.Database
                     _Sql.Add(cmd, "@asker_conversation_id", consult.AskerConversationId);
                     _Sql.Add(cmd, "@asker_turn_id", consult.AskerTurnId);
                     _Sql.Add(cmd, "@asker_mission_id", consult.AskerMissionId);
-                    _Sql.Add(cmd, "@question_text", consult.QuestionText);
-                    _Sql.Add(cmd, "@references_json", JsonSerializer.Serialize(consult.References));
+                    _Sql.Add(cmd, "@question_text", DeliveredSecrets.Redact(consult.QuestionText));
+                    _Sql.Add(cmd, "@references_json", DeliveredSecrets.Redact(JsonSerializer.Serialize(consult.References)));
                     _Sql.Add(cmd, "@parent_consult_id", consult.ParentConsultId);
                     _Sql.Add(cmd, "@depth", consult.Depth);
                     _Sql.Add(cmd, "@hop", consult.Hop);
                     _Sql.Add(cmd, "@task_id", consult.TaskId);
                     _Sql.Add(cmd, "@turn_id", consult.TurnId);
-                    _Sql.Add(cmd, "@answer_text", consult.AnswerText);
-                    _Sql.Add(cmd, "@error_text", consult.ErrorText);
+                    _Sql.Add(cmd, "@answer_text", DeliveredSecrets.Redact(consult.AnswerText));
+                    _Sql.Add(cmd, "@error_text", DeliveredSecrets.Redact(consult.ErrorText));
                     _Sql.Add(cmd, "@inbox_item_id", consult.InboxItemId);
                     _Sql.Add(cmd, "@employee_id", consult.EmployeeId);
                     _Sql.Add(cmd, "@revision_id", consult.RevisionId);
@@ -152,8 +153,8 @@ namespace Armada.Core.Database
                     _Sql.Add(cmd, "@task", consult.TaskId);
                     _Sql.Add(cmd, "@turn", consult.TurnId);
                     _Sql.Add(cmd, "@login", consult.LoginId);
-                    _Sql.Add(cmd, "@answer", consult.AnswerText);
-                    _Sql.Add(cmd, "@error", consult.ErrorText);
+                    _Sql.Add(cmd, "@answer", DeliveredSecrets.Redact(consult.AnswerText));
+                    _Sql.Add(cmd, "@error", DeliveredSecrets.Redact(consult.ErrorText));
                     _Sql.AddDate(cmd, "@started", consult.StartedUtc);
                     _Sql.AddDate(cmd, "@completed", consult.CompletedUtc);
                     _Sql.AddDate(cmd, "@now", consult.LastUpdateUtc);

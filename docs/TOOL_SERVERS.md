@@ -44,7 +44,7 @@ these applies, and the mission's log says why:
 | `WrongHost` | `Hosts` does not name the host of the run. In this release the Admiral does not yet send tool servers to a Harbor |
 | `ShadowRun` | The run is a shadow run and the class is `Writes` or `Outward` |
 | `HarnessCannot` | The harness cannot take a server for one run, or cannot be kept to `AllowedTools` |
-| `NeedsSecret` | It has an `Environment` or `Headers` entry. This release reads those secrets only for a probe, and does not hand them to a run |
+| `NeedsSecret` | It has an `Environment` or `Headers` entry. It starts for a run only when each of them is granted to the employee for this tool server ([VAULT.md](VAULT.md#giving-a-secret-to-an-employee)), on the Admiral's host, with a harness that can pass them without writing them down: not Codex, Cursor, Pi or Mux |
 
 | Harness | Takes servers | Keeps to `AllowedTools` | Where they are written |
 |---|---|---|---|

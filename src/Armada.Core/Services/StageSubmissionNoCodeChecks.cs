@@ -2,6 +2,7 @@ namespace Armada.Core.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using Armada.Core.Models;
 
     /// <summary>
@@ -73,6 +74,33 @@ namespace Armada.Core.Services
                 errors.Add("routing.decision must be route, close, escalate or defer (exact case); got \"" + decision + "\".");
             if (decision == StageTriageRouting.Route) Required(triage.Routing.Target, "routing.target (who receives the item)", errors);
             Required(triage.Routing.Reason, "routing.reason", errors);
+        }
+
+        /// <summary>
+        /// Check a release (AG-8.10).
+        /// </summary>
+        /// <param name="release">Release.</param>
+        /// <param name="errors">Where problems are added.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static void CheckRelease(StageReleaseSubmission release, List<string> errors)
+        {
+            ArgumentNullException.ThrowIfNull(release);
+            ArgumentNullException.ThrowIfNull(errors);
+            release.Artifacts ??= new List<StageReleaseArtifact>();
+            release.Evidence ??= new List<string>();
+            Required(release.Summary, "summary", errors);
+            if (!Releases.ReleaseVersion.TryParse(release.Version, out _)) errors.Add("version must be a version such as 1.4.0 or 2.0.0-rc.1; got \"" + release.Version + "\".");
+            for (int i = 0; i < release.Artifacts.Count; i++)
+            {
+                StageReleaseArtifact artifact = release.Artifacts[i];
+                if (artifact == null) { errors.Add("artifacts[" + i + "] must be an object."); continue; }
+                Required(artifact.FileName, "artifacts[" + i + "].fileName", errors);
+                string hash = artifact.Sha256?.Trim() ?? "";
+                if (hash.Length != 64 || hash.Any(c => !Uri.IsHexDigit(c))) errors.Add("artifacts[" + i + "].sha256 must be 64 hexadecimal characters.");
+                if (!String.IsNullOrWhiteSpace(artifact.Url) && !IsLink(artifact.Url)) errors.Add("artifacts[" + i + "].url must be an http or https address.");
+            }
+
+            for (int i = 0; i < release.Evidence.Count; i++) Required(release.Evidence[i], "evidence[" + i + "]", errors);
         }
 
         /// <summary>

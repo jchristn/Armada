@@ -8,6 +8,18 @@ namespace Armada.Core.Services
     public static class ToolServerHarness
     {
         /// <summary>
+        /// Whether a harness takes the variables and headers of one tool server from a configuration that is private to the run.
+        /// Codex takes them from its own environment only, where its shell commands read them too, and Cursor and Pi from a file in
+        /// the working directory.
+        /// </summary>
+        /// <param name="runtime">Harness.</param>
+        /// <returns>True when it does.</returns>
+        public static bool CanCarrySecrets(AgentRuntimeEnum runtime)
+        {
+            return runtime == AgentRuntimeEnum.ClaudeCode || runtime == AgentRuntimeEnum.Gemini || runtime == AgentRuntimeEnum.OpenCode;
+        }
+
+        /// <summary>
         /// Whether a run of the runtime can be given extra MCP servers of its own.
         /// </summary>
         /// <param name="runtime">Runtime.</param>

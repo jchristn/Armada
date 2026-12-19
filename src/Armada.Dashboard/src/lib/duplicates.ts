@@ -219,7 +219,6 @@ export function buildWorkflowProfileDuplicatePayload(profile: WorkflowProfile): 
     publishArtifactCommand: profile.publishArtifactCommand ?? null,
     releaseVersioningCommand: profile.releaseVersioningCommand ?? null,
     changelogGenerationCommand: profile.changelogGenerationCommand ?? null,
-    requiredSecrets: [...(profile.requiredSecrets || [])],
     requiredInputs: (profile.requiredInputs || []).map(cloneWorkflowInputReference),
     expectedArtifacts: [...(profile.expectedArtifacts || [])],
     environments: (profile.environments || []).map(cloneWorkflowEnvironmentProfile),

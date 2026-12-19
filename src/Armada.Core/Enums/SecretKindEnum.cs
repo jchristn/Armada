@@ -35,6 +35,21 @@ namespace Armada.Core.Enums
         PeerCredential,
 
         /// <summary>
+        /// A key that publishes to a package registry.
+        /// </summary>
+        RegistryKey,
+
+        /// <summary>
+        /// The text of a file, for example a configuration file that holds credentials.
+        /// </summary>
+        File,
+
+        /// <summary>
+        /// A private key together with its public key, for example an SSH key.
+        /// </summary>
+        KeyPair,
+
+        /// <summary>
         /// Anything else.
         /// </summary>
         Other

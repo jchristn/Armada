@@ -12,6 +12,7 @@ from ..wire import camel_names
 
 if TYPE_CHECKING:
     from ..models.architect_plan import ArchitectPlan
+    from ..models.stage_release_submission import StageReleaseSubmission
     from ..models.stage_report_submission import StageReportSubmission
     from ..models.stage_result_submission import StageResultSubmission
     from ..models.stage_triage_submission import StageTriageSubmission
@@ -27,6 +28,7 @@ _WIRE_NAMES = camel_names(
     "result",
     "report",
     "triage",
+    "release",
 )
 
 
@@ -40,6 +42,7 @@ class StageSubmissionEnvelope:
         result (None | StageResultSubmission | Unset):
         report (None | StageReportSubmission | Unset):
         triage (None | StageTriageSubmission | Unset):
+        release (None | StageReleaseSubmission | Unset):
     """
 
     kind: StageSubmissionKindEnum
@@ -48,10 +51,12 @@ class StageSubmissionEnvelope:
     result: None | StageResultSubmission | Unset = UNSET
     report: None | StageReportSubmission | Unset = UNSET
     triage: None | StageTriageSubmission | Unset = UNSET
+    release: None | StageReleaseSubmission | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.architect_plan import ArchitectPlan  # noqa: PLC0415
+        from ..models.stage_release_submission import StageReleaseSubmission  # noqa: PLC0415
         from ..models.stage_report_submission import StageReportSubmission  # noqa: PLC0415
         from ..models.stage_result_submission import StageResultSubmission  # noqa: PLC0415
         from ..models.stage_triage_submission import StageTriageSubmission  # noqa: PLC0415
@@ -99,6 +104,14 @@ class StageSubmissionEnvelope:
         else:
             triage = self.triage
 
+        release: dict[str, Any] | None | Unset
+        if isinstance(self.release, Unset):
+            release = UNSET
+        elif isinstance(self.release, StageReleaseSubmission):
+            release = self.release.to_dict()
+        else:
+            release = self.release
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -116,12 +129,15 @@ class StageSubmissionEnvelope:
             field_dict["report"] = report
         if triage is not UNSET:
             field_dict["triage"] = triage
+        if release is not UNSET:
+            field_dict["release"] = release
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.architect_plan import ArchitectPlan  # noqa: PLC0415
+        from ..models.stage_release_submission import StageReleaseSubmission  # noqa: PLC0415
         from ..models.stage_report_submission import StageReportSubmission  # noqa: PLC0415
         from ..models.stage_result_submission import StageResultSubmission  # noqa: PLC0415
         from ..models.stage_triage_submission import StageTriageSubmission  # noqa: PLC0415
@@ -215,6 +231,23 @@ class StageSubmissionEnvelope:
 
         triage = _parse_triage(d.pop("triage", UNSET))
 
+        def _parse_release(data: object) -> None | StageReleaseSubmission | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                release_type_0 = StageReleaseSubmission.from_dict(data)
+
+                return release_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | StageReleaseSubmission | Unset, data)
+
+        release = _parse_release(d.pop("release", UNSET))
+
         stage_submission_envelope = cls(
             kind=kind,
             plan=plan,
@@ -222,6 +255,7 @@ class StageSubmissionEnvelope:
             result=result,
             report=report,
             triage=triage,
+            release=release,
         )
 
         stage_submission_envelope.additional_properties = d

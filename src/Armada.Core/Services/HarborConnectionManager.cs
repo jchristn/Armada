@@ -628,6 +628,28 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Records what a Harbor says about the secrets it holds (AG-8.33) and gives the list to answer with. Null ignores it.
+        /// </summary>
+        public Func<string, HarborHeldSecretReport, CancellationToken, Task<HarborHeldSecretList?>>? HeldSecretsReported { get; set; } = null;
+
+        /// <summary>
+        /// Tell a Harbor which secrets belong on its computer. Nothing is sent to one that is not connected or cannot hold any; it
+        /// gets the list when it next reports.
+        /// </summary>
+        /// <param name="harborId">The Harbor.</param>
+        /// <param name="list">The list.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">harborId or list is null.</exception>
+        public async Task SendHeldSecretListAsync(string harborId, HarborHeldSecretList list, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
+            ArgumentNullException.ThrowIfNull(list);
+            if (_Connections.TryGetValue(harborId, out HarborConnection? connection) && HarborCapabilityFlags.Supports(connection.Capabilities, HarborCapabilityFlags.HeldSecrets))
+                await connection.SendAsync(list, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Ask a Harbor to remove what a deleted runtime login left on its host outside its directory
         /// (<c>runtimeLoginCleanup</c>: the scoped Keychain item of a Claude Code login) and await the result. Returns null
         /// when the Harbor does not reply within the timeout.
@@ -1421,6 +1443,13 @@ namespace Armada.Core.Services
             {
                 if (_PendingFile.TryRemove(fileResult.RequestId, out TaskCompletionSource<HarborFileResult>? pendingFile))
                     pendingFile.TrySetResult(fileResult);
+                return;
+            }
+
+            if (message is HarborHeldSecretReport held)
+            {
+                HarborHeldSecretList? list = HeldSecretsReported == null ? null : await HeldSecretsReported(harborId, held, token).ConfigureAwait(false);
+                if (list != null) await SendHeldSecretListAsync(harborId, list, token).ConfigureAwait(false);
                 return;
             }
 

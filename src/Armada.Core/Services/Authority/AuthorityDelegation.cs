@@ -317,6 +317,8 @@ namespace Armada.Core.Services.Authority
             if (source.RetuneLimit.HasValue && !(item.RetuneLimit <= source.RetuneLimit)) return "Set retuneLimit to " + source.RetuneLimit + " or less.";
             if (source.RetuneLimit.HasValue && !(item.RetunePeriodHours >= (source.RetunePeriodHours ?? 24))) return "Set retunePeriodHours to " + (source.RetunePeriodHours ?? 24) + " or more.";
             if (source.TrialRequired && !item.TrialRequired) return "Set trialRequired: yours requires a trial.";
+            if (source.RatePerHour.HasValue && !(item.RatePerHour <= source.RatePerHour)) return "Set ratePerHour to " + source.RatePerHour + " or less.";
+            if (item.AfterUntrusted && !source.AfterUntrusted) return "Leave afterUntrusted off: yours does not allow a post after untrusted content.";
             if (source.ExpiresUtc.HasValue && item.ExpiresUtc > source.ExpiresUtc) return "Yours ends at " + source.ExpiresUtc.Value.ToUniversalTime().ToString("O") + ".";
             foreach (IGrouping<AuthorityScopeKindEnum, AuthorityScope> group in source.Scopes.GroupBy(s => AuthorityKindCatalog.GroupOf(s.Kind)))
             {

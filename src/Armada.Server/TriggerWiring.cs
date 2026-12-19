@@ -1,8 +1,10 @@
 namespace Armada.Server
 {
     using System;
+    using System.Globalization;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Triggers;
@@ -43,7 +45,11 @@ namespace Armada.Server
                 Authority = components.Authority,
                 Lineages = lineages
             };
-            receiver.OnFire = fire => Broadcast(components, fire);
+            receiver.OnFire = fire =>
+            {
+                Broadcast(components, fire);
+                FollowRelease(components, fire);
+            };
             dispatcher.OnFire = fire => Broadcast(components, fire);
             components.TriggerReceiver = receiver;
             components.TriggerDispatcher = dispatcher;
@@ -72,6 +78,28 @@ namespace Armada.Server
                     }
                 }
             });
+        }
+
+        // A signed delivery about a workflow run lets the releases of that repository look at GitHub now and not at the next pass
+        // (AG-8.20). Only the repository and the run number are taken from it.
+        private static void FollowRelease(ArmadaServerComponents components, TriggerFire fire)
+        {
+            if (components.Publishing == null || fire.IsTest || fire.Kind != TriggerKindEnum.GitHub || fire.Outcome != TriggerFireOutcomeEnum.Accepted || fire.EventName != "workflow_run" || fire.SourceId == null) return;
+            int at = fire.SourceId.LastIndexOf("/runs/", StringComparison.Ordinal);
+            if (at <= 0 || !Int64.TryParse(fire.SourceId.AsSpan(at + 6), NumberStyles.None, CultureInfo.InvariantCulture, out long runId) || runId == 0) return;
+            string repository = fire.SourceId.Substring(0, at);
+            CancellationToken stop = components.TokenSource.Token;
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await components.Publishing.Workflows.FollowRunAsync(fire.TenantId, repository, runId, stop).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    components.Logging.Warn(_Header + "release workflow of " + repository + " was not read: " + ex.Message);
+                }
+            }, stop);
         }
 
         private static void Broadcast(ArmadaServerComponents components, TriggerFire fire)

@@ -1104,6 +1104,9 @@ Purely informational events (completions, normal progress) are deliberately excl
 | `deployment_approval` | Deployment waiting for your approval before it runs | `Warning` |
 | `deployment_failed` | Deployment failed or failed verification | `Critical` |
 | `stalled_captain` | Captain is stalled and may need recovery or a dock reclaim | `Warning` |
+| `release_approval` | Version of a release, or a withdrawal, that waits for a person; no tool answers it | `Warning` |
+| `key_expiry` | Registry key near its end, refused by its registry, or expired; for tenant admins | `Info`, or `Warning` in its last three days, when expired or refused |
+| `propagation_left` | Repositories that a release's update left for a person | `Warning` |
 | `proposal` | proposal waiting for your approval (`Href` is the conversation, `/ask/<conversationId>`) | `Warning` |
 | `cli_permission` | CLI permission request waiting for an approver; visible to global admins, the tenant's tenant admins, and the owner of the thread or mission (`Href` is `/ask/<conversationId>` for the caller's own conversation, otherwise `/server?tab=cli-permissions&request=<id>`; the pre-v1.2.0 `/cli-permissions?request=<id>` still redirects there) | `Warning` |
 
@@ -1669,6 +1672,31 @@ as granted, every hire guard with its limit and count, and the outcome. Changes 
 
 `enumerate` lists `employee_templates` (filters `source`, `duty`, dates), `employee_template_library` and `hire_requests`
 (filters `employeeId`, `status`).
+
+---
+
+## Publishing
+
+Added in 2.0.0. The rules are in [PUBLISHING.md](PUBLISHING.md). An employee's call needs the authority named below and becomes a
+proposal without it. No tool returns a secret value. `enumerate` lists `registries`, `publish_intents`, `propagations` and `outward_posts` (filters `status`, `vesselId`,
+`employeeId`, `releaseId`, dates; `outward_posts` also `missionId`).
+
+| Tool | Arguments | Authority |
+|---|---|---|
+| `post_outward` | `kind`, `vesselId`, `target`, `text` (required), `releaseId` | `PostOutward` on the channel |
+| `open_dependent_updates` | `releaseId` (required), `packages` | `Dispatch` for any vessel |
+| `start_release_workflow` | `vesselId`, `releaseId` (required) | `Publish` |
+| `preview_release` | `vesselId` (required), `employeeId` | None. Starts nothing |
+| `propose_version` | `releaseId`, `version`, `reason` (required) | The release's employee, while the version is open |
+| `check_published` | `registryId`, `package`, `version` (required) | None |
+| `claim_publish_intent` | `releaseId` (required) | The release's Publish stage |
+| `publish_package` | `intentId` (required) | The Publish stage of a brokered registry. Every condition is checked first |
+| `armada_submit_release` | `version`, `summary` (required), `versionReason`, `notes`, `artifacts`, `evidence` | A Release stage. Its claims are not proof: Armada asks the registry |
+| `propose_withdrawal` | `releaseId`, `reason` (required) | None. A person decides |
+| `add_registry`, `update_registry`, `remove_registry` | `name`, `kind`, `url`; or `registryId` (required) | A tenant admin's harness |
+| `probe_registry` | `registryId` (required) | A person's harness |
+
+No tool starts or approves a release. Those are a person's acts.
 
 ---
 

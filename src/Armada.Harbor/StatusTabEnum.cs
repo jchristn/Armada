@@ -25,6 +25,11 @@ namespace Armada.Harbor
         Logins,
 
         /// <summary>
+        /// The secrets that live only on this computer: enter, replace, remove and show their values.
+        /// </summary>
+        Secrets,
+
+        /// <summary>
         /// Harbor's log, the logs of jobs run on this computer, and the Admiral's logs when it is on this computer.
         /// </summary>
         Logs

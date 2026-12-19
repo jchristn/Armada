@@ -17,6 +17,7 @@ _WIRE_NAMES = camel_names(
     "Domain",
     "Username",
     "Password",
+    "PasswordSecret",
     "Port",
     "PreferEncryption",
 )
@@ -31,6 +32,7 @@ class BlackBoxCifsSettingsInput:
         domain (None | str | Unset):
         username (None | str | Unset):
         password (None | str | Unset):
+        password_secret (None | str | Unset):
         port (int | Unset):
         prefer_encryption (bool | Unset):
     """
@@ -40,6 +42,7 @@ class BlackBoxCifsSettingsInput:
     domain: None | str | Unset = UNSET
     username: None | str | Unset = UNSET
     password: None | str | Unset = UNSET
+    password_secret: None | str | Unset = UNSET
     port: int | Unset = UNSET
     prefer_encryption: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -75,6 +78,12 @@ class BlackBoxCifsSettingsInput:
         else:
             password = self.password
 
+        password_secret: None | str | Unset
+        if isinstance(self.password_secret, Unset):
+            password_secret = UNSET
+        else:
+            password_secret = self.password_secret
+
         port = self.port
 
         prefer_encryption = self.prefer_encryption
@@ -92,6 +101,8 @@ class BlackBoxCifsSettingsInput:
             field_dict["Username"] = username
         if password is not UNSET:
             field_dict["Password"] = password
+        if password_secret is not UNSET:
+            field_dict["PasswordSecret"] = password_secret
         if port is not UNSET:
             field_dict["Port"] = port
         if prefer_encryption is not UNSET:
@@ -148,6 +159,15 @@ class BlackBoxCifsSettingsInput:
 
         password = _parse_password(d.pop("Password", UNSET))
 
+        def _parse_password_secret(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        password_secret = _parse_password_secret(d.pop("PasswordSecret", UNSET))
+
         port = d.pop("Port", UNSET)
 
         prefer_encryption = d.pop("PreferEncryption", UNSET)
@@ -158,6 +178,7 @@ class BlackBoxCifsSettingsInput:
             domain=domain,
             username=username,
             password=password,
+            password_secret=password_secret,
             port=port,
             prefer_encryption=prefer_encryption,
         )

@@ -5,6 +5,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Services.Secrets;
     using Microsoft.Data.Sqlite;
     using Armada.Core.Database;
     using Armada.Core.Database.Interfaces;
@@ -118,8 +119,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     cmd =>
                     {
                         SqliteCommandHelper.Add(cmd, "@kind", message.Kind.ToString());
-                        SqliteCommandHelper.Add(cmd, "@content_text", message.ContentText);
-                        SqliteCommandHelper.Add(cmd, "@thinking_text", message.ThinkingText);
+                        SqliteCommandHelper.Add(cmd, "@content_text", DeliveredSecrets.Redact(message.ContentText));
+                        SqliteCommandHelper.Add(cmd, "@thinking_text", DeliveredSecrets.Redact(message.ThinkingText));
                         SqliteCommandHelper.Add(cmd, "@proposal_id", message.ProposalId);
                         SqliteCommandHelper.Add(cmd, "@tracked_work_id", message.TrackedWorkId);
                         SqliteCommandHelper.Add(cmd, "@captain_id", message.CaptainId);
@@ -171,8 +172,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
             SqliteCommandHelper.Add(cmd, "@sequence", message.Sequence);
             SqliteCommandHelper.Add(cmd, "@role", message.Role.ToString());
             SqliteCommandHelper.Add(cmd, "@kind", message.Kind.ToString());
-            SqliteCommandHelper.Add(cmd, "@content_text", message.ContentText);
-            SqliteCommandHelper.Add(cmd, "@thinking_text", message.ThinkingText);
+            SqliteCommandHelper.Add(cmd, "@content_text", DeliveredSecrets.Redact(message.ContentText));
+            SqliteCommandHelper.Add(cmd, "@thinking_text", DeliveredSecrets.Redact(message.ThinkingText));
             SqliteCommandHelper.Add(cmd, "@proposal_id", message.ProposalId);
             SqliteCommandHelper.Add(cmd, "@tracked_work_id", message.TrackedWorkId);
             SqliteCommandHelper.Add(cmd, "@captain_id", message.CaptainId);

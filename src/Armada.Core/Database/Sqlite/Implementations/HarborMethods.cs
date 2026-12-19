@@ -42,9 +42,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     {
                         cmd.Transaction = tx;
                         cmd.CommandText = @"INSERT INTO harbors
-                            (id, tenant_id, user_id, name, connection_status, max_concurrent_jobs, enabled, protocol_version, os_platform, architecture, last_seen_utc, last_connected_utc, created_utc, last_update_utc)
+                            (id, tenant_id, user_id, name, connection_status, max_concurrent_jobs, enabled, protocol_version, os_platform, architecture, last_seen_utc, last_connected_utc, created_utc, last_update_utc, publishing_host)
                             VALUES
-                            (@id, @tenant_id, @user_id, @name, @connection_status, @max_concurrent_jobs, @enabled, @protocol_version, @os_platform, @architecture, @last_seen_utc, @last_connected_utc, @created_utc, @last_update_utc);";
+                            (@id, @tenant_id, @user_id, @name, @connection_status, @max_concurrent_jobs, @enabled, @protocol_version, @os_platform, @architecture, @last_seen_utc, @last_connected_utc, @created_utc, @last_update_utc, @publishing_host);";
                         BindHarbor(cmd, harbor);
                         await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                     }
@@ -76,6 +76,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                             name = @name,
                             connection_status = @connection_status,
                             max_concurrent_jobs = @max_concurrent_jobs,
+                            publishing_host = @publishing_host,
                             enabled = @enabled,
                             protocol_version = @protocol_version,
                             os_platform = @os_platform,
@@ -360,6 +361,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             cmd.Parameters.AddWithValue("@name", harbor.Name);
             cmd.Parameters.AddWithValue("@connection_status", harbor.ConnectionStatus.ToString());
             cmd.Parameters.AddWithValue("@max_concurrent_jobs", harbor.MaxConcurrentJobs);
+            cmd.Parameters.AddWithValue("@publishing_host", harbor.PublishingHost ? 1 : 0);
             cmd.Parameters.AddWithValue("@enabled", harbor.Enabled ? 1 : 0);
             cmd.Parameters.AddWithValue("@protocol_version", (object?)harbor.ProtocolVersion ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@os_platform", (object?)harbor.OsPlatform ?? DBNull.Value);
@@ -379,6 +381,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 UserId = SqliteDatabaseDriver.NullableString(reader["user_id"]),
                 Name = reader["name"].ToString()!,
                 ConnectionStatus = ParseEnum(reader["connection_status"], HarborConnectionStatusEnum.Unknown),
+                PublishingHost = SqliteDatabaseDriver.NullableInt(reader["publishing_host"]) == 1,
                 MaxConcurrentJobs = SqliteDatabaseDriver.NullableInt(reader["max_concurrent_jobs"]) ?? 4,
                 Enabled = SqliteDatabaseDriver.NullableBool(reader, "enabled") ?? true,
                 ProtocolVersion = SqliteDatabaseDriver.NullableString(reader["protocol_version"]),

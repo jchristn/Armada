@@ -389,12 +389,18 @@ namespace Armada.Core.ApiSurface
             Removed(RetiredSurfaceKindEnum.Field, "ArmadaStatus.RecentSignals", "ArmadaStatus.RecentEvents", "2.0.0", "AG-7.18"),
             Removed(RetiredSurfaceKindEnum.SdkMember, "SignalsClient", "EventsClient and MessagesClient", "2.0.0", "AG-7.18"),
 
-            // Secrets leave the settings file for the vault (AG-8.3).
-            Planned(RetiredSurfaceKindEnum.Setting, "gitHubToken", "a secret in the vault, named by gitHubTokenSecret", "AG-8.3"),
-            Planned(RetiredSurfaceKindEnum.Setting, "push.expoAccessToken", "a secret in the vault, named by push.expoAccessTokenSecret", "AG-8.3"),
-            Planned(RetiredSurfaceKindEnum.Setting, "remoteControl.password", "a secret in the vault, named by remoteControl.passwordSecret", "AG-8.3"),
-            Planned(RetiredSurfaceKindEnum.Setting, "blackBox.storage.s3.secretKey", "a secret in the vault, named by blackBox.storage.s3.secretKeySecret", "AG-8.3"),
-            Planned(RetiredSurfaceKindEnum.Setting, "blackBox.storage.cifs.password", "a secret in the vault, named by blackBox.storage.cifs.passwordSecret", "AG-8.3"),
+            // Secrets left the settings file for the vault (AG-8.3).
+            Removed(RetiredSurfaceKindEnum.Setting, "gitHubToken", "the secret settings.github-token in the vault, named by gitHubTokenSecret", "2.0.0", "AG-8.3"),
+            Removed(RetiredSurfaceKindEnum.Setting, "push.expoAccessToken", "the secret settings.expo-access-token in the vault, named by push.expoAccessTokenSecret", "2.0.0", "AG-8.3"),
+            Removed(RetiredSurfaceKindEnum.Setting, "remoteControl.password", "the secret settings.remote-control-password in the vault, named by remoteControl.passwordSecret", "2.0.0", "AG-8.3"),
+            Removed(RetiredSurfaceKindEnum.Setting, "remoteControl.enrollmentToken", "the secret settings.remote-control-enrollment-token in the vault, named by remoteControl.enrollmentTokenSecret", "2.0.0", "AG-8.3"),
+            Removed(RetiredSurfaceKindEnum.Setting, "blackBox.storage.s3.accessKey", "the secret settings.black-box-s3-access-key in the vault, named by blackBox.storage.s3.accessKeySecret", "2.0.0", "AG-8.3"),
+            Removed(RetiredSurfaceKindEnum.Setting, "blackBox.storage.s3.secretKey", "the secret settings.black-box-s3-secret-key in the vault, named by blackBox.storage.s3.secretKeySecret", "2.0.0", "AG-8.3"),
+            Removed(RetiredSurfaceKindEnum.Setting, "blackBox.storage.azureBlob.accessKey", "the secret settings.black-box-azure-access-key in the vault, named by blackBox.storage.azureBlob.accessKeySecret", "2.0.0", "AG-8.3"),
+            Removed(RetiredSurfaceKindEnum.Setting, "blackBox.storage.azureBlob.connectionString", "the secret settings.black-box-azure-connection-string in the vault, named by blackBox.storage.azureBlob.connectionStringSecret", "2.0.0", "AG-8.3"),
+            Removed(RetiredSurfaceKindEnum.Setting, "blackBox.storage.cifs.password", "the secret settings.black-box-cifs-password in the vault, named by blackBox.storage.cifs.passwordSecret", "2.0.0", "AG-8.3"),
+            // The inputs of a workflow profile are references only (AG-8.23).
+            Removed(RetiredSurfaceKindEnum.Field, "WorkflowProfile.RequiredSecrets", "WorkflowProfile.RequiredInputs", "2.0.0", "AG-8.23"),
         }.AsReadOnly();
 
         #endregion

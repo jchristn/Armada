@@ -22,6 +22,7 @@ class AuthorityReasonEnum(OpenStrEnum):
     PERSON_ONLY = "PersonOnly"
     PROVISIONING_CREDENTIAL = "ProvisioningCredential"
     READ_BY_DIRECTOR = "ReadByDirector"
+    READ_UNTRUSTED = "ReadUntrusted"
     ROLE_REQUIRED = "RoleRequired"
     RUNS_ONLY = "RunsOnly"
     RUN_PLUMBING = "RunPlumbing"

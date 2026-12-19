@@ -100,6 +100,7 @@ namespace Armada.Core.Authorization
             Add("armada_submit_result", "Mission", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("armada_submit_report", "Mission", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("armada_submit_triage", "Mission", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
+            Add("armada_submit_release", "Mission", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("get_mission_submissions", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("search_memory", "Memory", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("authorize_captain_selection_recovery", "Mission", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
@@ -319,6 +320,9 @@ namespace Armada.Core.Authorization
             // Authority of an employee. A person grants it, outside MCP. A manager passes a delegable item down.
             Add("whoami", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.RunsOnly);
             Add("grant_authority", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
+            Add("grant_secret", "Secret", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
+            Add("preview_secret_grant", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("revoke_secret_grant", "Secret", ResourceOperationEnum.Delete, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
             Add("act_for_team", "Proposal", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("request_authority", "Proposal", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             // Every employee may ask and write; lines, freezes and guards decide whom (ConsultService, AgentMessageService).
@@ -372,6 +376,21 @@ namespace Armada.Core.Authorization
             Add("get_agent_card", "AgentCard", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("update_agent_card", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
             // Tool servers (AG-6.10): no authority kind covers these, so an employee's call becomes a proposal.
+            Add("post_outward", "OutwardPost", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act, authority: AuthorityKindEnum.PostOutward);
+            Add("open_dependent_updates", "Propagation", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Dispatch);
+            Add("start_release_workflow", "Release", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Publish);
+            // Registries and releases (AG-8.9 to AG-8.15). The Publish stage's own tools check the release conditions, Publish
+            // authority among them, in PublishStageGate and ReleasePreconditions. Approving a version or a withdrawal has no tool.
+            Add("add_registry", "Registry", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
+            Add("update_registry", "Registry", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
+            Add("remove_registry", "Registry", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
+            Add("probe_registry", "Registry", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("check_published", "Registry", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("preview_release", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("propose_version", "Release", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
+            Add("propose_withdrawal", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
+            Add("claim_publish_intent", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
+            Add("publish_package", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("register_tool_server", "ToolServer", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
             Add("update_tool_server", "ToolServer", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
             Add("remove_tool_server", "ToolServer", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);

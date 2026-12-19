@@ -24,6 +24,7 @@ _WIRE_NAMES = camel_names(
     "ConnectionStatus",
     "MaxConcurrentJobs",
     "Enabled",
+    "PublishingHost",
     "CreatedUtc",
     "LastUpdateUtc",
     "MissingCapabilities",
@@ -48,6 +49,7 @@ class Harbor:
         connection_status (HarborConnectionStatusEnum):
         max_concurrent_jobs (int):
         enabled (bool):
+        publishing_host (bool):
         created_utc (datetime.datetime):
         last_update_utc (datetime.datetime):
         missing_capabilities (list[str]):
@@ -67,6 +69,7 @@ class Harbor:
     connection_status: HarborConnectionStatusEnum
     max_concurrent_jobs: int
     enabled: bool
+    publishing_host: bool
     created_utc: datetime.datetime
     last_update_utc: datetime.datetime
     missing_capabilities: list[str]
@@ -95,6 +98,8 @@ class Harbor:
         max_concurrent_jobs = self.max_concurrent_jobs
 
         enabled = self.enabled
+
+        publishing_host = self.publishing_host
 
         created_utc = utc_text(self.created_utc)
 
@@ -160,6 +165,7 @@ class Harbor:
                 "ConnectionStatus": connection_status,
                 "MaxConcurrentJobs": max_concurrent_jobs,
                 "Enabled": enabled,
+                "PublishingHost": publishing_host,
                 "CreatedUtc": created_utc,
                 "LastUpdateUtc": last_update_utc,
                 "MissingCapabilities": missing_capabilities,
@@ -204,6 +210,8 @@ class Harbor:
         max_concurrent_jobs = d.pop("MaxConcurrentJobs")
 
         enabled = d.pop("Enabled")
+
+        publishing_host = d.pop("PublishingHost")
 
         created_utc = datetime.datetime.fromisoformat(d.pop("CreatedUtc"))
 
@@ -299,6 +307,7 @@ class Harbor:
             connection_status=connection_status,
             max_concurrent_jobs=max_concurrent_jobs,
             enabled=enabled,
+            publishing_host=publishing_host,
             created_utc=created_utc,
             last_update_utc=last_update_utc,
             missing_capabilities=missing_capabilities,

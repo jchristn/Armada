@@ -14,6 +14,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -164,6 +165,12 @@ namespace Armada.Core.Services
 
         /// <summary>Where a captain would run a mission that needs no repository (workspace kind Scratch or None, AG-6.8), or null to use the Admiral.</summary>
         public Func<Mission, Captain, Task<DockPlacement>>? ResolveScratchPlacementAsync { get; set; }
+
+        /// <summary>
+        /// Gives the checks of a stage the secrets their profile declares and the stage's employee is granted (AG-8.6), or null
+        /// when there is no vault.
+        /// </summary>
+        public CheckRunSecrets? CheckSecrets { get; set; } = null;
 
         /// <summary>
         /// Where docks live. Operations on a Harbor-hosted dock (instruction files, git, the Definition-of-Done gate) run

@@ -208,7 +208,9 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(settings);
             ArgumentNullException.ThrowIfNull(options);
             StageOverrunVerdict verdict = new StageOverrunVerdict { Trigger = trigger, Settings = settings, Reason = OverrunReason(mission, settings, trigger, utcNow), ElapsedMinutes = (int)Math.Floor(mission.StageElapsed(utcNow).TotalMinutes) };
-            switch (settings.OverrunAction)
+            // AG-8.13: a release stage that ran over may have published, so no other captain takes it up.
+            bool release = RecoveryDecisionTable.KindOf(DutyResolver.Of(mission)) == RecoveryDutyKindEnum.Release;
+            switch (release && settings.OverrunAction != StageOverrunActionEnum.WarnOnly ? StageOverrunActionEnum.Fail : settings.OverrunAction)
             {
                 case StageOverrunActionEnum.WarnOnly:
                     verdict.Action = WorkRecoveryActionEnum.NoAction;

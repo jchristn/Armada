@@ -1208,6 +1208,54 @@ namespace Armada.Helm
                     .WithDescription("Take a tool server away from an employee");
             });
 
+            config.AddBranch("deps", deps =>
+            {
+                deps.SetDescription("Show what the vessels of a fleet use from each other");
+                deps.AddCommand<DepsShowCommand>("show")
+                    .WithDescription("Show which vessels of a fleet use what another vessel publishes");
+            });
+
+            config.AddBranch("toolchain", toolchains =>
+            {
+                toolchains.SetDescription("Show the tools publishing relies on");
+                toolchains.AddCommand<ToolchainListCommand>("list")
+                    .WithDescription("List the tools publishing relies on and their versions on each host");
+            });
+
+            config.AddBranch("release", releases =>
+            {
+                releases.SetDescription("Work with releases");
+                releases.AddCommand<ReleaseListCommand>("list")
+                    .WithDescription("List releases");
+                releases.AddCommand<ReleaseStartCommand>("start")
+                    .WithDescription("Run the release pipeline for a vessel (--dry-run says what it would do and starts nothing)");
+                releases.AddCommand<ReleaseStatusCommand>("status")
+                    .WithDescription("Show the stage of a release and what it waits for");
+                releases.AddCommand<ReleaseApproveCommand>("approve")
+                    .WithDescription("Approve the version or the withdrawal of a release (--reject says no)");
+                releases.AddCommand<ReleaseWithdrawCommand>("withdraw")
+                    .WithDescription("Propose to withdraw a published release; a person decides");
+                releases.AddCommand<ReleaseSettleCommand>("settle")
+                    .WithDescription("Say that the repositories a release left for you are updated");
+                releases.AddCommand<ReleaseAuditCommand>("audit")
+                    .WithDescription("Show or export who approved, built, verified and published a release");
+            });
+
+            config.AddBranch("registry", registries =>
+            {
+                registries.SetDescription("Manage the package registries that vessels publish to");
+                registries.AddCommand<RegistryListCommand>("list")
+                    .WithDescription("List registries and how their keys stand");
+                registries.AddCommand<RegistryAddCommand>("add")
+                    .WithDescription("Add a registry; its key stays in the vault");
+                registries.AddCommand<RegistryUpdateCommand>("update")
+                    .WithDescription("Change a registry or add a package to it");
+                registries.AddCommand<RegistryRemoveCommand>("remove")
+                    .WithDescription("Remove a registry from Armada; what was published stays");
+                registries.AddCommand<RegistryProbeCommand>("probe")
+                    .WithDescription("Ask a registry about a version, without pushing anything");
+            });
+
             config.AddBranch("report", reports =>
             {
                 reports.SetDescription("Reports employees file: status, incidents, decisions, handoffs and briefs");
@@ -1242,15 +1290,27 @@ namespace Armada.Helm
             {
                 secrets.SetDescription("Manage the vault: secrets the Admiral keeps encrypted");
                 secrets.AddCommand<SecretAddCommand>("add")
-                    .WithDescription("Store a secret, or replace its value with --replace (value from stdin, --from-file or a prompt)");
+                    .WithDescription("Store a secret (value from stdin, --from-file or a prompt), or name one that is on a Harbor or with a provider");
+                secrets.AddCommand<SecretReplaceCommand>("replace")
+                    .WithDescription("Replace the value of a secret (from stdin, --from-file or a prompt)");
                 secrets.AddCommand<SecretListCommand>("list")
                     .WithDescription("List secrets without their values");
+                secrets.AddCommand<SecretGrantCommand>("grant")
+                    .WithDescription("Let an employee, a tool server or a workflow profile use a secret (--preview says what it would do)");
+                secrets.AddCommand<SecretGrantsCommand>("grants")
+                    .WithDescription("List who may use which secret, where and how");
+                secrets.AddCommand<SecretRevokeCommand>("revoke")
+                    .WithDescription("Take a secret grant back");
+                secrets.AddCommand<SecretUsesCommand>("uses")
+                    .WithDescription("List which run received which secret, when and where");
                 secrets.AddCommand<SecretRemoveCommand>("remove")
                     .WithDescription("Delete a secret");
                 secrets.AddCommand<SecretRevealCommand>("reveal")
                     .WithDescription("Print the value of a secret and nothing else");
                 secrets.AddCommand<SecretRevealsCommand>("reveals")
                     .WithDescription("List who revealed which secret, when and why");
+                secrets.AddCommand<SecretRotateKeyCommand>("rotate-key")
+                    .WithDescription("Change the master key, and encrypt every stored value again under it");
             });
 
             config.AddBranch("trigger", triggers =>

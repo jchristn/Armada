@@ -79,7 +79,7 @@ namespace Armada.Server
             Dock? branchDock = await FindLatestBranchDockAsync(mission, vessel).ConfigureAwait(false);
             if (DockHostResolver.IsHarborDock(branchDock)) request.BranchHarborId = branchDock!.HarborId;
             else if (branchDock != null) request.BranchOnAdmiral = true;
-            return await ResolveDockPlacementAsync(request).ConfigureAwait(false);
+            return await PlaceSecretAsync(mission, request, default).ConfigureAwait(false) ?? await ResolveFitPlacementAsync(request, mission).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -101,8 +101,17 @@ namespace Armada.Server
                 UserId = mission.UserId,
                 AllowScratchWorkingDirectory = true
             };
+            string? secretHarborId = _Handler.SecretDelivery == null ? null : (await _Handler.SecretDelivery.PlaceAsync(mission).ConfigureAwait(false)).HarborId;
+            if (secretHarborId != null)
+            {
+                if (captain.LaunchHarborId != null && captain.LaunchHarborId != secretHarborId)
+                    return DockPlacement.WaitFor("a secret it is granted is used on Harbor " + secretHarborId + " only, and captain " + captain.Name + " runs on Harbor " + captain.LaunchHarborId);
+                context.PinnedHarborId = secretHarborId;
+            }
+
             CaptainLaunchRouter router = new CaptainLaunchRouter(_Handler.Settings, _Handler.RuntimeFactory, _Handler.HarborConnections, _Handler.EndpointResolver, _Handler.Logging);
             CaptainLaunchDecision decision = await router.DecideAsync(context).ConfigureAwait(false);
+            if (secretHarborId != null && decision.HarborId != secretHarborId) return DockPlacement.WaitFor("a secret it is granted is used on Harbor " + secretHarborId + ", which cannot take it now (" + decision.Reason + ")");
             if (decision.HarborId != null) return DockPlacement.OnHarbor(decision.HarborId, decision.Reason);
             if (decision.HarborRequired) return DockPlacement.WaitFor(decision.Reason);
             return DockPlacement.OnAdmiral(decision.Reason);
@@ -172,6 +181,12 @@ namespace Armada.Server
 
             HarborDockClient client = new HarborDockClient(harbors);
             List<string> refusals = new List<string>();
+            foreach (KeyValuePair<string, string> unfit in request.UnfitHosts.Where(h => h.Key != Armada.Core.Services.Publishing.ToolchainService.AdmiralHostId))
+            {
+                context.ExcludedHarborIds.Add(unfit.Key);
+                refusals.Add(unfit.Value);
+            }
+
             string? olderHarborId = null;
             CaptainLaunchDecision decision;
             while (true)
@@ -275,9 +290,35 @@ namespace Armada.Server
             request.RequiredCredentialHostId = credentialHostId;
             request.CredentialHostIsAdmiral = credentialHostId == localHostId;
             token.ThrowIfCancellationRequested();
-            DockPlacement result = await ResolveDockPlacementAsync(request).ConfigureAwait(false);
+            DockPlacement result = await PlaceSecretAsync(mission, request, token).ConfigureAwait(false) ?? await ResolveFitPlacementAsync(request, mission).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             return result;
+        }
+
+        // A mission that receives a secret goes to the Harbor that holds it, and to no other (AG-8.8). Returns where it waits when
+        // something else already binds it to another host.
+        private async Task<DockPlacement?> PlaceSecretAsync(Mission mission, DockPlacementRequest request, CancellationToken token)
+        {
+            if (_Handler.SecretDelivery == null) return null;
+            SecretHostRequirement requirement = await _Handler.SecretDelivery.PlaceAsync(mission, token).ConfigureAwait(false);
+            if (requirement.HarborId == null) return null;
+            if (requirement.Conflict != null) _Handler.Logging.Warn(_Header + request.Purpose + ": " + requirement.Conflict);
+            string only = "a secret it is granted is used on Harbor " + requirement.HarborId + " only";
+            if (request.BranchOnAdmiral) return DockPlacement.WaitFor(only + ", but its branch " + request.BranchName + " is in the Admiral host's repository");
+            if (request.RequiredCredentialHostId != null && request.RequiredCredentialHostId != requirement.HarborId) return DockPlacement.WaitFor(only + ", but the chosen account is on another host");
+            if (request.Captain.LaunchHarborId != null && request.Captain.LaunchHarborId != requirement.HarborId) return DockPlacement.WaitFor(only + ", but captain " + request.Captain.Name + " runs on Harbor " + request.Captain.LaunchHarborId);
+            request.RequestedHarborId = requirement.HarborId;
+            return null;
+        }
+
+        // Work of the Release duty goes only to a host that has the tools the vessel's release commands name (AG-8.17).
+        private async Task<DockPlacement> ResolveFitPlacementAsync(DockPlacementRequest request, Mission mission)
+        {
+            if (_Handler.Toolchains != null && Armada.Core.Services.Publishing.PropagationService.IsRelease(mission.Duty))
+                request.UnfitHosts = await _Handler.Toolchains.UnfitHostsAsync(request.Vessel).ConfigureAwait(false);
+            DockPlacement placement = await ResolveDockPlacementAsync(request).ConfigureAwait(false);
+            if (placement.Wait || !request.UnfitHosts.TryGetValue(placement.HarborId ?? Armada.Core.Services.Publishing.ToolchainService.AdmiralHostId, out string? lacks)) return placement;
+            return DockPlacement.WaitFor(lacks);
         }
 
         internal static bool IsAdmiralLocalRepository(Vessel vessel)

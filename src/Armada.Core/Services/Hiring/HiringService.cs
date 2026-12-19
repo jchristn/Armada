@@ -561,6 +561,7 @@ namespace Armada.Core.Services.Hiring
                 TenantId = item.TenantId, EmployeeId = item.EmployeeId, Kind = item.Kind, Delegable = item.Delegable, Reason = item.Reason,
                 ParallelLimit = Min(item.ParallelLimit, source.ParallelLimit), HeadcountLimit = Min(item.HeadcountLimit, source.HeadcountLimit),
                 RetuneLimit = Min(item.RetuneLimit, source.RetuneLimit), TrialRequired = item.TrialRequired || source.TrialRequired,
+                AfterUntrusted = item.AfterUntrusted && source.AfterUntrusted, RatePerHour = Min(item.RatePerHour, source.RatePerHour),
                 ExpiresUtc = item.ExpiresUtc.HasValue && source.ExpiresUtc.HasValue ? (item.ExpiresUtc < source.ExpiresUtc ? item.ExpiresUtc : source.ExpiresUtc) : item.ExpiresUtc ?? source.ExpiresUtc
             };
             if (narrowed.RetuneLimit.HasValue) narrowed.RetunePeriodHours = Math.Max(item.RetunePeriodHours ?? 24, source.RetuneLimit.HasValue ? source.RetunePeriodHours ?? 24 : 1);
@@ -691,7 +692,7 @@ namespace Armada.Core.Services.Hiring
             {
                 Kind = item.Kind, Scopes = item.Scopes.Select(s => new AuthorityScope(s.Kind, s.Value)).ToList(), Delegable = item.Delegable, ParallelLimit = item.ParallelLimit,
                 HeadcountLimit = item.HeadcountLimit, DepthLimit = item.DepthLimit, RetuneLimit = item.RetuneLimit, RetunePeriodHours = item.RetunePeriodHours,
-                TrialRequired = item.TrialRequired, ExpiresUtc = item.ExpiresUtc, Reason = item.Reason
+                TrialRequired = item.TrialRequired, AfterUntrusted = item.AfterUntrusted, RatePerHour = item.RatePerHour, ExpiresUtc = item.ExpiresUtc, Reason = item.Reason
             };
         }
 

@@ -78,6 +78,11 @@ Use release detail when you need to answer:
 - what artifacts were produced
 - what deployments happened after the release existed
 
+### Let Armada publish it
+
+A release record can also be made by a pipeline that builds, verifies and publishes packages with a key from the vault, or through a
+GitHub workflow. A person starts it and approves the version: `armada release start <vessel>`. See [PUBLISHING.md](PUBLISHING.md).
+
 ## 3. Deploy To An Environment
 
 Open `Delivery > Deployments` to start a rollout, or launch from release detail when you already have a release record.

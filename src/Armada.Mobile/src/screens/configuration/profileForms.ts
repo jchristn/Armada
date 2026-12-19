@@ -52,7 +52,7 @@ export function blankWorkflowProfile(viewer: ScopeViewer, prefill: { scope?: str
     languageHints: [], lintCommand: null, buildCommand: null, unitTestCommand: null, abbreviatedUnitTestCommand: null, integrationTestCommand: null, e2eTestCommand: null,
     migrationCommand: null, securityScanCommand: null, performanceCommand: null, packageCommand: null, deploymentVerificationCommand: null,
     rollbackVerificationCommand: null, publishArtifactCommand: null, releaseVersioningCommand: null, changelogGenerationCommand: null,
-    requiredSecrets: [], requiredInputs: [], expectedArtifacts: [], environments: [], createdUtc: '', lastUpdateUtc: '',
+    requiredInputs: [], expectedArtifacts: [], environments: [], createdUtc: '', lastUpdateUtc: '',
   };
 }
 

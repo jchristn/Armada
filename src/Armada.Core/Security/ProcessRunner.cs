@@ -24,8 +24,9 @@ namespace Armada.Core.Security
         /// <param name="stdin">Text written to standard input, or null.</param>
         /// <param name="timeoutMs">Timeout in milliseconds (the process is killed after it). Clamped to 500..60000.</param>
         /// <param name="token">Cancellation token.</param>
+        /// <param name="configure">Changes the start information, for example its environment. Null changes nothing.</param>
         /// <returns>The result; exit code -1 when the process could not start or timed out.</returns>
-        public static async Task<ProcessResult> RunAsync(string fileName, IEnumerable<string> arguments, string? stdin, int timeoutMs = 10000, CancellationToken token = default)
+        public static async Task<ProcessResult> RunAsync(string fileName, IEnumerable<string> arguments, string? stdin, int timeoutMs = 10000, CancellationToken token = default, Action<ProcessStartInfo>? configure = null)
         {
             ProcessResult result = new ProcessResult();
             ProcessStartInfo psi = new ProcessStartInfo(fileName);
@@ -35,6 +36,7 @@ namespace Armada.Core.Security
             psi.RedirectStandardError = true;
             psi.UseShellExecute = false;
             psi.CreateNoWindow = true;
+            configure?.Invoke(psi);
 
             try
             {

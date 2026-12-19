@@ -28,6 +28,11 @@ namespace Armada.Core.Settings
         public string? ExpoAccessToken { get; set; } = null;
 
         /// <summary>
+        /// The vault secret that holds <see cref="ExpoAccessToken"/>, by name or id. The value itself is never written to the settings file.
+        /// </summary>
+        public string? ExpoAccessTokenSecret { get; set; } = null;
+
+        /// <summary>
         /// Categories enabled on a newly registered device when the app does not choose. Default: every category.
         /// Never null; setting null restores the default.
         /// </summary>

@@ -42,11 +42,11 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 {
                     cmd.CommandText = @"INSERT INTO check_runs
                         (id, tenant_id, user_id, workflow_profile_id, vessel_id, mission_id, voyage_id, deployment_id, label, check_type, status,
-                         source, provider_name, external_id, external_url, environment_name, command, working_directory, branch_name, commit_hash, exit_code, output, summary,
+                         source, provider_name, external_id, external_url, environment_name, command, command_overridden, working_directory, branch_name, commit_hash, exit_code, output, summary,
                          test_summary_json, coverage_summary_json, artifacts_json, duration_ms, started_utc, completed_utc, created_utc, last_update_utc)
                         VALUES
                         (@id, @tenant_id, @user_id, @workflow_profile_id, @vessel_id, @mission_id, @voyage_id, @deployment_id, @label, @check_type, @status,
-                         @source, @provider_name, @external_id, @external_url, @environment_name, @command, @working_directory, @branch_name, @commit_hash, @exit_code, @output, @summary,
+                         @source, @provider_name, @external_id, @external_url, @environment_name, @command, @command_overridden, @working_directory, @branch_name, @commit_hash, @exit_code, @output, @summary,
                          @test_summary_json, @coverage_summary_json, @artifacts_json, @duration_ms, @started_utc, @completed_utc, @created_utc, @last_update_utc);";
                     AddParameters(cmd, checkRun);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
@@ -110,6 +110,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                         external_url = @external_url,
                         environment_name = @environment_name,
                         command = @command,
+                        command_overridden = @command_overridden,
                         working_directory = @working_directory,
                         branch_name = @branch_name,
                         commit_hash = @commit_hash,
@@ -293,6 +294,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             cmd.Parameters.AddWithValue("@external_url", (object?)checkRun.ExternalUrl ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@environment_name", (object?)checkRun.EnvironmentName ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@command", checkRun.Command);
+            cmd.Parameters.AddWithValue("@command_overridden", checkRun.CommandOverridden.HasValue ? (checkRun.CommandOverridden.Value ? 1 : 0) : DBNull.Value);
             cmd.Parameters.AddWithValue("@working_directory", (object?)checkRun.WorkingDirectory ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@branch_name", (object?)checkRun.BranchName ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@commit_hash", (object?)checkRun.CommitHash ?? DBNull.Value);
@@ -327,6 +329,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 ExternalUrl = NullableString(reader["external_url"]),
                 EnvironmentName = NullableString(reader["environment_name"]),
                 Command = reader["command"].ToString() ?? String.Empty,
+                CommandOverridden = reader["command_overridden"] is DBNull ? null : Convert.ToInt32(reader["command_overridden"]) != 0,
                 WorkingDirectory = NullableString(reader["working_directory"]),
                 BranchName = NullableString(reader["branch_name"]),
                 CommitHash = NullableString(reader["commit_hash"]),

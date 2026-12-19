@@ -11,6 +11,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Secrets;
 
     /// <summary>
     /// Message threads, messages and recipients on either provider, the same SQL for both. Thread safe.
@@ -38,9 +39,9 @@ namespace Armada.Core.Database
                 {
                     _Sql.Add(cmd, "@id", thread.Id);
                     _Sql.Add(cmd, "@tenant_id", thread.TenantId);
-                    _Sql.Add(cmd, "@subject", thread.Subject);
+                    _Sql.Add(cmd, "@subject", DeliveredSecrets.Redact(thread.Subject));
                     _Sql.Add(cmd, "@state", thread.State.ToString());
-                    _Sql.Add(cmd, "@closed_reason", thread.ClosedReason);
+                    _Sql.Add(cmd, "@closed_reason", DeliveredSecrets.Redact(thread.ClosedReason));
                     _Sql.Add(cmd, "@message_count", thread.MessageCount);
                     _Sql.Add(cmd, "@created_by_employee_id", thread.CreatedByEmployeeId);
                     _Sql.Add(cmd, "@created_by_user_id", thread.CreatedByUserId);
@@ -135,7 +136,7 @@ namespace Armada.Core.Database
                     _Sql.Add(cmd, "@sequence", message.Sequence);
                     _Sql.Add(cmd, "@sender_employee_id", message.SenderEmployeeId);
                     _Sql.Add(cmd, "@sender_user_id", message.SenderUserId);
-                    _Sql.Add(cmd, "@body_text", message.BodyText);
+                    _Sql.Add(cmd, "@body_text", DeliveredSecrets.Redact(message.BodyText));
                     _Sql.Add(cmd, "@urgency", message.Urgency.ToString());
                     _Sql.Add(cmd, "@hop", message.Hop);
                     _Sql.Add(cmd, "@employee_id", message.EmployeeId);
@@ -429,7 +430,7 @@ namespace Armada.Core.Database
                 {
                     _Sql.Add(cmd, "@id", id);
                     _Sql.Add(cmd, "@state", to.ToString());
-                    _Sql.Add(cmd, "@reason", reason);
+                    _Sql.Add(cmd, "@reason", DeliveredSecrets.Redact(reason));
                     _Sql.AddDate(cmd, "@now", DateTime.UtcNow);
                 }, token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);

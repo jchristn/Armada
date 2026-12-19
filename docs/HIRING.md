@@ -31,8 +31,8 @@ its text as written; Armada added only the `duties:` list to its front matter. `
 reports to; the library lists the roles breadth-first from the top, so hiring in that order always has the manager in
 place first.
 
-Some roles name duties this version does not have yet (`Research`, `Triage`, `Release`). They are
-kept as planned duties and shown with the role; the employee gets the duties that exist.
+A role can name a duty that a version does not have. It is kept as a planned duty and shown with the role; the employee
+gets the duties that exist. The roles of the library name none of those.
 
 ### Role files
 

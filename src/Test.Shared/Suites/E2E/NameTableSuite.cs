@@ -424,13 +424,34 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Secret")
             {
                 Word = "secret",
-                Routes = new List<string> { "GET /api/v1/secrets", "POST /api/v1/secrets", "POST /api/v1/secrets/enumerate", "GET /api/v1/secrets/{id}", "PUT /api/v1/secrets/{id}", "DELETE /api/v1/secrets/{id}", "POST /api/v1/secrets/{id}/reveal" },
-                SocketCommands = new List<string> { "list_secrets", "create_secret", "get_secret", "update_secret", "delete_secret", "reveal_secret" },
+                Routes = new List<string> { "GET /api/v1/secrets", "POST /api/v1/secrets", "POST /api/v1/secrets/enumerate", "GET /api/v1/secrets/{id}", "PUT /api/v1/secrets/{id}", "DELETE /api/v1/secrets/{id}", "POST /api/v1/secrets/{id}/reveal", "POST /api/v1/vault/rotate-key" },
+                SocketCommands = new List<string> { "list_secrets", "create_secret", "get_secret", "update_secret", "delete_secret", "reveal_secret", "rotate_master_key" },
                 EntityTypes = new List<string> { "secrets" },
-                Commands = new List<string> { "secret add", "secret list", "secret remove", "secret reveal", "secret reveals" },
+                Commands = new List<string> { "secret add", "secret replace", "secret list", "secret remove", "secret reveal", "secret reveals", "secret rotate-key" },
                 Client = "SecretsClient",
-                Events = new List<string> { "secret.revealed" },
+                Events = new List<string> { "secret.revealed", "secret.expiring" },
                 IdPrefix = "sec_"
+            },
+            new NameTableRow("Secret grant")
+            {
+                Word = "secret",
+                Routes = new List<string> { "GET /api/v1/secret-grants", "POST /api/v1/secret-grants", "POST /api/v1/secret-grants/enumerate", "POST /api/v1/secret-grants/preview", "GET /api/v1/secret-grants/{id}", "DELETE /api/v1/secret-grants/{id}" },
+                Tools = new List<string> { "grant_secret", "preview_secret_grant", "revoke_secret_grant" },
+                SocketCommands = new List<string> { "list_secret_grants", "grant_secret", "preview_secret_grant", "get_secret_grant", "revoke_secret_grant" },
+                EntityTypes = new List<string> { "secret_grants" },
+                Commands = new List<string> { "secret grant", "secret grants", "secret revoke" },
+                Client = "SecretGrantsClient",
+                IdPrefix = "sgr_"
+            },
+            new NameTableRow("Secret use")
+            {
+                Word = "secret",
+                Routes = new List<string> { "GET /api/v1/secret-uses", "POST /api/v1/secret-uses/enumerate" },
+                SocketCommands = new List<string> { "list_secret_uses" },
+                EntityTypes = new List<string> { "secret_uses" },
+                Commands = new List<string> { "secret uses" },
+                Client = "SecretGrantsClient",
+                IdPrefix = "sus_"
             },
             new NameTableRow("Artifact")
             {
@@ -471,6 +492,102 @@ namespace Test.Shared.Suites.E2E
                 Commands = new List<string> { "toolserver list", "toolserver add", "toolserver update", "toolserver remove", "toolserver probe" },
                 Client = "ToolServersClient",
                 IdPrefix = "tls_"
+            },
+            new NameTableRow("Fleet dependency")
+            {
+                Routes = new List<string> { "GET /api/v1/fleets/{id}/dependencies", "POST /api/v1/fleets/{id}/dependencies/enumerate", "POST /api/v1/fleets/{id}/dependencies/scan" },
+                SocketCommands = new List<string> { "list_fleet_dependencies", "scan_fleet_dependencies" },
+                Commands = new List<string> { "deps show" },
+                Client = "FleetsClient"
+            },
+            new NameTableRow("Registry")
+            {
+                Word = "registr",
+                Routes = new List<string> { "GET /api/v1/registries", "POST /api/v1/registries", "POST /api/v1/registries/enumerate", "GET /api/v1/registries/{id}", "PUT /api/v1/registries/{id}", "DELETE /api/v1/registries/{id}", "POST /api/v1/registries/{id}/probe" },
+                Tools = new List<string> { "add_registry", "update_registry", "remove_registry", "probe_registry" },
+                SocketCommands = new List<string> { "list_registries", "add_registry", "get_registry", "update_registry", "remove_registry", "probe_registry" },
+                EntityTypes = new List<string> { "registries" },
+                Commands = new List<string> { "registry list", "registry add", "registry update", "registry remove", "registry probe" },
+                Client = "RegistriesClient",
+                IdPrefix = "reg_"
+            },
+            new NameTableRow("Publish intent")
+            {
+                Word = "publish",
+                Routes = new List<string> { "GET /api/v1/publish-intents", "POST /api/v1/publish-intents/enumerate", "GET /api/v1/publish-intents/{id}", "POST /api/v1/publish-intents/{id}/abandon" },
+                Tools = new List<string> { "claim_publish_intent", "publish_package", "check_published" },
+                SocketCommands = new List<string> { "list_publish_intents", "get_publish_intent", "abandon_publish_intent" },
+                EntityTypes = new List<string> { "publish_intents" },
+                Client = "RegistriesClient",
+                IdPrefix = "pin_"
+            },
+            new NameTableRow("Release")
+            {
+                Routes = new List<string> { "POST /api/v1/releases/preview", "POST /api/v1/releases/start", "GET /api/v1/releases/{id}/run", "POST /api/v1/releases/{id}/version", "POST /api/v1/releases/{id}/retry", "POST /api/v1/releases/{id}/cancel", "POST /api/v1/releases/{id}/withdraw", "GET /api/v1/vessels/{id}/release-settings", "PUT /api/v1/vessels/{id}/release-settings" },
+                Tools = new List<string> { "preview_release", "propose_version", "armada_submit_release", "propose_withdrawal" },
+                SocketCommands = new List<string> { "start_release", "get_release_run", "retry_release", "cancel_release", "get_vessel_release_settings", "update_vessel_release_settings" },
+                Commands = new List<string> { "release list", "release start", "release status", "release withdraw" },
+                Client = "ReleasesClient",
+                Events = new List<string> { "release.approval", "release.intent", "release.progress" }
+            },
+            new NameTableRow("Release approval")
+            {
+                Word = "release-approval",
+                Routes = new List<string> { "GET /api/v1/release-approvals", "POST /api/v1/release-approvals/enumerate", "GET /api/v1/release-approvals/{id}", "POST /api/v1/release-approvals/{id}/approve", "POST /api/v1/release-approvals/{id}/reject" },
+                SocketCommands = new List<string> { "list_release_approvals", "get_release_approval", "approve_release", "reject_release" },
+                Commands = new List<string> { "release approve" },
+                Client = "ReleaseApprovalsClient",
+                IdPrefix = "rap_"
+            },
+            new NameTableRow("Propagation")
+            {
+                Word = "propagation",
+                Routes = new List<string> { "GET /api/v1/propagations", "POST /api/v1/propagations", "POST /api/v1/propagations/enumerate", "GET /api/v1/propagations/{id}", "POST /api/v1/propagations/{id}/settle" },
+                Tools = new List<string> { "open_dependent_updates" },
+                SocketCommands = new List<string> { "list_propagations", "get_propagation", "settle_propagation" },
+                Commands = new List<string> { "release settle" },
+                EntityTypes = new List<string> { "propagations" },
+                Client = "ReleasesClient",
+                IdPrefix = "pgn_"
+            },
+            new NameTableRow("Outward post")
+            {
+                Word = "outward",
+                Routes = new List<string> { "GET /api/v1/outward-posts", "POST /api/v1/outward-posts", "POST /api/v1/outward-posts/enumerate", "GET /api/v1/outward-posts/{id}" },
+                Tools = new List<string> { "post_outward" },
+                SocketCommands = new List<string> { "list_outward_posts", "get_outward_post" },
+                EntityTypes = new List<string> { "outward_posts" },
+                Client = "ReleasesClient",
+                IdPrefix = "owp_"
+            },
+            new NameTableRow("Toolchain")
+            {
+                Word = "toolchain",
+                Routes = new List<string> { "GET /api/v1/toolchains", "POST /api/v1/toolchains/enumerate", "POST /api/v1/toolchains/probe" },
+                SocketCommands = new List<string> { "list_toolchains", "probe_toolchains" },
+                Commands = new List<string> { "toolchain list" },
+                Client = "HarborsClient"
+            },
+            new NameTableRow("Release workflow")
+            {
+                Routes = new List<string> { "GET /api/v1/releases/{id}/workflow", "POST /api/v1/releases/{id}/workflow" },
+                Tools = new List<string> { "start_release_workflow" },
+                SocketCommands = new List<string> { "get_release_workflow" },
+                Client = "ReleasesClient"
+            },
+            new NameTableRow("Release audit")
+            {
+                Routes = new List<string> { "GET /api/v1/releases/{id}/audit" },
+                SocketCommands = new List<string> { "get_release_audit" },
+                Commands = new List<string> { "release audit" },
+                Client = "ReleasesClient"
+            },
+            new NameTableRow("Remote protection")
+            {
+                Word = "remote-protection",
+                Routes = new List<string> { "GET /api/v1/vessels/{id}/remote-protection" },
+                SocketCommands = new List<string> { "get_vessel_remote_protection" },
+                Client = "VesselsClient"
             },
             new NameTableRow("Tool grant")
             {
@@ -674,8 +791,8 @@ namespace Test.Shared.Suites.E2E
             {
                 missing.AddRange(row.Routes.Where(r => !live.Rest.Any(l => l.Method + " " + l.Route == r)).Select(r => row.Concept + ": route " + r));
                 missing.AddRange(row.Tools.Where(t => !live.Mcp.Any(l => l.Name == t)).Select(t => row.Concept + ": tool " + t));
-                // A tool for the runs of employees has no command: a socket is a person's. An upload goes over HTTP only.
-                missing.AddRange(row.Tools.Where(t => t != "put_artifact" && McpToolAuthorizationRegistry.GetOrDefault(t).Audience != ToolAudienceEnum.RunsOnly).Concat(row.SocketCommands).Where(t => !live.WebSocket.Commands.Contains(t)).Select(t => row.Concept + ": WebSocket command " + t));
+                // A tool for the runs of employees has no command: a socket is a person's. An upload goes over HTTP only, and a person asks with probe_registry.
+                missing.AddRange(row.Tools.Where(t => t != "put_artifact" && t != "check_published" && McpToolAuthorizationRegistry.GetOrDefault(t).Audience != ToolAudienceEnum.RunsOnly).Concat(row.SocketCommands).Where(t => !live.WebSocket.Commands.Contains(t)).Select(t => row.Concept + ": WebSocket command " + t));
                 missing.AddRange(row.EntityTypes.Where(t => Regex.Matches(entityTypes, @"(?<![a-z_])" + t + @"(?![a-z_])").Count != 1).Select(t => row.Concept + ": enumerate names " + t + " exactly once"));
                 missing.AddRange(row.Commands.Where(c => !live.Cli.Any(l => l.Command == c)).Select(c => row.Concept + ": command armada " + c));
                 missing.AddRange(row.Events.Where(e => !live.WebSocket.Events.Any(l => l.Type == e)).Select(e => row.Concept + ": event " + e));

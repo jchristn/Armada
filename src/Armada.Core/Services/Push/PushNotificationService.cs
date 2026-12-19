@@ -13,6 +13,7 @@ namespace Armada.Core.Services.Push
     using Armada.Core.Models;
     using Armada.Core.Services.Authority;
     using Armada.Core.Services.Localization;
+    using Armada.Core.Services.Releases;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -126,7 +127,7 @@ namespace Armada.Core.Services.Push
 
         private static readonly HashSet<string> _ApprovalKinds = new HashSet<string>(StringComparer.Ordinal)
         {
-            InboxItemKinds.Review, InboxItemKinds.DeploymentApproval, InboxItemKinds.Proposal, InboxItemKinds.CliPermission, InboxItemKinds.WakeAttention, InboxItemKinds.Escalation, InboxItemKinds.Dispute,
+            InboxItemKinds.Review, InboxItemKinds.DeploymentApproval, InboxItemKinds.Proposal, InboxItemKinds.CliPermission, InboxItemKinds.ReleaseApproval, InboxItemKinds.WakeAttention, InboxItemKinds.Escalation, InboxItemKinds.Dispute,
             InboxItemKinds.GuardFreeze, InboxItemKinds.LineageRenewal
         };
 
@@ -313,6 +314,28 @@ namespace Armada.Core.Services.Push
         {
             if (alert == null || alert.Status != ModelAlertStatusEnum.Open) return;
             Enqueue(FromModelAlert(alert));
+        }
+
+        /// <summary>
+        /// Hook for a release card: an open one is announced once to the person who asked for the release and the tenant's admins.
+        /// </summary>
+        /// <param name="approval">Card.</param>
+        /// <param name="vesselName">Name of the vessel.</param>
+        public void OnReleaseApproval(ReleaseApproval? approval, string vesselName)
+        {
+            if (approval == null || approval.State != ReleaseApprovalStateEnum.Open || !IsNewState("release_approval:" + approval.Id, "open")) return;
+            Enqueue(FromReleaseApproval(approval, vesselName));
+        }
+
+        /// <summary>
+        /// Hook for a registry key that must be replaced now: announced to the tenant's admins. The caller announces each key once.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="key">Key.</param>
+        public void OnKeyExpiry(string tenantId, RegistryKeyStatus? key)
+        {
+            if (key == null || !RegistryKeyMessages.NeedsPush(key)) return;
+            Enqueue(FromKeyExpiry(tenantId, key));
         }
 
         /// <summary>
@@ -535,6 +558,7 @@ namespace Armada.Core.Services.Push
                 case PushCategoryEnum.MissionReview:
                 case PushCategoryEnum.DeploymentApproval:
                 case PushCategoryEnum.RecoveryExhausted:
+                case PushCategoryEnum.ReleaseApproval:
                 case PushCategoryEnum.RuntimeLogin:
                     if (owner != null) chosen.Add(owner);
                     chosen.AddRange(admins);
@@ -965,6 +989,42 @@ namespace Armada.Core.Services.Push
             occurrence.TenantId = alert.TenantId;
             occurrence.Url = "/inbox?modelAlert=" + alert.Id;
             return occurrence;
+        }
+
+        /// <summary>
+        /// Occurrence for a release that waits for a person.
+        /// </summary>
+        /// <param name="approval">Card.</param>
+        /// <param name="vesselName">Name of the vessel.</param>
+        /// <returns>The occurrence.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when approval is null.</exception>
+        public static PushOccurrence FromReleaseApproval(ReleaseApproval approval, string vesselName)
+        {
+            ArgumentNullException.ThrowIfNull(approval);
+            bool withdrawal = approval.Kind == ReleaseApprovalKindEnum.Withdrawal;
+            return new PushOccurrence
+            {
+                Category = PushCategoryEnum.ReleaseApproval, Kind = PushNotificationKinds.ReleaseApproval, TitleMessage = new ServerMessage(ServerMessages.ReleaseApproval),
+                BodyMessage = new ServerMessage(withdrawal ? ServerMessages.InboxReleaseWithdrawal : ServerMessages.InboxReleaseApproval, "vessel", PushContentFormatter.Name(vesselName), "version", (withdrawal ? approval.CurrentVersion : approval.ProposedVersion) ?? ""),
+                EntityId = approval.Id, TenantId = approval.TenantId, OwnerUserId = approval.RequestedByUserId, Url = "/releases/" + approval.ReleaseId + "?approval=" + approval.Id
+            };
+        }
+
+        /// <summary>
+        /// Occurrence for a registry key that must be replaced.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="key">Key.</param>
+        /// <returns>The occurrence.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when key is null.</exception>
+        public static PushOccurrence FromKeyExpiry(string tenantId, RegistryKeyStatus key)
+        {
+            ArgumentNullException.ThrowIfNull(key);
+            return new PushOccurrence
+            {
+                Category = PushCategoryEnum.KeyExpiry, Kind = PushNotificationKinds.KeyExpiry, TitleMessage = new ServerMessage(ServerMessages.RegistryKey), BodyMessage = RegistryKeyMessages.Title(key),
+                EntityId = key.SecretId, TenantId = tenantId, Url = "/vault?secret=" + key.SecretId
+            };
         }
 
         /// <summary>

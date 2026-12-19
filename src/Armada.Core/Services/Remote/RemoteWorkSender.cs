@@ -10,6 +10,7 @@ namespace Armada.Core.Services.Remote
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Services.Peers;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -74,7 +75,7 @@ namespace Armada.Core.Services.Remote
 
             RemoteWorkRequest work = new RemoteWorkRequest
             {
-                Text = text,
+                Text = DeliveredSecrets.Redact(text),
                 Duty = task.Duty,
                 TaskId = task.Id,
                 ContextId = await ChainContextAsync(agent.TenantId ?? Constants.DefaultTenantId, task, token).ConfigureAwait(false),

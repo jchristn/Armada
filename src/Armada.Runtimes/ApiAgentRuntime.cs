@@ -10,6 +10,7 @@ namespace Armada.Runtimes
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Models;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Services;
     using Armada.Runtimes.Interfaces;
     using Armada.Runtimes.Mcp;
@@ -29,9 +30,12 @@ namespace Armada.Runtimes
     /// agent lifecycle handler treats it identically. Processless: it uses a synthetic process id and
     /// cooperative cancellation keyed by that id.
     /// </summary>
-    public class ApiAgentRuntime : IAgentRuntime
+    public class ApiAgentRuntime : IAgentRuntime, ISecretReceiver
     {
         #region Public-Members
+
+        /// <inheritdoc />
+        public SecretRunMaterial? SecretMaterial { get; set; } = null;
 
         /// <inheritdoc />
         public string Name => _Endpoint != null ? "ApiEndpoint:" + _Endpoint.Name : "ApiEndpoint";
@@ -323,8 +327,10 @@ namespace Armada.Runtimes
             OnProcessStarted?.Invoke(processId);
 
             // Run the loop in the background so StartAsync returns the pid promptly, mirroring a process launch.
+            SecretRunMaterial? secrets = SecretMaterial;
+            SecretMaterial = null;
             NativeSubmitTool? submitTool = NativeSubmitTool.FromEnvironment(submitToolName, submitDuty, processId);
-            Task loop = Task.Run(() => RunLoopAsync(processId, endpoint, workingDirectory, prompt, model, captain?.ReasoningEffort, finalMessageFilePath, mcpUrl, mcpToken, requiresCompletionLine, toolScope, submitTool, cts));
+            Task loop = Task.Run(() => RunLoopAsync(processId, endpoint, workingDirectory, prompt, model, captain?.ReasoningEffort, finalMessageFilePath, mcpUrl, mcpToken, requiresCompletionLine, toolScope, submitTool, secrets, cts));
             _Loops[processId] = loop;
             _ = loop.ContinueWith(_ => _Loops.TryRemove(processId, out Task? _), TaskScheduler.Default);
 
@@ -594,6 +600,7 @@ namespace Armada.Runtimes
             bool requiresCompletionLine,
             HashSet<string>? toolScope,
             NativeSubmitTool? submitTool,
+            SecretRunMaterial? secrets,
             CancellationTokenSource cts)
         {
             int exitCode = 0;
@@ -667,7 +674,7 @@ namespace Armada.Runtimes
                 }
 
                 TaskPlan taskPlan = new TaskPlan();
-                BuiltInToolRegistry registry = new BuiltInToolRegistry(taskPlan, ToolLimits.ForContextWindow(settings.ContextLength, settings.ToolOutputWindowPercent));
+                BuiltInToolRegistry registry = new BuiltInToolRegistry(taskPlan, ToolLimits.ForContextWindow(settings.ContextLength, settings.ToolOutputWindowPercent), secrets?.Environment);
                 List<PolyToolDefinition> tools = BuildToolDefinitions(registry)
                     .Where(t => (!settings.ReadOnlyTools || registry.GetMutationKind(t.Name) == ToolMutationKind.ReadOnly)
                         && (settings.AllowedTools == null || settings.AllowedTools.Contains(t.Name, StringComparer.Ordinal))).ToList();
@@ -838,6 +845,7 @@ namespace Armada.Runtimes
                 CloseLog();
                 _Running.TryRemove(processId, out CancellationTokenSource? _);
                 try { cts.Dispose(); } catch { }
+                if (secrets != null) await secrets.DisposeAsync().ConfigureAwait(false);
                 OnProcessExited?.Invoke(processId, exitCode);
             }
         }
@@ -845,8 +853,8 @@ namespace Armada.Runtimes
         private async Task<string> ExecuteSubmitToolAsync(int processId, NativeSubmitTool submitTool, McpToolClient? forward, ToolCall call, CancellationToken token)
         {
             string argsJson = String.IsNullOrWhiteSpace(call.ArgumentsJson) ? "{}" : call.ArgumentsJson;
-            EmitDiagnostic(processId, ApiRuntimeDiagnosticKindEnum.ToolCall, "[tool] " + call.Name + " " + Truncate(argsJson, 500));
-            EmitToolEvent(processId, new ApiRuntimeToolEvent { Phase = ApiRuntimeToolPhaseEnum.Started, Id = call.Id, Name = call.Name, Arguments = Truncate(argsJson, 4000) });
+            EmitDiagnostic(processId, ApiRuntimeDiagnosticKindEnum.ToolCall, "[tool] " + call.Name + " " + Truncate(DeliveredSecrets.Redact(argsJson), 500));
+            EmitToolEvent(processId, new ApiRuntimeToolEvent { Phase = ApiRuntimeToolPhaseEnum.Started, Id = call.Id, Name = call.Name, Arguments = Truncate(DeliveredSecrets.Redact(argsJson), 4000) });
             long startTicks = Environment.TickCount64;
             bool before = submitTool.Submitted;
             int rejectedBefore = submitTool.RejectedCalls;
@@ -868,8 +876,8 @@ namespace Armada.Runtimes
             CancellationToken token)
         {
             string argsJson = String.IsNullOrWhiteSpace(call.ArgumentsJson) ? "{}" : call.ArgumentsJson;
-            EmitDiagnostic(processId, ApiRuntimeDiagnosticKindEnum.ToolCall, "[tool] " + call.Name + " " + Truncate(argsJson, 500));
-            EmitToolEvent(processId, new ApiRuntimeToolEvent { Phase = ApiRuntimeToolPhaseEnum.Started, Id = call.Id, Name = call.Name, Arguments = Truncate(argsJson, 4000) });
+            EmitDiagnostic(processId, ApiRuntimeDiagnosticKindEnum.ToolCall, "[tool] " + call.Name + " " + Truncate(DeliveredSecrets.Redact(argsJson), 500));
+            EmitToolEvent(processId, new ApiRuntimeToolEvent { Phase = ApiRuntimeToolPhaseEnum.Started, Id = call.Id, Name = call.Name, Arguments = Truncate(DeliveredSecrets.Redact(argsJson), 4000) });
 
             long startTicks = Environment.TickCount64;
 
@@ -926,6 +934,9 @@ namespace Armada.Runtimes
                 ToolResult result = deferredCatalog != null && call.Name == DeferredMcpToolCatalog.DiscoveryName
                     ? deferredCatalog.Discover(call.Id ?? String.Empty, document.RootElement)
                     : await registry.ExecuteAsync(call.Id ?? String.Empty, call.Name, document.RootElement, workingDirectory, token).ConfigureAwait(false);
+
+                // Neither the model provider nor the log gets a value that a command printed.
+                result.Content = DeliveredSecrets.Redact(result.Content);
                 long elapsed = Environment.TickCount64 - startTicks;
                 EmitDiagnostic(processId, ApiRuntimeDiagnosticKindEnum.ToolResult, "[tool:result] " + call.Name + " " + (result.Success ? "ok" : "failed") + " " + Truncate(result.Content, 500));
                 EmitToolEvent(processId, new ApiRuntimeToolEvent { Phase = ApiRuntimeToolPhaseEnum.Completed, Id = call.Id, Name = call.Name, Ok = result.Success, ElapsedMs = elapsed, Result = Truncate(result.Content, 16000) });
@@ -933,7 +944,7 @@ namespace Armada.Runtimes
             }
             catch (JsonException)
             {
-                string message = "Tool arguments were not valid JSON: " + Truncate(argsJson, 200);
+                string message = "Tool arguments were not valid JSON: " + Truncate(DeliveredSecrets.Redact(argsJson), 200);
                 EmitDiagnostic(processId, ApiRuntimeDiagnosticKindEnum.ToolResult, "[tool:result] " + call.Name + " failed " + message);
                 EmitToolEvent(processId, new ApiRuntimeToolEvent { Phase = ApiRuntimeToolPhaseEnum.Completed, Id = call.Id, Name = call.Name, Ok = false, Result = message });
                 return JsonSerializer.Serialize(new { error = "invalid_arguments", message });
@@ -1002,6 +1013,7 @@ namespace Armada.Runtimes
         private void Emit(int processId, string line)
         {
             if (String.IsNullOrEmpty(line)) return;
+            line = DeliveredSecrets.Redact(line);
             WriteLog(line);
             try { OnOutputReceived?.Invoke(processId, line); } catch { }
             try { OnStdoutReceived?.Invoke(processId, line); } catch { }
@@ -1014,6 +1026,7 @@ namespace Armada.Runtimes
         private void EmitDiagnostic(int processId, ApiRuntimeDiagnosticKindEnum kind, string message)
         {
             if (String.IsNullOrEmpty(message)) return;
+            message = DeliveredSecrets.Redact(message);
             WriteLog(message);
             try { OnOutputReceived?.Invoke(processId, message); } catch { }
             try { OnDiagnostic?.Invoke(processId, new ApiRuntimeDiagnostic { Kind = kind, Message = message }); } catch { }
@@ -1028,6 +1041,7 @@ namespace Armada.Runtimes
             // putting diagnostics in the captain's final reply or depending on Admiral-local process IDs.
             EmitDiagnostic(processId, ApiRuntimeDiagnosticKindEnum.ToolCall, "[tool-lifecycle] " +
                 JsonSerializer.Serialize(new { id = toolEvent.Id, started = toolEvent.Phase == ApiRuntimeToolPhaseEnum.Started }));
+            toolEvent.Arguments = DeliveredSecrets.Redact(toolEvent.Arguments);
             try { OnToolEvent?.Invoke(processId, toolEvent); } catch { }
             if (toolEvent.Phase == ApiRuntimeToolPhaseEnum.Started && !String.IsNullOrWhiteSpace(toolEvent.Name))
             {
@@ -1097,7 +1111,7 @@ namespace Armada.Runtimes
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(finalMessageFilePath)!);
-                File.WriteAllText(finalMessageFilePath, finalText);
+                File.WriteAllText(finalMessageFilePath, DeliveredSecrets.Redact(finalText));
             }
             catch (Exception e)
             {

@@ -28,6 +28,28 @@ namespace Test.Shared.Infrastructure.OpenApi
             {
                 "POST employees/{id}/trials"
             } },
+            { "It belongs to a release that runs in the pipeline, and starting one runs captains. E2E.ReleasePipeline and E2E.PublishStage start, read, retry, cancel, answer and withdraw releases on loopback registries, and Services.PublishIntents abandons an intent.", new string[]
+            {
+                "GET releases/{id}/run",
+                "POST releases/start",
+                "POST releases/{id}/version",
+                "POST releases/{id}/retry",
+                "POST releases/{id}/cancel",
+                "POST releases/{id}/withdraw",
+                "GET release-approvals/{id}",
+                "POST release-approvals/{id}/approve",
+                "POST release-approvals/{id}/reject",
+                "GET publish-intents/{id}",
+                "POST publish-intents/{id}/abandon"
+            } },
+            { "Only a shipped release that other vessels use leaves a propagation to settle. Services.Propagations settles one.", new string[]
+            {
+                "POST propagations/{id}/settle"
+            } },
+            { "Its last part is a version and no id. Client.ContractPublishing takes one back.", new string[]
+            {
+                "DELETE objectives/{id}/versions/{version}"
+            } },
             { "It reads the plan of a Plan stage, and the tour runs none. E2E.PlanFit reads one.", new string[]
             {
                 "GET plans/{id}/fit"
@@ -119,6 +141,13 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "DELETE account/session",
                 "POST credentials/enroll",
                 "POST credentials/provisioning"
+            } },
+            { "It needs a release that has shipped, or a vessel on GitHub, and the tour's vessel is a local repository. E2E.Publishing calls them with GitHub answered by a stub.", new string[]
+            {
+                "POST propagations",
+                "POST outward-posts",
+                "GET releases/{id}/workflow",
+                "POST releases/{id}/workflow"
             } },
             { "It calls GitHub.", new string[]
             {
@@ -286,6 +315,7 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "DELETE docks/{id}/purge", "POST docks/{id}/repair", "POST docks/{id}/unstick", "DELETE merge-queue/{id}/purge", "POST missions/{id}/retry-landing",
                 "POST fleet-action-runs/{id}/cancel", "POST conversations/{id}/work/{workId}/targets/enumerate", "POST blackbox/{id}/recommendations/{recommendationId}/apply"
             } },
+            { "Success needs a person's approval of the version, and nothing records one in the fixture. Services.ReleaseWorkflows starts one.", new string[] { "POST releases/{id}/workflow" } },
             { "The fixtures sign in with a key, which has no password to change.", new string[] { "PUT account/password" } }
         };
 

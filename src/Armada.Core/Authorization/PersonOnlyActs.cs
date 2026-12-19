@@ -194,6 +194,8 @@ namespace Armada.Core.Authorization
                 Lendable(LendableApprovalEnum.CommandRequest, "AllowCommandOnce", "Allow one call that a command permission request asks for.")
                     .Route(decideRoute, Decides(nameof(CliPermissionDecisionEnum.AllowOnce))).Tool(decideTool, Decides(nameof(CliPermissionDecisionEnum.AllowOnce)))
                     .Route(answerRoute, Answers(LendableApprovalEnum.CommandRequest)).Tool(answerTool, Answers(LendableApprovalEnum.CommandRequest)),
+                Act(approvals, "SettlePropagation", "Say that the repositories a release left for a person are taken care of.")
+                    .Route("POST /api/v1/propagations/{id}/settle"),
                 Act(approvals, "UndeclaredAnswer", "Give an inbox item an answer that its kind does not declare.")
                     .Route(answerRoute, a => !OptionsOf(a).Any()).Tool(answerTool, a => !OptionsOf(a).Any()),
                 new PersonOnlyAct(approvals, "AnswerForPerson", "Answer an escalation or decide a dispute that reached a person.")
@@ -208,9 +210,10 @@ namespace Armada.Core.Authorization
                     .Route(answerRoute, Answers("allow_for_conversation")).Tool(answerTool, Answers("allow_for_conversation")),
 
                 // Versions and releases
-                Act(versions, "ApproveVersion", "Approve the version of a release.", true, "AG-8.11"),
+                Act(versions, "ApproveVersion", "Approve the version of a release.", true).Route("POST /api/v1/release-approvals/{id}/approve"),
+                Act(versions, "ApproveObjectiveVersion", "Let the work of an objective write a version number.", true).Route("POST /api/v1/objectives/{id}/versions"),
                 Act(versions, "ChangeVersion", "Change a version number.").Route("PUT /api/v1/releases/{id}", a => !String.IsNullOrWhiteSpace(a.Version)),
-                Act(versions, "WithdrawRelease", "Withdraw a published release.", false, "AG-8.15"),
+                Act(versions, "WithdrawRelease", "Withdraw a published release.", true).Route("POST /api/v1/release-approvals/{id}/approve"),
 
                 // Authority
                 Act(authority, "GrantAuthority", "Give an employee an authority.", true).Route("POST /api/v1/employees/{id}/authority")
@@ -259,7 +262,8 @@ namespace Armada.Core.Authorization
                     .Route("POST /api/v1/restore").Route("POST /api/v1/server/reset").Command("restore"),
 
                 // Secrets and tokens
-                Act(secrets, "WriteSecret", "Create a secret or a grant, or replace a value.", true).Route("POST /api/v1/secrets").Route("PUT /api/v1/secrets/{id}"),
+                Act(secrets, "WriteSecret", "Create a secret or a grant, replace a value, or delete one.", true).Route("POST /api/v1/secrets").Route("PUT /api/v1/secrets/{id}").Route("DELETE /api/v1/secrets/{id}").Route("POST /api/v1/secret-grants"),
+                Act(secrets, "RotateMasterKey", "Change the master key.", true).Route("POST /api/v1/vault/rotate-key"),
                 Act(secrets, "RevealToken", "Reveal a bearer token.", true).Route("POST /api/v1/credentials/{id}/reveal"),
                 Act(secrets, "LendApproval", "Give a token the right to approve.", true).Route("PUT /api/v1/credentials/{id}/approvals"),
                 Act(secrets, "LendReveal", "Give a token the right to reveal.", true).Route("PUT /api/v1/credentials/{id}/reveal-scope"),

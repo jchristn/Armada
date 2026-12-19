@@ -105,10 +105,13 @@ What moves:
 | Token usage, stage outcomes, captain selection decisions, events and Harbor jobs | The same rows, with the employee, revision and duty of their mission where it has an employee. What started the work was not recorded, so every other row reads `Unattributed` and reports count it apart |
 | Persona overrides of a project profile | The same overrides, with the employee and its duty added |
 | `configDirectory` in the options of a Mux captain | A runtime login per tenant, host and directory, and the captain bound to it. A directory longer than 1,024 characters stays where it is and is reported; that captain does not launch until you bind it to a login |
+| The API key of a model endpoint (`model_endpoints.api_key`) and the GitHub token of a vessel (`vessels.github_token_override`), in the clear | Secrets of the vault named `model-endpoint.<id>.api-key` and `vessel.<id>.github-token`, encrypted, and their ids on the rows |
+| `RequiredSecrets` on a workflow profile, a list of names | Entries of `RequiredInputs`: each name becomes an environment variable input |
 
 What is dropped at the end: `voyages.captain_overrides_json`, `voyages.auto_push`, `voyages.auto_create_pull_requests`, the tables
 `persona_captain_priorities`, `persona_escalation_rungs` and `personas`, `captains.allowed_personas`, `captains.preferred_persona`
-and `credentials.bearer_token`, and the table `tenant_create_requests`, which held the idempotency keys of tenant creation for 24 hours. Keys sent before the
+and `credentials.bearer_token`, `model_endpoints.api_key`, `vessels.github_token_override` and
+`workflow_profiles.required_secrets_json`, and the table `tenant_create_requests`, which held the idempotency keys of tenant creation for 24 hours. Keys sent before the
 upgrade are not known after it.
 
 One report of all this is stored in the table `upgrade_reports`: each persona with its employee, the row counts, what could
@@ -147,10 +150,29 @@ renames, persona to employee and escalation to tier-up, and the end of page numb
 | `AutoApprove` on conversations (column `conversations.auto_approve`) | An [authority](#conversations-that-approved-by-themselves) of the executive | REST, WebSocket and MCP answer the removal notice |
 | Setting `ask.proposalExpiryMinutes` | Nothing: a proposal waits until a person answers it | Dropped from `settings.json` at the first start. A `PUT` with it answers the removal notice |
 | Settings `permissions.askDefaultPolicy`, `permissions.promptTimeoutSeconds`, `permissions.timeoutDecision` | `permissions.turnDefaultPolicy`, `permissions.promptParkSeconds`; nothing | The first start renames them in `settings.json`. A `PUT` with an old name answers the removal notice |
+| `RequiredSecrets` on workflow profiles (column `workflow_profiles.required_secrets_json`) | `RequiredInputs` with the provider `EnvironmentVariable` and the name as key | The upgrade moves the stored ones. A REST body that still sends names answers the removal notice |
+| Settings `gitHubToken`, `push.expoAccessToken`, `remoteControl.password`, `remoteControl.enrollmentToken` and the keys of the black box storage targets, as plain text | The same settings with `Secret` added to the name, which name a secret of the vault ([below](#secrets-leave-settingsjson)) | The first start moves the value into the vault. A value sent to `PUT /api/v1/settings` is stored in the vault and not in the file |
 | Metric `armada_stage_escalations_total` | `armada_stage_tier_ups_total` | A query for the old name finds no new data, and nothing reports an error |
 
 A Mux captain whose options name a config directory gets a runtime login for it during the upgrade. A captain that already
 has a login with a directory keeps that login.
+
+#### Secrets leave settings.json
+
+At its first start the Admiral writes each secret of `settings.json` into the vault, reads it back, and only then writes
+the file again with a reference in its place: `"gitHubTokenSecret": "settings.github-token"` instead of `"gitHubToken"`. When
+it stops in between, the value is still in the file, or in both places, and the next start goes on. Where the vault or the
+file cannot be written, the value stays where it is, the Admiral works with it, and `armada doctor` says so.
+
+- Change such a value with `armada secret replace settings.github-token`, or in the dashboard. No restart is needed. A value
+  you write into the file by hand under its old key is moved at the next start.
+- You can name the secret yourself, also one that a provider answers, for example a variable or a file that your platform
+  mounts: create it in the default tenant and put its name in the setting.
+- A `settings.json` that is written from a template at every start brings a plain value back each time, and the Admiral moves it
+  each time. Put the `Secret` form in the template instead.
+- Copies of the old file still hold the values: `settings.json.bak-*`, `settings.json.v1` and your own backups. `armada doctor`
+  lists the ones beside it. Delete them, and replace the values if others could read them.
+- The password of the PostgreSQL connection stays in the settings, because the vault is in that database.
 
 #### Command policies replace the auto-approve switches
 

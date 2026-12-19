@@ -14,6 +14,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
     using SyslogLogging;
@@ -164,7 +165,17 @@ namespace Armada.Core.Services
             if (request.RetentionDays.HasValue && (request.RetentionDays.Value < 1 || request.RetentionDays.Value > 3650))
                 throw new ArgumentException("RetentionDays must be between 1 and 3650, or left out to keep the artifact.", nameof(request));
 
-            string? rule = FindSecret(Encoding.UTF8.GetString(data));
+            string? rule = null;
+            string content = Encoding.UTF8.GetString(data);
+            string clean = DeliveredSecrets.Redact(content, out bool delivered);
+            if (delivered)
+            {
+                // Text is stored without the value. Bytes that are not text cannot be cleaned, so they are refused.
+                if (Encoding.UTF8.GetBytes(content).AsSpan().SequenceEqual(data)) data = Encoding.UTF8.GetBytes(clean);
+                else rule = "DeliveredSecret";
+            }
+
+            rule ??= FindSecret(clean);
             if (rule != null)
             {
                 ArmadaMetrics.ArtifactsRefused.Add(1, new KeyValuePair<string, object?>("reason", SecretContentRefusedException.ErrorCode));
@@ -441,11 +452,13 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The rule that matched, or null. Scanned in overlapping windows, because a rule has a time limit per call and one
+        /// The first redaction rule that finds a secret in a text, or null. Scanned in overlapping windows, because a rule has a time limit per call and one
         /// that ran out on a large file would pass it unread. A window that still runs out is refused, under the rule's name
         /// with Timeout, so nothing is stored unscanned.
         /// </summary>
-        private string? FindSecret(string text)
+        /// <param name="text">Text.</param>
+        /// <returns>Name of the rule, or null.</returns>
+        public string? FindSecret(string text)
         {
             for (int start = 0; start < text.Length; start += _ScanWindow - _ScanOverlap)
             {

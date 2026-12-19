@@ -50,7 +50,8 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(value)) return DutyEnum.Build;
             if (!Enum.TryParse(value.Trim(), false, out DutyEnum duty) || !Enum.IsDefined(typeof(DutyEnum), duty)) return null;
             if (Int32.TryParse(value.Trim(), out _)) return null;
-            if (duty == DutyEnum.Plan || duty == DutyEnum.Converse) return null;
+            // A release is started by a person, never by a plan.
+            if (duty == DutyEnum.Plan || duty == DutyEnum.Converse || duty == DutyEnum.Release) return null;
             return duty;
         }
 
@@ -150,7 +151,7 @@ namespace Armada.Core.Services
         {
             List<string> names = new List<string>();
             foreach (DutyEnum duty in Enum.GetValues(typeof(DutyEnum)))
-                if (duty != DutyEnum.Plan && duty != DutyEnum.Converse) names.Add(duty.ToString());
+                if (duty != DutyEnum.Plan && duty != DutyEnum.Converse && duty != DutyEnum.Release) names.Add(duty.ToString());
             return names;
         }
 

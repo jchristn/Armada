@@ -76,6 +76,11 @@ namespace Armada.Onboarding.Database
                 "ALTER TABLE plans ADD COLUMN max_scratch_storage_bytes BIGINT NULL",
                 "ALTER TABLE plans ADD COLUMN max_tool_servers BIGINT NULL"
             }));
+            list.Add(new SchemaMigration(4, "Vault limits of a plan", new List<string>
+            {
+                "ALTER TABLE plans ADD COLUMN max_secrets BIGINT NULL",
+                "ALTER TABLE plans ADD COLUMN max_registries BIGINT NULL"
+            }));
             return list;
         }
 

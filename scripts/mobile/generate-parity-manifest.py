@@ -64,7 +64,7 @@ AREA_WORKSTREAMS = {
     "Model endpoints (embedding/inference)": "W4.2",
     "Request History": "W4.3", "History": "W4.3", "Background jobs": "W4.3",
     "Stage outcomes and failure-cause rules": "W4.3", "Model Probes": "W4.3", "Reliability (1.5.0)": "W4.3",
-    "Server": "W4.4", "Settings": "W4.4", "Users (admin)": "W4.4", "Tenants (admin)": "W4.4", "Credentials (admin)": "W4.4", "Vault (2.0.0)": "W4.4", "Vault: scopes and networks (2.0.0)": "W4.4", "Tool servers (2.0.0)": "W4.4",
+    "Server": "W4.4", "Settings": "W4.4", "Users (admin)": "W4.4", "Tenants (admin)": "W4.4", "Credentials (admin)": "W4.4", "Vault (2.0.0)": "W4.4", "Vault: scopes and networks (2.0.0)": "W4.4", "Tool servers (2.0.0)": "W4.4", "Publishing (2.0.0)": "AG-8.31",
     "Backup / Restore": "W4.4", "Artifacts (2.0.0)": "W4.4", "Scratch workspaces (2.0.0)": "W4.4",
     "Auth": "W0.4",
 }

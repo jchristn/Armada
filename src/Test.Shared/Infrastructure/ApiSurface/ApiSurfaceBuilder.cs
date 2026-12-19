@@ -191,6 +191,8 @@ namespace Test.Shared.Infrastructure.ApiSurface
         {
             List<ApiSettingKey> result = new List<ApiSettingKey>();
             AddSettings(result, typeof(ArmadaSettings), new ArmadaSettings(), "", 0);
+            // settings.json holds none of these since 2.0.0: the vault does, and the key with "Secret" at its end names it.
+            result.RemoveAll(s => SettingsSecretSlot.All.Any(slot => slot.Path == s.Key));
             return result.OrderBy(s => s.Key, StringComparer.Ordinal).ToList();
         }
 

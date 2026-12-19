@@ -1802,7 +1802,7 @@ namespace Test.Shared.Suites.Services
                 Directory.CreateDirectory(tempDirectory);
 
                 string argsFile = Path.Combine(tempDirectory, "cursor-args.txt");
-                Environment.SetEnvironmentVariable("ARMADA_TEST_CURSOR_ARGS_FILE", argsFile);
+                Environment.SetEnvironmentVariable("TEST_CURSOR_ARGS_FILE", argsFile);
 
                 string shimPath;
                 if (OperatingSystem.IsWindows())
@@ -1826,7 +1826,7 @@ namespace Test.Shared.Suites.Services
 
             public void Dispose()
             {
-                Environment.SetEnvironmentVariable("ARMADA_TEST_CURSOR_ARGS_FILE", null);
+                Environment.SetEnvironmentVariable("TEST_CURSOR_ARGS_FILE", null);
                 try { Directory.Delete(_tempDirectory, true); } catch { }
             }
 
@@ -1834,7 +1834,7 @@ namespace Test.Shared.Suites.Services
             {
                 return "@echo off\r\n" +
                     "setlocal EnableExtensions EnableDelayedExpansion\r\n" +
-                    "set \"ARGS_FILE=%ARMADA_TEST_CURSOR_ARGS_FILE%\"\r\n" +
+                    "set \"ARGS_FILE=%TEST_CURSOR_ARGS_FILE%\"\r\n" +
                     "set \"ALL_ARGS=%*\"\r\n" +
                     "if defined ARMADA_MCP_TOKEN >> \"%ARGS_FILE%\" echo ARMADA_MCP_TOKEN=!ARMADA_MCP_TOKEN!\r\n" +
                     ">> \"%ARGS_FILE%\" echo(!ALL_ARGS!\r\n" +
@@ -1861,7 +1861,7 @@ namespace Test.Shared.Suites.Services
             private static string BuildUnixShim()
             {
                 return "#!/usr/bin/env sh\n" +
-                    "args_file=\"$ARMADA_TEST_CURSOR_ARGS_FILE\"\n" +
+                    "args_file=\"$TEST_CURSOR_ARGS_FILE\"\n" +
                     "if [ -n \"$ARMADA_MCP_TOKEN\" ]; then printf 'ARMADA_MCP_TOKEN=%s\\n' \"$ARMADA_MCP_TOKEN\" >> \"$args_file\"; fi\n" +
                     "printf '%s\\n' \"$*\" >> \"$args_file\"\n" +
                     "prev=\"\"\n" +

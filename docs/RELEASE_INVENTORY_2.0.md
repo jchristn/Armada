@@ -61,6 +61,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Budgets | `docs/BUDGETS.md` | AG-7.30 |
 | Executives, authority, freezes, guards and lineages, and the Ask Armada page that points to them | `docs/ASK_ARMADA_HOME_BASE.md`, `docs/AUTHORITY.md`, `docs/EXECUTIVES.md`, `docs/FREEZES.md` and 2 more | AG-2.44 |
 | The vault: secrets, reveals and the outbound address policy | `docs/VAULT.md` | AG-4.33 |
+| Publishing: registries, the release pipeline, dependent updates and outward posts | `docs/PUBLISHING.md`, `docs/REGISTRIES.md` | AG-8.35 |
 | Workspaces and artifacts | `docs/ARTIFACTS.md`, `docs/WORKSPACES.md` | AG-6.30 |
 | Tool servers: registration, grants and what a run is given | `docs/TOOL_SERVERS.md` | AG-6.10 |
 | Employee memory, lessons and session continuity | `docs/EMPLOYEE_MEMORY.md` | AG-5.29 |

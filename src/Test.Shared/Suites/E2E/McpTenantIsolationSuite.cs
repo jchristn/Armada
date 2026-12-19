@@ -53,6 +53,10 @@ namespace Test.Shared.Suites.E2E
         private static readonly Dictionary<string, string> _UnseededIdTools = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["cancel_agent_task"] = "agent task (AgentTaskService.CancelAsync reads it through CanSeeAsync and answers not found; covered by E2E.A2AConformance)",
+            ["check_published"] = "registry (RegistryService reads within the caller's tenant; covered by E2E.ReleasePipeline)",
+            ["probe_registry"] = "registry (RegistryService reads within the caller's tenant; covered by E2E.ReleasePipeline)",
+            ["update_registry"] = "registry (RegistryService reads within the caller's tenant; covered by E2E.ReleasePipeline)",
+            ["remove_registry"] = "registry (RegistryService reads within the caller's tenant; covered by E2E.ReleasePipeline)",
             ["remove_peer"] = "peer (PeerService.ReadAsync answers not found for another tenant; covered by Services.Peers)",
             ["stop_harbor_job"] = "Harbor job (HarborJobControlService resolves it through the caller-visible Harbor; covered by Services.HarborJobControl)",
             ["freeze"] = "employee or lineage (FreezeService scopes by caller; covered by freeze_is_tenant_scoped and Services.Freezes)",
@@ -65,6 +69,7 @@ namespace Test.Shared.Suites.E2E
             ["stop_trial"] = "trial (TrialService reads it in the caller's tenant only; covered by E2E.Trials)",
             ["revert_manifest"] = "manifest apply (OrganizationManifestService reads it in the caller's tenant only, and a revert takes a signed-in person; covered by E2E.Manifests)",
             ["disconnect_teams"] = "team connection (TeamConnectionService reads the caller's tenant only; covered by Services.Directory team_connection_rules)",
+            ["preview_secret_grant"] = "a preview answers a refusal and no record (SecretGrantService refuses every token and user before it reads the secret; covered by Services.SecretGrants)",
             ["get_lineage"] = "lineage (LineageService scopes by caller; covered by Services.Lineage)",
             ["get_consult"] = "consult (OrganizationRecordAccess refuses another tenant before anything else; covered by Services.Consults)",
             ["get_escalation"] = "escalation (ManagerEscalationService reads the caller's tenant only; covered by Services.Escalations visibility)",
@@ -188,7 +193,7 @@ namespace Test.Shared.Suites.E2E
             "merge_queue", "employees", "memories", "prompt_templates", "pipelines", "playbooks", "workflow_profiles",
             "project_profiles", "skills", "check_runs", "vessel_import_batch", "fleet_action", "fleet_action_run",
             "inbox", "cli_permission_rules", "cli_permission_requests", "blackbox", "runtime_logins", "artifacts",
-            "scratch_workspaces", "tool_servers"
+            "scratch_workspaces", "tool_servers", "propagations", "outward_posts", "registries", "publish_intents", "secrets", "secret_grants", "secret_uses"
         };
 
         private SecurityTestServer? _Server;
@@ -779,6 +784,9 @@ namespace Test.Shared.Suites.E2E
                 release = await db.Releases.CreateAsync(release).ConfigureAwait(false);
                 _Ids["release"] = release.Id;
 
+                await db.OutwardPosts.CreateAsync(new OutwardPost { TenantId = tenant, UserId = user, VesselId = vessel.Id, ReleaseId = release.Id, Channel = "github:iso/iso/issues", Target = "1", Text = _Marker }).ConfigureAwait(false);
+                await db.Propagations.TryCreateAsync(new Propagation { TenantId = tenant, UserId = user, ReleaseId = release.Id, SourceVesselId = vessel.Id, SourceVesselName = _Marker, CauseLineageId = "lin_iso", RootLineageId = "lin_iso" }).ConfigureAwait(false);
+
                 FleetAction action = new FleetAction();
                 action.TenantId = tenant;
                 action.UserId = user;
@@ -802,6 +810,13 @@ namespace Test.Shared.Suites.E2E
                 toolServer.Command = "iso-tools";
                 toolServer = await db.ToolServers.CreateAsync(toolServer).ConfigureAwait(false);
                 _Ids["toolserver"] = toolServer.Id;
+
+                Secret secret = new Secret { TenantId = tenant, Name = "iso-secret-" + suffix, Description = _Marker, Provider = SecretProviderEnum.EnvironmentVariable, ReferenceKey = "ISO_KEY" };
+                secret = await db.VaultSecrets.CreateAsync(secret, null).ConfigureAwait(false);
+                SecretGrant secretGrant = new SecretGrant { TenantId = tenant, SecretId = secret.Id, EmployeeId = _Ids["employee"], VariableName = "ISO_KEY", KeyReach = _Marker };
+                secretGrant = await db.SecretGrants.CreateAsync(secretGrant).ConfigureAwait(false);
+                _Ids["secretgrant"] = secretGrant.Id;
+                await db.SecretUses.CreateAsync(new SecretUse { TenantId = tenant, GrantId = secretGrant.Id, SecretId = secret.Id, SecretName = _Marker, RunId = "msn_iso" }).ConfigureAwait(false);
 
                 Artifact artifact = new Artifact();
                 artifact.TenantId = tenant;
@@ -953,6 +968,9 @@ namespace Test.Shared.Suites.E2E
                     single = _Ids["objective"]; break;
                 case "memoryId":
                     single = _Ids["memory"]; break;
+                case "grantId":
+                case "sourceGrantId":
+                    single = _Ids["secretgrant"]; break;
                 case "toolServerId":
                     single = _Ids["toolserver"]; break;
                 case "artifactId":
@@ -1040,6 +1058,8 @@ namespace Test.Shared.Suites.E2E
                 case "status": return tool == "set_vessel_health_override" ? "\"Pass\"" : "\"Cancelled\"";
                 case "criterion": return "\"Overall\"";
                 case "type": return "\"Build\"";
+                case "kind" when tool == "post_outward": return "\"IssueComment\"";
+                case "target" when tool == "post_outward": return "\"1\"";
                 case "deliveryMode": return "\"InlineFullContent\"";
                 case "entityType": return "\"missions\"";
                 case "section": return "\"Status\"";

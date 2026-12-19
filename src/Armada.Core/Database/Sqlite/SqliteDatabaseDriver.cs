@@ -164,6 +164,11 @@ namespace Armada.Core.Database.Sqlite
             LineageRetrospectives = new LineageRetrospectiveMethods(new SqliteBlackBoxSqlDialect(this));
             ReviewDetections = new ReviewDetectionMethods(new SqliteBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
+            Registries = new RegistryMethods(new SqliteBlackBoxSqlDialect(this));
+            PublishIntents = new PublishIntentMethods(new SqliteBlackBoxSqlDialect(this));
+            ReleaseApprovals = new ReleaseApprovalMethods(new SqliteBlackBoxSqlDialect(this));
+            ReleaseRuns = new ReleaseRunMethods(new SqliteBlackBoxSqlDialect(this));
+            VesselReleaseSettings = new VesselReleaseSettingsMethods(new SqliteBlackBoxSqlDialect(this));
             Triggers = new TriggerMethods(new SqliteBlackBoxSqlDialect(this));
             TriggerFires = new TriggerFireMethods(new SqliteBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new SqliteBlackBoxSqlDialect(this));
@@ -171,6 +176,14 @@ namespace Armada.Core.Database.Sqlite
             Artifacts = new ArtifactMethods(new SqliteBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new SqliteBlackBoxSqlDialect(this));
             ToolServers = new ToolServerMethods(new SqliteBlackBoxSqlDialect(this));
+            SecretGrants = new SecretGrantMethods(new SqliteBlackBoxSqlDialect(this));
+            SecretUses = new SecretUseMethods(new SqliteBlackBoxSqlDialect(this));
+
+            FleetDependencies = new FleetDependencyMethods(new SqliteBlackBoxSqlDialect(this));
+            Propagations = new PropagationMethods(new SqliteBlackBoxSqlDialect(this));
+            OutwardPosts = new OutwardPostMethods(new SqliteBlackBoxSqlDialect(this));
+            ReleaseWorkflows = new ReleaseWorkflowMethods(new SqliteBlackBoxSqlDialect(this));
+            HostToolchains = new HostToolchainMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeToolGrants = new EmployeeToolGrantMethods(new SqliteBlackBoxSqlDialect(this));
             ManifestApplies = new ManifestApplyMethods(new SqliteBlackBoxSqlDialect(this));
             Organization = new OrganizationReadMethods(new SqliteBlackBoxSqlDialect(this));
@@ -319,6 +332,11 @@ namespace Armada.Core.Database.Sqlite
             LineageRetrospectives = new LineageRetrospectiveMethods(new SqliteBlackBoxSqlDialect(this));
             ReviewDetections = new ReviewDetectionMethods(new SqliteBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
+            Registries = new RegistryMethods(new SqliteBlackBoxSqlDialect(this));
+            PublishIntents = new PublishIntentMethods(new SqliteBlackBoxSqlDialect(this));
+            ReleaseApprovals = new ReleaseApprovalMethods(new SqliteBlackBoxSqlDialect(this));
+            ReleaseRuns = new ReleaseRunMethods(new SqliteBlackBoxSqlDialect(this));
+            VesselReleaseSettings = new VesselReleaseSettingsMethods(new SqliteBlackBoxSqlDialect(this));
             Triggers = new TriggerMethods(new SqliteBlackBoxSqlDialect(this));
             TriggerFires = new TriggerFireMethods(new SqliteBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new SqliteBlackBoxSqlDialect(this));
@@ -326,6 +344,14 @@ namespace Armada.Core.Database.Sqlite
             Artifacts = new ArtifactMethods(new SqliteBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new SqliteBlackBoxSqlDialect(this));
             ToolServers = new ToolServerMethods(new SqliteBlackBoxSqlDialect(this));
+            SecretGrants = new SecretGrantMethods(new SqliteBlackBoxSqlDialect(this));
+            SecretUses = new SecretUseMethods(new SqliteBlackBoxSqlDialect(this));
+
+            FleetDependencies = new FleetDependencyMethods(new SqliteBlackBoxSqlDialect(this));
+            Propagations = new PropagationMethods(new SqliteBlackBoxSqlDialect(this));
+            OutwardPosts = new OutwardPostMethods(new SqliteBlackBoxSqlDialect(this));
+            ReleaseWorkflows = new ReleaseWorkflowMethods(new SqliteBlackBoxSqlDialect(this));
+            HostToolchains = new HostToolchainMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeToolGrants = new EmployeeToolGrantMethods(new SqliteBlackBoxSqlDialect(this));
             ManifestApplies = new ManifestApplyMethods(new SqliteBlackBoxSqlDialect(this));
             Organization = new OrganizationReadMethods(new SqliteBlackBoxSqlDialect(this));
@@ -488,11 +514,11 @@ namespace Armada.Core.Database.Sqlite
                 // The end of the upgrade (AG-1.6): verify, then drop what SchemaRemovals lists, all of it or nothing. A
                 // database that a newer build migrated is left alone.
                 if (currentVersion <= migrations[migrations.Count - 1].Version
-                    && (await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Sqlite), SchemaPlan.Removals, token).ConfigureAwait(false)).Count > 0)
+                    && (await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Sqlite) { Secrets = Secrets }, SchemaPlan.Removals, token).ConfigureAwait(false)).Count > 0)
                 {
                     using (SqliteTransaction tx = conn.BeginTransaction())
                     {
-                        List<SchemaRemoval> dropped = await SchemaClosingPhase.RunAsync(new SchemaStepContext(conn, tx, DatabaseTypeEnum.Sqlite), SchemaPlan.Removals, token).ConfigureAwait(false);
+                        List<SchemaRemoval> dropped = await SchemaClosingPhase.RunAsync(new SchemaStepContext(conn, tx, DatabaseTypeEnum.Sqlite) { Secrets = Secrets }, SchemaPlan.Removals, token).ConfigureAwait(false);
                         tx.Commit();
                         _Logging.Info(_Header + "upgrade verified, dropped: " + String.Join(", ", dropped.Select(r => r.Label)));
                     }
@@ -625,7 +651,7 @@ namespace Armada.Core.Database.Sqlite
             using (SqliteConnection conn = new SqliteProviderConnection(_ConnectionString))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
-                return await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Sqlite), SchemaPlan.Removals, token).ConfigureAwait(false);
+                return await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Sqlite) { Secrets = Secrets }, SchemaPlan.Removals, token).ConfigureAwait(false);
             }
         }
 
@@ -790,8 +816,7 @@ namespace Armada.Core.Database.Sqlite
             vessel.ModelContext = NullableString(reader["model_context"]);
             try
             {
-                vessel.GitHubTokenOverride = NullableString(reader["github_token_override"]);
-                vessel.NormalizeGitHubTokenOverride();
+                vessel.GitHubTokenSecretId = NullableString(reader["github_token_secret_id"]);
             }
             catch { }
             string? landingModeStr = NullableString(reader["landing_mode"]);
@@ -865,6 +890,8 @@ namespace Armada.Core.Database.Sqlite
             catch { vessel.RequirePullRequestForProtectedBranches = false; }
             try { vessel.RequireMergeQueueForReleaseBranches = Convert.ToInt64(reader["require_merge_queue_for_release_branches"]) == 1; }
             catch { vessel.RequireMergeQueueForReleaseBranches = false; }
+            vessel.ReleasePublisher = Enum.TryParse(NullableString(reader["release_publisher"]), out ReleasePublisherEnum publisher) ? publisher : ReleasePublisherEnum.Agent;
+            vessel.ReleaseWorkflow = NullableString(reader["release_workflow"]);
             vessel.DefaultBranch = reader["default_branch"].ToString()!;
             vessel.Active = Convert.ToInt64(reader["active"]) == 1;
             vessel.CreatedUtc = FromIso8601(reader["created_utc"].ToString()!);

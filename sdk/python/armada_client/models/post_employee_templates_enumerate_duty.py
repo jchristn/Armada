@@ -10,6 +10,7 @@ class PostEmployeeTemplatesEnumerateDuty(OpenStrEnum):
     MANAGE = "Manage"
     PLAN = "Plan"
     RECORD = "Record"
+    RELEASE = "Release"
     RESEARCH = "Research"
     REVIEWUSABILITY = "ReviewUsability"
     SPECIFY = "Specify"

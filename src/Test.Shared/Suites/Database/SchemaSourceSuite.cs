@@ -128,7 +128,28 @@ namespace Test.Shared.Suites.Database
             BudgetsSchema.Definition,
             LineageRetrospectivesSchema.Definition,
             FeedbackRetentionSchema.Definition,
-            ReviewDetectionsSchema.Definition
+            ReviewDetectionsSchema.Definition,
+            SecretPlacementSchema.Definition,
+            EntitySecretsSchema.Definition,
+            VaultEntitlementsSchema.Definition,
+            WorkflowInputsSchema.Definition,
+            SecretGrantsSchema.Definition,
+            SecretUsesSchema.Definition,
+            PublishingHostSchema.Definition,
+            CheckRunOverrideSchema.Definition,
+            RegistriesSchema.Definition,
+            PublishIntentsSchema.Definition,
+            ReleaseApprovalsSchema.Definition,
+            VesselReleaseSettingsSchema.Definition,
+            ReleaseRunsSchema.Definition,
+            ReleasePackagesSchema.Definition,
+            ObjectiveVersionApprovalsSchema.Definition,
+            FleetDependenciesSchema.Definition,
+            PropagationsSchema.Definition,
+            OutwardPostsSchema.Definition,
+            ReleaseWorkflowsSchema.Definition,
+            HostToolchainsSchema.Definition,
+            OutwardAuthoritySchema.Definition
         };
 
         /// <summary>

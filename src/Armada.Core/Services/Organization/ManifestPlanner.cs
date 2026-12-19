@@ -570,7 +570,8 @@ namespace Armada.Core.Services.Organization
                 {
                     string command = "armada authority grant \"" + entry.Name + "\" " + wanted.Kind + String.Concat(wanted.Scopes.Select(s => " --scope " + s.Kind + "=" + s.Value))
                         + (wanted.Delegable ? " --delegable" : "") + Limit("--parallel", wanted.ParallelLimit) + Limit("--headcount", wanted.HeadcountLimit) + Limit("--depth", wanted.DepthLimit)
-                        + Limit("--retunes", wanted.RetuneLimit) + Limit("--retune-hours", wanted.RetunePeriodHours) + (wanted.TrialRequired ? " --trial-required" : "") + (String.IsNullOrWhiteSpace(wanted.Reason) ? "" : " --reason \"" + wanted.Reason + "\"");
+                        + Limit("--retunes", wanted.RetuneLimit) + Limit("--retune-hours", wanted.RetunePeriodHours) + (wanted.TrialRequired ? " --trial-required" : "")
+                        + Limit("--rate", wanted.RatePerHour) + (wanted.AfterUntrusted ? " --after-untrusted" : "") + (String.IsNullOrWhiteSpace(wanted.Reason) ? "" : " --reason \"" + wanted.Reason + "\"");
                     checklist.Add(ManifestChecklistKindEnum.Authority, text, new[] { entry.Name }, command);
                     continue;
                 }
@@ -590,6 +591,8 @@ namespace Armada.Core.Services.Organization
                         RetuneLimit = wanted.RetuneLimit,
                         RetunePeriodHours = wanted.RetunePeriodHours,
                         TrialRequired = wanted.TrialRequired,
+                        AfterUntrusted = wanted.AfterUntrusted,
+                        RatePerHour = wanted.RatePerHour,
                         Reason = String.IsNullOrWhiteSpace(wanted.Reason) ? "Asked for by an organization manifest." : wanted.Reason
                     }
                 });

@@ -64,6 +64,7 @@ ENTRIES = [
     ("Docs", "Budgets", r"docs/BUDGETS\.md$", "AG-7.30", ""),
     ("Docs", "Executives, authority, freezes, guards and lineages, and the Ask Armada page that points to them", r"docs/(ASK_ARMADA_HOME_BASE|EXECUTIVES|AUTHORITY|FREEZES|GUARDS|LINEAGE)\.md$", "AG-2.44", ""),
     ("Docs", "The vault: secrets, reveals and the outbound address policy", r"docs/VAULT\.md$", "AG-4.33", ""),
+    ("Docs", "Publishing: registries, the release pipeline, dependent updates and outward posts", r"docs/(PUBLISHING|REGISTRIES)\.md$", "AG-8.35", ""),
     ("Docs", "Workspaces and artifacts", r"docs/(WORKSPACES|ARTIFACTS)\.md$", "AG-6.30", ""),
     ("Docs", "Tool servers: registration, grants and what a run is given", r"docs/TOOL_SERVERS\.md$", "AG-6.10", ""),
     ("Docs", "Employee memory, lessons and session continuity", r"docs/EMPLOYEE_MEMORY\.md$", "AG-5.29", ""),

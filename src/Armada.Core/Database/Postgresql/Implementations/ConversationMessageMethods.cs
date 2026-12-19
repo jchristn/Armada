@@ -5,6 +5,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Services.Secrets;
     using Npgsql;
     using Armada.Core.Database;
     using Armada.Core.Database.Interfaces;
@@ -118,8 +119,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd =>
                     {
                         PostgresqlCommandHelper.Add(cmd, "@kind", message.Kind.ToString());
-                        PostgresqlCommandHelper.Add(cmd, "@content_text", message.ContentText);
-                        PostgresqlCommandHelper.Add(cmd, "@thinking_text", message.ThinkingText);
+                        PostgresqlCommandHelper.Add(cmd, "@content_text", DeliveredSecrets.Redact(message.ContentText));
+                        PostgresqlCommandHelper.Add(cmd, "@thinking_text", DeliveredSecrets.Redact(message.ThinkingText));
                         PostgresqlCommandHelper.Add(cmd, "@proposal_id", message.ProposalId);
                         PostgresqlCommandHelper.Add(cmd, "@tracked_work_id", message.TrackedWorkId);
                         PostgresqlCommandHelper.Add(cmd, "@captain_id", message.CaptainId);
@@ -171,8 +172,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
             PostgresqlCommandHelper.Add(cmd, "@sequence", message.Sequence);
             PostgresqlCommandHelper.Add(cmd, "@role", message.Role.ToString());
             PostgresqlCommandHelper.Add(cmd, "@kind", message.Kind.ToString());
-            PostgresqlCommandHelper.Add(cmd, "@content_text", message.ContentText);
-            PostgresqlCommandHelper.Add(cmd, "@thinking_text", message.ThinkingText);
+            PostgresqlCommandHelper.Add(cmd, "@content_text", DeliveredSecrets.Redact(message.ContentText));
+            PostgresqlCommandHelper.Add(cmd, "@thinking_text", DeliveredSecrets.Redact(message.ThinkingText));
             PostgresqlCommandHelper.Add(cmd, "@proposal_id", message.ProposalId);
             PostgresqlCommandHelper.Add(cmd, "@tracked_work_id", message.TrackedWorkId);
             PostgresqlCommandHelper.Add(cmd, "@captain_id", message.CaptainId);

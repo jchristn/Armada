@@ -22,6 +22,7 @@ namespace Armada.Core.Services
             {
                 case DutyEnum.Research: return "researcher";
                 case DutyEnum.Triage: return "triager";
+                case DutyEnum.Release: return "release manager";
                 default: return duty.ToString().ToLowerInvariant();
             }
         }
@@ -29,7 +30,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// The contract body of a kind, after the heading and the submit hint.
         /// </summary>
-        /// <param name="kind">Report or Triage.</param>
+        /// <param name="kind">Report, Triage or Release.</param>
         /// <returns>Text.</returns>
         /// <exception cref="ArgumentOutOfRangeException">Thrown for another kind.</exception>
         public static string For(StageSubmissionKindEnum kind)
@@ -51,6 +52,13 @@ namespace Armada.Core.Services
                     text.Append("- ## Duplicates: earlier items it repeats, one per line (leave the section out when there are none)\n");
                     text.Append("- ## Routing: route to <target>, close, escalate or defer, and why\n");
                     break;
+                case StageSubmissionKindEnum.Release:
+                    text.Append("Use these sections, in order:\n");
+                    text.Append("- ## Version: the version, and why that one\n");
+                    text.Append("- ## Artifacts: every file with its SHA-256, and the registry and address it went to, one per line (leave the section out while nothing was pushed)\n");
+                    text.Append("- ## Notes: the release notes\n");
+                    text.Append("- ## Evidence: what you ran or checked and what it showed\n");
+                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind));
             }
@@ -64,7 +72,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// The one-line role summary of a kind, after the opening.
         /// </summary>
-        /// <param name="kind">Report or Triage.</param>
+        /// <param name="kind">Report, Triage or Release.</param>
         /// <returns>Text.</returns>
         /// <exception cref="ArgumentOutOfRangeException">Thrown for another kind.</exception>
         public static string Summary(StageSubmissionKindEnum kind)
@@ -75,6 +83,8 @@ namespace Armada.Core.Services
                     return "Submit your report through " + StageSubmissionTools.SubmitReport + " (summary, body, sources with links, confidence), or end with a standalone " + StageOutputContract.ResultCompleteLine + " line after the Summary, Report, Sources and Confidence sections.";
                 case StageSubmissionKindEnum.Triage:
                     return "Submit your decision through " + StageSubmissionTools.SubmitTriage + " (classification, priority, duplicates, routing), or end with a standalone " + StageOutputContract.ResultCompleteLine + " line after the Classification, Priority and Routing sections.";
+                case StageSubmissionKindEnum.Release:
+                    return "Submit your release through " + StageSubmissionTools.SubmitRelease + " (version, artifacts with hashes, tag, notes, evidence), or end with a standalone " + StageOutputContract.ResultCompleteLine + " line after the Version, Notes and Evidence sections.";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind));
             }

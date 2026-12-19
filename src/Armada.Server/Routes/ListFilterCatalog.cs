@@ -85,6 +85,8 @@ namespace Armada.Server.Routes
                 Pair("/credentials", query, _Dates),
                 Pair("/reveals", query, _Dates),
                 Pair("/secrets", query, _Dates),
+                Pair("/secret-grants", typeof(Armada.Core.Models.SecretGrantQuery), With(new string[] { "*" }, _Dates)),
+                Pair("/secret-uses", typeof(Armada.Core.Models.SecretUseQuery), With(new string[] { "*" }, _Dates)),
                 Pair("/tool-servers", query, With(_Dates, "status")),
                 Pair("/account-notices", query, With(_Dates, "?unsent")),
                 Post("/push/devices/enumerate", query, _Owner),
@@ -92,6 +94,7 @@ namespace Armada.Server.Routes
 
                 // Fleets, vessels, captains and docks
                 Pair("/fleets", query, With(_Owner, _Dates)),
+                Pair("/fleets/{id}/dependencies", query),
                 Pair("/vessels", query, With(_Owner, _Dates, "fleetId")),
                 Post("/vessels/{id}/branches/enumerate", query),
                 Pair("/vessels/{id}/cleanup/resources", query, "status"),
@@ -202,6 +205,12 @@ namespace Armada.Server.Routes
                 // Delivery
                 Pair("/objectives", typeof(ObjectiveQuery), "*", "@tenantId", "@userId"),
                 Pair("/check-runs", typeof(CheckRunQuery), "*", "@tenantId", "@userId"),
+                Pair("/propagations", query, With(_Dates, "status", "vesselId", "employee", "?releaseId")),
+                Pair("/outward-posts", query, With(_Dates, "status", "vesselId", "missionId", "employee", "?releaseId")),
+                Pair("/toolchains", query, "?hostId"),
+                Pair("/registries", query, With(_Dates)),
+                Pair("/publish-intents", query, With(_Dates, "status", "vesselId", "?releaseId")),
+                Pair("/release-approvals", query, With(_Dates, "status", "vesselId")),
                 Pair("/releases", typeof(ReleaseQuery), "*", "@tenantId", "@userId"),
                 Post("/releases/{id}/github/pull-requests/enumerate", query),
                 Pair("/environments", typeof(DeploymentEnvironmentQuery), "*", "@tenantId", "@userId"),

@@ -2,6 +2,7 @@ namespace Test.Shared.Infrastructure
 {
     using System;
     using System.Collections.Concurrent;
+    using System.Collections.Generic;
     using System.IO;
     using System.Runtime.CompilerServices;
     using System.Threading;
@@ -136,9 +137,56 @@ namespace Test.Shared.Infrastructure
             _Tracked.TryRemove(path!, out byte _);
         }
 
+        /// <summary>
+        /// Whether a path is below a directory this class made, in the system's temporary folder.
+        /// </summary>
+        /// <param name="path">Path.</param>
+        /// <returns>True when it is.</returns>
+        public static bool IsInside(string? path)
+        {
+            if (String.IsNullOrEmpty(path)) return false;
+            string full = Real(path);
+            string root = Path.TrimEndingDirectorySeparator(Real(Path.GetTempPath())) + Path.DirectorySeparatorChar;
+            return full.StartsWith(root, StringComparison.Ordinal) && full.Substring(root.Length).StartsWith(Prefix, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Refuse a path that is not below a directory this class made.
+        /// </summary>
+        /// <param name="path">Path.</param>
+        /// <exception cref="InvalidOperationException">Thrown when the path is anywhere else.</exception>
+        public static void RequireInside(string? path)
+        {
+            if (!IsInside(path)) throw new InvalidOperationException("A test may only work in its own temporary folder, and this is not one: " + path);
+        }
+
+        /// <summary>
+        /// The files below a temporary directory of a test that hold a text. Links are not followed, so the search stays there.
+        /// </summary>
+        /// <param name="directory">Directory, made by this class.</param>
+        /// <param name="text">Text.</param>
+        /// <returns>Paths of the files.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when the directory is anywhere else.</exception>
+        public static List<string> FilesHolding(string directory, string text)
+        {
+            RequireInside(directory);
+            List<string> found = new List<string>();
+            EnumerationOptions below = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
+            foreach (string file in Directory.EnumerateFiles(directory, "*", below))
+                if (System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(file)).Contains(text, StringComparison.Ordinal)) found.Add(file);
+            return found;
+        }
+
         #endregion
 
         #region Private-Methods
+
+        // The temporary folder of macOS is behind a link, and "pwd -P" answers without it.
+        private static string Real(string path)
+        {
+            string full = Path.GetFullPath(path);
+            return full.StartsWith("/private/", StringComparison.Ordinal) ? full.Substring("/private".Length) : full;
+        }
 
         private static void IsolateUserProfile()
         {

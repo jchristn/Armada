@@ -77,6 +77,17 @@ control characters is `400`, and every git command passes `--` before URLs and b
 `https://`, `ssh://` and `user@host:path` URLs are accepted (`file://`, local paths, `http://`, `git://` and `ext::`
 are `400`), and the Admiral does not clone a new vessel to inspect its layout.
 
+**Secrets**
+
+- A secret that runs receive (a registry key, a file or a key pair) lives on the tenant's Harbor. The Admiral
+  stores its name, expiry and history, never the value: creating one with a value is `403`, and the person enters it in
+  the Harbor app (Status, **Secrets**) or with `armada-harbor --set-secret NAME`. See
+  [VAULT.md](VAULT.md#where-a-value-lives).
+- The Admiral keeps only what it uses itself: model endpoint keys, GitHub tokens, webhook secrets and credentials of
+  peers.
+- References to the Admiral's own environment, files, command line tools or identity are refused, global admins
+  included; a tenant makes them for its Harbor.
+
 **The internal network**
 
 - A model endpoint whose `BaseUrl` resolves to a loopback, private (RFC 1918, `fc00::/7`), link-local (including cloud

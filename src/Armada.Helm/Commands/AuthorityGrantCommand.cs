@@ -40,6 +40,8 @@ namespace Armada.Helm.Commands
                 RetuneLimit = settings.Retunes,
                 RetunePeriodHours = settings.RetuneHours,
                 TrialRequired = settings.TrialRequired,
+                AfterUntrusted = settings.AfterUntrusted,
+                RatePerHour = settings.Rate,
                 ExpiresUtc = settings.Days.HasValue ? DateTime.UtcNow.AddDays(settings.Days.Value) : null,
                 Reason = settings.Reason
             };

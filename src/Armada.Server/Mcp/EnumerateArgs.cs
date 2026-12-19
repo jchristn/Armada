@@ -73,6 +73,11 @@ namespace Armada.Server.Mcp
         public string? DecisionId { get; set; }
 
         /// <summary>
+        /// Only the publish intents, propagations or outward posts of one release.
+        /// </summary>
+        public string? ReleaseId { get; set; }
+
+        /// <summary>
         /// Scope of the freeze or the budget (freezes and budgets only).
         /// </summary>
         public Armada.Core.Enums.FreezeScopeEnum? Scope { get; set; }

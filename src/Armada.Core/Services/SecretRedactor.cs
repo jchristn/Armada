@@ -2,11 +2,13 @@ namespace Armada.Core.Services
 {
     using System.Collections.Generic;
     using System.Text.RegularExpressions;
+    using Armada.Core.Services.Secrets;
 
     /// <summary>
     /// One definition of "secret-shaped value" redaction, shared by the runtime-log formatter and the
     /// request-history capture so both surfaces scrub the same token shapes (Authorization bearer tokens,
-    /// OpenAI, GitHub, Slack, GitLab, and AWS keys, and labelled api-key/secret/token/password assignments). Pure.
+    /// OpenAI, GitHub, Slack, GitLab, and AWS keys, and labelled api-key/secret/token/password assignments). The values that
+    /// Armada handed to runs are removed first, by exact match (<see cref="DeliveredSecrets"/>); the shapes are the second layer.
     /// </summary>
     public static class SecretRedactor
     {
@@ -39,7 +41,7 @@ namespace Armada.Core.Services
             redacted = false;
             if (string.IsNullOrEmpty(text)) return text;
 
-            string current = text;
+            string current = DeliveredSecrets.Redact(text, out redacted);
             foreach (KeyValuePair<Regex, string> redaction in _Redactions)
             {
                 string next = redaction.Key.Replace(current, redaction.Value);

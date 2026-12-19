@@ -70,8 +70,11 @@ namespace Armada.Core.Services
                 TimeoutMs = request.TimeoutMs,
                 ExpectedExitCodes = request.ExpectedExitCodes.Count > 0 ? new List<int>(request.ExpectedExitCodes) : null,
                 Kind = request.Kind == HostCommandKindEnum.Routine ? null : request.Kind,
-                Label = String.IsNullOrWhiteSpace(request.Label) ? null : request.Label
+                Label = String.IsNullOrWhiteSpace(request.Label) ? null : request.Label,
+                Secrets = request.Secrets != null && request.Secrets.Count > 0 ? request.Secrets : null
             };
+            if (gitRequest.Secrets != null && !_Manager.Supports(_HarborId, HarborCapabilityFlags.SecretDelivery))
+                throw new InvalidOperationException("Harbor " + _HarborId + " cannot be given secrets. Update it.");
 
             // The Harbor stops the command at TimeoutMs; wait somewhat longer (up to 15 seconds more) so its result, rather
             // than a local timeout, reports what happened.

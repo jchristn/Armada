@@ -2,7 +2,6 @@ namespace Armada.Helm.Commands
 {
     using System;
     using System.ComponentModel;
-    using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
     using Spectre.Console;
@@ -12,8 +11,8 @@ namespace Armada.Helm.Commands
     using Armada.Helm.Infrastructure;
 
     /// <summary>
-    /// Store a secret in the vault, or replace its value. The value never comes from an argument, so it stays out of the
-    /// shell's history.
+    /// Store a secret in the vault, or the reference to one that lives on a Harbor or with a provider. A value never comes from an
+    /// argument, so it stays out of the shell's history.
     /// </summary>
     [Description("Store a secret in the vault")]
     public class SecretAddCommand : BaseCommand<SecretAddSettings>
@@ -21,46 +20,50 @@ namespace Armada.Helm.Commands
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, SecretAddSettings settings, CancellationToken cancellationToken)
         {
-            SecretKindEnum? kind = null;
-            if (!String.IsNullOrWhiteSpace(settings.Kind))
+            if (!TryRead(settings.Kind, "kind", out SecretKindEnum? kind) || !TryRead(settings.Provider, "provider", out SecretProviderEnum? provider)) return 1;
+            if (!SecretInput.TryReadExpiry(settings.Expires, out DateTime? expires)) return 1;
+            string? harbor = String.IsNullOrWhiteSpace(settings.Harbor) ? null : settings.Harbor.Trim();
+            bool here = settings.Replace || (harbor == null && (provider ?? SecretProviderEnum.Stored) == SecretProviderEnum.Stored);
+            if (!here && !String.IsNullOrWhiteSpace(settings.FromFile))
             {
-                if (!Enum.TryParse(settings.Kind.Trim(), true, out SecretKindEnum parsed) || !Enum.IsDefined(parsed))
-                {
-                    HelmConsole.Error.MarkupLine("[red]Unknown kind.[/] Use " + String.Join(", ", Enum.GetNames<SecretKindEnum>()) + ".");
-                    return 1;
-                }
-
-                kind = parsed;
-            }
-
-            string? value = await ReadValueAsync(settings, cancellationToken).ConfigureAwait(false);
-            if (String.IsNullOrEmpty(value))
-            {
-                HelmConsole.Error.MarkupLine("[red]No value.[/] Pipe it in, use --from-file <path>, or type it when asked.");
+                HelmConsole.Error.MarkupLine("[red]The Admiral takes no value for this secret.[/] " + (harbor == null ? "Its provider holds it." : "Enter it on that computer."));
                 return 1;
             }
 
-            SecretWriteRequest body = new SecretWriteRequest { Name = settings.Name, Kind = kind, Description = settings.Description, Value = value };
+            string? value = here ? await SecretInput.ReadValueAsync(settings, cancellationToken).ConfigureAwait(false) : null;
+            if (here && value == null) return 1;
             Secret? secret = settings.Replace
-                ? await PutAsync<Secret>("/api/v1/secrets/" + Uri.EscapeDataString(settings.Name), new SecretWriteRequest { Description = settings.Description, Value = value, Kind = kind }).ConfigureAwait(false)
-                : await PostAsync<Secret>("/api/v1/secrets", body).ConfigureAwait(false);
+                ? await PutAsync<Secret>("/api/v1/secrets/" + Uri.EscapeDataString(settings.Name), new SecretWriteRequest { Description = settings.Description, Value = value, Kind = kind, ExpiresUtc = expires }).ConfigureAwait(false)
+                : await PostAsync<Secret>("/api/v1/secrets", new SecretWriteRequest
+                {
+                    Name = settings.Name, Kind = kind, Description = settings.Description, Value = value, HarborId = harbor, Provider = provider,
+                    ReferenceKey = settings.Key, ReferenceField = settings.Field, ExpiresUtc = expires
+                }).ConfigureAwait(false);
             if (secret == null) return 1;
-            if (IsJsonMode(settings)) WriteResponseJson(secret);
-            else AnsiConsole.MarkupLine("[green]" + (settings.Replace ? "Replaced the value of" : "Stored") + "[/] [bold]" + Markup.Escape(secret.Name) + "[/] [dim](" + Markup.Escape(secret.Id) + ", " + secret.Kind + ")[/]");
+            if (IsJsonMode(settings))
+            {
+                WriteResponseJson(secret);
+                return 0;
+            }
+
+            AnsiConsole.MarkupLine("[green]" + (settings.Replace ? "Replaced the value of" : "Stored") + "[/] [bold]" + Markup.Escape(secret.Name) + "[/] [dim](" + Markup.Escape(secret.Id) + ", " + secret.Kind + ")[/]");
+            if (secret.Location == Secret.LocationHarbor)
+                AnsiConsole.MarkupLine("It has no value yet. Enter it on the computer of " + Markup.Escape(secret.HarborId ?? "") + ": in the Harbor app under Secrets, or with [green]armada-harbor --set-secret " + Markup.Escape(secret.Name) + "[/].");
             return 0;
         }
 
-        private static async Task<string?> ReadValueAsync(SecretAddSettings settings, CancellationToken token)
+        private static bool TryRead<TEnum>(string? text, string what, out TEnum? value) where TEnum : struct, Enum
         {
-            if (!String.IsNullOrWhiteSpace(settings.FromFile)) return await File.ReadAllTextAsync(settings.FromFile, token).ConfigureAwait(false);
-            if (Console.IsInputRedirected)
+            value = null;
+            if (String.IsNullOrWhiteSpace(text)) return true;
+            if (Enum.TryParse(text.Trim(), true, out TEnum parsed) && Enum.IsDefined(parsed))
             {
-                string text = await Console.In.ReadToEndAsync(token).ConfigureAwait(false);
-                if (text.EndsWith("\r\n", StringComparison.Ordinal)) return text.Substring(0, text.Length - 2);
-                return text.EndsWith('\n') ? text.Substring(0, text.Length - 1) : text;
+                value = parsed;
+                return true;
             }
 
-            return HelmSecretInput.Read("Value of " + settings.Name + ":");
+            HelmConsole.Error.MarkupLine("[red]Unknown " + what + ".[/] Use " + String.Join(", ", Enum.GetNames<TEnum>()) + ".");
+            return false;
         }
     }
 }

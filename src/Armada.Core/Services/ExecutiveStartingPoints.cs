@@ -70,6 +70,8 @@ namespace Armada.Core.Services
                 RetuneLimit = item.RetuneLimit,
                 RetunePeriodHours = item.RetunePeriodHours,
                 TrialRequired = item.TrialRequired,
+                AfterUntrusted = item.AfterUntrusted,
+                RatePerHour = item.RatePerHour,
                 ExpiresUtc = item.ExpiresUtc,
                 Reason = item.Reason
             };

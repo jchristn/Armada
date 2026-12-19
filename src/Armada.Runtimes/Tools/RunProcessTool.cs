@@ -10,6 +10,7 @@ namespace Armada.Runtimes.Tools
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Services;
+    using Armada.Core.Services.Secrets;
     using Armada.Runtimes.Tools.Arguments;
 
     /// <summary>
@@ -24,6 +25,7 @@ namespace Armada.Runtimes.Tools
 
         private static readonly bool _IsWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
         private readonly ToolLimits _Limits;
+        private readonly IReadOnlyDictionary<string, string>? _Environment;
 
         #endregion
 
@@ -33,9 +35,11 @@ namespace Armada.Runtimes.Tools
         /// Initializes the tool with output limits.
         /// </summary>
         /// <param name="limits">The output limits for this run, or null for the limits of an unknown context window.</param>
-        public RunProcessTool(ToolLimits? limits = null)
+        /// <param name="environment">Variables every command gets on top of the inherited ones (the run's granted secrets), or null.</param>
+        public RunProcessTool(ToolLimits? limits = null, IReadOnlyDictionary<string, string>? environment = null)
         {
             _Limits = limits ?? new ToolLimits();
+            _Environment = environment;
         }
 
         #endregion
@@ -129,6 +133,11 @@ namespace Armada.Runtimes.Tools
                 string resolvedWorkDir = ResolvePath(processWorkDir, workingDirectory);
 
                 ProcessStartInfo startInfo = BuildStartInfo(command, args.Args, resolvedWorkDir);
+                if (_Environment != null)
+                {
+                    foreach (KeyValuePair<string, string> variable in _Environment) startInfo.Environment[variable.Key] = variable.Value;
+                }
+
 
                 using (Process process = new Process())
                 {
@@ -253,8 +262,7 @@ namespace Armada.Runtimes.Tools
             startInfo.RedirectStandardError = true;
             startInfo.UseShellExecute = false;
             startInfo.CreateNoWindow = true;
-            startInfo.Environment.Remove(FirstCredentialService.InitialAdminPasswordEnvironmentVariable);
-            startInfo.Environment.Remove(FirstCredentialService.EnrollmentCodeEnvironmentVariable);
+            LaunchEnvironment.Strip(startInfo.Environment);
 
             if (argv != null && argv.Count > 0)
             {

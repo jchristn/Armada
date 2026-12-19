@@ -97,6 +97,31 @@ namespace Armada.Server.Routes
         }
 
         /// <summary>
+        /// Throw when the body of a workflow profile still lists the inputs of 1.x. Ignoring them would save a profile that needs nothing.
+        /// </summary>
+        /// <param name="body">Request body.</param>
+        /// <exception cref="WebserverException">The body has them.</exception>
+        internal static void EnsureNoRequiredSecrets(string? body)
+        {
+            const string name = "RequiredSecrets";
+            if (String.IsNullOrEmpty(body) || !body.Contains(name, StringComparison.OrdinalIgnoreCase)) return;
+            Dictionary<string, JsonElement>? values;
+            try
+            {
+                values = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(body);
+            }
+            catch (JsonException)
+            {
+                return;
+            }
+
+            // A 1.x client sends the empty list with every profile. That says nothing and is let through.
+            if (values == null || !values.Any(v => String.Equals(v.Key, name, StringComparison.OrdinalIgnoreCase) && v.Value.ValueKind == JsonValueKind.Array && v.Value.GetArrayLength() > 0)) return;
+            RemovedNotice notice = RemovedNotice.FromEntry(RetiredSurface.Find(RetiredSurfaceKindEnum.Field, "WorkflowProfile.RequiredSecrets")!);
+            throw new WebserverException(ApiResultEnum.BadRequest, notice.ToMessage()) { Data = notice };
+        }
+
+        /// <summary>
         /// Throw when a settings body names a member of Permissions that 2.0.0 removed. The group is replaced whole, so ignoring
         /// the name would put the default in the place of the policy the caller meant.
         /// </summary>

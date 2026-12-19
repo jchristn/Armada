@@ -509,6 +509,51 @@ namespace Armada.Server
         /// <summary>Reveal scopes of personal tokens (AG-4.2).</summary>
         internal RevealScopeService RevealScopes { get; set; } = null!;
 
+        /// <summary>
+        /// Resolves secrets whose value is at the Admiral or on its host (AG-8.2).
+        /// </summary>
+        internal ISecretProvider SecretProviders { get; set; } = null!;
+
+        /// <summary>
+        /// Keeps the secrets of the settings in the vault (AG-8.3).
+        /// </summary>
+        internal Armada.Core.Services.Secrets.SettingsSecretService SettingsSecrets { get; set; } = null!;
+
+        /// <summary>
+        /// Keeps in step with the secrets that live on Harbors (AG-8.33).
+        /// </summary>
+        internal Armada.Core.Services.Secrets.HeldSecretService HeldSecrets { get; set; } = null!;
+
+        /// <summary>
+        /// Asks the release pipeline before a registry key is handed over, or null when there is none (AG-8.4, AG-8.13).
+        /// </summary>
+        internal Armada.Core.Services.Interfaces.IReleaseSecretGate? ReleaseSecretGate { get; set; } = null;
+
+        /// <summary>
+        /// Decides what a process is handed (AG-8.5).
+        /// </summary>
+        internal Armada.Core.Services.Secrets.SecretDeliveryPlanner SecretPlanner { get; set; } = null!;
+
+        /// <summary>
+        /// Reads the values of a plan and records their use (AG-8.5).
+        /// </summary>
+        internal Armada.Core.Services.Secrets.SecretDeliveryService SecretDelivery { get; set; } = null!;
+
+        /// <summary>
+        /// Takes the values of granted secrets out of a text that leaves Armada, such as a post to an issue tracker (AG-8.7).
+        /// </summary>
+        internal Armada.Core.Services.Secrets.SecretTextRedactor SecretText { get; set; } = null!;
+
+        /// <summary>
+        /// Grants of secrets (AG-8.4).
+        /// </summary>
+        internal Armada.Core.Services.Secrets.SecretGrantService SecretGrants { get; set; } = null!;
+
+        /// <summary>
+        /// Changes the master key (AG-8.1).
+        /// </summary>
+        internal Armada.Core.Services.Secrets.MasterKeyChangeService MasterKeyChange { get; set; } = null!;
+
         /// <summary>Reveals secrets (AG-4.2).</summary>
         internal SecretRevealService SecretReveals { get; set; } = null!;
 
@@ -516,6 +561,11 @@ namespace Armada.Server
         internal IOutboundAddressPolicy OutboundPolicy { get; set; } = null!;
 
         /// <summary>Tool servers and their grants (AG-6.10).</summary>
+        internal Publishing.ServerPublishing? Publishing { get; set; } = null;
+
+        /// <summary>Releases with approval and publishing (AG-8.10).</summary>
+        internal Armada.Core.Services.Releases.ReleasePipelineService? Releases { get; set; } = null;
+
         internal ToolServerService ToolServers { get; set; } = null!;
 
         /// <summary>Freeze gate shared by run tokens, MCP calls and the dispatcher.</summary>

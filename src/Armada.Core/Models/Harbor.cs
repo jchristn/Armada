@@ -84,6 +84,12 @@ namespace Armada.Core.Models
         public bool Enabled { get; set; } = true;
 
         /// <summary>
+        /// Whether this Harbor is a publishing host (AG-8.8): work that receives no secret is not placed on it, unless its captain's
+        /// runtime login or its own choice of Harbor asks for it.
+        /// </summary>
+        public bool PublishingHost { get; set; } = false;
+
+        /// <summary>
         /// Protocol version reported at handshake, or null if never connected.
         /// </summary>
         public string? ProtocolVersion { get; set; } = null;

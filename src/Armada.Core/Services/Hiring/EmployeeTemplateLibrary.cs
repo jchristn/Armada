@@ -19,7 +19,7 @@ namespace Armada.Core.Services.Hiring
         /// Duties the role files name that this version does not have yet. A template keeps them, and a later version that
         /// adds the duty gives it to the employees hired from then on.
         /// </summary>
-        public static IReadOnlyList<string> PlannedDuties { get; } = new[] { "Release", "Triage", "Research" };
+        public static IReadOnlyList<string> PlannedDuties { get; } = System.Array.Empty<string>();
 
         /// <summary>
         /// Every entry, in the order a whole company is hired in: each role after the one it reports to.

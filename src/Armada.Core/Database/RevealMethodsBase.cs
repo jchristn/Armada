@@ -32,8 +32,8 @@ namespace Armada.Core.Database
         {
             if (reveal == null) throw new ArgumentNullException(nameof(reveal));
             await _Sql.WriteAsync((conn, tx) => _Sql.ExecuteAsync(conn, tx,
-                "INSERT INTO reveals (id, tenant_id, revealed_by_user_id, subject_kind, subject_id, owner_user_id, reason, client, address, created_utc, token_id, scoped_by_user_id) "
-                + "VALUES (@id, @tenant_id, @revealed_by_user_id, @subject_kind, @subject_id, @owner_user_id, @reason, @client, @address, @created_utc, @token_id, @scoped_by_user_id);", cmd =>
+                "INSERT INTO reveals (id, tenant_id, revealed_by_user_id, subject_kind, subject_id, owner_user_id, reason, client, address, created_utc, token_id, scoped_by_user_id, harbor_id) "
+                + "VALUES (@id, @tenant_id, @revealed_by_user_id, @subject_kind, @subject_id, @owner_user_id, @reason, @client, @address, @created_utc, @token_id, @scoped_by_user_id, @harbor_id);", cmd =>
                 {
                     _Sql.Add(cmd, "@id", reveal.Id);
                     _Sql.Add(cmd, "@tenant_id", reveal.TenantId);
@@ -47,8 +47,16 @@ namespace Armada.Core.Database
                     _Sql.AddDate(cmd, "@created_utc", reveal.CreatedUtc);
                     _Sql.Add(cmd, "@token_id", reveal.TokenId);
                     _Sql.Add(cmd, "@scoped_by_user_id", reveal.ScopedByUserId);
+                    _Sql.Add(cmd, "@harbor_id", reveal.HarborId);
                 }, token), token).ConfigureAwait(false);
             return reveal;
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> ExistsAsync(string id, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));
+            return await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM reveals WHERE id = @id;", cmd => _Sql.Add(cmd, "@id", id), token).ConfigureAwait(false) > 0;
         }
 
         /// <inheritdoc />
@@ -89,7 +97,8 @@ namespace Armada.Core.Database
                 Address = BlackBoxSqlDialect.ReadString(reader["address"]),
                 CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? DateTime.UtcNow,
                 TokenId = BlackBoxSqlDialect.ReadString(reader["token_id"]),
-                ScopedByUserId = BlackBoxSqlDialect.ReadString(reader["scoped_by_user_id"])
+                ScopedByUserId = BlackBoxSqlDialect.ReadString(reader["scoped_by_user_id"]),
+                HarborId = BlackBoxSqlDialect.ReadString(reader["harbor_id"])
             };
         }
     }

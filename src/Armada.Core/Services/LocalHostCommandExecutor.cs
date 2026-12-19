@@ -5,6 +5,8 @@ namespace Armada.Core.Services
     using System.Diagnostics;
     using System.IO;
     using System.Text;
+    using Armada.Core.Models;
+    using Armada.Core.Services.Secrets;
 
     /// <summary>
     /// Runs host commands in-process on the Admiral's own machine. This is the Local-mode (standalone)
@@ -32,6 +34,11 @@ namespace Armada.Core.Services
         /// </summary>
         public IUsageProbe? UsageProbe { get; set; } = null;
 
+        /// <summary>
+        /// Lays out the secrets that a command from the Admiral carries (AG-8.5). The Harbor gives it the references of its host.
+        /// </summary>
+        public SecretMaterialBuilder Secrets { get; set; } = new SecretMaterialBuilder(null);
+
         #endregion
 
         #region Public-Methods
@@ -57,6 +64,7 @@ namespace Armada.Core.Services
 
             foreach (string argument in request.Arguments)
                 startInfo.ArgumentList.Add(argument);
+            LaunchEnvironment.Strip(startInfo.Environment);
 
             // git and gh run under the C locale so callers that read their text output see stable wording.
             if (GitProcessEnvironment.IsGitTool(request.Executable))
@@ -64,6 +72,12 @@ namespace Armada.Core.Services
 
             StringBuilder standardOutput = new StringBuilder();
             StringBuilder standardError = new StringBuilder();
+
+            await using SecretRunMaterial? received = request.Secrets != null && request.Secrets.Count > 0 ? await Secrets.ReceiveAsync(request.Secrets, token).ConfigureAwait(false) : null;
+            foreach (KeyValuePair<string, string> variable in (received ?? request.SecretMaterial)?.Environment ?? new Dictionary<string, string>())
+                startInfo.Environment[variable.Key] = variable.Value;
+            foreach (SecretWithheld failed in received?.Failed ?? new List<SecretWithheld>())
+                standardError.AppendLine("[armada] secret " + failed.SecretName + " was not delivered: " + failed.Message);
 
             using (Process process = new Process())
             {
@@ -203,7 +217,7 @@ namespace Armada.Core.Services
         {
             lock (sink)
             {
-                return sink.ToString();
+                return DeliveredSecrets.Redact(sink.ToString());
             }
         }
 

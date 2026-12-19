@@ -62,6 +62,11 @@ namespace Armada.Core.Services
         public ConversationService? Conversations { get; set; } = null;
 
         /// <summary>
+        /// Decides every tool call of a Publish stage (AG-8.12), or null when there is no release pipeline.
+        /// </summary>
+        public Armada.Core.Services.Releases.IPublishStageGate? PublishStage { get; set; } = null;
+
+        /// <summary>
         /// How long a prompt waits for a decision instead of Permissions.PromptParkSeconds, or null (the setting).
         /// Lets hosts and tests use a shorter wait than the setting's 10-second minimum.
         /// </summary>
@@ -198,6 +203,19 @@ namespace Armada.Core.Services
             List<string> timings = new List<string>();
             try
             {
+                // A Publish stage runs its release commands and nothing else. No rule and no person widens that (AG-8.12).
+                Armada.Core.Services.Releases.PublishToolDecision? publish = PublishStage == null || context.MissionId == null ? null : await PublishStage.DecideToolAsync(context.MissionId, context.WorkingDirectory, trimmedTool, input, token).ConfigureAwait(false);
+                if (publish != null)
+                {
+                    request.Status = publish.Allowed ? CliPermissionRequestStatusEnum.Allowed : CliPermissionRequestStatusEnum.Denied;
+                    request.DecisionSource = publish.Allowed ? CliPermissionDecisionSourceEnum.AllowRule : CliPermissionDecisionSourceEnum.DenyRule;
+                    request.DecidedUtc = request.CreatedUtc;
+                    request.DecisionMessage = publish.Allowed ? null : publish.Message;
+                    request = await _Database.CliPermissionRequests.CreateAsync(request, token).ConfigureAwait(false);
+                    _Logging.Info(_Header + request.ToolName + " for captain " + request.CaptainId + " " + request.Status + " by the Publish stage of mission " + context.MissionId);
+                    return new CliPermissionPromptOutcome { Allowed = publish.Allowed, Message = publish.Message, Request = request };
+                }
+
                 List<CliPermissionRule> rules = await _Database.CliPermissionRules.EnumerateApplicableAsync(context.TenantId, context.CaptainId, context.VesselId, context.EmployeeId, token).ConfigureAwait(false);
                 CliPermissionMatchContext matchContext = new CliPermissionMatchContext
                 {

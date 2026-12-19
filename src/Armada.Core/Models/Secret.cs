@@ -20,6 +20,21 @@ namespace Armada.Core.Models
         public const string RevealedEventType = "secret.revealed";
 
         /// <summary>
+        /// Event raised when a secret comes closer to its expiry.
+        /// </summary>
+        public const string ExpiringEventType = "secret.expiring";
+
+        /// <summary>
+        /// Shortest value a person may store, in characters. A shorter one cannot be taken out of logs safely.
+        /// </summary>
+        public const int MinValueLength = 8;
+
+        /// <summary>
+        /// Longest provider key, field or lease part, in characters.
+        /// </summary>
+        public const int MaxReferenceLength = 2048;
+
+        /// <summary>
         /// Longest name.
         /// </summary>
         public const int MaxNameLength = 128;
@@ -70,9 +85,58 @@ namespace Armada.Core.Models
         public string? ValuePreview { get; set; } = null;
 
         /// <summary>
-        /// Where the value lives. In this version always <c>Admiral</c>: the Admiral's database, encrypted under its master key.
+        /// Where the value lives: <c>Admiral</c> (its database, encrypted), <c>Harbor</c> (that host alone holds it),
+        /// <c>Host</c> (a variable or file of the host), <c>Provider</c> (an outside secret manager) or <c>Lease</c> (minted for
+        /// each run). Only a value at the Admiral can be revealed through it.
         /// </summary>
-        public string Location { get; set; } = LocationAdmiral;
+        public string Location
+        {
+            get
+            {
+                switch (SecretReference.SourceOf(Provider))
+                {
+                    case SecretSourceEnum.Host: return LocationHost;
+                    case SecretSourceEnum.External: return LocationProvider;
+                    case SecretSourceEnum.Leased: return LocationLease;
+                    default: return HarborId == null ? LocationAdmiral : LocationHarbor;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Where the value comes from.
+        /// </summary>
+        public SecretProviderEnum Provider { get; set; } = SecretProviderEnum.Stored;
+
+        /// <summary>
+        /// The Harbor whose host holds the value or resolves it (hbr_), or null for the Admiral.
+        /// </summary>
+        public string? HarborId { get; set; } = null;
+
+        /// <summary>
+        /// What the provider looks up (see <see cref="SecretReference.Key"/>), or null for a stored secret.
+        /// </summary>
+        public string? ReferenceKey { get; set; } = null;
+
+        /// <summary>
+        /// The field to take from the provider's answer, or null.
+        /// </summary>
+        public string? ReferenceField { get; set; } = null;
+
+        /// <summary>
+        /// How a lease is minted, or null.
+        /// </summary>
+        public SecretLeaseOptions? Lease { get; set; } = null;
+
+        /// <summary>
+        /// When the value stops working at the place that issued it, in UTC, as a person entered it, or null when not known.
+        /// </summary>
+        public DateTime? ExpiresUtc { get; set; } = null;
+
+        /// <summary>
+        /// How close the expiry is, as last announced with <see cref="ExpiringEventType"/>. Replacing the value starts over.
+        /// </summary>
+        public SecretExpiryStageEnum ExpiryStage { get; set; } = SecretExpiryStageEnum.None;
 
         /// <summary>
         /// The person who created it, or null when the Admiral did.
@@ -101,6 +165,13 @@ namespace Armada.Core.Models
         public List<SecretRevealScope>? RevealScopes { get; set; } = null;
 
         /// <summary>
+        /// When and by whom the value was written, newest first, at most 100. Never a value. Filled when one secret is read, null
+        /// in a list.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxRequestItems)]
+        public List<SecretValueChange>? ValueChanges { get; set; } = null;
+
+        /// <summary>
         /// Created, in UTC.
         /// </summary>
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
@@ -127,9 +198,38 @@ namespace Armada.Core.Models
         /// </summary>
         public const string LocationAdmiral = "Admiral";
 
+        /// <summary>
+        /// The location of a value one Harbor's host stores.
+        /// </summary>
+        public const string LocationHarbor = "Harbor";
+
+        /// <summary>
+        /// The location of a value that is a variable or file of a host.
+        /// </summary>
+        public const string LocationHost = "Host";
+
+        /// <summary>
+        /// The location of a value an outside secret manager holds.
+        /// </summary>
+        public const string LocationProvider = "Provider";
+
+        /// <summary>
+        /// The location of a value minted for each run.
+        /// </summary>
+        public const string LocationLease = "Lease";
+
         #endregion
 
         #region Public-Methods
+
+        /// <summary>
+        /// The reference an <see cref="Services.Interfaces.ISecretProvider"/> resolves to get this secret's value.
+        /// </summary>
+        /// <returns>The reference.</returns>
+        public SecretReference ToReference()
+        {
+            return new SecretReference { Provider = Provider, SecretId = Id, Name = Name, HarborId = HarborId, Key = ReferenceKey, Field = ReferenceField, Lease = Lease };
+        }
 
         /// <summary>
         /// The preview kept for a value: its last four characters when it has twelve or more, otherwise null.

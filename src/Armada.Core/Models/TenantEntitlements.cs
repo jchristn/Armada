@@ -147,6 +147,16 @@ namespace Armada.Core.Models
         public int? MessageRetentionDays { get => _MessageRetentionDays; set => _MessageRetentionDays = CheckDays(value, nameof(MessageRetentionDays)); }
 
         /// <summary>
+        /// Most secrets in the tenant's vault, wherever their values are. Null is unlimited.
+        /// </summary>
+        public int? MaxSecrets { get => _MaxSecrets; set => _MaxSecrets = CheckLimit(value, nameof(MaxSecrets)); }
+
+        /// <summary>
+        /// Most package registries. Null is unlimited.
+        /// </summary>
+        public int? MaxRegistries { get => _MaxRegistries; set => _MaxRegistries = CheckLimit(value, nameof(MaxRegistries)); }
+
+        /// <summary>
         /// Last update timestamp in UTC.
         /// </summary>
         public DateTime LastUpdateUtc { get; set; } = DateTime.UtcNow;
@@ -176,6 +186,8 @@ namespace Armada.Core.Models
         private int? _MaxToolServers = null;
         private int? _FindingRetentionDays = null;
         private int? _MessageRetentionDays = null;
+        private int? _MaxSecrets = null;
+        private int? _MaxRegistries = null;
 
         #endregion
 

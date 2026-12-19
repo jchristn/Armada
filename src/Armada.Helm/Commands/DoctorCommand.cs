@@ -2,6 +2,7 @@ namespace Armada.Helm.Commands
 {
     using System.ComponentModel;
     using System.Data.Common;
+    using System.Globalization;
     using System.Text.Json;
     using System.Threading;
     using Spectre.Console;
@@ -16,6 +17,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Containment;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Settings;
     using Armada.Runtimes;
     using Armada.Helm.Infrastructure;
@@ -91,9 +93,12 @@ namespace Armada.Helm.Commands
 
             // 10. What the Admiral sees: containment, harness entries, tokens that approve, the master key, and executives
             issues += await CheckContainmentAsync().ConfigureAwait(false);
+
+            // 11. Secrets near their expiry
+            await CheckSecretExpiryAsync().ConfigureAwait(false);
             if (!target.IsLocal) CheckOwnAntigravityProfile();
 
-            // 11. Guards that are switched off
+            // 12. Guards that are switched off
             await CheckGuardsAsync().ConfigureAwait(false);
 
             // Summary: warnings never read as "All checks passed" (UT-19), and only failures change the exit code.
@@ -139,7 +144,9 @@ namespace Armada.Helm.Commands
             foreach (string copy in ClearTextCopies.Find(GetSettings()))
                 Warn("Holds tokens and keys of the old version in the clear; delete it when you will not go back: " + Markup.Escape(copy));
             foreach (RetiredSurfaceEntry entry in LeftoverSettings.Find(ArmadaSettings.DefaultSettingsPath))
-                Warn(Markup.Escape(ArmadaSettings.DefaultSettingsPath + " still holds " + entry.Name + ", which 2.0.0 does not read. Remove the line. Use instead: " + entry.Replacement));
+                Warn(Markup.Escape(LeftoverSettings.IsSecret(entry)
+                    ? ArmadaSettings.DefaultSettingsPath + " holds " + entry.Name + " in the clear. The next start of the Admiral moves it to " + entry.Replacement + ". If it stays after a start, the Admiral cannot write the file or the vault: its log says which."
+                    : ArmadaSettings.DefaultSettingsPath + " still holds " + entry.Name + ", which 2.0.0 does not read. Remove the line. Use instead: " + entry.Replacement));
         }
 
         /// <summary>
@@ -295,6 +302,28 @@ namespace Armada.Helm.Commands
             }
         }
 
+        private async Task CheckSecretExpiryAsync()
+        {
+            EnumerationResult<Secret>? secrets;
+            try
+            {
+                secrets = await GetAllAsync<Secret>("/api/v1/secrets").ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is AdmiralTargetException || ex is System.Net.Http.HttpRequestException || ex is TaskCanceledException)
+            {
+                return;
+            }
+
+            DateTime now = DateTime.UtcNow;
+            foreach (Secret secret in secrets?.Objects ?? new List<Secret>())
+            {
+                SecretExpiryStageEnum stage = SecretExpiry.StageOf(secret, now);
+                if (stage == SecretExpiryStageEnum.None) continue;
+                string when = stage == SecretExpiryStageEnum.Expired ? "expired on " : "expires on ";
+                Warn("Secret " + Markup.Escape(secret.Name) + " " + when + secret.ExpiresUtc!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ". Replace it with [green]armada secret replace " + Markup.Escape(secret.Name) + "[/].");
+            }
+        }
+
         private async Task<int> CheckStalledCaptainsAsync()
         {
             try
@@ -392,7 +421,7 @@ namespace Armada.Helm.Commands
             {
                 List<ContainmentFinding>? lines = await GetAsync<List<ContainmentFinding>>("/api/v1/doctor").ConfigureAwait(false);
                 findings = ContainmentFinding.Select(lines);
-                if (lines != null) findings.AddRange(lines.Where(l => l.Name == AntigravityProfileEntries.CheckName || l.Name == DoctorCheckNames.ApprovalTokens || l.Name == DoctorCheckNames.RevealTokens || l.Name == DoctorCheckNames.ToolServers || l.Name == DoctorCheckNames.KeyReaders || l.Name == DoctorCheckNames.ExecutiveCaptains || l.Name == DoctorCheckNames.ScratchStorage || l.Name == DoctorCheckNames.Triggers || l.Name == DoctorCheckNames.Budgets || l.Name == DoctorCheckNames.A2AAddress));
+                if (lines != null) findings.AddRange(lines.Where(l => l.Name == AntigravityProfileEntries.CheckName || l.Name == DoctorCheckNames.ApprovalTokens || l.Name == DoctorCheckNames.RevealTokens || l.Name == DoctorCheckNames.ToolServers || l.Name == DoctorCheckNames.Toolchains || l.Name == DoctorCheckNames.KeyReaders || l.Name == DoctorCheckNames.ExecutiveCaptains || l.Name == DoctorCheckNames.ScratchStorage || l.Name == DoctorCheckNames.Triggers || l.Name == DoctorCheckNames.Budgets || l.Name == DoctorCheckNames.A2AAddress));
             }
             catch { }
 

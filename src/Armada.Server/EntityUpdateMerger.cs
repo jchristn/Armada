@@ -74,7 +74,8 @@ namespace Armada.Server
             }
             else
             {
-                incoming.GitHubTokenOverride = existing.GitHubTokenOverride;
+                incoming.GitHubTokenOverride = null;
+                incoming.GitHubTokenSecretId = existing.GitHubTokenSecretId;
             }
             return incoming;
         }

@@ -74,6 +74,11 @@ namespace Armada.Core.Enums
         /// Sorts incoming items: a classification, a priority, duplicates found and where each goes. Works through tools,
         /// with no repository (AG-6.13).
         /// </summary>
-        Triage
+        Triage,
+
+        /// <summary>
+        /// Prepares a release and publishes it (AG-8.10): proposes a version and notes, and pushes what another employee verified.
+        /// </summary>
+        Release
     }
 }

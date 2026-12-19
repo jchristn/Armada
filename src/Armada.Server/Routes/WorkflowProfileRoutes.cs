@@ -106,6 +106,7 @@ namespace Armada.Server.Routes
                 AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
                 if (ctx == null) return BuildAuthError(req);
 
+                RemovedRequestNames.EnsureNoRequiredSecrets(req.Http.Request.DataAsString);
                 WorkflowProfile profile = JsonSerializer.Deserialize<WorkflowProfile>(req.Http.Request.DataAsString, _bodyJsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as WorkflowProfile.");
 
@@ -169,6 +170,7 @@ namespace Armada.Server.Routes
                 AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
                 if (ctx == null) return BuildAuthError(req);
 
+                RemovedRequestNames.EnsureNoRequiredSecrets(req.Http.Request.DataAsString);
                 WorkflowProfile profile = JsonSerializer.Deserialize<WorkflowProfile>(req.Http.Request.DataAsString, _bodyJsonOptions)
                     ?? throw new InvalidOperationException("Request body could not be deserialized as WorkflowProfile.");
 
@@ -217,6 +219,7 @@ namespace Armada.Server.Routes
             {
                 AuthContext? ctx = await AuthorizeAsync(req, authenticate, authz).ConfigureAwait(false);
                 if (ctx == null) return BuildAuthError(req);
+                RemovedRequestNames.EnsureNoRequiredSecrets(req.Http.Request.DataAsString);
 
                 try
                 {

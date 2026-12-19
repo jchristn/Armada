@@ -13,13 +13,15 @@ reach for a tenant.
 printf '%s' "$NPM_TOKEN" | armada secret add ci-registry --kind Token --description "npm token for CI"
 armada secret add signing --kind SigningKey --from-file ./key.pem
 armada secret list
-armada secret add ci-registry --replace            # asks for the new value without echo
+armada secret add npm-publish --kind RegistryKey --expires 90d
+armada secret replace ci-registry                  # asks for the new value without echo
 armada secret remove ci-registry
 ```
 
 A secret has an id (`sec_`), a name unique in its tenant (letters, digits, `.`, `-` and `_`, at most 128 characters), a
-kind (`Token`, `Password`, `SigningKey`, `WebhookSecret`, `PeerCredential` or `Other`), a description, and a value of at
-most 65,536 characters. The value is encrypted with AES-256-GCM under a key derived from the master key for the purpose
+kind (`Token`, `Password`, `RegistryKey`, `File`, `KeyPair`, `SigningKey`, `WebhookSecret`, `PeerCredential` or `Other`), a
+description, an optional expiry, and a value of 8 to 65,536 characters. A value of fewer than 8 characters is refused,
+because Armada takes the values of secrets out of logs, and a short one would take ordinary words with it. The value is encrypted with AES-256-GCM under a key derived from the master key for the purpose
 `secret`, and bound to the secret's id: a value copied onto another row does not open. The CLI takes the value from
 standard input, a file or a prompt, never from an argument, so it stays out of the shell's history.
 
@@ -30,6 +32,71 @@ Admiral finds the peer that presented it without decrypting every row.
 Writing, changing and deleting a secret take a tenant admin, signed in, with a fresh [elevation](AUTHORITY.md#elevation). No
 token writes a secret, and no MCP tool does. Any member of the tenant lists secrets by name (`GET /api/v1/secrets`, the
 `enumerate` type `secrets`). Deleting a secret deletes the reveal scopes that name it; the record of its reveals stays.
+
+Replacing a value forgets the old one and its expiry. `GET /api/v1/secrets/{id}` lists under `ValueChanges` who wrote a value
+and when, the latest 100, never what it was. The key of a model endpoint and the GitHub token of a vessel are secrets too,
+named after their record; they are renamed and deleted only with it.
+
+## Where a value lives
+
+`Location` says where, and only the first is revealed through the Admiral:
+
+| `Location` | The value | How to create it |
+|---|---|---|
+| `Admiral` | In the Admiral's database, encrypted | `armada secret add <name>` |
+| `Harbor` | Only on the computer of one Harbor, encrypted under a key in that computer's credential store. The Admiral knows the name, when a value was entered and when it expires | `armada secret add <name> --harbor hbr_...`, then enter the value on that computer |
+| `Host` | In a variable or file of the Admiral's host, or of a Harbor's | `--provider EnvironmentVariable --key NPM_TOKEN`, or `--provider FilePath --key /run/secrets/npm` |
+| `Provider` | In another secret manager, read when it is needed | `--provider AwsSecretsManager`, `AzureKeyVaultSecret`, `HashiCorpVault` or `OnePassword`, with `--key` and, where the answer has fields, `--field` |
+| `Lease` | Nowhere: each use gets a credential of at most one hour | `--provider LeaseCommand` or `LeaseTokenExchange` |
+
+**On a Harbor.** The Harbor app shows its secrets under Status, Secrets: add one, enter or replace a value, remove it, or
+show it after you unlock the computer. Without a window, pipe the value in on that computer:
+
+```bash
+op read op://ci/npm/token | armada-harbor --set-secret npm-publish
+```
+
+A reveal there is reported to the Admiral with its reason, also later when the link was down, and listed with the others. A
+secret deleted at the Admiral while the Harbor is connected is deleted there at once. When the Harbor was not connected, its
+app lists the value as one the Admiral no longer knows, no run gets it, and a person removes it. Armada does not remove it by
+itself, because an Admiral restored from an older backup would otherwise destroy the only copy. Back these values up where you
+got them.
+
+**At another secret manager.** Armada runs the manager's own command-line tool (`aws`, `az`, `vault`, `op`) on the host that
+reads the value, with the sign-in that host has. The answer is kept in memory only, and an error says which tool failed, never
+what it printed.
+
+**Leased.** A `LeaseCommand` runs a program of yours that prints the credential and its lifetime as JSON; a
+`LeaseTokenExchange` exchanges another credential at a token endpoint (RFC 8693). A lease over an hour is given back and
+refused. It is revoked when its run ends, with the revoke command or the revocation address (RFC 7009).
+
+A reference that the Admiral's own host reads takes a global admin to create, because that host serves every tenant. A file in
+the Admiral's data directory is never read. On a hosted Admiral all of these live on the tenant's own Harbor, and the Admiral
+keeps no registry key, file or key pair: it stores only what it uses itself, such as a webhook secret. `MaxSecrets` of the
+tenant's plan limits how many it has.
+
+## Expiry
+
+`--expires` takes a date or a number of days. A secret is in its notice when a quarter of its life is left, urgent at three
+days, and then expired. `armada secret list` and `armada doctor` show it, and `armada_vault_secrets_expiring` counts it.
+Each stage is announced once as the `secret.expiring` WebSocket event. The key of a registry is also a `key_expiry` item in Needs
+You ([REGISTRIES.md](REGISTRIES.md#when-a-key-expires)). `MaxRegistries` of the tenant's plan limits how many registries it has.
+
+## Changing the master key
+
+```bash
+armada secret rotate-key --yes
+```
+
+A global admin, signed in, with a fresh elevation makes a new master key. The Admiral encrypts every stored secret and token
+again under it while it keeps working, and then discards the old key. An interrupted change is finished at the next start:
+both keys are kept until nothing needs the old one. A key mounted read-only is changed by whoever mounts it.
+
+**Back up the database again afterwards.** A backup holds ciphertext and never the key, so one taken before the change opens
+only under the old key. Restored without it, secrets and tokens have to be written again; tokens keep working, and cannot be
+revealed. Keep a copy of the key apart from the backups.
+
+Adding, changing and deleting a secret take a signed-in tenant admin with a fresh elevation. No token does it, so no agent does.
 
 ## Who reveals a secret
 
@@ -82,16 +149,86 @@ last revealed one.
 A scoped token is as good as the secrets it names. Where captains run under the account the token is stored on, they can
 reveal with it too. Keep it on a machine and account of its own, the way [CONTAINMENT.md](CONTAINMENT.md) describes.
 
+## Giving a secret to an employee
+
+A run gets a secret only through a secret grant (`sgr_`): one secret, for one employee, tool server of an employee, or workflow
+profile. Look first, then grant:
+
+```bash
+armada secret grant npm-publish --employee Publisher --vessel my-lib --variable NPM_TOKEN --preview
+armada secret grant npm-publish --employee Publisher --vessel my-lib --variable NPM_TOKEN --expires-days 30
+armada secret grant signing --employee Publisher --vessel my-lib --file --variable SIGNING_KEY_FILE --file-name key.pem
+armada secret grant test-db --workflow-profile wfp_abc123 --vessel my-lib --variable TEST_DB_URL
+armada secret grants
+armada secret revoke sgr_abc123
+```
+
+| A grant says | |
+|---|---|
+| Where it applies | At least one vessel (`*` for all), and, when you name them, duties. A `RegistryKey` also names its registries, never all of them |
+| How the run gets the value | In an environment variable, as a file that only its owner reads, or brokered: Armada uses it in a tool of its own and the run never has it |
+| On which host | The value of a secret that the Admiral stores goes to a Harbor only when the grant names that Harbor |
+| Until when | An optional expiry |
+| What the key itself can do | `--key-reach`, in your words. Armada cannot read it from the key |
+| Whether it can be passed down | `--delegable`, off by default |
+
+**Who grants.** A tenant admin, signed in, with a fresh [elevation](AUTHORITY.md#elevation). No token makes a first grant. An
+employee that holds a delegable grant may pass it to employees below it, in its own run (`grant_secret`), with the same reach or
+less: never more vessels, duties, registries, time, or another way of delivery. What it passes down ends when its own grant ends.
+A [remote employee](REMOTE_EMPLOYEES.md) never receives a secret, because it runs outside Armada.
+
+The preview lists the open missions that would receive the value and says of the others why not. It and every list state
+[how well the value is kept apart](CONTAINMENT.md). Retiring an employee revokes its grants, and bringing it back does not
+restore them.
+
+## What a run receives
+
+One planner in the server decides it when a process starts, for captains and checks, on the Admiral's host and on a Harbor:
+
+- **A mission** receives a secret when its employee is active and holds a grant that covers the vessel and the duty, on a host
+  where the value may be. A secret that a Harbor holds sends its missions to that Harbor.
+- **A turn never does**: a conversation turn, a hiring turn, a heartbeat, and a check that a turn starts receive none. Neither
+  does a shadow run of a trial.
+- **A check** receives the `VaultSecret` entries of its workflow profile's `RequiredInputs`, when the profile holds the grant and
+  a person started the check, or when the stage's employee holds it. A check with a command of the caller's own receives none,
+  and a retry runs the profile's command. Readiness asks the store on the host that will run the check, and says so when a
+  profile declares nothing: its checks then inherit the environment of that host.
+- **A tool server** receives what its `Environment` or `Headers` name, when the secret is granted to it for that employee.
+- **A release** receives a registry's key only in the stage that publishes, after its conditions hold.
+
+A file is written outside the workspace, in a folder of the run's own, and removed when the run ends. A restart removes what a
+stopped Armada left. No captain and no check inherits a variable whose name starts with `ARMADA_`, except those that Armada sets
+for that run. A grant cannot set `PATH`, `HOME`, a loader variable such as `LD_PRELOAD`, or a name that starts with `ARMADA_`.
+
+The value is in no prompt, instruction file, handoff, message or memory. `armada secret uses` lists which run received which
+secret, on which host, when, and when that run ended. A granted secret that stayed away is the event `secret.withheld`, with the
+reason.
+
+### What is taken out of what a run says
+
+While a run lasts and for a day after, Armada replaces every value that was handed out with `[REDACTED]` in captain output and
+logs, check output, tool arguments, events, messages, memories, signals, missions and their diffs, agent tasks, the black box,
+socket broadcasts, trace attributes, text sent to other Admirals, and what a Harbor sends. It finds the value whole or split over
+pieces of output, each line of a value with several lines, and its base64, URL, JSON, HTML and hex forms. A binary artifact that
+contains a value is refused.
+
+**What it does not find:** a value that a run changed in another way: reversed, split with other text between, compressed or
+encrypted. A value that only a Harbor holds is never known to the Admiral, so it is taken out of what that Harbor sends, and
+not out of what a run sends to the Admiral's tools by itself. Armada also does not read what a run writes to a file of its workspace, a commit, or a website. A captain that has a value
+can use it. Give it one with as little reach as the work needs, and see [CONTAINMENT.md](CONTAINMENT.md).
+
 ## What a copy of the data exposes
 
 | Someone who has | Can read |
 |---|---|
 | The database alone, or a backup of it | Names, kinds, descriptions and previews of secrets, and the record of reveals. Not a value: it is encrypted |
+| A backup from before a change of the master key | The same as the database alone. Its values open under the old key only |
+| A Harbor's computer, as its user | The secrets that Harbor holds. Not those of the Admiral or of another Harbor |
 | The database and the master key | Every secret's value, as well as every stored token |
 | A personal token with a reveal scope | The secrets its scope names, until the scope is changed or the token revoked |
 
 When the database and the key may both have leaked, replace each secret at its source and write the new value with
-`armada secret add <name> --replace`, then revoke or rotate the tokens as [OPERATIONS.md](OPERATIONS.md#what-a-copy-of-the-data-exposes)
+`armada secret replace <name>`, change the master key with `armada secret rotate-key`, then revoke or rotate the tokens as [OPERATIONS.md](OPERATIONS.md#what-a-copy-of-the-data-exposes)
 says.
 
 ## Outbound addresses

@@ -219,21 +219,34 @@ reveals of their own tokens.
 
 | Someone who has | Can read |
 |---|---|
-| The database alone, or a backup of it | Model endpoint API keys and vessel GitHub token overrides, which are stored as written; everything else in the database. Not a password, a session or a run token: those are hashes. Not a token's value: that copy is encrypted |
-| `settings.json` | `gitHubToken`, the database password with PostgreSQL, and the other secrets set there |
+| The database alone, or a backup of it | Everything in the database that is not a secret. Not a password, a session or a run token: those are hashes. Not a token's value, a model endpoint's API key, a vessel's GitHub token or a secret of the [vault](VAULT.md): those are encrypted. A backup made by a 1.x Admiral, also the one the upgrade makes, holds keys and tokens as written |
+| `settings.json` | The database password with PostgreSQL. Its other secrets are in the vault, and the file names them |
 | The database and the master key | Additionally the value of every personal, harness, Harbor and provisioning token, and can act as their owners until the tokens are revoked or rotated, and the value of every secret in the [vault](VAULT.md) |
 
 When both may have leaked, revoke or rotate every token (`armada token revoke <id>`, `armada token rotate <id>`) and change
-the model endpoint keys. Version 2.0.0 has no command that replaces the master key itself.
+the model endpoint keys. `armada secret rotate-key --yes` replaces the master key and encrypts every stored value again under
+the new one; back up again afterwards, because an older backup opens only under the old key
+([VAULT.md](VAULT.md#changing-the-master-key)).
 
 ### Secrets and outbound addresses
 
 The same key encrypts the [vault](VAULT.md): secrets a tenant stores for the Admiral's own use, such as the credentials of
-A2A peers and webhook secrets. A secret's value is shown only to a tenant admin's elevated session with a reason, or to a
+A2A peers and webhook secrets, the keys of model endpoints and vessels, and the secrets of `settings.json`. A secret's value is shown only to a tenant admin's elevated session with a reason, or to a
 personal token whose reveal scope names it, and each reveal is recorded beside token reveals with `SubjectKind` `secret`.
 `armada doctor` lists the tokens that may reveal secrets under **Tokens That Reveal**. Requests the Admiral sends on a
 tenant's behalf reach public addresses only, unless a tenant admin allowed a private address or range with
 `PUT /api/v1/outbound/allowed-networks`; a hosted Admiral ignores that list. See [VAULT.md](VAULT.md#outbound-addresses).
+
+### Secrets that runs receive
+
+A run gets a secret only through a secret grant ([VAULT.md](VAULT.md#giving-a-secret-to-an-employee)). Its value is in the
+environment of that process, or in a file that only its owner reads under the temporary directory, in a folder whose name starts
+with `armada-secrets-`. The file is removed when the run ends, and a restart removes what a stopped Armada left. To see what a
+run received, use `armada secret uses --run <id>`. To stop a secret from reaching any new run, revoke its grants or delete it;
+a run that already has the value keeps it until it ends, so also replace the value at its source when it may have leaked.
+
+Captains and checks inherit no variable whose name starts with `ARMADA_`. A check that read one, such as `ARMADA_DATA_DIR`, has
+to name it as a secret or get it under another name.
 
 ### Triggers
 
@@ -737,6 +750,31 @@ repositories on the Admiral instead, set `scaffolding.localRepositoryRoot` to a 
 `scaffolding.templateDirectory` holds the templates, one directory each. A request that failed is in `vessel_scaffolds` with
 its error, and its working copy stays in `scaffolds/` under the data directory. See
 [NEW_REPOSITORIES.md](NEW_REPOSITORIES.md).
+
+## Publishing
+
+Settings of the [release pipeline](PUBLISHING.md#the-release-pipeline):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `Publishing.SettleMinutes` | `15` | How long after the start of a push a registry may still show it. Nothing is pushed again before that |
+| `Publishing.ConfirmMinutes` | `60` | How long Armada waits for a registry to serve a pushed version before it asks a person |
+| `Publishing.ProbeBackoffSeconds` | `10` | The first pause between two questions to a registry |
+| `Publishing.MaxPublishAttempts` | `3` | Publish stages for one registry before a person has to look |
+| `Publishing.CommandMinutes` | `60` | The most a build, test or publish command may run |
+| `Publishing.RequestSeconds` | `60` | The most one request to a registry may take |
+| `Publishing.LoopbackOnly` | `false` | Talk to registries on this machine only. For tests |
+
+Alerts for keys and the Armada Publishing dashboard are in [TELEMETRY.md](TELEMETRY.md).
+
+## Outward posts
+
+An employee with the `PostOutward` authority writes on GitHub ([PUBLISHING.md](PUBLISHING.md#outward-posts)). Two settings apply to all of them:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `Outward.MaxPostsPerHour` | `20` | The most posts an hour to one channel, from everyone together |
+| `Outward.Footer` | `true` | End an employee's post with a line that says an AI agent wrote it |
 
 ## Employee memory and session continuity
 

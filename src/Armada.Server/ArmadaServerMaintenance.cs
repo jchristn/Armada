@@ -289,6 +289,7 @@ namespace Armada.Server
                     // Fleet actions: follow Mission-run voyages and dispatch paced pending targets.
                     try { await _Components.FleetActionRunner.SyncMissionRunsAsync(token).ConfigureAwait(false); }
                     catch (Exception fleetActionEx) when (!(fleetActionEx is OperationCanceledException)) { _Components.Logging.Warn(_Header + "fleet action sync error: " + fleetActionEx.Message); }
+                    if (_Components.Publishing != null) await _Components.Publishing.AdvanceAsync(token).ConfigureAwait(false);
 
                     // Run log rotation every 10 health check cycles
                     _Components.HealthCheckCycles++;
@@ -305,6 +306,8 @@ namespace Armada.Server
                             await _Components.Artifacts.SweepExpiredAsync(token: token).ConfigureAwait(false);
                         }
                         catch (Exception storageEx) when (!(storageEx is OperationCanceledException)) { _Components.Logging.Warn(_Header + "scratch workspace and artifact sweep error: " + storageEx.Message); }
+
+                        if (_Components.Publishing != null) await _Components.Publishing.SweepAsync(token).ConfigureAwait(false);
 
                         // Reading docks of conversations archived or idle past conversations.readingDockIdleMinutes (AG-3.13).
                         if (_Components.ReadingDocks != null)

@@ -561,6 +561,51 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Registries and the packages vessels publish to them (AG-8.9).
+        /// </summary>
+        public IRegistryMethods Registries
+        {
+            get => _Registries;
+            protected set => _Registries = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Publish intents (AG-8.13).
+        /// </summary>
+        public IPublishIntentMethods PublishIntents
+        {
+            get => _PublishIntents;
+            protected set => _PublishIntents = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Release approvals (AG-8.11).
+        /// </summary>
+        public IReleaseApprovalMethods ReleaseApprovals
+        {
+            get => _ReleaseApprovals;
+            protected set => _ReleaseApprovals = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Release pipelines (AG-8.10).
+        /// </summary>
+        public IReleaseRunMethods ReleaseRuns
+        {
+            get => _ReleaseRuns;
+            protected set => _ReleaseRuns = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// How vessels are released (AG-8.11).
+        /// </summary>
+        public IVesselReleaseSettingsMethods VesselReleaseSettings
+        {
+            get => _VesselReleaseSettings;
+            protected set => _VesselReleaseSettings = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// Secrets in the vault (AG-4.1).
         /// </summary>
         public ISecretMethods VaultSecrets
@@ -608,9 +653,44 @@ namespace Armada.Core.Database
         public IOutboundAllowedNetworkMethods OutboundAllowedNetworks { get; protected set; } = null!;
 
         /// <summary>
+        /// Secret grants (AG-8.4).
+        /// </summary>
+        public ISecretGrantMethods SecretGrants { get; protected set; } = null!;
+
+        /// <summary>
+        /// The deliveries of secrets to runs (AG-8.5).
+        /// </summary>
+        public ISecretUseMethods SecretUses { get; protected set; } = null!;
+
+        /// <summary>
         /// Registered tool servers (AG-6.10).
         /// </summary>
         public IToolServerMethods ToolServers { get; protected set; } = null!;
+
+        /// <summary>
+        /// The packages vessels publish and use (AG-8.16).
+        /// </summary>
+        public IFleetDependencyMethods FleetDependencies { get; protected set; } = null!;
+
+        /// <summary>
+        /// Propagations and their targets (AG-8.16).
+        /// </summary>
+        public IPropagationMethods Propagations { get; protected set; } = null!;
+
+        /// <summary>
+        /// Outward posts (AG-8.18).
+        /// </summary>
+        public IOutwardPostMethods OutwardPosts { get; protected set; } = null!;
+
+        /// <summary>
+        /// Releases that a workflow publishes (AG-8.20).
+        /// </summary>
+        public IReleaseWorkflowMethods ReleaseWorkflows { get; protected set; } = null!;
+
+        /// <summary>
+        /// The tools of each host (AG-8.17).
+        /// </summary>
+        public IHostToolchainMethods HostToolchains { get; protected set; } = null!;
 
         /// <summary>
         /// The tool servers employees hold (AG-6.10).
@@ -1227,6 +1307,11 @@ namespace Armada.Core.Database
         private ILineageRetrospectiveMethods _LineageRetrospectives = null!;
         private IReviewDetectionMethods _ReviewDetections = null!;
         private ISecretMethods _VaultSecrets = null!;
+        private IRegistryMethods _Registries = null!;
+        private IPublishIntentMethods _PublishIntents = null!;
+        private IReleaseApprovalMethods _ReleaseApprovals = null!;
+        private IReleaseRunMethods _ReleaseRuns = null!;
+        private IVesselReleaseSettingsMethods _VesselReleaseSettings = null!;
         private IEmployeeTemplateMethods _EmployeeTemplates = null!;
         private IA2APeerMethods _A2APeers = null!;
         private IRemoteAgentMethods _RemoteAgents = null!;

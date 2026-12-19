@@ -11,6 +11,7 @@ namespace Armada.Core.Database
     using Armada.Core.Database.Interfaces;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Secrets;
 
     /// <summary>
     /// Findings on either provider, the same SQL for both. Thread safe.
@@ -243,7 +244,7 @@ namespace Armada.Core.Database
                 _Sql.Add(cmd, "@act", entry.Act.ToString());
                 _Sql.Add(cmd, "@state", entry.State.ToString());
                 _Sql.Add(cmd, "@disposition", entry.Disposition?.ToString());
-                _Sql.Add(cmd, "@text", entry.Text);
+                _Sql.Add(cmd, "@text", DeliveredSecrets.Redact(entry.Text));
                 _Sql.Add(cmd, "@employee", entry.ActorEmployeeId);
                 _Sql.Add(cmd, "@user", entry.ActorUserId);
                 _Sql.Add(cmd, "@mission", entry.MissionId);
@@ -294,9 +295,9 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@state", finding.State.ToString());
             _Sql.Add(cmd, "@subject_kind", finding.SubjectKind.ToString());
             _Sql.Add(cmd, "@severity", finding.Severity.ToString());
-            _Sql.Add(cmd, "@scenario", finding.Scenario);
-            _Sql.Add(cmd, "@required_fix", finding.RequiredFix);
-            _Sql.Add(cmd, "@evidence", finding.Evidence);
+            _Sql.Add(cmd, "@scenario", DeliveredSecrets.Redact(finding.Scenario));
+            _Sql.Add(cmd, "@required_fix", DeliveredSecrets.Redact(finding.RequiredFix));
+            _Sql.Add(cmd, "@evidence", DeliveredSecrets.Redact(finding.Evidence));
             _Sql.Add(cmd, "@file_path", finding.File);
             _Sql.Add(cmd, "@line_number", finding.Line);
             _Sql.Add(cmd, "@subject_mission_id", finding.SubjectMissionId);
@@ -312,14 +313,14 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@voyage_id", finding.VoyageId);
             _Sql.Add(cmd, "@vessel_id", finding.VesselId);
             _Sql.Add(cmd, "@disposition", finding.Disposition?.ToString());
-            _Sql.Add(cmd, "@disposition_reason", finding.DispositionReason);
+            _Sql.Add(cmd, "@disposition_reason", DeliveredSecrets.Redact(finding.DispositionReason));
             _Sql.Add(cmd, "@commit_hash", finding.CommitHash);
             _Sql.Add(cmd, "@deferred_objective_id", finding.DeferredObjectiveId);
             _Sql.Add(cmd, "@duplicate_of_finding_id", finding.DuplicateOfFindingId);
             _Sql.Add(cmd, "@disposed_mission_id", finding.DisposedMissionId);
             _Sql.AddDate(cmd, "@disposed_utc", finding.DisposedUtc);
             _Sql.Add(cmd, "@verification", finding.Verification?.ToString());
-            _Sql.Add(cmd, "@verification_evidence", finding.VerificationEvidence);
+            _Sql.Add(cmd, "@verification_evidence", DeliveredSecrets.Redact(finding.VerificationEvidence));
             _Sql.AddDate(cmd, "@verified_utc", finding.VerifiedUtc);
             _Sql.Add(cmd, "@dispute_upheld", finding.DisputeUpheld == null ? null : finding.DisputeUpheld.Value ? 1 : 0);
             _Sql.Add(cmd, "@upheld", finding.Upheld == null ? null : finding.Upheld.Value ? 1 : 0);

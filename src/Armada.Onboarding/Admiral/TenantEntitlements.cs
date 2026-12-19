@@ -98,6 +98,16 @@ namespace Armada.Onboarding.Admiral
         public int? MaxToolServers { get; set; } = null;
 
         /// <summary>
+        /// Most secrets in the tenant's vault, or null for unlimited.
+        /// </summary>
+        public int? MaxSecrets { get; set; } = null;
+
+        /// <summary>
+        /// Most package registries, or null for unlimited.
+        /// </summary>
+        public int? MaxRegistries { get; set; } = null;
+
+        /// <summary>
         /// Last update.
         /// </summary>
         public DateTime? LastUpdateUtc { get; set; } = null;

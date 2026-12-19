@@ -21,6 +21,11 @@ namespace Armada.Core.Services
         public const string ToolServers = "Tool Servers";
 
         /// <summary>
+        /// Hosts that lack a tool which the release commands of a vessel name (AG-8.17).
+        /// </summary>
+        public const string Toolchains = "Toolchains";
+
+        /// <summary>
         /// The address Agent Cards name, against the tunnel's, and whether the Admiral answers there (AG-4.26).
         /// </summary>
         public const string A2AAddress = "A2A Address";

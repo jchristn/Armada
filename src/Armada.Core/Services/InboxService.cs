@@ -12,6 +12,7 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
     using Armada.Core.Services.Authority;
     using Armada.Core.Services.Localization;
+    using Armada.Core.Services.Releases;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -169,6 +170,15 @@ namespace Armada.Core.Services
                         break;
                     case InboxItemKinds.CliPermission:
                         sections.Add(MemorySection(snoozed, kind, async t => (await PendingCliPermissionsAsync(auth, t).ConfigureAwait(false)).Select(r => CliPermissionItem(auth, r)).ToList()));
+                        break;
+                    case InboxItemKinds.ReleaseApproval:
+                        sections.Add(ReleaseApprovalSection(auth, snoozed));
+                        break;
+                    case InboxItemKinds.KeyExpiry:
+                        sections.Add(MemorySection(snoozed, kind, t => KeyExpiryItemsAsync(auth, t)));
+                        break;
+                    case InboxItemKinds.PropagationLeft:
+                        sections.Add(PropagationLeftSection(auth, snoozed));
                         break;
                     case InboxItemKinds.WakeAttention:
                         sections.Add(MemorySection(snoozed, kind, t => WakeAttentionItemsAsync(auth, t)));
@@ -391,6 +401,60 @@ namespace Armada.Core.Services
             });
         }
 
+        private PagedSection<InboxItem> ReleaseApprovalSection(AuthContext auth, HashSet<string> snoozed)
+        {
+            return Guarded(InboxItemKinds.ReleaseApproval, async (window, token) =>
+            {
+                EnumerationQuery query = new EnumerationQuery { ExcludeIds = snoozed };
+                query.CopyPagingFrom(window);
+                string? user = auth.IsAdmin || auth.IsTenantAdmin ? null : auth.UserId ?? "";
+                EnumerationResult<ReleaseApproval> page = await _Database.ReleaseApprovals.EnumerateAsync(query, auth.IsAdmin ? null : auth.TenantId ?? "", ReleaseApprovalStateEnum.Open, user, token).ConfigureAwait(false);
+                List<InboxItem> items = new List<InboxItem>();
+                foreach (ReleaseApproval approval in page.Objects)
+                {
+                    Vessel? vessel = approval.VesselId == null ? null : await _Database.Vessels.ReadAsync(approval.VesselId, token).ConfigureAwait(false);
+                    string name = vessel?.Name ?? approval.ReleaseId;
+                    bool withdrawal = approval.Kind == ReleaseApprovalKindEnum.Withdrawal;
+                    string version = (withdrawal ? approval.CurrentVersion : approval.ProposedVersion) ?? "";
+                    items.Add(new InboxItem
+                    {
+                        Kind = InboxItemKinds.ReleaseApproval, Severity = InboxSeverityEnum.Warning, EntityName = name, EntityType = "release_approval", EntityId = approval.Id,
+                        ExecutiveId = approval.RequestedByEmployeeId, Href = "/releases/" + approval.ReleaseId + "?approval=" + approval.Id
+                    }.Say(new ServerMessage(withdrawal ? ServerMessages.InboxReleaseWithdrawal : ServerMessages.InboxReleaseApproval, "vessel", name, "version", version),
+                        new ServerMessage(withdrawal ? ServerMessages.InboxReleaseWithdrawalDetail : ServerMessages.InboxReleaseApprovalDetail)));
+                }
+
+                return EnumerationResult<InboxItem>.Create(window, items, page.TotalRecords);
+            });
+        }
+
+        private PagedSection<InboxItem> PropagationLeftSection(AuthContext auth, HashSet<string> snoozed)
+        {
+            return Guarded(InboxItemKinds.PropagationLeft, async (window, token) =>
+            {
+                EnumerationQuery query = new EnumerationQuery { ExcludeIds = snoozed };
+                query.CopyPagingFrom(window);
+                string? user = auth.IsAdmin || auth.IsTenantAdmin ? null : auth.UserId ?? "";
+                EnumerationResult<Propagation> page = await _Database.Propagations.EnumerateLeftAsync(query, auth.IsAdmin ? null : auth.TenantId ?? "", user, token).ConfigureAwait(false);
+                return EnumerationResult<InboxItem>.Create(window, page.Objects.Select(p => new InboxItem
+                {
+                    Kind = InboxItemKinds.PropagationLeft, Severity = InboxSeverityEnum.Warning, EntityName = p.SourceVesselName, EntityType = "propagation", EntityId = p.Id, Href = "/releases/" + p.ReleaseId + "?propagation=" + p.Id
+                }.Say(new ServerMessage(ServerMessages.InboxPropagationLeft, "vessel", p.SourceVesselName, "version", p.Version ?? ""),
+                    new ServerMessage(ServerMessages.InboxPropagationLeftDetail, "count", p.LeftForPersonCount.ToString(System.Globalization.CultureInfo.InvariantCulture), "vessels", String.Join(", ", p.Targets.Where(t => t.State == PropagationTargetStateEnum.LeftForPerson).Select(t => t.VesselName))))).ToList(), page.TotalRecords);
+            });
+        }
+
+        // Only an administrator can replace a key, so only administrators are told.
+        private async Task<List<InboxItem>> KeyExpiryItemsAsync(AuthContext auth, CancellationToken token)
+        {
+            if (!auth.IsAdmin && !auth.IsTenantAdmin || String.IsNullOrEmpty(auth.TenantId)) return new List<InboxItem>();
+            return (await new RegistryKeyReader(_Database).KeysNeedingAttentionAsync(auth.TenantId, token).ConfigureAwait(false)).Select(key => new InboxItem
+            {
+                Kind = InboxItemKinds.KeyExpiry, Severity = RegistryKeyMessages.NeedsPush(key) ? InboxSeverityEnum.Warning : InboxSeverityEnum.Info, EntityName = key.SecretName, EntityType = "secret",
+                EntityId = key.SecretId, Href = "/vault?secret=" + key.SecretId, RegistryKey = key, ExpiresUtc = key.ExpiresUtc
+            }.Say(RegistryKeyMessages.Title(key), RegistryKeyMessages.Detail(key))).ToList();
+        }
+
         private static InboxItem ModelAlertItem(ModelAlert alert)
         {
             return new InboxItem
@@ -439,7 +503,7 @@ namespace Armada.Core.Services
         {
             InboxKind? kind = InboxKindCatalog.Find(item.Kind);
             item.Id = item.EntityId ?? "";
-            item.Tier = kind?.Tier ?? InboxTierEnum.Problem;
+            item.Tier = item.Kind == InboxItemKinds.KeyExpiry && RegistryKeyMessages.NeedsPush(item.RegistryKey) ? InboxTierEnum.Decision : kind?.Tier ?? InboxTierEnum.Problem;
             item.GroupKey = item.LineageId == null ? null : item.Kind + ":" + item.LineageId;
             item.GroupAnswer = kind?.GroupAnswer ?? false;
             if (item.WaitsKey.Length == 0) item.WaitsKey = ServerMessages.InboxWaitsNothing;

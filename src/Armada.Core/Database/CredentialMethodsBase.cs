@@ -135,6 +135,31 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public Task<List<Credential>> EnumerateAfterAsync(string? afterId, int limit, CancellationToken token = default)
+        {
+            return _Sql.QueryAsync("SELECT * FROM credentials WHERE id > @id ORDER BY id" + _Sql.Page(0, Math.Clamp(limit, 1, 1000)) + ";", cmd => _Sql.Add(cmd, "@id", afterId ?? ""), FromReader, token);
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> ReplaceEncryptedTokenAsync(string id, string expected, string encrypted, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            if (String.IsNullOrEmpty(expected)) throw new ArgumentNullException(nameof(expected));
+            if (String.IsNullOrEmpty(encrypted)) throw new ArgumentNullException(nameof(encrypted));
+            int changed = 0;
+            await _Sql.WriteAsync(async (conn, tx) =>
+            {
+                changed = await _Sql.ExecuteAsync(conn, tx, "UPDATE credentials SET encrypted_token = @encrypted WHERE id = @id AND encrypted_token = @expected;", cmd =>
+                {
+                    _Sql.Add(cmd, "@encrypted", encrypted);
+                    _Sql.Add(cmd, "@id", id);
+                    _Sql.Add(cmd, "@expected", expected);
+                }, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return changed > 0;
+        }
+
+        /// <inheritdoc />
         public async Task DeleteAsync(string tenantId, string id, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));

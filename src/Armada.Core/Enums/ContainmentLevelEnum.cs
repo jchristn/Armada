@@ -21,6 +21,12 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Every captain runs on a Harbor under another account, and only the Admiral's account reads the Admiral's data.
         /// </summary>
-        SeparateAccount
+        SeparateAccount,
+
+        /// <summary>
+        /// Said of one secret (AG-8.8): its value is on a publishing Harbor on another computer than the Admiral, and no captain of
+        /// another employee runs any command it likes there.
+        /// </summary>
+        SeparateHost
     }
 }

@@ -38,7 +38,8 @@ def sync(
 ) -> Secret:
     """Get a secret
 
-     A secret by id (sec_) or name, without its value. An admin also gets RevealScopes, the personal
+     A secret by id (sec_) or name, without its value. Location says where the value is. ValueChanges is
+    who wrote it and when, newest first, at most 100. An admin also gets RevealScopes, the personal
     tokens that may reveal it.
 
     Args:
@@ -61,7 +62,8 @@ async def asyncio(
 ) -> Secret:
     """Get a secret
 
-     A secret by id (sec_) or name, without its value. An admin also gets RevealScopes, the personal
+     A secret by id (sec_) or name, without its value. Location says where the value is. ValueChanges is
+    who wrote it and when, newest first, at most 100. An admin also gets RevealScopes, the personal
     tokens that may reveal it.
 
     Args:
