@@ -4,9 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Employee, StandingOrder, StandingOrderDefinition, StandingOrderRevision, Trigger, TriggerFire, TriggerTestResult, Wake } from 'armada-ai-client/types/models';
 import {
   ApiError, createStandingOrder, createTrigger, enumerateEmployees, enumerateStandingOrderRevisions, enumerateStandingOrders, enumerateTriggerFires, enumerateTriggers, enumerateWakes, getStandingOrder, getTrigger, getWake,
-  pauseStandingOrder, testTrigger, wakeStandingOrder,
+  pauseStandingOrder, cancelWake, getNextWake, resumeStandingOrder, scheduleWake, testTrigger, wakeStandingOrder,
 } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
+import NextWakeCard from '../components/orders/NextWakeCard';
 import OrganizationHub from './OrganizationHub';
 import StandingOrderDetail from './StandingOrderDetail';
 import TriggerDetail from './TriggerDetail';
@@ -18,7 +19,7 @@ vi.mock('armada-ai-client', async (importOriginal) => {
   return {
     ...actual,
     createStandingOrder: vi.fn(), createTrigger: vi.fn(), enumerateEmployees: vi.fn(), enumerateStandingOrderRevisions: vi.fn(), enumerateStandingOrders: vi.fn(), enumerateTriggerFires: vi.fn(), enumerateTriggers: vi.fn(),
-    enumerateWakes: vi.fn(), getStandingOrder: vi.fn(), getTrigger: vi.fn(), getWake: vi.fn(), pauseStandingOrder: vi.fn(), testTrigger: vi.fn(), wakeStandingOrder: vi.fn(),
+    enumerateWakes: vi.fn(), getStandingOrder: vi.fn(), getTrigger: vi.fn(), getWake: vi.fn(), pauseStandingOrder: vi.fn(), cancelWake: vi.fn(), getNextWake: vi.fn(), resumeStandingOrder: vi.fn(), scheduleWake: vi.fn(), testTrigger: vi.fn(), wakeStandingOrder: vi.fn(),
     listUsers: vi.fn(async () => ({ ...none, totalRecords: 1, objects: [{ id: 'usr_1', tenantId: 'default', email: 'owner@example.com' }] })), listVessels: vi.fn(async () => none), listPipelines: vi.fn(async () => none),
     listAuthorityGrants: vi.fn(async () => none), enumerateAuthorityGrants: vi.fn(async () => none), getEmployee: vi.fn(async (id: string) => ({ id, name: 'Quinn' })),
   };
@@ -47,7 +48,7 @@ const order = (over: Partial<StandingOrder> = {}): StandingOrder => ({
   createdUtc: '2026-12-01T00:00:00Z', lastUpdateUtc: '2026-12-02T08:00:00Z', ...over,
 });
 const wake = (over: Partial<Wake> = {}): Wake => ({
-  id: 'wak_1', tenantId: 'default', standingOrderId: 'sor_1', employeeId: 'emp_1', dueUtc: '2026-12-02T06:00:00Z', source: 'Schedule', sourceReference: null, note: null, state: 'Ended', outcome: 'Quiet', summary: 'The build is green.', condition: null,
+  id: 'wak_1', tenantId: 'default', standingOrderId: 'sor_1', employeeId: 'emp_1', dueUtc: '2026-12-02T06:00:00Z', source: 'Schedule', sourceReference: null, note: null, askedUtc: null, conversationId: null, missionId: null, isPrivate: false, state: 'Ended', outcome: 'Quiet', summary: 'The build is green.', condition: null,
   requestedNextUtc: null, attempt: 1, claimedBy: null, inboxItemId: null, turnId: null, voyageId: null, lineageId: null, requestedByUserId: null, intervalMinutes: 60, createdUtc: '2026-12-02T06:00:00Z', startedUtc: '2026-12-02T06:00:00Z',
   endedUtc: '2026-12-02T06:03:00Z', lastUpdateUtc: '2026-12-02T06:03:00Z', ...over,
 });
@@ -247,5 +248,50 @@ describe('Triggers', () => {
     expect(await screen.findByRole('heading', { name: 'storefront issues' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Test' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+  });
+});
+
+describe('One-time wakes', () => {
+  const once = (over: Partial<Wake> = {}) => wake({ id: 'wak_9', standingOrderId: '', source: 'Once', sourceReference: 'emp_1', state: 'Waiting', outcome: null, summary: null, note: 'Check release 4.', askedUtc: '2026-12-02T05:00:00Z', startedUtc: null, endedUtc: null, ...over });
+  const next = { employeeId: 'emp_1', dueUtc: '2026-12-02T06:00:00Z', source: 'Once', standingOrderId: null, title: null, wakeId: 'wak_9', frozen: false, triggers: 0, drafts: 1, paused: 0 } as never;
+
+  it('says when an employee wakes next, starts a draft, sets a wake and cancels one', async () => {
+    vi.mocked(getNextWake).mockResolvedValue(next);
+    vi.mocked(enumerateWakes).mockResolvedValue(page([once()]));
+    vi.mocked(enumerateStandingOrders).mockResolvedValue(page([order({ state: 'Draft' })]));
+    vi.mocked(resumeStandingOrder).mockResolvedValue(order());
+    vi.mocked(scheduleWake).mockResolvedValue(once());
+    vi.mocked(cancelWake).mockResolvedValue(once({ state: 'Ended', outcome: 'Skipped' }));
+    render(<MemoryRouter><NextWakeCard employee={employee} /></MemoryRouter>);
+    expect(await screen.findByText('Wakes 2026-12-02T06:00:00Z, for a one-time wake')).toBeInTheDocument();
+    expect(screen.getByText('1 standing order is a draft and has not started.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Start: Watch main' }));
+    await waitFor(() => expect(resumeStandingOrder).toHaveBeenCalledWith('sor_1'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Wake it once' }));
+    const dialog = screen.getByRole('dialog', { name: 'Wake Quinn once' });
+    expect(within(dialog).getByRole('button', { name: 'Set the wake' })).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText('What it should look at or do'), { target: { value: 'Look again' } });
+    fireEvent.change(within(dialog).getByLabelText('When'), { target: { value: '180' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Set the wake' }));
+    await waitFor(() => expect(scheduleWake).toHaveBeenCalledWith({ employeeId: 'emp_1', note: 'Look again', afterMinutes: 180 }));
+
+    fireEvent.click(screen.getByRole('button', { name: /^Cancel the wake: / }));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel the wake' }));
+    await waitFor(() => expect(cancelWake).toHaveBeenCalledWith('wak_9'));
+  });
+
+  it('lists those that wait, and shows one without an order behind it', async () => {
+    vi.mocked(enumerateWakes).mockResolvedValue(page([once({ isPrivate: true, note: null })]));
+    renderAt('/organization?tab=orders&view=once');
+    expect(await screen.findByText(/so its text is not shown/)).toBeInTheDocument();
+    expect(enumerateWakes).toHaveBeenCalledWith(expect.objectContaining({ source: 'Once', status: 'Waiting' }));
+    vi.mocked(getWake).mockResolvedValue(once({ conversationId: 'cnv_1' }));
+    fireEvent.click(screen.getByRole('link', { name: '2026-12-02T06:00:00Z' }));
+    expect(await screen.findByRole('heading', { name: 'One-time wake' })).toBeInTheDocument();
+    expect(screen.getByText('It asked for this itself')).toBeInTheDocument();
+    expect(screen.getByText('Check release 4.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancel the wake' })).toBeInTheDocument();
+    expect(getStandingOrder).not.toHaveBeenCalled();
   });
 });

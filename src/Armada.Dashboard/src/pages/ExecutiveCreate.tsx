@@ -2,15 +2,17 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 import { Link, useNavigate } from 'react-router-dom';
 import { apiErrorMessage, createExecutive, listCaptains, listExecutiveTemplates, listFleets, listUsers, listVessels, previewExecutive } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import type { AuthorityKind, Captain, ExecutivePreview, ExecutiveTemplate, Fleet, UserMaster, Vessel } from 'armada-ai-client/types/models';
+import type { AuthorityKind, Captain, ExecutivePreview, ExecutiveTemplate, Fleet, StandingOrderDefinition, UserMaster, Vessel } from 'armada-ai-client/types/models';
 import AuthorityPreviewPanel from '../components/executives/AuthorityPreviewPanel';
 import ChoiceList from '../components/executives/ChoiceList';
+import OrderFields from '../components/orders/OrderFields';
 import PageHeader from '../components/shared/PageHeader';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { executivePath, EXECUTIVES_PATH } from '../lib/askNavigation';
 import { choiceProblem, executiveBody, executiveErrorText, executiveForm, formProblem, needsPlace, PERMISSION_TEXT, PERMISSIONS, permissionsOf, STARTING_POINTS, startingPointOf, type ExecutiveForm, type FormProblem, type ShipBy } from '../lib/executives';
+import { scheduleText, standingOrderBody, templateOrderForm, type StandingOrderForm } from '../lib/standingOrders';
 
 const PREVIEW_DELAY_MS = 300;
 
@@ -79,6 +81,8 @@ export default function ExecutiveCreate() {
   const shipBy: ShipBy = form.permissions.includes('Land') ? 'Land' : 'OpenPullRequest';
   const chosen = templates.find((row) => row.id === form.template);
   const set = (change: Partial<ExecutiveForm>) => { setForm({ ...form, ...change }); setProblem(null); };
+  const setOrder = (patch: Partial<StandingOrderForm>) => { setForm((current) => ({ ...current, order: current.order && { ...current.order, ...patch } })); setProblem(null); };
+  const orderPreview = form.order && standingOrderBody(form.order, null);
   const toggle = (kind: AuthorityKind) => set({ permissions: form.permissions.includes(kind) ? form.permissions.filter((other) => other !== kind) : [...form.permissions, kind] });
   const problemOf = (field: FormProblem['field']) => problem?.field === field && <p id={`${id}-${field}-problem`} className="form-error" role="alert">{t(problem.message)}</p>;
 
@@ -87,7 +91,7 @@ export default function ExecutiveCreate() {
     const wrong = formProblem(form);
     setProblem(wrong);
     if (wrong) {
-      formRef.current?.querySelector<HTMLElement>(`[data-field="${wrong.field}"] input`)?.focus();
+      formRef.current?.querySelector<HTMLElement>(`[data-field="${wrong.field}"] :is(input, summary)`)?.focus();
       return;
     }
 
@@ -114,12 +118,12 @@ export default function ExecutiveCreate() {
             <fieldset className="form-fieldset choice-cards">
               <legend>{t('Start from')}</legend>
               <label className="choice-card">
-                <input type="radio" name={`${id}-template`} checked={form.template === ''} onChange={() => set({ template: '' })} />
+                <input type="radio" name={`${id}-template`} checked={form.template === ''} onChange={() => set({ template: '', order: null })} />
                 <span><strong>{t('Blank')}</strong><span className="text-dim">{t('General instructions. You describe the job.')}</span></span>
               </label>
               {templates.map((row) => (
                 <label key={row.id} className="choice-card">
-                  <input type="radio" name={`${id}-template`} checked={form.template === row.id} onChange={() => set({ template: row.id })} />
+                  <input type="radio" name={`${id}-template`} checked={form.template === row.id} onChange={() => set({ template: row.id, order: row.standingOrder ? templateOrderForm(row.standingOrder, t) : null })} />
                   <span><strong>{t(row.title)}</strong><span className="text-dim">{t(row.description)}</span></span>
                 </label>
               ))}
@@ -216,6 +220,23 @@ export default function ExecutiveCreate() {
             <label className="checkbox-row"><input type="radio" name={`${id}-captains`} checked={!form.anyCaptain} onChange={() => set({ anyCaptain: false })} /><span>{t('Only the captains I choose')}</span></label>
             {!form.anyCaptain && <ChoiceList legend={t('Captains')} choices={captains.map((captain) => ({ id: captain.id, name: captain.name, note: captain.runtime }))} selected={form.captainIds} onChange={(ids) => set({ captainIds: ids })} empty={t('No captains yet.')} />}
             {problemOf('captains')}
+          </section>
+
+          <section className="card" data-field="order">
+            <h3>{t('What does it look after by itself?')}</h3>
+            {!form.order ? <p className="text-dim">{t('Nothing yet. It works only when somebody talks to it. You can add a standing order after you create it.')}</p> : (
+              <>
+                <p className="text-dim">{t('This standing order comes with the template. Without one, it works only when somebody talks to it.')}</p>
+                <p><strong>{form.order.title}</strong> <span className="text-dim">{scheduleText(t, orderPreview as StandingOrderDefinition)}</span><br />{form.order.objective}</p>
+                <label className="checkbox-row"><input type="checkbox" checked={form.order.start} onChange={(event) => setOrder({ start: event.target.checked })} /><span>{t('Start it as soon as the executive is created')}</span></label>
+                <p className="text-dim">{form.order.start ? t('Each wake runs an agent and uses your allowance. You can pause it at any time.') : t('It is kept as a draft and wakes nobody until you start it.')}</p>
+                <details>
+                  <summary>{t('Read it in full or change it')}</summary>
+                  <div className="form-stack"><OrderFields form={form.order} onChange={setOrder} busy={saving} /></div>
+                </details>
+              </>
+            )}
+            {problemOf('order')}
           </section>
 
           {error && <div className="alert alert-error" role="alert">{error}</div>}
