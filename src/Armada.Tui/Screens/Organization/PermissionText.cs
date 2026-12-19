@@ -53,6 +53,7 @@ namespace Armada.Tui.Screens.Organization
                 case AuthorityKindEnum.UseToolServer: return "Use outside tools";
                 case AuthorityKindEnum.ConsultOutside: return "Work with employees of other organizations";
                 case AuthorityKindEnum.SetStandingOrders: return "Set its own standing orders";
+                case AuthorityKindEnum.UseChat: return "Write first in a chat channel";
                 default: return kind.ToString();
             }
         }
@@ -72,6 +73,7 @@ namespace Armada.Tui.Screens.Organization
                 case AuthorityKindEnum.Hire: return "Create employees that report to it, up to the number you set.";
                 case AuthorityKindEnum.Retune: return "Change the instructions, duties and captains of employees below it.";
                 case AuthorityKindEnum.Retire: return "Stop giving work to an employee below it. The history stays.";
+                case AuthorityKindEnum.UseChat: return "Report, ask or warn in the linked channels you choose. Where people from outside read along it needs the other permission, to post where outsiders read.";
                 case AuthorityKindEnum.OpenPullRequest: return "Open and update pull requests, which a person can then review and merge.";
                 case AuthorityKindEnum.Land: return "Merge the changes of a mission into the main branch.";
                 case AuthorityKindEnum.CreateVessel: return "Register a repository from any account as a vessel, so that work can start on it.";

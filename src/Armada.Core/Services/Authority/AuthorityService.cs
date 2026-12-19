@@ -362,8 +362,9 @@ namespace Armada.Core.Services.Authority
             if (!AuthorityKindCatalog.Reaches(item.Scopes, demand)) return item.State == AuthorityItemStateEnum.Active ? AuthorityCoverageEnum.OutOfScope : AuthorityCoverageEnum.NotGranted;
             switch (item.State)
             {
-                case AuthorityItemStateEnum.Active when item.Kind == AuthorityKindEnum.PostOutward:
+                case AuthorityItemStateEnum.Active when item.Kind == AuthorityKindEnum.PostOutward || item.Kind == AuthorityKindEnum.UseChat:
                     if (!await _Outward.IsWithinRateAsync(actor, item, demand, token).ConfigureAwait(false)) return AuthorityCoverageEnum.LimitReached;
+                    if (item.Kind == AuthorityKindEnum.UseChat) return AuthorityCoverageEnum.Covered;
                     return item.AfterUntrusted || !await _Outward.HasReadUntrustedAsync(actor, token).ConfigureAwait(false) ? AuthorityCoverageEnum.Covered : AuthorityCoverageEnum.ReadUntrusted;
                 case AuthorityItemStateEnum.Active: return await IsWithinLimitsAsync(actor, item, demand, token).ConfigureAwait(false) ? AuthorityCoverageEnum.Covered : AuthorityCoverageEnum.LimitReached;
                 case AuthorityItemStateEnum.Expired: return AuthorityCoverageEnum.Expired;

@@ -1267,6 +1267,7 @@ namespace Armada.Server
             }
             _Components.TokenSource.Cancel();
             _Components.Chat?.Host.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            _Components.Chat?.Voice.Dispose();
             _Components.A2A?.Dispose();
             _Components.AskTracker?.Stop();
             _Components.PushNotifications?.Dispose();

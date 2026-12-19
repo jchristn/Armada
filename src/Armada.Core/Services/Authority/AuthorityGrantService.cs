@@ -372,7 +372,8 @@ namespace Armada.Core.Services.Authority
             if ((request.HeadcountLimit.HasValue || request.DepthLimit.HasValue) && !kind.HasTreeLimits) return kind.Kind + " takes no HeadcountLimit or DepthLimit.";
             if ((request.RetuneLimit.HasValue || request.RetunePeriodHours.HasValue || request.TrialRequired) && kind.Kind != AuthorityKindEnum.Retune)
                 return kind.Kind + " takes no RetuneLimit, RetunePeriodHours or TrialRequired.";
-            if ((request.AfterUntrusted || request.RatePerHour.HasValue) && !kind.HasOutwardLimits) return kind.Kind + " takes no AfterUntrusted or RatePerHour.";
+            if (request.AfterUntrusted && !kind.HasOutwardLimits) return kind.Kind + " takes no AfterUntrusted.";
+            if (request.RatePerHour.HasValue && !kind.HasOutwardLimits && !kind.HasPostRate) return kind.Kind + " takes no RatePerHour.";
             if (request.AfterUntrusted && !request.RatePerHour.HasValue) return "AfterUntrusted lets text written by strangers lead to a public post without a person reading it. Send RatePerHour with it.";
             if (request.AfterUntrusted && request.Scopes.Any(s => s?.Value == AuthorityScope.Any)) return "AfterUntrusted is given for named channels only. Name them instead of *.";
             if (request.RetunePeriodHours.HasValue && !request.RetuneLimit.HasValue) return "RetunePeriodHours counts RetuneLimit: send both.";
@@ -407,7 +408,11 @@ namespace Armada.Core.Services.Authority
                 case AuthorityScopeKindEnum.Runtime: return NameOf<AgentRuntimeEnum>(value);
                 case AuthorityScopeKindEnum.LandingMode: return NameOf<LandingModeEnum>(value);
                 case AuthorityScopeKindEnum.RetuneClass: return NameOf<RetuneClassEnum>(value);
-                case AuthorityScopeKindEnum.Channel: return OutwardChannels.Normalize(value);
+                case AuthorityScopeKindEnum.Channel:
+                    // A linked channel, or a whole connection. What is on GitHub is no channel of UseChat.
+                    if (value.StartsWith(Constants.ChatLinkIdPrefix, StringComparison.Ordinal)) return (await _Database.ChatLinks.ReadAsync(tenantId, value, token).ConfigureAwait(false))?.Id;
+                    if (value.StartsWith(Constants.ChatConnectionIdPrefix, StringComparison.Ordinal)) return (await _Database.ChatConnections.ReadAsync(value, token).ConfigureAwait(false))?.TenantId == tenantId ? value : null;
+                    return kind == AuthorityKindEnum.UseChat ? null : OutwardChannels.Normalize(value);
                 default: return value.Length <= 450 ? value : null;
             }
         }
@@ -489,12 +494,20 @@ namespace Armada.Core.Services.Authority
                 case AuthorityScopeKindEnum.Captain: name = (await _Database.Captains.ReadAsync(tenantId, scope.Value, token).ConfigureAwait(false))?.Name; break;
                 case AuthorityScopeKindEnum.Login: name = (await _Database.RuntimeLogins.ReadAsync(tenantId, scope.Value, token).ConfigureAwait(false))?.Name; break;
                 case AuthorityScopeKindEnum.Pipeline: name = (await _Database.Pipelines.ReadAsync(scope.Value, token).ConfigureAwait(false))?.Name; break;
+                case AuthorityScopeKindEnum.Channel: name = await ChatNameAsync(tenantId, scope.Value, token).ConfigureAwait(false); break;
                 case AuthorityScopeKindEnum.Subtree: name = (await _Database.Employees.ReadAsync(tenantId, scope.Value, token).ConfigureAwait(false))?.Name; break;
             }
 
             string text = name ?? scope.Value;
             names[scope.Value] = text;
             return text;
+        }
+
+        private async Task<string?> ChatNameAsync(string tenantId, string value, CancellationToken token)
+        {
+            if (value.StartsWith(Constants.ChatConnectionIdPrefix, StringComparison.Ordinal)) return (await _Database.ChatConnections.ReadAsync(value, token).ConfigureAwait(false))?.Name;
+            ChatLink? link = value.StartsWith(Constants.ChatLinkIdPrefix, StringComparison.Ordinal) ? await _Database.ChatLinks.ReadAsync(tenantId, value, token).ConfigureAwait(false) : null;
+            return link == null ? null : link.ChannelName ?? link.ChannelId;
         }
 
         private async Task RecordAsync(AuthContext caller, Employee employee, AuthorityItem item, string eventType, string message, CancellationToken token)

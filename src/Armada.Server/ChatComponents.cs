@@ -31,5 +31,10 @@ namespace Armada.Server
 
         /// <summary>Takes the calls of Microsoft Teams.</summary>
         internal TeamsInbound Teams { get; init; } = null!;
+
+        /// <summary>
+        /// Lets employees write first.
+        /// </summary>
+        internal ChatVoice Voice { get; set; } = null!;
     }
 }

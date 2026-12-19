@@ -10,6 +10,7 @@ namespace Armada.Core.Services.Authority
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Chat;
     using Armada.Core.Services.Publishing;
     using Armada.Core.Settings;
 
@@ -107,6 +108,16 @@ namespace Armada.Core.Services.Authority
 
                 // A public repository is covered only by an item that names its visibility (AG-6.16).
                 if (String.Equals(args.Visibility, RepositoryVisibilityEnum.Public.ToString(), StringComparison.OrdinalIgnoreCase)) demand.Named.Add(AuthorityScopeKindEnum.Visibility);
+                return needs;
+            }
+
+            if (requirement.Authority.Value == AuthorityKindEnum.UseChat)
+            {
+                // Where people from outside read along it is a post to strangers, whatever the grant for the channel says.
+                needs.Demands.Clear();
+                ChatLink? link = await ChatVoice.FindLinkAsync(_Database, tenantId, ChatVoice.ChannelOf(act.Json), token).ConfigureAwait(false);
+                if (link != null)
+                    needs.Demands.Add(new AuthorityDemand(link.HasOutsidePeople ? AuthorityKindEnum.PostOutward : AuthorityKindEnum.UseChat).With(AuthorityScopeKindEnum.Channel, link.Id).With(AuthorityScopeKindEnum.Channel, link.ConnectionId));
                 return needs;
             }
 

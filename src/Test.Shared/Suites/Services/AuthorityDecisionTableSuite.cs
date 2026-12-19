@@ -30,7 +30,7 @@ namespace Test.Shared.Suites.Services
             {
                 Pure("every_row_decides", "Each row of the table decides for some caller, and every combination of facts has an answer", TestTags.Positive, EveryRowDecides),
                 Pure("rules_hold_for_every_fact", "No facts let an employee do a person's act, change itself, or act with no item and no duty", TestTags.Negative, RulesHold),
-                Pure("every_kind_is_declared", "The sixteen kinds have a row, and each of them can be granted", TestTags.Positive, EveryKindIsDeclared),
+                Pure("every_kind_is_declared", "The seventeen kinds have a row, and each of them can be granted", TestTags.Positive, EveryKindIsDeclared),
                 Case("workspace_kinds", "An item that names the Dock kind does not cover Scratch work, and one without a kind covers both", TestTags.Positive, WorkspaceKindsAsync),
                 Case("grant_covers_its_scope", "An item covers a vessel, a fleet or any, and nothing else", TestTags.Positive, GrantCoversItsScopeAsync),
                 Case("choices_need_their_own_kind", "A dispatch that names a pipeline or a captain needs those kinds too", TestTags.Negative, ChoicesNeedTheirOwnKindAsync),
@@ -95,7 +95,7 @@ namespace Test.Shared.Suites.Services
         private static void EveryKindIsDeclared()
         {
             AssertEqual(String.Join(",", Enum.GetNames<AuthorityKindEnum>()), String.Join(",", AuthorityKindCatalog.Rows.Select(r => r.Kind)), "one row for each kind, in order");
-            AssertEqual(16, AuthorityKindCatalog.Rows.Count);
+            AssertEqual(17, AuthorityKindCatalog.Rows.Count);
             AssertEqual("", String.Join(",", AuthorityKindCatalog.Rows.Where(r => r.ArrivesWith != null).Select(r => r.Kind)));
             AssertEqual("UseToolServer", String.Join(",", AuthorityKindCatalog.Rows.Where(r => r.HeldThrough != null).Select(r => r.Kind)), "held through tool grants, not as an item");
             foreach (AuthorityKindDefinition row in AuthorityKindCatalog.Rows) AssertTrue(row.RequiredScopes.All(row.Scopes.Contains), row.Kind + " requires a scope it takes");
@@ -362,7 +362,7 @@ namespace Test.Shared.Suites.Services
         {
             AuthorityPreviewRequest request = new AuthorityPreviewRequest { Tool = "dispatch", Arguments = JsonHelper.Serialize(new { vesselId = fx.Vessel1.Id }) };
             AuthorityPreview before = (await fx.Grants.PreviewAsync(fx.Admin, fx.Vp.Id, request)).Value!;
-            AssertEqual(16, before.Lines.Count);
+            AssertEqual(17, before.Lines.Count);
             AssertTrue(before.Lines.All(l => !l.WithoutAsking && l.Text.Length > 0));
             AssertEqual(AuthorityOutcomeEnum.NeedsApproval, before.Decision!.Outcome);
             AssertTrue(before.NotCovered.Count > 0, "it says what authority does not cover");

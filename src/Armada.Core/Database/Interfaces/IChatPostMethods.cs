@@ -91,6 +91,28 @@ namespace Armada.Core.Database.Interfaces
         Task<int> CountInThreadAsync(string connectionId, string channelId, string threadId, DateTime? sinceUtc, CancellationToken token = default);
 
         /// <summary>
+        /// How many texts an employee put in a linked channel by itself.
+        /// </summary>
+        /// <param name="linkId">Link.</param>
+        /// <param name="employeeId">Employee.</param>
+        /// <param name="sinceUtc">From this time on.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many. A text in several parts counts once.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when an id is null or empty.</exception>
+        Task<int> CountByEmployeeSinceAsync(string linkId, string employeeId, DateTime sinceUtc, CancellationToken token = default);
+
+        /// <summary>
+        /// The post behind a message of the chat service.
+        /// </summary>
+        /// <param name="connectionId">Connection.</param>
+        /// <param name="channelId">Channel at the service.</param>
+        /// <param name="messageId">Message at the service.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The post, or null when Armada did not write that message.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when an id is null or empty.</exception>
+        Task<ChatPost?> ReadByMessageAsync(string connectionId, string channelId, string messageId, CancellationToken token = default);
+
+        /// <summary>
         /// Delete the finished posts made before a time.
         /// </summary>
         /// <param name="beforeUtc">The time (UTC).</param>

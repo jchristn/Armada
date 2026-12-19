@@ -158,6 +158,22 @@ thread says so. A post is sent again when the service did not say that it took i
 a person's message between them (further ones are not delivered). A freeze stops listening and posting; posts wait up to four hours. Records
 of what arrived and what was posted are deleted with the trigger fires and the notification deliveries.
 
+## Employees write first
+
+An employee reports, asks or warns in a linked channel with the MCP tool `post_to_chat`. Its answers to messages from a channel go
+back by themselves and need no grant.
+
+| Rule | How |
+|---|---|
+| It needs a grant | `UseChat` for the link (`chl_`) or for every channel of a connection (`chc_`), with `RatePerHour` if you want a limit. Without it the post waits as a proposal, and an admin who approves it lets it out under the employee's name |
+| Outsiders read it | A link with `HasOutsidePeople` needs `PostOutward` for the channel and no `UseChat` covers it. A run that has read text from outside then asks a person, unless the grant allows it |
+| It calls people | `mention` names up to five users by id or email, each with a linked account. A name or `@channel` in the text notifies nobody |
+| Nothing secret leaves | The text is cleaned of the secrets delivered to the run and of anything that looks like one, before it is stored |
+| A thread | `replyTo` names an earlier post (`cho_`) |
+
+What a linked person answers in the thread of such a post starts a conversation with the executive of that channel, which is given the
+post as well. The guards of the channel hold here too: 120 posts an hour, and 20 without a person between them in one thread.
+
 ## Who can read it
 
 | Where | What is there | Who can read it |

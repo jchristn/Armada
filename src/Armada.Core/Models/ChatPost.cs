@@ -1,7 +1,10 @@
 namespace Armada.Core.Models
 {
     using System;
+    using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
+    using Armada.Core.Services.Chat;
 
     /// <summary>
     /// A message Armada posts to a chat (AG-16.13): stored first, sent within the provider's limits, tried again, and shown as
@@ -48,6 +51,17 @@ namespace Armada.Core.Models
         /// The text, with secrets removed.
         /// </summary>
         public string Text { get; set; } = String.Empty;
+
+        /// <summary>
+        /// The people it calls by name, before its text.
+        /// </summary>
+        [CollectionBound(ChatVoice.MaxMentions, Reason = "ChatVoice refuses more")]
+        public List<ChatMention> Mentions { get; set; } = new List<ChatMention>();
+
+        /// <summary>
+        /// The post (cho_ prefix) that opens its thread, when that was not sent yet. ThreadId is filled in when it was.
+        /// </summary>
+        public string? ThreadPostId { get; set; } = null;
 
         /// <summary>
         /// The employee who says it, or null for Armada itself.

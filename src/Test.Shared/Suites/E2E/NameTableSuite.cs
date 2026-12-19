@@ -712,6 +712,11 @@ namespace Test.Shared.Suites.E2E
                 Client = "ChatClient",
                 IdPrefix = "cho_"
             },
+            new NameTableRow("Employees write in chat")
+            {
+                Word = "post_to_chat",
+                Tools = new List<string> { "post_to_chat" }
+            },
             new NameTableRow("Chat app manifest")
             {
                 Word = "chat/manifests",
@@ -887,8 +892,8 @@ namespace Test.Shared.Suites.E2E
                 missing.AddRange(row.Routes.Where(r => !live.Rest.Any(l => l.Method + " " + l.Route == r)).Select(r => row.Concept + ": route " + r));
                 missing.AddRange(row.Tools.Where(t => !live.Mcp.Any(l => l.Name == t)).Select(t => row.Concept + ": tool " + t));
                 // The tools of Insights answer an agent in few words; a person reads the view itself with get_insights_<view>.
-                // A tool for the runs of employees has no command: a socket is a person's. An upload goes over HTTP only, and a person asks with probe_registry.
-                missing.AddRange(row.Tools.Where(t => t != "put_artifact" && t != "check_published" && row.Client != "InsightsClient" && McpToolAuthorizationRegistry.GetOrDefault(t).Audience != ToolAudienceEnum.RunsOnly).Concat(row.SocketCommands).Where(t => !live.WebSocket.Commands.Contains(t)).Select(t => row.Concept + ": WebSocket command " + t));
+                // A tool for the runs of employees has no command: a socket is a person's. An upload goes over HTTP only, and a person asks with probe_registry. A person writes in the channel itself and not with post_to_chat.
+                missing.AddRange(row.Tools.Where(t => t != "put_artifact" && t != "check_published" && t != "post_to_chat" && row.Client != "InsightsClient" && McpToolAuthorizationRegistry.GetOrDefault(t).Audience != ToolAudienceEnum.RunsOnly).Concat(row.SocketCommands).Where(t => !live.WebSocket.Commands.Contains(t)).Select(t => row.Concept + ": WebSocket command " + t));
                 missing.AddRange(row.EntityTypes.Where(t => Regex.Matches(entityTypes, @"(?<![a-z_])" + t + @"(?![a-z_])").Count != 1).Select(t => row.Concept + ": enumerate names " + t + " exactly once"));
                 missing.AddRange(row.Commands.Where(c => !live.Cli.Any(l => l.Command == c)).Select(c => row.Concept + ": command armada " + c));
                 missing.AddRange(row.Events.Where(e => !live.WebSocket.Events.Any(l => l.Type == e)).Select(e => row.Concept + ": event " + e));

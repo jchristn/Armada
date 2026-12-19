@@ -1,6 +1,7 @@
 namespace Armada.Core.Services.Chat.Slack
 {
     using System;
+    using System.Linq;
     using System.Buffers;
     using System.Collections.Generic;
     using System.IO;
@@ -11,6 +12,7 @@ namespace Armada.Core.Services.Chat.Slack
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Models;
     using Armada.Core.Enums;
     using Armada.Core.Services.Interfaces;
     using SyslogLogging;
@@ -160,7 +162,8 @@ namespace Armada.Core.Services.Chat.Slack
 
         private static string TextOf(ChatOutgoing message, bool withName)
         {
-            string text = SlackText.FromMarkdown(message.Text);
+            // The ids come from linked accounts and never from the text, in which a mention is only words.
+            string text = String.Concat(message.Mentions.Select(m => "<@" + SlackText.Escape(m.AccountId) + "> ")) + SlackText.FromMarkdown(message.Text);
             return withName && !String.IsNullOrEmpty(message.AuthorName) ? "*" + SlackText.Escape(message.AuthorName) + "* (agent)\n" + text : text;
         }
 

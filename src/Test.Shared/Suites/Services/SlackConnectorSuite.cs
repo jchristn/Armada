@@ -150,7 +150,8 @@ namespace Test.Shared.Suites.Services
             AssertEqual(4, bodies.Count, "one refusal, and it is remembered");
             AssertEqual("*VP* (agent)\nagain", ChatHttp.Read<SlackPost>(bodies[3])!.Text);
             AssertNull(ChatHttp.Read<SlackPost>(bodies[3])!.Username);
-            await slack.UpdateAsync("10.9", new ChatOutgoing { ChannelId = "C1", Text = "answered" });
+            await slack.UpdateAsync("10.9", new ChatOutgoing { ChannelId = "C1", Text = "answered", Mentions = new List<ChatMention> { new ChatMention { AccountId = "U7", Name = "Ann" } } });
+            AssertStartsWith("<@U7> answered", ChatHttp.Read<SlackPost>(rig.Server.CallsOf("chat.update").Single())!.Text!);
             AssertEqual("10.9", ChatHttp.Read<SlackPost>(rig.Server.CallsOf("chat.update").Single())!.Ts);
         }
 

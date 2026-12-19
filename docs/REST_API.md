@@ -10280,7 +10280,7 @@ approval, and a person's act stays a person's. The guide is [AUTHORITY.md](AUTHO
 | POST | `/api/v1/employees/{id}/authority/preview` | `AuthorityPreview`: one line for each kind, the decision on one tool call, `NotCovered`, and `Containment` (what the [level in use](CONTAINMENT.md) protects). Each line has `Grants` with their limits as sentences and catalog keys, `CanBeGranted`, and `CaptainsCanAnyway`: an active captain runs every command without asking, so it can do this act on its own host whatever Armada decides. Writes nothing |
 
 An `AuthorityGrantRequest` has `Kind`, `Scopes`, `Delegable`, `ParallelLimit` (`Dispatch`), `HeadcountLimit` and `DepthLimit`
-(`Hire`), `RetuneLimit`, `RetunePeriodHours` and `TrialRequired` (`Retune`), `AfterUntrusted` and `RatePerHour` (`PostOutward`), `ExpiresUtc` and `Reason`. A scope is a `Kind` and a `Value`, where `*` means any: a wide grant is written out, so a kind
+(`Hire`), `RetuneLimit`, `RetunePeriodHours` and `TrialRequired` (`Retune`), `AfterUntrusted` (`PostOutward`) and `RatePerHour` (`PostOutward`, `UseChat`), `ExpiresUtc` and `Reason`. A scope is a `Kind` and a `Value`, where `*` means any: a wide grant is written out, so a kind
 that needs a scope is refused without one.
 
 `ParallelLimit` counts the unfinished work the employee asked for: a voyage once, and each mission outside a voyage. Work that is
@@ -10299,6 +10299,7 @@ that needs a scope is refused without one.
 | `ReadAcross` | `Subtree`, required | Reading another team |
 | `UseToolServer` | | Held through [tool grants](TOOL_SERVERS.md), not granted here |
 | `PostOutward` | `Channel`, required | Posts on that channel, such as `github:owner/repo/issues`. `RatePerHour` bounds them; `AfterUntrusted` (needs a rate and a named channel) covers a run that read text from outside |
+| `UseChat` | `Channel`, required | Writing first in a linked channel (`chl_...`) or in every channel of a connection (`chc_...`). `RatePerHour` bounds it ([CHAT.md](CHAT.md#employees-write-first)) |
 | `Publish` | `Registry` (required), `Vessel` | Publishing a release ([PUBLISHING.md](PUBLISHING.md)) |
 | `ConsultOutside` | `RemoteEmployee`, required | Sending work and questions to a [remote employee](REMOTE_EMPLOYEES.md) |
 | `SetStandingOrders` | | Creating and changing its own standing orders |

@@ -68,7 +68,10 @@ namespace Test.Shared.Suites.Services
             rig.Service = rig.Server.Root + "emea/tenant/";
             await teams.SendAsync(new ChatOutgoing { ChannelId = "19:a@thread.tacv2", ThreadId = "100", Text = "in the thread" });
             AssertEqual(1, rig.Server.CallsOf("POST /emea/tenant/v3/conversations/19:a@thread.tacv2/replyChains/100 ").Count);
-            await teams.UpdateAsync("101", new ChatOutgoing { ChannelId = "19:a@thread.tacv2", Text = "answered" });
+            await teams.UpdateAsync("101", new ChatOutgoing { ChannelId = "19:a@thread.tacv2", Text = "answered", Mentions = new List<ChatMention> { new ChatMention { AccountId = "29:ann", Name = "Ann <b>" } } });
+            string put = rig.Server.CallsOf("PUT /").Single();
+            TeamsActivity called = ChatHttp.Read<TeamsActivity>(put.Substring(put.IndexOf('{')))!;
+            AssertEqual("<at>Ann b</at> answered|mention|29:ann", called.Text + "|" + called.Entities!.Single().Type + "|" + called.Entities!.Single().Mentioned!.Id);
             AssertEqual(1, rig.Server.CallsOf("PUT /emea/tenant/v3/conversations/19:a@thread.tacv2/activities/101 ").Count);
             AssertEqual(1, rig.Server.CallsOf("POST /login/").Count, "the token is kept");
         }
