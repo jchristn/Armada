@@ -7212,6 +7212,9 @@ What each employee does reliably, and whether a plan's slices fit (2.0.0). The g
 | `set_employee_envelope` | `employeeId`; `duty`, `tier` or `captainTarget` for the scope; `maxFiles`, `maxSteps`, `maxContextTokens`, `capabilities`, or `acceptMeasured`; `reason` | `EmployeeEnvelopeView`. An employee needs `Retune` authority for the class `Envelope` |
 | `set_slice_target` | `planId` (the Plan stage mission), `sliceNumber` from 1, `employee`, `captainTarget`, `tier`, `reason` | `PlanFitReport`. An employee needs `ChooseCaptain` authority that reaches the captains chosen |
 
+`GET /api/v1/plans/{id}/fit` has no tool. It serves the page on which a person reviews a plan. An employee checks a plan
+before it submits it with `preview_fit`, and `set_slice_target` answers with the same `PlanFitReport`.
+
 ### Authority tools
 
 What an employee may do without asking (2.0.0). The kinds, scopes and states are in

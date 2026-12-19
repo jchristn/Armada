@@ -90,6 +90,7 @@ namespace Armada.Tui.Screens.Activity
         {
             AddJsonAction();
             AddAction("acts", "Agent Acts", () => Context.Navigate(TabLinks.AgentActs(null, EntityId)), () => Entity != null);
+            AddAction("artifacts", "Artifacts", () => Context.Navigate(TabLinks.LineageArtifacts(EntityId)), () => Entity != null);
             AddAction("freeze", "Freeze", () => new FreezeDialogs(Context).Ask(), () => Entity != null && Entity.Hold == null && Entity.Lineage.State != LineageStateEnum.Closed);
             AddAction("freezes", "Freezes", () => Context.Navigate(TabLinks.FreezesPath), () => Entity?.Hold != null);
             AddAction("close", "Close", RequestClose, () => Entity != null && Entity.Lineage.State != LineageStateEnum.Closed);

@@ -65,7 +65,7 @@ namespace Armada.Tui.Screens.Tools
         /// <inheritdoc />
         protected override IEnumerable<ActionMenuItem> RowMenu(ToolServer row)
         {
-            List<ActionMenuItem> items = new List<ActionMenuItem> { new ActionMenuItem("Open", () => OnActivate(row), "Enter") };
+            List<ActionMenuItem> items = new List<ActionMenuItem> { new ActionMenuItem("View Detail", () => OnActivate(row), "Enter") };
             if (ToolServerDialogs.CanManage(Context))
             {
                 items.Add(new ActionMenuItem("Give to an employee", () => _Dialogs.GiveTo(row), "g"));

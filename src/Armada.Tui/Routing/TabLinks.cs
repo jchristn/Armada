@@ -169,6 +169,26 @@ namespace Armada.Tui.Routing
         }
 
         /// <summary>
+        /// The artifacts of a lineage.
+        /// </summary>
+        /// <param name="lineageId">Lineage id.</param>
+        /// <returns>Address.</returns>
+        public static string LineageArtifacts(string lineageId)
+        {
+            return ArtifactsPath + "?lineage=" + Uri.EscapeDataString(lineageId ?? "");
+        }
+
+        /// <summary>
+        /// The artifacts of a conversation.
+        /// </summary>
+        /// <param name="conversationId">Conversation id.</param>
+        /// <returns>Address.</returns>
+        public static string ConversationArtifacts(string conversationId)
+        {
+            return ArtifactsPath + "?conversation=" + Uri.EscapeDataString(conversationId ?? "");
+        }
+
+        /// <summary>
         /// One tool server.
         /// </summary>
         /// <param name="id">Tool server id.</param>

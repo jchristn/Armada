@@ -296,7 +296,7 @@ namespace Armada.Tui.Screens.Tools
                 {
                     ScreenOps.Toast(_Context, NotificationSeverityEnum.Success, "Saved.");
                     if (result != null) saved?.Invoke(result);
-                }, "The change could not be saved."), server == null ? "Add" : "Change");
+                }, "The change could not be saved."), server == null ? "Add" : "Save");
         }
 
         #endregion

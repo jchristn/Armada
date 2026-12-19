@@ -79,7 +79,7 @@ namespace Armada.Tui.Screens.Plans
             form.Scope.FocusFirst();
             string before = PlanSliceText.Fit(slice.Result);
             PlanFitReport? report = null;
-            FormModal modal = new FormModal(_Context.Loc.T("Who does slice {{number}}", LocalizationArgs.Of("number", slice.Slice)), form, _Context, "Change")
+            FormModal modal = new FormModal(_Context.Loc.T("Who does slice {{number}}", LocalizationArgs.Of("number", slice.Slice)), form, _Context, "Save")
             {
                 Intro = (String.IsNullOrEmpty(slice.Title) ? "" : slice.Title + "\n") + _Context.Loc.T("It needs the {{duty}} duty. Its fit is checked again when you change it.", LocalizationArgs.Of("duty", DutyText.Name(slice.Duty, _Context.Loc.T)))
             };

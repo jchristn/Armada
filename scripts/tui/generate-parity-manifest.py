@@ -106,12 +106,19 @@ def main():
         add("route", route, "extension", "", "", "TUI-only route")
     # Pages and tabs the TUI has before the dashboard does; once the dashboard has one, its own entry above stands.
     later = " (the dashboard page comes with AG-4.28)"
+    phase6 = " (the dashboard page comes with AG-6.25)"
     phase5 = " (the dashboard page comes with AG-5.24)"
     for key, screen, workstream, notes in [
             ("/agent-tasks", "AgentTasksScreen", "AG-4.27", "Opens the Tasks tab of Activity" + later),
             ("/agent-tasks/:id", "AgentTaskScreen", "AG-4.27", "One agent task: who asked, the answer, its steps and artifacts" + later),
             ("/peers", "PeersScreen", "AG-4.27", "Opens the Peers tab of Organization" + later),
             ("/peers/:id", "PeerScreen", "AG-4.27", "One peer: the employees it reaches and its rates" + later),
+            ("/plans/:id", "PlanReviewScreen", "AG-6.24", "Plan review: who does each slice, why it fits, and giving a slice to somebody else" + phase6),
+            ("/artifacts", "ArtifactsScreen", "AG-6.24", "The files work was given or handed in, also of one mission, lineage or conversation" + phase6),
+            ("/artifacts/:id", "ArtifactScreen", "AG-6.24", "One artifact: a text preview, its details, saving and deleting" + phase6),
+            ("/tool-servers", "ToolServersScreen", "AG-6.24", "Opens the Tool Servers tab of Configuration" + phase6),
+            ("/tool-servers/:id", "ToolServerScreen", "AG-6.24", "One tool server: what its tools can do, its last check, and giving it to an employee" + phase6),
+            ("/workspace/scratch/:id", "ScratchWorkspaceScreen", "AG-6.24", "One scratch workspace: its files, search, editing and cleaning up" + phase6),
             ("/standing-orders", "StandingOrdersScreen", "AG-5.23", "Opens the Standing Orders tab of Organization" + phase5),
             ("/standing-orders/:id", "StandingOrderScreen", "AG-5.23", "One standing order: its next look, its wakes with the interval drawn over time, and its revisions" + phase5),
             ("/wakes", "WakesScreen", "AG-5.23", "Opens the Wakes tab of Organization" + phase5),
@@ -129,6 +136,7 @@ def main():
             ("ServerHub:vault", "VaultScreen", "AG-4.27", "Vault: secrets by name and kind; a value is shown after a reason" + later),
             ("ServerHub:a2a", "A2AScreen", "AG-4.27", "The keys that sign Agent Cards" + later),
             ("OrganizationHub:orders", "StandingOrdersScreen", "AG-5.23", "Standing Orders: what employees look after by themselves, and when they look next. Wakes and Triggers are views of the same tab" + phase5),
+            ("Configuration:tool-servers", "ToolServersScreen", "AG-6.24", "Tool Servers: programs that give employees more tools" + phase6),
             ("OrganizationHub:reports", "ReportsScreen", "AG-5.23", "Reports and briefs" + phase5),
             ("ServerHub:notifications", "NotificationsScreen", "AG-5.23", "Notifications: what reaches you, webhooks and their deliveries" + phase5)]:
         if not any(e["kind"] == "tab" and e["key"] == key for e in entries):

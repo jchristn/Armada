@@ -124,7 +124,7 @@ namespace Armada.Tui.Screens.Tools
             if (!String.IsNullOrEmpty(server.HealthMessage)) Overview.Row("Details", server.HealthMessage);
             if (server.LastProbeUtc.HasValue) Overview.Row("Checked", EntityUi.Date(Context, server.LastProbeUtc));
             if (server.ProbedTools.Count > 0) Overview.Row("Tools it has", String.Join(", ", server.ProbedTools));
-            Overview.Section("Record");
+            Overview.Section("Details");
             Overview.Row("Added by", Context.Names.Person(server.CreatedByUserId) ?? "-");
             Overview.Row("Created", EntityUi.Date(Context, server.CreatedUtc));
             Overview.Row("Last Updated", EntityUi.Date(Context, server.LastUpdateUtc));

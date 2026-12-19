@@ -384,6 +384,44 @@ Pipelines. Configuration, Pipelines (`/pipelines`) shows each pipeline's stage c
 
 Prompts. Configuration, Prompts (`/prompt-templates`) filters by category (mission, employee, structure, commit, landing, agent, import), name, and description; a link such as `/configuration?tab=prompts&category=employee` opens with the category set. `.` offers Edit or Open, Duplicate, View JSON, and Reset to Default for built-in templates. `n` opens `/prompt-templates/create`, which requires a name, category, and content. On a template page, the Template panel edits the description and content with a character count and an unsaved marker; `Ctrl+E` opens `$EDITOR` and `Ctrl+S` saves. `Ctrl+P`, or the Parameters panel, inserts a placeholder such as `{MissionId}` at the cursor, grouped by Mission, Vessel, Captain, Pipeline Context, and System. Reset to Default restores a built-in template after confirmation.
 
+### Plan review
+
+When a Plan stage has handed in its plan, its mission page has Review Plan (`s`), which opens `/plans/ID` (the id is that of
+the Plan mission). The line on top says how many slices do not fit. The list shows each slice with a mark in words (Fits,
+Too large, No captain can take it, or Size not checked), who does it, the captain, the tier and the estimate. Below the
+list, the selected slice is explained in sentences: the size expected, the limit it is compared with, and what to do about
+it. `w` or `Enter` gives the slice to another employee, tier or captain. Only what you choose is changed, and a message says
+what the mark was and what it is now. Only administrators change a slice, and only until the plan is dispatched.
+
+An employee's page has a Size and Tools panel (`?tab=limits`). Largest task it does reliably shows the size somebody set
+beside the one Armada measured, and how often such work passed the first time: `n` sets a size, `w` changes it, `a` takes
+over the measured one after a confirmation, and `x` removes it.
+
+### Work without a repository
+
+A question, a report or a comparison needs no repository. Press `N` on Missions, or `Alt+N` on Dispatch, to send one: say
+what should be done, who does it, and whether it needs files. It can start with artifacts, with a folder template, or with
+the directory its employee keeps. The form asks for nothing about repositories. The mission's page names the files it handed
+in first (`a` opens them), says where it works, and leaves out the branch, the commit and the landing fields. `W` says who
+has the mission, which captain runs it, why, and which captains were passed over.
+
+`/artifacts` lists the files that work was given or handed in; a mission, a lineage and a conversation each open their own.
+`Enter` previews one: Markdown and text as text, a CSV or TSV file as a table, JSON indented. Another kind of file, or one
+over the preview limit, is not read; `s` on its page (`d` in the list) saves it to a file. Control characters in a file are
+never sent to the terminal.
+
+Vessels, Workspace has a second view, Scratch Workspaces (`/vessels?tab=workspace&section=scratch`): the directories of work
+that has no repository. `/workspace/scratch/ID` shows the files; `Enter` reads one or opens a folder, `e` changes a text
+file, `/` searches, and `Del` cleans the directory up after a confirmation.
+
+### Tool servers
+
+Configuration, Tool Servers (`/configuration?tab=tool-servers`) lists the programs that give employees more tools, what their
+tools can do, and whether they answered last. `n` adds one; the confirmation shows the command or address that runs will use.
+`k` checks one now, and `g` gives it to an employee. The employee's Size and Tools panel does the same from the other side:
+`g` gives a tool server and `t` takes one back. Before you give a tool server that changes something or reaches outside, the
+confirmation says that Armada does not see its calls and that shadow runs of the employee are refused it.
+
 ### Standing orders and wakes
 
 A standing order is something an employee looks after by itself. Organization, Standing Orders (`/organization?tab=orders`)
@@ -399,15 +437,15 @@ An order's page has three panels. Overview says when it looks next and why an or
 a mark below it for what it found. Looks that found nothing are drawn muted. Below the drawing is the list of wakes.
 Revisions (`?tab=revisions`) lists what changed; `d` compares a revision with the one before it.
 
-Organization, Wakes (`/organization?tab=orders&view=wakes`) lists the wakes of every order, filtered by what they found, why they woke
+The Wakes view of the same tab (`/organization?tab=orders&view=wakes`) lists the wakes of every order, filtered by what they found, why they woke
 and the employee. `Enter` opens `/wakes/ID`: what it found and what that means for the next look, what it said, why it woke,
 how long it had waited, and the conversation, work or lineage it belongs to. `Answer in Needs You` is there when the order
 waits for a person.
 
 ### Triggers
 
-A trigger starts work when something happens outside a person's request. Organization, Triggers
-(`/organization?tab=orders&view=triggers`) lists them for administrators; `n` sets one up for a webhook, GitHub or an Armada event. The
+A trigger starts work when something happens outside a person's request. The Triggers view of
+Standing Orders (`/organization?tab=orders&view=triggers`, the address the dashboard uses too) lists them for administrators; `n` sets one up for a webhook, GitHub or an Armada event. The
 signing secret is shown once and stays until you close it; `y` copies it. `t` tries a trigger with a sample: it shows what
 would start, for whom, and the text the employee would read, and starts nothing unless you say so. `/triggers/ID` says how
 the sender is set up, and its Deliveries panel (`?tab=fires`) is the log of what arrived, the answer, and what came of it.

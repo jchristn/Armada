@@ -191,13 +191,13 @@ namespace Armada.Tui.Screens.Plans
             slices.Add(Slices);
             slices.Add(Detail);
             AddPanel("slices", "Slices", slices);
-            AddPanel("plan", "Plan", Plan);
+            AddPanel("plan", "Whole plan", Plan);
         }
 
         /// <inheritdoc />
         protected override string HeaderTitle(PlanFitReport entity)
         {
-            return String.IsNullOrEmpty(Mission?.Title) ? T("Plan") : Mission.Title;
+            return String.IsNullOrEmpty(Mission?.Title) ? T("Plan Review") : Mission.Title;
         }
 
         /// <inheritdoc />
@@ -271,7 +271,7 @@ namespace Armada.Tui.Screens.Plans
             {
                 string names = String.Join(", ", slice.CandidateCaptainIds.Select(id => CaptainName(id) ?? id));
                 int more = slice.CandidateCaptainCount - slice.CandidateCaptainIds.Count;
-                Detail.Row("Captains able", more > 0 ? names + ", " + T("and {{count}} more", LocalizationArgs.Of("count", Context.Loc.FormatNumber(more))) : names);
+                Detail.Row("Who can run it", more > 0 ? names + ", " + T("and {{count}} more", LocalizationArgs.Of("count", Context.Loc.FormatNumber(more))) : names);
             }
 
             if (!String.IsNullOrEmpty(slice.Verifier)) Detail.Row("Checked by", _Employees.TryGetValue(slice.Verifier, out string? verifier) ? verifier : slice.Verifier);

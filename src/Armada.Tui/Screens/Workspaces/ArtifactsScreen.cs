@@ -35,6 +35,16 @@ namespace Armada.Tui.Screens.Workspaces
         /// </summary>
         public string? MissionId { get; }
 
+        /// <summary>
+        /// Lineage the list is limited to, or null.
+        /// </summary>
+        public string? LineageId { get; }
+
+        /// <summary>
+        /// Conversation the list is limited to, or null.
+        /// </summary>
+        public string? ConversationId { get; }
+
         #endregion
 
         #region Private-Members
@@ -58,12 +68,23 @@ namespace Armada.Tui.Screens.Workspaces
             route.Query.TryGetValue("mission", out string? mission);
             route.Query.TryGetValue("employee", out string? employee);
             MissionId = String.IsNullOrEmpty(mission) ? null : mission;
+            LineageId = route.Query.TryGetValue("lineage", out string? lineage) && !String.IsNullOrEmpty(lineage) ? lineage : null;
+            ConversationId = route.Query.TryGetValue("conversation", out string? conversation) && !String.IsNullOrEmpty(conversation) ? conversation : null;
             if (MissionId != null)
             {
                 Header.Subtitle = "What one mission was given or handed in.";
                 Header.AddButton("Open Mission", () => Context.Navigate("/missions/" + Uri.EscapeDataString(MissionId)), "m");
-                Header.AddButton("All Artifacts", () => Context.Navigate(TabLinks.ArtifactsPath), "a");
             }
+            else if (LineageId != null)
+            {
+                Header.Subtitle = "What one lineage of work handed in.";
+            }
+            else if (ConversationId != null)
+            {
+                Header.Subtitle = "What one conversation was given or handed in.";
+            }
+
+            if (IsScoped()) Header.AddButton("All Artifacts", () => Context.Navigate(TabLinks.ArtifactsPath), "a");
 
             Header.AddButton("Refresh", Refresh, "F5");
             AddFixed(Header, w => Header.HeightFor(w));
@@ -78,14 +99,14 @@ namespace Armada.Tui.Screens.Workspaces
                 else Grid.GoToPage(1);
             };
             Filters.Add("Made by", EmployeeFilter, 24);
-            if (MissionId == null) AddFixed(Filters, w => Filters.HeightFor(w));
+            if (!IsScoped()) AddFixed(Filters, w => Filters.HeightFor(w));
             Grid.AddColumn(new GridColumn<Artifact>("name", "Name", a => ArtifactWords.Printable(a.Name)) { Weight = 4, MinWidth = 18, Primary = true, Style = (a, t) => t.Link });
             Grid.AddColumn(new GridColumn<Artifact>("from", "Made by", a => Context.Names.Employee(a.EmployeeId) ?? Context.Loc.T(ArtifactWords.Origin(a.Origin))) { Weight = 2, MinWidth = 12 });
             Grid.AddColumn(new GridColumn<Artifact>("size", "Size", a => EntityUi.Bytes(a.SizeBytes)) { Width = 9 });
             Grid.AddColumn(new GridColumn<Artifact>("created", "Created", a => ScreenOps.Relative(Context, a.CreatedUtc)) { Width = 10, Style = (a, t) => t.Muted });
             Grid.AddColumn(new GridColumn<Artifact>("kept", "Kept until", a => a.ExpiresUtc.HasValue ? Context.Loc.FormatDateTime(a.ExpiresUtc.Value) : Context.Loc.T("Deleted by hand")) { Width = 19, Style = (a, t) => t.Muted });
             Grid.AddColumn(new GridColumn<Artifact>("type", "Type", a => a.MediaType) { Weight = 1, MinWidth = 12, DefaultVisible = false });
-            Grid.EmptyText = MissionId != null ? "This mission was given no file and handed none in yet." : "No artifact yet. Work without a repository hands in its answer here, and any mission can store a file.";
+            Grid.EmptyText = MissionId != null ? "This mission was given no file and handed none in yet." : IsScoped() ? "No file was handed in here yet." : "No artifact yet. Work without a repository hands in its answer here, and any mission can store a file.";
             Grid.MultiSelect = false;
             Grid.Loader = LoadAsync;
             BindPreferences(null, false, 25);
@@ -136,8 +157,8 @@ namespace Armada.Tui.Screens.Workspaces
         {
             List<ActionMenuItem> items = new List<ActionMenuItem>
             {
-                new ActionMenuItem("Open", () => OnActivate(row), "Enter"),
-                new ActionMenuItem("Save to a file", () => _Dialogs.Save(row), "s")
+                new ActionMenuItem("View Detail", () => OnActivate(row), "Enter"),
+                new ActionMenuItem("Save to a file", () => _Dialogs.Save(row), "d")
             };
             if (_Dialogs.CanDelete(row)) items.Add(new ActionMenuItem("Delete", () => OnDeleteRow(row), "Del") { Destructive = true });
             items.AddRange(base.RowMenu(row));
@@ -171,10 +192,10 @@ namespace Armada.Tui.Screens.Workspaces
         /// <inheritdoc />
         protected override IEnumerable<ArmadaCommand> ExtraCommands()
         {
-            List<ArmadaCommand> commands = new List<ArmadaCommand> { Command(ScreenKey + ".save", "Save to a file", () => { if (Grid.Current != null) _Dialogs.Save(Grid.Current); }, () => Grid.Current != null, "s") };
-            if (MissionId != null)
+            List<ArmadaCommand> commands = new List<ArmadaCommand> { Command(ScreenKey + ".save", "Save to a file", () => { if (Grid.Current != null) _Dialogs.Save(Grid.Current); }, () => Grid.Current != null, "d") };
+            if (MissionId != null) commands.Add(Command(ScreenKey + ".mission", "Open Mission", () => Context.Navigate("/missions/" + Uri.EscapeDataString(MissionId)), () => true, "m"));
+            if (IsScoped())
             {
-                commands.Add(Command(ScreenKey + ".mission", "Open Mission", () => Context.Navigate("/missions/" + Uri.EscapeDataString(MissionId)), () => true, "m"));
                 commands.Add(Command(ScreenKey + ".all", "All Artifacts", () => Context.Navigate(TabLinks.ArtifactsPath), () => true, "a"));
             }
 
@@ -185,9 +206,14 @@ namespace Armada.Tui.Screens.Workspaces
 
         #region Private-Methods
 
+        private bool IsScoped()
+        {
+            return MissionId != null || LineageId != null || ConversationId != null;
+        }
+
         private async Task<GridPage<Artifact>> LoadAsync(GridQuery query, CancellationToken token)
         {
-            EnumerationQuery request = new EnumerationQuery { MissionId = MissionId, Employee = String.IsNullOrEmpty(EmployeeFilter.Value) ? null : EmployeeFilter.Value };
+            EnumerationQuery request = new EnumerationQuery { MissionId = MissionId, LineageId = LineageId, ConversationId = ConversationId, Employee = String.IsNullOrEmpty(EmployeeFilter.Value) ? null : EmployeeFilter.Value };
             request.CopyPagingFrom(query.Paging);
             EnumerationResult<Artifact>? page = await Context.Client.Artifacts.EnumerateAsync(request, token).ConfigureAwait(false);
             return page == null ? new GridPage<Artifact>() : new GridPage<Artifact>(page.Objects, page.TotalRecords);

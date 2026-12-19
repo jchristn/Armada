@@ -49,7 +49,7 @@ namespace Armada.Tui.Screens.Plans
             Grid.ShowPagingBar = false;
             Grid.EmptyText = "No size is set and none was measured yet, so a plan cannot say whether a slice is too large for it.";
             Grid.AddColumn(new GridColumn<EnvelopeRow>("duty", "Work", r => DutyOf(r)) { Weight = 2, MinWidth = 10, Primary = true });
-            Grid.AddColumn(new GridColumn<EnvelopeRow>("on", "On", r => On(r)) { Weight = 2, MinWidth = 9 });
+            Grid.AddColumn(new GridColumn<EnvelopeRow>("on", "Captain", r => On(r)) { Weight = 2, MinWidth = 9 });
             Grid.AddColumn(new GridColumn<EnvelopeRow>("set", "Set size", r => Set(r, false)) { Weight = 4, MinWidth = 17, CompactValue = r => Set(r, true) });
             Grid.AddColumn(new GridColumn<EnvelopeRow>("measured", "Measured size", r => Measured(r, false)) { Weight = 4, MinWidth = 17, CompactValue = r => Measured(r, true), Style = (r, t) => t.Muted });
             Grid.AddColumn(new GridColumn<EnvelopeRow>("passes", "First try", r => Passes(r)) { Width = 9, Style = (r, t) => t.Muted });

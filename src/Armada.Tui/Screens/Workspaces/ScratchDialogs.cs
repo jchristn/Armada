@@ -68,7 +68,7 @@ namespace Armada.Tui.Screens.Workspaces
                 {
                     ScreenOps.Toast(_Context, NotificationSeverityEnum.Success, "The workspace is cleaned up.");
                     cleaned?.Invoke();
-                }, "The workspace could not be cleaned."), "Clean");
+                }, "The workspace could not be cleaned."), "Clean Up");
             confirm.Destructive = true;
             return confirm;
         }

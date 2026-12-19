@@ -63,6 +63,22 @@
     },
     {
       "kind": "route",
+      "key": "/artifacts",
+      "status": "extension",
+      "tui": "ArtifactsScreen",
+      "workstream": "AG-6.24",
+      "notes": "The files work was given or handed in, also of one mission, lineage or conversation (the dashboard page comes with AG-6.25)"
+    },
+    {
+      "kind": "route",
+      "key": "/artifacts/:id",
+      "status": "extension",
+      "tui": "ArtifactScreen",
+      "workstream": "AG-6.24",
+      "notes": "One artifact: a text preview, its details, saving and deleting (the dashboard page comes with AG-6.25)"
+    },
+    {
+      "kind": "route",
       "key": "/ask",
       "status": "implemented",
       "tui": "Router",
@@ -399,6 +415,14 @@
     },
     {
       "kind": "route",
+      "key": "/plans/:id",
+      "status": "extension",
+      "tui": "PlanReviewScreen",
+      "workstream": "AG-6.24",
+      "notes": "Plan review: who does each slice, why it fits, and giving a slice to somebody else (the dashboard page comes with AG-6.25)"
+    },
+    {
+      "kind": "route",
       "key": "/playbooks/:id",
       "status": "implemented",
       "tui": "PlaybookScreen",
@@ -535,6 +559,22 @@
     },
     {
       "kind": "route",
+      "key": "/tool-servers",
+      "status": "extension",
+      "tui": "ToolServersScreen",
+      "workstream": "AG-6.24",
+      "notes": "Opens the Tool Servers tab of Configuration (the dashboard page comes with AG-6.25)"
+    },
+    {
+      "kind": "route",
+      "key": "/tool-servers/:id",
+      "status": "extension",
+      "tui": "ToolServerScreen",
+      "workstream": "AG-6.24",
+      "notes": "One tool server: what its tools can do, its last check, and giving it to an employee (the dashboard page comes with AG-6.25)"
+    },
+    {
+      "kind": "route",
       "key": "/triggers",
       "status": "extension",
       "tui": "TriggersScreen",
@@ -652,6 +692,14 @@
       "tui": "WorkspaceScreen",
       "workstream": "W4.6",
       "notes": "same Workspace screen (the panel segment is accepted)"
+    },
+    {
+      "kind": "route",
+      "key": "/workspace/scratch/:id",
+      "status": "extension",
+      "tui": "ScratchWorkspaceScreen",
+      "workstream": "AG-6.24",
+      "notes": "One scratch workspace: its files, search, editing and cleaning up (the dashboard page comes with AG-6.25)"
     },
     {
       "kind": "tab",
@@ -871,6 +919,14 @@
     },
     {
       "kind": "tab",
+      "key": "Configuration:tool-servers",
+      "status": "extension",
+      "tui": "ToolServersScreen",
+      "workstream": "AG-6.24",
+      "notes": "Tool Servers: programs that give employees more tools (the dashboard page comes with AG-6.25)"
+    },
+    {
+      "kind": "tab",
       "key": "Configuration:workflow-profiles",
       "status": "implemented",
       "tui": "WorkflowProfilesScreen",
@@ -1044,22 +1100,6 @@
       "tui": "/organization?tab=templates",
       "workstream": "AG-3.23",
       "notes": "Templates are picked in the hire form (AG-3.23); the library is managed in the dashboard"
-    },
-    {
-      "kind": "tab",
-      "key": "OrganizationHub:triggers",
-      "status": "extension",
-      "tui": "TriggersScreen",
-      "workstream": "AG-5.23",
-      "notes": "Triggers: what starts work when something happens outside (the dashboard page comes with AG-5.24)"
-    },
-    {
-      "kind": "tab",
-      "key": "OrganizationHub:wakes",
-      "status": "extension",
-      "tui": "WakesScreen",
-      "workstream": "AG-5.23",
-      "notes": "Wakes: every time an employee woke by itself, why, and what it found (the dashboard page comes with AG-5.24)"
     },
     {
       "kind": "tab",

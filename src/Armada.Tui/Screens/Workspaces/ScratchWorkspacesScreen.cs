@@ -90,7 +90,7 @@ namespace Armada.Tui.Screens.Workspaces
         /// <inheritdoc />
         protected override IEnumerable<ActionMenuItem> RowMenu(ScratchWorkspace row)
         {
-            List<ActionMenuItem> items = new List<ActionMenuItem> { new ActionMenuItem("Open", () => OnActivate(row), "Enter") };
+            List<ActionMenuItem> items = new List<ActionMenuItem> { new ActionMenuItem("View Detail", () => OnActivate(row), "Enter") };
             if (!String.IsNullOrEmpty(row.MissionId)) items.Add(new ActionMenuItem("Open Mission", () => OpenMission(row), "m"));
             if (_Dialogs.CanChange(row)) items.Add(new ActionMenuItem("Clean up", () => OnDeleteRow(row), "Del") { Destructive = true });
             items.AddRange(base.RowMenu(row));

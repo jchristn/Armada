@@ -199,6 +199,7 @@ namespace Armada.Tui.Screens.Ask
             Func<bool> hasThread = () => Ask.Conversation.Thread != null;
             list.Add(Cmd("ask.screen.new", "New conversation", () => StartNewConversation(false), null, "n"));
             list.Add(Cmd("ask.screen.employee", "Open the executive's page", () => Context.Navigate("/employees/" + Uri.EscapeDataString(Ask.ConversationExecutiveId!) + "?tab=authority"), () => Ask.ConversationExecutiveId != null));
+            list.Add(Cmd("ask.screen.artifacts", "Artifacts of this conversation", () => Context.Navigate(Armada.Tui.Routing.TabLinks.ConversationArtifacts(Ask.Conversation.Thread!.Id)), hasThread));
             list.Add(Cmd("ask.screen.rename", "Rename conversation", () => BeginTitleEdit(), hasThread, "e"));
             list.Add(Cmd("ask.screen.captain", "Choose captain...", () => PickCaptain(), () => !Ask.Conversation.TurnActive, "c"));
             list.Add(Cmd("ask.screen.cli-policy", "CLI tools permission policy...", () => PickCliPolicy(), hasThread, "p"));
