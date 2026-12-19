@@ -260,7 +260,8 @@ namespace Armada.Core.Services.Insights
             {
                 InsightTally tally = new InsightTally(item);
                 InsightRow row = new InsightRow { Key = item.Key, Name = names.GetValueOrDefault(item.Key) };
-                if (dimension == InsightDimensionEnum.Employee) row.Group = Tree.Find(item.Key)?.ManagerId;
+                string? manager = dimension == InsightDimensionEnum.Employee ? Tree.Find(item.Key)?.ManagerId : null;
+                if (manager != null && Sees(manager)) row.Group = manager;
                 foreach (string id in ids) row.Values[id] = Summed(InsightCatalog.Get(id), tally, dimension);
                 table.Rows.Add(row);
             }

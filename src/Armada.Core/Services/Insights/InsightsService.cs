@@ -20,15 +20,16 @@ namespace Armada.Core.Services.Insights
     public sealed class InsightsService
     {
         private const int _MaxDayBuckets = 100;
+        private static readonly string[] _TeamMeasures = new[] { InsightCatalog.FirstPassRate, InsightCatalog.ReworkRounds, InsightCatalog.FindingsReceived, InsightCatalog.FindingsUpheld, InsightCatalog.WakeYield, InsightCatalog.AttentionActs };
         private readonly DatabaseDriver _Database;
         private readonly ArmadaSettings _Settings;
         private readonly AuthorityService? _Authority;
         private readonly InsightsRollupService _Rollup;
 
         /// <summary>
-        /// Reads how many items wait for a person. Null makes the backlog unavailable.
+        /// Reads what waits for a person. Null makes the backlog unavailable.
         /// </summary>
-        public Func<AuthContext, CancellationToken, Task<long>>? Backlog { get; set; } = null;
+        public Func<AuthContext, CancellationToken, Task<InboxBacklog>>? Backlog { get; set; } = null;
 
         /// <summary>
         /// Instantiate.
@@ -88,7 +89,7 @@ namespace Armada.Core.Services.Insights
             string[] headline = InsightsViews.Headline(view);
             report.Values = await request.Now.ValuesAsync(headline).ConfigureAwait(false);
             Dictionary<string, InsightValue> before = await request.Before.ValuesAsync(headline).ConfigureAwait(false);
-            if (view == InsightViewEnum.Attention) report.Values[InsightCatalog.AttentionBacklog] = await BacklogAsync(caller, token).ConfigureAwait(false);
+            if (view == InsightViewEnum.Attention) await AddBacklogAsync(caller, report, token).ConfigureAwait(false);
             foreach (string id in headline) report.Comparisons.Add(InsightNumbers.Compare(InsightCatalog.Get(id).Definition, before[id], report.Values[id]));
             if (view == InsightViewEnum.A2a) report.Values[InsightCatalog.RemoteAuthFailures] = InsightNumbers.Unavailable(InsightCatalog.Get(InsightCatalog.RemoteAuthFailures).Definition, "Armada keeps no row of a refused request. See the A2A dashboard in Grafana.");
 
@@ -183,6 +184,67 @@ namespace Armada.Core.Services.Insights
             List<InsightComparison> moved = effect.Measures.Where(m => m.Verdict == InsightVerdictEnum.Better || m.Verdict == InsightVerdictEnum.Worse).ToList();
             effect.Summary = moved.Count > 0 ? String.Join(". ", moved.Select(m => m.Text)) + "." : effect.Measures[0].Text + ".";
             return effect;
+        }
+
+        /// <summary>
+        /// How an employee did in the last thirty days, for a decision about it.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="employeeId">Employee.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The values of a scorecard; empty when the caller may not read them.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task<List<InsightValue>> ReadPerformanceAsync(AuthContext caller, string employeeId, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(caller);
+            if (String.IsNullOrEmpty(employeeId)) throw new ArgumentNullException(nameof(employeeId));
+            try
+            {
+                InsightsRequest request = await OpenAsync(caller, new InsightsQuery { EmployeeId = employeeId, Range = "30d" }, token).ConfigureAwait(false);
+                await request.Now.LoadDaysAsync().ConfigureAwait(false);
+                return (await request.Now.ValuesAsync(_TeamMeasures).ConfigureAwait(false)).Values.ToList();
+            }
+            catch (Exception ex) when (ex is KeyNotFoundException || ex is UnauthorizedAccessException)
+            {
+                return new List<InsightValue>();
+            }
+        }
+
+        /// <summary>
+        /// How each direct report of a manager does: its own work, not that of its team.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="managerId">Manager, or null for the employee that calls.</param>
+        /// <param name="query">Range and filters; null for the last seven days. EmployeeId and SubtreeId are not read.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>A People view with the one table team.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when no manager is given or the range is not valid.</exception>
+        /// <exception cref="KeyNotFoundException">Thrown when the caller does not see the manager.</exception>
+        /// <exception cref="UnauthorizedAccessException">Thrown when the caller is the run of no employee.</exception>
+        public async Task<InsightsReport> ReadTeamAsync(AuthContext caller, string? managerId = null, InsightsQuery? query = null, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(caller);
+            query ??= new InsightsQuery();
+            string manager = managerId ?? caller.EmployeeId ?? throw new ArgumentException("Name the manager whose team you want.", nameof(managerId));
+            query.EmployeeId = null;
+            query.SubtreeId = manager;
+            InsightsRequest request = await OpenAsync(caller, query, token).ConfigureAwait(false);
+            InsightsReader reader = request.Now;
+            InsightsReport report = new InsightsReport { View = InsightViewEnum.People, Bucket = reader.Bucket, TimeZone = InsightDays.NameOf(reader.Zone), Scope = request.Scope, Period = PeriodOf(reader), Previous = PeriodOf(request.Before) };
+            report.RolledUtc = await reader.LoadDaysAsync().ConfigureAwait(false);
+            List<OrganizationPlace> team = reader.Tree.Places.Where(p => p.ManagerId == manager && !p.Retired).OrderBy(p => p.Name, StringComparer.Ordinal).ThenBy(p => p.Id, StringComparer.Ordinal).ToList();
+            InsightTable table = new InsightTable { Id = "team", Title = "Direct reports of " + (reader.Tree.Find(manager)?.Name ?? manager), Columns = _TeamMeasures.ToList(), TotalRows = team.Count };
+            reader.Filter.SubtreeId = null;
+            foreach (OrganizationPlace member in team.Take(query.Rows))
+            {
+                reader.Filter.EmployeeId = member.Id;
+                table.Rows.Add(new InsightRow { Key = member.Id, Name = member.Name, Group = manager, Values = await reader.ValuesAsync(_TeamMeasures).ConfigureAwait(false) });
+            }
+
+            table.Dropped = table.TotalRows - table.Rows.Count;
+            report.Tables.Add(table);
+            return report;
         }
 
         /// <summary>
@@ -323,11 +385,21 @@ namespace Armada.Core.Services.Insights
             }
         }
 
-        private async Task<InsightValue> BacklogAsync(AuthContext caller, CancellationToken token)
+        private async Task AddBacklogAsync(AuthContext caller, InsightsReport report, CancellationToken token)
         {
-            InsightDefinition definition = InsightCatalog.Get(InsightCatalog.AttentionBacklog).Definition;
-            if (Backlog == null || CallerKinds.IsRun(caller)) return InsightNumbers.Unavailable(definition, "The Needs You list is a person's.");
-            return InsightNumbers.Compute(definition, await Backlog(caller, token).ConfigureAwait(false), null);
+            InsightDefinition items = InsightCatalog.Get(InsightCatalog.AttentionBacklog).Definition;
+            InsightDefinition oldest = InsightCatalog.Get(InsightCatalog.AttentionOldest).Definition;
+            if (Backlog == null || CallerKinds.IsRun(caller))
+            {
+                report.Values[items.Id] = InsightNumbers.Unavailable(items, "The Needs You list is a person's.");
+                report.Values[oldest.Id] = InsightNumbers.Unavailable(oldest, "The Needs You list is a person's.");
+                return;
+            }
+
+            InboxBacklog backlog = await Backlog(caller, token).ConfigureAwait(false);
+            report.Values[items.Id] = InsightNumbers.Compute(items, backlog.Items, null);
+            report.Values[oldest.Id] = backlog.OldestUtc.HasValue ? InsightNumbers.Compute(oldest, Math.Max(0, (long)(DateTime.UtcNow - backlog.OldestUtc.Value).TotalMilliseconds), null)
+                : InsightNumbers.Unavailable(oldest, backlog.Items == 0 ? "Nothing waits for you." : "The items that wait do not say since when.");
         }
 
         private async Task<InsightsRequest> OpenAsync(AuthContext caller, InsightsQuery query, CancellationToken token)

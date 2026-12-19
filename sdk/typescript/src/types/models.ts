@@ -2393,6 +2393,8 @@ export interface WorkspaceDiffResult {
 export type InboxSeverity = 'Info' | 'Warning' | 'Critical';
 
 export interface InboxItem {
+  /** Since when it waits for a person; null for a kind that records no such time. */
+  waitingSinceUtc?: string | null;
   /** The id to answer or snooze it by; null when it takes neither. */
   id?: string | null;
   /** Decision, Problem or Notice. */
@@ -9525,6 +9527,8 @@ export interface RetunePreview {
   origin: EmployeeRevisionOrigin;
   evidence: RetuneEvidenceCheck[];
   lockedFields: string[];
+  /** How the employee did in the last thirty days. Empty when the caller may not read it. */
+  performance?: InsightValue[];
   matchesRevision: number | null;
   effect: RetuneEffect;
   allowed: boolean;
@@ -11170,4 +11174,230 @@ export interface DeliveryPreferences {
   tiers: DeliveryTierPreference[];
   kinds: DeliveryKindPreference[];
   quietHours: QuietHours | null;
+}
+
+// ==================== Insights (2.0.0) ====================
+export type InsightView = 'Attention' | 'Organization' | 'People' | 'Feedback' | 'Escalations' | 'Guards' | 'Wakes' | 'A2a' | 'Publishing' | 'Capacity' | 'Cost';
+export type InsightBucket = 'Day' | 'Week' | 'Month';
+export type InsightUnit = 'Count' | 'Rate' | 'Ratio' | 'Milliseconds' | 'Tokens' | 'Usd';
+export type InsightKind = 'Proportion' | 'Ratio' | 'Share' | 'Mean' | 'Count' | 'Median';
+export type InsightDimension = 'Executive' | 'Employee' | 'Duty' | 'Captain' | 'Login' | 'Vessel' | 'Revision';
+/** `NotCompared` is a value with no interval, or one that is neither better nor worse. */
+export type InsightVerdict = 'NoMeasurableChange' | 'Better' | 'Worse' | 'NotEnoughData' | 'NotCompared' | 'Unavailable';
+export type LineageOutcome = 'Finished' | 'Landed' | 'Failed' | 'Talked' | 'Stopped';
+export type LineageTimelineKind = 'Turn' | 'Mission' | 'Finding' | 'Escalation' | 'Guard' | 'HumanAct';
+
+/** Range and filters. `from` and `to` (yyyy-MM-dd, in the tenant's time zone) win over `range` (7d, 12w). */
+export interface InsightsQuery {
+  range?: string | null;
+  from?: string | null;
+  to?: string | null;
+  bucket?: InsightBucket | null;
+  /** A root executive, or `direct` for the work with none. */
+  executiveId?: string | null;
+  subtreeId?: string | null;
+  employeeId?: string | null;
+  duty?: Duty | null;
+  captainId?: string | null;
+  loginId?: string | null;
+  vesselId?: string | null;
+  /** Only this table of the view. */
+  table?: string | null;
+  /** IANA time zone of the attention heatmap. */
+  viewerTimeZone?: string | null;
+  /** Rows per table, 1 to 500 (default 50). */
+  limit?: number | null;
+}
+
+/** What a value means. `docs/INSIGHTS.md` has the same words. */
+export interface InsightDefinition {
+  id: string;
+  name: string;
+  text: string;
+  kind: InsightKind;
+  unit: InsightUnit;
+  numerator: string | null;
+  denominator: string | null;
+  /** Null when more is neither better nor worse. */
+  higherIsBetter: boolean | null;
+  /** A rate over fewer than this is withheld. */
+  smallestDenominator: number;
+  countedFrom: string;
+  filters: InsightDimension[];
+}
+
+/**
+ * One number. `value` is null when it is withheld (too few) or unavailable: draw neither as zero. A rate is 0 to 1, a time is
+ * in milliseconds, and a cost is in US dollars with `numerator` in millionths.
+ */
+export interface InsightValue {
+  definitionId: string;
+  value: number | null;
+  numerator: number | null;
+  denominator: number | null;
+  /** The 95% interval, for a proportion and a ratio. */
+  lower: number | null;
+  upper: number | null;
+  /** The 90th percentile, for a median. */
+  p90: number | null;
+  unit: InsightUnit;
+  withheld: boolean;
+  estimated: boolean;
+  unavailable: boolean;
+  unavailableReason: string | null;
+  /** The value in English words, with its counts. */
+  text: string;
+}
+
+/** One row of a table. `values` has one entry per column, by definition id. */
+export interface InsightRow {
+  key: string;
+  name: string | null;
+  /** The part of a stacked column, the manager of an employee, or the window of a login. */
+  group: string | null;
+  /** First day of the point of time, for a trend. */
+  bucket: string | null;
+  values: Record<string, InsightValue>;
+}
+
+export interface InsightTable {
+  id: string;
+  title: string;
+  /** Definition ids. */
+  columns: string[];
+  rows: InsightRow[];
+  totalRows: number;
+  /** Rows that `limit` left out. */
+  dropped: number;
+  /** What to know when reading it, or why it is empty. */
+  note: string | null;
+}
+
+export interface InsightPeriod {
+  from: string;
+  to: string;
+  fromUtc: string;
+  toUtc: string;
+}
+
+/** Whose work is counted: the tenant, the executives whose office the caller may talk to, or an employee's subtree. */
+export interface InsightScope {
+  kind: 'Tenant' | 'Offices' | 'Subtree';
+  employeeIds: string[];
+  includesDirect: boolean;
+}
+
+/** A value against another range or revision. Only `Better` and `Worse` say that something changed. */
+export interface InsightComparison {
+  key: string;
+  definitionId: string;
+  before: InsightValue;
+  after: InsightValue;
+  verdict: InsightVerdict;
+  text: string;
+}
+
+export interface InsightsReport {
+  view: InsightView;
+  period: InsightPeriod;
+  /** The range of the same length before it. */
+  previous: InsightPeriod;
+  bucket: InsightBucket;
+  timeZone: string;
+  scope: InsightScope;
+  generatedUtc: string;
+  /** When the newest day in it was counted, or null when none was. */
+  rolledUtc: string | null;
+  firstRolledDay: string | null;
+  values: Record<string, InsightValue>;
+  comparisons: InsightComparison[];
+  tables: InsightTable[];
+  notes: string[];
+}
+
+/** An employee's work under a revision against its work under an earlier one. */
+export interface RevisionEffect {
+  employeeId: string;
+  employeeName: string;
+  number: number;
+  revisionId: string;
+  origin: EmployeeRevisionOrigin;
+  appliedUtc: string;
+  previousNumber: number | null;
+  previousRevisionId: string | null;
+  timeZone: string;
+  measures: InsightComparison[];
+  trials: RetuneTrial[];
+  summary: string;
+}
+
+export interface InsightsRollupTable {
+  table: string;
+  rolledUtc: string | null;
+  lagSeconds: number | null;
+}
+
+export interface InsightsRollupStatus {
+  lastPassUtc: string | null;
+  lastPassMs: number | null;
+  tables: InsightsRollupTable[];
+  timeZone: string;
+  healthy: boolean;
+  problem: string | null;
+}
+
+export interface InsightsRollupResult {
+  days: number;
+  from: string;
+  to: string;
+  timeZone: string;
+}
+
+/** One lineage in numbers. The summary of a root counts everything that was opened under it. */
+export interface LineageSummary {
+  id: string;
+  tenantId: string;
+  lineageId: string;
+  rootLineageId: string;
+  isRoot: boolean;
+  rootKind: LineageRootKind;
+  executiveId: string | null;
+  rootEmployeeId: string | null;
+  outcome: LineageOutcome;
+  employees: number;
+  highestHop: number;
+  greatestDepth: number;
+  turns: number;
+  missions: number;
+  missionsFailed: number;
+  reworkRounds: number;
+  findings: number;
+  guardTrips: number;
+  humanActs: number;
+  actsBeyondRelease: number;
+  landed: number;
+  tokens: number;
+  coordinationTokens: number;
+  /** Millionths of a US dollar. Read it with `unpricedTokens`, which it leaves out. */
+  costMicros: number;
+  unpricedTokens: number;
+  openedUtc: string;
+  closedUtc: string;
+  rolledUtc: string;
+  durationMs: number;
+}
+
+/** Something that happened in a lineage. `endUtc` is null for a point in time and for work that still runs. */
+export interface LineageTimelineEntry {
+  kind: LineageTimelineKind;
+  id: string;
+  lineageId: string;
+  employeeId: string | null;
+  employeeName: string | null;
+  label: string;
+  state: string;
+  hop: number | null;
+  depth: number | null;
+  startUtc: string;
+  endUtc: string | null;
 }

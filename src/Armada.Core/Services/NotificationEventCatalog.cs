@@ -38,6 +38,9 @@ namespace Armada.Core.Services
         /// <summary>A brief was filed.</summary>
         public const string BriefFiled = "brief.filed";
 
+        /// <summary>The weekly digest of Insights.</summary>
+        public const string InsightsDigest = "insights.digest";
+
         /// <summary>A hire was applied.</summary>
         public const string HireApplied = "hire.applied";
 
@@ -92,6 +95,7 @@ namespace Armada.Core.Services
             Define(WakeAttention, NotificationEventSeverityEnum.Warning, "A standing order's wake ended in Attention or Escalated."),
             Define(ReportUnhealthy, NotificationEventSeverityEnum.Warning, "An employee filed a report whose health is Unhealthy."),
             Define(BriefFiled, NotificationEventSeverityEnum.Info, "A root executive filed a brief for its owner."),
+            Define(InsightsDigest, NotificationEventSeverityEnum.Info, "The weekly digest of Insights: what the week took from people, and where the allowance went."),
             Define(HireApplied, NotificationEventSeverityEnum.Info, "A hire was applied."),
             Define(RetuneApplied, NotificationEventSeverityEnum.Info, "A retune of an employee was applied."),
             Define(TrialRolledBack, NotificationEventSeverityEnum.Warning, "A retune's trial did worse and was rolled back."),

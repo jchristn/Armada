@@ -58,15 +58,19 @@ namespace Armada.Server.Mcp.Tools
         /// </summary>
         public static readonly IReadOnlyList<string> ReadTools = new List<string>
         {
+            "compare_revisions",
             "enumerate",
             "find_employees",
             "get_agent_card",
+            "get_attention_summary",
             "get_captain",
             "get_consult",
             "get_dock",
             "get_employee",
             "get_fleet",
             "get_handoff_artifact",
+            "get_insights",
+            "get_lineage_summary",
             "get_memory",
             "get_mission_attempts",
             "get_mission_diff",
@@ -77,6 +81,7 @@ namespace Armada.Server.Mcp.Tools
             "get_pipeline",
             "get_playbook",
             "get_prompt_template",
+            "get_team_performance",
             "get_vessel",
             "list_handoff_artifacts",
             "mission_status",

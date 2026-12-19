@@ -19,6 +19,7 @@ namespace Armada.Core.Services.Insights
         internal const string AttentionPerChange = "attentionPerChange";
         internal const string AttentionActs = "attentionActs";
         internal const string AttentionBacklog = "attentionBacklog";
+        internal const string AttentionOldest = "attentionOldest";
         internal const string AttentionHandling = "attentionHandling";
         internal const string AttentionWait = "attentionWait";
         internal const string HarnessApprovals = "harnessApprovals";
@@ -35,6 +36,7 @@ namespace Armada.Core.Services.Insights
         internal const string ReviewerCatchRate = "reviewerCatchRate";
         internal const string DisputeRate = "disputeRate";
         internal const string DispositionTime = "dispositionTime";
+        internal const string FindingsUpheld = "findingsUpheld";
         internal const string FindingsRaised = "findingsRaised";
         internal const string FindingsReceived = "findingsReceived";
         internal const string EscalationRate = "escalationRate";
@@ -106,6 +108,8 @@ namespace Armada.Core.Services.Insights
                     "Needs You items a person resolved and a person's interventions in open work. An approval that a harness gave by itself under a person's policy is no act of a person and is counted as a harness approval.", "Acts", null, new[] { acts }),
                 Define(AttentionBacklog, "Open backlog", InsightKindEnum.Count, InsightUnitEnum.Count, false, "the Needs You list",
                     "Items that wait for the caller now. It is a reading of this moment, so it has no history and no filter.", "Items", null, live: true),
+                Define(AttentionOldest, "Longest wait now", InsightKindEnum.Count, InsightUnitEnum.Milliseconds, false, "the Needs You list",
+                    "How long the first item of the open backlog has waited for the caller. It is a reading of this moment, so it has no history and no filter.", "Milliseconds", null, live: true),
                 Define(AttentionHandling, "Handling time", InsightKindEnum.Median, InsightUnitEnum.Milliseconds, false, "attention_events",
                     "How long an item was open on a screen before the person answered it: the median and the 90th percentile. Clients that do not report it are left out.", "Acts with a reported time", null, duration: DurationSources.AttentionHandling),
                 Define(AttentionWait, "Attention wait", InsightKindEnum.Median, InsightUnitEnum.Milliseconds, false, "attention_events",
@@ -142,6 +146,7 @@ namespace Armada.Core.Services.Insights
                 Define(DispositionTime, "Time to disposition", InsightKindEnum.Median, InsightUnitEnum.Milliseconds, false, "findings", "From a finding being filed to its addressee answering it: the median and the 90th percentile.", "Findings answered", null, duration: DurationSources.Disposition),
                 Define(FindingsRaised, "Findings raised", InsightKindEnum.Count, InsightUnitEnum.Count, null, "findings", "Findings that reviewers filed.", "Findings", null, new[] { raised }),
                 Define(FindingsReceived, "Findings received", InsightKindEnum.Count, InsightUnitEnum.Count, null, "findings", "Findings filed about an employee's work.", "Findings", null, new[] { new InsightTerm(InsightMeasures.FindingsReceived) }),
+                Define(FindingsUpheld, "Findings upheld", InsightKindEnum.Count, InsightUnitEnum.Count, false, "findings", "Findings filed about an employee's work that were right.", "Findings", null, new[] { new InsightTerm(InsightMeasures.FindingsUpheld) }),
 
                 // Escalations and guards
                 Define(EscalationRate, "Escalations per hundred missions", InsightKindEnum.Ratio, InsightUnitEnum.Ratio, null, "escalations, missions", "Questions that employees sent up, for every hundred missions finished.", "Escalations", "Missions finished", new[] { escalations }, new[] { finished }, scale: 100),

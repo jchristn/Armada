@@ -1,5 +1,6 @@
 import type { A2ASigningKey, AgentMessage, AgentMessageQuery, AgentTask, AgentTaskCreateRequest, AgentTaskDetail, AgentTaskQuery, Consult, ConsultQuery, Dispute, DisputeDecisionRequest, DisputeQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Escalation, EscalationAnswerRequest, EscalationDetail, EscalationPassUpRequest, EscalationQuery, Finding, FindingDetail, FindingDisposeRequest, FindingQuery, FindingVerifyRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeReleaseRequest, FreezeRequest, GuardEvent, GuardEventQuery, GuardLimit, GuardLimitInForce, GuardSetRequest, GuardSubject, GuardTable, GuardsInForce, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, InboxDismissRequest, InboxDismissResult, Lineage, LineageDetail, LineageQuery, MessageSendRequest, MessageThread, MessageThreadDetail, MessageThreadQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
+import type { InsightDefinition, InsightView, InsightsQuery, InsightsReport, InsightsRollupResult, InsightsRollupStatus, LineageSummary, LineageTimelineEntry, RevisionEffect } from '../types/models.ts';
 import type { Budget, BudgetQuery, BudgetRequest, LineageRetrospective } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
 import type { FleetDependency, FleetDependencyScanResult, HostToolchain, OutwardPost, OutwardPostRequest, Propagation, PropagationOpenRequest, ReleaseAudit, ReleaseWorkflow, RemoteProtection } from '../types/models.ts';
@@ -3799,6 +3800,11 @@ export const getLineage = (id: string, opts?: RequestOptions) => get<LineageDeta
 export const closeLineage = (id: string) => post<Lineage>(`/api/v1/lineages/${encodeURIComponent(id)}/close`, {});
 /** What a lineage took: stored when it closed, or counted now while it is open (`final` is false). */
 export const getLineageRetrospective = (id: string, opts?: RequestOptions) => get<LineageRetrospective>(`/api/v1/lineages/${encodeURIComponent(id)}/retrospective`, opts);
+/** One lineage in numbers: stored when it closed, or counted now while it is open. */
+export const getLineageSummary = (id: string, opts?: RequestOptions) => get<LineageSummary>(`/api/v1/lineages/${encodeURIComponent(id)}/summary`, opts);
+/** One page of what happened in a lineage, oldest first. */
+export const enumerateLineageTimeline = (id: string, query?: PageParams, opts?: RequestOptions) =>
+  get<EnumerationResult<LineageTimelineEntry>>(`/api/v1/lineages/${encodeURIComponent(id)}/timeline${buildQuery(query)}`, opts);
 /** Hold an employee, subtree, lineage, tenant or the server until the freeze is released. With `cancel` the running work stops too. */
 export const createFreeze = (body: FreezeRequest) => post<FreezeDetail>('/api/v1/freezes', body, { timeout: 120000 });
 /** The work a freeze would hold, and the running work that `cancel` would stop. Writes nothing. */
@@ -3814,6 +3820,64 @@ export const releaseFreeze = (id: string, reason?: string | null) =>
 /** Settle a guard's freeze of a lineage: go on up to a higher limit, or cancel what is left and close it. */
 export const settleFreeze = (id: string, body: FreezeReleaseRequest) =>
   post<Freeze>(`/api/v1/freezes/${encodeURIComponent(id)}/release`, body, { timeout: 120000 });
+
+// ==================== Insights (2.0.0) ====================
+const insightsParams = (query: InsightsQuery = {}) => cliQuery({ ...query });
+/** What the work took from people. */
+export const getInsightsAttention = (query?: InsightsQuery, opts?: RequestOptions) => get<InsightsReport>(`/api/v1/insights/attention${insightsParams(query)}`, opts);
+/** How the organizations do. */
+export const getInsightsOrganization = (query?: InsightsQuery, opts?: RequestOptions) => get<InsightsReport>(`/api/v1/insights/organization${insightsParams(query)}`, opts);
+/** A scorecard per employee. */
+export const getInsightsPeople = (query?: InsightsQuery, opts?: RequestOptions) => get<InsightsReport>(`/api/v1/insights/people${insightsParams(query)}`, opts);
+/** Findings and what became of them. */
+export const getInsightsFeedback = (query?: InsightsQuery, opts?: RequestOptions) => get<InsightsReport>(`/api/v1/insights/feedback${insightsParams(query)}`, opts);
+/** Questions that went up. */
+export const getInsightsEscalations = (query?: InsightsQuery, opts?: RequestOptions) => get<InsightsReport>(`/api/v1/insights/escalations${insightsParams(query)}`, opts);
+/** Guards that stopped work. */
+export const getInsightsGuards = (query?: InsightsQuery, opts?: RequestOptions) => get<InsightsReport>(`/api/v1/insights/guards${insightsParams(query)}`, opts);
+/** Wakes of standing orders. */
+export const getInsightsWakes = (query?: InsightsQuery, opts?: RequestOptions) => get<InsightsReport>(`/api/v1/insights/wakes${insightsParams(query)}`, opts);
+/** Tasks to and from other teams. */
+export const getInsightsA2a = (query?: InsightsQuery, opts?: RequestOptions) => get<InsightsReport>(`/api/v1/insights/a2a${insightsParams(query)}`, opts);
+/** Releases and what followed. */
+export const getInsightsPublishing = (query?: InsightsQuery, opts?: RequestOptions) => get<InsightsReport>(`/api/v1/insights/publishing${insightsParams(query)}`, opts);
+/** Seats, allowance and waiting. */
+export const getInsightsCapacity = (query?: InsightsQuery, opts?: RequestOptions) => get<InsightsReport>(`/api/v1/insights/capacity${insightsParams(query)}`, opts);
+/** Tokens and their API-equivalent cost. */
+export const getInsightsCost = (query?: InsightsQuery, opts?: RequestOptions) => get<InsightsReport>(`/api/v1/insights/cost${insightsParams(query)}`, opts);
+/** Any view of Insights. */
+export const getInsights = (view: InsightView, query?: InsightsQuery, opts?: RequestOptions): Promise<InsightsReport> => {
+  switch (view) {
+    case 'Attention': return getInsightsAttention(query, opts);
+    case 'Organization': return getInsightsOrganization(query, opts);
+    case 'People': return getInsightsPeople(query, opts);
+    case 'Feedback': return getInsightsFeedback(query, opts);
+    case 'Escalations': return getInsightsEscalations(query, opts);
+    case 'Guards': return getInsightsGuards(query, opts);
+    case 'Wakes': return getInsightsWakes(query, opts);
+    case 'A2a': return getInsightsA2a(query, opts);
+    case 'Publishing': return getInsightsPublishing(query, opts);
+    case 'Capacity': return getInsightsCapacity(query, opts);
+    case 'Cost': return getInsightsCost(query, opts);
+  }
+};
+/** What every value means. */
+export const getInsightsDefinitions = (opts?: RequestOptions) => get<InsightDefinition[]>('/api/v1/insights/definitions', opts);
+/** How far the rollups of the tenant are behind, and its time zone. */
+export const getInsightsStatus = (opts?: RequestOptions) => get<InsightsRollupStatus>('/api/v1/insights/status', opts);
+/** Every row of the tables of a view as CSV, with the same filters. */
+export const exportInsights = (view: InsightView, query?: InsightsQuery) =>
+  get<string>(`/api/v1/insights/${view.toLowerCase()}/export${insightsParams(query)}`, { rawText: true });
+/** Every row of the tables of a view. */
+export const exportInsightsJson = (view: InsightView, query?: InsightsQuery) =>
+  get<InsightsReport>(`/api/v1/insights/${view.toLowerCase()}/export${cliQuery({ ...query, format: 'json' })}`);
+/** Count a range of days again (yyyy-MM-dd). It takes a tenant administrator. */
+export const rollUpInsights = (from: string, to: string) => post<InsightsRollupResult>('/api/v1/insights/rollup', { from, to }, { timeout: 120000 });
+/** Set where the days of the tenant begin, as an IANA name. It takes a tenant administrator. */
+export const setInsightsTimeZone = (timeZone: string) => put<InsightsRollupStatus>('/api/v1/insights/time-zone', { timeZone });
+/** An employee's work under a revision against the one before it, or against another one. */
+export const getEmployeeRevisionEffect = (id: string, number: number, against?: number | null, opts?: RequestOptions) =>
+  get<RevisionEffect>(`/api/v1/employees/${encodeURIComponent(id)}/revisions/${number}/effect${cliQuery({ against })}`, opts);
 
 // ==================== Guards (2.0.0) ====================
 /** The server's limits and what was set over them in the tenant. */

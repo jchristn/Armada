@@ -125,6 +125,11 @@ namespace Armada.Core.Models
         public ModelAlert? ModelAlert { get; set; } = null;
 
         /// <summary>
+        /// Since when the item waits for a person, or null for a kind that records no such time.
+        /// </summary>
+        public DateTime? WaitingSinceUtc { get; set; } = null;
+
+        /// <summary>
         /// When the item stops waiting (for CLI permission items, the request expiry), or null.
         /// </summary>
         public DateTime? ExpiresUtc { get; set; } = null;

@@ -21,6 +21,8 @@ namespace Armada.Core.Services.Insights
         internal const string Objectives = "objectives.completed";
         internal const string FindingsRaised = "findings.raised";
         internal const string FindingsReceived = "findings.received";
+
+        internal const string FindingsUpheld = "findings.received.upheld";
         internal const string FindingsDisputed = "findings.disputed";
         internal const string DefectsSeeded = "reviews.seeded";
         internal const string DefectsDetected = "reviews.detected";

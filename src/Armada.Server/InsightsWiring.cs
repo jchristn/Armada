@@ -1,7 +1,6 @@
 namespace Armada.Server
 {
     using System;
-    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Services;
@@ -9,7 +8,8 @@ namespace Armada.Server
 
     /// <summary>
     /// Composes Insights (AG-9.2 to AG-9.6) into the Admiral: the rollup job with its loop, the service every surface reads,
-    /// and the retention of both.
+    /// the weekly digest,
+    /// and their retention.
     /// </summary>
     internal static class InsightsWiring
     {
@@ -33,8 +33,11 @@ namespace Armada.Server
             InboxService inbox = new InboxService(components.Database, components.Logging, components.Settings);
             components.Insights = new InsightsService(components.Database, components.Settings, rollup, components.Authority)
             {
-                Backlog = (caller, token) => inbox.CountAsync(caller, InboxService.KindOrder, token)
+                Backlog = (caller, token) => inbox.ReadBacklogAsync(caller, token)
             };
+            components.Reports.Insights = components.Insights;
+            components.Retunes.Insights = components.Insights;
+            InsightsDigestService digest = new InsightsDigestService(components.Database, components.Settings, components.Logging, components.Insights, components.Notifications);
             RollupRetention retention = new RollupRetention(components.Database, components.Settings);
             components.Retention.Rules.Add(retention);
             components.TenantRetained.Add(retention);
@@ -50,6 +53,7 @@ namespace Armada.Server
                         await Task.Delay(wait, stop).ConfigureAwait(false);
                         wait = TimeSpan.FromMinutes(components.Settings.Insights.RollupIntervalMinutes);
                         await rollup.RunAsync(stop).ConfigureAwait(false);
+                        await digest.RunAsync(stop).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException)
                     {

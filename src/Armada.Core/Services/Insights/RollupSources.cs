@@ -42,6 +42,7 @@ namespace Armada.Core.Services.Insights
                 new RollupSource(InsightMeasures.Objectives, "objectives x LEFT JOIN lineages l ON l.id = x.lineage_id", "x.completed_utc") { Executive = null, Employee = "l.root_employee_id" },
                 Finding(InsightMeasures.FindingsRaised, "x.author_employee_id", "CASE WHEN x.upheld = 1 THEN 'Upheld' WHEN x.upheld = 0 THEN 'NotUpheld' ELSE 'Unsettled' END", null),
                 Finding(InsightMeasures.FindingsReceived, "x.addressee_employee_id", "COALESCE(x.disposition, 'Open')", "x.addressee_employee_id IS NOT NULL"),
+                Finding(InsightMeasures.FindingsUpheld, "x.addressee_employee_id", null, "x.addressee_employee_id IS NOT NULL AND x.upheld = 1"),
                 Finding(InsightMeasures.FindingsDisputed, "x.author_employee_id", null, "EXISTS (SELECT 1 FROM finding_events e WHERE e.finding_id = x.id AND e.act = 'Reopened')"),
                 Battery(InsightMeasures.DefectsSeeded, "SUM(x.seeded_count)"),
                 Battery(InsightMeasures.DefectsDetected, "SUM(x.detected_count)"),

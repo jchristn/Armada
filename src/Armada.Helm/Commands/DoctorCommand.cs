@@ -101,6 +101,9 @@ namespace Armada.Helm.Commands
             // 12. Guards that are switched off
             await CheckGuardsAsync().ConfigureAwait(false);
 
+            // 13. How fresh the numbers of Insights are
+            await CheckInsightsAsync().ConfigureAwait(false);
+
             // Summary: warnings never read as "All checks passed" (UT-19), and only failures change the exit code.
             Say("");
             WriteSummary(issues);
@@ -438,6 +441,20 @@ namespace Armada.Helm.Commands
         }
 
         // A guard that is off is a choice, so it warns and never fails.
+        private async Task CheckInsightsAsync()
+        {
+            InsightsRollupStatus? status = null;
+            try
+            {
+                status = await GetAsync<InsightsRollupStatus>("/api/v1/insights/status").ConfigureAwait(false);
+            }
+            catch { }
+
+            if (status == null) Say("[dim]SKIP  Insights rollups (the Admiral could not be asked, or is older than this check)[/]");
+            else if (!status.Healthy) Warn(Markup.Escape("Insights: " + status.Problem));
+            else Pass("Insights rollups are up to date (" + ((int)(status.Tables.Max(t => t.LagSeconds ?? 0) / 60)).ToString(CultureInfo.InvariantCulture) + " minutes behind)");
+        }
+
         private async Task CheckGuardsAsync()
         {
             GuardsInForce? guards = null;

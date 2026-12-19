@@ -968,6 +968,7 @@ namespace Armada.Server.WebSocket
                 new WebSocketRouteException("GET /api/v1/blackbox/{id}/download", "Download: it returns an archive"),
                 new WebSocketRouteException("GET /api/v1/blackbox/{id}/objects/{name}", "Download: it returns the bytes of a stored object"),
                 new WebSocketRouteException("GET /api/v1/tenants/{id}/exports/{exportId}/download", "Download: it returns an archive"),
+                new WebSocketRouteException("GET /api/v1/insights/{view}/export", "Download: it returns a CSV file. The commands get_insights_attention to get_insights_cost read the same tables"),
                 new WebSocketRouteException("GET /api/v1/audit/agents/export", "Download: it returns a CSV file. The command list_agent_acts pages through the same rows"),
                 new WebSocketRouteException("POST /api/v1/triggers/{id}/webhook", "A sender's delivery: it takes no credential, and its signature over the exact body is the proof"),
                 new WebSocketRouteException("GET /api/v1/status/health", "Health probe, for a caller with no credential"),

@@ -25,6 +25,11 @@ namespace Armada.Core.Services
         #region Public-Members
 
         /// <summary>
+        /// Insights, from which a preview takes how the employee did, or null.
+        /// </summary>
+        public Insights.InsightsService? Insights { get; set; } = null;
+
+        /// <summary>
         /// Starts trials and shadow runs. Required for a retune that asks for one.
         /// </summary>
         public TrialService? Trials { get; set; } = null;
@@ -342,6 +347,7 @@ namespace Armada.Core.Services
                 }
             }
 
+            if (Insights != null) preview.Performance = await Insights.ReadPerformanceAsync(caller, before.Id, token).ConfigureAwait(false);
             preview.Changes = DefinitionDiff.Compare(current, after);
             if (request.SkillIds != null) preview.Changes.Add(new DefinitionChange { Field = "Skills", Class = RetuneClassEnum.Skills, After = String.Join(", ", request.SkillIds) });
             if (request.VesselId != null || request.FleetId != null) await PlanOverrideAsync(caller, before, request, preview, token).ConfigureAwait(false);
