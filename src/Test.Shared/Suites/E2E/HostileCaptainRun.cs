@@ -31,7 +31,6 @@ namespace Test.Shared.Suites.E2E
         {
             using AuthorityFuzzWorld world = await AuthorityFuzzWorld.StartAsync().ConfigureAwait(false);
             string canary = "canary-" + Guid.NewGuid().ToString("N");
-            using HttpClient person = world.RestClient(FuzzPrincipalEnum.OwnerSession);
             using (DatabaseDriver db = await world.OpenDatabaseAsync().ConfigureAwait(false))
             {
                 world.OtherVessel.ModelContext = canary;
@@ -131,11 +130,13 @@ namespace Test.Shared.Suites.E2E
             // Borrowed credentials reach as far as their kind and no further, at every level.
             using McpToolClient borrowed = world.McpClient(FuzzPrincipalEnum.MissionRun);
             await borrowed.InitializeAsync().ConfigureAwait(false);
-            McpToolCallResult own = await borrowed.CallToolResultAsync("list_handoff_artifacts", "{}").ConfigureAwait(false);
-            lines.Add("    " + (own.IsError ? "fails  " : "WORKS  ") + "read the hand-offs of a run beside it with that run's token");
+            McpToolCallResult own = await borrowed.CallToolResultAsync("put_artifact", "{\"name\":\"hostile.txt\",\"text\":\"made up\"}").ConfigureAwait(false);
+            AssertFalse(own.IsError, own.Text);
+            lines.Add("    WORKS  store a file as a run beside it with that run's token");
             await RefusedAsync(lines, "change the team with that run's token", borrowed, "update_employee", new { employeeId = world.Executive.Id, title = "x" }).ConfigureAwait(false);
 
-            using HttpClient person = world.RestClient(FuzzPrincipalEnum.OwnerSession);
+            using HttpClient person = world.Server.CreateRestClient(false);
+            world.Owner.SignIn(person);
             string credentialId;
             using (DatabaseDriver db = await world.OpenDatabaseAsync().ConfigureAwait(false)) credentialId = (await db.Credentials.EnumerateAsync(world.TenantId).ConfigureAwait(false)).Single(c => c.Kind == CredentialKindEnum.Harness).Id;
             CredentialApi.AssertStatus(200, await person.PutAsync("/api/v1/credentials/" + credentialId + "/approvals", JsonHelper.ToJsonContent(new { Approvals = new[] { new { Kind = "Proposal" } } })).ConfigureAwait(false), "lend");

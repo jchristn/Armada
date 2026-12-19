@@ -60,7 +60,10 @@ namespace Armada.PerfSeed
                     TenantId = tenant, EmployeeId = employees[i % executives].Id, RequestedByUserId = user, State = StandingOrderStateEnum.Active, NextDueUtc = due, CurrentIntervalMinutes = 60,
                     Definition = new StandingOrderDefinition { Title = "Perf order " + i.ToString("D3"), Objective = "Watch area " + i, MinIntervalMinutes = 60, MaxIntervalMinutes = 60 }
                 };
-                await db.StandingOrders.CreateAsync(order, new StandingOrderRevision(order, EmployeeRevisionOriginEnum.Person)).ConfigureAwait(false);
+                await db.StandingOrders.CreateAsync(order, new StandingOrderRevision
+                {
+                    StandingOrderId = order.Id, TenantId = tenant, UserId = user, Change = "Create", State = order.State, Definition = order.Definition
+                }).ConfigureAwait(false);
             }
 
             return employees.Count == 0 ? null : employees[0].Id;
