@@ -1,11 +1,11 @@
-import { cancelVoyage, createMission, getMission, getVoyage, getVoyageBlockers, listMissions, purgeVoyage } from 'armada-ai-client';
+import { cancelVoyage, getMission, getVoyage, getVoyageBlockers, listMissions, purgeVoyage, restartMission } from 'armada-ai-client';
 import { BLOCKER_REASON_LABEL, blockersByMission } from '@dashboard/lib/voyageBlockers';
 import { listAll } from 'armada-ai-client/paging';
 import { findLandingMode, getVoyageLandingModes } from '@dashboard/lib/vesselForm';
 import {
   formatDeliveryMode,
   isVoyageActive,
-  retryMissionPayload,
+  restartMissions,
   splitVoyageResponse,
   voyageProgressFromDetail,
   VOYAGE_MISSION_PAGE_SIZE,
@@ -42,7 +42,6 @@ import { voyageMayHaveBlackBox } from '../blackbox/blackBoxModel';
 import { VoyageCascadeSection } from '../blackbox/VoyageCascadeSection';
 import { VoyageTreeSection } from './voyage/VoyageTreeSection';
 import { VoyageBlockerBadge, VoyageBlockerSection } from './voyage/VoyageBlockerSection';
-import { dispatchWarningsOf, firstWarningMessage, mergeWarnings, warningCount } from '../blackbox/insightModel';
 
 interface VoyageData {
   voyage: Voyage;
@@ -183,17 +182,14 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
 
   const handleRetryFailed = () => confirm({
     title: t('Retry Failed Missions'),
-    message: t('Retry {{count}} failed mission(s)? New missions will be created with the same parameters.', { count: failedCount }),
+    message: t('Retry {{count}} failed mission(s)? Each one starts again as it was defined.', { count: failedCount }),
     confirmLabel: t('Retry Failed'),
     onConfirm: async () => {
       try {
         // Every failed mission, read explicitly in bounded pages (not only the missions loaded on screen).
         const failed = (await listAll(listMissions, { filters: { voyageId: voyage.id, status: 'Failed' } })).objects ?? [];
-        const created = [];
-        for (const m of failed) created.push(dispatchWarningsOf(await createMission(retryMissionPayload(m))));
+        await restartMissions(failed, restartMission);
         pushToast('success', t('Retried {{count}} failed mission(s).', { count: failed.length }));
-        const dispatchWarnings = mergeWarnings(created);
-        if (warningCount(dispatchWarnings) > 0) pushToast('warning', t('Dispatched with {{count}} warning(s): {{message}}', { count: warningCount(dispatchWarnings), message: firstWarningMessage(dispatchWarnings) }));
         void query.reload();
       } catch (e) {
         setError(t('Retry failed: {{message}}', { message: message(e) }));

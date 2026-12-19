@@ -243,12 +243,11 @@ namespace Armada.Tui.Screens.Operations
         /// <inheritdoc />
         public override void Load()
         {
-            bool initial = !Loaded;
             Call((c, t) => c.Voyages.GetDetailAsync(VoyageId, t), d =>
             {
                 if (d == null || d.Voyage == null)
                 {
-                    if (initial) LoadError = Tr("Voyage not found.");
+                    LoadError = Tr("Voyage not found.");
                     return;
                 }
 
@@ -267,7 +266,7 @@ namespace Armada.Tui.Screens.Operations
                 if (_TreeLoaded) LoadTree();
             }, null, ex =>
             {
-                if (initial) LoadError = Tr("Failed to load voyage: {{message}}", LocalizationArgs.Of("message", ex.Message));
+                LoadError = Tr("Failed to load voyage: {{message}}", LocalizationArgs.Of("message", ex.Message));
             });
         }
 
@@ -464,22 +463,23 @@ namespace Armada.Tui.Screens.Operations
         {
             int failedCount = FailedCount;
             if (failedCount == 0) return;
-            Confirm("Retry Failed Missions", Tr("Retry {{count}} failed mission(s)? New missions will be created with the same parameters.", LocalizationArgs.Of("count", failedCount)), () =>
+            Confirm("Retry Failed Missions", Tr("Retry {{count}} failed mission(s)? Each one starts again as it was defined.", LocalizationArgs.Of("count", failedCount)), () =>
             {
                 Run(async (c, t) =>
                 {
-                    // Read every failed mission explicitly, one bounded page at a time, before creating the retries
-                    // (the new missions are Pending, so they never join the Failed pages being read).
+                    // Read every failed mission explicitly, one bounded page at a time, before the first one starts again.
                     ArmadaPageQuery failedQuery = new ArmadaPageQuery().With("voyageId", VoyageId).With("status", MissionStatusEnum.Failed.ToString());
                     List<Mission> failed = await ArmadaPaging.ReadAllAsync(failedQuery, (query, ct) => c.Missions.ListAsync(query, ct), token: t).ConfigureAwait(false);
 
+                    // A restart keeps the mission's employee, duty and place in the voyage. It can start others with it.
+                    HashSet<string> started = new HashSet<string>(StringComparer.Ordinal);
                     foreach (Mission m in failed)
                     {
-                        Mission retry = new Mission(m.Title, m.Description);
-                        retry.VesselId = m.VesselId;
-                        retry.VoyageId = m.VoyageId;
-                        retry.Priority = m.Priority;
-                        await c.Missions.CreateAsync(retry, t).ConfigureAwait(false);
+                        if (started.Contains(m.Id)) continue;
+                        Mission? restarted = await c.Missions.RestartAsync(m.Id, t).ConfigureAwait(false);
+                        if (restarted == null) continue;
+                        started.Add(restarted.Id);
+                        started.UnionWith(restarted.RestoredMissionIds ?? new List<string>());
                     }
                 }, () =>
                 {
