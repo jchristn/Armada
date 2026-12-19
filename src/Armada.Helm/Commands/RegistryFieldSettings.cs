@@ -23,9 +23,9 @@ namespace Armada.Helm.Commands
         public string? PublishUrl { get; set; } = null;
 
         /// <summary>
-        /// When the key ends, as a date
+        /// When the key ends, as a date. When its secret has a date of its own, that one counts
         /// </summary>
-        [Description("When the key ends, as a date")]
+        [Description("When the key ends, as a date. When its secret has a date of its own, that one counts")]
         [CommandOption("--expires <DATE>")]
         public string? Expires { get; set; } = null;
 

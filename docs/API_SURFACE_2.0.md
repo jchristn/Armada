@@ -33,7 +33,7 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 691 | 0 |
 | WebSocket event types | 107 | 0 |
-| CLI commands | 302 | 0 |
+| CLI commands | 304 | 0 |
 | Settings keys | 555 | 12 |
 | A2A protocol endpoints | 15 | 0 |
 
@@ -1630,7 +1630,9 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada registry update` | `<REGISTRY>*` | `--artifact`, `--brokered`, `--enabled`, `--expires`, `--json`, `--key-page`, `--key-reach`, `--name`, `--package`, `--profile`, `--publish-url`, `--secret`, `--server`, `--token`, `--url`, `--verbose`, `--vessel` |
 | `armada release approve` | `<RELEASE>*` | `--comment`, `--json`, `--profile`, `--reject`, `--server`, `--token`, `--verbose`, `--version`, `--yes\|-y` |
 | `armada release audit` | `<release>*` | `--json`, `--output`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada release cancel` | `<RELEASE>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada release list` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada release retry` | `<RELEASE>*` | `--accept`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada release settle` | `<PROPAGATION>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada release start` | `<VESSEL>*` | `--dry-run`, `--employee`, `--json`, `--profile`, `--server`, `--title`, `--token`, `--verbose` |
 | `armada release status` | `<RELEASE>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
@@ -1715,7 +1717,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada vessel update` | `<vessel>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--serialize-overlapping-missions`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada voyage cancel` | `<voyage>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada voyage cascade` | `<voyageId>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada voyage create` | `<title>*` | `--captain`, `--continuation-token`, `--duty`, `--employee`, `--json`, `--login`, `--max-results`, `--mission\|-m`, `--mode`, `--model`, `--no-strict`, `--playbook\|-p`, `--profile`, `--runtime`, `--server`, `--skip`, `--strategy`, `--strict`, `--token`, `--verbose`, `--vessel\|-v` |
+| `armada voyage create` | `<title>*` | `--captain`, `--continuation-token`, `--duty`, `--employee`, `--json`, `--login`, `--max-results`, `--mission\|-m`, `--mode`, `--model`, `--no-strict`, `--pipeline`, `--playbook\|-p`, `--profile`, `--runtime`, `--server`, `--skip`, `--strategy`, `--strict`, `--token`, `--verbose`, `--vessel\|-v` |
 | `armada voyage failure` | `<id>*` | `--brief`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--redact-hosts`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada voyage list` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status\|-s`, `--token`, `--verbose` |
 | `armada voyage retry` | `<voyage>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
