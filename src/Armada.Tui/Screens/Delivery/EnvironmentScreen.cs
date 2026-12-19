@@ -238,7 +238,7 @@ namespace Armada.Tui.Screens.Delivery
             Overview.Reset();
             Overview.Section("Overview");
             Overview.Link("Vessel", EntityLookups.Name(vessels, e.VesselId), !String.IsNullOrEmpty(e.VesselId) ? () => Context.Navigate("/vessels/" + e.VesselId) : (Action?)null);
-            Overview.Row("Kind", e.Kind.ToString());
+            Overview.Row("Kind", Context.Loc.T(e.Kind.ToString()));
             Overview.Row("Default", T(e.IsDefault ? "Yes" : "No"));
             Overview.Row("Approval", T(e.RequiresApproval ? "Required" : "Not required"));
             Overview.Row("Status", T(e.Active ? "Active" : "Inactive"), t => e.Active ? t.Success : t.Muted);

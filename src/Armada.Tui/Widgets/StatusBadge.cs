@@ -3,6 +3,7 @@ namespace Armada.Tui.Widgets
     using System;
     using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Tui.Services;
     using Armada.Tui.Theming;
     using TUIKit;
 
@@ -176,6 +177,32 @@ namespace Armada.Tui.Widgets
         public static string Label(string? status)
         {
             return Marker(status) + " " + (status ?? "");
+        }
+
+        /// <summary>
+        /// Marker plus the status in the current language.
+        /// </summary>
+        /// <param name="status">Status.</param>
+        /// <param name="loc">Text localizer.</param>
+        /// <returns>Label.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the localizer is null.</exception>
+        public static string Label(Enum? status, ITextLocalizer loc)
+        {
+            ArgumentNullException.ThrowIfNull(loc);
+            return Marker(status) + " " + (status == null ? "" : loc.T(status.ToString()));
+        }
+
+        /// <summary>
+        /// Marker plus the status name in the current language.
+        /// </summary>
+        /// <param name="status">Status name.</param>
+        /// <param name="loc">Text localizer.</param>
+        /// <returns>Label.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the localizer is null.</exception>
+        public static string Label(string? status, ITextLocalizer loc)
+        {
+            ArgumentNullException.ThrowIfNull(loc);
+            return Marker(status) + " " + (String.IsNullOrEmpty(status) ? "" : loc.T(status));
         }
 
         /// <summary>

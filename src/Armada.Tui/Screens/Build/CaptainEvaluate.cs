@@ -345,7 +345,7 @@ namespace Armada.Tui.Screens.Build
             if (run == null) throw new ArgumentNullException(nameof(run));
             doc.Text(captainName + "  " + run.Id, doc.Theme.Muted);
             doc.Field("Depth", doc.Loc.T(run.Depth.ToString()));
-            doc.Field("Status", StatusBadge.Label(run.Status), StatusBadge.Style(run.Status, doc.Theme));
+            doc.Field("Status", StatusBadge.Label(run.Status, doc.Loc), StatusBadge.Style(run.Status, doc.Theme));
             doc.Field("Counts", doc.Loc.T("{{passed}} passed, {{failed}} failed, {{couldNotRun}} could not run",
                 LocalizationArgs.Of("passed", run.PassedCount, "failed", run.FailedCount, "couldNotRun", run.CouldNotRunCount)));
             if (!IsFinished(run)) doc.Note(doc.Loc.T("Live: refreshing every {{seconds}} s.", LocalizationArgs.Of("seconds", PollSeconds)));
@@ -359,7 +359,7 @@ namespace Armada.Tui.Screens.Build
                     new List<string> { "Probe", "Outcome", "Summary" },
                     run.Results.Select(r => (IList<string>)new List<string>
                     {
-                        r.Probe.ToString(),
+                        doc.Loc.T(r.Probe.ToString()),
                         doc.Loc.T(r.Outcome == ModelProbeOutcomeEnum.CouldNotRun ? "Could not run" : r.Outcome.ToString()),
                         (r.Summary ?? "") + (String.IsNullOrEmpty(r.Reason) ? "" : " (" + r.Reason + ")"),
                     }),

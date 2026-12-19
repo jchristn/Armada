@@ -42,8 +42,8 @@ namespace Armada.Tui.Screens.Operations
             }
 
             doc.Field("Branch category", preview.BranchCategory);
-            doc.Field("Landing mode", preview.LandingMode?.ToString() ?? doc.Loc.T("Inherited"));
-            doc.Field("Cleanup", preview.BranchCleanupPolicy?.ToString() ?? doc.Loc.T("Inherited"));
+            doc.Field("Landing mode", doc.Loc.T(preview.LandingMode?.ToString() ?? "Inherited"));
+            doc.Field("Cleanup", doc.Loc.T(preview.BranchCleanupPolicy?.ToString() ?? "Inherited"));
             if (!String.IsNullOrEmpty(preview.ExpectedLandingAction)) doc.Field("Action", preview.ExpectedLandingAction);
             if (mission) doc.Text(doc.Loc.T(preview.RequirePassingChecksToLand ? "Passing checks required" : "Passing checks optional"));
             doc.Text(doc.Loc.T(preview.TargetBranchProtected ? "Protected target branch" : "Target branch not protected"));
@@ -56,7 +56,7 @@ namespace Armada.Tui.Screens.Operations
                 foreach (LandingPreviewIssue issue in preview.Issues)
                 {
                     CellStyle style = issue.Severity == ReadinessSeverityEnum.Error ? doc.Theme.Error : issue.Severity == ReadinessSeverityEnum.Warning ? doc.Theme.Warning : doc.Theme.Info;
-                    doc.Add(StyledText.From("[" + issue.Severity + "] ", style).Append(StyledText.From(issue.Title ?? "", doc.Theme.Text)));
+                    doc.Add(StyledText.From("[" + doc.Loc.T(issue.Severity.ToString()) + "] ", style).Append(StyledText.From(issue.Title ?? "", doc.Theme.Text)));
                     doc.Text("    " + (issue.Message ?? ""), doc.Theme.Muted);
                 }
             }

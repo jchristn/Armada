@@ -1312,7 +1312,7 @@ namespace Armada.Tui.Screens.Admin
             _WeathertopStatusText.Translate = false;
             Form.AddField("Weathertop status", _WeathertopStatusText);
             _Notes.Add(new KeyValuePair<FormRow, TextBlock>(Form.Rows[Form.Rows.Count - 1], _WeathertopStatusText));
-            WeathertopTestButton.Hint = "Fetch the Weathertop rate cards now with the saved settings and show the result. Save first; only GET requests are sent.";
+            WeathertopTestButton.Hint = Context.Loc.T("Fetch the Weathertop rate cards now with the saved settings and show the result. Save first; only GET requests are sent.");
             g.Buttons.Add(WeathertopTestButton);
             AddButtons(g);
             UpdateWeathertopStatus();

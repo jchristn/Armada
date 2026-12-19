@@ -525,7 +525,7 @@ namespace Armada.Tui.Screens.Operations
             {
                 doc.Section("Children");
                 foreach (MissionSummary child in Children)
-                    doc.Text("  " + StatusBadge.Label(child.Status) + "  " + MissionTreeText.BaseTitle(child.Title) + "  " + Tr(MissionTreeText.Branch(child)) + "  " + child.Id);
+                    doc.Text("  " + StatusBadge.Label(child.Status, Context.Loc) + "  " + MissionTreeText.BaseTitle(child.Title) + "  " + Tr(MissionTreeText.Branch(child)) + "  " + child.Id);
                 if (ChildCount > Children.Count) doc.Note(Tr("Showing the first {{shown}} of {{count}} children.", LocalizationArgs.Of("shown", Children.Count, "count", ChildCount)));
             }
             OpsLandingPreview.Render(doc, LandingPreview, _LoadingPreview, meta, true);
@@ -556,7 +556,7 @@ namespace Armada.Tui.Screens.Operations
             doc.Section("Mission");
             doc.Field("ID", m.Id);
             doc.Field("Tenant ID", m.TenantId);
-            doc.Field("Status", StatusBadge.Label(m.Status), StatusBadge.Style(m.Status, doc.Theme));
+            doc.Field("Status", StatusBadge.Label(m.Status, Context.Loc), StatusBadge.Style(m.Status, doc.Theme));
             doc.Field("Mode", Tr(m.Mode.ToString()));
             doc.Field("Review Gate", m.RequiresReview ? Tr(m.Status == MissionStatusEnum.Review ? "Waiting Review" : "Required") : Tr("None"));
             doc.Field("On Deny", m.RequiresReview ? Tr(m.ReviewDenyAction == ReviewDenyActionEnum.FailPipeline ? "Fail pipeline" : "Retry stage") : "-");
@@ -643,7 +643,7 @@ namespace Armada.Tui.Screens.Operations
             if (Mission == null) return doc;
             doc.Section("Linked Checks");
             if (LinkedChecks.Count == 0) doc.Note("No checks are linked to this mission yet.");
-            else foreach (CheckRun c in LinkedChecks) doc.Text((String.IsNullOrEmpty(c.Label) ? c.Type.ToString() : c.Label) + "  " + c.Id + "  " + c.Status);
+            else foreach (CheckRun c in LinkedChecks) doc.Text((String.IsNullOrEmpty(c.Label) ? Tr(c.Type.ToString()) : c.Label) + "  " + c.Id + "  " + c.Status);
             doc.Section("Linked Deployments");
             if (LinkedDeployments.Count == 0) doc.Note("No deployments are linked to this mission yet.");
             else

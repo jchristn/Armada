@@ -208,6 +208,7 @@ namespace Armada.Tui.Screens.Build
         /// Account cell: the email as the server returns it (masked per the identity display setting), or "-".
         /// </summary>
         /// <param name="login">Login.</param>
+        /// <param name="loc">Text localizer, or null for English.</param>
         /// <returns>Text.</returns>
         public static string Account(RuntimeLogin login, ITextLocalizer? loc = null)
         {

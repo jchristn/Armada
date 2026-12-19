@@ -200,7 +200,7 @@ namespace Armada.Tui.Screens.Build
 
         private string StateText(Captain c)
         {
-            string text = StatusBadge.Label(c.State);
+            string text = StatusBadge.Label(c.State, Context.Loc);
             if (c.State == CaptainStateEnum.Quarantined)
             {
                 text += c.QuarantineUntilUtc.HasValue

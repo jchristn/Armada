@@ -289,7 +289,7 @@ namespace Armada.Tui.Screens.Operations
             int x = SurfaceText.Draw(surface, 0, y, heading, Theme.Accent.WithAttribute(CellAttributes.Bold, true), width - 20);
             if (!String.IsNullOrEmpty(Status))
             {
-                string badge = "  " + StatusBadge.Label(Status) + " ";
+                string badge = "  " + StatusBadge.Label(Status, Context.Loc) + " ";
                 x += SurfaceText.Draw(surface, x, y, badge, StatusBadge.Style(Status, Theme), width - x);
             }
 

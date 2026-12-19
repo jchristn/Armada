@@ -256,9 +256,9 @@ namespace Armada.Tui.Screens.Delivery
             ExecutionGrid.MultiSelect = false;
             ExecutionGrid.EmptyText = "No executions recorded yet.";
             ExecutionGrid.AddColumn(new GridColumn<RunbookExecution>("title", "Title", e => e.Title) { Weight = 3, Sortable = true });
-            ExecutionGrid.AddColumn(new GridColumn<RunbookExecution>("status", "Status", e => StatusBadge.Label(e.Status)) { Width = 14, Sortable = true, Style = (e, t) => StatusBadge.Style(e.Status, t) });
+            ExecutionGrid.AddColumn(new GridColumn<RunbookExecution>("status", "Status", e => StatusBadge.Label(e.Status, Context.Loc)) { Width = 14, Sortable = true, Style = (e, t) => StatusBadge.Style(e.Status, t) });
             ExecutionGrid.AddColumn(new GridColumn<RunbookExecution>("environment", "Environment", e => String.IsNullOrEmpty(e.EnvironmentName) ? T("No environment") : e.EnvironmentName!) { Weight = 2 });
-            ExecutionGrid.AddColumn(new GridColumn<RunbookExecution>("checkType", "Check Type", e => e.CheckType.HasValue ? e.CheckType.Value.ToString() : T("No check type")) { Weight = 2 });
+            ExecutionGrid.AddColumn(new GridColumn<RunbookExecution>("checkType", "Check Type", e => T(e.CheckType.HasValue ? e.CheckType.Value.ToString() : "No check type")) { Weight = 2 });
             ExecutionGrid.AddColumn(new GridColumn<RunbookExecution>("steps", "Steps", e => e.CompletedStepIds.Count.ToString(CultureInfo.InvariantCulture) + "/" + (Entity?.Steps.Count ?? 0).ToString(CultureInfo.InvariantCulture) + " " + T("steps")) { Width = 12 });
             ExecutionGrid.AddColumn(new GridColumn<RunbookExecution>("started", "Started", e => EntityUi.When(Context, e.StartedUtc)) { Width = 13, Sortable = true });
             ExecutionGrid.AddColumn(new GridColumn<RunbookExecution>("id", "ID", e => e.Id) { Width = 26 });

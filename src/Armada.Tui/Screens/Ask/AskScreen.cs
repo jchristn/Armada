@@ -529,7 +529,7 @@ namespace Armada.Tui.Screens.Ask
             foreach (Captain c in shortlist ?? Ask.Captains)
             {
                 string detail = !String.IsNullOrEmpty(c.Model) ? c.Model! : c.Runtime.ToString();
-                options.Add(new SelectOption<string>(c.Id, c.Name + " (" + detail + ")", c.State.ToString()));
+                options.Add(new SelectOption<string>(c.Id, c.Name + " (" + detail + ")", T(c.State.ToString())));
             }
 
             PickerModal<string> picker = new PickerModal<string>("Captain", options, Context.Loc, Context.Theme.Current);
@@ -815,7 +815,7 @@ namespace Armada.Tui.Screens.Ask
                 for (int i = 0; i < work.Count && x < x0 + cw - 4; i++)
                 {
                     TrackedWork item = work[i];
-                    string chip = (AskWorkLogic.IsActive(item) ? "* " : "") + T(AskWorkLogic.EntityLabel(item.EntityType)) + " " + (String.IsNullOrEmpty(item.Title) ? item.EntityId : item.Title) + " " + StatusBadge.Label(item.Status ?? "");
+                    string chip = (AskWorkLogic.IsActive(item) ? "* " : "") + T(AskWorkLogic.EntityLabel(item.EntityType)) + " " + (String.IsNullOrEmpty(item.Title) ? item.EntityId : item.Title) + " " + StatusBadge.Label(item.Status ?? "", Context.Loc);
                     CellStyle style = i == WorkIndex ? Theme.Selection : StatusBadge.Style(item.Status, Theme);
                     x += SurfaceText.Draw(surface, x, y, "[" + chip.Trim() + "]", style, x0 + cw - x) + 1;
                 }

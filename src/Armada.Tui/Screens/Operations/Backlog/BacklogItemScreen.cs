@@ -426,7 +426,7 @@ namespace Armada.Tui.Screens.Operations
             Item = next;
             Heading = next.Title;
             Status = next.Status.ToString();
-            SubtitleText = next.Kind + "  " + next.Priority + "  " + next.Effort + "  " + next.BacklogState + "   " + next.Id
+            SubtitleText = Tr(next.Kind.ToString()) + "  " + Tr(next.Priority.ToString()) + "  " + Tr(next.Effort.ToString()) + "  " + Tr(next.BacklogState.ToString()) + "   " + next.Id
                 + (CanManage ? "" : "   " + Tr("You can view backlog items, but only tenant administrators can create or change them."));
             TitleField.Value = next.Title ?? "";
             DescriptionField.Text = next.Description ?? "";

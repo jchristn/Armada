@@ -91,7 +91,7 @@ namespace Armada.Tui.Screens.Build
             MissionGrid.EmptyText = "No missions yet";
             MissionGrid.ModalHost = context.Modals;
             MissionGrid.AddColumn(new GridColumn<MissionSummary>("title", "Mission", m => m.Title + "  " + m.Id) { Weight = 4 });
-            GridColumn<MissionSummary> status = new GridColumn<MissionSummary>("status", "Status", m => StatusBadge.Label(m.Status)) { Width = 16 };
+            GridColumn<MissionSummary> status = new GridColumn<MissionSummary>("status", "Status", m => StatusBadge.Label(m.Status, Context.Loc)) { Width = 16 };
             status.Style = (m, t) => StatusBadge.Style(m.Status, t);
             MissionGrid.AddColumn(status);
             MissionGrid.AddColumn(new GridColumn<MissionSummary>("branch", "Branch", m => String.IsNullOrEmpty(m.BranchName) ? "-" : m.BranchName!) { Weight = 3 });
@@ -320,11 +320,11 @@ namespace Armada.Tui.Screens.Build
 
             doc.Field("Allowed duties", c.AllowedDuties.Count == 0 ? Tr("Any (no restriction)") : DutyText.Names(c.AllowedDuties, Tr));
             doc.Field("Model", String.IsNullOrEmpty(c.Model) ? Tr("Runtime default") : c.Model);
-            doc.Field("Reasoning effort", c.ReasoningEffort?.ToString() ?? Tr("Runtime default"));
+            doc.Field("Reasoning effort", Tr(c.ReasoningEffort?.ToString() ?? "Runtime default"));
             doc.Field("Capability tier", c.Tier.HasValue ? Tr(c.Tier.Value.ToString()) : Tr("Auto (classify from model)"));
             doc.Field("Active", Tr(c.Active ? "Yes" : "No"));
             doc.Field("Running Missions", c.ActiveMissionCount + " / " + c.MaxConcurrency);
-            doc.Field("State", StatusBadge.Label(c.State), StatusBadge.Style(c.State, doc.Theme));
+            doc.Field("State", StatusBadge.Label(c.State, Context.Loc), StatusBadge.Style(c.State, doc.Theme));
             if (c.HarborUpdateRecommended)
                 doc.Field("Harbor", Tr("Harbor update recommended") + ": " + Tr("a Harbor running this captain's work runs 1.4.0 behavior for some features"), doc.Theme.Warning);
             if (c.State == CaptainStateEnum.Quarantined)
@@ -370,7 +370,7 @@ namespace Armada.Tui.Screens.Build
             if (m != null)
             {
                 doc.Section("Current Mission");
-                doc.Add(StyledText.From(m.Title + "  ", doc.Theme.Text).Append(StyledText.From(StatusBadge.Label(m.Status), StatusBadge.Style(m.Status, doc.Theme))));
+                doc.Add(StyledText.From(m.Title + "  ", doc.Theme.Text).Append(StyledText.From(StatusBadge.Label(m.Status, Context.Loc), StatusBadge.Style(m.Status, doc.Theme))));
                 if (!String.IsNullOrEmpty(m.Description)) doc.Text(m.Description, doc.Theme.Muted);
                 doc.Text(Tr("Branch") + ": " + (String.IsNullOrEmpty(m.BranchName) ? "-" : m.BranchName) + "   " + Tr("Priority") + ": " + m.Priority);
                 doc.Note("m " + Tr("View Mission"));

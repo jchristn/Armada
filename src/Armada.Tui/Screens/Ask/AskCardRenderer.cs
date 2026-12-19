@@ -393,11 +393,11 @@ namespace Armada.Tui.Screens.Ask
                 chips = chips.Append(StyledText.From(loc.T(label) + " ", theme.Muted)).Append(StyledText.From(value + "   ", style));
             }
 
-            Chip("Triage", d.TriageConfidence.HasValue ? d.Triage + " (" + d.TriageConfidence.Value + ")" : d.Triage.ToString(), theme.Warning);
-            Chip("Kind", d.Kind?.ToString(), theme.Error);
-            Chip("Step", d.Phase + " / " + d.Step, theme.Text);
-            if (d.CaptureMode != BlackBoxCaptureModeEnum.Inline) Chip("Captured by", d.CaptureMode.ToString(), theme.Warning);
-            Chip("Resolution", d.Resolution.ToString(), theme.Text);
+            Chip("Triage", d.TriageConfidence.HasValue ? loc.T(d.Triage.ToString()) + " (" + loc.T(d.TriageConfidence.Value.ToString()) + ")" : loc.T(d.Triage.ToString()), theme.Warning);
+            Chip("Kind", d.Kind == null || d.Kind.Value.ToString() == "Unknown" ? null : loc.T(d.Kind.Value.ToString()), theme.Error);
+            Chip("Step", BlackBoxText.Where(d.Phase, d.Step, loc), theme.Text);
+            if (d.CaptureMode != BlackBoxCaptureModeEnum.Inline) Chip("Captured by", loc.T(d.CaptureMode.ToString()), theme.Warning);
+            Chip("Resolution", loc.T(d.Resolution.ToString()), theme.Text);
             if (chips.Width > 0) body.AddRange(TextWrapper.Wrap(chips, width));
 
             string where = String.Join(" ", new[] { String.IsNullOrEmpty(d.SourceFile) ? null : d.SourceFile + (d.SourceLine.HasValue ? ":" + d.SourceLine.Value.ToString(CultureInfo.InvariantCulture) : ""), d.Method, d.Host }.Where(v => !String.IsNullOrEmpty(v)));

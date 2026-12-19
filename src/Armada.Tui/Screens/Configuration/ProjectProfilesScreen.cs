@@ -105,11 +105,11 @@ namespace Armada.Tui.Screens.Configuration
         protected override void BuildColumns(ArmadaGrid<ProjectProfile> grid)
         {
             grid.AddColumn(new GridColumn<ProjectProfile>("name", "Profile", p => p.Name) { Weight = 3, MinWidth = 16, Sortable = true, Pinned = true });
-            grid.AddColumn(new GridColumn<ProjectProfile>("scope", "Scope", p => p.Scope.ToString() + (p.IsDefault ? " (" + T("Default") + ")" : "")) { Width = 18, Sortable = true });
+            grid.AddColumn(new GridColumn<ProjectProfile>("scope", "Scope", p => T(p.Scope.ToString()) + (p.IsDefault ? " (" + T("Default") + ")" : "")) { Width = 18, Sortable = true });
             grid.AddColumn(new GridColumn<ProjectProfile>("visibility", "Visibility", p => T(ScopeRules.Label(p.OwnershipScope))) { Width = 13, Sortable = true });
             grid.AddColumn(new GridColumn<ProjectProfile>("overrides", "Overrides", p => (p.EmployeeOverrides?.Count ?? 0).ToString(CultureInfo.InvariantCulture) + " " + T("employees")) { Width = 13, Sortable = true });
             grid.AddColumn(new GridColumn<ProjectProfile>("skills", "Skills", p => (p.Skills?.Count ?? 0).ToString(CultureInfo.InvariantCulture) + " " + T("skills")) { Width = 11, Sortable = true });
-            grid.AddColumn(new GridColumn<ProjectProfile>("status", "Status", p => StatusBadge.Label(p.Active ? "Active" : "Inactive")) { Width = 11, Sortable = true, Style = (p, t) => StatusBadge.Style(p.Active ? "Active" : "Inactive", t) });
+            grid.AddColumn(new GridColumn<ProjectProfile>("status", "Status", p => StatusBadge.Label(p.Active ? "Active" : "Inactive", Context.Loc)) { Width = 11, Sortable = true, Style = (p, t) => StatusBadge.Style(p.Active ? "Active" : "Inactive", t) });
             grid.AddColumn(new GridColumn<ProjectProfile>("updated", "Last Updated", p => EntityUi.When(Context, p.LastUpdateUtc)) { Width = 13, Sortable = true });
             grid.AddColumn(new GridColumn<ProjectProfile>("description", "Description", p => EntityUi.Dash(p.Description)) { Weight = 3, DefaultVisible = false });
             grid.AddColumn(new GridColumn<ProjectProfile>("id", "ID", p => p.Id) { Width = 28, DefaultVisible = false });
