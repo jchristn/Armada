@@ -5,6 +5,7 @@ namespace Armada.Core.Services.Chat
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Chat.Slack;
 
     /// <summary>
     /// One connection while this Admiral holds it: it opens the connector, opens it again when it broke, and handles and posts
@@ -155,6 +156,7 @@ namespace Armada.Core.Services.Chat
             Connection.WorkspaceName = identity.WorkspaceName;
             Connection.AppId = identity.AppId ?? Connection.AppId;
             Connection.BotUserId = identity.BotUserId;
+            if (identity.MissingPermissions != null) Connection.MissingPermissions = SlackPermissions.Describe(String.Join(",", identity.MissingPermissions));
             foreach (ChatConnection other in await _Host.Database.ChatConnections.EnumerateEnabledAsync(token).ConfigureAwait(false))
             {
                 if (other.Id == Connection.Id) break;

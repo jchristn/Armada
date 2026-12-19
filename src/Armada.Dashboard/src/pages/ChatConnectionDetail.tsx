@@ -18,7 +18,7 @@ import WordBadge from '../components/shared/WordBadge';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
-import { CHAT_PATH, CHAT_PROVIDER_TEXT, chatAppUrl, chatNeedsPerson, chatRemedy, chatStateBadge, chatWaitsForFirstCall } from '../lib/chat';
+import { CHAT_PATH, CHAT_PROVIDER_TEXT, chatAppUrl, chatRemedy, chatStateBadge, chatWaitsForFirstCall } from '../lib/chat';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import '../components/artifacts/Artifacts.css';
 
@@ -26,7 +26,7 @@ const SLOW_MS = 60_000;
 
 /** One Slack workspace or Teams bot: whether it works and what to do, what is left to set up, its channels, people and messages. */
 export default function ChatConnectionDetail() {
-  const { t, formatDateTime, formatRelativeTime } = useLocale();
+  const { t, formatDate, formatDateTime, formatRelativeTime } = useLocale();
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { isAdmin, isTenantAdmin } = useAuth();
@@ -36,7 +36,6 @@ export default function ChatConnectionDetail() {
   const [problem, setProblem] = useState<'missing' | string | null>(null);
   const [linked, setLinked] = useState<boolean | null>(null);
   const [channels, setChannels] = useState<{ linked: boolean; worked: boolean } | null>(null);
-  const [changes, setChanges] = useState(0);
   const [slow, setSlow] = useState(false);
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -137,11 +136,18 @@ export default function ChatConnectionDetail() {
         <div role="status">
           <p><WordBadge badge={chatStateBadge(connection)} />{works && connection.connectedUtc && !chatWaitsForFirstCall(connection) && <span className="text-dim" title={formatDateTime(connection.connectedUtc)}> {formatRelativeTime(connection.connectedUtc)}</span>}</p>
           {!connection.enabled && <p>{t('Turned off. Nothing is read or posted.')}</p>}
-          {connection.enabled && connection.state === 'Failed' && <p>{t(connection.lastError ?? '')}{!chatNeedsPerson(connection) && ` ${t('Armada tries again by itself.')}`}</p>}
+          {connection.enabled && connection.state === 'Failed' && <p>{t(connection.lastError ?? '')}</p>}
           {connecting && slow && <p>{t('This takes longer than usual. Armada keeps trying.')}</p>}
           {!setup && chatWaitsForFirstCall(connection) && <p>{t('Microsoft has not called yet. Check the messaging endpoint and the public address.')}</p>}
         </div>
         {works && <p className="text-dim">{connection.lastEventUtc ? t('Last message read {{when}}', { when: formatRelativeTime(connection.lastEventUtc) }) : t('No message read yet')}</p>}
+        {connection.secretExpiresUtc && <p className="text-dim">{t('The client secret ends on {{date}}.', { date: formatDate(connection.secretExpiresUtc) })}</p>}
+        {admin && connection.missingPermissions.length > 0 && (
+          <>
+            <p>{t('The app was not allowed everything. What does not work without it:')} <a href={chatAppUrl(connection)} target="_blank" rel="noopener noreferrer">{t('Open the app in {{service}}', { service })}</a></p>
+            <ul>{connection.missingPermissions.map((row) => <li key={row.permission}><code>{row.permission}</code>: {t(row.effect)}</li>)}</ul>
+          </>
+        )}
       </section>
       {setup && (
         <section className="card artifact-card" aria-labelledby="chat-setup">
@@ -156,9 +162,9 @@ export default function ChatConnectionDetail() {
           </ol>
         </section>
       )}
-      <ChatLinksCard connection={connection} onChanged={() => { loadSteps(); setChanges((count) => count + 1); }} />
+      <ChatLinksCard connection={connection} onChanged={loadSteps} />
       <ChatPeopleCard connection={connection} withMine={!setup} onLinked={setLinked} />
-      {admin && <ChatPostsCard connectionId={connection.id} changes={changes} />}
+      {admin && <ChatPostsCard connectionId={connection.id} />}
       {editing && (
         <DialogShell open title={t('Edit {{name}}', { name })} onClose={() => setEditing(false)} subtitle={t('Armada connects again when you save.')}>
           <ChatConnectForm provider={connection.provider} connection={connection} onCancel={() => setEditing(false)} onSaved={(saved) => { setEditing(false); setConnection(saved); pushToast('success', t('{{name}} is saved.', { name: saved.name })); }} />

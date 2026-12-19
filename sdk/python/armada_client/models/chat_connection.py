@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -12,6 +12,10 @@ from ..models.chat_delivery_enum import ChatDeliveryEnum
 from ..models.chat_provider_enum import ChatProviderEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names, utc_text
+
+if TYPE_CHECKING:
+    from ..models.chat_missing_permission import ChatMissingPermission
+
 
 T = TypeVar("T", bound="ChatConnection")
 
@@ -24,6 +28,7 @@ _WIRE_NAMES = camel_names(
     "Enabled",
     "State",
     "HasCredentials",
+    "MissingPermissions",
     "CreatedUtc",
     "LastUpdateUtc",
     "LastError",
@@ -32,6 +37,7 @@ _WIRE_NAMES = camel_names(
     "WorkspaceName",
     "AppId",
     "BotUserId",
+    "SecretExpiresUtc",
     "InboundPath",
     "ConnectedUtc",
     "LastEventUtc",
@@ -51,6 +57,7 @@ class ChatConnection:
         enabled (bool):
         state (ChatConnectionStateEnum):
         has_credentials (bool):
+        missing_permissions (list[ChatMissingPermission]):
         created_utc (datetime.datetime):
         last_update_utc (datetime.datetime):
         last_error (None | str | Unset):
@@ -59,6 +66,7 @@ class ChatConnection:
         workspace_name (None | str | Unset):
         app_id (None | str | Unset):
         bot_user_id (None | str | Unset):
+        secret_expires_utc (datetime.datetime | None | Unset):
         inbound_path (None | str | Unset):
         connected_utc (datetime.datetime | None | Unset):
         last_event_utc (datetime.datetime | None | Unset):
@@ -73,6 +81,7 @@ class ChatConnection:
     enabled: bool
     state: ChatConnectionStateEnum
     has_credentials: bool
+    missing_permissions: list[ChatMissingPermission]
     created_utc: datetime.datetime
     last_update_utc: datetime.datetime
     last_error: None | str | Unset = UNSET
@@ -81,6 +90,7 @@ class ChatConnection:
     workspace_name: None | str | Unset = UNSET
     app_id: None | str | Unset = UNSET
     bot_user_id: None | str | Unset = UNSET
+    secret_expires_utc: datetime.datetime | None | Unset = UNSET
     inbound_path: None | str | Unset = UNSET
     connected_utc: datetime.datetime | None | Unset = UNSET
     last_event_utc: datetime.datetime | None | Unset = UNSET
@@ -103,6 +113,11 @@ class ChatConnection:
         state = self.state.value
 
         has_credentials = self.has_credentials
+
+        missing_permissions = []
+        for missing_permissions_item_data in self.missing_permissions:
+            missing_permissions_item = missing_permissions_item_data.to_dict()
+            missing_permissions.append(missing_permissions_item)
 
         created_utc = utc_text(self.created_utc)
 
@@ -144,6 +159,14 @@ class ChatConnection:
         else:
             bot_user_id = self.bot_user_id
 
+        secret_expires_utc: None | str | Unset
+        if isinstance(self.secret_expires_utc, Unset):
+            secret_expires_utc = UNSET
+        elif isinstance(self.secret_expires_utc, datetime.datetime):
+            secret_expires_utc = utc_text(self.secret_expires_utc)
+        else:
+            secret_expires_utc = self.secret_expires_utc
+
         inbound_path: None | str | Unset
         if isinstance(self.inbound_path, Unset):
             inbound_path = UNSET
@@ -184,6 +207,7 @@ class ChatConnection:
                 "Enabled": enabled,
                 "State": state,
                 "HasCredentials": has_credentials,
+                "MissingPermissions": missing_permissions,
                 "CreatedUtc": created_utc,
                 "LastUpdateUtc": last_update_utc,
             }
@@ -200,6 +224,8 @@ class ChatConnection:
             field_dict["AppId"] = app_id
         if bot_user_id is not UNSET:
             field_dict["BotUserId"] = bot_user_id
+        if secret_expires_utc is not UNSET:
+            field_dict["SecretExpiresUtc"] = secret_expires_utc
         if inbound_path is not UNSET:
             field_dict["InboundPath"] = inbound_path
         if connected_utc is not UNSET:
@@ -213,6 +239,8 @@ class ChatConnection:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.chat_missing_permission import ChatMissingPermission  # noqa: PLC0415
+
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         id = d.pop("Id")
 
@@ -229,6 +257,13 @@ class ChatConnection:
         state = ChatConnectionStateEnum(d.pop("State"))
 
         has_credentials = d.pop("HasCredentials")
+
+        missing_permissions = []
+        _missing_permissions = d.pop("MissingPermissions")
+        for missing_permissions_item_data in _missing_permissions:
+            missing_permissions_item = ChatMissingPermission.from_dict(missing_permissions_item_data)
+
+            missing_permissions.append(missing_permissions_item)
 
         created_utc = datetime.datetime.fromisoformat(d.pop("CreatedUtc"))
 
@@ -287,6 +322,23 @@ class ChatConnection:
             return cast(None | str | Unset, data)
 
         bot_user_id = _parse_bot_user_id(d.pop("BotUserId", UNSET))
+
+        def _parse_secret_expires_utc(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                secret_expires_utc_type_0 = datetime.datetime.fromisoformat(data)
+
+                return secret_expires_utc_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        secret_expires_utc = _parse_secret_expires_utc(d.pop("SecretExpiresUtc", UNSET))
 
         def _parse_inbound_path(data: object) -> None | str | Unset:
             if data is None:
@@ -349,6 +401,7 @@ class ChatConnection:
             enabled=enabled,
             state=state,
             has_credentials=has_credentials,
+            missing_permissions=missing_permissions,
             created_utc=created_utc,
             last_update_utc=last_update_utc,
             last_error=last_error,
@@ -357,6 +410,7 @@ class ChatConnection:
             workspace_name=workspace_name,
             app_id=app_id,
             bot_user_id=bot_user_id,
+            secret_expires_utc=secret_expires_utc,
             inbound_path=inbound_path,
             connected_utc=connected_utc,
             last_event_utc=last_event_utc,

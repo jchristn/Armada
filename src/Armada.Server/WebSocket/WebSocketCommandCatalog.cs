@@ -135,6 +135,8 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Chat", "get_chat_connection", "GET", "/chat/connections/{id}"));
             list.Add(Call("Chat", "update_chat_connection", "PUT", "/chat/connections/{id}"));
             list.Add(Call("Chat", "delete_chat_connection", "DELETE", "/chat/connections/{id}"));
+            list.Add(Call("Chat", "check_chat_channel", "POST", "/chat/connections/{id}/check-channel"));
+            list.Add(Call("Chat", "get_chat_manifest", "GET", "/chat/manifests/{provider}"));
             list.Add(Call("Chat", "create_chat_link_code", "POST", "/chat/connections/{id}/link-code"));
             list.Add(List("Chat", "list_chat_links", "/chat/links/enumerate"));
             list.Add(Call("Chat", "create_chat_link", "POST", "/chat/links"));

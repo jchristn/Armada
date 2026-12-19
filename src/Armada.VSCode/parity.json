@@ -1617,6 +1617,14 @@
     },
     {
       "kind": "api",
+      "key": "checkChatChannel",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
       "key": "classifyStageOutcome",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3646,6 +3654,14 @@
       "surface": "",
       "milestone": "",
       "notes": "One channel by id, for scripts and agents; the dashboard, the TUI and the CLI list them"
+    },
+    {
+      "kind": "api",
+      "key": "getChatManifest",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",

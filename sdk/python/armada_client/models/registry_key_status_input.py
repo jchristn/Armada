@@ -23,6 +23,7 @@ _WIRE_NAMES = camel_names(
     "State",
     "SuspectReason",
     "KeyPageUrl",
+    "ChatConnectionId",
     "RegistryIds",
     "BlockedReleaseIds",
 )
@@ -40,6 +41,7 @@ class RegistryKeyStatusInput:
         state (RegistryKeyStateEnum | Unset):
         suspect_reason (None | str | Unset):
         key_page_url (None | str | Unset):
+        chat_connection_id (None | str | Unset):
         registry_ids (list[str] | Unset):
         blocked_release_ids (list[str] | Unset):
     """
@@ -52,6 +54,7 @@ class RegistryKeyStatusInput:
     state: RegistryKeyStateEnum | Unset = UNSET
     suspect_reason: None | str | Unset = UNSET
     key_page_url: None | str | Unset = UNSET
+    chat_connection_id: None | str | Unset = UNSET
     registry_ids: list[str] | Unset = UNSET
     blocked_release_ids: list[str] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -97,6 +100,12 @@ class RegistryKeyStatusInput:
         else:
             key_page_url = self.key_page_url
 
+        chat_connection_id: None | str | Unset
+        if isinstance(self.chat_connection_id, Unset):
+            chat_connection_id = UNSET
+        else:
+            chat_connection_id = self.chat_connection_id
+
         registry_ids: list[str] | Unset = UNSET
         if not isinstance(self.registry_ids, Unset):
             registry_ids = self.registry_ids
@@ -124,6 +133,8 @@ class RegistryKeyStatusInput:
             field_dict["SuspectReason"] = suspect_reason
         if key_page_url is not UNSET:
             field_dict["KeyPageUrl"] = key_page_url
+        if chat_connection_id is not UNSET:
+            field_dict["ChatConnectionId"] = chat_connection_id
         if registry_ids is not UNSET:
             field_dict["RegistryIds"] = registry_ids
         if blocked_release_ids is not UNSET:
@@ -201,6 +212,15 @@ class RegistryKeyStatusInput:
 
         key_page_url = _parse_key_page_url(d.pop("KeyPageUrl", UNSET))
 
+        def _parse_chat_connection_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        chat_connection_id = _parse_chat_connection_id(d.pop("ChatConnectionId", UNSET))
+
         registry_ids = cast(list[str], d.pop("RegistryIds", UNSET))
 
         blocked_release_ids = cast(list[str], d.pop("BlockedReleaseIds", UNSET))
@@ -214,6 +234,7 @@ class RegistryKeyStatusInput:
             state=state,
             suspect_reason=suspect_reason,
             key_page_url=key_page_url,
+            chat_connection_id=chat_connection_id,
             registry_ids=registry_ids,
             blocked_release_ids=blocked_release_ids,
         )

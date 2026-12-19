@@ -962,7 +962,7 @@ namespace Armada.Server.Mcp.Tools
                         case "chat_connections":
                         case "chat_connection":
                             // How each connection stands. Never a token.
-                            return (object)await database.ChatConnections.EnumerateAsync(query, callerCtx.TenantId ?? Constants.DefaultTenantId, null).ConfigureAwait(false);
+                            return (object)await ChatConnectionService.EnumerateAsync(database, query, callerCtx.TenantId ?? Constants.DefaultTenantId, null, McpToolHelpers.CallToken).ConfigureAwait(false);
                         case "chat_links":
                         case "chat_link":
                             return (object)await database.ChatLinks.EnumerateAsync(query, callerCtx.TenantId ?? Constants.DefaultTenantId, null, request.EmployeeId).ConfigureAwait(false);

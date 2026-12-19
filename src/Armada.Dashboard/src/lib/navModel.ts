@@ -89,7 +89,7 @@ export const navModelSections: NavModelSection[] = [
     matchers: ['/storage', '/server', '/doctor', '/settings', '/admin', '/api-explorer', '/cli-permissions', '/chat'],
     items: [
       { to: '/api-explorer', label: 'API Explorer', tooltip: 'Browse the live OpenAPI document, execute requests, and inspect responses', icon: 'apiExplorer' },
-      { to: '/server', label: 'Settings', tooltip: 'Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs', icon: 'server' },
+      { to: '/server', label: 'Settings', tooltip: 'Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents and guards as tabs', icon: 'server' },
     ],
   },
 ];

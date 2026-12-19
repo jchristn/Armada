@@ -1689,6 +1689,14 @@
     },
     {
       "kind": "api",
+      "key": "checkChatChannel",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
       "key": "classifyStageOutcome",
       "status": "not-applicable",
       "mobile": "",
@@ -3718,6 +3726,14 @@
       "mobile": "",
       "workstream": "AG-16.17",
       "notes": "Slack and Teams are set up at a desk (AG-16.17): the dashboard, which the phone links to, the TUI and the CLI"
+    },
+    {
+      "kind": "api",
+      "key": "getChatManifest",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-16.17",
+      "notes": "Chat: Slack and Microsoft Teams"
     },
     {
       "kind": "api",

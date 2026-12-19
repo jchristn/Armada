@@ -1,8 +1,10 @@
 namespace Armada.Core.Models
 {
     using System;
+    using System.Collections.Generic;
     using System.Text.Json.Serialization;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// One workspace of Slack, or one Teams app of a tenant, that Armada reads and posts in (AG-16.2). Its credentials are
@@ -79,6 +81,18 @@ namespace Armada.Core.Models
         /// Whether the vault holds its credentials.
         /// </summary>
         public bool HasCredentials { get; set; } = false;
+
+        /// <summary>
+        /// Teams: when the client secret runs out, as a person entered it. Microsoft does not tell Armada.
+        /// </summary>
+        public DateTime? SecretExpiresUtc { get; set; } = null;
+
+        /// <summary>
+        /// The permissions that the app was not given, with what does not work without each. Empty when it has all of them or
+        /// the service does not say.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxRequestItems)]
+        public List<ChatMissingPermission> MissingPermissions { get; set; } = new List<ChatMissingPermission>();
 
         /// <summary>
         /// The vault secret of the bot token (Slack) or the client secret (Teams).

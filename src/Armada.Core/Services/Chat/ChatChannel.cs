@@ -21,5 +21,15 @@ namespace Armada.Core.Services.Chat
         /// Whether it is shared with another organization.
         /// </summary>
         public bool HasOutsidePeople { get; set; } = false;
+
+        /// <summary>
+        /// Whether the app is in it, or null when the service did not say.
+        /// </summary>
+        public bool? AppIsIn { get; set; } = null;
+
+        /// <summary>
+        /// Whether it takes no more messages.
+        /// </summary>
+        public bool IsArchived { get; set; } = false;
     }
 }

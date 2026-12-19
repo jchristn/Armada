@@ -11,7 +11,7 @@ import type { A2AMessageRequest, A2APeer, A2APeerQuery, A2APeerRegistration, A2A
 import type { EmployeeMemoryQuery, MemoryNoteRequest } from '../types/models.ts';
 import type { DeliveryPreferences, Desk, EmployeeInboxItem, EmployeeInboxQuery, NotificationDelivery, NotificationDeliveryQuery, NotificationEndpoint, NotificationEndpointRequest, NotificationEndpointWriteResult, NotificationEventDefinition, NotificationTestResult, Report, ReportQuery } from '../types/models.ts';
 import type { StandingOrder, StandingOrderDetail, StandingOrderQuery, StandingOrderRequest, StandingOrderRevision, Wake, WakeQuery } from '../types/models.ts';
-import type { ChatConnection, ChatConnectionRequest, ChatLink, ChatLinkCodeResult, ChatLinkRequest, ChatPerson, ChatPost, ChatPostState, ChatProvider } from '../types/models.ts';
+import type { ChatAppManifest, ChatChannelCheck, ChatConnection, ChatConnectionRequest, ChatLink, ChatLinkCodeResult, ChatLinkRequest, ChatPerson, ChatPost, ChatPostState, ChatProvider } from '../types/models.ts';
 import type { Trigger, TriggerFire, TriggerQuery, TriggerTestResult, TriggerWriteRequest, TriggerWriteResult } from '../types/models.ts';
 import type { AgentCardDetail, AgentCardLint, AgentCardOverrides, DirectoryEntry, DirectorySearchQuery, EmployeeSkills, TeamConnection, TeamConnectionQuery, TeamConnectionRequest } from '../types/models.ts';
 import type { MissionAssignmentExplanation, PipelineComposeRequest, PipelineComposition, PipelineSuggestions, PipelineSuggestRequest } from '../types/models.ts';
@@ -1535,6 +1535,13 @@ export const updateChatConnection = (idOrName: string, change: ChatConnectionReq
 export const deleteChatConnection = (idOrName: string) => del<void>(chatPath('connections', idOrName));
 /** A code that links the caller's own chat account, once and within ten minutes. */
 export const createChatLinkCode = (connectionId: string) => post<ChatLinkCodeResult>(`${chatPath('connections', connectionId)}/link-code`, {});
+/** What the service says about a channel before it is linked, by its id or the link to it. Stores nothing. Tenant admins. */
+export const checkChatChannel = (connectionId: string, channelId: string) => post<ChatChannelCheck>(`${chatPath('connections', connectionId)}/check-channel`, { ChannelId: channelId });
+/** What creates Armada's app at Slack or Teams. For Teams give a connection, or an app id before there is one. */
+export const getChatManifest = (provider: ChatProvider, options?: { name?: string; connectionId?: string; appId?: string; address?: string }) => {
+  const query = new URLSearchParams(Object.entries(options ?? {}).filter((entry): entry is [string, string] => !!entry[1])).toString();
+  return get<ChatAppManifest>(chatPath('manifests', provider) + (query ? `?${query}` : ''));
+};
 /** One page of the tenant's linked channels. */
 export const enumerateChatLinks = (params?: PageParams, query?: { connectionId?: string; employeeId?: string }) =>
   post<EnumerationResult<ChatLink>>('/api/v1/chat/links/enumerate', { ...pageBody(params), ...capitalized(query ?? {}) });

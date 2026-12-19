@@ -55,7 +55,7 @@ namespace Armada.Core.Services.Chat.Slack
             _BotUserId = answer.UserId;
             _BotId = answer.BotId;
             if (String.IsNullOrEmpty(_BotUserId) || String.IsNullOrEmpty(_BotId)) throw SlackErrors.For("not_allowed_token_type", null);
-            return new ChatIdentity { WorkspaceId = answer.TeamId, WorkspaceName = answer.Team, BotUserId = _BotUserId };
+            return new ChatIdentity { WorkspaceId = answer.TeamId, WorkspaceName = answer.Team, BotUserId = _BotUserId, MissingPermissions = SlackPermissions.MissingFrom(answer.Scopes) };
         }
 
         /// <inheritdoc />
@@ -132,8 +132,9 @@ namespace Armada.Core.Services.Chat.Slack
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _Context.Secret);
             ChatHttpAnswer answer = await _Http.SendAsync(request, token).ConfigureAwait(false);
             SlackChannelAnswer? read = ChatHttp.Read<SlackChannelAnswer>(answer.Body);
-            if (read?.Ok != true || read.Channel == null) return null;
-            return new ChatChannel { Id = channelId, Name = read.Channel.Name, HasOutsidePeople = read.Channel.IsExtShared == true };
+            if (read?.Error == "channel_not_found") return null;
+            if (read?.Ok != true || read.Channel == null) throw SlackErrors.For(read?.Error, answer.RetryAfter);
+            return new ChatChannel { Id = channelId, Name = read.Channel.Name, HasOutsidePeople = read.Channel.IsExtShared == true, AppIsIn = read.Channel.IsMember, IsArchived = read.Channel.IsArchived == true };
         }
 
         /// <inheritdoc />
@@ -171,6 +172,7 @@ namespace Armada.Core.Services.Chat.Slack
             ChatHttpAnswer answer = await _Http.SendAsync(request, token).ConfigureAwait(false);
             SlackAnswer? read = ChatHttp.Read<SlackAnswer>(answer.Body);
             if (read?.Ok != true) throw SlackErrors.For(read?.Error, answer.RetryAfter);
+            read.Scopes = answer.Scopes;
             return read;
         }
 

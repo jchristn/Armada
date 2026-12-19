@@ -65,14 +65,22 @@ again. `State` and `LastError` say whether it works, and what to do when it does
 
 ### Slack
 
-1. Create an app for the workspace and turn on **Socket Mode**. Make an app-level token with `connections:write`
-   (`AppToken`, `xapp-`).
-2. Give the bot `chat:write`, `app_mentions:read`, `channels:history`, `groups:history` and `im:history`. With `channels:read`
-   and `groups:read` Armada shows the names of channels and warns about people from outside; with `chat:write.customize` a post
-   carries its employee's name. Without it, the name stands in the text.
-3. Subscribe the bot to `app_mention`, `message.channels`, `message.groups` and `message.im`, install the app, and copy the bot
-   token (`BotToken`, `xoxb-`).
+1. Create the app from Armada's manifest: `GET /api/v1/chat/manifests/Slack` answers the JSON and a link that opens Slack with it
+   filled in. It turns on **Socket Mode**, asks for the scopes below and subscribes to the events Armada reads.
+2. On the app's page Basic Information, make an app-level token with `connections:write` (`AppToken`, `xapp-`).
+3. Install the app and copy the bot token from OAuth & Permissions (`BotToken`, `xoxb-`).
 4. Create the connection, and invite the app into each channel it is to work in.
+
+| Scope | Without it |
+|---|---|
+| `chat:write` | Armada cannot post |
+| `chat:write.customize` | Posts carry the app's name, and the employee's name stands in the text |
+| `app_mentions:read` | Messages that mention the app do not arrive |
+| `channels:history`, `groups:history` | Only messages that mention the app arrive |
+| `im:history` | Direct messages do not arrive, so nobody can link an account |
+| `channels:read`, `groups:read` | Names of channels are not shown, and Armada cannot tell when people from outside read one |
+
+`MissingPermissions` of the connection lists the scopes that the workspace did not give, with the same words.
 
 The Admiral opens the connection, so it needs no public address. When Slack announces that it closes a socket, the next one is
 open before the old one ends.
@@ -80,9 +88,12 @@ open before the old one ends.
 ### Teams over HTTPS
 
 1. Register an app in Microsoft Entra ID and a bot for it. The connection needs the tenant id (`WorkspaceId`), the app id
-   (`AppId`) and a client secret (`ClientSecret`), which runs out on the date Microsoft shows.
-2. Create the connection, and enter its `InboundPath` after the public address of the Admiral as the bot's messaging endpoint.
-3. Install the app in the teams and for the people that use it.
+   (`AppId`) and a client secret (`ClientSecret`). Enter the day Microsoft shows for the secret as `SecretExpiresUtc`: Armada then
+   warns in Needs You before that day, as it does for the key of a registry. Microsoft does not tell Armada the day.
+2. Create the connection, and enter its messaging endpoint at the bot. `GET /api/v1/chat/manifests/Teams?connectionId=` answers it:
+   the public address of the Admiral (`a2a.publicBaseUrl`, or the query `address`) and the connection's `InboundPath`.
+3. The same answer holds the app package, a zip to upload in the Teams Developer Portal. Install the app in the teams and for the
+   people that use it.
 
 Every call is checked before anything of it is used: the signature (RS256, with a key that Microsoft publishes and endorses for
 Teams), the issuer, the bot, the time, the service address, the tenant and the recipient. The check cannot be turned off.
@@ -93,6 +104,12 @@ For an Admiral without a public address, set `Delivery` to `Socket` and choose *
 Portal. This is a public preview of Microsoft: it works only for newly created bots, not for bots of the Teams Store, Microsoft
 recommends HTTPS for production, and it can change. Armada opens one socket in each of the regions `amer`, `emea` and `apac`. When
 Microsoft raises the version of the protocol, the connection stops and says so.
+
+### Linking a channel
+
+A channel is named by its id or by the link that Slack or Teams copies for it. `POST .../connections/{id}/check-channel` asks the service
+before the link is made: whether the channel exists, whether the app is in it, and its name. Teams tells a bot no name of a channel,
+and says only whether the app is installed there. `POST .../links/{id}/test` posts a test message.
 
 ### Addresses
 

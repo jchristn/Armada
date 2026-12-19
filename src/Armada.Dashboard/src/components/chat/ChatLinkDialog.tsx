@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { apiErrorMessage, createChatLink, enumerateLineages, updateChatLink } from 'armada-ai-client';
-import type { ChatConnection, ChatLink, Employee, Lineage } from 'armada-ai-client/types/models';
+import { apiErrorMessage, checkChatChannel, createChatLink, enumerateLineages, updateChatLink } from 'armada-ai-client';
+import type { ChatChannelCheck, ChatConnection, ChatLink, Employee, Lineage } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
-import { CHAT_KIND_TEXT, CHAT_LISTEN_TEXT, CHAT_PROVIDER_TEXT, CHAT_SHOW_TEXT, chatChannelName, chatChannelProblem, chatKinds, chatLinkBody, chatLinkForm, chatLinkProblem, DIRECT_CHANNEL, type ChatLinkForm, type ChatLinkStart } from '../../lib/chat';
+import { CHAT_KIND_TEXT, CHAT_LISTEN_TEXT, CHAT_PROVIDER_TEXT, CHAT_SHOW_TEXT, chatChannelId, chatChannelName, chatChannelProblem, chatKinds, chatLinkBody, chatLinkForm, chatLinkProblem, DIRECT_CHANNEL, type ChatLinkForm, type ChatLinkStart } from '../../lib/chat';
 import { listWorkingEmployees } from '../../lib/employees';
 import { lineageTitle } from '../../lib/lineages';
 import { isRemote } from '../../lib/remoteAgents';
@@ -10,6 +10,8 @@ import { userLabel, useUsers } from '../../lib/useUserNames';
 import ChoiceList from '../executives/ChoiceList';
 import DialogShell from '../shared/DialogShell';
 import './Chat.css';
+
+const CHECK_DELAY_MS = 400;
 
 interface ChatLinkDialogProps {
   connections: readonly ChatConnection[];
@@ -30,6 +32,8 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
   const [form, setForm] = useState<ChatLinkForm>(() => chatLinkForm(link, { connectionId: connections.length === 1 ? connections[0].id : undefined, ...start }));
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [lineages, setLineages] = useState<Lineage[]>([]);
+  const [check, setCheck] = useState<ChatChannelCheck | null>(null);
+  const [asked, setAsked] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const change = (part: Partial<ChatLinkForm>) => setForm((current) => ({ ...current, ...part }));
@@ -42,6 +46,18 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
     listWorkingEmployees().then((rows) => setEmployees(rows.filter((employee) => !isRemote(employee)).sort((a, b) => a.name.localeCompare(b.name)))).catch(() => undefined);
     if (!link) enumerateLineages({ status: 'Open', order: 'CreatedDescending', maxResults: 50 }).then((page) => setLineages(page.objects)).catch(() => undefined);
   }, [link]);
+
+  // The service says whether the channel is there and the app is in it, before anything is linked.
+  const channelId = !link && !form.direct && provider ? chatChannelId(provider, form.channel) : null;
+  const { connectionId } = form;
+  useEffect(() => {
+    setCheck(null);
+    if (!channelId) return undefined;
+    let active = true;
+    const ask = () => checkChatChannel(connectionId, channelId).then((answer) => { if (active) setCheck(answer); }).catch(() => undefined);
+    const timer = setTimeout(() => void ask(), CHECK_DELAY_MS);
+    return () => { active = false; clearTimeout(timer); };
+  }, [channelId, connectionId, asked]);
 
   const choices = employees.filter((employee) => (form.kind === 'Office' ? employee.hasOffice : employee.hasOffice || employee.duties.includes('Manage')));
   const executive = employees.find((employee) => employee.id === form.employeeId)?.name;
@@ -66,7 +82,7 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
         <>
           {problem && !channelProblem && <span className="text-dim">{t(problem)}</span>}
           <button type="button" className="btn" onClick={onClose} disabled={busy}>{t('Cancel')}</button>
-          <button type="submit" form="chat-link-form" className="btn btn-primary" disabled={!!problem || busy}>{busy ? t('Saving...') : link ? t('Save') : t('Link it')}</button>
+          <button type="submit" form="chat-link-form" className="btn btn-primary" disabled={!!problem || busy || !!check?.linkId}>{busy ? t('Saving...') : link ? t('Save') : t('Link it')}</button>
         </>
       )}>
       {error && <div className="alert alert-error" role="alert">{error}</div>}
@@ -91,6 +107,9 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
                     placeholder={provider === 'Teams' ? 'https://teams.microsoft.com/l/channel/...' : 'https://acme.slack.com/archives/C0123ABCD'} />
                   <span id="chat-channel-help" className={channelProblem ? 'chat-field-problem' : 'text-dim'} role="status">{channelProblem ? t(channelProblem)
                     : provider === 'Teams' ? t('In Teams: More options on the channel, Get link to channel. The app has to be installed in its team.') : t('In Slack: right-click the channel, Copy, Copy link. Invite the app to the channel first.')}</span>
+                  <div role="status">
+                    {check && <p className={check.ready ? 'text-dim' : 'alert alert-warning'}>{check.name && <><strong>#{check.name}</strong> </>}{t(check.message)} {!check.ready && <button type="button" className="btn btn-sm" onClick={() => setAsked((count) => count + 1)}>{t('Check again')}</button>}</p>}
+                  </div>
                 </div>
               )}
               <label className="checkbox-row"><input type="radio" name="chat-where" checked={form.direct} disabled={busy || form.kind === 'TeamFeed' && !!start?.kind || form.kind === 'Lineage' && !!start?.kind}
@@ -149,7 +168,7 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
             {!form.direct && link?.channelId !== DIRECT_CHANNEL && (
               <label className="checkbox-row"><input type="checkbox" checked={form.hasOutsidePeople} onChange={(event) => change({ hasOutsidePeople: event.target.checked })} disabled={busy} /> <span>{t('People from outside the organization read this channel')}</span></label>
             )}
-            {form.hasOutsidePeople && <p className="alert alert-warning" role="note">{t('They can read everything that is posted here.')}</p>}
+            {(form.hasOutsidePeople || check?.hasOutsidePeople) && <p className="alert alert-warning" role="note">{t('They can read everything that is posted here.')}</p>}
           </div>
         </details>
       </form>

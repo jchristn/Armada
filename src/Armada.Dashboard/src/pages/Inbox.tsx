@@ -193,7 +193,7 @@ export default function Inbox() {
             ) : (
               <div className="text-dim" style={{ marginTop: '0.2rem' }}>{inboxItemDetail(t, item)}</div>
             )}
-            {item.registryKey && <KeyExpiryNote status={item.registryKey} />}
+            {item.registryKey && !item.registryKey.chatConnectionId && <KeyExpiryNote status={item.registryKey} />}
             {item.kind === INBOX_KINDS.modelAlert && item.modelAlert?.employeeName && (
               <div style={{ marginTop: '0.2rem' }}>
                 <span className="text-dim">{t('Employee')}</span>{' '}

@@ -7,6 +7,10 @@ namespace Armada.Core.Services.Chat.Slack
     /// </summary>
     internal sealed class SlackAnswer
     {
+        /// <summary>What the token may do, from the header of the answer.</summary>
+        [JsonIgnore]
+        public string? Scopes { get; set; } = null;
+
         /// <summary>Whether it worked.</summary>
         [JsonPropertyName("ok")]
         public bool? Ok { get; set; } = null;

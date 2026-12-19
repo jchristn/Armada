@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { enumerateChatPosts } from 'armada-ai-client';
 import type { PageParams } from 'armada-ai-client/types/models';
@@ -14,15 +14,12 @@ import WordBadge from '../shared/WordBadge';
 import './Chat.css';
 
 /** What Armada posted through a connection, newest first, and why something did not arrive. */
-export default function ChatPostsCard({ connectionId, changes }: { connectionId: string; changes: number }) {
+export default function ChatPostsCard({ connectionId }: { connectionId: string }) {
   const { t, formatRelativeTime, formatDateTime } = useLocale();
   const [lost, setLost] = useState(false);
   const read = useCallback((page: PageParams) => enumerateChatPosts(page, { connectionId, ...(lost ? { state: 'Undelivered' as const } : {}) }), [connectionId, lost]);
   const table = useServerTable(read, 'chat-posts', t('The messages could not be read.'), 10);
   useLiveRefresh(['chat.'], () => void table.reload());
-  // A post that arrived raises no event, so the page counts what it did itself.
-  const { reload } = table;
-  useEffect(() => { if (changes > 0) void reload(); }, [changes, reload]);
   return (
     <section className="card artifact-card" aria-labelledby="chat-posts">
       <div className="authority-sections-head">

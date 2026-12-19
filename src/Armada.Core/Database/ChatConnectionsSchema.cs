@@ -31,6 +31,7 @@ namespace Armada.Core.Database
                 new SchemaColumn("secret_id", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("app_secret_id", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("service_url", SchemaColumnTypeEnum.Text),
+                new SchemaColumn("missing_permissions", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("lease_owner", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("lease_until_utc", SchemaColumnTypeEnum.Timestamp),
                 new SchemaColumn("connected_utc", SchemaColumnTypeEnum.Timestamp),
