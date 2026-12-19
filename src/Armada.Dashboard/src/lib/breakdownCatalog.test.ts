@@ -4,11 +4,19 @@ import type { I18nCatalog } from '../i18n/runtime';
 
 /** Every screen and dialog for plan review, assignments, artifacts, tool servers, scratch directories and the composer (AG-6.25). */
 const SOURCES = import.meta.glob<string>([
-  '/src/components/{plans,artifacts,toolServers,dispatch}/*.tsx', '/src/components/missions/MissionAssignmentCard.tsx', '/src/components/workspace/{ScratchList,MissionScratchLink,WorkspaceVesselPicker,WorkspaceTree}.tsx',
-  '/src/components/employees/{EmployeeEnvelopes,EnvelopeFormDialog,EmployeeDefinitionTab}.tsx', '/src/pages/{ArtifactDetail,PipelineCompose,Pipelines,ScratchWorkspace,ToolServers,ToolServerDetail,Dispatch,LineageDetail,MissionDetail,Configuration}.tsx',
-  '/src/lib/{artifacts,artifactContent,envelopes,pipelineComposer,planReview,sliceFitWords,toolServers,workspaceKinds,navModel,dashboardNavigation}.ts',
+  '/src/components/{plans,artifacts,toolServers,dispatch}/*.tsx', '/src/components/missions/{MissionAssignmentCard,MissionAnswerCard}.tsx', '/src/components/workspace/{ScratchList,MissionScratchLink,WorkspaceVesselPicker,WorkspaceTree}.tsx',
+  '/src/components/employees/{EmployeeEnvelopes,EnvelopeFormDialog}.tsx', '/src/pages/{ArtifactDetail,PipelineCompose,ScratchWorkspace,ToolServers,ToolServerDetail}.tsx',
+  '/src/lib/{artifacts,artifactContent,envelopes,pipelineComposer,planReview,sliceFitWords,toolServers,workspaceKinds}.ts',
   '!/src/**/*.test.tsx', '!/src/**/*.test.ts',
 ], { eager: true, query: '?raw', import: 'default' });
+
+/** What these screens added to pages that others own. */
+const ELSEWHERE = [
+  'No repository', 'Works on', 'Describe the work. It needs no vessel, and nothing has to land.', 'The one you just put together', 'Scratch directory', 'Compose', 'Tool Servers',
+  'Put a pipeline together for one piece of work, with objections shown as you build it.', 'Programs that give employees more tools than Armada\'s own',
+  'Programs that give employees more tools than Armada\'s own, over MCP. You give one to an employee on its page.',
+  'Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, and Tool Servers as tabs',
+];
 
 const S = "'((?:[^'\\\\\\n]|\\\\.)*)'";
 /** A literal passed to t(), a text field of a table, and any other literal that reads as a sentence (it reaches t() through a variable). */
@@ -20,7 +28,7 @@ const PATTERNS = [
 const TABLE = new RegExp(`_(?:TEXT|LABEL)S?\\b[^=]*=\\s*\\{([^}]*)\\}`, 'g');
 
 function keys(): string[] {
-  const found = new Set<string>();
+  const found = new Set<string>(ELSEWHERE);
   const add = (raw: string) => { const key = raw.replace(/\\'/g, "'"); if (/[A-Z{]/.test(key[0] ?? '') || key.includes(' ')) found.add(key); };
   for (const source of Object.values(SOURCES)) {
     const code = source.replace(/^\s*(?:\/\/|\*|\/\*).*$/gm, '');

@@ -32,7 +32,10 @@ export default function SliceTargetDialog({ planId, slice, employees, vesselId, 
   const [error, setError] = useState('');
   const employee = candidates.find((candidate) => candidate.id === employeeId);
   const captainTarget = buildCaptainTarget(target);
-  const ready = !!employeeId || !!tier || !!captainTarget;
+  // What is left out of the request stays as the plan has it, so a captain the plan names can be replaced and not taken away.
+  const clearsCaptain = !!slice.captainTarget && !captainTarget;
+  const checksItself = !!employee && !!slice.verifier && [employee.id, employee.name, employee.handle].includes(slice.verifier);
+  const ready = (!!employeeId || !!tier || !!captainTarget) && !clearsCaptain;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -62,20 +65,21 @@ export default function SliceTargetDialog({ planId, slice, employees, vesselId, 
         <label className="form-field">
           <span>{t('Employee')}</span>
           <select value={employeeId} onChange={(event) => setEmployeeId(event.target.value)} disabled={busy} aria-describedby="slice-employee-help">
-            <option value="">{t('Let Armada choose')}</option>
+            {!slice.employeeId && <option value="">{t('Let Armada choose')}</option>}
             {slice.employeeId && !candidates.some((candidate) => candidate.id === slice.employeeId) && <option value={slice.employeeId}>{slice.employeeName ?? slice.employeeId}</option>}
             {candidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.title ? `${candidate.name} (${candidate.title})` : candidate.name}</option>)}
           </select>
           <span id="slice-employee-help" className="text-dim">{candidates.length === 0 ? t('No employee has the duty {{duty}}. Give it to one on its page first.', { duty: dutyName(slice.duty, t) }) : t('Only employees with the duty {{duty}} can do this slice.', { duty: dutyName(slice.duty, t) })}</span>
         </label>
+        {checksItself && <p className="alert alert-warning" role="status">{t('{{name}} checks this slice too, and nobody may check their own work. Choose somebody else.', { name: employee?.name ?? '' })}</p>}
         <label className="form-field">
           <span>{t('Lowest captain tier')}</span>
           <select value={tier} onChange={(event) => setTier(event.target.value as CaptainTier | '')} disabled={busy}>
-            <option value="">{t('The lowest tier that fits')}</option>
+            {(!slice.tier || slice.tierFromEnvelope) && <option value="">{t('The lowest tier that fits')}</option>}
             {TIERS.map((option) => <option key={option} value={option}>{t(option)}</option>)}
           </select>
         </label>
-        <div className="form-group"><CaptainTargetPicker idPrefix="slice-target" compact label={t('Captain')} value={target} onChange={setTarget} employee={employee?.name} vesselId={vesselId ?? undefined} disabled={busy} showValidation={tried} /></div>
+        <div className="form-group"><CaptainTargetPicker idPrefix="slice-target" compact label={t('Captain')} value={target} onChange={setTarget} employee={employee?.name} vesselId={vesselId ?? undefined} disabled={busy} showValidation={tried} />{clearsCaptain && <p className="text-dim" role="status">{t('The plan names a captain for this slice. Choose another one; it cannot be left open.')}</p>}</div>
         <label className="form-field"><span>{t('Why (optional)')}</span><input type="text" value={reason} onChange={(event) => setReason(event.target.value)} disabled={busy} maxLength={500} /></label>
       </form>
     </DialogShell>
