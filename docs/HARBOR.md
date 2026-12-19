@@ -182,7 +182,7 @@ Overview:
   without structured output show no `>` line.
 - A click on a row (or Enter or Space on it) shows its last five output lines (readable output and activity lines; the
   raw events of a conversation turn are not shown); a second click hides them.
-- **Open in Dashboard** opens the mission (`/missions/{id}`) or the conversation (`/ask/{id}`) under the dashboard
+- **Open in Dashboard** opens the mission (`/missions/{id}`) or the conversation (`/conversations/{id}`) under the dashboard
   address in Settings > General. **View output** opens Status > Logs on the job's log in
   `~/.armada-harbor/logs/jobs`, which records the same activity lines.
 
