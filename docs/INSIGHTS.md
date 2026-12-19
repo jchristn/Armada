@@ -26,6 +26,19 @@ The same numbers come from `GET /api/v1/insights/{view}` ([REST_API.md](REST_API
 | `capacity` | Login windows, seat time and waiting |
 | `cost` | Tokens and their API-equivalent cost ([USAGE_COST.md](USAGE_COST.md)) |
 
+## The five questions
+
+The Overview under Insights answers five questions in sentences. It picks from what the API says and computes nothing itself. Every
+client that has an Overview follows the same rules, so all of them say the same:
+
+| Question | Read from | Rule |
+|---|---|---|
+| How much of my attention did it take? | `attention` | Acts of people now and in the range before, the verdict on attention per shipped change, and the open backlog beside it |
+| Which employee is struggling? | `people`, table `by_employee` | The employee whose whole interval of the first-pass rate lies below that of everybody together, else the same for the failure rate. If nobody does, it says so and names the lowest rate |
+| Did the latest retune help? | `organization`, table `retunes`, and the effect of that revision | The last retune of the last 30 days, and the measures that the comparison calls better or worse |
+| What has waited for me the longest? | `attentionOldest`, and Needs You | The item that says it has waited the longest |
+| Where did the allowance go? | `capacity`, tables `allowance_share` and `allowance` | The largest share of the login that used the most tokens, for an administrator. For anyone else the organization with the most tokens. Then the fullest window, and when it runs out |
+
 ## How to read a value
 
 Every value carries its counts, its interval, whether it is estimated, and the id of its definition.
