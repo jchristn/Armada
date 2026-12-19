@@ -49,7 +49,7 @@ namespace Armada.Core.Services
         {
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(employee);
-            Turn turn = new Turn { TenantId = employee.TenantId!, UserId = caller.UserId, EmployeeId = employee.Id, CaptainId = String.IsNullOrWhiteSpace(captainId) ? null : captainId };
+            Turn turn = new Turn { TenantId = employee.TenantId!, UserId = caller.UserId!, EmployeeId = employee.Id, CaptainId = String.IsNullOrWhiteSpace(captainId) ? null : captainId };
             List<Captain> captains = (await ExecutiveCaptainRouter.ReadCandidatesAsync(_Database, _Settings, turn, token).ConfigureAwait(false))
                 .Where(c => c.Active && String.Equals(c.TenantId, employee.TenantId, StringComparison.Ordinal)).ToList();
             TurnReadiness best = new TurnReadiness { State = TurnReadinessEnum.NoCaptain };

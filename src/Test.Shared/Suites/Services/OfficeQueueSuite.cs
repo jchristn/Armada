@@ -349,6 +349,9 @@ namespace Test.Shared.Suites.Services
                 Captain free = new Captain("spare") { TenantId = Constants.DefaultTenantId, UserId = admin.Id };
                 await db.Captains.CreateAsync(free).ConfigureAwait(false);
                 AssertEqual(TurnReadinessEnum.Ready, (await reader.ReadAsync(ben, armada, null).ConfigureAwait(false)).State, "one captain that can answer is enough");
+
+                AssertTrue(await db.Captains.TryClaimExclusiveAsync(free.Id, "ses_busy", CaptainStateEnum.Analyzing).ConfigureAwait(false), "the free one starts other work");
+                AssertEqual(TurnReadinessEnum.Busy, (await reader.ReadAsync(ben, armada, null).ConfigureAwait(false)).State, "it waits for a captain at work, not for one that is signed out");
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Office queue", cases: cases);
