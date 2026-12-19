@@ -25,6 +25,7 @@ namespace Armada.Server.Routes
     {
         #region Private-Members
 
+        private const string _RecordName = "Armada gives this name to the key of a model endpoint or the token of a vessel. Set it there, or use another name";
         private const string _Tag = "Secrets";
         private readonly ISecretStore _Store;
         private readonly SecretRevealService _Reveals;
@@ -101,6 +102,7 @@ namespace Armada.Server.Routes
                 {
                     SecretWriteRequest? body = Read<SecretWriteRequest>(req);
                     if (body == null) return Error(req, 400, ApiResultEnum.BadRequest, "A JSON body with Name is required");
+                    if (SecretRules.IsRecordName(body.Name)) return Error(req, 400, ApiResultEnum.BadRequest, _RecordName);
                     Secret secret = new Secret
                     {
                         TenantId = caller.TenantId!, Name = body.Name ?? "", Kind = body.Kind ?? SecretKindEnum.Token, Description = body.Description, Provider = body.Provider ?? SecretProviderEnum.Stored,
@@ -147,6 +149,7 @@ namespace Armada.Server.Routes
                         return Error(req, 400, ApiResultEnum.BadRequest, "Where a secret lives does not change. Create another secret");
                     if ((body.ReferenceKey != null || body.Lease != null) && SecretPlacementPolicy.Refuse(secret, _Settings.HostedMode, caller.IsAdmin) is string refusal) return Error(req, 403, ApiResultEnum.Forbidden, refusal);
                     string? owner = await _Store.FindOwnerAsync(secret, req.Http.Token).ConfigureAwait(false);
+                    if (body.Name != null && body.Name.Trim() != secret.Name && SecretRules.IsRecordName(body.Name)) return Error(req, 400, ApiResultEnum.BadRequest, _RecordName);
                     if (owner != null && body.Name != null && body.Name.Trim() != secret.Name) return Error(req, 409, ApiResultEnum.Conflict, "This secret is the " + owner + ", so its name stays");
                     SecretChange change = new SecretChange { Name = body.Name, Description = body.Description, Value = body.Value, ExpiresUtc = body.ExpiresUtc?.ToUniversalTime(), RemoveExpiry = body.RemoveExpiry, ReferenceKey = body.ReferenceKey, ReferenceField = body.ReferenceField, Lease = body.Lease };
                     return await WriteAsync(req, () =>
