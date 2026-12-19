@@ -84,11 +84,6 @@ namespace Armada.Core.Models
         public string? Key { get; set; } = null;
 
         /// <summary>
-        /// Only notes written in this lineage.
-        /// </summary>
-        public string? LineageId { get; set; } = null;
-
-        /// <summary>
         /// Which memories the read may return; set by the service, never by a caller. Null means tenant memories only.
         /// </summary>
         [JsonIgnore]

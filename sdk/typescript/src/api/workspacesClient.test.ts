@@ -41,6 +41,8 @@ describe('artifacts and scratch workspaces', () => {
   const calls: [string, () => Promise<unknown>, string, string][] = [
     ['enumerates artifacts', () => enumerateArtifacts({ maxResults: 5 }), 'POST', '/api/v1/artifacts/enumerate'],
     ['lists the artifacts of a mission', () => listArtifacts({ missionId: 'msn_1' }), 'GET', '/api/v1/artifacts?missionId=msn_1'],
+    ['lists the artifacts of a lineage', () => listArtifacts({ lineageId: 'lin_1' }), 'GET', '/api/v1/artifacts?lineageId=lin_1'],
+    ['lists the artifacts of a conversation', () => listArtifacts({ conversationId: 'ath_1' }), 'GET', '/api/v1/artifacts?conversationId=ath_1'],
     ['reads an artifact', () => getArtifact('atf_1'), 'GET', '/api/v1/artifacts/atf_1'],
     ['attaches an artifact', () => attachArtifact('atf_1', 'Report', 'rpt_1'), 'POST', '/api/v1/artifacts/atf_1/attachments'],
     ['deletes an artifact', () => deleteArtifact('atf_1'), 'DELETE', '/api/v1/artifacts/atf_1'],

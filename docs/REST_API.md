@@ -1510,7 +1510,7 @@ Files that are not commits: see [ARTIFACTS.md](ARTIFACTS.md) for the rules.
 
 | Route | Permission | Notes |
 |---|---|---|
-| `GET /api/v1/artifacts`, `POST /api/v1/artifacts/enumerate` | Authenticated | One page without the bytes: `Id` (`atf_`), `Name`, `MediaType`, `SizeBytes`, `Sha256`, `Origin`, `MissionId`, `EmployeeId`, `LineageId`, `WrittenByAgent`, `ExpiresUtc`. Filters `missionId`, `employee`, `createdAfter`, `createdBefore` |
+| `GET /api/v1/artifacts`, `POST /api/v1/artifacts/enumerate` | Authenticated | One page without the bytes: `Id` (`atf_`), `Name`, `MediaType`, `SizeBytes`, `Sha256`, `Origin`, `MissionId`, `EmployeeId`, `LineageId`, `WrittenByAgent`, `ExpiresUtc`. Filters `missionId`, `employee`, `lineageId`, `conversationId` (stored by one of its turns or attached to one), `createdAfter`, `createdBefore` |
 | `POST /api/v1/artifacts` | Authenticated, or a run token | `multipart/form-data` with the part `file` and optional `Name`, `MediaType`, `MissionId`, `AttachTo`, `AttachToId`, `RetentionDays`; or the same fields as JSON with `Text` or `ContentBase64`. `201`; `400` `SecretInContent` with `Data.Rule`; `409` `StorageLimitExceeded` with `Data.Limit`, `LimitBytes`, `UsedBytes`, `RequestedBytes` |
 | `GET /api/v1/artifacts/{id}` | Authenticated, or a run token | The record with its `Attachments` |
 | `GET /api/v1/artifacts/{id}/content` | Authenticated, or a run token | The bytes, as an attachment with the artifact's media type |
