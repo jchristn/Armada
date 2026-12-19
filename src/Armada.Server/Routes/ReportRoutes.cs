@@ -76,7 +76,6 @@ namespace Armada.Server.Routes
                 string? id = RouteParameters.Get(req, "id");
                 Report? report = String.IsNullOrWhiteSpace(id) ? null : await _Database.Reports.ReadAsync(id.Trim(), req.Http.Token).ConfigureAwait(false);
                 if (report == null || !await _Reports.CanReadAsync(ctx, report, req.Http.Token).ConfigureAwait(false)) throw new KeyNotFoundException("Report not found.");
-                await _Reports.NameFilersAsync(new[] { report }, req.Http.Token).ConfigureAwait(false);
                 return report;
             }), api => RouteCalls.Errors(api.WithTag(_Tag).WithSummary("Get a report")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Report ID (rpt_ prefix)"))

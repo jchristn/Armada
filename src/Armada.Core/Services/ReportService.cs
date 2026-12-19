@@ -285,26 +285,7 @@ namespace Armada.Core.Services
 
             if (asked != null) criteria.EmployeeIds = criteria.EmployeeIds == null ? asked : criteria.EmployeeIds.Intersect(asked, StringComparer.Ordinal).ToList();
             criteria.NotBeforeUtc = NotArchived(request);
-            EnumerationResult<Report> found = await _Database.Reports.EnumerateAsync(criteria, request, token).ConfigureAwait(false);
-            await NameFilersAsync(found.Objects, token).ConfigureAwait(false);
-            return found;
-        }
-
-        /// <summary>
-        /// Put the name of the employee that filed it on each report, so that no client shows an id for a name.
-        /// </summary>
-        /// <param name="reports">Reports the caller may read.</param>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>Task.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="reports"/> is null.</exception>
-        public async Task NameFilersAsync(IReadOnlyCollection<Report> reports, CancellationToken token = default)
-        {
-            ArgumentNullException.ThrowIfNull(reports);
-            foreach (IGrouping<string, Report> filed in reports.Where(r => r.EmployeeName == null).GroupBy(r => r.EmployeeId, StringComparer.Ordinal))
-            {
-                string? name = (await _Database.Employees.ReadAsync(filed.Key, token).ConfigureAwait(false))?.Name;
-                foreach (Report report in filed) report.EmployeeName = name;
-            }
+            return await _Database.Reports.EnumerateAsync(criteria, request, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -356,7 +337,6 @@ namespace Armada.Core.Services
             foreach (Report report in page.Objects)
                 if (await CanEmployeeReadAsync(reader, report, token).ConfigureAwait(false)) kept.Add(report);
             page.Objects = kept;
-            await NameFilersAsync(kept, token).ConfigureAwait(false);
             return page;
         }
 

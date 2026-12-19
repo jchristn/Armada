@@ -74,7 +74,7 @@ namespace Armada.DemoSeed
                     // The seeded logins live on the Admiral host, so their usage is keyed by the host id the Admiral will load.
                     string admiralHostId = UsageIdentityFile.Load(options.DataDirectory, logging).HostId;
                     string owner = options.AdministratorOwns ? Constants.DefaultUserId : reviewer.Id;
-                    ids = await new DemoWorldSeeder(db, owner, admiralHostId).SeedAsync().ConfigureAwait(false);
+                    ids = await new DemoWorldSeeder(db, owner, admiralHostId, options.Captains == DemoCaptainsEnum.None ? null : Path.Combine(options.DataDirectory, "git")).SeedAsync().ConfigureAwait(false);
                     ArmadaSettings here = new ArmadaSettings { DataDirectory = options.DataDirectory };
                     here.Vault.MasterKeySource = MasterKeySourceEnum.File;
                     DemoPeople people = new DemoPeople(Constants.DefaultUserId, reviewer.Id, !options.AdministratorOwns);

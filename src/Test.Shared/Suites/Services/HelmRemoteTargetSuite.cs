@@ -362,6 +362,32 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(EmbeddedServer.IsRunning, "EnsureServerAsync must not start the embedded server for a remote target");
             }));
 
+            cases.Add(CaseAsync("named_local_address_never_starts_embedded_server", "A server named by a profile, the environment or --server is never replaced by an Admiral of the CLI's own, also at the local Admiral's address", TestTags.Negative, async () =>
+            {
+                int port = TestPorts.Reserve(1)[0];
+                string url = AdmiralTargetResolver.LocalBaseUrl(port);
+                PreferencesService prefs = new PreferencesService();
+                prefs.UpsertProfile("mine", url).FollowsLocalAdmiral = false;
+                prefs.Current.ActiveProfile = null;
+                Func<string, string?> none = _ => null;
+                Func<string, string?> named = name => name == AdmiralTargetResolver.ServerUrlEnvironmentVariable ? url : null;
+                AdmiralTarget fallback = await new AdmiralTargetResolver(none, prefs, CredentialStoreFactory.Create(), port).ResolveAsync(new AdmiralTargetRequest());
+                AssertTrue(fallback.MayStartServer, "nobody named a server");
+                List<AdmiralTarget> targets = new List<AdmiralTarget>
+                {
+                    await new AdmiralTargetResolver(named, prefs, CredentialStoreFactory.Create(), port).ResolveAsync(new AdmiralTargetRequest()),
+                    await new AdmiralTargetResolver(none, prefs, CredentialStoreFactory.Create(), port).ResolveAsync(new AdmiralTargetRequest { Server = url }),
+                    await new AdmiralTargetResolver(none, prefs, CredentialStoreFactory.Create(), port).ResolveAsync(new AdmiralTargetRequest { Profile = "mine" })
+                };
+                prefs.Current.ActiveProfile = "mine";
+                targets.Add(await new AdmiralTargetResolver(none, prefs, CredentialStoreFactory.Create(), port).ResolveAsync(new AdmiralTargetRequest()));
+                foreach (AdmiralTarget target in targets)
+                {
+                    AssertTrue(target.IsLocal, target.Describe() + " is this machine's address");
+                    AssertFalse(target.MayStartServer, target.Describe() + " was named");
+                }
+            }));
+
             cases.Add(CaseAsync("profile_commands_share_tui_store", "profile add/use/remove write the TUI's profile store and token store; the CLI then follows the active profile", TestTags.Positive, async () =>
             {
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())

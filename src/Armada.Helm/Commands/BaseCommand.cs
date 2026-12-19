@@ -23,8 +23,8 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Base command providing typed API client to the Admiral API.
     /// Talks to the Admiral chosen by --server/--profile, ARMADA_SERVER_URL, the active profile, or the local default
-    /// (see <see cref="AdmiralTargetResolver"/>). Falls back to an embedded in-process Admiral only when the local
-    /// Admiral is the target and is not reachable; never for a remote target.
+    /// (see <see cref="AdmiralTargetResolver"/>). Falls back to an embedded in-process Admiral only when no
+    /// server was named and the local Admiral is not reachable; never in place of a named one.
     /// Auto-initializes settings on first use.
     /// </summary>
     public abstract class BaseCommand<TSettings> : AsyncCommand<TSettings> where TSettings : CommandSettings
@@ -276,17 +276,25 @@ namespace Armada.Helm.Commands
         }
 
         /// <summary>
-        /// Ensure the Admiral is reachable. For the local Admiral, starts the embedded server if needed and ensures a
-        /// default fleet exists. For any other target, only checks reachability: it never starts a local server and
+        /// Ensure the Admiral is reachable. For the local Admiral, ensures a default fleet exists, and starts the embedded
+        /// server if needed when nobody named a server (<see cref="AdmiralTarget.MayStartServer"/>). For any other target, only checks reachability: it never starts a local server and
         /// never creates data implicitly.
         /// </summary>
-        /// <exception cref="AdmiralTargetException">Unreachable, for a remote target that does not answer.</exception>
+        /// <exception cref="AdmiralTargetException">Unreachable, for a named server that does not answer.</exception>
         protected async Task EnsureServerAsync()
         {
             if (_ServerReady) return;
 
             AdmiralTarget target = GetTarget();
             bool healthy = await GetApiClient().HealthCheckAsync().ConfigureAwait(false);
+            if (!healthy && target.IsLocal && !target.MayStartServer)
+            {
+                throw new AdmiralTargetException(
+                    AdmiralTargetErrorEnum.Unreachable,
+                    "Cannot reach " + target.DescribeAdmiral() + ": GET /api/v1/status/health failed. Nothing was started, because this address was given. "
+                    + "Start this machine's Admiral with: armada server start");
+            }
+
             if (!target.IsLocal)
             {
                 if (!healthy)
