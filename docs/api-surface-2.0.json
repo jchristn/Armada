@@ -33043,6 +33043,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -33290,6 +33298,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -34123,6 +34139,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -34458,6 +34482,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -35024,6 +35056,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -35777,6 +35817,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -36124,6 +36172,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -37627,6 +37683,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -38121,6 +38185,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -38172,6 +38244,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -40223,6 +40303,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -40394,6 +40482,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -40571,6 +40667,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -40742,6 +40846,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -40919,6 +41031,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -41093,6 +41213,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -41264,6 +41392,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -43173,6 +43309,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -43889,6 +44033,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -43967,6 +44119,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -44042,6 +44202,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -44201,6 +44369,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -44279,6 +44455,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -44354,6 +44538,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -47939,6 +48131,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -48502,6 +48702,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -49306,6 +49514,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -50475,6 +50691,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -50604,6 +50828,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -51449,6 +51681,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -51577,6 +51817,14 @@
           "valueKind": "scalar",
           "type": "String",
           "required": true
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -51900,6 +52148,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -52252,6 +52508,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -53060,6 +53324,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -54067,6 +54339,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -54621,6 +54901,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -54861,6 +55149,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -55052,6 +55348,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -55262,6 +55566,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -55723,6 +56035,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -55782,6 +56102,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -56251,6 +56579,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -56310,6 +56646,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -56751,6 +57095,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -56952,6 +57304,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -58283,6 +58643,14 @@
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },
@@ -58584,6 +58952,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false

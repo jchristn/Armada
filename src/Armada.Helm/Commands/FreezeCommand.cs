@@ -55,6 +55,9 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
+            if (!HelmConfirmation.Ask(settings.Yes || !settings.Cancel, IsJsonMode(settings), "Stop the work that runs now and freeze " + FreezeText.Scope(null, scope, name) + "?",
+                "The running missions end as Cancelled, with what they did kept on their branches. See them first with --dry-run.")) return 1;
+
             FreezeDetail? placed = await PostAsync<FreezeDetail>("/api/v1/freezes", request).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {

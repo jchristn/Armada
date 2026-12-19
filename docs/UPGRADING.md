@@ -775,6 +775,12 @@ They are read for the missions of a voyage (`POST /api/v1/voyages`). A mission w
 
 `--max-results`, `--skip` and `--continuation-token` were accepted by many commands that do not page, and did nothing there.
 
+#### CLI commands that delete or stop something ask first
+
+`armada fleet remove`, `voyage cancel`, `vessel remove`, `token revoke`, `server stop`, `server restart`, `freeze --cancel` and
+every other command of this kind say what goes with the act and ask. A script passes `--yes` (`-y`). Without a terminal, or
+with `--json`, a command without `--yes` changes nothing and exits 1.
+
 #### The dashboard, mobile app and VS Code
 
 - `/ask` and `/ask/{id}` open `/executives` and `/conversations/{id}`, in the dashboard, the mobile app and VS Code.

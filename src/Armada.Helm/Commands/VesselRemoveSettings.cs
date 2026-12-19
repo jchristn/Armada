@@ -19,5 +19,12 @@ namespace Armada.Helm.Commands
         [Description("Vessel name or ID")]
         [CommandArgument(0, "<vessel>")]
         public string Id { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Do not ask (required without a terminal, and with --json)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

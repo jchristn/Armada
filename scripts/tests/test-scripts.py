@@ -279,8 +279,8 @@ with tempfile.TemporaryDirectory(prefix='armada scripts ') as temp:
         fresh_home()
         p, calls = run(platform, 'update', 'net10.0', MOCK_INSTALLED='1')
         assert p.returncode == 0, (platform, p.stderr)
-        seq = [('stop' if c[-2:] == ['server', 'stop'] else 'start' if c[-2:] == ['server', 'start'] else c[0] + ' ' + c[1])
-               for c in dn(calls) if c[-2:] in (['server', 'stop'], ['server', 'start']) or c[:2] in (['tool', 'uninstall'], ['tool', 'install']) or c[0] == 'pack']
+        seq = [('stop' if c[-3:] == ['server', 'stop', '--yes'] else 'start' if c[-2:] == ['server', 'start'] else c[0] + ' ' + c[1])
+               for c in dn(calls) if c[-3:] == ['server', 'stop', '--yes'] or c[-2:] == ['server', 'start'] or c[:2] in (['tool', 'uninstall'], ['tool', 'install']) or c[0] == 'pack']
         assert seq == ['stop', 'tool uninstall', 'pack ' + str(repo / 'src/Armada.Helm'), 'tool install', 'start'], (platform, seq)
         count += 1
 

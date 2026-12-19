@@ -17,11 +17,14 @@ namespace Armada.Helm.Commands
     /// Revoke a token.
     /// </summary>
     [Description("Revoke a token")]
-    public class TokenRevokeCommand : BaseCommand<TokenIdSettings>
+    public class TokenRevokeCommand : BaseCommand<TokenRevokeSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, TokenIdSettings settings, CancellationToken cancellationToken)
+        public override async Task<int> ExecuteAsync(CommandContext context, TokenRevokeSettings settings, CancellationToken cancellationToken)
         {
+            if (!HelmConfirmation.Ask(settings.Yes, settings.Json, "Revoke token " + settings.Id + "?",
+                "Every program that uses it is refused at once. It cannot be brought back.")) return 1;
+
             await DeleteAsync("/api/v1/credentials/" + Uri.EscapeDataString(settings.Id)).ConfigureAwait(false);
             if (settings.Json) WriteResponseJson(new { settings.Id, Revoked = true });
             else AnsiConsole.MarkupLine("[green]Revoked[/] " + Markup.Escape(settings.Id));

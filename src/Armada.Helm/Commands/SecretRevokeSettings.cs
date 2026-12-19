@@ -14,5 +14,12 @@ namespace Armada.Helm.Commands
         [Description("Grant id (sgr_ prefix), as `armada secret grants` shows it")]
         [CommandArgument(0, "<GRANT>")]
         public string Grant { get; set; } = "";
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Do not ask (required without a terminal, and with --json)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

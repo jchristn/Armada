@@ -154,7 +154,7 @@ namespace Test.Shared.Suites.E2E
             {
                 HarnessTokenCommand.Person.Password = null;
                 await store.ForgetAsync(fx.BaseUrl);
-                await HelmCliHarness.RunHandledAsync("profile", "remove", profile);
+                await HelmCliHarness.RunHandledAsync("profile", "remove", profile, "--yes");
             }
         }
 

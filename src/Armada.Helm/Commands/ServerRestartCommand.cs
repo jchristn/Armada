@@ -14,23 +14,20 @@ namespace Armada.Helm.Commands
     /// Reuses <see cref="ServerStartCommand"/> for the start half so restart and start stay in lockstep.
     /// </summary>
     [Description("Restart the Admiral server")]
-    public class ServerRestartCommand : ServerStartCommand
+    public class ServerRestartCommand : BaseCommand<ServerRestartSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, ServerStartSettings settings, CancellationToken cancellationToken)
+        public override async Task<int> ExecuteAsync(CommandContext context, ServerRestartSettings settings, CancellationToken cancellationToken)
         {
             AdmiralTarget target = GetTarget();
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Restart the Admiral" + (target.IsLocal ? "" : " at " + target.Describe()) + "?",
+                "The dashboard, the API and every client lose it until it answers again.")) return 1;
+
             if (!target.IsLocal) return await RestartRemoteAsync(target, cancellationToken).ConfigureAwait(false);
             await StopRunningServerAsync(cancellationToken).ConfigureAwait(false);
-            return await base.ExecuteAsync(context, settings, cancellationToken).ConfigureAwait(false);
-        }
-
-        /// <summary>
-        /// Restart acts on a remote Admiral through POST /api/v1/server/restart, so it is not local-only (start is).
-        /// </summary>
-        protected override LocalOnlyCommandInfo? LocalOnly
-        {
-            get { return null; }
+            ServerStartCommand start = new ServerStartCommand();
+            start.Validate(context, settings);
+            return await start.ExecuteAsync(context, settings, cancellationToken).ConfigureAwait(false);
         }
 
         private async Task<int> RestartRemoteAsync(AdmiralTarget target, CancellationToken cancellationToken)

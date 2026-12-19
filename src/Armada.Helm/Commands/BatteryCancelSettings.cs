@@ -21,5 +21,12 @@ namespace Armada.Helm.Commands
         [Description("Reason recorded on the run (at most 500 characters)")]
         [CommandOption("--reason")]
         public string? Reason { get; set; }
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Do not ask (required without a terminal, and with --json)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

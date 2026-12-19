@@ -7,6 +7,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
 
     /// <summary>
@@ -19,6 +20,9 @@ namespace Armada.Helm.Commands
         public override async Task<int> ExecuteAsync(CommandContext context, VoyageCancelSettings settings, CancellationToken cancellationToken)
         {
             string voyageId = await ResolveVoyageIdAsync(settings.Id).ConfigureAwait(false);
+
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Cancel voyage " + voyageId + "?",
+                "Its missions that have not started, or are blocked, are cancelled. The voyage and its history stay in the list.")) return 1;
 
             await DeleteAsync($"/api/v1/voyages/{voyageId}").ConfigureAwait(false);
             AnsiConsole.MarkupLine($"[gold1]Voyage cancelled:[/] [bold]{Markup.Escape(voyageId)}[/]");

@@ -62,7 +62,7 @@ echo "[update] Stopping repo-backed Armada MCP stdio hosts if they are running..
 
 echo
 echo "[update] Stopping Armada server if it is running..."
-run_helm server stop || true
+run_helm server stop --yes || true
 
 echo
 echo "[update] Stopping every remaining Armada.Server process..."
