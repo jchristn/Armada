@@ -142,6 +142,21 @@ namespace Test.Shared.Suites.E2E
             AssertContains("409", refused);
             AssertContains("harbor-key is in settings.txt", refused);
             AssertFalse(rig.GitAtRemote("branch").Contains("holds-key", StringComparison.Ordinal), "and not pushed");
+            // A person's merge with push: of a branch that holds the key, and into a target that holds it and was never pushed.
+            LiveServerSetup.Git(rig.Repository.WorkingDirectory, out _, "branch", "merge-line", before);
+            LiveServerSetup.Git(rig.Repository.WorkingDirectory, out _, "branch", "keyed-line", bad);
+            LiveServerSetup.Git(rig.Repository.WorkingDirectory, out _, "branch", "clean-line", before);
+            foreach (string[] merge in new[] { new[] { "holds-key", "merge-line", before }, new[] { "clean-line", "keyed-line", bad } })
+            {
+                refused = "";
+                try { await rig.Admin.Vessels.MergeBranchAsync(rig.Repository.Vessel.Id, merge[0], merge[1], true).ConfigureAwait(false); }
+                catch (ArmadaApiException ex) { refused = ex.StatusCode + " " + ex.Message; }
+                AssertContains("409", refused, merge[0] + " into " + merge[1]);
+                AssertContains("harbor-key is in settings.txt, in commit " + bad.Substring(0, 12), refused);
+                AssertFalse(rig.GitAtRemote("branch").Contains(merge[1], StringComparison.Ordinal), "the target was not pushed");
+                AssertEqual(merge[2], Git(rig, "rev-parse", merge[1]), "nor merged");
+            }
+
             ArmadaServerComponents parts = rig.Server.Server.Components!;
             AssertTrue(ReferenceEquals(parts.CommitSecrets, parts.MissionLanding.CommitSecrets) && ReferenceEquals(parts.CommitSecrets, ((MergeQueueService)parts.MergeQueue).CommitSecrets)
                 && ReferenceEquals(parts.CommitSecrets, ((CaptainService)parts.Admiral.Captains).CommitSecrets), "one owner");

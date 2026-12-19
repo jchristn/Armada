@@ -41,6 +41,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("encodings", "The value is found in each usual encoding, in a commit message, in a file name and in a merge", EncodingsAsync));
             cases.Add(Case("no_false_alarm", "A part of a value, a short value, a moved line, the value of other work and a value that is public already stop nothing", NoFalseAlarmAsync));
             cases.Add(Case("replaced", "Replacing the key alone does not free a commit that was found", ReplacedAsync));
+            cases.Add(Case("stopped_mission", "The work that a stop commits is kept and not pushed when it holds a value, and pushed when it does not", StoppedMissionAsync));
             cases.Add(Case("bound", "When the size or the time runs out, or a value cannot be read, nothing is pushed and the reason is told", BoundAsync));
             return new TestSuiteDescriptor(SuiteId, "Secrets in commits", cases);
         }
@@ -225,6 +226,62 @@ namespace Test.Shared.Suites.Services
             await HarborDockGitFixture.GitAsync(repo, "reset", "-q", "--hard", start).ConfigureAwait(false);
             head = await HarborDockGitFixture.CommitFileAsync(repo, "a.txt", "clean", "Work").ConfigureAwait(false);
             AssertNull(await Check(db).FindAsync(work, null, repo, head, new[] { start }).ConfigureAwait(false), "rewritten");
+        }
+
+        private async Task StoppedMissionAsync(TestDatabase db)
+        {
+            string value = SecretGrantFixture.Canary();
+            string origin = TestTemp.NewDirectory("commit-secrets-origin");
+            await HarborDockGitFixture.GitAsync(origin, "init", "-q", "--bare").ConfigureAwait(false);
+            Vessel vessel = await db.Driver.Vessels.CreateAsync(new Vessel("stop-" + Guid.NewGuid().ToString("N"), origin) { TenantId = _Tenant, DefaultBranch = "main" }).ConfigureAwait(false);
+            string repository = await RepositoryAsync().ConfigureAwait(false);
+            await HarborDockGitFixture.GitAsync(repository, "branch", "-M", "main").ConfigureAwait(false);
+            await HarborDockGitFixture.GitAsync(repository, "remote", "add", "origin", origin).ConfigureAwait(false);
+            await HarborDockGitFixture.GitAsync(repository, "push", "-q", "origin", "main").ConfigureAwait(false);
+            foreach (bool holds in new[] { true, false })
+            {
+                // The dock is a worktree, which the stop reclaims; the branch stays in the repository.
+                string branch = "armada/stop-" + (holds ? "holds" : "clean");
+                string dock = Path.Combine(TestTemp.NewDirectory("commit-secrets-dock"), "dock");
+                await HarborDockGitFixture.GitAsync(repository, "worktree", "add", "-q", "-b", branch, dock).ConfigureAwait(false);
+                File.WriteAllText(Path.Combine(dock, "wip.txt"), holds ? "token=" + value + "\n" : "half done\n");
+
+                Mission mission = await db.Driver.Missions.CreateAsync(new Mission("Stopped") { TenantId = _Tenant, VesselId = vessel.Id, Status = MissionStatusEnum.InProgress, EmployeeName = "Worker" }).ConfigureAwait(false);
+                if (holds) await GiveAsync(db, "stop-key", value, mission).ConfigureAwait(false);
+                Dock record = await db.Driver.Docks.CreateAsync(new Dock(vessel.Id) { TenantId = _Tenant, WorktreePath = dock, BranchName = branch, Active = true }).ConfigureAwait(false);
+                Captain captain = await CaptainAssignmentFixture.CreateAsync(db.Driver, new Captain("stopper-" + holds) { TenantId = _Tenant, State = CaptainStateEnum.Working, Assignment = new Mission { Id = mission.Id, DockId = record.Id } }).ConfigureAwait(false);
+                mission.DockId = record.Id;
+                mission.CaptainId = captain.Id;
+                await db.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
+
+                ArmadaSettings settings = new ArmadaSettings { DocksDirectory = TestTemp.NewDirectory("stop_docks"), ReposDirectory = TestTemp.NewDirectory("stop_repos"), LogDirectory = TestTemp.NewDirectory("stop_logs") };
+                using RecordingDockService docks = new RecordingDockService(db.Driver);
+                CaptainService captains = new CaptainService(_Logging, db.Driver, settings, new GitService(_Logging), docks) { CommitSecrets = Check(db) };
+                await captains.RecallAsync(captain.Id, null, new OperatorStopContext(OperatorStopContext.SourceRestStopCaptain, "usr_stop")).ConfigureAwait(false);
+
+                Mission stopped = (await db.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
+                AssertEqual(1, docks.Reclaimed.Count, "the dock is reclaimed");
+                string wip = (await HarborDockGitFixture.ResolveAsync(repository, "refs/heads/" + branch).ConfigureAwait(false))!;
+                AssertTrue(await HarborDockGitFixture.TreeHasFileAsync(repository, wip, "wip.txt").ConfigureAwait(false), "the work is kept on its branch");
+                ArmadaEvent evt = (await db.Driver.Events.EnumerateByMissionAsync(mission.Id).ConfigureAwait(false)).Single(e => e.EventType == "mission.stopped_by_operator");
+                OperatorStopEventPayload payload = JsonHelper.Deserialize<OperatorStopEventPayload>(evt.Payload!)!;
+                AssertEqual(wip, payload.WipCommitHash);
+                string? pushed = await HarborDockGitFixture.ResolveAsync(origin, "refs/heads/" + branch).ConfigureAwait(false);
+                if (holds)
+                {
+                    AssertNull(pushed, "not pushed");
+                    AssertFalse(payload.WipPushed, "the payload says it was not pushed");
+                    AssertContains("stop-key is in wip.txt, in commit " + wip.Substring(0, 12), payload.PushRefusal ?? "");
+                    AssertContains("(not pushed). Nothing was pushed or merged.", stopped.FailureReason ?? "");
+                    AssertFalse((stopped.FailureReason ?? "").Contains(value, StringComparison.Ordinal) || evt.Payload!.Contains(value, StringComparison.Ordinal), "never the value");
+                }
+                else
+                {
+                    AssertEqual(wip, pushed, "pushed");
+                    AssertTrue(payload.WipPushed);
+                    AssertNull(payload.PushRefusal);
+                }
+            }
         }
 
         private async Task BoundAsync(TestDatabase db)

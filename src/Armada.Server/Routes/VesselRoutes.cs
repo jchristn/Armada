@@ -157,13 +157,21 @@ namespace Armada.Server.Routes
         }
 
         // Why a branch may not go into another one or to the remote: one of its commits holds the value of a secret that a run on the
-        // vessel was given. Null when it may.
-        private async Task<string?> SecretRefusalAsync(Vessel vessel, string? userId, VesselRepositoryTarget repo, string branch, string target, bool push)
+        // vessel was given. Commits at alsoThere count as gone already. Null when it may.
+        private async Task<string?> SecretRefusalAsync(Vessel vessel, string? userId, VesselRepositoryTarget repo, string branch, string target, string? alsoThere)
         {
             CommitSecretWork work = new CommitSecretWork { TenantId = vessel.TenantId ?? Constants.DefaultTenantId, UserId = userId, VesselId = vessel.Id, EntityType = "vessel", EntityId = vessel.Id };
-            // Commits that only the local target has go along when it is pushed.
-            string? local = push ? null : await repo.Git!.ResolveBranchTipAsync(repo.Path!, target).ConfigureAwait(false);
-            return (await CommitSecrets.FindAsync(work, repo.Git!, repo.HarborId, repo.Path!, branch, target, new[] { local }).ConfigureAwait(false))?.ToMessage().Text;
+            string? there = alsoThere == null ? null : await repo.Git!.ResolveBranchTipAsync(repo.Path!, alsoThere).ConfigureAwait(false);
+            return (await CommitSecrets.FindAsync(work, repo.Git!, repo.HarborId, repo.Path!, branch, target, new[] { there }).ConfigureAwait(false))?.ToMessage().Text;
+        }
+
+        // A merge looks at the commits the source brings. When the target is pushed, it also looks at the commits of the target that
+        // the remote has on neither the default branch nor the target, also when the target was never pushed.
+        private async Task<string?> MergeSecretRefusalAsync(Vessel vessel, string? userId, VesselRepositoryTarget repo, string source, string target, bool push)
+        {
+            string? held = await SecretRefusalAsync(vessel, userId, repo, source, target, push ? null : target).ConfigureAwait(false);
+            if (held != null || !push) return held;
+            return await SecretRefusalAsync(vessel, userId, repo, target, vessel.DefaultBranch, "refs/remotes/origin/" + target).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -667,7 +675,7 @@ namespace Armada.Server.Routes
 
                 try
                 {
-                    string? pushHeld = await SecretRefusalAsync(vessel, ctx.UserId, repo, pushBody.Branch!, vessel.DefaultBranch, true).ConfigureAwait(false);
+                    string? pushHeld = await SecretRefusalAsync(vessel, ctx.UserId, repo, pushBody.Branch!, vessel.DefaultBranch, null).ConfigureAwait(false);
                     if (pushHeld != null) { req.Http.Response.StatusCode = 409; return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = pushHeld }; }
                     await repo.Git!.PushLocalBranchAsync(repo.Path!, pushBody.Branch!).ConfigureAwait(false);
                     return new BranchPushResponse { VesselId = id, Branch = pushBody.Branch!, Pushed = true };
@@ -719,8 +727,7 @@ namespace Armada.Server.Routes
 
                 try
                 {
-                    string? mergeHeld = await SecretRefusalAsync(vessel, ctx.UserId, repo, mergeBody.Source!, mergeBody.Target!, mergeBody.Push).ConfigureAwait(false);
-                    if (mergeHeld == null && mergeBody.Push) mergeHeld = await SecretRefusalAsync(vessel, ctx.UserId, repo, mergeBody.Target!, mergeBody.Target!, true).ConfigureAwait(false);
+                    string? mergeHeld = await MergeSecretRefusalAsync(vessel, ctx.UserId, repo, mergeBody.Source!, mergeBody.Target!, mergeBody.Push).ConfigureAwait(false);
                     if (mergeHeld != null) { req.Http.Response.StatusCode = 409; return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = mergeHeld }; }
                     await repo.Git!.MergeBranchesAsync(repo.Path!, mergeBody.Source!, mergeBody.Target!, mergeBody.Push).ConfigureAwait(false);
 
