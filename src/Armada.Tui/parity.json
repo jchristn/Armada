@@ -63,6 +63,14 @@
     },
     {
       "kind": "route",
+      "key": "/artifacts/:id",
+      "status": "planned",
+      "tui": "",
+      "workstream": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/ask",
       "status": "implemented",
       "tui": "Router",
@@ -383,6 +391,14 @@
     },
     {
       "kind": "route",
+      "key": "/pipelines/compose",
+      "status": "planned",
+      "tui": "",
+      "workstream": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/planning",
       "status": "implemented",
       "tui": "Router",
@@ -511,6 +527,14 @@
     },
     {
       "kind": "route",
+      "key": "/tool-servers/:id",
+      "status": "planned",
+      "tui": "",
+      "workstream": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/triggers/:id",
       "status": "planned",
       "tui": "",
@@ -612,6 +636,14 @@
       "tui": "WorkspaceScreen",
       "workstream": "W4.6",
       "notes": "same Workspace screen (the panel segment is accepted)"
+    },
+    {
+      "kind": "route",
+      "key": "/workspace/scratch/:id",
+      "status": "planned",
+      "tui": "",
+      "workstream": "",
+      "notes": ""
     },
     {
       "kind": "tab",
@@ -828,6 +860,14 @@
       "tui": "SkillsScreen",
       "workstream": "W6.3",
       "notes": "Skills tab at /configuration?tab=skills"
+    },
+    {
+      "kind": "tab",
+      "key": "Configuration:tool-servers",
+      "status": "planned",
+      "tui": "/configuration?tab=tool-servers",
+      "workstream": "",
+      "notes": "Tool Servers"
     },
     {
       "kind": "tab",
@@ -3751,6 +3791,14 @@
     },
     {
       "kind": "api",
+      "key": "getPlanFit",
+      "status": "implemented",
+      "tui": "ArmadaClient.Envelopes.ReadFitAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "getPlaybook",
       "status": "implemented",
       "tui": "ArmadaClient.Playbooks.GetAsync",
@@ -4884,6 +4932,14 @@
       "tui": "ArmadaClient.RuntimeLogins.ListAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "listScratchDirectory",
+      "status": "implemented",
+      "tui": "ArmadaClient.ListScratchDirectoryAsync",
+      "workstream": "W0.2",
+      "notes": "Workspace"
     },
     {
       "kind": "api",

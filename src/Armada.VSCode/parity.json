@@ -57,6 +57,14 @@
     },
     {
       "kind": "route",
+      "key": "/artifacts/:id",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/ask",
       "status": "implemented",
       "surface": "view:armadaAsk",
@@ -369,6 +377,14 @@
     },
     {
       "kind": "route",
+      "key": "/pipelines/compose",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V5",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/planning",
       "status": "implemented",
       "surface": "command:armada.ask.open",
@@ -489,6 +505,14 @@
     },
     {
       "kind": "route",
+      "key": "/tool-servers/:id",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/triggers/:id",
       "status": "planned",
       "surface": "",
@@ -588,6 +612,14 @@
       "key": "/workspace/:vesselId/:panel",
       "status": "implemented",
       "surface": "command:armada.vessel.openWorkspace",
+      "milestone": "V3",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/workspace/scratch/:id",
+      "status": "planned",
+      "surface": "",
       "milestone": "V3",
       "notes": ""
     },
@@ -806,6 +838,14 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Skills"
+    },
+    {
+      "kind": "tab",
+      "key": "Configuration:tool-servers",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V5",
+      "notes": "Tool Servers"
     },
     {
       "kind": "tab",
@@ -3729,6 +3769,14 @@
     },
     {
       "kind": "api",
+      "key": "getPlanFit",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "getPlaybook",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4862,6 +4910,14 @@
       "surface": "view:armadaNav",
       "milestone": "V1",
       "notes": "Runtime logins (1.6.0): the Logins tab, the Logins record kind with includeUsage, and the dispatch form login choices (hostClient.listAllRuntimeLogins)"
+    },
+    {
+      "kind": "api",
+      "key": "listScratchDirectory",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Workspace"
     },
     {
       "kind": "api",

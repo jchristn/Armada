@@ -3682,6 +3682,14 @@
    "auth": "Authenticated"
   },
   {
+   "method": "get",
+   "path": "/api/v1/plans/{id}/fit",
+   "summary": "Get a plan's slices with their fit",
+   "tag": "Plans",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
    "method": "put",
    "path": "/api/v1/plans/{id}/slices/{n}/target",
    "summary": "Change who does a slice",

@@ -52,7 +52,7 @@ export const navModelSections: NavModelSection[] = [
     label: 'OPERATIONS',
     matchers: [
       '/inbox', '/dispatch', '/fleet-actions', '/planning', '/backlog', '/objectives', '/voyages', '/missions', '/merge-queue',
-      '/activity', '/history', '/requests', '/events', '/signals', '/jobs', '/blackbox', '/lineages', '/agent-tasks',
+      '/activity', '/history', '/requests', '/events', '/signals', '/jobs', '/blackbox', '/lineages', '/agent-tasks', '/artifacts',
     ],
     items: [
       { to: '/inbox', label: 'Needs You', tooltip: 'Reviews, failures, and stalls awaiting your attention', icon: 'needsYou' },

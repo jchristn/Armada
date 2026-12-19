@@ -21,6 +21,8 @@ def _get_kwargs(
     created_before: datetime.datetime | Unset = UNSET,
     mission_id: str | Unset = UNSET,
     employee: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
+    conversation_id: str | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -50,6 +52,10 @@ def _get_kwargs(
     params["missionId"] = mission_id
 
     params["employee"] = employee
+
+    params["lineageId"] = lineage_id
+
+    params["conversationId"] = conversation_id
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -82,12 +88,14 @@ def sync(
     created_before: datetime.datetime | Unset = UNSET,
     mission_id: str | Unset = UNSET,
     employee: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
+    conversation_id: str | Unset = UNSET,
 ) -> EnumerationResultOfArtifact:
     """List artifacts
 
      One page of artifacts without their bytes, newest first. Filters: missionId (made by or attached to
-    the mission), employee (an employee id), createdAfter, createdBefore. A run sees its own mission's
-    and lineage's.
+    the mission), employee (an employee id), lineageId, conversationId (stored by or given to one of its
+    turns), createdAfter, createdBefore. A run sees its own mission's and lineage's.
 
     Args:
         max_results (int | Unset): Most records to return, 1 to 1000 (default 10)
@@ -101,6 +109,8 @@ def sync(
             8601)
         mission_id (str | Unset): Filter: missionId
         employee (str | Unset): Filter: employee
+        lineage_id (str | Unset): Filter: lineageId
+        conversation_id (str | Unset): Filter: conversationId
 
     """
 
@@ -114,6 +124,8 @@ def sync(
             created_before=created_before,
             mission_id=mission_id,
             employee=employee,
+            lineage_id=lineage_id,
+            conversation_id=conversation_id,
         ),
         _parse_response,
     )
@@ -130,12 +142,14 @@ async def asyncio(
     created_before: datetime.datetime | Unset = UNSET,
     mission_id: str | Unset = UNSET,
     employee: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
+    conversation_id: str | Unset = UNSET,
 ) -> EnumerationResultOfArtifact:
     """List artifacts
 
      One page of artifacts without their bytes, newest first. Filters: missionId (made by or attached to
-    the mission), employee (an employee id), createdAfter, createdBefore. A run sees its own mission's
-    and lineage's.
+    the mission), employee (an employee id), lineageId, conversationId (stored by or given to one of its
+    turns), createdAfter, createdBefore. A run sees its own mission's and lineage's.
 
     Args:
         max_results (int | Unset): Most records to return, 1 to 1000 (default 10)
@@ -149,6 +163,8 @@ async def asyncio(
             8601)
         mission_id (str | Unset): Filter: missionId
         employee (str | Unset): Filter: employee
+        lineage_id (str | Unset): Filter: lineageId
+        conversation_id (str | Unset): Filter: conversationId
 
     """
 
@@ -162,6 +178,8 @@ async def asyncio(
             created_before=created_before,
             mission_id=mission_id,
             employee=employee,
+            lineage_id=lineage_id,
+            conversation_id=conversation_id,
         ),
         _parse_response,
     )

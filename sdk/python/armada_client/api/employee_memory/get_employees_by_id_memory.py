@@ -23,7 +23,6 @@ def _get_kwargs(
     memory_scope: str | Unset = UNSET,
     pinned: bool | Unset = UNSET,
     key: str | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     search: str | Unset = UNSET,
     type_: str | Unset = UNSET,
     topic: str | Unset = UNSET,
@@ -53,8 +52,6 @@ def _get_kwargs(
     params["pinned"] = pinned
 
     params["key"] = key
-
-    params["lineageId"] = lineage_id
 
     params["search"] = search
 
@@ -127,7 +124,6 @@ def sync(
     memory_scope: str | Unset = UNSET,
     pinned: bool | Unset = UNSET,
     key: str | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     search: str | Unset = UNSET,
     type_: str | Unset = UNSET,
     topic: str | Unset = UNSET,
@@ -161,7 +157,6 @@ def sync(
         memory_scope (str | Unset): Employee, Team or Organization
         pinned (bool | Unset): true for pinned notes only, false for unpinned only
         key (str | Unset): Exact stable key, for example lesson/build/vsl_x/rework
-        lineage_id (str | Unset): Only notes written in this lineage
         search (str | Unset): Case-insensitive text matched against content, topic, and tags
         type_ (str | Unset): Memory type (Episodic, Semantic, Procedural)
         topic (str | Unset): Exact topic (case-insensitive)
@@ -189,7 +184,6 @@ def sync(
             memory_scope=memory_scope,
             pinned=pinned,
             key=key,
-            lineage_id=lineage_id,
             search=search,
             type_=type_,
             topic=topic,
@@ -218,7 +212,6 @@ async def asyncio(
     memory_scope: str | Unset = UNSET,
     pinned: bool | Unset = UNSET,
     key: str | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     search: str | Unset = UNSET,
     type_: str | Unset = UNSET,
     topic: str | Unset = UNSET,
@@ -252,7 +245,6 @@ async def asyncio(
         memory_scope (str | Unset): Employee, Team or Organization
         pinned (bool | Unset): true for pinned notes only, false for unpinned only
         key (str | Unset): Exact stable key, for example lesson/build/vsl_x/rework
-        lineage_id (str | Unset): Only notes written in this lineage
         search (str | Unset): Case-insensitive text matched against content, topic, and tags
         type_ (str | Unset): Memory type (Episodic, Semantic, Procedural)
         topic (str | Unset): Exact topic (case-insensitive)
@@ -280,7 +272,6 @@ async def asyncio(
             memory_scope=memory_scope,
             pinned=pinned,
             key=key,
-            lineage_id=lineage_id,
             search=search,
             type_=type_,
             topic=topic,
