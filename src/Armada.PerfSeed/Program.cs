@@ -128,7 +128,7 @@ namespace Armada.PerfSeed
                 {
                     employees = await OrganizationSeeder.SeedAsync(db, tenant, user, options, random).ConfigureAwait(false);
                     await WorkHistorySeeder.BackdateTenantAsync(dbSettings, tenant, now.AddDays(-30)).ConfigureAwait(false);
-                    Report("employees (" + options.Executives + " executives, " + options.InboxItems + " inbox items, " + options.StandingOrders + " standing orders)", options.Employees, total);
+                    Report("employees (" + options.Executives + " executives, " + options.InboxItems + " inbox items)", options.Employees, total);
                 }
 
                 // About 10% of voyages are still in flight (missions WorkProduced or PullRequestOpen awaiting landing);
@@ -240,6 +240,7 @@ namespace Armada.PerfSeed
                 {
                     ids = ids ?? new PerfSeedIds();
                     ids.ExecutiveId = employees[0].Id;
+                    await OrganizationSeeder.SeedOrdersAsync(db, tenant, user, employees, options).ConfigureAwait(false);
                 }
 
                 if (ids != null)

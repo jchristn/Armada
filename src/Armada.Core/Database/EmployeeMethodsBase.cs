@@ -218,6 +218,23 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<Dictionary<string, string>> ReadNamesAsync(IReadOnlyCollection<string> ids, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(ids);
+            Dictionary<string, string> names = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (string[] batch in ids.Distinct(StringComparer.Ordinal).Chunk(500))
+            {
+                List<KeyValuePair<string, string>> rows = await _Sql.QueryAsync("SELECT id, name FROM employees WHERE id IN (" + String.Join(", ", batch.Select((_, i) => "@id" + i)) + ");", cmd =>
+                {
+                    for (int i = 0; i < batch.Length; i++) _Sql.Add(cmd, "@id" + i, batch[i]);
+                }, reader => new KeyValuePair<string, string>(reader["id"].ToString()!, reader["name"].ToString()!), token).ConfigureAwait(false);
+                foreach (KeyValuePair<string, string> row in rows) names[row.Key] = row.Value;
+            }
+
+            return names;
+        }
+
+        /// <inheritdoc />
         public async Task<List<string>> EnumerateTemplateNamesAsync(CancellationToken token = default)
         {
             using (DbConnection conn = _Sql.CreateConnection())

@@ -9,7 +9,7 @@ namespace Armada.PerfSeed
 
     /// <summary>
     /// Seeds an organization: executives with an office, the teams below them four deep, the inbox items their employees have
-    /// had, and standing orders that all fall due at one instant after the Admiral has started.
+    /// had and, last, standing orders that all fall due at one instant after the Admiral has started.
     /// </summary>
     internal static class OrganizationSeeder
     {
@@ -52,7 +52,22 @@ namespace Armada.PerfSeed
                 }).ConfigureAwait(false);
             }
 
-            DateTime due = now.AddSeconds(options.StandingOrdersDueSeconds);
+            return employees;
+        }
+
+        /// <summary>
+        /// Seed the standing orders. Last of all, so that they fall due after the Admiral has started.
+        /// </summary>
+        /// <param name="db">Database.</param>
+        /// <param name="tenant">Tenant.</param>
+        /// <param name="user">Who asks for them.</param>
+        /// <param name="employees">The employees, executives first.</param>
+        /// <param name="options">How many, and when they fall due.</param>
+        /// <returns>Task.</returns>
+        internal static async Task SeedOrdersAsync(DatabaseDriver db, string tenant, string user, List<Employee> employees, PerfSeedOptions options)
+        {
+            int executives = Math.Min(options.Executives, employees.Count);
+            DateTime due = DateTime.UtcNow.AddSeconds(options.StandingOrdersDueSeconds);
             for (int i = 0; i < options.StandingOrders && executives > 0; i++)
             {
                 StandingOrder order = new StandingOrder
@@ -65,8 +80,6 @@ namespace Armada.PerfSeed
                     StandingOrderId = order.Id, TenantId = tenant, UserId = user, Change = "Create", State = order.State, Definition = order.Definition
                 }).ConfigureAwait(false);
             }
-
-            return employees;
         }
     }
 }

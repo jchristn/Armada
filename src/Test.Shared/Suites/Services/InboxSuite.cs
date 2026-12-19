@@ -76,6 +76,25 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("names_every_asker", "A page names the employee of each item, and leaves out one that is gone", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    Dictionary<string, string?> expected = new Dictionary<string, string?>();
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Employee? employee = i == 3 ? null : new Employee("Asker " + i % 2 + (i == 2 ? "b" : ""), "employee.worker") { TenantId = Constants.DefaultTenantId };
+                        if (employee != null) await testDb.Driver.Employees.CreateAsync(employee, new EmployeeRevision(employee, EmployeeRevisionOriginEnum.Person), null);
+                        Mission mission = await testDb.Driver.Missions.CreateAsync(new Mission("Failed " + i) { TenantId = Constants.DefaultTenantId, Status = MissionStatusEnum.Failed, EmployeeId = employee?.Id ?? "emp_gone" });
+                        expected[mission.Id] = employee?.Name;
+                    }
+
+                    EnumerationResult<InboxItem> page = await new InboxService(testDb.Driver, CreateLogging()).EnumerateAsync(AuthContext.Authenticated("ten_inbox", "usr_inbox", true, false, "Test"), new EnumerationQuery(25));
+                    AssertEqual(4, page.Objects.Count, "items");
+                    foreach (InboxItem item in page.Objects) AssertEqual(expected[item.EntityId!], item.AskedBy, item.Title);
+                }
+            }));
+
             cases.Add(CaseAsync("configuration_failure_keeps_actionable_reason", "Dashboard inbox preserves provider failure and remediation with a mission link", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())

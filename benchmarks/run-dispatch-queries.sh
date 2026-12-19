@@ -15,8 +15,9 @@
 #   protocolCalls     DISCARD ALL (pool reset), BEGIN and COMMIT
 #   queryCalls        totalCalls minus protocolCalls
 #   missionCalls      statements that read or write the missions table
-#   pendingReads      statements that select Pending missions (one per
-#                     dispatch pass in 1.5.0)
+#   pendingReads      statements that select missions by a status
+#   passes            dispatch passes: reads of the Pending missions, from
+#                     the statement log of the server
 #   top               the 25 most frequent normalized statements
 #
 # The container and server are removed afterwards. Nothing leaves
@@ -56,7 +57,7 @@ trap cleanup EXIT
 
 docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
 docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=bench -e POSTGRES_DB=armada_bench -p "127.0.0.1:${PG_PORT}:5432" \
-  postgres:16 -c shared_preload_libraries=pg_stat_statements -c pg_stat_statements.track=all -c pg_stat_statements.max=10000 >/dev/null || exit 1
+  postgres:16 -c shared_preload_libraries=pg_stat_statements -c pg_stat_statements.track=all -c pg_stat_statements.max=10000 -c log_statement=all >/dev/null || exit 1
 for i in $(seq 1 60); do docker exec "$CONTAINER" pg_isready -U postgres -d armada_bench >/dev/null 2>&1 && break; sleep 1; done
 sleep 2
 "${PSQL[@]}" -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements;" >/dev/null || exit 1
@@ -86,7 +87,8 @@ for agent in "${SCRIPT_DIR}"/stub/agent/*; do
   printf '#!/usr/bin/env bash\n[ -f "%s/long" ] && export ARMADA_BENCH_STUB_SECONDS=600\nexec "%s" "$@"\n' "$DATA_DIR" "$agent" > "${WRAP}/$(basename "$agent")"
   chmod +x "${WRAP}/$(basename "$agent")"
 done
-ARMADA_DATA_DIR="$DATA_DIR" ARMADA_BENCH_STUB_SECONDS=1 PATH="${WRAP}:${PATH}" \
+ENROLLMENT_CODE="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+ARMADA_ENROLLMENT_CODE="$ENROLLMENT_CODE" ARMADA_DATA_DIR="$DATA_DIR" ARMADA_BENCH_STUB_SECONDS=1 PATH="${WRAP}:${PATH}" \
   nohup dotnet "${REPO_ROOT}/src/Armada.Server/bin/Release/net10.0/Armada.Server.dll" > "${DATA_DIR}/server-console.log" 2>&1 &
 SERVER_PID=$!
 for i in $(seq 1 120); do
@@ -94,9 +96,12 @@ for i in $(seq 1 120); do
   kill -0 "$SERVER_PID" 2>/dev/null || { echo "ERROR: server exited" >&2; tail -20 "${DATA_DIR}/server-console.log" >&2; exit 1; }
   sleep 0.5
 done
+TOKEN="$(curl -fsS -X POST "http://127.0.0.1:${PORT}/api/v1/credentials/enroll" -H 'Content-Type: application/json' \
+  -d "{\"Code\":\"${ENROLLMENT_CODE}\",\"Name\":\"benchmark\"}" | python3 -c 'import json, sys; print(json.load(sys.stdin)["BearerToken"])')" \
+  || { echo "ERROR: no token for the run" >&2; exit 1; }
 
 dotnet "${REPO_ROOT}/src/Armada.Benchmark/bin/Release/net10.0/Armada.Benchmark.dll" admission \
-  --url "http://127.0.0.1:${PORT}" --repo-url "file://${BARE}" --candidates 1 --captain-concurrency 1 --missions 51 \
+  --url "http://127.0.0.1:${PORT}" --token "$TOKEN" --repo-url "file://${BARE}" --candidates 1 --captain-concurrency 1 --missions 51 \
   --arms Disabled --warmup 0 --arm-timeout 3600 --output "${DATA_DIR}/admission.json" > "${DATA_DIR}/harness.log" 2>&1 &
 HARNESS_PID=$!
 
@@ -120,12 +125,14 @@ kill "$HARNESS_PID" 2>/dev/null; HARNESS_PID=""
 sleep "$SETTLE"
 
 "${PSQL[@]}" -c "SELECT pg_stat_statements_reset();" >/dev/null
+SINCE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 sleep "$WINDOW"
+docker logs --since "$SINCE" "$CONTAINER" > "${DATA_DIR}/statements.log" 2>&1
 mkdir -p "$(dirname "$OUTPUT")"
 "${PSQL[@]}" -c "SELECT calls, regexp_replace(query, '\s+', ' ', 'g') FROM pg_stat_statements WHERE dbid = (SELECT oid FROM pg_database WHERE datname = 'armada_bench') AND query NOT ILIKE '%pg_stat_statements%' ORDER BY calls DESC;" > "${DATA_DIR}/statements.tsv"
 PENDING_NOW="$("${PSQL[@]}" -c "SELECT count(*) FROM missions WHERE status = 'Pending';")"
 
-python3 - "$DATA_DIR/statements.tsv" "$OUTPUT" "$WINDOW" "$PENDING_NOW" "$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)" <<'PY'
+python3 - "$DATA_DIR/statements.tsv" "$OUTPUT" "$WINDOW" "$PENDING_NOW" "$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)" "${DATA_DIR}/statements.log" <<'PY'
 import json, re, sys
 rows = []
 with open(sys.argv[1]) as f:
@@ -133,6 +140,8 @@ with open(sys.argv[1]) as f:
         parts = line.rstrip("\n").split("\t", 1)
         if len(parts) == 2 and parts[0].isdigit():
             rows.append((int(parts[0]), parts[1]))
+lines = open(sys.argv[6], errors="replace").read().split("\n")
+passes = sum(1 for a, b in zip(lines, lines[1:]) if "SELECT * FROM missions WHERE status = $1" in a and "last_update_utc" not in a and "'Pending'" in b)
 def touches_missions(q):
     return re.search(r"\b(from|update|into|join)\s+\"?missions\"?\b", q, re.I) is not None
 def pending_read(q):
@@ -150,6 +159,8 @@ report = {
     "queriesPerMinute": round(queries * 60.0 / int(sys.argv[3]), 1),
     "missionCalls": sum(c for c, q in rows if touches_missions(q)),
     "pendingReads": sum(c for c, q in rows if pending_read(q)),
+    "passes": passes,
+    "queriesPerPass": round(queries / passes, 1) if passes else None,
     "distinctStatements": len(rows),
     "top": [{"calls": c, "query": q[:300]} for c, q in rows[:25]],
 }
