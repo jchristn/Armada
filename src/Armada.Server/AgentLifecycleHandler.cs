@@ -366,7 +366,11 @@ namespace Armada.Server
             if (_RunTokens == null) return null;
             // A model profile can raise the runtime ceiling up to TimeoutPolicyResolver.MaxScale times the global (RS-8.8).
             int runtimeMinutes = _Settings.MaxMissionRuntimeMinutes > 0 ? (int)Math.Ceiling(_Settings.MaxMissionRuntimeMinutes * TimeoutPolicyResolver.MaxScale) : 7 * 24 * 60;
-            return await _RunTokens.MintForMissionAsync(mission, captain, TimeSpan.FromMinutes(runtimeMinutes + 30), token).ConfigureAwait(false);
+            MintedRunToken? minted = await _RunTokens.MintForMissionAsync(mission, captain, TimeSpan.FromMinutes(runtimeMinutes + 30), token).ConfigureAwait(false);
+            // Known before the process starts: one that ends at once has its exit handled before the launch returns, and a
+            // launch that fails from here on ends the token itself.
+            if (minted != null && _PendingLaunches.TryGetValue(LaunchKey(captain, mission), out PendingLaunchInfo? pending)) pending.RunTokenId = minted.Token.Id;
+            return minted;
         }
 
         /// <summary>
@@ -677,7 +681,7 @@ namespace Armada.Server
             }
             LaunchExecutorResolution resolution = await Placement.ResolveLaunchExecutorAsync(captain, mission, dock).ConfigureAwait(false);
             Armada.Runtimes.Interfaces.IAgentRuntime runtime = resolution.Executor.CreateRuntime(captain.Runtime);
-            string launchKey = captain.Id + ":" + mission.Id;
+            string launchKey = LaunchKey(captain, mission);
             _PendingLaunches[launchKey] = new PendingLaunchInfo
             {
                 CaptainId = captain.Id,
@@ -736,8 +740,6 @@ namespace Armada.Server
                     Publish = publish
                 }).ConfigureAwait(false);
                 launchLogin = plan.Login;
-                // Known before the process starts: one that ends at once has its exit handled before the launch returns.
-                if (_PendingLaunches.TryGetValue(launchKey, out PendingLaunchInfo? pending)) pending.RunTokenId = plan.Mcp.RunTokenId;
                 secrets?.Attach(runtime);
                 processId = await AgentLaunchPlanStarter.StartAsync(runtime, plan).ConfigureAwait(false);
             }
@@ -749,7 +751,8 @@ namespace Armada.Server
                     _RemoteMissionRuntimes.TryRemove(new KeyValuePair<string, RemoteAgentRuntime>(mission.Id, failedRemote));
                     failedRemote.Detach();
                 }
-                _PendingLaunches.TryRemove(launchKey, out _);
+                if (_PendingLaunches.TryRemove(launchKey, out PendingLaunchInfo? failed) && failed.RunTokenId != null)
+                    await RevokeRunTokenAsync(failed.RunTokenId, "the launch failed").ConfigureAwait(false);
                 _MissionFinalMessageFiles.TryRemove(mission.Id, out _);
                 _MissionTelemetry.TryRemove(new KeyValuePair<string, ChatTurnTelemetryRecorder>(mission.Id, telemetry));
                 EndMissionActivity(mission.Id, activityBroadcast);
@@ -774,11 +777,7 @@ namespace Armada.Server
             // later process that reuses its id. A Harbor or in-process launch clears any earlier local record.
             await RecordProcessLaunchAsync(runtime, mission.Id, processId).ConfigureAwait(false);
 
-            lock (_ProcessToCaptain)
-            {
-                _ProcessToCaptain[processId] = captain.Id;
-                _ProcessToMission[processId] = mission.Id;
-            }
+            // HandleProcessStarted mapped the process; a second write here would bring back one that has already exited.
             _PendingLaunches.TryRemove(launchKey, out _);
 
             _Logging.Info(_Header + "agent process " + processId + " started for captain " + captain.Id + " (log: " + logFilePath + ")");
@@ -1231,17 +1230,26 @@ namespace Armada.Server
 
         #region Private-Methods
 
+        private static string LaunchKey(Captain captain, Mission mission)
+        {
+            return captain.Id + ":" + mission.Id;
+        }
+
         // Only the token of this process: the mission may already run again under a new one.
         private async Task RevokeRunTokenAsync(int processId, string reason)
         {
-            if (!_ProcessRunTokens.TryRemove(processId, out string? runTokenId)) return;
+            if (_ProcessRunTokens.TryRemove(processId, out string? runTokenId)) await RevokeRunTokenAsync(runTokenId, reason).ConfigureAwait(false);
+        }
+
+        private async Task RevokeRunTokenAsync(string runTokenId, string reason)
+        {
             try
             {
                 await _Database.RunTokens.RevokeAsync(runTokenId, reason).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
-                // The token also ends with the mission's status, so the exit is still handled.
+                // The token also ends with the mission's status, so the caller goes on.
                 _Logging.Warn(_Header + "could not revoke run token " + runTokenId + ": " + ex.Message);
             }
         }

@@ -191,8 +191,7 @@ namespace Armada.Server
                 Port = _Handler.Settings.McpPort,
                 // The host the MCP listener is bound with.
                 Host = ArmadaMcpConfigBuilder.ClientHostFor(_Handler.Settings.Rest.Hostname),
-                SessionToken = minted?.Value,
-                RunTokenId = minted?.Token.Id
+                SessionToken = minted?.Value
             };
         }
 
