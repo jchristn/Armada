@@ -264,6 +264,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 }
             }
 
+            if (total <= query.Offset) return query.ToResult(new List<Job>(), total);
             List<Job> page = await EnumerateInternalAsync("SELECT * FROM jobs" + where + " ORDER BY created_utc DESC, id DESC LIMIT @page_size OFFSET @offset;", cmd =>
             {
                 foreach (KeyValuePair<string, object> parameter in parameters) cmd.Parameters.AddWithValue(parameter.Key, parameter.Value);

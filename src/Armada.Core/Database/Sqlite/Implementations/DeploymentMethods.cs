@@ -176,6 +176,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 foreach (SqliteParameter parameter in parameters) countCmd.Parameters.Add(new SqliteParameter(parameter.ParameterName, parameter.Value));
                 totalCount = (long)(await countCmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
             }
+            if (totalCount <= query.Offset) return EnumerationResult<Deployment>.Create(query, new List<Deployment>(), totalCount);
 
             List<Deployment> results = new List<Deployment>();
             using (SqliteCommand cmd = conn.CreateCommand())

@@ -329,6 +329,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     foreach (NpgsqlParameter p in parameters) cmd.Parameters.Add(new NpgsqlParameter(p.ParameterName, p.NpgsqlDbType) { Value = p.Value });
                     totalCount = (long)(await cmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
                 }
+                if (totalCount <= query.Offset) return EnumerationResult<MergeEntry>.Create(query, new List<MergeEntry>(), totalCount);
 
                 // Query
                 List<MergeEntry> results = new List<MergeEntry>();
@@ -529,6 +530,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     foreach (NpgsqlParameter p in parameters) cmd.Parameters.Add(new NpgsqlParameter(p.ParameterName, p.NpgsqlDbType) { Value = p.Value });
                     totalCount = (long)(await cmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
                 }
+                if (totalCount <= query.Offset) return EnumerationResult<MergeEntry>.Create(query, new List<MergeEntry>(), totalCount);
 
                 // Query
                 List<MergeEntry> results = new List<MergeEntry>();
@@ -722,6 +724,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     foreach (NpgsqlParameter p in parameters) cmd.Parameters.Add(new NpgsqlParameter(p.ParameterName, p.NpgsqlDbType) { Value = p.Value });
                     totalCount = (long)(await cmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
                 }
+                if (totalCount <= query.Offset) return EnumerationResult<MergeEntry>.Create(query, new List<MergeEntry>(), totalCount);
 
                 // Query
                 List<MergeEntry> results = new List<MergeEntry>();
