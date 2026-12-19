@@ -686,6 +686,382 @@ Two behaviors are new for everyone:
 If you are going to run a hosted Admiral shared by unrelated tenants, read [HOSTED_MODE.md](HOSTED_MODE.md) before you
 turn on `hostedMode`: it requires a Harbor for every captain launch.
 
+#### Every removed name
+
+A removal notice links to this document. Find the name it gave you here. The list comes from the product, so it holds
+every name that answers with a notice and what replaced it.
+
+<!-- BEGIN GENERATED: removed names (scripts/common/generate-api-surface.sh) -->
+
+**REST routes**
+
+| Removed | What to use | Removed in |
+|---|---|---|
+| `DELETE /api/v1/ask/threads/{id}` | DELETE /api/v1/conversations/{id} | 2.0.0 |
+| `DELETE /api/v1/backlog/{id}` | DELETE /api/v1/objectives/{id} | 2.0.0 |
+| `DELETE /api/v1/objective-refinement-sessions/{id}` | DELETE /api/v1/conversations/{id} | 2.0.0 |
+| `DELETE /api/v1/personas/{name}` | DELETE /api/v1/employees/{id}, which retires the employee | 2.0.0 |
+| `DELETE /api/v1/planning-sessions/{id}` | DELETE /api/v1/conversations/{id} | 2.0.0 |
+| `DELETE /api/v1/signals/{id}` | DELETE /api/v1/events/{id} | 2.0.0 |
+| `GET /api/v1/ask/quick-actions` | GET /api/v1/conversations/actions | 2.0.0 |
+| `GET /api/v1/ask/threads/{id}` | GET /api/v1/conversations/{id} | 2.0.0 |
+| `GET /api/v1/ask/threads/{id}/work/{workId}` | GET /api/v1/conversations/{id}/work/{workId} | 2.0.0 |
+| `GET /api/v1/backlog` | POST /api/v1/objectives/enumerate | 2.0.0 |
+| `GET /api/v1/backlog/{id}` | GET /api/v1/objectives/{id} | 2.0.0 |
+| `GET /api/v1/objective-refinement-sessions/{id}` | GET /api/v1/conversations/{id} | 2.0.0 |
+| `GET /api/v1/personas` | POST /api/v1/employees/enumerate | 2.0.0 |
+| `GET /api/v1/personas/{name}` | GET /api/v1/employees/by-name/{name} | 2.0.0 |
+| `GET /api/v1/planning-sessions/{id}` | GET /api/v1/conversations/{id} | 2.0.0 |
+| `GET /api/v1/project-profiles/{id}/persona-preview/{persona}` | GET /api/v1/project-profiles/{id}/employee-preview/{employee} | 2.0.0 |
+| `GET /api/v1/signals` | POST /api/v1/events/enumerate | 2.0.0 |
+| `GET /api/v1/signals/{id}` | GET /api/v1/events/{id} | 2.0.0 |
+| `POST /api/v1/ask/threads` | POST /api/v1/conversations | 2.0.0 |
+| `POST /api/v1/ask/threads/delete/multiple` | POST /api/v1/conversations/delete/multiple | 2.0.0 |
+| `POST /api/v1/ask/threads/enumerate` | POST /api/v1/conversations/enumerate | 2.0.0 |
+| `POST /api/v1/ask/threads/{id}/actions` | POST /api/v1/conversations/{id}/actions | 2.0.0 |
+| `POST /api/v1/ask/threads/{id}/cancel` | POST /api/v1/conversations/{id}/cancel | 2.0.0 |
+| `POST /api/v1/ask/threads/{id}/messages` | POST /api/v1/conversations/{id}/messages | 2.0.0 |
+| `POST /api/v1/ask/threads/{id}/messages/enumerate` | POST /api/v1/conversations/{id}/messages/enumerate | 2.0.0 |
+| `POST /api/v1/ask/threads/{id}/messages/{messageId}/tool-calls/enumerate` | POST /api/v1/conversations/{id}/tool-calls/enumerate with messageId | 2.0.0 |
+| `POST /api/v1/ask/threads/{id}/proposals/enumerate` | POST /api/v1/conversations/{id}/proposals/enumerate | 2.0.0 |
+| `POST /api/v1/ask/threads/{id}/proposals/{pid}/approve` | POST /api/v1/conversations/{id}/proposals/{pid}/approve | 2.0.0 |
+| `POST /api/v1/ask/threads/{id}/proposals/{pid}/reject` | POST /api/v1/conversations/{id}/proposals/{pid}/reject | 2.0.0 |
+| `POST /api/v1/ask/threads/{id}/read` | POST /api/v1/conversations/{id}/read | 2.0.0 |
+| `POST /api/v1/ask/threads/{id}/summarize` | POST /api/v1/conversations/{id}/summarize | 2.0.0 |
+| `POST /api/v1/ask/threads/{id}/turn/tool-calls/enumerate` | POST /api/v1/conversations/{id}/tool-calls/enumerate with the running turnId | 2.0.0 |
+| `POST /api/v1/ask/threads/{id}/unread` | POST /api/v1/conversations/{id}/unread | 2.0.0 |
+| `POST /api/v1/ask/threads/{id}/work/enumerate` | POST /api/v1/conversations/{id}/work/enumerate | 2.0.0 |
+| `POST /api/v1/ask/threads/{id}/work/{workId}/missions/enumerate` | POST /api/v1/conversations/{id}/work/{workId}/missions/enumerate | 2.0.0 |
+| `POST /api/v1/ask/threads/{id}/work/{workId}/targets/enumerate` | POST /api/v1/conversations/{id}/work/{workId}/targets/enumerate | 2.0.0 |
+| `POST /api/v1/backlog` | POST /api/v1/objectives | 2.0.0 |
+| `POST /api/v1/backlog/enumerate` | POST /api/v1/objectives/enumerate | 2.0.0 |
+| `POST /api/v1/backlog/reorder` | POST /api/v1/objectives/reorder | 2.0.0 |
+| `POST /api/v1/backlog/{id}/refinement-sessions` | POST /api/v1/conversations with objectiveId | 2.0.0 |
+| `POST /api/v1/backlog/{id}/refinement-sessions/enumerate` | POST /api/v1/conversations/enumerate with objectiveId | 2.0.0 |
+| `POST /api/v1/captain-selection/persona-priorities/preview` | POST /api/v1/captain-selection/employee-priorities/preview | 2.0.0 |
+| `POST /api/v1/captains/stop-all` | POST /api/v1/freezes with Scope Tenant and Cancel | 2.0.0 |
+| `POST /api/v1/objective-refinement-sessions/{id}/apply` | PUT /api/v1/objectives/{id} | 2.0.0 |
+| `POST /api/v1/objective-refinement-sessions/{id}/messages` | POST /api/v1/conversations/{id}/messages | 2.0.0 |
+| `POST /api/v1/objective-refinement-sessions/{id}/messages/enumerate` | POST /api/v1/conversations/{id}/messages/enumerate | 2.0.0 |
+| `POST /api/v1/objective-refinement-sessions/{id}/stop` | PUT /api/v1/conversations/{id} with Archived | 2.0.0 |
+| `POST /api/v1/objective-refinement-sessions/{id}/summarize` | POST /api/v1/conversations/{id}/summarize | 2.0.0 |
+| `POST /api/v1/objectives/{id}/refinement-sessions` | POST /api/v1/conversations with objectiveId | 2.0.0 |
+| `POST /api/v1/objectives/{id}/refinement-sessions/enumerate` | POST /api/v1/conversations/enumerate with objectiveId | 2.0.0 |
+| `POST /api/v1/personas` | POST /api/v1/employees | 2.0.0 |
+| `POST /api/v1/personas/enumerate` | POST /api/v1/employees/enumerate | 2.0.0 |
+| `POST /api/v1/planning-sessions` | POST /api/v1/conversations with vesselId | 2.0.0 |
+| `POST /api/v1/planning-sessions/enumerate` | POST /api/v1/conversations/enumerate with vesselId | 2.0.0 |
+| `POST /api/v1/planning-sessions/{id}/dispatch` | plan review, for a plan submitted in the conversation | 2.0.0 |
+| `POST /api/v1/planning-sessions/{id}/messages` | POST /api/v1/conversations/{id}/messages | 2.0.0 |
+| `POST /api/v1/planning-sessions/{id}/messages/enumerate` | POST /api/v1/conversations/{id}/messages/enumerate | 2.0.0 |
+| `POST /api/v1/planning-sessions/{id}/stop` | PUT /api/v1/conversations/{id} with Archived | 2.0.0 |
+| `POST /api/v1/planning-sessions/{id}/stop-turn` | POST /api/v1/conversations/{id}/cancel | 2.0.0 |
+| `POST /api/v1/planning-sessions/{id}/summarize` | POST /api/v1/conversations/{id}/summarize | 2.0.0 |
+| `POST /api/v1/signals` | POST /api/v1/messages | 2.0.0 |
+| `POST /api/v1/signals/delete/multiple` | POST /api/v1/events/delete/multiple | 2.0.0 |
+| `POST /api/v1/signals/enumerate` | POST /api/v1/events/enumerate | 2.0.0 |
+| `PUT /api/v1/ask/threads/{id}` | PUT /api/v1/conversations/{id} | 2.0.0 |
+| `PUT /api/v1/ask/threads/{id}/cli-permission-policy` | PUT /api/v1/conversations/{id} with CliPermissionPolicy | 2.0.0 |
+| `PUT /api/v1/backlog/{id}` | PUT /api/v1/objectives/{id} | 2.0.0 |
+| `PUT /api/v1/personas/{name}` | PUT /api/v1/employees/{id} | 2.0.0 |
+| `PUT /api/v1/signals/{id}/read` | nothing: an event has no read state | 2.0.0 |
+
+**MCP tools**
+
+| Removed | What to use | Removed in |
+|---|---|---|
+| `apply_backlog_refinement_summary` | update_objective | 2.0.0 |
+| `approve_ask_proposal` | approve_proposal, with a token that was lent approval | 2.0.0 |
+| `cancel_ask_turn` | cancel_turn | 2.0.0 |
+| `create_ask_thread` | create_conversation | 2.0.0 |
+| `create_backlog_item` | create_objective | 2.0.0 |
+| `create_backlog_planning_session` | create_conversation with vesselId | 2.0.0 |
+| `create_backlog_refinement_session` | create_conversation with objectiveId | 2.0.0 |
+| `create_persona` | create_employee | 2.0.0 |
+| `delete_ask_thread` | delete_conversation | 2.0.0 |
+| `delete_ask_threads` | delete_conversation, once for each | 2.0.0 |
+| `delete_backlog_item` | delete_objective | 2.0.0 |
+| `delete_persona` | retire_employee | 2.0.0 |
+| `delete_signals` | delete_events | 2.0.0 |
+| `dispatch_backlog_planning_session` | dispatch | 2.0.0 |
+| `get_ask_thread` | get_conversation | 2.0.0 |
+| `get_ask_work` | get_lineage, or GET /api/v1/conversations/{id}/work/{workId} | 2.0.0 |
+| `get_backlog_item` | get_objective | 2.0.0 |
+| `get_backlog_planning_session` | get_conversation | 2.0.0 |
+| `get_backlog_refinement_session` | get_conversation | 2.0.0 |
+| `get_persona` | get_employee | 2.0.0 |
+| `inbox` | enumerate with entityType inbox | 1.3.0 |
+| `list_ask_messages` | enumerate with entityType conversation_messages | 2.0.0 |
+| `list_ask_proposals` | enumerate with entityType proposals | 2.0.0 |
+| `list_ask_quick_actions` | the actions named in the description of run_conversation_action | 2.0.0 |
+| `list_ask_threads` | enumerate with entityType conversations | 2.0.0 |
+| `list_ask_tool_calls` | enumerate with entityType conversation_tool_calls | 2.0.0 |
+| `list_ask_work` | enumerate with entityType lineages | 2.0.0 |
+| `list_ask_work_missions` | get_lineage | 2.0.0 |
+| `list_ask_work_targets` | get_lineage | 2.0.0 |
+| `list_backlog` | list_objectives | 2.0.0 |
+| `list_backlog_planning_session_messages` | enumerate with entityType conversation_messages | 2.0.0 |
+| `list_backlog_refinement_session_messages` | enumerate with entityType conversation_messages | 2.0.0 |
+| `list_backlog_refinement_sessions` | enumerate with entityType conversations | 2.0.0 |
+| `list_cli_permission_requests` | enumerate with entityType cli_permission_requests | 1.3.0 |
+| `list_cli_permission_rules` | enumerate with entityType cli_permission_rules | 1.3.0 |
+| `mark_ask_thread_read` | mark_conversation_read | 2.0.0 |
+| `preview_persona_priorities` | preview_employee_priorities | 2.0.0 |
+| `reject_ask_proposal` | reject_proposal | 2.0.0 |
+| `reorder_backlog_items` | reorder_objectives | 2.0.0 |
+| `restore` | POST /api/v1/restore from a signed-in session | 2.0.0 |
+| `run_ask_quick_action` | run_conversation_action | 2.0.0 |
+| `send_ask_message` | send_conversation_message | 2.0.0 |
+| `send_backlog_refinement_message` | send_conversation_message | 2.0.0 |
+| `send_signal` | send_message | 2.0.0 |
+| `stop_all` | freeze with cancel | 2.0.0 |
+| `stop_backlog_refinement_session` | update_conversation | 2.0.0 |
+| `summarize_ask_thread` | summarize_conversation | 2.0.0 |
+| `summarize_backlog_refinement_session` | summarize_conversation | 2.0.0 |
+| `update_ask_thread` | update_conversation | 2.0.0 |
+| `update_backlog_item` | update_objective | 2.0.0 |
+| `update_persona` | update_employee | 2.0.0 |
+
+**WebSocket commands**
+
+| Removed | What to use | Removed in |
+|---|---|---|
+| `create_persona` | create_employee | 2.0.0 |
+| `delete_persona` | retire_employee | 2.0.0 |
+| `get_persona` | get_employee | 2.0.0 |
+| `list_signals` | enumerate with entityType events | 2.0.0 |
+| `send_signal` | send_message | 2.0.0 |
+| `stop_all` | freeze with Cancel | 2.0.0 |
+| `update_persona` | update_employee | 2.0.0 |
+
+**CLI commands and options**
+
+| Removed | What to use | Removed in |
+|---|---|---|
+| `--page` | --skip or --continuation-token | 2.0.0 |
+| `--page-size` | --max-results | 2.0.0 |
+| `captain add --mux-config-dir` | armada captain add --login | 2.0.0 |
+| `captain stop-all` | armada freeze tenant --cancel | 2.0.0 |
+| `captain update --mux-config-dir` | armada captain update --login | 2.0.0 |
+| `mission create --persona` | armada mission create --employee | 2.0.0 |
+| `model-profile update --escalate-after-resumes` | armada model-profile update --tier-up-after-resumes | 2.0.0 |
+| `persona` | armada employee | 2.0.0 |
+| `persona ladder` | armada employee ladder | 2.0.0 |
+| `persona list` | armada employee list | 2.0.0 |
+| `persona priorities` | armada employee priorities | 2.0.0 |
+| `persona show` | armada employee show | 2.0.0 |
+| `persona stage-time` | armada employee stage-time | 2.0.0 |
+| `voyage create --persona` | armada voyage create --employee | 2.0.0 |
+
+**WebSocket events**
+
+| Removed | What to use | Removed in |
+|---|---|---|
+| `ask.chunk` | conversation.chunk | 2.0.0 |
+| `ask.message` | conversation.message | 2.0.0 |
+| `ask.proposal` | proposal.changed | 2.0.0 |
+| `ask.thinking` | conversation.thinking | 2.0.0 |
+| `ask.thread` | conversation.changed | 2.0.0 |
+| `ask.tool` | conversation.tool | 2.0.0 |
+| `ask.turn` | turn.changed | 2.0.0 |
+| `ask.work` | conversation.work | 2.0.0 |
+| `mission.escalated` | mission.tiered_up | 2.0.0 |
+| `mission.stage_escalated_for_time` | mission.stage_tiered_up_for_time | 2.0.0 |
+| `objective-refinement-session.applied` | objective.changed | 2.0.0 |
+| `objective-refinement-session.changed` | conversation.changed | 2.0.0 |
+| `objective-refinement-session.created` | conversation.changed | 2.0.0 |
+| `objective-refinement-session.deleted` | conversation.changed | 2.0.0 |
+| `objective-refinement-session.message.created` | conversation.message | 2.0.0 |
+| `objective-refinement-session.message.updated` | conversation.message | 2.0.0 |
+| `objective-refinement-session.stopped` | conversation.changed | 2.0.0 |
+| `objective-refinement-session.summary.created` | conversation.changed | 2.0.0 |
+| `planning-session.changed` | conversation.changed | 2.0.0 |
+| `planning-session.created` | conversation.changed | 2.0.0 |
+| `planning-session.deleted` | conversation.changed | 2.0.0 |
+| `planning-session.dispatch.created` | voyage.changed | 2.0.0 |
+| `planning-session.message.created` | conversation.message | 2.0.0 |
+| `planning-session.message.updated` | conversation.message | 2.0.0 |
+| `planning-session.stopped` | conversation.changed | 2.0.0 |
+| `planning-session.summary.created` | conversation.changed | 2.0.0 |
+| `planning-session.thinking` | conversation.thinking | 2.0.0 |
+| `planning-session.tool` | conversation.tool | 2.0.0 |
+| `signal.batch_deleted` | event.batch_deleted | 2.0.0 |
+
+**Fields, arguments and values**
+
+| Removed | What to use | Removed in |
+|---|---|---|
+| `ArmadaStatus.RecentSignals` | ArmadaStatus.RecentEvents | 2.0.0 |
+| `AskThread.AutoApprove` | an authority grant to the executive: POST /api/v1/employees/{id}/authority | 2.0.0 |
+| `Captain.AllowedPersonas` | Captain.AllowedDuties | 2.0.0 |
+| `Captain.PlanningSessionSupportReason` | any captain can take a conversation turn | 2.0.0 |
+| `Captain.PreferredPersona` | the captain priorities of the employee | 2.0.0 |
+| `Captain.RuntimeOptionsJson.autoApprove` | the command policy of the captain or the employee | 2.0.0 |
+| `Captain.RuntimeOptionsJson.configDirectory` | a Mux runtime login (LoginId) | 2.0.0 |
+| `Captain.SupportsPlanningSessions` | any captain can take a conversation turn | 2.0.0 |
+| `CaptainState Planning` | a conversation turn holds no captain | 2.0.0 |
+| `CaptainState Refining` | a conversation turn holds no captain | 2.0.0 |
+| `EnumerationResult.TotalPages` | TotalRecords and MaxResults, or ContinuationToken, which is null on the last page | 2.0.0 |
+| `HandoffFinding.Resolved` | the disposition and verification of the finding | 2.0.0 |
+| `Mission.EscalatedFromCaptainId` | Mission.TieredUpFromCaptainId | 2.0.0 |
+| `Mission.EscalatedFromLoginId` | Mission.TieredUpFromLoginId | 2.0.0 |
+| `Mission.EscalatedFromModel` | Mission.TieredUpFromModel | 2.0.0 |
+| `Mission.EscalationCount` | Mission.TierUpCount | 2.0.0 |
+| `Mission.Persona` | Mission.EmployeeId and Mission.EmployeeName | 2.0.0 |
+| `Mission.ReworkEscalated` | Mission.ReworkTieredUp | 2.0.0 |
+| `PipelineStage.PersonaName` | PipelineStage.EmployeeId, EmployeeName and Duty | 2.0.0 |
+| `ProjectProfile.PersonaOverrides` | ProjectProfile.EmployeeOverrides | 2.0.0 |
+| `PromptTemplate agent.launch_prompt` | nothing: no launch read it | 2.0.0 |
+| `PromptTemplate ask.system` | executive.system | 2.0.0 |
+| `PromptTemplate persona.*` | employee.*, with the same rest of the name | 2.0.0 |
+| `PromptTemplate {MissionPersona}` | {MissionEmployee} | 2.0.0 |
+| `PromptTemplate {PersonaPrompt}` | {EmployeePrompt} | 2.0.0 |
+| `Vessel.AutoApprove` | the command policy of the employee, or a command rule of the vessel | 2.0.0 |
+| `Voyage.AutoCreatePullRequests` | Voyage.LandingMode | 2.0.0 |
+| `Voyage.AutoPush` | Voyage.LandingMode | 2.0.0 |
+| `Voyage.CaptainOverridesJson` | Voyage.CaptainAssignments | 2.0.0 |
+| `Voyage.SourcePlanningMessageId` | Voyage.SourceMessageId | 2.0.0 |
+| `Voyage.SourcePlanningSessionId` | Voyage.SourceConversationId | 2.0.0 |
+| `WorkflowProfile.RequiredSecrets` | WorkflowProfile.RequiredInputs | 2.0.0 |
+| `add_vessel.allowConcurrentMissions` | maxParallelVoyages and maxParallelMissionsPerVoyage | 2.0.0 |
+| `add_vessel.autoApprove` | set_employee_cli_permission_policy, or create_cli_permission_rule with scope Vessel | 2.0.0 |
+| `create_ask_thread.autoApprove` | an authority grant to the executive | 2.0.0 |
+| `create_captain.allowedPersonas` | create_captain.allowedDuties | 2.0.0 |
+| `create_captain.autoApprove` | set_captain_cli_permission_policy | 2.0.0 |
+| `create_captain.muxConfigDirectory` | create_captain.loginId | 2.0.0 |
+| `create_captain.preferredPersona` | the captain priorities of the employee | 2.0.0 |
+| `create_fleet_action.persona` | create_fleet_action.employee | 2.0.0 |
+| `create_mission.persona` | create_mission.employee | 2.0.0 |
+| `create_objective.planningSessionIds` | create_objective.conversationIds | 2.0.0 |
+| `create_objective.refinementSessionIds` | create_objective.conversationIds | 2.0.0 |
+| `enumerate entityType backlog` | entityType objectives | 2.0.0 |
+| `enumerate entityType personas` | entityType employees | 2.0.0 |
+| `enumerate entityType signals` | entityType events | 2.0.0 |
+| `enumerate.includeMessage` | nothing: an event always carries its message | 2.0.0 |
+| `enumerate.signalType` | enumerate.eventType | 2.0.0 |
+| `enumerate.toCaptainId` | enumerate.captainId | 2.0.0 |
+| `enumerate.unreadOnly` | nothing: an event has no read state | 2.0.0 |
+| `escalationLadder` | ladder | 2.0.0 |
+| `evaluate_captain.personas` | evaluate_captain.employees | 2.0.0 |
+| `get_model_scorecard.persona` | get_model_scorecard.employee | 2.0.0 |
+| `get_reliability_summary.persona` | get_reliability_summary.employee | 2.0.0 |
+| `list_model_alerts.persona` | list_model_alerts.employee | 2.0.0 |
+| `list_stage_outcomes.persona` | list_stage_outcomes.employee | 2.0.0 |
+| `mission.attempt_changed:escalatedFromCaptainId` | tieredUpFromCaptainId | 2.0.0 |
+| `mission.attempt_changed:escalatedFromModel` | tieredUpFromModel | 2.0.0 |
+| `mission.attempt_changed:escalationCount` | tierUpCount | 2.0.0 |
+| `mission.attempt_changed:persona` | employeeId and employeeName | 2.0.0 |
+| `mission.changed:escalationCount` | tierUpCount | 2.0.0 |
+| `mission.changed:persona` | employeeId and employeeName | 2.0.0 |
+| `mission.repaired:escalatedFromCaptainId` | tieredUpFromCaptainId | 2.0.0 |
+| `mission.repaired:escalatedFromModel` | tieredUpFromModel | 2.0.0 |
+| `mission.repaired:escalationCount` | tierUpCount | 2.0.0 |
+| `mission.repaired:persona` | employeeId and employeeName | 2.0.0 |
+| `objectives query planningSessionId` | conversationId | 2.0.0 |
+| `pageNumber` | skip, or continuationToken | 2.0.0 |
+| `pageSize` | maxResults | 2.0.0 |
+| `persona (query and body field)` | employee, or duty | 2.0.0 |
+| `planningSessionIds` | conversationIds | 2.0.0 |
+| `preview_captain_selection.persona` | preview_captain_selection.employee | 2.0.0 |
+| `reclassify_stage_outcomes.persona` | reclassify_stage_outcomes.employee | 2.0.0 |
+| `refinementSessionIds` | conversationIds | 2.0.0 |
+| `threadId` | conversationId | 2.0.0 |
+| `update_ask_thread.autoApprove` | an authority grant to the executive | 2.0.0 |
+| `update_captain.allowedPersonas` | update_captain.allowedDuties | 2.0.0 |
+| `update_captain.autoApprove` | set_captain_cli_permission_policy | 2.0.0 |
+| `update_captain.muxConfigDirectory` | update_captain.loginId | 2.0.0 |
+| `update_captain.preferredPersona` | the captain priorities of the employee | 2.0.0 |
+| `update_fleet_action.persona` | update_fleet_action.employee | 2.0.0 |
+| `update_mission.persona` | update_mission.employee | 2.0.0 |
+| `update_objective.planningSessionIds` | update_objective.conversationIds | 2.0.0 |
+| `update_objective.refinementSessionIds` | update_objective.conversationIds | 2.0.0 |
+| `update_vessel.allowConcurrentMissions` | maxParallelVoyages and maxParallelMissionsPerVoyage | 2.0.0 |
+| `update_vessel.autoApprove` | set_employee_cli_permission_policy, or create_cli_permission_rule with scope Vessel | 2.0.0 |
+| `update_vessel.clearAutoApprove` | set_employee_cli_permission_policy, or create_cli_permission_rule with scope Vessel | 2.0.0 |
+
+**Settings**
+
+| Removed | What to use | Removed in |
+|---|---|---|
+| `allowDefaultCredentialsOnNetwork` | nothing: no default credential exists | 2.0.0 |
+| `apiKey` | a credential from armada login or armada token create | 2.0.0 |
+| `ask` | executives | 2.0.0 |
+| `ask.captainAutoApprove` | permissions.turnDefaultPolicy, or the command policy of the employee | 2.0.0 |
+| `ask.historyTurns` | executives.historyTurns | 2.0.0 |
+| `ask.narrateMilestones` | executives.narrateMilestones | 2.0.0 |
+| `ask.narrationTimeoutSeconds` | executives.narrationTimeoutSeconds | 2.0.0 |
+| `ask.proposalExpiryMinutes` | nothing: a proposal waits until a person answers it | 2.0.0 |
+| `ask.reportResultsOnCompletion` | executives.reportResultsOnCompletion | 2.0.0 |
+| `ask.trackerIntervalSeconds` | executives.trackerIntervalSeconds | 2.0.0 |
+| `ask.turnTimeoutMinutes` | executives.turnTimeoutMinutes | 2.0.0 |
+| `blackBox.storage.azureBlob.accessKey` | the secret settings.black-box-azure-access-key in the vault, named by blackBox.storage.azureBlob.accessKeySecret | 2.0.0 |
+| `blackBox.storage.azureBlob.connectionString` | the secret settings.black-box-azure-connection-string in the vault, named by blackBox.storage.azureBlob.connectionStringSecret | 2.0.0 |
+| `blackBox.storage.cifs.password` | the secret settings.black-box-cifs-password in the vault, named by blackBox.storage.cifs.passwordSecret | 2.0.0 |
+| `blackBox.storage.s3.accessKey` | the secret settings.black-box-s3-access-key in the vault, named by blackBox.storage.s3.accessKeySecret | 2.0.0 |
+| `blackBox.storage.s3.secretKey` | the secret settings.black-box-s3-secret-key in the vault, named by blackBox.storage.s3.secretKeySecret | 2.0.0 |
+| `escalateOnOpenEndpointBreaker` | tierUpOnOpenEndpointBreaker | 2.0.0 |
+| `escalationRules` | a notification endpoint (POST /api/v1/notification-endpoints) | 2.0.0 |
+| `escalationRules[].action` | a notification endpoint (POST /api/v1/notification-endpoints) | 2.0.0 |
+| `escalationRules[].cooldownMinutes` | a notification endpoint (POST /api/v1/notification-endpoints) | 2.0.0 |
+| `escalationRules[].enabled` | a notification endpoint (POST /api/v1/notification-endpoints) | 2.0.0 |
+| `escalationRules[].thresholdMinutes` | a notification endpoint (POST /api/v1/notification-endpoints) | 2.0.0 |
+| `escalationRules[].trigger` | a notification endpoint (POST /api/v1/notification-endpoints) | 2.0.0 |
+| `escalationRules[].webhookUrl` | a notification endpoint (POST /api/v1/notification-endpoints) | 2.0.0 |
+| `gitHubToken` | the secret settings.github-token in the vault, named by gitHubTokenSecret | 2.0.0 |
+| `idleCaptainTimeoutSeconds` | nothing: it had no effect | 2.0.0 |
+| `isolateCaptainLaunch` | nothing: every captain launch is isolated | 2.0.0 |
+| `maxEscalations` | maxTierUps | 2.0.0 |
+| `mcp.allowUnauthenticatedLoopback` | the harness token armada mcp install writes | 2.0.0 |
+| `mcp.missionScopedTokens` | nothing: every employee run has its own token | 2.0.0 |
+| `modelAlerts.thresholds.defaults.escalationsInARow` | modelAlerts.thresholds.defaults.tierUpsInARow | 2.0.0 |
+| `modelAlerts.thresholds.defaults.persona` | modelAlerts.thresholds.defaults.employee | 2.0.0 |
+| `modelAlerts.thresholds.overrides[].escalationsInARow` | modelAlerts.thresholds.overrides[].tierUpsInARow | 2.0.0 |
+| `modelAlerts.thresholds.overrides[].persona` | modelAlerts.thresholds.overrides[].employee | 2.0.0 |
+| `permissions.askDefaultPolicy` | permissions.turnDefaultPolicy | 2.0.0 |
+| `permissions.promptTimeoutSeconds` | permissions.promptParkSeconds | 2.0.0 |
+| `permissions.timeoutDecision` | nothing: an unanswered prompt is parked | 2.0.0 |
+| `planningSessionAbandonmentTimeoutMinutes` | conversations.readingDockIdleMinutes | 2.0.0 |
+| `planningSessionInactivityTimeoutMinutes` | conversations.readingDockIdleMinutes | 2.0.0 |
+| `planningSessionRetentionDays` | the retention of conversations | 2.0.0 |
+| `push.expoAccessToken` | the secret settings.expo-access-token in the vault, named by push.expoAccessTokenSecret | 2.0.0 |
+| `remoteControl.enrollmentToken` | the secret settings.remote-control-enrollment-token in the vault, named by remoteControl.enrollmentTokenSecret | 2.0.0 |
+| `remoteControl.password` | the secret settings.remote-control-password in the vault, named by remoteControl.passwordSecret | 2.0.0 |
+| `requireAuthForShutdown` | nothing: shutting down always needs a global admin | 2.0.0 |
+| `retention.askThreadArchiveAfterDays` | retention.conversationArchiveAfterDays | 2.0.0 |
+| `retention.askThreadDeleteAfterDays` | retention.conversationDeleteAfterDays | 2.0.0 |
+| `sessionTokenEncryptionKey` | nothing: sessions are stored rows | 2.0.0 |
+
+**.NET SDK**
+
+| Removed | What to use | Removed in |
+|---|---|---|
+| `ArmadaPaging.StreamAsync and ReadAllAsync over page numbers` | the overloads that take a query and follow ContinuationToken | 2.0.0 |
+| `AskClient` | ConversationsClient and ExecutivesClient, and CaptainsClient.ChatAsync for captain chat | 2.0.0 |
+| `CaptainsClient.StopAllAsync` | FreezesClient.CreateAsync | 2.0.0 |
+| `ObjectivesClient.ApplyRefinementSummaryAsync` | ObjectivesClient.UpdateAsync | 2.0.0 |
+| `ObjectivesClient.CreateBacklogItemAsync` | ObjectivesClient.CreateAsync | 2.0.0 |
+| `ObjectivesClient.CreateBacklogRefinementSessionAsync` | ConversationsClient.CreateAsync | 2.0.0 |
+| `ObjectivesClient.CreateRefinementSessionAsync` | ConversationsClient.CreateAsync | 2.0.0 |
+| `ObjectivesClient.DeleteBacklogItemAsync` | ObjectivesClient.DeleteAsync | 2.0.0 |
+| `ObjectivesClient.DeleteRefinementSessionAsync` | ConversationsClient.DeleteAsync | 2.0.0 |
+| `ObjectivesClient.EnumerateBacklogAsync` | ObjectivesClient.EnumerateAsync | 2.0.0 |
+| `ObjectivesClient.GetBacklogItemAsync` | ObjectivesClient.GetAsync | 2.0.0 |
+| `ObjectivesClient.GetRefinementSessionAsync` | ConversationsClient.GetAsync | 2.0.0 |
+| `ObjectivesClient.ListBacklogAsync` | ObjectivesClient.ListAsync | 2.0.0 |
+| `ObjectivesClient.ListBacklogRefinementSessionsAsync` | ConversationsClient.EnumerateAsync | 2.0.0 |
+| `ObjectivesClient.ListRefinementMessagesAsync` | ConversationsClient.EnumerateMessagesAsync | 2.0.0 |
+| `ObjectivesClient.ListRefinementSessionsAsync` | ConversationsClient.EnumerateAsync | 2.0.0 |
+| `ObjectivesClient.ReorderBacklogAsync` | ObjectivesClient.ReorderAsync | 2.0.0 |
+| `ObjectivesClient.SendRefinementMessageAsync` | ConversationsClient.SendMessageAsync | 2.0.0 |
+| `ObjectivesClient.StopRefinementSessionAsync` | ConversationsClient.UpdateAsync | 2.0.0 |
+| `ObjectivesClient.SummarizeRefinementSessionAsync` | ConversationsClient.SummarizeAsync | 2.0.0 |
+| `ObjectivesClient.UpdateBacklogItemAsync` | ObjectivesClient.UpdateAsync | 2.0.0 |
+| `PersonasClient` | EmployeesClient | 2.0.0 |
+| `PlanningSessionsClient` | ConversationsClient | 2.0.0 |
+| `SignalsClient` | EventsClient and MessagesClient | 2.0.0 |
+
+<!-- END GENERATED: removed names -->
+
 ### Changes to act on when coming to 1.7.0
 
 1.7.0 removes MySQL and SQL Server support. The supported database providers are SQLite (the default) and
@@ -1031,6 +1407,8 @@ Other data has its own controls. Fleet action runs (and their captured output) f
 ## Testing an upgrade
 
 `scripts/common/run-upgrade-test.sh` (or `scripts\windows\run-upgrade-test.bat`, which runs the same script through Git Bash) reproduces a real upgrade. It extracts the baseline source with `git archive`, builds a small host for it, starts the old Admiral against a throwaway database with a private home directory, seeds data through its REST API (fleets, vessels, a captain, a mission in every status, voyages, merge queue entries, edited personas and pipelines, prompt template overrides, signals, a backlog objective, and a second tenant with its own credential), stops it, and hands the database to the current build. The `Upgrade.FromBaseline` suite then checks the pre-migration backup, the migration, every seeded record, the tenant credential, that edits survived, and that built-in upgrades were applied.
+
+The `Upgrade.AtScale` suite runs after it. It fills an old database with 20,000 missions and what belongs to them (about 250,000 rows; `ARMADA_UPGRADE_SCALE` gives the number of missions in thousands), and checks that what `armada doctor --upgrade-check` says beforehand is what the upgrade then does. It also stops an upgrade at each migration and at each drop, kills the Admiral in the middle, applies the migrations in steps, and restores an old backup ZIP, and compares each end with an upgrade in one run. It prints how long the check, the backup and the upgrade took.
 
 ```bash
 scripts/common/run-upgrade-test.sh                          # SQLite, baseline v1.7.0
