@@ -158,7 +158,13 @@ namespace Test.Shared.Suites.Database
             InsightsIndexesSchema.Definition,
             AttributionBackfillSchema.Definition,
             TraceAndOrgAlertsSchema.Definition,
-            SessionCostSchema.Definition
+            SessionCostSchema.Definition,
+            ChatConnectionsSchema.Definition,
+            ChatLinksSchema.Definition,
+            ChatPeopleSchema.Definition,
+            ChatThreadsSchema.Definition,
+            ChatEventsSchema.Definition,
+            ChatPostsSchema.Definition
         };
 
         /// <summary>

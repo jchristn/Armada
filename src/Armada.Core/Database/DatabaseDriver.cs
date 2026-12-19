@@ -730,6 +730,60 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Chat connections: Slack workspaces and Teams apps (AG-16.2).
+        /// </summary>
+        public IChatConnectionMethods ChatConnections
+        {
+            get => _ChatConnections;
+            protected set => _ChatConnections = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// What each channel of a chat is tied to (AG-16.3).
+        /// </summary>
+        public IChatLinkMethods ChatLinks
+        {
+            get => _ChatLinks;
+            protected set => _ChatLinks = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Linked chat accounts (AG-16.4).
+        /// </summary>
+        public IChatPersonMethods ChatPeople
+        {
+            get => _ChatPeople;
+            protected set => _ChatPeople = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Threads of a chat (AG-16.5).
+        /// </summary>
+        public IChatThreadMethods ChatThreads
+        {
+            get => _ChatThreads;
+            protected set => _ChatThreads = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// What arrived from a chat (AG-16.13).
+        /// </summary>
+        public IChatEventMethods ChatEvents
+        {
+            get => _ChatEvents;
+            protected set => _ChatEvents = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// What Armada posts to a chat (AG-16.13).
+        /// </summary>
+        public IChatPostMethods ChatPosts
+        {
+            get => _ChatPosts;
+            protected set => _ChatPosts = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// The agents of remote employees (AG-4.13).
         /// </summary>
         public IRemoteAgentMethods RemoteAgents
@@ -1330,6 +1384,12 @@ namespace Armada.Core.Database
         private IEmployeeTemplateMethods _EmployeeTemplates = null!;
         private IA2APeerMethods _A2APeers = null!;
         private IRemoteAgentMethods _RemoteAgents = null!;
+        private IChatConnectionMethods _ChatConnections = null!;
+        private IChatLinkMethods _ChatLinks = null!;
+        private IChatPersonMethods _ChatPeople = null!;
+        private IChatThreadMethods _ChatThreads = null!;
+        private IChatEventMethods _ChatEvents = null!;
+        private IChatPostMethods _ChatPosts = null!;
         private IEmployeeToolMethods _EmployeeTools = null!;
         private INotificationEndpointMethods _NotificationEndpoints = null!;
         private ITriggerMethods _Triggers = null!;
