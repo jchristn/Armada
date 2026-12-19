@@ -449,7 +449,6 @@ if TYPE_CHECKING:
     from .employee_enumerate_request import EmployeeEnumerateRequest
     from .employee_envelope import EmployeeEnvelope
     from .employee_envelope_request import EmployeeEnvelopeRequest
-    from .employee_envelope_request_input import EmployeeEnvelopeRequestInput
     from .employee_envelope_view import EmployeeEnvelopeView
     from .employee_exposure_enum import EmployeeExposureEnum
     from .employee_exposure_request import EmployeeExposureRequest
@@ -870,6 +869,7 @@ if TYPE_CHECKING:
     from .manifest_apply_status_enum import ManifestApplyStatusEnum
     from .manifest_checklist_item import ManifestChecklistItem
     from .manifest_checklist_kind_enum import ManifestChecklistKindEnum
+    from .manifest_envelope import ManifestEnvelope
     from .manifest_export import ManifestExport
     from .manifest_field_change import ManifestFieldChange
     from .manifest_inverse import ManifestInverse
@@ -2171,7 +2171,6 @@ _MODULES = {
     "EmployeeEnumerateRequest": ".employee_enumerate_request",
     "EmployeeEnvelope": ".employee_envelope",
     "EmployeeEnvelopeRequest": ".employee_envelope_request",
-    "EmployeeEnvelopeRequestInput": ".employee_envelope_request_input",
     "EmployeeEnvelopeView": ".employee_envelope_view",
     "EmployeeExposureEnum": ".employee_exposure_enum",
     "EmployeeExposureRequest": ".employee_exposure_request",
@@ -2590,6 +2589,7 @@ _MODULES = {
     "ManifestApplyStatusEnum": ".manifest_apply_status_enum",
     "ManifestChecklistItem": ".manifest_checklist_item",
     "ManifestChecklistKindEnum": ".manifest_checklist_kind_enum",
+    "ManifestEnvelope": ".manifest_envelope",
     "ManifestExport": ".manifest_export",
     "ManifestFieldChange": ".manifest_field_change",
     "ManifestInverse": ".manifest_inverse",
@@ -3880,7 +3880,6 @@ __all__ = (
     "EmployeeEnumerateRequest",
     "EmployeeEnvelope",
     "EmployeeEnvelopeRequest",
-    "EmployeeEnvelopeRequestInput",
     "EmployeeEnvelopeView",
     "EmployeeExposureEnum",
     "EmployeeExposureRequest",
@@ -4299,6 +4298,7 @@ __all__ = (
     "ManifestApplyStatusEnum",
     "ManifestChecklistItem",
     "ManifestChecklistKindEnum",
+    "ManifestEnvelope",
     "ManifestExport",
     "ManifestFieldChange",
     "ManifestInverse",

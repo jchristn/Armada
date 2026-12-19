@@ -7700,9 +7700,6 @@ export interface ConsultQuery extends PageParams {
   parentConsultId?: string | null;
 }
 
-/** Urgent wakes the recipient; Normal waits for its next turn. */
-export type InboxUrgency = 'Normal' | 'Urgent';
-
 export type MessageThreadState = 'Open' | 'Frozen' | 'Closed';
 
 /** A thread of messages between employees and people. */
@@ -8683,13 +8680,14 @@ export interface TeamConnectionQuery extends PageParams {
 // ==================== Organization manifests, advice and stage resolution (2.0.0) ====================
 
 /** Kind of a step of a manifest apply. */
-export type ManifestStepKind = 'Create' | 'Change' | 'Move' | 'Retire' | 'GrantAuthority' | 'CreateTemplate' | 'ChangeTemplate' | 'SetSkills' | 'SetCard' | 'ConnectTeams';
+export type ManifestStepKind = 'Create' | 'Change' | 'Move' | 'Retire' | 'GrantAuthority' | 'CreateTemplate' | 'ChangeTemplate' | 'SetSkills' | 'SetCard' | 'ConnectTeams' | 'SetStandingOrder' | 'SetEnvelope';
 /** What became of a step of a manifest apply. */
 export type ManifestStepOutcome = 'Planned' | 'Applied' | 'Requested' | 'Refused' | 'Failed' | 'Reverted' | 'NotReverted';
 /** State of a manifest apply. */
 export type ManifestApplyStatus = 'Applied' | 'PartlyApplied' | 'Reverted' | 'PartlyReverted';
 /** How a revert undoes a step. */
-export type ManifestInverseKind = 'None' | 'Retire' | 'Rollback' | 'Restore' | 'Move' | 'Revoke' | 'RestoreTemplate' | 'RestoreSkills' | 'RestoreCard' | 'Disconnect';
+export type ManifestInverseKind = 'None' | 'Retire' | 'Rollback' | 'Restore' | 'Move' | 'Revoke' | 'RestoreTemplate' | 'RestoreSkills' | 'RestoreCard' | 'Disconnect'
+  | 'PauseStandingOrder' | 'RestoreStandingOrder' | 'RestoreEnvelope';
 /** Kind of an item of the setup checklist. */
 export type ManifestChecklistKind = 'Captain' | 'Login' | 'Authority' | 'Approval' | 'Executive' | 'Skill' | 'AgentCard' | 'TeamConnection' | 'Retired';
 /** Kind of organization advice. */
@@ -8746,6 +8744,21 @@ export interface ManifestInverse {
   skills?: string[] | null;
   /** What was written over the Agent Card before the apply, for RestoreCard. */
   card?: AgentCardOverrides | null;
+  /** The standing order before the apply, for RestoreStandingOrder. */
+  standingOrder?: StandingOrderDefinition | null;
+  /** The envelope before the apply, for RestoreEnvelope; without limits when there was none. */
+  envelope?: ManifestEnvelope | null;
+}
+
+/** The largest task an employee does reliably for a duty and a tier, in a manifest. */
+export interface ManifestEnvelope {
+  duty?: Duty | null;
+  tier?: CaptainTier | null;
+  maxFiles?: number | null;
+  maxSteps?: number | null;
+  maxContextTokens?: number | null;
+  capabilities: string[];
+  reason?: string | null;
 }
 
 export interface ManifestStep {
@@ -9614,7 +9627,7 @@ export type EmployeeInboxKind = 'Message' | 'Note' | 'CompletionNotice' | 'Assig
 export type EmployeeInboxState = 'Pending' | 'Delivered' | 'Done';
 /** How an item of an employee's inbox ended. */
 export type EmployeeInboxOutcome = 'Answered' | 'Failed' | 'Cancelled' | 'Interrupted' | 'Skipped' | 'Acknowledged' | 'Forwarded' | 'Expired';
-/** Urgency of an inbox item: an urgent one is handed over first. */
+/** Urgency of an inbox item or a message: an urgent one is handed over first, and an urgent message wakes its recipient. */
 export type InboxUrgency = 'Normal' | 'Urgent';
 
 /** One item filed for an employee. */

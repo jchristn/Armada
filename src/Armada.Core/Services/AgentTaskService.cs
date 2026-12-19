@@ -933,7 +933,6 @@ namespace Armada.Core.Services
             AgentTask? parent = String.IsNullOrEmpty(caller.LineageId) ? null : await _Database.AgentTasks.FindWorkingOnAsync(manager.Id, caller.LineageId, token).ConfigureAwait(false);
             int depth = (parent?.Depth ?? 0) + 1;
             await _Lineages.Guard.CheckDelegationDepthAsync(manager.TenantId, manager.Id, caller.LineageId, depth, token).ConfigureAwait(false);
-            Turn? turn = String.IsNullOrEmpty(caller.TurnId) ? null : await _Database.Turns.ReadAsync(caller.TurnId, token).ConfigureAwait(false);
             LineagePosition? at = await _Lineages.PositionOfAsync(caller, token).ConfigureAwait(false);
             int hop = (at?.Hop ?? 0) + 1;
             await _Lineages.Guard.CheckHopAsync(manager.TenantId, manager.Id, caller.LineageId, hop, token).ConfigureAwait(false);

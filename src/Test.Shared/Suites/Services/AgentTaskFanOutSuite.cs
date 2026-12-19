@@ -156,7 +156,9 @@ namespace Test.Shared.Suites.Services
 
         private static async Task HopAsync(Rig rig)
         {
-            Turn last = await rig.Db.Turns.CreateAsync(new Turn { TenantId = EmployeeFixture.TenantA, EmployeeId = rig.Fx.Vp.Id, ConversationId = "cnv_hops", Hop = rig.Settings.Guards.HopLimit.Limit });
+            Lineage lineage = new Lineage { TenantId = EmployeeFixture.TenantA };
+            await rig.Db.Lineages.CreateAsync(lineage);
+            Turn last = await rig.Db.Turns.CreateAsync(new Turn { TenantId = EmployeeFixture.TenantA, EmployeeId = rig.Fx.Vp.Id, ConversationId = "cnv_hops", LineageId = lineage.Id, Hop = rig.Settings.Guards.HopLimit.Limit });
             AuthContext run = rig.Fx.RunOf(rig.Fx.Vp);
             run.TurnId = last.Id;
             GuardTrippedException? tripped = null;

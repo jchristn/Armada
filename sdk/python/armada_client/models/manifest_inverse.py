@@ -12,7 +12,7 @@ from ..wire import camel_names
 
 if TYPE_CHECKING:
     from ..models.agent_card_overrides import AgentCardOverrides
-    from ..models.employee_envelope_request import EmployeeEnvelopeRequest
+    from ..models.manifest_envelope import ManifestEnvelope
     from ..models.standing_order_definition import StandingOrderDefinition
 
 
@@ -59,7 +59,7 @@ class ManifestInverse:
         skills (list[str] | None | Unset):
         card (AgentCardOverrides | None | Unset):
         standing_order (None | StandingOrderDefinition | Unset):
-        envelope (EmployeeEnvelopeRequest | None | Unset):
+        envelope (ManifestEnvelope | None | Unset):
     """
 
     kind: ManifestInverseKindEnum
@@ -78,12 +78,12 @@ class ManifestInverse:
     skills: list[str] | None | Unset = UNSET
     card: AgentCardOverrides | None | Unset = UNSET
     standing_order: None | StandingOrderDefinition | Unset = UNSET
-    envelope: EmployeeEnvelopeRequest | None | Unset = UNSET
+    envelope: ManifestEnvelope | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.agent_card_overrides import AgentCardOverrides  # noqa: PLC0415
-        from ..models.employee_envelope_request import EmployeeEnvelopeRequest  # noqa: PLC0415
+        from ..models.manifest_envelope import ManifestEnvelope  # noqa: PLC0415
         from ..models.standing_order_definition import StandingOrderDefinition  # noqa: PLC0415
 
         kind = self.kind.value
@@ -180,7 +180,7 @@ class ManifestInverse:
         envelope: dict[str, Any] | None | Unset
         if isinstance(self.envelope, Unset):
             envelope = UNSET
-        elif isinstance(self.envelope, EmployeeEnvelopeRequest):
+        elif isinstance(self.envelope, ManifestEnvelope):
             envelope = self.envelope.to_dict()
         else:
             envelope = self.envelope
@@ -228,7 +228,7 @@ class ManifestInverse:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.agent_card_overrides import AgentCardOverrides  # noqa: PLC0415
-        from ..models.employee_envelope_request import EmployeeEnvelopeRequest  # noqa: PLC0415
+        from ..models.manifest_envelope import ManifestEnvelope  # noqa: PLC0415
         from ..models.standing_order_definition import StandingOrderDefinition  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
@@ -379,7 +379,7 @@ class ManifestInverse:
 
         standing_order = _parse_standing_order(d.pop("StandingOrder", UNSET))
 
-        def _parse_envelope(data: object) -> EmployeeEnvelopeRequest | None | Unset:
+        def _parse_envelope(data: object) -> ManifestEnvelope | None | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
@@ -387,12 +387,12 @@ class ManifestInverse:
             try:
                 if not isinstance(data, dict):
                     raise TypeError()
-                envelope_type_0 = EmployeeEnvelopeRequest.from_dict(data)
+                envelope_type_0 = ManifestEnvelope.from_dict(data)
 
                 return envelope_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            return cast(EmployeeEnvelopeRequest | None | Unset, data)
+            return cast(ManifestEnvelope | None | Unset, data)
 
         envelope = _parse_envelope(d.pop("Envelope", UNSET))
 

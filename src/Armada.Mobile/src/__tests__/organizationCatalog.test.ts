@@ -11,7 +11,6 @@ import { CATEGORY_TEXT } from '../push/categoryLabels';
 import { EXPOSURE_TEXT } from '../screens/organization/EmployeeSummary';
 import { SECRET_KIND_TEXT } from '../screens/system/VaultTab';
 import { EXECUTIVE_RECORD_KEYS } from '@dashboard/lib/executiveRecords';
-import { CATEGORY_TEXT } from '../push/categoryLabels';
 import { NOTE_SCOPE_TEXT } from '../screens/organization/PinnedNotes';
 import { DUTIES, DUTY_DESCRIPTIONS, DUTY_EXPLANATION, GENERAL_NOTICE } from '../lib/duties';
 
