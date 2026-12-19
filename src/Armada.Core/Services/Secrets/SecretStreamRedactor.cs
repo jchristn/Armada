@@ -28,21 +28,12 @@ namespace Armada.Core.Services.Secrets
             DeliveredSecretSet set = DeliveredSecrets.Current;
             if (set.IsEmpty && _Held.Length == 0) return piece;
 
-            // What is held back is the text as it came, so a value that goes on is seen whole.
+            // What is held back is the text as it came, so a value that goes on is seen whole. A value that begins before the held
+            // part and reaches into it is held whole too: a longer form of it may still be coming.
             string text = _Held + piece;
-            int hold = set.HoldBack(text);
-            string ready = text.Substring(0, text.Length - hold);
-
-            // A value that begins before the held part and reaches into it would be cut in two, so it is removed first.
-            string clean = set.Redact(text, out bool redacted);
-            if (redacted)
-            {
-                hold = set.HoldBack(clean);
-                ready = clean.Substring(0, clean.Length - hold);
-                text = clean;
-            }
-
-            _Held = text.Substring(text.Length - hold);
+            int cut = set.CutBefore(text, text.Length - set.HoldBack(text));
+            _Held = text.Substring(cut);
+            string ready = set.Redact(text.Substring(0, cut), out _);
             return ready;
         }
 

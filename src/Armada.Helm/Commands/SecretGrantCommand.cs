@@ -55,7 +55,7 @@ namespace Armada.Helm.Commands
         {
             SecretGrantRequest request = new SecretGrantRequest
             {
-                Secret = settings.Secret, Employee = settings.Employee, ToolServer = settings.ToolServer, WorkflowProfileId = settings.Profile, VariableName = settings.Variable, FileName = settings.FileName,
+                Secret = settings.Secret, Employee = settings.Employee, ToolServer = settings.ToolServer, WorkflowProfileId = settings.WorkflowProfile, VariableName = settings.Variable, FileName = settings.FileName,
                 DeliveryMode = settings.Brokered ? SecretDeliveryModeEnum.Brokered : settings.File ? SecretDeliveryModeEnum.File : SecretDeliveryModeEnum.EnvironmentVariable,
                 HarborId = settings.Harbor, KeyReach = settings.KeyReach, Delegable = settings.Delegable, ExpiresUtc = settings.ExpiresDays.HasValue ? nowUtc.AddDays(settings.ExpiresDays.Value) : null
             };
