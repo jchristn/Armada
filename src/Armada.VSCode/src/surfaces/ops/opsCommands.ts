@@ -34,6 +34,7 @@ import { CaptainTargetBody, dashboardPageUrl, listAllRuntimeLogins, previewCapta
 import { captainTargetFields, describePreview, targetFromForm } from './captainTargets';
 import { ALERT_ACTIONS } from '../organization/organizationText';
 import { readGitRemoteUrls, sameRepository } from '../../util/repoUrl';
+import { answerFeedback, isFeedbackItem } from '../feedback/feedbackAnswers';
 import { openAsPage } from '../dashboard/pageRouting';
 import { requestKind, reviewRequest } from '../organization/orgRequests';
 import { DetailKind, DetailPanelManager } from './detailPanels';
@@ -233,6 +234,14 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
     // A hire or retune request: the proposed definition or the diff, then the decision.
     if (requestKind(item) && (await reviewRequest(item))) {
       void store.refresh('inbox');
+      return;
+    }
+    // A question, a dispute or a guard's freeze: answered here, so the code stays in view.
+    if (isFeedbackItem(item)) {
+      const changed = await answerFeedback(item, async () => {
+        if (item.href && !openAsPage(item.href)) await openInBrowser(connection, item.href);
+      });
+      if (changed) void store.refresh('inbox');
       return;
     }
     // The page where the item is acted on (a mission's review, a CLI permission request, a model alert, ...).

@@ -60,7 +60,7 @@ namespace Armada.Tui.Screens.Operations
                 ApprovalItem? item = Current();
                 if (item != null)
                 {
-                    hints.Add(new KeyValuePair<string, string>("Enter", "Open"));
+                    hints.Add(new KeyValuePair<string, string>("Enter", FeedbackApprovals.OpenLabel(item.Inbox)));
                     hints.AddRange(ApprovalKeys.For(item));
                 }
 

@@ -350,7 +350,7 @@ namespace Test.Shared.Suites.Tui
         /// <returns>Item.</returns>
         public static InboxItem Warned()
         {
-            return new InboxItem { Kind = InboxItemKinds.BudgetWarning, Id = "bdg_2", EntityId = "bdg_2", EntityType = "budget", Tier = InboxTierEnum.Notice, Severity = InboxSeverityEnum.Info, EntityName = "Default", Href = "/usage" }
+            return new InboxItem { Kind = InboxItemKinds.BudgetWarning, Id = "bdg_2", EntityId = "bdg_2", EntityType = "budget", Tier = InboxTierEnum.Notice, Severity = InboxSeverityEnum.Info, EntityName = "Default", Href = "/server?tab=guards&view=budgets" }
                 .Say(new ServerMessage(ServerMessages.InboxBudgetWarning, "scope", "Default"), new ServerMessage(ServerMessages.InboxBudgetCostDetail, "limit", "250"));
         }
 

@@ -75,13 +75,19 @@ group starts collapsed, and tapping its heading (or **Expand all**) shows its re
 **Employees** is the list, with filters for duty and state. A *duty* is what an employee does in a stage (for example
 Specify, Build, Test, Judge), and it decides what the stage has to hand in. An employee opens with a **Summary** (who
 hired it and when, or that it is built into Armada; its direct reports and the size of its team; **Talk**, which opens a
-conversation with it), then **Overview** (manager, direct reports, state), **Definition** (duties,
+conversation with it and answers while you wait; and **Leave a message**, a note it reads at its next run), then **Overview** (manager, direct reports, state), **Definition** (duties,
 prompt, captain priorities, tier-up ladder, constraints) and **History**: its revisions, newest first, each with who
 wrote it (and the person who asked, if one did), why, what it changed, and the definition it holds; an administrator can restore an older one, which writes a new revision. An
 employee is retired, never deleted: **Retire** shows the work, reports and permissions that stop with it, and asks who
 takes over its direct reports, before anything happens. Captains take duties too: **Allowed duties** on a captain limits what it may run.
 The addresses `/personas` and `/personas/<name>` open the employees. Hiring, retuning, moving and the other changes to
 the tree are made on the dashboard, in the CLI or by an executive in a conversation.
+
+**What came of a piece of work.** A lineage (an activity's **Lineages** tab, or the link on a card in Needs You) shows how
+close it is to its limits (`Hop 5 of 8`), what it took once it has ended, and what the reviewers found: each finding with
+its file and line and, in a few words, what was done about it. A finding opens with the whole of it: what would settle
+it, the answer, the commit, and who decided when two employees disagreed. Below are its disputes and the questions that
+went up, with their answers. See [FEEDBACK.md](FEEDBACK.md).
 
 **Hire requests and retune requests** arrive in **Needs You** like any other request of an employee. A hire request
 shows who would be hired, under whom, with which duties, template and instructions, and the authority asked for. A
@@ -134,6 +140,16 @@ server cannot be reached, the app signs out on the phone and says that the sessi
   what permission is missing. Its choices are **Approve**, **Deny** (with an optional reason the employee reads),
   **Approve and allow from now on** (shows exactly what the employee may then do without asking and where to take it
   back, and needs the confirmation above) and **Snooze** (an hour, four hours, until tomorrow, a week).
+- **A question that went up** shows who asks, the question, what the employee needs you to know, and each option as a
+  button, with the one it would choose marked **Recommended**. **Answer in words** takes an answer of your own.
+- **A dispute** shows the finding, then both sides with what each points to, then four choices: the finding stands, it
+  is dropped, the plan changes, or the specification changes. A reason is required, and both sides read it.
+- **A limit that stopped work** says in one sentence what was reached. **Let it go on** releases the work, **Go on with
+  a higher limit** raises the limit for this piece of work only, and **End this work** cancels what waits, after a
+  confirmation. Work that runs for many days asks the same way whether it should go on.
+- **Good to know** holds warnings such as a budget that is almost used. **Dismiss these notices** clears them.
+- **A notification** of any of these opens that item first in Needs You (`/inbox?item=<id>`). When somebody answered it
+  in the meantime, the page says so.
 - **Every answer shows whether it was sent.** It is **Sending**, then **Sent**; when the connection breaks before the
   Admiral confirms, it reads **Not confirmed yet** and the app checks again every 10 seconds, when the connection
   returns and when the app comes back to the front, until it knows whether the answer arrived or did not (then
@@ -217,6 +233,7 @@ The Admiral can notify your phone about the things that need a person, the same 
 | Category | When | Who gets it |
 |---|---|---|
 | Employee request | An employee asks for approval (`proposal`) | The executive's owner and approvers |
+| Question, dispute or limit | An employee's question went up to you (kind `escalation`), two employees disagree and you decide (`dispute`), a limit stopped work (`guard_freeze`), or long work asks whether to go on (`lineage_renewal`). They share the switch of employee requests | The executive's owner and approvers |
 | CLI permission | A captain asks to use a tool | The owner and the tenant's admins |
 | Mission review | A mission is waiting for review | The owner and the tenant's admins |
 | Deployment approval | A deployment is waiting for approval | The owner and the tenant's admins |

@@ -109,7 +109,7 @@ async function confirmAllow(itemId: string): Promise<'yes' | 'no' | 'gone'> {
 }
 
 /** Says what an answer that failed means, reading the item again when the connection broke before a reply. */
-async function explainFailure(itemId: string, err: unknown): Promise<AnswerOutcome> {
+export async function explainFailure(itemId: string, err: unknown): Promise<AnswerOutcome> {
   if (noLongerWaits(err)) {
     void vscode.window.showInformationMessage(`Armada: ${t('This no longer waits for an answer.')}`);
     return 'gone';

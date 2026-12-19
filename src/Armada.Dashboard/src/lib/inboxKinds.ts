@@ -20,6 +20,14 @@ export const INBOX_KINDS = {
   backgroundJobFailed: 'background_job_failed',
   /** A Pending mission has waited for captain selection for a reason an operator must fix. */
   selectionBlocked: 'selection_blocked',
+  /** A question an employee could not settle has reached a person. */
+  escalation: 'escalation',
+  /** Two employees disagree about a finding, and a person decides once for both. */
+  dispute: 'dispute',
+  /** A guard stopped work until a person settles it. */
+  guardFreeze: 'guard_freeze',
+  /** Work ran for its longest time and goes on when a person says so. */
+  lineageRenewal: 'lineage_renewal',
   /** A budget that only warns is used up; a notice, not an approval. */
   budgetWarning: 'budget_warning',
 } as const;
@@ -30,7 +38,11 @@ export const CLI_PERMISSION_KIND = INBOX_KINDS.cliPermission;
 /** Inbox kinds that wait on a decision from the user (approve or reject), as opposed to failures to fix. */
 export const APPROVAL_KINDS: ReadonlySet<string> = new Set([
   INBOX_KINDS.review, INBOX_KINDS.deploymentApproval, INBOX_KINDS.askProposal, CLI_PERMISSION_KIND,
+  INBOX_KINDS.escalation, INBOX_KINDS.dispute, INBOX_KINDS.guardFreeze, INBOX_KINDS.lineageRenewal,
 ]);
+
+/** Kinds that need no answer: something to know, which a person may dismiss. */
+export const NOTICE_KINDS: ReadonlySet<string> = new Set([INBOX_KINDS.budgetWarning]);
 
 export function isApprovalKind(kind: string | null | undefined): boolean {
   return !!kind && APPROVAL_KINDS.has(kind);
@@ -44,12 +56,40 @@ export function splitInbox(items: InboxItem[]): { approvals: InboxItem[]; interv
   };
 }
 
+export function isNotice(item: Pick<InboxItem, 'kind' | 'tier'>): boolean {
+  return item.tier === 'Notice' || NOTICE_KINDS.has(item.kind);
+}
+
+/** The same in three tiers: what waits for a decision, what went wrong, and what is only good to know. */
+export function splitInboxTiers(items: InboxItem[]): { decisions: InboxItem[]; problems: InboxItem[]; notices: InboxItem[] } {
+  const { approvals, interventions } = splitInbox(items);
+  return {
+    decisions: approvals,
+    problems: interventions.filter((i) => !isNotice(i)),
+    notices: interventions.filter(isNotice),
+  };
+}
+
+/** Items of one kind from one piece of work, kept together, in the order their first one came. */
+export function groupInbox(items: InboxItem[]): InboxItem[][] {
+  const groups = new Map<string, InboxItem[]>();
+  items.forEach((item, index) => {
+    const key = item.groupKey ?? `:${index}`;
+    const group = groups.get(key);
+    if (group) group.push(item); else groups.set(key, [item]);
+  });
+  return [...groups.values()];
+}
+
 /** Label of the button that opens an approval item's page. */
 export function inboxActionLabel(t: Translate, item: Pick<InboxItem, 'kind'>): string {
   if (item.kind === INBOX_KINDS.askProposal) return t('Open conversation');
   if (item.kind === INBOX_KINDS.deploymentApproval) return t('Open deployment');
   if (item.kind === INBOX_KINDS.review) return t('Review mission');
   if (item.kind === CLI_PERMISSION_KIND) return t('Open request');
+  if (item.kind === INBOX_KINDS.escalation) return t('Open the question');
+  if (item.kind === INBOX_KINDS.dispute) return t('Decide');
+  if (item.kind === INBOX_KINDS.guardFreeze || item.kind === INBOX_KINDS.lineageRenewal) return t('Decide');
   if (item.kind === INBOX_KINDS.selectionBlocked) return t('Open Mission');
   return t('Open');
 }

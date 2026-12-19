@@ -58,7 +58,7 @@ describe('navConfig', () => {
   });
 
   it('keeps the folded pages searchable in the command palette, pointing at their new tabs', () => {
-    expect(commands.slice(-12)).toEqual([
+    expect(commands.slice(-14)).toEqual([
       { to: '/missions?tab=blackbox', label: 'Black Box', section: 'OPERATIONS' },
       { to: '/server?tab=storage', label: 'Storage', section: 'SYSTEM' },
       { to: '/activity?source=agent-acts', label: 'Agent Acts', section: 'OPERATIONS' },
@@ -67,6 +67,8 @@ describe('navConfig', () => {
       { to: '/server?tab=a2a', label: 'Outside Agents', section: 'SYSTEM' },
       { to: '/organization?tab=peers', label: 'Peers', section: 'BUILD' },
       { to: '/activity?source=tasks', label: 'Tasks', section: 'OPERATIONS' },
+      { to: '/missions?tab=feedback', label: 'Feedback', section: 'OPERATIONS' },
+      { to: '/server?tab=guards&view=limits', label: 'Guards', section: 'SYSTEM' },
       { to: '/server?tab=guards', label: 'Freezes', section: 'SYSTEM' },
       { to: '/server?tab=cli-permissions', label: 'CLI Tool Permissions', section: 'SYSTEM' },
       { to: '/organization?tab=employees', label: 'Employees', section: 'BUILD' },

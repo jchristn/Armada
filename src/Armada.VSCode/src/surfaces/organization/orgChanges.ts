@@ -11,6 +11,7 @@ import * as api from 'armada-ai-client';
 import { fetchAllPages } from 'armada-ai-client/paging';
 import type { Duty, Employee, EmployeeTemplate, HirePreview, HireRequest, MovePreview, OrganizationRefusal, RetunePreview, RetuneRequest, RetuneTrial } from 'armada-ai-client/types/models';
 import { isFinalTask, withoutOutsideMarks } from '@dashboard/lib/agentTasks';
+import { REACH_TEXT } from '@dashboard/lib/feedback';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { FormChangeHandler, FormSpec, showForm } from '../ops/formPanel';
@@ -369,7 +370,17 @@ async function send(deps: OrgChangeDeps, arg: unknown): Promise<void> {
   await deps.openConversation({ title, employeeId: employee.id, vesselId, message: messageWithExcerpt(text, excerpt) });
 }
 
-/** Registers the commands that change the organization: hire, move, retune, trials, talk and send. */
+/** Leaves a message that an employee reads at its next run. One outside Armada has no run here, so it gets a task instead. */
+async function leaveMessage(deps: OrgChangeDeps, employeeId: string): Promise<void> {
+  const employee = await api.getEmployee(employeeId);
+  if (isRemote(employee)) return sendTask(deps, employee, undefined);
+  const body = await vscode.window.showInputBox({ title: tf('Leave {{name}} a message', { name: employee.name }), prompt: t(REACH_TEXT.message), ignoreFocusOut: true, validateInput: (value) => (value.trim() ? undefined : t(SEND_TEXT.empty)) });
+  if (!body?.trim()) return;
+  await api.sendMessage({ to: [employee.id], body: body.trim() });
+  void vscode.window.showInformationMessage(`Armada: ${tf('The message waits for {{name}}.', { name: employee.name })}`);
+}
+
+/** Registers the commands that change the organization: hire, move, retune, trials, talk, leave a message and send. */
 export function registerOrgChanges(deps: OrgChangeDeps): vscode.Disposable[] {
   if (!deps) throw new Error('deps is required');
   const register = (command: string, fn: (arg: unknown) => Promise<unknown>): vscode.Disposable => vscode.commands.registerCommand(command, async (arg: unknown) => {
@@ -393,6 +404,10 @@ export function registerOrgChanges(deps: OrgChangeDeps): vscode.Disposable[] {
     register('armada.employee.talk', async (arg) => {
       const employeeId = await resolveEmployee(arg, (e) => e.status !== 'Retired');
       if (employeeId) await talk(deps, employeeId);
+    }),
+    register('armada.employee.leaveMessage', async (arg) => {
+      const employeeId = await resolveEmployee(arg, (e) => e.status === 'Active');
+      if (employeeId) await leaveMessage(deps, employeeId);
     }),
     register('armada.employee.send', (arg) => send(deps, arg)),
   ];

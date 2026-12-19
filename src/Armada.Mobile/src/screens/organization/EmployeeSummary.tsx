@@ -1,14 +1,19 @@
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { createConversation } from 'armada-ai-client';
 import type { Employee } from 'armada-ai-client/types/models';
+import { REACH_TEXT } from '@dashboard/lib/feedback';
 import { ActionBar, Field, FieldCard } from '../../components/resource/DetailParts';
 import { resourceStyles } from '../../components/resource/styles';
+import { AppText } from '../../components/ui/AppText';
 import { Button } from '../../components/ui/Button';
 import { useLocale } from '../../i18n/LocaleContext';
 import { conversationHref, employeePath } from '../../navigation/hubLinks';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { errorText } from '../../resource/useLoad';
+import { spacing } from '../../theme/typography';
+import { LeaveMessageSheet } from './LeaveMessageSheet';
 
 /** Pure: how many employees are below this one, its direct reports and theirs, from the employees the viewer may see. */
 export function teamSize(employeeId: string, employees: readonly Employee[]): number {
@@ -37,7 +42,7 @@ export interface EmployeeSummaryProps {
 
 /**
  * The phone's summary of an employee, above its Overview: who hired it and when, how large its team is, who can reach it from outside, and a Talk
- * action that opens a conversation with it (any employee the person can see, AG-3.13). A remote employee holds no
+ * action that opens a conversation with it (any employee the person can see, AG-3.13), beside Leave A Message, with when it reads each. A remote employee holds no
  * conversation, so its summary says where to send it a task.
  */
 export function EmployeeSummary({ employee, employees }: EmployeeSummaryProps) {
@@ -45,6 +50,7 @@ export function EmployeeSummary({ employee, employees }: EmployeeSummaryProps) {
   const router = useRouter();
   const { pushToast } = useNotifications();
   const [opening, setOpening] = useState(false);
+  const [writing, setWriting] = useState(false);
   const nameOf = (id: string) => employees.find((e) => e.id === id)?.name ?? id;
   const direct = employees.filter((e) => e.parentEmployeeId === employee.id && e.status !== 'Retired').length;
   const team = teamSize(employee.id, employees);
@@ -54,6 +60,9 @@ export function EmployeeSummary({ employee, employees }: EmployeeSummaryProps) {
     : employee.createdByEmployeeId
       ? t('Hired by {{name}} on {{date}}', { name: nameOf(employee.createdByEmployeeId), date })
       : t('Added by a person on {{date}}', { date });
+
+  const frozen = employee.status !== 'Active';
+  const reads = t(frozen ? 'It is frozen, so it takes no message now.' : REACH_TEXT.message);
 
   async function talk() {
     setOpening(true);
@@ -85,8 +94,20 @@ export function EmployeeSummary({ employee, employees }: EmployeeSummaryProps) {
       {employee.status !== 'Retired' && employee.runtimeKind !== 'Remote' ? (
         <ActionBar>
           <Button label={t('Talk')} icon="chatbubbles-outline" style={resourceStyles.action} busy={opening} onPress={() => void talk()} accessibilityHint={t('Open a conversation with {{name}}', { name: employee.name })} testID="employee-talk" />
+          <Button label={t('Leave a message')} icon="mail-outline" variant="secondary" style={resourceStyles.action} onPress={() => setWriting(true)} accessibilityHint={reads} disabled={frozen} testID="employee-leave-message" />
         </ActionBar>
       ) : null}
+      {employee.status !== 'Retired' && employee.runtimeKind !== 'Remote' ? (
+        <View style={styles.when} testID="employee-summary-when">
+          <AppText variant="caption" muted>{`${t('Talk')}: ${t(REACH_TEXT.talk)}`}</AppText>
+          <AppText variant="caption" muted>{`${t('Leave a message')}: ${reads}`}</AppText>
+        </View>
+      ) : null}
+      {writing ? <LeaveMessageSheet employee={employee} onClose={() => setWriting(false)} /> : null}
     </FieldCard>
   );
 }
+
+const styles = StyleSheet.create({
+  when: { marginHorizontal: spacing.md, marginBottom: spacing.md, gap: 2 },
+});

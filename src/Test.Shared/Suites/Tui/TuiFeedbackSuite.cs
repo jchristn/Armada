@@ -244,6 +244,10 @@ namespace Test.Shared.Suites.Tui
             AssertEqual("a", String.Concat(FeedbackApprovals.Keys(frozen).Select(k => k.Key)), "only what the server offers");
             AssertEqual("/lineages/lin_1", FeedbackApprovals.Route(frozen), "opens the lineage");
             AssertEqual("/findings/fnd_2", FeedbackApprovals.Route(TuiFeedbackFixtures.Argued()), "opens the finding");
+            InboxItem budget = TuiFeedbackFixtures.Warned();
+            AssertEqual("/server?tab=guards&view=budgets", FeedbackApprovals.Route(budget), "a budget of the tenant opens the budgets");
+            budget.Href = "/employees/emp_lead";
+            AssertEqual("/employees/emp_lead", FeedbackApprovals.Route(budget), "a budget of a team opens its employee");
             AssertFalse(FeedbackApprovals.Handles(new InboxItem { Kind = InboxItemKinds.Review }), "other items keep their own answers");
 
             StubHttpHandler stub = TuiFeedbackFixtures.Server();
@@ -259,6 +263,7 @@ namespace Test.Shared.Suites.Tui
             AssertEqual("2000", answer.Choice, "new limit");
 
             Go(host, "/inbox?item=esc_1");
+            TuiCase.Contains(host.Screen(), "Enter Open the question", "Enter opens the question");
             Form(host, "a");
             Submit(host, stub, "/api/v1/escalations/esc_1/answer");
             Go(host, "/inbox?item=fnd_2");

@@ -139,15 +139,15 @@
       "status": "extension",
       "tui": "ConsultsScreen",
       "workstream": "AG-7.24",
-      "notes": "Opens the Consults list of Missions, Feedback (the dashboard page comes with AG-7.25)"
+      "notes": "Opens the Consults list of Missions, Feedback"
     },
     {
       "kind": "route",
       "key": "/consults/:id",
-      "status": "extension",
+      "status": "implemented",
       "tui": "ConsultScreen",
       "workstream": "AG-7.24",
-      "notes": "One question between employees and its answer (the dashboard page comes with AG-7.25)"
+      "notes": "One question between employees and its answer"
     },
     {
       "kind": "route",
@@ -187,7 +187,7 @@
       "status": "extension",
       "tui": "DisputesScreen",
       "workstream": "AG-7.24",
-      "notes": "Opens the Disputes list of Missions, Feedback (the dashboard page comes with AG-7.25)"
+      "notes": "Opens the Disputes list of Missions, Feedback"
     },
     {
       "kind": "route",
@@ -195,7 +195,7 @@
       "status": "extension",
       "tui": "FindingScreen",
       "workstream": "AG-7.24",
-      "notes": "Opens the finding in dispute (the dashboard page comes with AG-7.25)"
+      "notes": "Opens the finding in dispute, whose page shows the dispute"
     },
     {
       "kind": "route",
@@ -235,15 +235,15 @@
       "status": "extension",
       "tui": "EscalationsScreen",
       "workstream": "AG-7.24",
-      "notes": "Opens the Escalations list of Missions, Feedback (the dashboard page comes with AG-7.25)"
+      "notes": "Opens the Escalations list of Missions, Feedback"
     },
     {
       "kind": "route",
       "key": "/escalations/:id",
-      "status": "extension",
+      "status": "implemented",
       "tui": "EscalationScreen",
       "workstream": "AG-7.24",
-      "notes": "One question that went up: its options, the levels it passed and the answer (the dashboard page comes with AG-7.25)"
+      "notes": "One question that went up: its options, the levels it passed and the answer"
     },
     {
       "kind": "route",
@@ -299,15 +299,15 @@
       "status": "extension",
       "tui": "FindingsScreen",
       "workstream": "AG-7.24",
-      "notes": "Opens the Findings list of Missions, Feedback (the dashboard page comes with AG-7.25)"
+      "notes": "Opens the Findings list of Missions, Feedback"
     },
     {
       "kind": "route",
       "key": "/findings/:id",
-      "status": "extension",
+      "status": "implemented",
       "tui": "FindingScreen",
       "workstream": "AG-7.24",
-      "notes": "One finding: what is wrong, what was done, its dispute and its history (the dashboard page comes with AG-7.25)"
+      "notes": "One finding: what is wrong, what was done, its dispute and its history"
     },
     {
       "kind": "route",
@@ -371,15 +371,15 @@
       "status": "extension",
       "tui": "MessageThreadsScreen",
       "workstream": "AG-7.24",
-      "notes": "Opens the Messages list of Missions, Feedback (the dashboard page comes with AG-7.25)"
+      "notes": "Opens the Messages list of Missions, Feedback"
     },
     {
       "kind": "route",
       "key": "/message-threads/:id",
-      "status": "extension",
+      "status": "implemented",
       "tui": "MessageThreadScreen",
       "workstream": "AG-7.24",
-      "notes": "One thread: its messages, who read them, and writing into it (the dashboard page comes with AG-7.25)"
+      "notes": "One thread: its messages, who read them, and writing into it"
     },
     {
       "kind": "route",
@@ -976,10 +976,10 @@
     {
       "kind": "tab",
       "key": "MissionsHub:feedback",
-      "status": "extension",
+      "status": "implemented",
       "tui": "FeedbackScreen",
       "workstream": "AG-7.24",
-      "notes": "Feedback: findings, disputes, escalations, consults and messages (the dashboard page comes with AG-7.25)"
+      "notes": "Feedback: findings, disputes, escalations, consults and messages"
     },
     {
       "kind": "tab",

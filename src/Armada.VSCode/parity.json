@@ -129,6 +129,14 @@
     },
     {
       "kind": "route",
+      "key": "/consults/:id",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/conversations/:conversationId",
       "status": "implemented",
       "surface": "view:armadaAsk",
@@ -193,6 +201,14 @@
     },
     {
       "kind": "route",
+      "key": "/escalations/:id",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/evaluations",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -238,6 +254,14 @@
       "surface": "view:armadaNav",
       "milestone": "AG-2.41",
       "notes": "Embedded dashboard page in an editor tab, from the executive picker (New executive)"
+    },
+    {
+      "kind": "route",
+      "key": "/findings/:id",
+      "status": "implemented",
+      "surface": "command:armada.findings.open",
+      "milestone": "",
+      "notes": ""
     },
     {
       "kind": "route",
@@ -293,6 +317,14 @@
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V1",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/message-threads/:id",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
       "notes": ""
     },
     {
@@ -873,6 +905,14 @@
     },
     {
       "kind": "tab",
+      "key": "MissionsHub:feedback",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V1",
+      "notes": "Feedback"
+    },
+    {
+      "kind": "tab",
       "key": "MissionsHub:merge-queue",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1098,9 +1138,9 @@
     {
       "kind": "api",
       "key": "answerEscalation",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Escalations and disputes (2.0.0)"
     },
     {
@@ -1338,9 +1378,9 @@
     {
       "kind": "api",
       "key": "clearBudget",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Budgets (2.0.0)"
     },
     {
@@ -1354,9 +1394,9 @@
     {
       "kind": "api",
       "key": "clearGuardLimit",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Guards (2.0.0)"
     },
     {
@@ -1714,9 +1754,9 @@
     {
       "kind": "api",
       "key": "decideDispute",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Escalations and disputes (2.0.0)"
     },
     {
@@ -2146,9 +2186,9 @@
     {
       "kind": "api",
       "key": "dismissInboxNotices",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Escalations and disputes (2.0.0)"
     },
     {
@@ -2162,9 +2202,9 @@
     {
       "kind": "api",
       "key": "disposeFinding",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.findings.open",
+      "milestone": "V5",
       "notes": "Consults and messages"
     },
     {
@@ -2314,9 +2354,9 @@
     {
       "kind": "api",
       "key": "enumerateBudgets",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Budgets (2.0.0)"
     },
     {
@@ -2330,9 +2370,9 @@
     {
       "kind": "api",
       "key": "enumerateConsults",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Consults and messages"
     },
     {
@@ -2370,9 +2410,9 @@
     {
       "kind": "api",
       "key": "enumerateDisputes",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Escalations and disputes (2.0.0)"
     },
     {
@@ -2418,9 +2458,9 @@
     {
       "kind": "api",
       "key": "enumerateEscalations",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Escalations and disputes (2.0.0)"
     },
     {
@@ -2434,9 +2474,9 @@
     {
       "kind": "api",
       "key": "enumerateFindings",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "setting:armada.findings.showInProblems",
+      "milestone": "V5",
       "notes": "Consults and messages"
     },
     {
@@ -2474,9 +2514,9 @@
     {
       "kind": "api",
       "key": "enumerateGuardEvents",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Guards (2.0.0)"
     },
     {
@@ -2538,18 +2578,18 @@
     {
       "kind": "api",
       "key": "enumerateMessageThreads",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Consults and messages"
     },
     {
       "kind": "api",
       "key": "enumerateMessages",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Consults and messages"
+      "notes": "A thread is read with its messages (getMessageThread); the list across threads is for scripts and agents"
     },
     {
       "kind": "api",
@@ -2930,10 +2970,10 @@
     {
       "kind": "api",
       "key": "getBudget",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Budgets (2.0.0)"
+      "notes": "The Guards page in Manage lists every budget with what is used (enumerateBudgets); reading one by id is for scripts and agents"
     },
     {
       "kind": "api",
@@ -3042,9 +3082,9 @@
     {
       "kind": "api",
       "key": "getConsult",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Consults and messages"
     },
     {
@@ -3082,9 +3122,9 @@
     {
       "kind": "api",
       "key": "getDispute",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.findings.open",
+      "milestone": "V5",
       "notes": "Escalations and disputes (2.0.0)"
     },
     {
@@ -3106,9 +3146,9 @@
     {
       "kind": "api",
       "key": "getEffectiveGuards",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Guards (2.0.0)"
     },
     {
@@ -3202,9 +3242,9 @@
     {
       "kind": "api",
       "key": "getEscalation",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Escalations and disputes (2.0.0)"
     },
     {
@@ -3234,9 +3274,9 @@
     {
       "kind": "api",
       "key": "getFinding",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.findings.open",
+      "milestone": "V5",
       "notes": "Consults and messages"
     },
     {
@@ -3306,9 +3346,9 @@
     {
       "kind": "api",
       "key": "getGuards",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Guards (2.0.0)"
     },
     {
@@ -3394,10 +3434,10 @@
     {
       "kind": "api",
       "key": "getLineageRetrospective",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Lineages and freezes (2.0.0)"
+      "notes": "What a finished lineage took is on the phone and in the TUI; the editor shows the findings on their lines"
     },
     {
       "kind": "api",
@@ -3426,9 +3466,9 @@
     {
       "kind": "api",
       "key": "getMessageThread",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Consults and messages"
     },
     {
@@ -4850,9 +4890,9 @@
     {
       "kind": "api",
       "key": "passUpEscalation",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Escalations and disputes (2.0.0)"
     },
     {
@@ -5162,9 +5202,9 @@
     {
       "kind": "api",
       "key": "reopenFinding",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.findings.open",
+      "milestone": "V5",
       "notes": "Consults and messages"
     },
     {
@@ -5474,17 +5514,17 @@
     {
       "kind": "api",
       "key": "sendMessage",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.leaveMessage",
+      "milestone": "V5",
       "notes": "Consults and messages"
     },
     {
       "kind": "api",
       "key": "setBudget",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Budgets (2.0.0)"
     },
     {
@@ -5530,9 +5570,9 @@
     {
       "kind": "api",
       "key": "setGuardLimit",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Guards (2.0.0)"
     },
     {
@@ -5578,9 +5618,9 @@
     {
       "kind": "api",
       "key": "settleFreeze",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Lineages and freezes (2.0.0)"
     },
     {
@@ -6058,9 +6098,9 @@
     {
       "kind": "api",
       "key": "verifyFinding",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.findings.open",
+      "milestone": "V5",
       "notes": "Consults and messages"
     },
     {
@@ -6854,6 +6894,54 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "TUI-only route: Opens the Tasks tab of Activity (the dashboard page comes with AG-4.28)"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/consults",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Consults list of Missions, Feedback"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/disputes",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Disputes list of Missions, Feedback"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/disputes/:id",
+      "status": "implemented",
+      "surface": "command:armada.findings.open",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the finding in dispute"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/escalations",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Escalations list of Missions, Feedback"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/findings",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Findings list of Missions, Feedback"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/message-threads",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Messages list of Missions, Feedback"
     },
     {
       "kind": "tui",

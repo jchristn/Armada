@@ -33,6 +33,11 @@ background, appears while work is frozen (click it for the freezes and who can r
   field with the employee's reason, then asks: **Approve**, **Edit, Then Approve...** (a hire only: change its name,
   title, duties, manager or instructions first), **Deny...** with a reason the employee reads, or open the
   conversation it came from.
+  Three more kinds ask for a choice instead of a yes or no, and each has its own icon. A **question that went up** lists
+  the options of the employee that asks, with the recommended one marked, and takes an answer in words. A **dispute**
+  opens both sides in the editor, then asks which one stands, or whether the plan or the specification changes, and why.
+  A **limit that stopped work** says what was reached and offers **Let it go on**, **Go on with a higher limit** and
+  **End this work**, which asks first.
 - **Executives**: a chat with an executive, as on the dashboard: the header names the executive (with **Frozen** while
   its work is held) and opens a picker of the executives, a page at a time, with **New executive** (the dashboard's
   create page); another executive starts a new conversation. The info button opens the executive's desk. Your
@@ -298,6 +303,18 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 `vsix/armada-vscode-<version>.vsix` and installs it. For a `.vsix` from a release, use
 `code --install-extension <file>`.
 
+## What reviewers found
+
+A finding of a reviewer about the work on an open folder shows in the **Problems** panel, on its file and line, with
+what it waits for: an answer, a check or a decision. A finding that blocks the work is a warning, any other is
+information. It leaves the panel once it is settled. The folder has to be the repository of a vessel; a finding that
+names no file, or a path outside the folder, is only in the list that **Armada: Show Findings in This Workspace...**
+opens. The light bulb on a problem, or a pick from that list, opens the whole finding as a text document (what is wrong,
+what would settle it, the answer, who decided a dispute, the history) and offers what may be done now: **Fixed** (with
+the commit), **Rejected** or **Put off** with a reason, or **Accept the answer** and **Send it back**. The Admiral
+checks that you may. An agent wrote these texts, so they are always shown as plain text, never as links or commands.
+Set `armada.findings.showInProblems` to `false` to keep the Problems panel for your own tools.
+
 ## Settings
 
 | Setting | Default | Meaning |
@@ -315,6 +332,7 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | `armada.liveUpdates.pollIntervalSeconds` | `60` | Polling interval when the socket is off or down (10 to 3600) |
 | `armada.decorations.enabled` | `true` | Conflict and hotspot file decorations |
 | `armada.decorations.hotspotLimit` | `10` | Hotspot directories to decorate (0 turns them off) |
+| `armada.findings.showInProblems` | `true` | Show what reviewers found as problems on their file and line |
 | `armada.notifications.onCapture` | `true` | Notify when an entry is captured for the open repository's vessel |
 
 ## Commands
@@ -343,6 +361,8 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | Armada: Bring Back Employee... | Give a retired employee work again, under its old manager or another one |
 | Armada: Talk With Employee... | A conversation with any employee on the vessel open in this window |
 | Armada: Send to Employee... | Send an employee a message with the lines selected in the editor; a remote employee gets a task and its answer opens here |
+| Armada: Leave A Message... | Leave an employee a note, which it reads at its next run. To get an answer while you wait, talk with it |
+| Armada: Show Findings in This Workspace... | List what reviewers found in the work on the open folders, open one and answer it |
 | Armada: Search the Directory..., Clear Directory Search | Show who matches words, a duty, a skill or a tag in the Organization view |
 | Armada: Show Retired Employees, Hide Retired Employees | Show or hide retired employees in the Organization view |
 | Armada: Refresh Organization | Read the organization again |

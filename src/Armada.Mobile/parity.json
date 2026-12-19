@@ -145,6 +145,14 @@
     },
     {
       "kind": "route",
+      "key": "/consults/:id",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "What employees ask each other is read at a desk; what reaches a person is a card in Needs You."
+    },
+    {
+      "kind": "route",
       "key": "/conversations/:conversationId",
       "status": "implemented",
       "mobile": "src/app/(app)/(ask)/conversations/[conversationId].tsx",
@@ -209,6 +217,14 @@
     },
     {
       "kind": "route",
+      "key": "/escalations/:id",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "A question that went up is a card in Needs You (/inbox?item=) with its options; its answer stays in the lineage."
+    },
+    {
+      "kind": "route",
       "key": "/evaluations",
       "status": "not-applicable",
       "mobile": "",
@@ -254,6 +270,14 @@
       "mobile": "src/app/(app)/(ask)/executives/new.tsx",
       "workstream": "AG-2.40",
       "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/findings/:id",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "A finding opens as a sheet in its lineage, with its history and who decided it; whoever made the work answers it, at a desk."
     },
     {
       "kind": "route",
@@ -310,6 +334,14 @@
       "mobile": "src/app/(app)/(work)/merge-queue/[id].tsx",
       "workstream": "W2.4",
       "notes": "MergeEntryDetail"
+    },
+    {
+      "kind": "route",
+      "key": "/message-threads/:id",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "The phone sends a message to an employee; threads are read at a desk."
     },
     {
       "kind": "route",
@@ -945,6 +977,14 @@
     },
     {
       "kind": "tab",
+      "key": "MissionsHub:feedback",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Findings, disputes and questions are read in their lineage, and what waits for a person is a card in Needs You; there is no list across lineages"
+    },
+    {
+      "kind": "tab",
       "key": "MissionsHub:merge-queue",
       "status": "implemented",
       "mobile": "MergeQueueList",
@@ -1170,10 +1210,10 @@
     {
       "kind": "api",
       "key": "answerEscalation",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-7.21",
-      "notes": "Escalations and disputes (2.0.0)"
+      "workstream": "AG-7.26",
+      "notes": "The card in Needs You answers through answerInboxItem, with the same options"
     },
     {
       "kind": "api",
@@ -1410,10 +1450,10 @@
     {
       "kind": "api",
       "key": "clearBudget",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-7.26",
-      "notes": "Budgets (2.0.0)"
+      "notes": "Budgets and limits are set at a desk; the phone shows how close a lineage is to its limits, and a freeze card raises one for its own work"
     },
     {
       "kind": "api",
@@ -1426,10 +1466,10 @@
     {
       "kind": "api",
       "key": "clearGuardLimit",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-7.33",
-      "notes": "Guards (2.0.0)"
+      "workstream": "AG-7.26",
+      "notes": "Budgets and limits are set at a desk; the phone shows how close a lineage is to its limits, and a freeze card raises one for its own work"
     },
     {
       "kind": "api",
@@ -1786,10 +1826,10 @@
     {
       "kind": "api",
       "key": "decideDispute",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-7.21",
-      "notes": "Escalations and disputes (2.0.0)"
+      "workstream": "AG-7.26",
+      "notes": "The card in Needs You answers through answerInboxItem, with the same options"
     },
     {
       "kind": "api",
@@ -2218,10 +2258,10 @@
     {
       "kind": "api",
       "key": "dismissInboxNotices",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "AG-7.21",
-      "notes": "Escalations and disputes (2.0.0)"
+      "status": "implemented",
+      "mobile": "src/screens/NeedsYouScreen.tsx",
+      "workstream": "AG-7.26",
+      "notes": "Dismisses the good-to-know items, up to the newest one shown"
     },
     {
       "kind": "api",
@@ -2234,10 +2274,10 @@
     {
       "kind": "api",
       "key": "disposeFinding",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-7.26",
-      "notes": "Consults and messages"
+      "notes": "Whoever made the work answers a finding, and whoever raised it checks; the phone shows the result in the lineage"
     },
     {
       "kind": "api",
@@ -2386,10 +2426,10 @@
     {
       "kind": "api",
       "key": "enumerateBudgets",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-7.26",
-      "notes": "Budgets (2.0.0)"
+      "notes": "Budgets and limits are set at a desk; the phone shows how close a lineage is to its limits, and a freeze card raises one for its own work"
     },
     {
       "kind": "api",
@@ -2402,10 +2442,10 @@
     {
       "kind": "api",
       "key": "enumerateConsults",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-7.26",
-      "notes": "Consults and messages"
+      "notes": "What employees write to each other is read at a desk; what needs a person is a card in Needs You"
     },
     {
       "kind": "api",
@@ -2442,10 +2482,10 @@
     {
       "kind": "api",
       "key": "enumerateDisputes",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "AG-7.21",
-      "notes": "Escalations and disputes (2.0.0)"
+      "status": "implemented",
+      "mobile": "src/screens/operations/LineageFeedback.tsx",
+      "workstream": "AG-7.26",
+      "notes": "The disputes of a lineage, with who decided"
     },
     {
       "kind": "api",
@@ -2490,10 +2530,10 @@
     {
       "kind": "api",
       "key": "enumerateEscalations",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "AG-7.21",
-      "notes": "Escalations and disputes (2.0.0)"
+      "status": "implemented",
+      "mobile": "src/screens/operations/LineageFeedback.tsx",
+      "workstream": "AG-7.26",
+      "notes": "The questions of a lineage, with their answers"
     },
     {
       "kind": "api",
@@ -2506,10 +2546,10 @@
     {
       "kind": "api",
       "key": "enumerateFindings",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/operations/LineageFeedback.tsx",
       "workstream": "AG-7.26",
-      "notes": "Consults and messages"
+      "notes": "The findings of a lineage"
     },
     {
       "kind": "api",
@@ -2546,10 +2586,10 @@
     {
       "kind": "api",
       "key": "enumerateGuardEvents",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-7.33",
-      "notes": "Guards (2.0.0)"
+      "workstream": "AG-7.26",
+      "notes": "The limits that tripped are in the timeline of their lineage"
     },
     {
       "kind": "api",
@@ -2610,18 +2650,18 @@
     {
       "kind": "api",
       "key": "enumerateMessageThreads",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-7.26",
-      "notes": "Consults and messages"
+      "notes": "What employees write to each other is read at a desk; what needs a person is a card in Needs You"
     },
     {
       "kind": "api",
       "key": "enumerateMessages",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-7.26",
-      "notes": "Consults and messages"
+      "notes": "What employees write to each other is read at a desk; what needs a person is a card in Needs You"
     },
     {
       "kind": "api",
@@ -3002,10 +3042,10 @@
     {
       "kind": "api",
       "key": "getBudget",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-7.26",
-      "notes": "Budgets (2.0.0)"
+      "notes": "Budgets and limits are set at a desk; the phone shows how close a lineage is to its limits, and a freeze card raises one for its own work"
     },
     {
       "kind": "api",
@@ -3114,10 +3154,10 @@
     {
       "kind": "api",
       "key": "getConsult",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-7.26",
-      "notes": "Consults and messages"
+      "notes": "What employees write to each other is read at a desk; what needs a person is a card in Needs You"
     },
     {
       "kind": "api",
@@ -3154,10 +3194,10 @@
     {
       "kind": "api",
       "key": "getDispute",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-7.21",
-      "notes": "Escalations and disputes (2.0.0)"
+      "workstream": "AG-7.26",
+      "notes": "A dispute comes with its card and with its lineage (enumerateDisputes)"
     },
     {
       "kind": "api",
@@ -3178,10 +3218,10 @@
     {
       "kind": "api",
       "key": "getEffectiveGuards",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "AG-7.33",
-      "notes": "Guards (2.0.0)"
+      "status": "implemented",
+      "mobile": "src/screens/operations/LineageFeedback.tsx",
+      "workstream": "AG-7.26",
+      "notes": "How close a lineage is to its limits"
     },
     {
       "kind": "api",
@@ -3274,10 +3314,10 @@
     {
       "kind": "api",
       "key": "getEscalation",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-7.21",
-      "notes": "Escalations and disputes (2.0.0)"
+      "workstream": "AG-7.26",
+      "notes": "A question comes with its card and with its lineage (enumerateEscalations)"
     },
     {
       "kind": "api",
@@ -3306,10 +3346,10 @@
     {
       "kind": "api",
       "key": "getFinding",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/operations/LineageFeedback.tsx",
       "workstream": "AG-7.26",
-      "notes": "Consults and messages"
+      "notes": "One finding with its history"
     },
     {
       "kind": "api",
@@ -3378,10 +3418,10 @@
     {
       "kind": "api",
       "key": "getGuards",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-7.33",
-      "notes": "Guards (2.0.0)"
+      "workstream": "AG-7.26",
+      "notes": "Budgets and limits are set at a desk; the phone shows how close a lineage is to its limits, and a freeze card raises one for its own work"
     },
     {
       "kind": "api",
@@ -3466,10 +3506,10 @@
     {
       "kind": "api",
       "key": "getLineageRetrospective",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Lineages and freezes (2.0.0)"
+      "status": "implemented",
+      "mobile": "src/screens/operations/LineageFeedback.tsx",
+      "workstream": "AG-7.26",
+      "notes": "What a finished lineage took"
     },
     {
       "kind": "api",
@@ -3498,10 +3538,10 @@
     {
       "kind": "api",
       "key": "getMessageThread",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-7.26",
-      "notes": "Consults and messages"
+      "notes": "What employees write to each other is read at a desk; what needs a person is a card in Needs You"
     },
     {
       "kind": "api",
@@ -4954,10 +4994,10 @@
     {
       "kind": "api",
       "key": "passUpEscalation",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-7.21",
-      "notes": "Escalations and disputes (2.0.0)"
+      "workstream": "AG-7.26",
+      "notes": "A person is the last level, so the card has nothing to pass up to"
     },
     {
       "kind": "api",
@@ -5266,10 +5306,10 @@
     {
       "kind": "api",
       "key": "reopenFinding",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-7.26",
-      "notes": "Consults and messages"
+      "notes": "Whoever made the work answers a finding, and whoever raised it checks; the phone shows the result in the lineage"
     },
     {
       "kind": "api",
@@ -5578,18 +5618,18 @@
     {
       "kind": "api",
       "key": "sendMessage",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/organization/LeaveMessageSheet.tsx",
       "workstream": "AG-7.26",
-      "notes": "Consults and messages"
+      "notes": "Leave A Message on the employee summary"
     },
     {
       "kind": "api",
       "key": "setBudget",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-7.26",
-      "notes": "Budgets (2.0.0)"
+      "notes": "Budgets and limits are set at a desk; the phone shows how close a lineage is to its limits, and a freeze card raises one for its own work"
     },
     {
       "kind": "api",
@@ -5634,10 +5674,10 @@
     {
       "kind": "api",
       "key": "setGuardLimit",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-7.33",
-      "notes": "Guards (2.0.0)"
+      "workstream": "AG-7.26",
+      "notes": "Budgets and limits are set at a desk; the phone shows how close a lineage is to its limits, and a freeze card raises one for its own work"
     },
     {
       "kind": "api",
@@ -5682,10 +5722,10 @@
     {
       "kind": "api",
       "key": "settleFreeze",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Lineages and freezes (2.0.0)"
+      "workstream": "AG-7.26",
+      "notes": "The card in Needs You answers through answerInboxItem, with the same options"
     },
     {
       "kind": "api",
@@ -6162,10 +6202,10 @@
     {
       "kind": "api",
       "key": "verifyFinding",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-7.26",
-      "notes": "Consults and messages"
+      "notes": "Whoever made the work answers a finding, and whoever raised it checks; the phone shows the result in the lineage"
     },
     {
       "kind": "api",

@@ -151,6 +151,10 @@ def title_for(pattern, labels=None):
 
 # These browser administration/recovery pages are explicitly documented as not applicable in mobile/parity.json.
 DASHBOARD_ONLY_ROUTES = {
+    "/findings/:id": ("AG-7.26", "A finding opens as a sheet in its lineage, with its history and who decided it; whoever made the work answers it, at a desk."),
+    "/escalations/:id": ("AG-7.26", "A question that went up is a card in Needs You (/inbox?item=) with its options; its answer stays in the lineage."),
+    "/consults/:id": ("AG-7.26", "What employees ask each other is read at a desk; what reaches a person is a card in Needs You."),
+    "/message-threads/:id": ("AG-7.26", "The phone sends a message to an employee; threads are read at a desk."),
     "/*": ("W0.5", "Browser catch-all renders the shared NotFound recovery page; native routers already handle unmatched routes."),
     "/battery": ("W3.2", "Server filesystem pack editing is dashboard-only; native has no pack editor."),
     "/employee-templates/:id": ("AG-4.29", "A template is read and changed at a desk; the phone hires through requests in Needs You."),

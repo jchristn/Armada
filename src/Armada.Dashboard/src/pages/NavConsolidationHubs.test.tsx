@@ -68,7 +68,7 @@ describe('v1.2.0 hub tabs', () => {
 
   it('Missions hosts Voyages, the Merge Queue, and the Black Box, deep-linked by ?tab=blackbox', async () => {
     renderAt('/missions?tab=blackbox&bbtab=fingerprints', <MissionsHub />);
-    expect(tabNames('Mission sections')).toEqual(['Missions', 'Voyages', 'Merge Queue', 'Black Box']);
+    expect(tabNames('Mission sections')).toEqual(['Missions', 'Voyages', 'Merge Queue', 'Feedback', 'Black Box']);
     expect(await screen.findByText('black box panel')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Black Box' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Black Box' })).toHaveAttribute('title', 'Failure records for missions and voyages: where, how and why each failed, and how to recover');

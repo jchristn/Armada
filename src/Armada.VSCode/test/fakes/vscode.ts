@@ -308,6 +308,47 @@ export const workspace = {
   textDocuments: [] as unknown[],
 };
 
+export class Position {
+  public constructor(public line: number, public character: number) {}
+}
+
+export class Range {
+  public readonly start: Position;
+  public readonly end: Position;
+  public constructor(startLine: number, startCharacter: number, endLine: number, endCharacter: number) {
+    this.start = new Position(startLine, startCharacter);
+    this.end = new Position(endLine, endCharacter);
+  }
+}
+
+export enum DiagnosticSeverity { Error = 0, Warning = 1, Information = 2, Hint = 3 }
+
+export class Diagnostic {
+  public source?: string;
+  public code?: unknown;
+  public constructor(public range: Range, public message: string, public severity: DiagnosticSeverity) {}
+}
+
+export const CodeActionKind = { QuickFix: 'quickfix' };
+
+export class CodeAction {
+  public command?: any;
+  public diagnostics?: Diagnostic[];
+  public constructor(public title: string, public kind?: unknown) {}
+}
+
+/** The problems shown, by file. */
+export const problems = new Map<string, Diagnostic[]>();
+
+export const languages = {
+  createDiagnosticCollection: () => ({
+    set: (uri: Uri, items: Diagnostic[]) => { problems.set(uri.fsPath, items); },
+    clear: () => problems.clear(),
+    dispose: () => problems.clear(),
+  }),
+  registerCodeActionsProvider: () => new Disposable(() => undefined),
+};
+
 /** In-memory SecretStorage. */
 export class FakeSecretStorage {
   public readonly values = new Map<string, string>();

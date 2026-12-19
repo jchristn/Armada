@@ -74,6 +74,16 @@ namespace Armada.Tui.Approvals
         }
 
         /// <summary>
+        /// What Enter does on an item.
+        /// </summary>
+        /// <param name="inbox">Inbox item, or null.</param>
+        /// <returns>English label.</returns>
+        public static string OpenLabel(InboxItem? inbox)
+        {
+            return inbox?.Kind == InboxItemKinds.Escalation ? "Open the question" : "Open";
+        }
+
+        /// <summary>
         /// True when <see cref="Lines"/> says more than the server's sentence, which is then left out so that the keys fit
         /// on the item's line at 80 columns.
         /// </summary>
@@ -98,7 +108,7 @@ namespace Armada.Tui.Approvals
                 case InboxItemKinds.Dispute: return FeedbackLinks.Finding(inbox.EntityId);
                 case InboxItemKinds.GuardFreeze:
                 case InboxItemKinds.LineageRenewal: return String.IsNullOrEmpty(inbox.LineageId) ? TabLinks.FreezesPath : "/lineages/" + Uri.EscapeDataString(inbox.LineageId);
-                case InboxItemKinds.BudgetWarning: return FeedbackLinks.BudgetsPath;
+                case InboxItemKinds.BudgetWarning: return inbox.Href != null && (inbox.Href.StartsWith("/employees/", StringComparison.Ordinal) || inbox.Href.StartsWith("/lineages/", StringComparison.Ordinal)) ? inbox.Href : FeedbackLinks.BudgetsPath;
                 default: return null;
             }
         }

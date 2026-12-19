@@ -64,6 +64,33 @@ While anything is frozen a banner stands above every page, with the way to the F
 lineage opens at `/lineages/{id}` with the trail `Dashboard > Activity > Lineages > {id}`. The Credentials tab of
 Settings is Access (`/server?tab=access`); `?tab=credentials` still opens it.
 
+## Findings, disputes, questions and guards
+
+The Missions hub has a Feedback tab (`/missions?tab=feedback`) with five lists: Findings, Disputes, Escalations,
+Consults and Messages (`&view=disputes`, `escalations`, `consults`, `messages`; `&employee={id}` keeps the messages of
+one employee). Each record has a page with the trail `Dashboard > Missions > Feedback > {title}`:
+
+| Page | Shows |
+|---|---|
+| `/findings/{id}` | What is wrong, what was done about it, whether that was accepted, and its dispute with both sides and the decision |
+| `/escalations/{id}` | The question, its options, the way it went up and the answer |
+| `/consults/{id}` | One question to a colleague and its answer |
+| `/message-threads/{id}` | The messages of a thread, who read them, and a box to write in |
+
+A mission, a voyage and a lineage list their findings, one row each. The lineage page adds the counters of its limits
+("Hop 5 of 8") and a picture of who handed what to whom, with the same as a list below it. A finding, a question that
+went up and a dispute each have a color, an icon and a border of their own, defined once in
+`components/feedback/Feedback.css`.
+
+Settings, Guards (`/server?tab=guards`) has four views: Freezes (the default, so the older address still opens it),
+Limits (`&view=limits`, for the tenant or for any employee), What limits stopped (`&view=trips`) and Budgets
+(`&view=budgets`, empty until somebody sets one).
+
+Needs You has three sections: what waits for a decision, what went wrong, and Good to know, which needs no answer and can
+be dismissed. Questions, disputes and stops by a limit are answered on their cards, and items of one kind from one piece
+of work stand under one line. `/inbox?item={id}` brings one item into view; when it no longer waits, the page says so and
+links to what became of it. An employee's page offers Talk and Leave a message, each with a line that says when it is read.
+
 ## The Captains hub in 1.5.0
 
 The Captains hub is where everything about who does the work lives, so the 1.5.0 views for model reliability went

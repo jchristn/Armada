@@ -6,6 +6,7 @@ import { translateTemplate } from '../i18n/runtime';
 import { LIVE_REFRESH_DEBOUNCE_MS } from '../lib/useLiveRefresh';
 import type { Mission, Voyage, WebSocketMessage } from 'armada-ai-client/types/models';
 
+vi.mock('../components/feedback/FindingsCard', () => ({ default: () => null }));
 vi.mock('armada-ai-client', () => ({
   getVoyage: vi.fn(),
   getVoyageBlockers: vi.fn(() => Promise.reject(new Error('not served'))),
