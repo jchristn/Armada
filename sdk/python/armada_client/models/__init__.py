@@ -1828,6 +1828,8 @@ if TYPE_CHECKING:
     from .voyage_blocker_action_enum import VoyageBlockerActionEnum
     from .voyage_blocker_reason_enum import VoyageBlockerReasonEnum
     from .voyage_blocker_report import VoyageBlockerReport
+    from .voyage_blocker_report_summary_params_type_0 import VoyageBlockerReportSummaryParamsType0
+    from .voyage_blocker_summary_params_type_0 import VoyageBlockerSummaryParamsType0
     from .voyage_cancel_result import VoyageCancelResult
     from .voyage_delete_result import VoyageDeleteResult
     from .voyage_progress import VoyageProgress
@@ -3694,6 +3696,8 @@ _MODULES = {
     "VoyageBlockerActionEnum": ".voyage_blocker_action_enum",
     "VoyageBlockerReasonEnum": ".voyage_blocker_reason_enum",
     "VoyageBlockerReport": ".voyage_blocker_report",
+    "VoyageBlockerReportSummaryParamsType0": ".voyage_blocker_report_summary_params_type_0",
+    "VoyageBlockerSummaryParamsType0": ".voyage_blocker_summary_params_type_0",
     "VoyageCancelResult": ".voyage_cancel_result",
     "VoyageDeleteResult": ".voyage_delete_result",
     "VoyageProgress": ".voyage_progress",
@@ -5561,6 +5565,8 @@ __all__ = (
     "VoyageBlockerActionEnum",
     "VoyageBlockerReasonEnum",
     "VoyageBlockerReport",
+    "VoyageBlockerReportSummaryParamsType0",
+    "VoyageBlockerSummaryParamsType0",
     "VoyageCancelResult",
     "VoyageDeleteResult",
     "VoyageProgress",

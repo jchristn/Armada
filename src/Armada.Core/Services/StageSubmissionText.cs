@@ -179,6 +179,24 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// What a stage says to a person: the captain's own words without submission blocks (also one that was cut off) and
+        /// without result and verdict marker lines.
+        /// </summary>
+        /// <param name="output">Stage output, or its beginning.</param>
+        /// <returns>The words, or null when the captain wrote none.</returns>
+        public static string? SpokenText(string? output)
+        {
+            string? words = WithoutBlocks(output);
+            if (String.IsNullOrWhiteSpace(words)) return null;
+            int cut = words.IndexOf("\n" + BoundaryMarker + " ", StringComparison.Ordinal);
+            if (cut >= 0) words = words.Substring(0, cut);
+            words = String.Join("\n", words.Split('\n').Where(line =>
+                !line.TrimStart().StartsWith(StageOutputContract.ResultMarker, StringComparison.Ordinal)
+                && !line.TrimStart().StartsWith(StageOutputContract.VerdictMarker, StringComparison.Ordinal))).Trim();
+            return words.Length == 0 ? null : words;
+        }
+
+        /// <summary>
         /// The canonical text of a submission, in the form the existing parsers read: the plan in an armada-plan fence, or
         /// the sections, findings, evidence and final verdict or result line.
         /// </summary>

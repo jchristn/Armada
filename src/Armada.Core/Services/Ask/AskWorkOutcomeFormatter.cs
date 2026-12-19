@@ -29,9 +29,15 @@ namespace Armada.Core.Services.Ask
         public const int MaxExcerptChars = 280;
 
         /// <summary>
-        /// Maximum characters of a captain's final message given to the captain in its report context.
+        /// Characters of each final message given to the captain in its report context when many missions share it.
         /// </summary>
         public const int MaxReportMessageChars = 2000;
+
+        /// <summary>
+        /// Characters of final messages in one report context. One mission may use them all, so that a lead reads the whole
+        /// report of a researcher, sources included.
+        /// </summary>
+        public const int MaxReportContextChars = 12000;
 
         #endregion
 
@@ -91,7 +97,7 @@ namespace Armada.Core.Services.Ask
                     builder.Append("- " + MissionLine(mission) + "\n");
                     foreach (AskWorkCheckResult check in mission.Checks.Where(c => c.Status != CheckRunStatusEnum.Pending.ToString() && c.Status != CheckRunStatusEnum.Running.ToString()))
                         builder.Append("  - " + CheckLine(check) + "\n");
-                    string? excerpt = Excerpt(mission.FinalMessage, MaxExcerptChars);
+                    string? excerpt = Excerpt(StageSubmissionText.SpokenText(mission.FinalMessage), MaxExcerptChars);
                     if (excerpt != null) builder.Append("  - Captain's final message: \"" + excerpt + "\"\n");
                     lines++;
                 }
@@ -145,7 +151,9 @@ namespace Armada.Core.Services.Ask
                     builder.Append("Target " + TargetLine(target) + "\n");
             }
 
-            foreach (AskWorkMissionResult mission in MissionRows(snapshot, result).Take(50))
+            List<AskWorkMissionResult> missions = MissionRows(snapshot, result).Take(50).ToList();
+            int share = Math.Max(MaxReportMessageChars, MaxReportContextChars / Math.Max(1, missions.Count));
+            foreach (AskWorkMissionResult mission in missions)
             {
                 builder.Append("Mission \"" + mission.Title + "\" (" + mission.MissionId + ")");
                 if (!String.IsNullOrEmpty(mission.VesselName)) builder.Append(" on " + mission.VesselName);
@@ -167,8 +175,11 @@ namespace Armada.Core.Services.Ask
                 if (!String.IsNullOrWhiteSpace(mission.FinalMessage))
                 {
                     builder.Append("  Captain's final message:\n");
-                    foreach (string line in Clip(mission.FinalMessage!.Trim(), MaxReportMessageChars).Split('\n'))
-                        builder.Append("    " + line.TrimEnd('\r') + "\n");
+                    string message = mission.FinalMessage!.Trim();
+                    string shown = Clip(message, share);
+                    if (mission.FinalMessageSource.HasValue) builder.Append(UntrustedContent.Wrap(mission.FinalMessageSource.Value, shown, mission.MissionId) + "\n");
+                    else foreach (string line in shown.Split('\n')) builder.Append("    " + line.TrimEnd('\r') + "\n");
+                    if (message.Length > share) builder.Append("  It is longer. Read the rest with mission_status " + mission.MissionId + ".\n");
                 }
             }
 

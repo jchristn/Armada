@@ -95,6 +95,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Migration guide of this release | `docs/SDK_MIGRATION_2.0.md` | AG-1.23 |
 | Results and validation records | `docs/HYBRID_DEVELOPMENT_RESULTS.md`, `docs/SIMULATED_USER_TESTING_RESULTS_1.0.md`, `docs/captain-usage-plan/`, `docs/concurrency/` and 3 more | No change. History: a record of work already done. It keeps the words of its time. |
 | Walkthroughs, one for each reference organization | `docs/walkthroughs/` | AG-10.7 |
+| The tour of 2.0 for a reviewer | `docs/REVIEW_2.0.md` | AG-10.7 |
 | TUI screens shown in the docs | `docs/tui-screens/` | AG-12.9 |
 | This inventory | `docs/RELEASE_INVENTORY_2.0.md` | No change. Generated. |
 
@@ -127,7 +128,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | What | Where | Updated by, or why not |
 |---|---|---|
 | Logos | `assets/logo-black.png`, `assets/logo-dark-grey.png`, `assets/logo-light-grey.png`, `assets/logo-mono-dark.png` and 5 more | No change. The brand does not change. |
-| Screenshots of the clients and both stores | `assets/screenshot-dashboard-1.png`, `assets/screenshot-dashboard-10.png`, `assets/screenshot-dashboard-11.png`, `assets/screenshot-dashboard-2.png` and 17 more | AG-12.9 |
+| Screenshots of the clients and both stores | `assets/screenshot-dashboard-1-dark.png`, `assets/screenshot-dashboard-1.png`, `assets/screenshot-dashboard-10-dark.png`, `assets/screenshot-dashboard-10.png` and 28 more | AG-12.9 |
 
 ## Repository files
 

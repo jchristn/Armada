@@ -404,6 +404,13 @@ namespace Armada.Server.Ask
                 if (next != null) return await TryStartAsync(conversation, TurnKindEnum.FollowUp, next).ConfigureAwait(false) != null;
                 foreach (EmployeeInboxItem notice in waiting)
                 {
+                    if (await _Queue.WaitsForPartsAsync(conversation, notice, token).ConfigureAwait(false))
+                    {
+                        // The end of the last part calls this again; the timer is for a part that does not end.
+                        ContinueQueue(conversationId, OfficeQueue.MaxPartsWait);
+                        continue;
+                    }
+
                     string? skip = await NoReportReasonAsync(conversation, notice, token).ConfigureAwait(false);
                     if (skip == null) return await TryStartAsync(conversation, TurnKindEnum.Report, notice).ConfigureAwait(false) != null;
                     _Logging.Debug(_Header + "report of " + notice.TrackedWorkId + " in conversation " + conversationId + " skipped: " + skip);
@@ -836,12 +843,13 @@ namespace Armada.Server.Ask
             return builder.ToString().TrimEnd();
         }
 
-        private void ContinueQueue(string conversationId)
+        private void ContinueQueue(string conversationId, TimeSpan delay = default)
         {
             _ = Task.Run(async () =>
             {
                 try
                 {
+                    if (delay > TimeSpan.Zero) await Task.Delay(delay).ConfigureAwait(false);
                     await StartNextAsync(conversationId).ConfigureAwait(false);
                 }
                 catch (Exception ex)

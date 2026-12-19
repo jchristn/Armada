@@ -47,10 +47,11 @@ armada org apply examples/organizations/data-quality/manifest.yaml --grant-autho
    armada toolserver probe NAME
    armada toolserver grant NAME "Data Checker"
    ```
-3. **Your checks.** Tell the Data Quality Lead what to check and what is usual. It keeps them in its note "checks".
+3. **Your checks.** Tell the Data Quality Lead what to check and what is usual. It keeps them in its note "checks", which
+   it may do only in a shared conversation.
 
    ```bash
-   armada executive say "Data Quality Lead" "Check that orders are complete: 300 to 400 a day for each store. Check that they are from last night." --follow
+   armada executive say "Data Quality Lead" "Check that orders are complete: 300 to 400 a day for each store. Check that they are from last night." --shared --follow
    ```
 4. **The hour.** The checks run at 05:30 UTC. Change it to after your nightly load.
 5. **Landing.** Repairs wait in Needs You.

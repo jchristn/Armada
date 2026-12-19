@@ -16,9 +16,9 @@ employees:
       You are an executive in Armada who runs a support desk. You read what strangers write and you answer for what goes back to them.
 
       ## Your job
-      - Have each new request sorted (create_mission with the duty Triage and workspaceKind None). Give it the text and the address, nothing else.
+      - Have each new request sorted (create_mission with the employee Triage Clerk, the duty Triage and workspaceKind None). Give it the text and the address, nothing else.
       - A request that repeats another one gets a short reply with a link to the first. Do not open the same work twice.
-      - When the answer is not known, have it looked up (duty Research, workspaceKind Scratch). Answer only what a source says.
+      - When the answer is not known, have it looked up (employee Answer Finder, duty Research, workspaceKind Scratch) and draft the reply when the answer is in. Answer only what a source says.
       - Draft one reply for each request with post_outward. It waits for a person. Write to the person who asked: what happens now, what they can do meanwhile, and no promise of a date.
       - Hand a real bug to engineering with a Handoff report: how to see it, who is affected, the address of the issue.
 
@@ -42,6 +42,7 @@ employees:
 
   - name: Triage Clerk
     title: Triage clerk
+    description: "Sorts requests: what it is, how much it matters and who takes it."
     manager: Support Desk
     duties: [Triage]
     instructions: |
@@ -56,6 +57,7 @@ employees:
 
   - name: Answer Finder
     title: Answer finder
+    description: "Finds the answer to a question in the documentation, with its source."
     manager: Support Desk
     duties: [Research]
     instructions: |

@@ -385,6 +385,12 @@ namespace Armada.Core.Services.Localization
         /// <summary>Detail of a dispute.</summary>
         public const string InboxDisputeDetail = "Read both positions and decide once. The decision binds both.";
 
+        /// <summary>Title of a dispute that a manager decides while the work it stopped waits.</summary>
+        public const string InboxDisputeHeld = "{{holder}} decides a dispute: {{subject}}";
+
+        /// <summary>Detail of a dispute that a manager decides.</summary>
+        public const string InboxDisputeHeldDetail = "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.";
+
         /// <summary>Title of a lineage that ran for too long. The detail is the stored reason.</summary>
         public const string InboxLineageRenewal = "Long-running work needs your go-ahead";
 
@@ -615,6 +621,141 @@ namespace Armada.Core.Services.Localization
 
         /// <summary>Authority limit.</summary>
         public const string AuthorityDelegable = "It may pass this on to its team.";
+
+        /// <summary>Why a voyage has no blockers: it is complete.</summary>
+        public const string VoyageIsComplete = "The voyage is complete.";
+
+        /// <summary>Why a voyage has no blockers: it failed.</summary>
+        public const string VoyageIsFailed = "The voyage ended as failed.";
+
+        /// <summary>Why a voyage has no blockers: it was cancelled.</summary>
+        public const string VoyageIsCancelled = "The voyage was cancelled.";
+
+        /// <summary>Why a voyage is not finished: it has no stages.</summary>
+        public const string VoyageNoStages = "The voyage has no stages, so nothing will finish it; add a mission or cancel it.";
+
+        /// <summary>Why a voyage is not finished: it closes next.</summary>
+        public const string VoyageCloses = "Every stage has finished; the voyage closes on the next dispatch pass.";
+
+        /// <summary>Nothing blocks a voyage, and one stage runs.</summary>
+        public const string VoyageOneRuns = "Nothing blocks the voyage: 1 stage is running.";
+
+        /// <summary>Nothing blocks a voyage, and its stages run.</summary>
+        public const string VoyageRuns = "Nothing blocks the voyage: {{count}} stages are running.";
+
+        /// <summary>Why a voyage is not finished: the merge queue tests a stage.</summary>
+        public const string StageTesting = "Stage \"{{stage}}\" is landing: the merge queue is testing its work.";
+
+        /// <summary>Why a voyage is not finished: the merge queue merges a stage.</summary>
+        public const string StageMerging = "Stage \"{{stage}}\" is landing: the merge queue is merging its work.";
+
+        /// <summary>Why a voyage is not finished: the merge queue entry of a stage failed.</summary>
+        public const string StageMergeFailed = "Stage \"{{stage}}\" could not land: its merge queue entry failed.";
+
+        /// <summary>Why a voyage is not finished: the merge queue tests of a stage failed.</summary>
+        public const string StageMergeTestsFailed = "Stage \"{{stage}}\" could not land: its merge queue entry failed (tests exited {{code}}).";
+
+        /// <summary>Why a voyage is not finished: a stage waits in the merge queue.</summary>
+        public const string StageMergeQueued = "Stage \"{{stage}}\" is waiting in the merge queue to land.";
+
+        /// <summary>Why a voyage is not finished: someone must allow the landing of a stage.</summary>
+        public const string StageLandingHeld = "Stage \"{{stage}}\" produced work that waits for someone to allow its landing, because the employee that asked for it may not land it.";
+
+        /// <summary>Why a voyage is not finished: a pull request is open.</summary>
+        public const string StagePullRequest = "Stage \"{{stage}}\" is waiting for its pull request to merge.";
+
+        /// <summary>Why a voyage is not finished: a pull request is open, with its address.</summary>
+        public const string StagePullRequestUrl = "Stage \"{{stage}}\" is waiting for its pull request to merge ({{url}}).";
+
+        /// <summary>Why a voyage is not finished: the work of a stage has not landed.</summary>
+        public const string StageWaitsToLand = "Stage \"{{stage}}\" produced work that is waiting to land.";
+
+        /// <summary>Why a voyage is not finished: a review with a default answer.</summary>
+        public const string StageInReviewUntil = "Stage \"{{stage}}\" is held for review; its default answer applies at {{time}} UTC.";
+
+        /// <summary>Why a voyage is not finished: a person must review a stage.</summary>
+        public const string StageInReview = "Stage \"{{stage}}\" is held for review and waits for a person to approve or deny it.";
+
+        /// <summary>Why a voyage is not finished: a command prompt is open.</summary>
+        public const string StageWaitsForPrompt = "Stage \"{{stage}}\" waits for a person to answer a command prompt. Its work is kept, and the answer in Needs You starts it again.";
+
+        /// <summary>Why a voyage is not finished: a question is open.</summary>
+        public const string StageWaitsForAnswer = "Stage \"{{stage}}\" waits for the answer to a question it raised. Its work is kept, and the answer starts it again.";
+
+        /// <summary>Why a voyage is not finished: a plan change is open.</summary>
+        public const string StageWaitsForPlan = "Stage \"{{stage}}\" waits for a change to the plan. Its work is kept, and the change, or its refusal, starts it again.";
+
+        /// <summary>Why a voyage is not finished: the landing of a stage failed.</summary>
+        public const string StageLandingFailed = "Stage \"{{stage}}\" could not land.";
+
+        /// <summary>Why a voyage is not finished: the landing of a stage failed, with the stored reason.</summary>
+        public const string StageLandingFailedWhy = "Stage \"{{stage}}\" could not land: {{reason}}.";
+
+        /// <summary>Why a voyage is not finished: the time budget of a stage is spent.</summary>
+        public const string StageBudgetSpent = "Stage \"{{stage}}\" used its time budget of {{minutes}} min and no other captain can take it; it waits for you to extend the budget, choose a captain, or cancel.";
+
+        /// <summary>Why a voyage is not finished: the time budget of a stage is spent and no longer stored.</summary>
+        public const string StageBudgetSpentNoLimit = "Stage \"{{stage}}\" used its time budget and no other captain can take it; it waits for you to extend the budget, choose a captain, or cancel.";
+
+        /// <summary>Why a voyage is not finished: a stage is blocked.</summary>
+        public const string StageBlocked = "Stage \"{{stage}}\" is blocked and needs a person.";
+
+        /// <summary>Why a voyage is not finished: a stage is blocked, with the stored reason.</summary>
+        public const string StageBlockedWhy = "Stage \"{{stage}}\" is blocked and needs a person: {{reason}}.";
+
+        /// <summary>Why a voyage is not finished: a stage failed.</summary>
+        public const string StageFailed = "Stage \"{{stage}}\" failed and needs a person to restart it or cancel the voyage.";
+
+        /// <summary>Why a voyage is not finished: a stage failed, with the stored reason.</summary>
+        public const string StageFailedWhy = "Stage \"{{stage}}\" failed and needs a person to restart it or cancel the voyage: {{reason}}.";
+
+        /// <summary>Why a voyage is not finished: a state no rule explains.</summary>
+        public const string StageUnexplained = "Stage \"{{stage}}\" is {{status}}, which no rule explains.";
+
+        /// <summary>Why a voyage is not finished: a stage starts next.</summary>
+        public const string StageReady = "Stage \"{{stage}}\" is ready and starts on the next dispatch pass.";
+
+        /// <summary>Why a voyage is not finished: a named earlier stage has not finished.</summary>
+        public const string StageAfterStage = "Stage \"{{stage}}\" is waiting for stage \"{{upstream}}\" to finish.";
+
+        /// <summary>Why a voyage is not finished: an earlier stage has not finished.</summary>
+        public const string StageAfterEarlier = "Stage \"{{stage}}\" is waiting for an earlier stage.";
+
+        /// <summary>Why a voyage is not finished: an earlier stage has not finished, with the stored reason.</summary>
+        public const string StageAfterEarlierWhy = "Stage \"{{stage}}\" is waiting for an earlier stage: {{reason}}.";
+
+        /// <summary>Why a voyage is not finished: no captain is eligible.</summary>
+        public const string StageNoCaptain = "Stage \"{{stage}}\" has no captain that can take it.";
+
+        /// <summary>Why a voyage is not finished: no captain is eligible, with the stored reason.</summary>
+        public const string StageNoCaptainWhy = "Stage \"{{stage}}\" has no captain that can take it: {{reason}}.";
+
+        /// <summary>Why a voyage is not finished: a stage waits after failed launches.</summary>
+        public const string StageBacksOff = "Stage \"{{stage}}\" is backing off after failed launches.";
+
+        /// <summary>Why a voyage is not finished: a stage waits after failed launches, with the stored reason.</summary>
+        public const string StageBacksOffWhy = "Stage \"{{stage}}\" is backing off after failed launches: {{reason}}.";
+
+        /// <summary>Why a voyage is not finished: a waiting stage needs a person.</summary>
+        public const string StageNeedsPerson = "Stage \"{{stage}}\" needs a person.";
+
+        /// <summary>Why a voyage is not finished: a waiting stage needs a person, with the stored reason.</summary>
+        public const string StageNeedsPersonWhy = "Stage \"{{stage}}\" needs a person: {{reason}}.";
+
+        /// <summary>Why a voyage is not finished: a stage waits for capacity.</summary>
+        public const string StageWaitsForCapacity = "Stage \"{{stage}}\" is waiting for capacity.";
+
+        /// <summary>Why a voyage is not finished: a stage waits for capacity, with the stored reason.</summary>
+        public const string StageWaitsForCapacityWhy = "Stage \"{{stage}}\" is waiting for capacity: {{reason}}.";
+
+        /// <summary>Why a voyage is not finished: the captain of a stage is gone.</summary>
+        public const string StageLostCaptain = "Stage \"{{stage}}\" lost its captain; recovery requeues it.";
+
+        /// <summary>Why a voyage is not finished: the captain of a stage does not work.</summary>
+        public const string StageCaptainStopped = "Stage \"{{stage}}\" has a captain that stopped working on it; recovery relaunches or reroutes it.";
+
+        /// <summary>Why a voyage is not finished: a running stage is past its budget.</summary>
+        public const string StagePastBudget = "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).";
 
         /// <summary>
         /// English text of every key: the key itself for the constants above, and the shared explanation for the

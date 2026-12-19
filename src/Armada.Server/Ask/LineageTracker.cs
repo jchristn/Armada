@@ -439,17 +439,19 @@ namespace Armada.Server.Ask
             }
 
             if (!milestone.Terminal) return null;
+            string? employeeId = work.EmployeeId ?? conversation?.EmployeeId;
+            Employee? employee = String.IsNullOrEmpty(employeeId) ? null : await _Database.Employees.ReadAsync(employeeId).ConfigureAwait(false);
             EmployeeInboxItem notice = new EmployeeInboxItem
             {
                 TenantId = work.TenantId ?? Constants.DefaultTenantId,
-                EmployeeId = work.EmployeeId ?? conversation?.EmployeeId,
+                EmployeeId = employeeId,
                 Kind = InboxItemKindEnum.CompletionNotice,
                 ConversationId = conversation?.Id,
                 LineageId = work.LineageId,
                 TrackedWorkId = work.Id,
                 AfterSequence = message?.Sequence,
                 DedupeKey = "work-ended:" + work.Id,
-                Body = withOutcome ? ExecutiveTurnBuilder.BuildReportNote(snapshot, result) : milestone.Text
+                Body = withOutcome ? ExecutiveTurnBuilder.BuildReportNote(snapshot, result, employee) : milestone.Text
             };
             bool reports = withOutcome && conversation != null;
             if (!reports && work.ConversationId.Length > 0)

@@ -411,7 +411,7 @@ namespace Armada.Server.WebSocket
         }
 
         /// <summary>
-        /// Start raising <c>voyage.blockers_changed</c> (R17-6.3): after a voyage's missions or selection state change,
+        /// Start raising <c>voyage.blockers_changed</c>: after a voyage's missions or selection state change,
         /// its blockers are recomputed once the burst settles (one second) and broadcast to the sockets that can read the
         /// voyage when the set of blockers changed.
         /// </summary>

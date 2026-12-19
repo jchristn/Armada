@@ -32,7 +32,11 @@ A person needs no line. It may write to every employee it can see.
 `consult_employee` takes `employee` (id, name or handle), `question` and up to 20 `references` (ids, branches, file paths).
 The employee answers in a turn of its own, under its own instructions. That turn only reads: the captain is started in its
 harness's read-only mode, every permission prompt is refused whatever the captain's own policy says, and each Armada tool
-that writes is refused with `ConsultReadOnly`. It may consult somebody else.
+that writes is refused with `ConsultReadOnly`. It may consult somebody else. The employee reads what it submitted for the same
+work (its latest two missions of the lineage), so you can ask it about its own report.
+
+Claude Code reads only in plan mode, and it runs the alias `haiku` on Sonnet there. Give the captain the full model name
+(for example `claude-haiku-5-5`) when a consult or a shadow run must stay on Haiku.
 
 The call waits for the answer, up to 90 seconds, or 50 seconds in Claude Code, which gives a tool call one minute. If
 the answer takes longer, the call returns a consult that is still `Queued` or `Running`. The answer then comes as a note in

@@ -101,7 +101,7 @@ namespace Armada.Core.Services.Ask
 
                 case "create_mission":
                 case "restart_mission":
-                    Add(links, TrackedEntityTypeEnum.Mission, FirstWithPrefix(Constants.MissionIdPrefix, result.Id, result.MissionId, args.MissionId), false);
+                    Add(links, TrackedEntityTypeEnum.Mission, FirstWithPrefix(Constants.MissionIdPrefix, result.Id, result.MissionId, result.Mission?.Id, args.MissionId), false);
                     break;
 
                 case "run_fleet_action":

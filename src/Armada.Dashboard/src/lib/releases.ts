@@ -50,6 +50,8 @@ export function stageStandings(run: Pick<ReleaseRun, 'stage' | 'state' | 'dryRun
   const publish = RELEASE_STAGES.indexOf('Publish');
   return RELEASE_STAGES.map((stage, index) => {
     if (run.dryRun && index > publish) return { stage, standing: 'skipped' };
+    // Nothing landed since the last release: the run ended in the first stage and the others never ran.
+    if (run.state === 'Completed' && run.stage === 'Prepare') return { stage, standing: index === at ? 'done' : 'skipped' };
     if (index < at || run.state === 'Completed') return { stage, standing: 'done' };
     if (index > at) return { stage, standing: run.state === 'Cancelled' ? 'skipped' : 'later' };
     return { stage, standing: run.state === 'Failed' || run.state === 'Cancelled' ? 'stopped' : 'now' };

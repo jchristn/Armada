@@ -465,7 +465,13 @@ namespace Armada.Core.Services.Releases
             ReleaseRepository repository = await _Git.RefreshAsync(vessel, run.HarborId, run.TenantId, token).ConfigureAwait(false);
             VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, repository, await _Git.TipAsync(repository, vessel, token).ConfigureAwait(false), token).ConfigureAwait(false);
             ReleaseProposal proposal = await _Proposer.ProposeAsync(vessel, settings, repository, token).ConfigureAwait(false);
-            if (proposal.TotalChanges == 0) throw new ReleaseStoppedException("Nothing landed since " + (proposal.PreviousTag ?? "the start") + ", so there is nothing to release.", failed: true);
+            if (proposal.TotalChanges == 0)
+            {
+                // Nobody has to decide anything, and a release that waited here would hold back the next one.
+                await EndAsync(run, ReleaseRunStateEnum.Completed, "Nothing landed since " + (proposal.PreviousTag ?? "the start") + ", so nothing was released.", token).ConfigureAwait(false);
+                return false;
+            }
+
             if (settings.Locations.Count > 0 && (await _Database.VesselReleaseSettings.ReadAsync(vessel.Id, token).ConfigureAwait(false))?.Locations.Count is null or 0) await _Database.VesselReleaseSettings.SaveAsync(settings, token).ConfigureAwait(false);
             Adopt(run, proposal);
             await NotesAsync(run, proposal, null, token).ConfigureAwait(false);

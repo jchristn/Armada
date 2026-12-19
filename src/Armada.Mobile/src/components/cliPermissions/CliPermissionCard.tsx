@@ -93,7 +93,7 @@ export function CliPermissionCard({ request, onDecided, showThread, collapsible 
 
       {!collapsed ? (
       <>
-      {summary ? <CodeBlock text={summary} testID={`cli-permission-summary-${request.id}`} /> : null}
+      {summary ? <CodeBlock text={summary} wrap testID={`cli-permission-summary-${request.id}`} /> : null}
 
       <View style={styles.facts}>
         {request.captainName || request.captainId ? (

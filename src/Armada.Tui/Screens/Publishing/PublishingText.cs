@@ -100,6 +100,8 @@ namespace Armada.Tui.Screens.Publishing
             bool skipped = run.DryRun && (stage == ReleaseStageEnum.Confirm || stage == ReleaseStageEnum.TagAndNotes || stage == ReleaseStageEnum.Propagate);
             severity = StatusSeverityEnum.Info;
             if (skipped) return "Left out";
+            bool nothing = run.State == ReleaseRunStateEnum.Completed && run.Stage == ReleaseStageEnum.Prepare;
+            if (nothing && stage != ReleaseStageEnum.Prepare) return "Not reached";
             if (run.State == ReleaseRunStateEnum.Completed || run.Stage > stage)
             {
                 severity = StatusSeverityEnum.Success;

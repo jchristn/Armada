@@ -14,6 +14,7 @@ from ..wire import camel_names, utc_text
 
 if TYPE_CHECKING:
     from ..models.voyage_blocker_action import VoyageBlockerAction
+    from ..models.voyage_blocker_summary_params_type_0 import VoyageBlockerSummaryParamsType0
 
 
 T = TypeVar("T", bound="VoyageBlocker")
@@ -30,6 +31,8 @@ _WIRE_NAMES = camel_names(
     "DetailCode",
     "CaptainId",
     "EstimatedClearUtc",
+    "SummaryKey",
+    "SummaryParams",
 )
 
 
@@ -48,6 +51,8 @@ class VoyageBlocker:
         detail_code (None | str | Unset):
         captain_id (None | str | Unset):
         estimated_clear_utc (datetime.datetime | None | Unset):
+        summary_key (None | str | Unset):
+        summary_params (None | Unset | VoyageBlockerSummaryParamsType0):
     """
 
     reason: VoyageBlockerReasonEnum
@@ -61,9 +66,13 @@ class VoyageBlocker:
     detail_code: None | str | Unset = UNSET
     captain_id: None | str | Unset = UNSET
     estimated_clear_utc: datetime.datetime | None | Unset = UNSET
+    summary_key: None | str | Unset = UNSET
+    summary_params: None | Unset | VoyageBlockerSummaryParamsType0 = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.voyage_blocker_summary_params_type_0 import VoyageBlockerSummaryParamsType0  # noqa: PLC0415
+
         reason = self.reason.value
 
         since_utc = utc_text(self.since_utc)
@@ -121,6 +130,20 @@ class VoyageBlocker:
         else:
             estimated_clear_utc = self.estimated_clear_utc
 
+        summary_key: None | str | Unset
+        if isinstance(self.summary_key, Unset):
+            summary_key = UNSET
+        else:
+            summary_key = self.summary_key
+
+        summary_params: dict[str, Any] | None | Unset
+        if isinstance(self.summary_params, Unset):
+            summary_params = UNSET
+        elif isinstance(self.summary_params, VoyageBlockerSummaryParamsType0):
+            summary_params = self.summary_params.to_dict()
+        else:
+            summary_params = self.summary_params
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -145,12 +168,17 @@ class VoyageBlocker:
             field_dict["CaptainId"] = captain_id
         if estimated_clear_utc is not UNSET:
             field_dict["EstimatedClearUtc"] = estimated_clear_utc
+        if summary_key is not UNSET:
+            field_dict["SummaryKey"] = summary_key
+        if summary_params is not UNSET:
+            field_dict["SummaryParams"] = summary_params
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.voyage_blocker_action import VoyageBlockerAction  # noqa: PLC0415
+        from ..models.voyage_blocker_summary_params_type_0 import VoyageBlockerSummaryParamsType0  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         reason = VoyageBlockerReasonEnum(d.pop("Reason"))
@@ -245,6 +273,32 @@ class VoyageBlocker:
 
         estimated_clear_utc = _parse_estimated_clear_utc(d.pop("EstimatedClearUtc", UNSET))
 
+        def _parse_summary_key(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        summary_key = _parse_summary_key(d.pop("SummaryKey", UNSET))
+
+        def _parse_summary_params(data: object) -> None | Unset | VoyageBlockerSummaryParamsType0:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                summary_params_type_0 = VoyageBlockerSummaryParamsType0.from_dict(data)
+
+                return summary_params_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | Unset | VoyageBlockerSummaryParamsType0, data)
+
+        summary_params = _parse_summary_params(d.pop("SummaryParams", UNSET))
+
         voyage_blocker = cls(
             reason=reason,
             since_utc=since_utc,
@@ -257,6 +311,8 @@ class VoyageBlocker:
             detail_code=detail_code,
             captain_id=captain_id,
             estimated_clear_utc=estimated_clear_utc,
+            summary_key=summary_key,
+            summary_params=summary_params,
         )
 
         voyage_blocker.additional_properties = d

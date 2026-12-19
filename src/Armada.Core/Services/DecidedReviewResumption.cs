@@ -69,8 +69,7 @@ namespace Armada.Core.Services
                 missions = await _Context.Database.Missions.EnumerateByVoyageAsync(finding.VoyageId, token).ConfigureAwait(false);
             }
 
-            Mission? review = missions.Where(m => m.Status == MissionStatusEnum.Failed && m.FailureKind == MissionFailureKindEnum.JudgeRejected && FindingContract.Reviews(DutyResolver.Of(m))
-                && (m.Id == finding.AuthorMissionId || FindingContract.UpstreamIds(m, missions).Contains(finding.AuthorMissionId))).OrderByDescending(m => m.CreatedUtc).FirstOrDefault();
+            Mission? review = FindingContract.StoppedReview(finding, missions);
             if (review == null) return false;
             List<Finding> open = (await _Context.Findings.Contract.RaisedAboutSameWorkAsync(review, token).ConfigureAwait(false)).Where(f => f.Severity == HandoffFindingSeverityEnum.Blocking).ToList();
             if (open.Any(f => f.State == FindingStateEnum.Disputed)) return false;

@@ -6,6 +6,7 @@ namespace Armada.Core.Services.Ask
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
@@ -37,7 +38,7 @@ namespace Armada.Core.Services.Ask
         }
 
         /// <summary>
-        /// Maximum characters kept of a captain's final message (its beginning). Default 4000, minimum 100, maximum
+        /// Maximum characters kept of a captain's final message (its beginning). Default 20000, minimum 100, maximum
         /// 100000.
         /// </summary>
         public int MaxFinalMessageChars
@@ -53,7 +54,7 @@ namespace Armada.Core.Services.Ask
         private readonly DatabaseDriver _Database;
         private int _MaxMissions = 20;
         private int _MaxChecksPerMission = 3;
-        private int _MaxFinalMessageChars = 4000;
+        private int _MaxFinalMessageChars = 20000;
 
         #endregion
 
@@ -109,7 +110,9 @@ namespace Armada.Core.Services.Ask
                 if (mission != null)
                 {
                     item.DurationMs = mission.TotalRuntimeMs;
-                    item.FinalMessage = Head(mission.AgentOutput, _MaxFinalMessageChars);
+                    item.FinalMessage = Head(StageSubmissionText.EffectiveOutput(mission), _MaxFinalMessageChars);
+                    DutyEnum duty = DutyResolver.OfOrBuild(mission);
+                    if (duty == DutyEnum.Research || duty == DutyEnum.Triage) item.FinalMessageSource = UntrustedSourceEnum.ResearchResult;
                     ApplyDiffStats(item, mission.DiffSnapshot);
                     if (!String.IsNullOrEmpty(mission.VesselId))
                     {

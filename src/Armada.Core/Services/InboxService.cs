@@ -187,7 +187,8 @@ namespace Armada.Core.Services
                     case InboxItemKinds.Failed:
                         // An operator's own stop needs no attention (older stops were recorded as Failed); left out in
                         // the data source so the section's count stays exact.
-                        sections.Add(MissionSection(auth, snoozed, kind, MissionStatusEnum.Failed, (m, t) => Task.FromResult(FailedItem(m)), MissionFailureKindEnum.OperatorAction));
+                        // A review that stopped over an open dispute did not fail: its work goes on when the dispute is decided.
+                        sections.Add(MissionSection(auth, snoozed.Concat((await StoppedReviewsAsync(auth, token).ConfigureAwait(false)).Values).ToHashSet(StringComparer.Ordinal), kind, MissionStatusEnum.Failed, (m, t) => Task.FromResult(FailedItem(m)), MissionFailureKindEnum.OperatorAction));
                         break;
                     case InboxItemKinds.MergeFailed:
                         sections.Add(MergeFailedSection(auth, snoozed));
@@ -222,6 +223,7 @@ namespace Armada.Core.Services
                         break;
                     case InboxItemKinds.Dispute:
                         sections.Add(DisputeSection(auth, snoozed));
+                        sections.Add(MemorySection(snoozed, kind, t => HeldDisputeItemsAsync(auth, t)));
                         break;
                     case InboxItemKinds.GuardFreeze:
                     case InboxItemKinds.LineageRenewal:
@@ -642,28 +644,57 @@ namespace Armada.Core.Services
                 List<InboxItem> items = new List<InboxItem>();
                 foreach (Dispute dispute in page.Objects)
                 {
-                    string author = await EmployeeNameAsync(dispute.Author.EmployeeId, token).ConfigureAwait(false);
-                    string addressee = await EmployeeNameAsync(dispute.Addressee.EmployeeId, token).ConfigureAwait(false);
-                    items.Add(new InboxItem
-                    {
-                        WaitingSinceUtc = dispute.HeldSinceUtc,
-                        Kind = InboxItemKinds.Dispute,
-                        Severity = InboxSeverityEnum.Warning,
-                        EntityName = dispute.Subject,
-                        EntityType = "dispute",
-                        EntityId = dispute.Id,
-                        EmployeeId = dispute.Author.EmployeeId,
-                        AskedBy = author,
-                        ExecutiveId = dispute.ExecutiveId,
-                        LineageId = dispute.LineageId,
-                        WaitsKey = dispute.Blocking && dispute.MissionId != null ? ServerMessages.InboxWaitsMission : ServerMessages.InboxWaitsNothing,
-                        Dispute = dispute,
-                        Href = "/inbox?item=" + dispute.Id
-                    }.Say(new ServerMessage(ServerMessages.InboxDispute, "author", author, "addressee", addressee, "subject", Clip(dispute.Subject, 200)), new ServerMessage(ServerMessages.InboxDisputeDetail)));
+                    items.Add(await DisputeItemAsync(dispute, token).ConfigureAwait(false));
                 }
 
                 return EnumerationResult<InboxItem>.Create(window, items, page.TotalRecords);
             });
+        }
+
+        private async Task<InboxItem> DisputeItemAsync(Dispute dispute, CancellationToken token)
+        {
+            string author = await EmployeeNameAsync(dispute.Author.EmployeeId, token).ConfigureAwait(false);
+            string addressee = await EmployeeNameAsync(dispute.Addressee.EmployeeId, token).ConfigureAwait(false);
+            return new InboxItem
+            {
+                WaitingSinceUtc = dispute.HeldSinceUtc,
+                Kind = InboxItemKinds.Dispute,
+                Severity = InboxSeverityEnum.Warning,
+                EntityName = dispute.Subject,
+                EntityType = "dispute",
+                EntityId = dispute.Id,
+                EmployeeId = dispute.Author.EmployeeId,
+                AskedBy = author,
+                ExecutiveId = dispute.ExecutiveId,
+                LineageId = dispute.LineageId,
+                WaitsKey = dispute.Blocking && dispute.MissionId != null ? ServerMessages.InboxWaitsMission : ServerMessages.InboxWaitsNothing,
+                Dispute = dispute,
+                Href = "/inbox?item=" + dispute.Id
+            }.Say(new ServerMessage(ServerMessages.InboxDispute, "author", author, "addressee", addressee, "subject", Clip(dispute.Subject, 200)), new ServerMessage(ServerMessages.InboxDisputeDetail));
+        }
+
+        // Open disputes that stopped a review, with the review each stopped, by dispute id.
+        private async Task<Dictionary<string, string>> StoppedReviewsAsync(AuthContext auth, CancellationToken token)
+        {
+            return CallerKinds.IsRun(auth) ? new Dictionary<string, string>() : await new StoppedReviewReader(_Database).ReadAsync(ScopedEnumerationFilter.ForScopedEntity(auth), null, token).ConfigureAwait(false);
+        }
+
+        // A dispute that a manager holds is its work, so it is listed only where a person would otherwise see a failure.
+        private async Task<List<InboxItem>> HeldDisputeItemsAsync(AuthContext auth, CancellationToken token)
+        {
+            List<InboxItem> items = new List<InboxItem>();
+            foreach (string id in (await StoppedReviewsAsync(auth, token).ConfigureAwait(false)).Keys.Order(StringComparer.Ordinal))
+            {
+                Dispute? dispute = await _Database.Disputes.ReadAsync(id, token).ConfigureAwait(false);
+                if (dispute == null || dispute.State != DisputeStateEnum.Open || dispute.Level == EscalationLevelEnum.Person) continue;
+                string holder = await EmployeeNameAsync(dispute.HolderEmployeeId, token).ConfigureAwait(false);
+                InboxItem item = await DisputeItemAsync(dispute, token).ConfigureAwait(false);
+                item.Severity = InboxSeverityEnum.Info;
+                items.Add(item.Say(new ServerMessage(ServerMessages.InboxDisputeHeld, "holder", holder, "subject", Clip(dispute.Subject, 200)),
+                    new ServerMessage(ServerMessages.InboxDisputeHeldDetail, "author", item.AskedBy ?? "", "addressee", await EmployeeNameAsync(dispute.Addressee.EmployeeId, token).ConfigureAwait(false), "holder", holder)));
+            }
+
+            return items;
         }
 
         // The freezes of guards that the caller may settle: FreezeService decides it again when they do.

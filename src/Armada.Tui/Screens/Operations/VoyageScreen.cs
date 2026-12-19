@@ -504,7 +504,7 @@ namespace Armada.Tui.Screens.Operations
                 CellStyle style = VoyageBlockerText.NeedsPerson(b.Reason) ? doc.Theme.Warning : doc.Theme.Accent;
                 string stage = String.IsNullOrEmpty(b.MissionTitle) ? "" : "  " + b.MissionTitle;
                 doc.Add(StyledText.From(Tr(VoyageBlockerText.Label(b.Reason)), style).Append(StyledText.From(stage + "  " + Tr("since {{time}}", LocalizationArgs.Of("time", RelativeAge(now - b.SinceUtc))), doc.Theme.Muted)));
-                doc.Text("    " + b.Summary, doc.Theme.Muted);
+                doc.Text("    " + ServerWords.Say(Context.Loc, b.SummaryKey, b.SummaryParams, b.Summary), doc.Theme.Muted);
                 if (b.Actions.Count > 0)
                     doc.Text("    " + Tr("Suggested") + ": " + String.Join(", ", b.Actions.Select(a => Tr(VoyageBlockerText.ActionLabel(a.Kind)))), doc.Theme.Muted);
             }

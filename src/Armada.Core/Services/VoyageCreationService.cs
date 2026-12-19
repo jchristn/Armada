@@ -127,6 +127,11 @@ namespace Armada.Core.Services
             CollectionLimits.RequireConfigItems(request.CaptainOverrides, "CaptainOverrides");
             if (caller != null) request.ApprovalOptions?.ValidateFor(caller);
 
+            // Before the other checks: their answers would tell a caller that another tenant's objective exists.
+            if (caller != null && !String.IsNullOrWhiteSpace(request.ObjectiveId)
+                && await ObjectiveService().ReadAsync(caller, request.ObjectiveId!, token).ConfigureAwait(false) == null)
+                throw new KeyNotFoundException("Objective not found: " + request.ObjectiveId);
+
             DispatchValidationResult validation = await ValidateAsync(request.ObjectiveId, request.PipelineId, request.PipelineName,
                 request.VesselId, missions.Count, request.AllowBareVoyage, token).ConfigureAwait(false);
             if (!validation.IsValid)
@@ -137,10 +142,6 @@ namespace Armada.Core.Services
                 if (validation.Error == DispatchValidationErrorEnum.ObjectiveNotFound) throw new KeyNotFoundException(message);
                 throw new ArgumentException(message, nameof(request));
             }
-
-            if (caller != null && !String.IsNullOrWhiteSpace(request.ObjectiveId)
-                && await ObjectiveService().ReadAsync(caller, request.ObjectiveId!, token).ConfigureAwait(false) == null)
-                throw new KeyNotFoundException("Objective not found: " + request.ObjectiveId);
 
             Vessel? vessel = null;
             if (!String.IsNullOrWhiteSpace(request.VesselId))

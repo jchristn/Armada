@@ -10,7 +10,7 @@ namespace Armada.Server.WebSocket
     using SyslogLogging;
 
     /// <summary>
-    /// Raises <c>voyage.blockers_changed</c> (R17-6.3): after a voyage's missions change, recompute its blockers once the
+    /// Raises <c>voyage.blockers_changed</c>: after a voyage's missions change, recompute its blockers once the
     /// burst settles and broadcast when the set of blockers differs from the last one sent. It reads; it never acts.
     /// </summary>
     internal sealed class VoyageBlockerWatch
