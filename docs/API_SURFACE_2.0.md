@@ -1069,7 +1069,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `reanalyze_blackbox` | TenantAdmin | `entryId: string`, `idempotencyKey: string`, `missionId: string`, `voyageId: string` |  |
 | `reclassify_stage_outcomes` | TenantAdmin | `captainId: string`, `causeSource: string`, `continuationToken: string`, `disposition: string`, `duty: string`, `employee: string`, `fromUtc: string`, `idempotencyKey: string`, `isEvaluation: boolean`, `maxResults: integer`, `missionId: string`, `model: string`, `skip: integer`, `suspectedCause: string`, `tenantId: string`, `toUtc: string`, `vesselId: string`, `voyageId: string` |  |
 | `refresh_remote_agent_card` | Authenticated | `employeeId*: string` |  |
-| `register_tool_server` | TenantAdmin | `allowedTools: array<string>`, `arguments: array<string>`, `command: string`, `description: string`, `effectClass*: string`, `environment: array<object>`, `headers: array<object>`, `hosts: array<string>`, `idempotencyKey: string`, `name*: string`, `toolServerId: string`, `transport*: string`, `url: string` |  |
+| `register_tool_server` | TenantAdmin | `allowedTools: array<string>`, `arguments: array<string>`, `command: string`, `description: string`, `effectClass*: string`, `environment: array<object>`, `headers: array<object>`, `hosts: array<string>`, `idempotencyKey: string`, `name*: string`, `transport*: string`, `url: string` |  |
 | `reject_proposal` | Authenticated | `conversationId: string`, `idempotencyKey: string`, `proposalId*: string`, `reason: string` |  |
 | `release_captain` | TenantAdmin | `captainId*: string`, `idempotencyKey: string` |  |
 | `remove_peer` | TenantAdmin | `peerId*: string` |  |
