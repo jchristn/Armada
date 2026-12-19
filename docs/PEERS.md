@@ -38,7 +38,7 @@ its bearer token. Setting a new value on that secret rotates the credential; rem
 - A peer is a principal in the audit trail: every task it sends, and every refusal, is an agent act with its `PeerId`.
 - A peer's task opens a lineage whose root kind is `Peer`. The hop a peer declares is added to, and never trusted below
   1. Work handed on more than `Guards.HopLimit` (8) times is refused with `GuardTripped`, so two systems that send each
-  other work cannot do it forever ([FREEZES.md](FREEZES.md)). A task from a peer that answers a task Armada sent (by its
+  other work cannot do it forever ([GUARDS.md](GUARDS.md)). A task from a peer that answers a task Armada sent (by its
   context id or a reference task id) joins the lineage of the task Armada sent instead.
 - A refusal is `Forbidden` (outside the scope, or the peer is suspended) or `SlowDown` (a rate is used up), with the
   seconds to wait.
