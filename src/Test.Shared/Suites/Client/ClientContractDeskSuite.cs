@@ -64,7 +64,7 @@ namespace Test.Shared.Suites.Client
             List<NotificationEventDefinition> events = (await c.NotificationEndpoints.ListEventsAsync())!;
             AssertTrue(events.Any(e => e.Name == NotificationEventCatalog.FreezePlaced), "the catalog");
             using NotificationListener listener = new NotificationListener();
-            OutboundAllowedNetworksRequest allow = new OutboundAllowedNetworksRequest();
+            OutboundAllowedNetworksRequest allow = new OutboundAllowedNetworksRequest { Networks = new List<OutboundAllowedNetworkEntry>() };
             allow.Networks.Add(new OutboundAllowedNetworkEntry { Network = "127.0.0.1/32", Reason = "contract listener" });
             await c.Secrets.SetAllowedNetworksAsync(allow);
             try
@@ -91,7 +91,7 @@ namespace Test.Shared.Suites.Client
             }
             finally
             {
-                await c.Secrets.SetAllowedNetworksAsync(new OutboundAllowedNetworksRequest());
+                await c.Secrets.SetAllowedNetworksAsync(new OutboundAllowedNetworksRequest { Networks = new List<OutboundAllowedNetworkEntry>() });
             }
         }
 

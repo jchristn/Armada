@@ -177,7 +177,7 @@ namespace Test.Shared.Suites.E2E
                 world.Captain = await LiveServerSetup.CreateCaptainAsync(client, "story-" + Guid.NewGuid().ToString("N").Substring(0, 6)).ConfigureAwait(false);
                 Conversation thread = (await client.Conversations.CreateAsync(new ConversationCreateRequest { Title = "story", CaptainId = world.Captain.Id }).ConfigureAwait(false))!;
                 world.Executive = (await world.Db.Employees.ReadAsync(thread.EmployeeId!).ConfigureAwait(false))!;
-                OutboundAllowedNetworksRequest allow = new OutboundAllowedNetworksRequest();
+                OutboundAllowedNetworksRequest allow = new OutboundAllowedNetworksRequest { Networks = new List<OutboundAllowedNetworkEntry>() };
                 allow.Networks.Add(new OutboundAllowedNetworkEntry { Network = "127.0.0.1/32", Reason = "the test's listener" });
                 await client.Secrets.SetAllowedNetworksAsync(allow).ConfigureAwait(false);
                 NotificationEndpointWriteResult endpoint = (await client.NotificationEndpoints.CreateAsync(new NotificationEndpointRequest { Name = "story", Url = listener.Url, Events = new List<string> { "*" } }).ConfigureAwait(false))!;
