@@ -452,6 +452,9 @@ namespace Test.Shared.Suites.Services
 
                 AssertTrue(refused, "a file that is not one of its backups is refused");
                 AssertEqual("{ \"v\": 1 }", File.ReadAllText(file), "and nothing changed");
+
+                File.WriteAllText(file, "{ \"v\": 4, }}");
+                AssertEqual("{ \"v\": 3 }", SettingsFileStore.ReadNewestReadable(file, text => !text.Contains("}}", StringComparison.Ordinal)), "a broken hand edit gives the newest version that can be read");
             }));
 
             return new TestSuiteDescriptor(
