@@ -317,13 +317,7 @@ namespace Armada.Core.Services.Push
         public void OnReleaseApproval(ReleaseApproval? approval, string vesselName)
         {
             if (approval == null || approval.State != ReleaseApprovalStateEnum.Open || !IsNewState("release_approval:" + approval.Id, "open")) return;
-            bool withdrawal = approval.Kind == ReleaseApprovalKindEnum.Withdrawal;
-            Enqueue(new PushOccurrence
-            {
-                Category = PushCategoryEnum.ReleaseApproval, Kind = PushNotificationKinds.ReleaseApproval, TitleMessage = new ServerMessage(ServerMessages.ReleaseApproval),
-                BodyMessage = new ServerMessage(withdrawal ? ServerMessages.InboxReleaseWithdrawal : ServerMessages.InboxReleaseApproval, "vessel", PushContentFormatter.Name(vesselName), "version", (withdrawal ? approval.CurrentVersion : approval.ProposedVersion) ?? ""),
-                EntityId = approval.Id, TenantId = approval.TenantId, OwnerUserId = approval.RequestedByUserId, Url = "/releases/" + approval.ReleaseId + "?approval=" + approval.Id
-            });
+            Enqueue(FromReleaseApproval(approval, vesselName));
         }
 
         /// <summary>
@@ -333,12 +327,8 @@ namespace Armada.Core.Services.Push
         /// <param name="key">Key.</param>
         public void OnKeyExpiry(string tenantId, RegistryKeyStatus? key)
         {
-            if (!RegistryKeyMessages.NeedsPush(key)) return;
-            Enqueue(new PushOccurrence
-            {
-                Category = PushCategoryEnum.KeyExpiry, Kind = PushNotificationKinds.KeyExpiry, TitleMessage = new ServerMessage(ServerMessages.RegistryKey), BodyMessage = RegistryKeyMessages.Title(key!),
-                EntityId = key!.SecretId, TenantId = tenantId, Url = "/vault?secret=" + key.SecretId
-            });
+            if (!key == null || !RegistryKeyMessages.NeedsPush(key)) return;
+            Enqueue(FromKeyExpiry(tenantId, key));
         }
 
         /// <summary>
@@ -939,6 +929,42 @@ namespace Armada.Core.Services.Push
             occurrence.TenantId = alert.TenantId;
             occurrence.Url = "/inbox?modelAlert=" + alert.Id;
             return occurrence;
+        }
+
+        /// <summary>
+        /// Occurrence for a release that waits for a person.
+        /// </summary>
+        /// <param name="approval">Card.</param>
+        /// <param name="vesselName">Name of the vessel.</param>
+        /// <returns>The occurrence.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when approval is null.</exception>
+        public static PushOccurrence FromReleaseApproval(ReleaseApproval approval, string vesselName)
+        {
+            ArgumentNullException.ThrowIfNull(approval);
+            bool withdrawal = approval.Kind == ReleaseApprovalKindEnum.Withdrawal;
+            return new PushOccurrence
+            {
+                Category = PushCategoryEnum.ReleaseApproval, Kind = PushNotificationKinds.ReleaseApproval, TitleMessage = new ServerMessage(ServerMessages.ReleaseApproval),
+                BodyMessage = new ServerMessage(withdrawal ? ServerMessages.InboxReleaseWithdrawal : ServerMessages.InboxReleaseApproval, "vessel", PushContentFormatter.Name(vesselName), "version", (withdrawal ? approval.CurrentVersion : approval.ProposedVersion) ?? ""),
+                EntityId = approval.Id, TenantId = approval.TenantId, OwnerUserId = approval.RequestedByUserId, Url = "/releases/" + approval.ReleaseId + "?approval=" + approval.Id
+            };
+        }
+
+        /// <summary>
+        /// Occurrence for a registry key that must be replaced.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="key">Key.</param>
+        /// <returns>The occurrence.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when key is null.</exception>
+        public static PushOccurrence FromKeyExpiry(string tenantId, RegistryKeyStatus key)
+        {
+            ArgumentNullException.ThrowIfNull(key);
+            return new PushOccurrence
+            {
+                Category = PushCategoryEnum.KeyExpiry, Kind = PushNotificationKinds.KeyExpiry, TitleMessage = new ServerMessage(ServerMessages.RegistryKey), BodyMessage = RegistryKeyMessages.Title(key),
+                EntityId = key.SecretId, TenantId = tenantId, Url = "/vault?secret=" + key.SecretId
+            };
         }
 
         /// <summary>

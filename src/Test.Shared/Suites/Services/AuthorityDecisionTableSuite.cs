@@ -95,7 +95,7 @@ namespace Test.Shared.Suites.Services
         {
             AssertEqual(String.Join(",", Enum.GetNames<AuthorityKindEnum>()), String.Join(",", AuthorityKindCatalog.Rows.Select(r => r.Kind)), "one row for each kind, in order");
             AssertEqual(16, AuthorityKindCatalog.Rows.Count);
-            AssertEqual("Publish,PostOutward,SetStandingOrders", String.Join(",", AuthorityKindCatalog.Rows.Where(r => r.ArrivesWith != null).Select(r => r.Kind)));
+            AssertEqual("SetStandingOrders", String.Join(",", AuthorityKindCatalog.Rows.Where(r => r.ArrivesWith != null).Select(r => r.Kind)));
             AssertEqual("UseToolServer", String.Join(",", AuthorityKindCatalog.Rows.Where(r => r.HeldThrough != null).Select(r => r.Kind)), "held through tool grants, not as an item");
             foreach (AuthorityKindDefinition row in AuthorityKindCatalog.Rows) AssertTrue(row.RequiredScopes.All(row.Scopes.Contains), row.Kind + " requires a scope it takes");
         }
@@ -331,7 +331,7 @@ namespace Test.Shared.Suites.Services
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, new AuthorityGrantRequest { Kind = AuthorityKindEnum.Dispatch }, "a wide grant is written out");
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, Scoped(AuthorityKindEnum.Dispatch, AuthorityScopeKindEnum.Vessel, "vsl_none"), "an unknown vessel");
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, Scoped(AuthorityKindEnum.Dispatch, AuthorityScopeKindEnum.Channel, "*"), "a scope of another kind");
-            await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, Scoped(AuthorityKindEnum.PostOutward, AuthorityScopeKindEnum.Channel, "*"), "a kind with no subject yet");
+            await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, new AuthorityGrantRequest { Kind = AuthorityKindEnum.SetStandingOrders }, "a kind with no subject yet");
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, Scoped(AuthorityKindEnum.Publish, AuthorityScopeKindEnum.Vessel, "*"), "a publish grant that names no registry");
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, Scoped(AuthorityKindEnum.Retune, AuthorityScopeKindEnum.Subtree, fx.Other.Id), "another team");
             await Refused(EmployeeWriteStatusEnum.Invalid, fx.Admin, new AuthorityGrantRequest { Kind = AuthorityKindEnum.Retire, ParallelLimit = 2 }, "a limit of another kind");

@@ -191,6 +191,11 @@ namespace Test.Shared.Suites.Services
             ArmadaEvent renewal = new ArmadaEvent(RuntimeLoginService.RenewalFailingEventType, "raw") { EntityId = login.Id, Payload = JsonSerializer.Serialize(new RuntimeLoginChange(login, RuntimeLoginChangeKindEnum.StatusChanged)) };
             pushes.Add(PushNotificationService.FromRuntimeLoginRenewalFailed(renewal));
             AssertEqual("work", pushes[^1].BodyMessage!.Params["login"], "the renewal push names the login");
+            foreach (ReleaseApprovalKindEnum kind in Enum.GetValues<ReleaseApprovalKindEnum>())
+                pushes.Add(PushNotificationService.FromReleaseApproval(new ReleaseApproval { Kind = kind, ReleaseId = "rel_1", CurrentVersion = "1.0.0", ProposedVersion = "1.1.0" }, "Widgets"));
+            foreach (RegistryKeyWindowEnum window in new[] { RegistryKeyWindowEnum.Decision, RegistryKeyWindowEnum.Expired })
+                pushes.Add(PushNotificationService.FromKeyExpiry("ten_1", new RegistryKeyStatus { SecretId = "sec_1", SecretName = "nuget-key", Window = window, ExpiresUtc = DateTime.UtcNow }));
+            pushes.Add(PushNotificationService.FromKeyExpiry("ten_1", new RegistryKeyStatus { SecretId = "sec_1", SecretName = "nuget-key", State = RegistryKeyStateEnum.Suspect }));
             pushes.Add(PushNotificationService.FromAskProposal(new Proposal { ToolName = "create_mission", SummaryText = "Create a mission" }));
             foreach (StageOverrunTriggerEnum trigger in Enum.GetValues<StageOverrunTriggerEnum>())
                 foreach (WorkRecoveryActionEnum action in new[] { WorkRecoveryActionEnum.NoAction, WorkRecoveryActionEnum.Fail, WorkRecoveryActionEnum.Reroute, WorkRecoveryActionEnum.HoldForPerson })

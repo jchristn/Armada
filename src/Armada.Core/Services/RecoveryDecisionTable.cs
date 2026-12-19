@@ -157,6 +157,7 @@ namespace Armada.Core.Services
             RecoveryDutyKindEnum[] work = { RecoveryDutyKindEnum.Work };
             RecoveryDutyKindEnum[] notWork = { RecoveryDutyKindEnum.Review, RecoveryDutyKindEnum.Planning };
             RecoveryDutyKindEnum[] release = { RecoveryDutyKindEnum.Release };
+            RecoveryDutyKindEnum[] relaunchable = _AnyKind.Except(release).ToArray();
             const string UsedUp = "{cause} used up ({used} of {limit}{history}).";
 
             return new List<RecoveryTableRow>
@@ -169,34 +170,34 @@ namespace Armada.Core.Services
 
                 // A stage that stopped without a result. A stage without a dock is covered by the same rows: it starts again
                 // in the scratch workspace it already has, through Pending, because there is no worktree to relaunch in.
-                new RecoveryTableRow("restart_requeue_unlaunched", new[] { MissionStatusEnum.Assigned }, _AllModes, restart, _Within, _AnyKind,
+                new RecoveryTableRow("restart_requeue_unlaunched", new[] { MissionStatusEnum.Assigned }, _AllModes, restart, _Within, relaunchable,
                     WorkRecoveryActionEnum.Requeue, "mission.redispatched", null, _Open),
-                new RecoveryTableRow("restart_relaunch", running, _AllModes, restart, _Within, _AnyKind,
+                new RecoveryTableRow("restart_relaunch", running, _AllModes, restart, _Within, relaunchable,
                     WorkRecoveryActionEnum.Relaunch, "mission.resumed", null, _Open),
-                new RecoveryTableRow("restart_exhausted", stopped, _AllModes, restart, _Exhausted, _AnyKind,
+                new RecoveryTableRow("restart_exhausted", stopped, _AllModes, restart, _Exhausted, relaunchable,
                     WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp, _Open),
-                new RecoveryTableRow("stage_failure_relaunch", stopped, _AllModes, stageFailure, _Within, _AnyKind,
+                new RecoveryTableRow("stage_failure_relaunch", stopped, _AllModes, stageFailure, _Within, relaunchable,
                     WorkRecoveryActionEnum.Relaunch, "mission.resumed", null, _Open),
                 new RecoveryTableRow("stage_failure_tier_up", stopped, _AllModes, stageFailure, _Exhausted, work,
                     WorkRecoveryActionEnum.TierUp, "mission.tiered_up", "{cause} used up ({used} of {limit}{history}); no stronger captain was available.", _Open),
                 new RecoveryTableRow("stage_failure_fail", stopped, _AllModes, stageFailure, _Exhausted, notWork,
                     WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp, _Open),
-                new RecoveryTableRow("host_lost_relaunch", stopped, _AllModes, hostLost, _Within, _AnyKind,
+                new RecoveryTableRow("host_lost_relaunch", stopped, _AllModes, hostLost, _Within, relaunchable,
                     WorkRecoveryActionEnum.Relaunch, "mission.resumed", null, _Open),
-                new RecoveryTableRow("host_lost_exhausted", stopped, _AllModes, hostLost, _Exhausted, _AnyKind,
+                new RecoveryTableRow("host_lost_exhausted", stopped, _AllModes, hostLost, _Exhausted, relaunchable,
                     WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp, _Open),
                 // A freeze holds the stage (AG-2.48): whatever stopped it and whatever allowance is left, it does not start again
                 // until a person releases the freeze, and nothing is spent.
-                new RecoveryTableRow("frozen_stage_held", stopped, _AllModes, restart.Concat(stageFailure).Concat(hostLost).Concat(remote).ToArray(), _AnyBudget, _AnyKind,
+                new RecoveryTableRow("frozen_stage_held", stopped, _AllModes, restart.Concat(stageFailure).Concat(hostLost).Concat(remote).ToArray(), _AnyBudget, relaunchable,
                     WorkRecoveryActionEnum.HoldWhileFrozen, "mission.held_by_freeze", null, _Frozen),
                 new RecoveryTableRow("no_op_not_yet_complete", stopped, _AllModes, noOp, _AnyBudget, _AnyKind,
                     WorkRecoveryActionEnum.NoAction, null, null),
 
                 // A stage of a remote employee whose agent could not be reached (AG-4.13): sent again while the allowance
                 // lasts, counted apart from every other cause, then failed.
-                new RecoveryTableRow("remote_unavailable_requeue", stopped, _AllModes, remote, _Within, _AnyKind,
+                new RecoveryTableRow("remote_unavailable_requeue", stopped, _AllModes, remote, _Within, relaunchable,
                     WorkRecoveryActionEnum.Requeue, "mission.redispatched", null, _Open),
-                new RecoveryTableRow("remote_unavailable_exhausted", stopped, _AllModes, remote, _Exhausted, _AnyKind,
+                new RecoveryTableRow("remote_unavailable_exhausted", stopped, _AllModes, remote, _Exhausted, relaunchable,
                     WorkRecoveryActionEnum.Fail, "mission.failed", UsedUp, _Open),
 
                 // A stage that waits for an answer: the answer starts it again, and nothing else does.
