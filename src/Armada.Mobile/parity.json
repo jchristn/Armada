@@ -2705,6 +2705,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateSecretGrants",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateSecretUses",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateSecrets",
       "status": "implemented",
       "mobile": "src/screens/system/VaultTab.tsx",
@@ -3785,6 +3801,14 @@
     },
     {
       "kind": "api",
+      "key": "getSecretGrant",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getSettings",
       "status": "implemented",
       "mobile": "src/screens/system/ServerSettingsTab.tsx (Server*Sections)",
@@ -4150,6 +4174,14 @@
       "mobile": "src/components/executives/GrantAuthoritySheet.tsx",
       "workstream": "AG-2.40",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "grantSecret",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault: scopes and networks (2.0.0)"
     },
     {
       "kind": "api",
@@ -4697,6 +4729,22 @@
     },
     {
       "kind": "api",
+      "key": "listSecretGrants",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "listSecretUses",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listSecrets",
       "status": "not-applicable",
       "mobile": "",
@@ -5089,6 +5137,14 @@
     },
     {
       "kind": "api",
+      "key": "previewSecretGrant",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "previewStageResolution",
       "status": "not-applicable",
       "mobile": "",
@@ -5478,6 +5534,14 @@
       "mobile": "src/screens/organization/EmployeeAuthority.tsx",
       "workstream": "AG-2.40",
       "notes": "Take back on an employee's Permissions tab"
+    },
+    {
+      "kind": "api",
+      "key": "revokeSecretGrant",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault: scopes and networks (2.0.0)"
     },
     {
       "kind": "api",

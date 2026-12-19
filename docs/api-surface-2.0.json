@@ -9740,6 +9740,140 @@
     },
     {
       "method": "GET",
+      "route": "/api/v1/secret-grants",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<SecretGrant>"
+      },
+      "tags": [
+        "Vault"
+      ],
+      "summary": "List secret grants",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/secret-grants",
+      "auth": "TenantAdmin",
+      "resource": "Secret:Create",
+      "requestType": "SecretGrantRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "SecretGrant",
+        "400": "",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Vault"
+      ],
+      "summary": "Grant a secret",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/secret-grants/enumerate",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "requestType": "SecretGrantQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<SecretGrant>"
+      },
+      "tags": [
+        "Vault"
+      ],
+      "summary": "Enumerate secret grants",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/secret-grants/preview",
+      "auth": "TenantAdmin",
+      "resource": "Secret:Read",
+      "requestType": "SecretGrantRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "SecretGrantPreview",
+        "400": ""
+      },
+      "tags": [
+        "Vault"
+      ],
+      "summary": "Preview a secret grant",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/secret-grants/{id}",
+      "auth": "TenantAdmin",
+      "resource": "Secret:Delete",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "SecretGrant",
+        "404": ""
+      },
+      "tags": [
+        "Vault"
+      ],
+      "summary": "Revoke a secret grant",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/secret-grants/{id}",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "SecretGrant",
+        "404": ""
+      },
+      "tags": [
+        "Vault"
+      ],
+      "summary": "Get a secret grant",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/secret-uses",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<SecretUse>"
+      },
+      "tags": [
+        "Vault"
+      ],
+      "summary": "List secret uses",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/secret-uses/enumerate",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "requestType": "SecretUseQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<SecretUse>"
+      },
+      "tags": [
+        "Vault"
+      ],
+      "summary": "Enumerate secret uses",
+      "experimental": false
+    },
+    {
+      "method": "GET",
       "route": "/api/v1/secrets",
       "auth": "Authenticated",
       "resource": "Secret:Read",
@@ -18475,6 +18609,75 @@
       "experimental": false
     },
     {
+      "name": "grant_secret",
+      "auth": "Authenticated",
+      "resource": "Secret:Create",
+      "arguments": [
+        {
+          "name": "delegable",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "deliveryMode",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expiresUtc",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "fileName",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "harborId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "scopes",
+          "type": "array<object>",
+          "required": true
+        },
+        {
+          "name": "secret",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sourceGrantId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "toolServerId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "variableName",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Pass a secret you were granted down to an employee below you. Needs a grant of that secret that a person marked as delegable; what you give reaches no further than yours, is used the same way, and ends with it. A first grant is a person's act in the Vault and has no tool. Neither you nor this tool ever sees the value.",
+      "experimental": false
+    },
+    {
       "name": "grant_tool_server",
       "auth": "TenantAdmin",
       "resource": "ToolServer:Create",
@@ -20324,6 +20527,70 @@
       "experimental": false
     },
     {
+      "name": "preview_secret_grant",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "arguments": [
+        {
+          "name": "delegable",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "deliveryMode",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expiresUtc",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "fileName",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "harborId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "scopes",
+          "type": "array<object>",
+          "required": true
+        },
+        {
+          "name": "secret",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sourceGrantId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "toolServerId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "variableName",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Say what grant_secret would do, and change nothing: which open missions would receive the secret, why the others would not, and what protects the value. Never returns a value.",
+      "experimental": false
+    },
+    {
       "name": "preview_stage_resolution",
       "auth": "Authenticated",
       "resource": "Pipeline:Read",
@@ -21029,7 +21296,7 @@
           "required": false
         }
       ],
-      "description": "Register an MCP tool server for employees of this tenant. Nothing uses it until it is granted with grant_tool_server. A server that needs a vault secret (environment or headers) is registered and granted but not launched before AG-8.4. An employee's call becomes a proposal.",
+      "description": "Register an MCP tool server for employees of this tenant. Nothing uses it until it is granted with grant_tool_server. A server that needs a vault secret (environment or headers) receives it only when a person grants the secret to it with a secret grant. An employee's call becomes a proposal.",
       "experimental": false
     },
     {
@@ -21458,6 +21725,20 @@
         }
       ],
       "description": "Take an authority item away from an employee. What was passed down from it stops too.",
+      "experimental": false
+    },
+    {
+      "name": "revoke_secret_grant",
+      "auth": "Authenticated",
+      "resource": "Secret:Delete",
+      "arguments": [
+        {
+          "name": "grantId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Take a secret grant back. You take back the grants you passed down yourself; what was passed down from them stops too. A run that has the value keeps it until it ends. Never returns a value.",
       "experimental": false
     },
     {
@@ -25120,6 +25401,7 @@
       "get_scratch_tree",
       "get_scratch_workspace",
       "get_secret",
+      "get_secret_grant",
       "get_server_rebuild_status",
       "get_settings",
       "get_skill",
@@ -25158,6 +25440,7 @@
       "get_workspace_status",
       "get_workspace_tree",
       "grant_authority",
+      "grant_secret",
       "grant_tool_server",
       "health_check_model_endpoints",
       "hire_employee",
@@ -25235,6 +25518,8 @@
       "list_runtime_login_captains",
       "list_runtime_logins",
       "list_scratch_workspaces",
+      "list_secret_grants",
+      "list_secret_uses",
       "list_secrets",
       "list_signals",
       "list_stage_outcomes",
@@ -25280,6 +25565,7 @@
       "preview_move",
       "preview_retire",
       "preview_retune",
+      "preview_secret_grant",
       "preview_stage_resolution",
       "preview_vessel_scaffold",
       "preview_workflow_profile",
@@ -25332,6 +25618,7 @@
       "reveal_secret",
       "revert_manifest",
       "revoke_authority",
+      "revoke_secret_grant",
       "revoke_tool_server_grant",
       "rollback_deployment",
       "rollback_employee",
@@ -25709,6 +25996,7 @@
       "get_scratch_tree": "GET /api/v1/workspace/scratch/{id}/tree",
       "get_scratch_workspace": "GET /api/v1/scratch-workspaces/{id}",
       "get_secret": "GET /api/v1/secrets/{id}",
+      "get_secret_grant": "GET /api/v1/secret-grants/{id}",
       "get_server_rebuild_status": "GET /api/v1/server/rebuild/status",
       "get_settings": "GET /api/v1/settings",
       "get_skill": "GET /api/v1/skills/{id}",
@@ -25747,6 +26035,7 @@
       "get_workspace_status": "GET /api/v1/workspace/vessels/{vesselId}/status",
       "get_workspace_tree": "GET /api/v1/workspace/vessels/{vesselId}/tree",
       "grant_authority": "POST /api/v1/employees/{id}/authority",
+      "grant_secret": "POST /api/v1/secret-grants",
       "grant_tool_server": "POST /api/v1/employees/{id}/tool-grants",
       "health_check_model_endpoints": "POST /api/v1/model-endpoints/health-check",
       "hire_employee": "POST /api/v1/employees/hire",
@@ -25824,6 +26113,8 @@
       "list_runtime_login_captains": "POST /api/v1/runtime-logins/{id}/captains/enumerate",
       "list_runtime_logins": "POST /api/v1/runtime-logins/enumerate",
       "list_scratch_workspaces": "POST /api/v1/scratch-workspaces/enumerate",
+      "list_secret_grants": "POST /api/v1/secret-grants/enumerate",
+      "list_secret_uses": "POST /api/v1/secret-uses/enumerate",
       "list_secrets": "POST /api/v1/secrets/enumerate",
       "list_signals": "POST /api/v1/signals/enumerate",
       "list_stage_outcomes": "POST /api/v1/stage-outcomes/enumerate",
@@ -25869,6 +26160,7 @@
       "preview_move": "POST /api/v1/employees/{id}/move/preview",
       "preview_retire": "POST /api/v1/employees/{id}/retire/preview",
       "preview_retune": "POST /api/v1/employees/{id}/retune/preview",
+      "preview_secret_grant": "POST /api/v1/secret-grants/preview",
       "preview_stage_resolution": "POST /api/v1/pipelines/{name}/resolution/preview",
       "preview_vessel_scaffold": "POST /api/v1/vessels/scaffold/preview",
       "preview_workflow_profile": "GET /api/v1/workflow-profiles/preview/vessels/{vesselId}",
@@ -25920,6 +26212,7 @@
       "reveal_secret": "POST /api/v1/secrets/{id}/reveal",
       "revert_manifest": "POST /api/v1/organization/manifest/applies/{id}/revert",
       "revoke_authority": "DELETE /api/v1/employees/{id}/authority/{itemId}",
+      "revoke_secret_grant": "DELETE /api/v1/secret-grants/{id}",
       "revoke_tool_server_grant": "DELETE /api/v1/employees/{id}/tool-grants/{serverId}",
       "rollback_deployment": "POST /api/v1/deployments/{id}/rollback",
       "rollback_employee": "POST /api/v1/employees/{id}/revisions/{number}/rollback",
@@ -44216,6 +44509,234 @@
       ]
     },
     {
+      "command": "secret grant",
+      "description": "Let an employee, a tool server or a workflow profile use a secret (--preview says what it would do)",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "SECRET",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "brokered",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "delegable",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "expires-days",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "file",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "file-name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "harbor",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "key-reach",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "preview",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "registry",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "tool-server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "variable",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "workflow-profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "secret grants",
+      "description": "List who may use which secret, where and how",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "all",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "secret list",
       "description": "List secrets without their values",
       "parameters": [
@@ -44502,6 +45023,60 @@
       ]
     },
     {
+      "command": "secret revoke",
+      "description": "Take a secret grant back",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "GRANT",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "secret rotate-key",
       "description": "Change the master key, and encrypt every stored value again under it",
       "parameters": [
@@ -44549,6 +45124,76 @@
           "kind": "option",
           "name": "yes",
           "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "secret uses",
+      "description": "List which run received which secret, when and where",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "grant",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "run",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "secret",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
           "valueKind": "flag",
           "type": "Boolean",
           "required": false

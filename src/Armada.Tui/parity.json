@@ -2655,6 +2655,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateSecretGrants",
+      "status": "implemented",
+      "tui": "ArmadaClient.SecretGrants.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateSecretUses",
+      "status": "implemented",
+      "tui": "ArmadaClient.SecretGrants.EnumerateUsesAsync",
+      "workstream": "W0.2",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateSecrets",
       "status": "implemented",
       "tui": "ArmadaClient.Secrets.EnumerateAsync",
@@ -3735,6 +3751,14 @@
     },
     {
       "kind": "api",
+      "key": "getSecretGrant",
+      "status": "implemented",
+      "tui": "ArmadaClient.SecretGrants.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getSettings",
       "status": "implemented",
       "tui": "ArmadaClient.Server.GetSettingsAsync",
@@ -4100,6 +4124,14 @@
       "tui": "ArmadaClient.Authority.GrantAsync",
       "workstream": "W0.2",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "grantSecret",
+      "status": "implemented",
+      "tui": "ArmadaClient.GrantSecretAsync",
+      "workstream": "W0.2",
+      "notes": "Vault: scopes and networks (2.0.0)"
     },
     {
       "kind": "api",
@@ -4647,6 +4679,22 @@
     },
     {
       "kind": "api",
+      "key": "listSecretGrants",
+      "status": "implemented",
+      "tui": "ArmadaClient.SecretGrants.ListAsync",
+      "workstream": "W0.2",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "listSecretUses",
+      "status": "implemented",
+      "tui": "ArmadaClient.SecretGrants.ListUsesAsync",
+      "workstream": "W0.2",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listSecrets",
       "status": "implemented",
       "tui": "ArmadaClient.Secrets.ListAsync",
@@ -5004,6 +5052,14 @@
       "tui": "ArmadaClient.Retune.PreviewAsync",
       "workstream": "W0.2",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "previewSecretGrant",
+      "status": "implemented",
+      "tui": "ArmadaClient.SecretGrants.PreviewAsync",
+      "workstream": "W0.2",
+      "notes": "Vault: scopes and networks (2.0.0)"
     },
     {
       "kind": "api",
@@ -5396,6 +5452,14 @@
       "tui": "ArmadaClient.Authority.RevokeAsync",
       "workstream": "W0.2",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "revokeSecretGrant",
+      "status": "implemented",
+      "tui": "ArmadaClient.SecretGrants.RevokeAsync",
+      "workstream": "W0.2",
+      "notes": "Vault: scopes and networks (2.0.0)"
     },
     {
       "kind": "api",

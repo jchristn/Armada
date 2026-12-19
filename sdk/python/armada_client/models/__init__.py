@@ -543,6 +543,8 @@ if TYPE_CHECKING:
     from .enumeration_result_of_runtime_login import EnumerationResultOfRuntimeLogin
     from .enumeration_result_of_scratch_workspace import EnumerationResultOfScratchWorkspace
     from .enumeration_result_of_secret import EnumerationResultOfSecret
+    from .enumeration_result_of_secret_grant import EnumerationResultOfSecretGrant
+    from .enumeration_result_of_secret_use import EnumerationResultOfSecretUse
     from .enumeration_result_of_signal import EnumerationResultOfSignal
     from .enumeration_result_of_skill import EnumerationResultOfSkill
     from .enumeration_result_of_stage_outcome import EnumerationResultOfStageOutcome
@@ -664,6 +666,8 @@ if TYPE_CHECKING:
     from .get_reveals_order import GetRevealsOrder
     from .get_runtime_logins_order import GetRuntimeLoginsOrder
     from .get_scratch_workspaces_order import GetScratchWorkspacesOrder
+    from .get_secret_grants_order import GetSecretGrantsOrder
+    from .get_secret_uses_order import GetSecretUsesOrder
     from .get_secrets_order import GetSecretsOrder
     from .get_signals_order import GetSignalsOrder
     from .get_tenants_order import GetTenantsOrder
@@ -1059,6 +1063,8 @@ if TYPE_CHECKING:
     from .post_runtime_logins_enumerate_runtime import PostRuntimeLoginsEnumerateRuntime
     from .post_runtime_logins_enumerate_sort_by import PostRuntimeLoginsEnumerateSortBy
     from .post_scratch_workspaces_enumerate_order import PostScratchWorkspacesEnumerateOrder
+    from .post_secret_grants_enumerate_order import PostSecretGrantsEnumerateOrder
+    from .post_secret_uses_enumerate_order import PostSecretUsesEnumerateOrder
     from .post_secrets_enumerate_order import PostSecretsEnumerateOrder
     from .post_signals_enumerate_order import PostSignalsEnumerateOrder
     from .post_team_connections_enumerate_order import PostTeamConnectionsEnumerateOrder
@@ -1235,13 +1241,28 @@ if TYPE_CHECKING:
     from .scratch_workspace_request_input import ScratchWorkspaceRequestInput
     from .scratch_workspace_status_enum import ScratchWorkspaceStatusEnum
     from .secret import Secret
+    from .secret_delivery_mode_enum import SecretDeliveryModeEnum
     from .secret_expiry_stage_enum import SecretExpiryStageEnum
+    from .secret_grant import SecretGrant
+    from .secret_grant_preview import SecretGrantPreview
+    from .secret_grant_query import SecretGrantQuery
+    from .secret_grant_request import SecretGrantRequest
+    from .secret_grant_run import SecretGrantRun
+    from .secret_grant_scope import SecretGrantScope
+    from .secret_grant_scope_input import SecretGrantScopeInput
+    from .secret_grant_scope_kind_enum import SecretGrantScopeKindEnum
+    from .secret_grant_state_enum import SecretGrantStateEnum
+    from .secret_grantee_kind_enum import SecretGranteeKindEnum
     from .secret_kind_enum import SecretKindEnum
     from .secret_lease_options import SecretLeaseOptions
     from .secret_lease_options_input import SecretLeaseOptionsInput
     from .secret_provider_enum import SecretProviderEnum
     from .secret_reveal_scope import SecretRevealScope
+    from .secret_run_kind_enum import SecretRunKindEnum
+    from .secret_use import SecretUse
+    from .secret_use_query import SecretUseQuery
     from .secret_value_change import SecretValueChange
+    from .secret_withheld_enum import SecretWithheldEnum
     from .secret_write_request import SecretWriteRequest
     from .selected_playbook import SelectedPlaybook
     from .selected_playbook_input import SelectedPlaybookInput
@@ -2078,6 +2099,8 @@ _MODULES = {
     "EnumerationResultOfRuntimeLogin": ".enumeration_result_of_runtime_login",
     "EnumerationResultOfScratchWorkspace": ".enumeration_result_of_scratch_workspace",
     "EnumerationResultOfSecret": ".enumeration_result_of_secret",
+    "EnumerationResultOfSecretGrant": ".enumeration_result_of_secret_grant",
+    "EnumerationResultOfSecretUse": ".enumeration_result_of_secret_use",
     "EnumerationResultOfSignal": ".enumeration_result_of_signal",
     "EnumerationResultOfSkill": ".enumeration_result_of_skill",
     "EnumerationResultOfStageOutcome": ".enumeration_result_of_stage_outcome",
@@ -2199,6 +2222,8 @@ _MODULES = {
     "GetRevealsOrder": ".get_reveals_order",
     "GetRuntimeLoginsOrder": ".get_runtime_logins_order",
     "GetScratchWorkspacesOrder": ".get_scratch_workspaces_order",
+    "GetSecretGrantsOrder": ".get_secret_grants_order",
+    "GetSecretUsesOrder": ".get_secret_uses_order",
     "GetSecretsOrder": ".get_secrets_order",
     "GetSignalsOrder": ".get_signals_order",
     "GetTenantsOrder": ".get_tenants_order",
@@ -2586,6 +2611,8 @@ _MODULES = {
     "PostRuntimeLoginsEnumerateRuntime": ".post_runtime_logins_enumerate_runtime",
     "PostRuntimeLoginsEnumerateSortBy": ".post_runtime_logins_enumerate_sort_by",
     "PostScratchWorkspacesEnumerateOrder": ".post_scratch_workspaces_enumerate_order",
+    "PostSecretGrantsEnumerateOrder": ".post_secret_grants_enumerate_order",
+    "PostSecretUsesEnumerateOrder": ".post_secret_uses_enumerate_order",
     "PostSecretsEnumerateOrder": ".post_secrets_enumerate_order",
     "PostSignalsEnumerateOrder": ".post_signals_enumerate_order",
     "PostTeamConnectionsEnumerateOrder": ".post_team_connections_enumerate_order",
@@ -2760,13 +2787,28 @@ _MODULES = {
     "ScratchWorkspaceRequestInput": ".scratch_workspace_request_input",
     "ScratchWorkspaceStatusEnum": ".scratch_workspace_status_enum",
     "Secret": ".secret",
+    "SecretDeliveryModeEnum": ".secret_delivery_mode_enum",
     "SecretExpiryStageEnum": ".secret_expiry_stage_enum",
+    "SecretGrant": ".secret_grant",
+    "SecretGrantPreview": ".secret_grant_preview",
+    "SecretGrantQuery": ".secret_grant_query",
+    "SecretGrantRequest": ".secret_grant_request",
+    "SecretGrantRun": ".secret_grant_run",
+    "SecretGrantScope": ".secret_grant_scope",
+    "SecretGrantScopeInput": ".secret_grant_scope_input",
+    "SecretGrantScopeKindEnum": ".secret_grant_scope_kind_enum",
+    "SecretGrantStateEnum": ".secret_grant_state_enum",
+    "SecretGranteeKindEnum": ".secret_grantee_kind_enum",
     "SecretKindEnum": ".secret_kind_enum",
     "SecretLeaseOptions": ".secret_lease_options",
     "SecretLeaseOptionsInput": ".secret_lease_options_input",
     "SecretProviderEnum": ".secret_provider_enum",
     "SecretRevealScope": ".secret_reveal_scope",
+    "SecretRunKindEnum": ".secret_run_kind_enum",
+    "SecretUse": ".secret_use",
+    "SecretUseQuery": ".secret_use_query",
     "SecretValueChange": ".secret_value_change",
+    "SecretWithheldEnum": ".secret_withheld_enum",
     "SecretWriteRequest": ".secret_write_request",
     "SelectedPlaybook": ".selected_playbook",
     "SelectedPlaybookInput": ".selected_playbook_input",
@@ -3604,6 +3646,8 @@ __all__ = (
     "EnumerationResultOfRuntimeLogin",
     "EnumerationResultOfScratchWorkspace",
     "EnumerationResultOfSecret",
+    "EnumerationResultOfSecretGrant",
+    "EnumerationResultOfSecretUse",
     "EnumerationResultOfSignal",
     "EnumerationResultOfSkill",
     "EnumerationResultOfStageOutcome",
@@ -3725,7 +3769,9 @@ __all__ = (
     "GetRevealsOrder",
     "GetRuntimeLoginsOrder",
     "GetScratchWorkspacesOrder",
+    "GetSecretGrantsOrder",
     "GetSecretsOrder",
+    "GetSecretUsesOrder",
     "GetSignalsOrder",
     "GetTenantsOrder",
     "GetToolServersOrder",
@@ -4112,7 +4158,9 @@ __all__ = (
     "PostRuntimeLoginsEnumerateRuntime",
     "PostRuntimeLoginsEnumerateSortBy",
     "PostScratchWorkspacesEnumerateOrder",
+    "PostSecretGrantsEnumerateOrder",
     "PostSecretsEnumerateOrder",
+    "PostSecretUsesEnumerateOrder",
     "PostSignalsEnumerateOrder",
     "PostTeamConnectionsEnumerateOrder",
     "PostTenantsEnumerateOrder",
@@ -4286,13 +4334,28 @@ __all__ = (
     "ScratchWorkspaceRequestInput",
     "ScratchWorkspaceStatusEnum",
     "Secret",
+    "SecretDeliveryModeEnum",
     "SecretExpiryStageEnum",
+    "SecretGrant",
+    "SecretGranteeKindEnum",
+    "SecretGrantPreview",
+    "SecretGrantQuery",
+    "SecretGrantRequest",
+    "SecretGrantRun",
+    "SecretGrantScope",
+    "SecretGrantScopeInput",
+    "SecretGrantScopeKindEnum",
+    "SecretGrantStateEnum",
     "SecretKindEnum",
     "SecretLeaseOptions",
     "SecretLeaseOptionsInput",
     "SecretProviderEnum",
     "SecretRevealScope",
+    "SecretRunKindEnum",
+    "SecretUse",
+    "SecretUseQuery",
     "SecretValueChange",
+    "SecretWithheldEnum",
     "SecretWriteRequest",
     "SelectedPlaybook",
     "SelectedPlaybookInput",

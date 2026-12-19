@@ -5154,6 +5154,70 @@
    "auth": "Authenticated"
   },
   {
+   "method": "get",
+   "path": "/api/v1/secret-grants",
+   "summary": "List secret grants",
+   "tag": "Vault",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/secret-grants",
+   "summary": "Grant a secret",
+   "tag": "Vault",
+   "requestType": "SecretGrantRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/secret-grants/enumerate",
+   "summary": "Enumerate secret grants",
+   "tag": "Vault",
+   "requestType": "SecretGrantQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/secret-grants/preview",
+   "summary": "Preview a secret grant",
+   "tag": "Vault",
+   "requestType": "SecretGrantRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/secret-grants/{id}",
+   "summary": "Revoke a secret grant",
+   "tag": "Vault",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/secret-grants/{id}",
+   "summary": "Get a secret grant",
+   "tag": "Vault",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/secret-uses",
+   "summary": "List secret uses",
+   "tag": "Vault",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/secret-uses/enumerate",
+   "summary": "Enumerate secret uses",
+   "tag": "Vault",
+   "requestType": "SecretUseQuery",
+   "auth": "Authenticated"
+  },
+  {
    "method": "post",
    "path": "/api/v1/vessels/import",
    "summary": "Import discovered vessels",

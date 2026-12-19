@@ -1489,7 +1489,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-589 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+595 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1567,6 +1567,26 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `list_account_notices` | `POST /api/v1/account-notices/enumerate` |  | `EnumerationQuery` | Authenticated |
 | `mark_account_notice_sent` | `POST /api/v1/account-notices/{id}/sent` | `id` |  | AdminOnly |
 
+### Vault
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_secret_grants` | `POST /api/v1/secret-grants/enumerate` |  | `SecretGrantQuery` | Authenticated |
+| `grant_secret` | `POST /api/v1/secret-grants` |  | `SecretGrantRequest` | TenantAdmin |
+| `preview_secret_grant` | `POST /api/v1/secret-grants/preview` |  | `SecretGrantRequest` | TenantAdmin |
+| `get_secret_grant` | `GET /api/v1/secret-grants/{id}` | `id` |  | Authenticated |
+| `revoke_secret_grant` | `DELETE /api/v1/secret-grants/{id}` | `id` |  | TenantAdmin |
+| `list_secret_uses` | `POST /api/v1/secret-uses/enumerate` |  | `SecretUseQuery` | Authenticated |
+| `list_secrets` | `POST /api/v1/secrets/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `create_secret` | `POST /api/v1/secrets` |  | `SecretWriteRequest` | TenantAdmin |
+| `get_secret` | `GET /api/v1/secrets/{id}` | `id` |  | Authenticated |
+| `update_secret` | `PUT /api/v1/secrets/{id}` | `id` | `SecretWriteRequest` | TenantAdmin |
+| `delete_secret` | `DELETE /api/v1/secrets/{id}` | `id` |  | TenantAdmin |
+| `reveal_secret` | `POST /api/v1/secrets/{id}/reveal` | `id` | `RevealRequest` | Authenticated |
+| `rotate_master_key` | `POST /api/v1/vault/rotate-key` |  |  | AdminOnly |
+| `get_outbound_allowed_networks` | `GET /api/v1/outbound/allowed-networks` |  |  | TenantAdmin |
+| `update_outbound_allowed_networks` | `PUT /api/v1/outbound/allowed-networks` |  | `OutboundAllowedNetworksRequest` | TenantAdmin |
+
 ### Tool servers
 
 | Command | Route | Fields | Body | Who |
@@ -1580,20 +1600,6 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `list_employee_tool_grants` | `GET /api/v1/employees/{id}/tool-grants` | `id` |  | Authenticated |
 | `grant_tool_server` | `POST /api/v1/employees/{id}/tool-grants` | `id` | `ToolGrantRequest` | TenantAdmin |
 | `revoke_tool_server_grant` | `DELETE /api/v1/employees/{id}/tool-grants/{serverId}` | `id`, `path.serverId` |  | TenantAdmin |
-
-### Vault
-
-| Command | Route | Fields | Body | Who |
-|---|---|---|---|---|
-| `list_secrets` | `POST /api/v1/secrets/enumerate` |  | `EnumerationQuery` | Authenticated |
-| `create_secret` | `POST /api/v1/secrets` |  | `SecretWriteRequest` | TenantAdmin |
-| `get_secret` | `GET /api/v1/secrets/{id}` | `id` |  | Authenticated |
-| `update_secret` | `PUT /api/v1/secrets/{id}` | `id` | `SecretWriteRequest` | TenantAdmin |
-| `delete_secret` | `DELETE /api/v1/secrets/{id}` | `id` |  | TenantAdmin |
-| `reveal_secret` | `POST /api/v1/secrets/{id}/reveal` | `id` | `RevealRequest` | Authenticated |
-| `rotate_master_key` | `POST /api/v1/vault/rotate-key` |  |  | AdminOnly |
-| `get_outbound_allowed_networks` | `GET /api/v1/outbound/allowed-networks` |  |  | TenantAdmin |
-| `update_outbound_allowed_networks` | `PUT /api/v1/outbound/allowed-networks` |  | `OutboundAllowedNetworksRequest` | TenantAdmin |
 
 ### Fleets
 
@@ -2365,6 +2371,8 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `captain_selection_candidate` | `captain_selection_candidates` | `POST /api/v1/captain-selection-decisions/{id}/candidates/enumerate` | `id` |
 | `reveals` | `reveal` | `POST /api/v1/reveals/enumerate` |  |
 | `secrets` | `secret` | `POST /api/v1/secrets/enumerate` |  |
+| `secret_grants` | `secret_grant` | `POST /api/v1/secret-grants/enumerate` |  |
+| `secret_uses` | `secret_use` | `POST /api/v1/secret-uses/enumerate` |  |
 | `artifacts` | `artifact` | `POST /api/v1/artifacts/enumerate` |  |
 | `scratch_workspaces` | `scratch_workspace` | `POST /api/v1/scratch-workspaces/enumerate` |  |
 | `tool_servers` | `tool_server` | `POST /api/v1/tool-servers/enumerate` |  |

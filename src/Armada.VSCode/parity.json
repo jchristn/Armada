@@ -2633,6 +2633,22 @@
     },
     {
       "kind": "api",
+      "key": "enumerateSecretGrants",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateSecretUses",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateSecrets",
       "status": "not-applicable",
       "surface": "",
@@ -3713,6 +3729,14 @@
     },
     {
       "kind": "api",
+      "key": "getSecretGrant",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getSettings",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4078,6 +4102,14 @@
       "surface": "view:armadaNav",
       "milestone": "AG-2.41",
       "notes": "Executives. Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "api",
+      "key": "grantSecret",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Vault: scopes and networks (2.0.0)"
     },
     {
       "kind": "api",
@@ -4625,6 +4657,22 @@
     },
     {
       "kind": "api",
+      "key": "listSecretGrants",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "listSecretUses",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listSecrets",
       "status": "not-applicable",
       "surface": "",
@@ -4982,6 +5030,14 @@
       "surface": "command:armada.employee.retune",
       "milestone": "V5",
       "notes": "Executives"
+    },
+    {
+      "kind": "api",
+      "key": "previewSecretGrant",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Vault: scopes and networks (2.0.0)"
     },
     {
       "kind": "api",
@@ -5374,6 +5430,14 @@
       "surface": "view:armadaNav",
       "milestone": "AG-2.41",
       "notes": "Executives. Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "api",
+      "key": "revokeSecretGrant",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Vault: scopes and networks (2.0.0)"
     },
     {
       "kind": "api",

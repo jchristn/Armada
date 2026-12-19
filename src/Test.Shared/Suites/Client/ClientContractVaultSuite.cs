@@ -83,7 +83,8 @@ namespace Test.Shared.Suites.Client
             AssertEqual(grant.Id, (await c.SecretGrants.EnumerateAsync(new SecretGrantQuery { EmployeeId = employee.Id }))!.Objects.Single().Id, "of one employee");
             AssertEqual(0, (await c.SecretGrants.EnumerateUsesAsync(new SecretUseQuery { GrantId = grant.Id }))!.Objects.Count, "no run had it");
             AssertNotNull(await c.SecretGrants.ListUsesAsync());
-            AssertEqual(SecretGrantStateEnum.Revoked, (await c.SecretGrants.RevokeAsync(grant.Id))!.State);
+            await c.SecretGrants.RevokeAsync(grant.Id);
+            AssertEqual(SecretGrantStateEnum.Revoked, (await c.SecretGrants.GetAsync(grant.Id))!.State);
             await ClientContract.ExpectErrorAsync(() => c.SecretGrants.GetAsync("sgr_none"), "unknown", 404, 404);
         }
 
