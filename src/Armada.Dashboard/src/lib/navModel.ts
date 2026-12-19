@@ -76,9 +76,9 @@ export const navModelSections: NavModelSection[] = [
   {
     key: 'configuration',
     label: 'CONFIGURATION',
-    matchers: ['/configuration', '/workflow-profiles', '/project-profiles', '/skills', '/pipelines', '/prompt-templates', '/playbooks'],
+    matchers: ['/configuration', '/workflow-profiles', '/project-profiles', '/skills', '/pipelines', '/prompt-templates', '/playbooks', '/tool-servers'],
     items: [
-      { to: '/configuration', label: 'Configuration', tooltip: 'Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, and Playbooks as tabs', icon: 'configuration' },
+      { to: '/configuration', label: 'Configuration', tooltip: 'Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, and Tool Servers as tabs', icon: 'configuration' },
     ],
   },
   {
@@ -117,6 +117,7 @@ export const navShortcuts: Array<NavModelItem & { section: string }> = [
   { to: '/server?tab=guards', label: 'Freezes', section: 'SYSTEM', tooltip: 'What is frozen, who froze it and why, and the way to release it', icon: 'server' },
   { to: '/server?tab=cli-permissions', label: 'CLI Tool Permissions', section: 'SYSTEM', tooltip: 'Approve CLI tool requests from captains and manage allow and deny rules', icon: 'cliPermissions' },
   { to: '/organization?tab=employees', label: 'Employees', section: 'BUILD', tooltip: 'Everyone who can be given work, with duties, manager and status', icon: 'employees' },
+  { to: '/configuration?tab=tool-servers', label: 'Tool Servers', section: 'CONFIGURATION', tooltip: 'Programs that give employees more tools than Armada\'s own', icon: 'configuration' },
   { to: '/evaluations', label: 'Evaluations', section: 'BUILD', tooltip: 'Past Quick and Full evaluations of captains and model endpoints, with their results', icon: 'captains' },
 ];
 
