@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// A message to send.
@@ -11,6 +12,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Employees, by ID, name or handle. Leave it out in a reply to answer everybody else in the thread.
         /// </summary>
+        [CollectionBound(AgentMessageService.MaxRecipients, Reason = "AgentMessageService refuses more")]
         public List<string>? To { get; set; } = null;
 
         /// <summary>

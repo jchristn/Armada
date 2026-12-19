@@ -15,7 +15,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// The findings.
         /// </summary>
-        public List<FindingOutcome> Findings { get; set; } = new List<FindingOutcome>();
+        internal List<FindingOutcome> Findings { get; set; } = new List<FindingOutcome>();
 
         /// <summary>
         /// How many disputes there were.

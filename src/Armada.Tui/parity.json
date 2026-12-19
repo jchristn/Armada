@@ -483,15 +483,15 @@
       "status": "implemented",
       "tui": "Router",
       "workstream": "W1.12",
-      "notes": "redirect to /activity?source=signals"
+      "notes": "redirect to /activity?source=events"
     },
     {
       "kind": "route",
       "key": "/signals/:id",
       "status": "implemented",
-      "tui": "SignalScreen",
+      "tui": "Router",
       "workstream": "W7.4",
-      "notes": ""
+      "notes": "redirect to /activity?source=events"
     },
     {
       "kind": "route",

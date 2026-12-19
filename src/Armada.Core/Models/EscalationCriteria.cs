@@ -41,7 +41,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Ids to leave out, or null.
         /// </summary>
-        public HashSet<string>? ExcludeIds { get; set; } = null;
+        internal HashSet<string>? ExcludeIds { get; set; } = null;
 
         /// <summary>
         /// An employee whose run reads: only what it raised or holds. Null for a person.
