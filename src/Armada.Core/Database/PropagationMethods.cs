@@ -154,7 +154,7 @@ namespace Armada.Core.Database
             Dictionary<string, string> excluded = new Dictionary<string, string>();
             string? exclusion = ExcludedIds.Condition("id", query.ExcludeIds, (name, value) => excluded[name] = value);
             if (exclusion != null) conditions.Add(exclusion);
-            string where = SqlPaging.Where(query, tenantId, conditions);
+            string where = " " + SqlPaging.Where(query, tenantId, conditions);
             Action<DbCommand> bind = cmd =>
             {
                 SqlPaging.Bind(_Sql, cmd, query, tenantId);

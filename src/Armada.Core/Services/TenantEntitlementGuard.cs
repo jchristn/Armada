@@ -101,6 +101,8 @@ namespace Armada.Core.Services
                     return (int)(await database.ToolServers.EnumerateAsync(new EnumerationQuery { MaxResults = 1 }, tenantId, token).ConfigureAwait(false)).TotalRecords;
                 case TenantLimitKindEnum.Secrets:
                     return (int)await database.VaultSecrets.CountAsync(tenantId, token).ConfigureAwait(false);
+                case TenantLimitKindEnum.Registries:
+                    return (int)(await database.Registries.EnumerateAsync(new EnumerationQuery { MaxResults = 1 }, tenantId, token).ConfigureAwait(false)).TotalRecords;
                 default:
                     return 0;
             }

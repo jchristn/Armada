@@ -112,8 +112,6 @@ namespace Test.Shared.Infrastructure
             ReleaseRig rig = new ReleaseRig { _Directory = TestTemp.NewDirectory("release-rig") };
             // Everything the Admiral starts inherits it, so a crash can be set in any of its flows.
             using IDisposable crashes = Armada.Core.Services.CrashPoints.Install(rig.Crash);
-            rig.Captains.Play("release-publisher", run => new ScriptedCaptainScript().Then(rig.PublisherAsync));
-            rig.Captains.Play("release-judge", run => new ScriptedCaptainScript().Then(rig.JudgeAsync));
             rig.Server = await InProcessArmadaServer.StartAsync(rig._Directory, new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(rig._Directory, "armada.db") }, settings =>
             {
                 settings.Publishing.LoopbackOnly = true;
@@ -123,6 +121,8 @@ namespace Test.Shared.Infrastructure
             rig.Attach();
             Captain publisher = await LiveServerSetup.CreateCaptainAsync(rig.Admin, "release-publisher").ConfigureAwait(false);
             Captain judge = await LiveServerSetup.CreateCaptainAsync(rig.Admin, "release-judge").ConfigureAwait(false);
+            rig.Captains.Play(publisher.Name, run => new ScriptedCaptainScript().Then(rig.PublisherAsync));
+            rig.Captains.Play(judge.Name, run => new ScriptedCaptainScript().Then(rig.JudgeAsync));
             rig.Publisher = (await rig.Admin.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Release manager", Duties = new List<DutyEnum> { DutyEnum.Release }, DefaultCaptainId = publisher.Id }).ConfigureAwait(false))!;
             rig.Judge = (await rig.Admin.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Release judge", Duties = new List<DutyEnum> { DutyEnum.Judge }, DefaultCaptainId = judge.Id }).ConfigureAwait(false))!;
             rig.Repository = await LiveServerSetup.CreateVesselAsync(rig.Admin, "release").ConfigureAwait(false);
@@ -204,7 +204,7 @@ namespace Test.Shared.Infrastructure
                 await Admin.SecretGrants.GrantAsync(new SecretGrantRequest
                 {
                     Secret = _SecretId!, Employee = Publisher.Id, DeliveryMode = brokered ? SecretDeliveryModeEnum.Brokered : SecretDeliveryModeEnum.EnvironmentVariable, VariableName = brokered ? null : RegistryVariable(kind),
-                    Scopes = new List<SecretGrantScope> { new SecretGrantScope { Kind = SecretGrantScopeKindEnum.Registry, Value = registry.Id } }
+                    Scopes = new List<SecretGrantScope> { new SecretGrantScope { Kind = SecretGrantScopeKindEnum.Registry, Value = registry.Id }, new SecretGrantScope { Kind = SecretGrantScopeKindEnum.Vessel, Value = Repository.Vessel.Id } }
                 }).ConfigureAwait(false);
             if (authority)
                 await Admin.Authority.GrantAsync(Publisher.Id, new AuthorityGrantRequest
@@ -237,7 +237,7 @@ namespace Test.Shared.Infrastructure
         /// <param name="wanted">What to wait for.</param>
         /// <param name="seconds">How long.</param>
         /// <returns>The release.</returns>
-        public async Task<ReleaseRun> UntilAsync(string releaseId, Func<ReleaseRun, bool> wanted, int seconds = 150)
+        public async Task<ReleaseRun> UntilAsync(string releaseId, Func<ReleaseRun, bool> wanted, int seconds = 90)
         {
             ArgumentNullException.ThrowIfNull(wanted);
             ReleaseRun? run = null;

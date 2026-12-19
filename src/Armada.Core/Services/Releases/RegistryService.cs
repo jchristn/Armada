@@ -68,6 +68,7 @@ namespace Armada.Core.Services.Releases
         /// <param name="token">Cancellation token.</param>
         /// <returns>The stored registry.</returns>
         /// <exception cref="ArgumentException">Thrown when a field is wrong.</exception>
+        /// <exception cref="TenantLimitExceededException">Thrown when the tenant has as many registries as it may have.</exception>
         public async Task<PackageRegistry> CreateAsync(AuthContext caller, PackageRegistry registry, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
@@ -80,6 +81,7 @@ namespace Armada.Core.Services.Releases
             registry.LastUpdateUtc = registry.CreatedUtc;
             await ValidateAsync(registry, token).ConfigureAwait(false);
             if (await _Database.Registries.ReadByNameAsync(registry.TenantId, registry.Name, token).ConfigureAwait(false) != null) throw new ArgumentException("A registry named " + registry.Name + " exists already.", nameof(registry));
+            await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, registry.TenantId, TenantLimitKindEnum.Registries, token).ConfigureAwait(false);
             await _Database.Registries.CreateAsync(registry, token).ConfigureAwait(false);
             _Logging.Info(_Header + "added registry " + registry.Id + " (" + registry.Name + ", " + registry.Kind + ") in tenant " + registry.TenantId);
             return await FillAsync(registry, token).ConfigureAwait(false);

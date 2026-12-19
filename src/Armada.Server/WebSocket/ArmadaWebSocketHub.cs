@@ -657,6 +657,16 @@ namespace Armada.Server.WebSocket
         }
 
         /// <summary>
+        /// Tell the admins of a tenant that a secret came closer to its expiry (<c>secret.expiring</c>). The value is not in it.
+        /// </summary>
+        /// <param name="evt">The recorded event.</param>
+        public void BroadcastSecretExpiring(ArmadaEvent evt)
+        {
+            if (evt == null) return;
+            BroadcastToRecordReaders(evt.TenantId, null, Secret.ExpiringEventType, new { secretId = evt.EntityId, stage = evt.Payload, message = evt.Message, createdUtc = evt.CreatedUtc });
+        }
+
+        /// <summary>
         /// Tell the admins of a tenant and the person it belongs to that somebody outside the tenant changed an administrator's
         /// account (<c>account.changed_from_outside</c>).
         /// </summary>

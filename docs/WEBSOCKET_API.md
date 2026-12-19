@@ -813,6 +813,19 @@ It goes to the admins of the token's tenant, the token's owner and the global ad
 
 ---
 
+### secret.expiring
+
+Broadcast (2.0.0) to the admins of the tenant and the global admins when a secret of the vault enters a stage on the way to its
+expiry: `Notice` from a quarter of its life, `Urgent` in its last three days, `Expired` after it. Each stage is sent once for a
+value, also across a restart.
+
+| Field | Type | What it is |
+|---|---|---|
+| `data.secretId` | string | The secret |
+| `data.stage` | string | `Notice`, `Urgent` or `Expired` |
+| `data.message` | string | Its name and the date. Never its value |
+| `data.createdUtc` | string | When, in UTC |
+
 ### secret.revealed
 
 Broadcast (2.0.0) when somebody read the value of a secret in the vault ([VAULT.md](VAULT.md#who-reveals-a-secret)). It goes

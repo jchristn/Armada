@@ -62,7 +62,7 @@ namespace Armada.Server
             components.Publishing.Workflows.Approvals = parts.Approvals;
             components.Publishing.Workflows.FollowUp = new ReleaseWorkflowFollowUp(components.Releases);
             components.Publishing.Posts.Redactor = new Armada.Core.Services.Secrets.DeliveredOutwardRedactor();
-            conductor.WorkflowStage = new ReleaseWorkflowStage(components.Database, components.Publishing.Workflows, parts);
+            conductor.WorkflowStage = new ReleaseWorkflowStage(components.Database, components.Publishing.Workflows, parts.Intents, parts.Preconditions, parts.Registries);
             components.Publishing.Audits.Sources.Add(new PublishAuditSource(components.Database));
             components.Publishing.Dependencies.PublishedPackages = new PublishedPackageSource(components.Database);
         }
@@ -121,6 +121,7 @@ namespace Armada.Server
 
         private static async Task AnnounceKeysAsync(ArmadaServerComponents components, CancellationToken token)
         {
+            foreach (ArmadaEvent evt in await new Armada.Core.Services.Secrets.SecretExpiryWatch(components.Database).RecordAsync(token).ConfigureAwait(false)) components.WebSocketHub?.BroadcastSecretExpiring(evt);
             KeyExpiryNotifier notifier = new KeyExpiryNotifier(components.Database);
             foreach (TenantMetadata tenant in await components.Database.Tenants.EnumerateAsync(token).ConfigureAwait(false))
                 foreach (RegistryKeyStatus key in await notifier.DueAsync(tenant.Id, token).ConfigureAwait(false)) components.PushNotifications?.OnKeyExpiry(tenant.Id, key);

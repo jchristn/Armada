@@ -27,16 +27,17 @@ namespace Armada.Core.Services.Releases
         /// </summary>
         /// <param name="database">Database.</param>
         /// <param name="workflows">Starts and follows workflows.</param>
-        /// <param name="parts">The parts of the release pipeline.</param>
+        /// <param name="intents">Claims on versions.</param>
+        /// <param name="preconditions">What has to hold before a publish.</param>
+        /// <param name="registries">Registries.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public ReleaseWorkflowStage(DatabaseDriver database, WorkflowReleaseService workflows, ReleaseParts parts)
+        public ReleaseWorkflowStage(DatabaseDriver database, WorkflowReleaseService workflows, PublishIntentService intents, ReleasePreconditions preconditions, RegistryService registries)
         {
-            ArgumentNullException.ThrowIfNull(parts);
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Workflows = workflows ?? throw new ArgumentNullException(nameof(workflows));
-            _Intents = parts.Intents;
-            _Preconditions = parts.Preconditions;
-            _Registries = parts.Registries;
+            _Intents = intents ?? throw new ArgumentNullException(nameof(intents));
+            _Preconditions = preconditions ?? throw new ArgumentNullException(nameof(preconditions));
+            _Registries = registries ?? throw new ArgumentNullException(nameof(registries));
         }
 
         /// <summary>
