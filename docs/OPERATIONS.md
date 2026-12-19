@@ -244,7 +244,19 @@ and a hosted tenant at most 600 a minute across its triggers and at most `MaxTri
 <name>` shows what each delivery was answered and what it started; `armada doctor` warns about a trigger with no secret
 or whose recent deliveries all failed. Escalation rules are gone: an Event trigger on `mission.failed`, `captain.stalled`,
 `mission.stage_over_budget`, `pool.exhausted` or `mission.recovery_exhausted` wakes an employee instead, and a
-notification endpoint (AG-5.11) tells a person. See [TRIGGERS.md](TRIGGERS.md).
+notification endpoint ([NOTIFICATIONS.md](NOTIFICATIONS.md)) tells a person. See [TRIGGERS.md](TRIGGERS.md).
+
+### Standing orders
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `wakes.enabled` | `true` | Whether this Admiral runs the wake scheduler |
+| `wakes.minIntervalMinutes` | 15 | Shortest interval of an order that names none. No order wakes more often than every 5 minutes |
+| `wakes.maxIntervalHours` | 24 | Longest interval of an order that names none. No order waits longer than 168 hours |
+| `wakes.maxConcurrent` | 4 | Wakes of one tenant that run at once. The rest wait their turn |
+
+One Admiral holds the scheduler's lease; `armada doctor` says which and how late the oldest wake is. Tenants with wakes due
+together are served in turn. See [STANDING_ORDERS.md](STANDING_ORDERS.md).
 
 ### Access settings
 

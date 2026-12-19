@@ -128,10 +128,11 @@ namespace Test.Shared.Infrastructure
         /// <returns>The order.</returns>
         public Task<StandingOrder> OrderAsync(Employee employee)
         {
-            return Db.StandingOrders.CreateAsync(new StandingOrder
+            StandingOrder order = new StandingOrder
             {
                 TenantId = EmployeeFixture.TenantA, EmployeeId = employee.Id, State = StandingOrderStateEnum.Active, Definition = new StandingOrderDefinition { Objective = "Keep deploys healthy" }
-            }, new StandingOrderRevision { TenantId = EmployeeFixture.TenantA });
+            };
+            return Db.StandingOrders.CreateAsync(order, new StandingOrderRevision { StandingOrderId = order.Id, TenantId = EmployeeFixture.TenantA });
         }
 
         /// <summary>

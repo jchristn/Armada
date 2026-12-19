@@ -352,7 +352,7 @@ namespace Test.Shared.Suites.Services
             {
                 TenantId = employee.TenantId!, EmployeeId = employee.Id, State = StandingOrderStateEnum.Active, NextDueUtc = dueUtc, Definition = new StandingOrderDefinition { Objective = "Keep it green" }
             };
-            return rig.Db.StandingOrders.CreateAsync(order, new StandingOrderRevision { TenantId = employee.TenantId! });
+            return rig.Db.StandingOrders.CreateAsync(order, new StandingOrderRevision { StandingOrderId = order.Id, TenantId = employee.TenantId! });
         }
 
         private static async Task AttributionAsync(WakeRig rig)
