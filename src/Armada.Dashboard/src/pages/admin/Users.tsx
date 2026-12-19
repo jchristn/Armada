@@ -10,7 +10,7 @@ import JsonViewer from '../../components/shared/JsonViewer';
 import CopyButton from '../../components/shared/CopyButton';
 import { useAutoRefresh } from '../../lib/useAutoRefresh';
 import { useAuth } from '../../context/AuthContext';
-import { MIN_PASSWORD_LENGTH } from '../../components/credentials/ChangePasswordDialog';
+import { MIN_PASSWORD_LENGTH } from '../../lib/password';
 import ErrorModal from '../../components/shared/ErrorModal';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';

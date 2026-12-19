@@ -252,6 +252,34 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "change_password", "A person changes their own password on the Access tab, with the dashboard's checks before anything is sent", () =>
+            {
+                StubHttpHandler stub = Stub();
+                stub.Json("PUT", "/api/v1/account/password", "{\"PasswordChangeRequired\":false}");
+                using (TuiTestHost host = TuiCase.SignedIn(100, 30, "/server?tab=access", stub))
+                {
+                    AssertTrue(host.WaitForText("CI token"), "rows");
+                    host.Press("p");
+                    AssertTrue(host.WaitForText("Confirm new password"), "the form\n" + host.Screen());
+                    FormModal modal = (FormModal)host.App.Modals.Top!;
+                    foreach (FormRow row in modal.Form.Rows) AssertTrue(((InputField)row.Field!).Masked, "hidden: " + row.Label);
+                    Fill("old-password", "short", "short");
+                    AssertTrue(host.WaitForText("at least 8 characters"), "too short\n" + host.Screen());
+                    Fill("old-password", "new-password-1", "new-password-2");
+                    AssertTrue(host.WaitForText("do not match"), "not the same");
+                    AssertEqual(0, stub.CountFor("PUT", "/api/v1/account/password"));
+                    Fill("old-password", "new-password-1", "new-password-1");
+                    AssertTrue(host.WaitForText("Your password is changed"), "changed\n" + host.Screen());
+                    AssertEqual("new-password-1", stub.LastBody<PasswordChangeRequest>("PUT", "/api/v1/account/password").NewPassword);
+
+                    void Fill(params string[] values)
+                    {
+                        for (int i = 0; i < values.Length; i++) ((InputField)modal.Form.Rows[i].Field!).Value = values[i];
+                        modal.RunSubmit();
+                    }
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "elevation_prompt", "An act that needs fresh proof asks for the password once, keeps the form open and sends the request again", () =>
             {
                 StubHttpHandler stub = Stub();

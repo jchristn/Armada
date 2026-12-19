@@ -98,6 +98,7 @@ namespace Armada.Tui.Screens.Admin
             Tokens = new TokenDialogs(context);
             _DeleteSelected = Header.AddButton("Delete Selected", OnDeleteSelected, "Del");
             _Create = Header.AddButton("+ Credential", OnCreate, "n");
+            if (CanWrite) Header.AddButton("Change password", () => ChangePassword(), "p");
             if (context.Session.IsGlobalAdmin || context.Session.IsTenantAdmin) Header.AddButton("Reveals", () => ShowReveals());
             Header.AddButton("Refresh", Refresh, "F5");
             AddFixed(Header, w => Header.HeightFor(w));
@@ -167,6 +168,46 @@ namespace Armada.Tui.Screens.Admin
         {
             ArgumentNullException.ThrowIfNull(credential);
             return Context.Loc.T(credential.Kind == CredentialKindEnum.Harness ? "Agent" : credential.Kind.ToString());
+        }
+
+        /// <summary>
+        /// Ask the signed-in person for their password and a new one, and change it (dashboard <c>ChangePasswordDialog</c>).
+        /// </summary>
+        /// <returns>The form.</returns>
+        public FormModal ChangePassword()
+        {
+            FormView form = new FormView();
+            InputField current = form.AddField("Current password", new InputField { Masked = true });
+            InputField next = form.AddField("New password", new InputField { Masked = true });
+            InputField again = form.AddField("Confirm new password", new InputField { Masked = true });
+            form.MarkClean();
+            form.Scope.FocusFirst();
+            FormModal modal = new FormModal("Change password", form, Context, "Change password")
+            {
+                Intro = Context.Loc.T("Your other sessions end and have to sign in again. This one and your tokens keep working.")
+            };
+            modal.SubmitAsync = async () =>
+            {
+                if (current.Value.Length == 0) return Context.Loc.T("Enter your password.");
+                if (next.Value.Length < PasswordChangeRequest.MinimumLength) return Context.Loc.T("The new password must be at least 8 characters.");
+                if (!String.Equals(next.Value, again.Value, StringComparison.Ordinal)) return Context.Loc.T("The new passwords do not match.");
+                try
+                {
+                    await Context.Client.Auth.ChangePasswordAsync(new PasswordChangeRequest { CurrentPassword = current.Value, NewPassword = next.Value }).ConfigureAwait(false);
+                    return null;
+                }
+                catch (Exception ex) when (ex is ArmadaApiException || ex is System.Net.Http.HttpRequestException)
+                {
+                    return FailureText.Of(Context.Loc, "The password could not be saved.", ex);
+                }
+            };
+            Context.Modals.Show(modal, result =>
+            {
+                if (!(result is bool ok) || !ok) return;
+                ScreenOps.Toast(Context, NotificationSeverityEnum.Success, "Your password is changed, and your other sessions are ended.");
+                Load();
+            });
+            return modal;
         }
 
         /// <summary>
@@ -373,7 +414,11 @@ namespace Armada.Tui.Screens.Admin
         /// <inheritdoc />
         protected override IEnumerable<ArmadaCommand> ExtraCommands()
         {
-            return new List<ArmadaCommand> { Command(ScreenKey + ".show-token", "Show token", () => { if (Grid.Current != null) Tokens.Reveal(Grid.Current); }, () => Grid.Current != null, "v") };
+            return new List<ArmadaCommand>
+            {
+                Command(ScreenKey + ".show-token", "Show token", () => { if (Grid.Current != null) Tokens.Reveal(Grid.Current); }, () => Grid.Current != null, "v"),
+                Command(ScreenKey + ".change-password", "Change password", () => ChangePassword(), () => CanWrite, "p")
+            };
         }
 
         /// <inheritdoc />

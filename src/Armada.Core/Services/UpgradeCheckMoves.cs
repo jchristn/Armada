@@ -138,15 +138,14 @@ namespace Armada.Core.Services
             Add(report, "records to move from " + Constants.SystemTenantId + " to " + Constants.DefaultTenantId, moved);
 
             long renamed = await SystemTenantNames.RunAsync(context, layout, report.Findings, false, token).ConfigureAwait(false);
-            long removed = 0;
+            List<string> removed = new List<string>();
             foreach (LegacyPersona clash in personas == null ? new List<LegacyPersona>() : SystemClashes(personas))
             {
                 bool used = personas!.Uses.Values.SelectMany(uses => uses).Any(u => u.TenantId == Constants.SystemTenantId && personas.Personas.Resolve(u.TenantId, u.Name, out bool _) == clash);
                 bool standsIn = personas.Personas.OfTenant(Constants.DefaultTenantId).Any(d => d.Employee.IsBuiltIn && d.Employee.Name == clash.Employee.Name);
                 if (clash.Employee.IsBuiltIn && standsIn && !used)
                 {
-                    report.Findings.Add(SystemTenantEmployees.Removed(clash.Employee.Name));
-                    removed++;
+                    removed.Add(clash.Employee.Name);
                     continue;
                 }
 
@@ -155,7 +154,8 @@ namespace Armada.Core.Services
             }
 
             Add(report, "records of " + Constants.SystemTenantId + " to rename in " + Constants.DefaultTenantId, renamed);
-            Add(report, "unused copies of built-in employees to remove", removed);
+            if (removed.Count > 0) report.Findings.Add(SystemTenantEmployees.Removed(removed));
+            Add(report, "unused copies of built-in employees to remove", removed.Count);
             if (layout.Has("captain_selection_policy_revisions", "fingerprint"))
                 Add(report, "identical captain selection policies to join", (await context.ReadColumnAsync(SystemTenantMoveStep.SamePolicies, token).ConfigureAwait(false)).Count);
         }

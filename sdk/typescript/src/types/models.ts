@@ -8837,6 +8837,8 @@ export interface Freeze {
   /** In a list, on active freezes the caller may look into. */
   heldCount: number | null;
   runningCount: number | null;
+  /** Whether you may release it, while it holds. */
+  mayRelease?: boolean | null;
   state: FreezeState;
 }
 

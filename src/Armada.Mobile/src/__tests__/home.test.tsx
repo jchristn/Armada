@@ -11,6 +11,12 @@ import { renderScreen } from '../test/screen';
 jest.mock('armada-ai-client', () => require('../test/operationsClient').operationsClientMockFactory());
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
 
+const mockRole = { admin: true };
+jest.mock('../auth/AuthContext', () => {
+  const real = jest.requireActual('../auth/AuthContext');
+  return { ...real, useAuth: () => ({ ...real.useAuth(), isTenantAdmin: mockRole.admin }) };
+});
+
 const mockWindow = { width: 390, height: 844 };
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -31,6 +37,7 @@ const MISSIONS = [
 ] as unknown as MissionSummary[];
 
 beforeEach(() => {
+  mockRole.admin = true;
   mockWindow.width = 390;
   mockWindow.height = 844;
   api.getStatus.mockResolvedValue(STATUS as unknown as Awaited<ReturnType<typeof client.getStatus>>);
@@ -78,6 +85,15 @@ describe('Home', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/fleet-actions?tab=runs&status=Running');
     await fireEvent.press(screen.getByText('1 captain(s) stalled -- recovery attempts exhausted.'));
     expect(mockRouter.push).toHaveBeenCalledWith('/captains');
+  });
+
+  it('tells a member to ask an executive, and offers no voyage', async () => {
+    mockRole.admin = false;
+    await renderScreen(<HomeScreen />);
+    await screen.findByTestId('home-screen');
+    expect(screen.getAllByText('Ask an executive what to do about it.').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Review and restart failed missions.')).toBeNull();
+    expect(screen.queryByTestId('home-voyage')).toBeNull();
   });
 
   it('filters recent missions by status', async () => {

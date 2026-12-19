@@ -20,11 +20,17 @@ namespace Armada.Helm.Commands
         {
             string? current = HelmSecretInput.Read("Current password:");
             string? next = current == null ? null : HelmSecretInput.Read("New password:");
-            string? again = next == null ? null : HelmSecretInput.Read("Again:");
+            string? again = next == null ? null : HelmSecretInput.Read("Confirm new password:");
             if (current == null || next == null || again == null) return 1;
+            if (next.Length < PasswordChangeRequest.MinimumLength)
+            {
+                HelmConsole.Error.MarkupLine("[red]The new password must be at least " + PasswordChangeRequest.MinimumLength + " characters.[/]");
+                return 1;
+            }
+
             if (!String.Equals(next, again, StringComparison.Ordinal))
             {
-                HelmConsole.Error.MarkupLine("[red]The two are not the same.[/]");
+                HelmConsole.Error.MarkupLine("[red]The new passwords do not match.[/]");
                 return 1;
             }
 

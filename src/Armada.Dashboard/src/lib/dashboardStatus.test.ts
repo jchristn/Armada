@@ -44,6 +44,11 @@ describe('dashboardStatus', () => {
     expect(none.map((a) => a.level)).toEqual(['error']);
   });
 
+  it('tells a member to ask an executive', () => {
+    const [alert] = dashboardAlerts(status({ missionsByStatus: { Failed: 2 } }), t, true);
+    expect([alert.message, alert.action, alert.link]).toEqual(['2 mission(s) failed.', 'Ask an executive what to do about it.', '/executives']);
+  });
+
   it('filters recent missions', () => {
     const missions = [
       { id: 'a', status: 'Failed', vesselId: 'v1', captainId: 'c1' },

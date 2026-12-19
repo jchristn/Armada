@@ -3,9 +3,7 @@ import { apiErrorMessage, changePassword } from 'armada-ai-client';
 import DialogShell from '../shared/DialogShell';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
-
-/** The shortest password Armada accepts. */
-export const MIN_PASSWORD_LENGTH = 8;
+import { MIN_PASSWORD_LENGTH } from '../../lib/password';
 
 /** Lets the signed-in person, administrator or not, change their own password. */
 export default function ChangePasswordDialog({ onClose }: { onClose: () => void }) {

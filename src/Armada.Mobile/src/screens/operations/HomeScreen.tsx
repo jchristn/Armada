@@ -124,7 +124,7 @@ export function HomeScreen() {
   const go = useCallback((path: string) => router.push(path as Href), [router]);
   const data = query.data;
   const status = data?.status ?? null;
-  const alerts = useMemo(() => dashboardAlerts(status, t), [status, t]);
+  const alerts = useMemo(() => dashboardAlerts(status, t, !isTenantAdmin), [status, t, isTenantAdmin]);
   const recent = useMemo(() => filterRecentMissions(data?.missions ?? [], filters), [data, filters]);
 
   const refresh = async () => {
@@ -207,7 +207,7 @@ export function HomeScreen() {
           <Button label={t('Executives')} icon="chatbubbles-outline" onPress={() => go('/executives')} testID="home-ask" />
           <Button label={t('Needs You')} variant="secondary" onPress={() => go('/inbox')} testID="home-needs-you" />
           <Button label={t('Dispatch')} variant="secondary" icon="paper-plane-outline" onPress={() => go('/dispatch')} testID="home-dispatch" />
-          <Button label={t('Voyage')} variant="secondary" icon="add" onPress={() => go('/voyages/create')} testID="home-voyage" />
+          {isTenantAdmin ? <Button label={t('Voyage')} variant="secondary" icon="add" onPress={() => go('/voyages/create')} testID="home-voyage" /> : null}
           <Button label={t('Diagnostics')} variant="ghost" onPress={() => go('/server?tab=diagnostics')} testID="home-diagnostics" />
         </View>
       </View>
@@ -239,11 +239,11 @@ export function HomeScreen() {
 
       <KpiGrid>
         <KpiCard label={t('Captains')} value={status?.totalCaptains ?? 0} onPress={() => go('/captains')} testID="home-kpi-captains"
-          accessibilityValue={[`${status?.idleCaptains ?? 0} idle`, `${status?.workingCaptains ?? 0} working`, (status?.stalledCaptains ?? 0) > 0 ? `${status?.stalledCaptains ?? 0} stalled` : null].filter(Boolean).join(', ')}
+          accessibilityValue={[t('{{count}} idle', { count: status?.idleCaptains ?? 0 }), t('{{count}} working', { count: status?.workingCaptains ?? 0 }), (status?.stalledCaptains ?? 0) > 0 ? t('{{count}} stalled', { count: status?.stalledCaptains ?? 0 }) : null].filter(Boolean).join(', ')}
         >
-          <StatusBadge label={`${status?.idleCaptains ?? 0} idle`} tone="success" />
-          <StatusBadge label={`${status?.workingCaptains ?? 0} working`} tone="running" />
-          {(status?.stalledCaptains ?? 0) > 0 ? <StatusBadge label={`${status?.stalledCaptains ?? 0} stalled`} tone="warning" /> : null}
+          <StatusBadge label={t('{{count}} idle', { count: status?.idleCaptains ?? 0 })} tone="success" />
+          <StatusBadge label={t('{{count}} working', { count: status?.workingCaptains ?? 0 })} tone="running" />
+          {(status?.stalledCaptains ?? 0) > 0 ? <StatusBadge label={t('{{count}} stalled', { count: status?.stalledCaptains ?? 0 })} tone="warning" /> : null}
         </KpiCard>
         <KpiCard label={t('Active Voyages')} value={status?.activeVoyages ?? 0} onPress={() => go('/missions?tab=voyages')} testID="home-kpi-voyages"
           accessibilityValue={(status?.memoryPressureDeferrals ?? 0) > 0 ? t('{{count}} deferred for memory pressure', { count: status?.memoryPressureDeferrals ?? 0 }) : undefined}

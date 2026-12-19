@@ -63,9 +63,13 @@ export function totalMissionCount(status: Pick<DashboardStatusData, 'missionsByS
   return Object.values(status.missionsByStatus).reduce((sum, n) => sum + n, 0);
 }
 
-/** The Home alert banners for a status snapshot (stalled captains, failures, landing failures, blocked dispatch). */
-export function dashboardAlerts(status: DashboardStatusData | null | undefined, t: Translate): DashboardAlert[] {
+/**
+ * The Home alert banners for a status snapshot (stalled captains, failures, landing failures, blocked dispatch). Only an
+ * administrator may restart work or captains, so a member is told to ask an executive.
+ */
+export function dashboardAlerts(status: DashboardStatusData | null | undefined, t: Translate, member = false): DashboardAlert[] {
   if (!status) return [];
+  if (member) return dashboardAlerts(status, t).map((alert) => ({ ...alert, action: t('Ask an executive what to do about it.'), link: '/executives' }));
   const result: DashboardAlert[] = [];
   const ms = status.missionsByStatus || {};
   const stalledCount = status.stalledCaptains ?? 0;

@@ -348,8 +348,9 @@ namespace Armada.Tui.Screens.Operations
         /// The dashboard's alert banners for the current status (level, message, action, link).
         /// </summary>
         /// <param name="status">Status.</param>
+        /// <param name="member">True for a person without administrator rights, who may not restart work or captains and is told to ask an executive.</param>
         /// <returns>Alerts.</returns>
-        public static List<HomeAlert> ComputeAlerts(ArmadaStatus? status)
+        public static List<HomeAlert> ComputeAlerts(ArmadaStatus? status, bool member = false)
         {
             List<HomeAlert> result = new List<HomeAlert>();
             if (status == null) return result;
@@ -366,6 +367,7 @@ namespace Armada.Tui.Screens.Operations
             if (landingFailed > 0) result.Add(new HomeAlert(NotificationSeverityEnum.Warning, "{{count}} mission(s) failed to land -- work was produced but could not be merged.", "Retry landing or restart these missions.", "/missions", LocalizationArgs.Of("count", landingFailed)));
             if (pending > 0 && idle > 0 && working == 0) result.Add(new HomeAlert(NotificationSeverityEnum.Warning, "{{pending}} pending mission(s) but no captains are working. {{idle}} captain(s) idle.", "Vessels may have concurrent mission limits blocking dispatch, or missions may be assigned to a vessel with an active mission.", null, LocalizationArgs.Of("pending", pending, "idle", idle)));
             if (total == 0 && pending > 0) result.Add(new HomeAlert(NotificationSeverityEnum.Error, "{{count}} pending mission(s) but no captains exist.", "Create a captain to start processing missions.", "/captains", LocalizationArgs.Of("count", pending)));
+            if (member) return result.Select(a => new HomeAlert(a.Severity, a.Message, "Ask an executive what to do about it.", TabLinks.ExecutivesPath, a.Args)).ToList();
             return result;
         }
 
@@ -728,7 +730,7 @@ namespace Armada.Tui.Screens.Operations
             Voyages.SetLocalRows(ActiveVoyages);
             RecentEvents.Items = (Status?.RecentEvents ?? new List<ArmadaEvent>()).Take(5).Select(e => new OpsLinkItem(
                 "[" + e.EventType + "] " + e.Message, () => Context.Navigate("/events/" + Uri.EscapeDataString(e.Id)), null, Context.Loc.FormatRelative(e.CreatedUtc, Context.Clock.UtcNow))).ToList();
-            Alerts.Items = ComputeAlerts(Status).Select(a =>
+            Alerts.Items = ComputeAlerts(Status, !Context.Session.IsGlobalAdmin && !Context.Session.IsTenantAdmin).Select(a =>
             {
                 string link = a.Route ?? "";
                 bool error = a.Severity == NotificationSeverityEnum.Error;

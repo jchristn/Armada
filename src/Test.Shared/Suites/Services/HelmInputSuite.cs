@@ -60,9 +60,9 @@ namespace Test.Shared.Suites.Services
                 AssertContains("armada go", MemberHints.Start(null, "armada go"));
                 AssertFalse(MemberHints.Start(member, "armada go").Contains("armada go", StringComparison.Ordinal));
                 AssertFalse(MemberHints.Add(member, "armada vessel add").Contains("armada vessel", StringComparison.Ordinal));
-                AssertContains("armada unfreeze frz_1", MemberHints.Release(null, "frz_1", FreezeScopeEnum.Server));
-                AssertFalse(MemberHints.Release(member, "frz_1", FreezeScopeEnum.Tenant).Contains("unfreeze", StringComparison.Ordinal));
-                AssertFalse(MemberHints.Release(member, "frz_1", FreezeScopeEnum.Employee).Contains("unfreeze", StringComparison.Ordinal));
+                AssertContains("armada unfreeze frz_1", MemberHints.Release(new Freeze { Id = "frz_1", Scope = FreezeScopeEnum.Server, MayRelease = true }));
+                foreach (FreezeScopeEnum scope in Enum.GetValues<FreezeScopeEnum>())
+                    AssertFalse(MemberHints.Release(new Freeze { Id = "frz_1", Scope = scope, MayRelease = false }).Contains("unfreeze", StringComparison.Ordinal), scope.ToString());
             }));
 
             cases.Add(Case("secret_grant_names_the_variable", "armada secret grant without --variable suggests the secret's name in capitals, and nothing for an ID, a broker or a registry", TestTags.Positive, () =>

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { deleteCredential, listCredentials, listTenants, listUsers, updateCredential, apiErrorMessage } from 'armada-ai-client';
+import { changePassword, deleteCredential, listCredentials, listTenants, listUsers, updateCredential, apiErrorMessage } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Credential, CredentialKind, TenantMetadata } from 'armada-ai-client/types/models';
+import { MIN_PASSWORD_LENGTH } from '@dashboard/lib/password';
 import { useAuth } from '../../auth/AuthContext';
 import { JsonSheet } from '../../components/resource/DetailParts';
 import { FormSheet, bool, str, type FormField, type FormValues } from '../../components/resource/FormSheet';
@@ -24,11 +25,11 @@ const KIND_LABELS: Record<CredentialKind, string> = {
 /**
  * Settings > Credentials: tokens and sessions, with what each may do. A phone never shows a token, so one is created,
  * replaced and revealed in the dashboard. Edit changes the name and active flag only, and a session cannot be edited;
- * View JSON; delete and bulk delete with the typed `delete` confirmation. Remote proxy mode is read-only.
+ * Change password asks what the dashboard asks, and keeps a password saved for Face ID sign-in current. View JSON; delete and bulk delete with the typed `delete` confirmation. Remote proxy mode is read-only.
  */
 export function CredentialsTab() {
   const { t, formatRelativeTime } = useLocale();
-  const { user, isAdmin, isTenantAdmin } = useAuth();
+  const { user, isAdmin, isTenantAdmin, updateSavedPassword } = useAuth();
   const { pushToast } = useNotifications();
   const { remote, instanceId } = useRemoteProxyMode();
   const { confirm, dialog } = useConfirm('credential-confirm');
@@ -53,6 +54,7 @@ export function CredentialsTab() {
   const [tenantFilter, setTenantFilter] = useState('all');
   const [selected, setSelected] = useState<string[]>([]);
   const [editing, setEditing] = useState<Credential | null>(null);
+  const [changingPassword, setChangingPassword] = useState(false);
   const [json, setJson] = useState<Credential | null>(null);
   const [permissions, setPermissions] = useState<Credential | null>(null);
 
@@ -141,6 +143,7 @@ export function CredentialsTab() {
           <>
             <AppText muted style={resourceStyles.pad}>{subtitle}</AppText>
             {remote ? <RemoteProxyBanner entity="Credential" instanceId={instanceId} /> : null}
+            {!remote ? <Button label={t('Change password')} variant="secondary" onPress={() => setChangingPassword(true)} style={resourceStyles.create} testID="credentials-change-password" /> : null}
             {!remote ? <AppText variant="caption" muted style={resourceStyles.pad}>{t('A phone never shows the token itself. Create, replace or reveal a token in the dashboard on a computer.')}</AppText> : null}
             {!remote && selected.length > 0 ? (
               <Button label={`${t('Delete Selected')} (${selected.length})`} variant="danger" onPress={removeSelected} style={resourceStyles.create} testID="credentials-delete-selected" />
@@ -188,6 +191,34 @@ export function CredentialsTab() {
           }
           pushToast('success', t('Credential "{{name}}" saved.', { name: str(v, 'name') || editing.id }));
           setEditing(null);
+          await reload();
+        }}
+      />
+      <FormSheet
+        testID="change-password"
+        open={changingPassword}
+        title={t('Change password')}
+        initial={{ note: '', current: '', next: '', again: '' }}
+        fields={() => [
+          { kind: 'note', key: 'note', label: t('Your other sessions end and have to sign in again. This one and your tokens keep working.') },
+          { kind: 'secret', key: 'current', label: t('Current password'), required: true },
+          { kind: 'secret', key: 'next', label: t('New password'), required: true },
+          { kind: 'secret', key: 'again', label: t('Confirm new password'), required: true },
+        ]}
+        submitLabel={t('Change password')}
+        onClose={() => setChangingPassword(false)}
+        validate={(v) => (str(v, 'next').length < MIN_PASSWORD_LENGTH ? t('The new password must be at least 8 characters.')
+          : str(v, 'next') !== str(v, 'again') ? t('The new passwords do not match.') : null)}
+        onSubmit={async (v) => {
+          const next = str(v, 'next');
+          try {
+            await changePassword({ CurrentPassword: str(v, 'current'), NewPassword: next });
+          } catch (err: unknown) {
+            throw new Error(apiErrorMessage(err, t('The password could not be saved.')));
+          }
+          await updateSavedPassword(next);
+          pushToast('success', t('Your password is changed, and your other sessions are ended.'));
+          setChangingPassword(false);
           await reload();
         }}
       />
