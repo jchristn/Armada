@@ -536,6 +536,8 @@ namespace Armada.Server.Ask
             if (AskToolPolicy.IsGateExempt(name)) return await handler(args).ConfigureAwait(false);
             if (conversation != null && AskToolPolicy.IsThreadForbidden(name))
                 return McpToolError.Forbidden("Tool " + name + " cannot be used from a conversation; approvals, conversations, and CLI permission decisions, rules, and policies are for people.", AuthorityDecisionTable.PersonOnlyCode);
+            // This runs in front of the handler that cleans its own arguments, and it stores and shows what it is given.
+            args = McpDeliveredSecrets.Clean(args);
             string argumentsText = args.HasValue ? args.Value.GetRawText() : "{}";
             if (AskToolPolicy.IsReadOnly(name)) return await ReadAsync(conversation, name, args, argumentsText, handler).ConfigureAwait(false);
 
