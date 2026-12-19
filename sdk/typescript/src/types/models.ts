@@ -3286,6 +3286,10 @@ export interface UpgradeFinding {
   severity: UpgradeFindingSeverity;
   subject: string;
   message: string;
+  /** Catalog keys of the subject and the message; missing in a report of an older build. */
+  subjectKey?: string | null;
+  messageKey?: string | null;
+  messageParams?: Record<string, string> | null;
   count: number;
 }
 

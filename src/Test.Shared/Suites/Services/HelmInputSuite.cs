@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.Services
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Helm.Commands;
     using Armada.Helm.Infrastructure;
@@ -51,6 +52,17 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("CurrentPassword is incorrect", Cause("CurrentPassword is incorrect"));
                 AssertNull(Cause("You do not have permission to perform this action"));
                 static string? Cause(string message) => BaseCommand<OutputSettings>.RefusalCause(null, message);
+            }));
+
+            cases.Add(Case("hints_fit_the_rights", "A user without administrator rights is told whom to ask, not a command the Admiral refuses", TestTags.Negative, () =>
+            {
+                UserMaster member = new UserMaster { Id = "usr_dana" };
+                AssertContains("armada go", MemberHints.Start(null, "armada go"));
+                AssertFalse(MemberHints.Start(member, "armada go").Contains("armada go", StringComparison.Ordinal));
+                AssertFalse(MemberHints.Add(member, "armada vessel add").Contains("armada vessel", StringComparison.Ordinal));
+                AssertContains("armada unfreeze frz_1", MemberHints.Release(null, "frz_1", FreezeScopeEnum.Server));
+                AssertFalse(MemberHints.Release(member, "frz_1", FreezeScopeEnum.Tenant).Contains("unfreeze", StringComparison.Ordinal));
+                AssertFalse(MemberHints.Release(member, "frz_1", FreezeScopeEnum.Employee).Contains("unfreeze", StringComparison.Ordinal));
             }));
 
             cases.Add(Case("secret_grant_names_the_variable", "armada secret grant without --variable suggests the secret's name in capitals, and nothing for an ID, a broker or a registry", TestTags.Positive, () =>

@@ -13,6 +13,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database.BlackBox;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
     using Armada.Core.Settings;
 
     /// <summary>
@@ -148,8 +149,8 @@ namespace Armada.Core.Services
 
         private static async Task AddClientsAsync(SchemaStepContext context, UpgradeCheckReport report, CancellationToken token)
         {
-            report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Client, UpgradeFindingSeverityEnum.Warning, "clients",
-                "Update the CLI with its TUI, the VS Code extension, the mobile app, programs on the .NET SDK and scripts that name personas to 2.0.0. See docs/UPGRADING.md."));
+            report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Client, UpgradeFindingSeverityEnum.Warning, new ServerMessage(UpgradeMessages.SubjectClients),
+                new ServerMessage(UpgradeMessages.UpdateClients)));
             List<string> harbors = (await context.QueryAsync("SELECT name, protocol_version FROM harbors ORDER BY name", reader =>
             {
                 string version = reader.IsDBNull(1) ? "" : reader.GetString(1);
@@ -157,7 +158,7 @@ namespace Armada.Core.Services
             }, token).ConfigureAwait(false)).Where(name => name.Length > 0).ToList();
             if (harbors.Count > 0)
                 report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Client, UpgradeFindingSeverityEnum.Warning, "Harbors",
-                    "Install the 2.0.0 Harbor on " + Sample(harbors) + ". The Admiral refuses an older one, so they take no work until then.", harbors.Count));
+                    new ServerMessage(UpgradeMessages.UpdateHarbors, "harbors", Sample(harbors)), harbors.Count));
         }
 
         private void AddSettings(UpgradeCheckReport report)
@@ -167,20 +168,18 @@ namespace Armada.Core.Services
             // 1.x wrote every key to the file, so most of them hold nothing. Only what somebody set is worth reading about.
             List<RetiredSurfaceEntry> keys = RetiredSettingsScan.Scan(moved);
             if (renames)
-                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, "settings.json", "The first start gives the settings that have a new name in 2.0 that name, with the value they have, and keeps a copy of the old file beside it."));
+                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, "settings.json", new ServerMessage(UpgradeMessages.SettingsRenamed)));
             List<SettingsSecretSlot> clear = keys.Any(LeftoverSettings.IsSecret) ? SettingsSecretSlot.FindClear(moved) : new List<SettingsSecretSlot>();
-            List<RetiredSurfaceEntry> secrets = keys.Where(key => clear.Any(slot => String.Equals(slot.Path, key.Name, StringComparison.OrdinalIgnoreCase))).ToList();
-            List<RetiredSurfaceEntry> ignored = keys.Where(key => !LeftoverSettings.IsSecret(key)).ToList();
-            foreach (RetiredSurfaceEntry key in secrets)
-                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, "The first start moves " + key.Name + " into the vault and takes it out of settings.json. It becomes " + key.Replacement + "."));
-            foreach (RetiredSurfaceEntry key in ignored)
-                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, "2.0 ignores the setting " + key.Name + (key.Replacement.StartsWith("nothing: ", StringComparison.Ordinal) ? ". Nothing replaces it: " + key.Replacement.Substring("nothing: ".Length) : ". Use instead: " + key.Replacement) + "."));
+            List<SettingsSecretSlot> secrets = clear.Where(slot => keys.Any(key => String.Equals(slot.Path, key.Name, StringComparison.OrdinalIgnoreCase))).ToList();
+            foreach (SettingsSecretSlot slot in secrets)
+                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, slot.Path, UpgradeMessages.ToVault(slot)));
+            foreach (RetiredSurfaceEntry key in keys.Where(key => !LeftoverSettings.IsSecret(key)))
+                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, UpgradeMessages.Ignored(key)));
 
             bool templated = !String.IsNullOrEmpty(_ReadEnvironment("KUBERNETES_SERVICE_HOST"));
             if (keys.Count > 0 && templated)
-                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.SettingsTemplate, UpgradeFindingSeverityEnum.Warning, "settings template",
-                    "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: " + String.Join(", ", keys.Select(k => k.Name)) + "."
-                    + (secrets.Count == 0 ? "" : " The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.")));
+                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.SettingsTemplate, UpgradeFindingSeverityEnum.Warning, new ServerMessage(UpgradeMessages.SubjectSettingsTemplate),
+                    new ServerMessage(secrets.Count == 0 ? UpgradeMessages.SettingsFromTemplate : UpgradeMessages.SettingsFromTemplateWithSecrets, "settings", String.Join(", ", keys.Select(k => k.Name)))));
         }
 
         private string RenamedSettings(out bool renames)

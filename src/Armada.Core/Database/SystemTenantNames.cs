@@ -9,6 +9,7 @@ namespace Armada.Core.Database
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// Gives a record of ten_system a free name when the tenant default has one of the same name, so that both are kept and
@@ -22,16 +23,16 @@ namespace Armada.Core.Database
         private sealed class NamedTable
         {
             internal string Table { get; }
-            internal string Label { get; }
+            internal string Subject { get; }
             internal string Column { get; }
             internal string[] Scope { get; }
             internal Func<string, int, string> Candidate { get; }
             internal int MaxLength { get; }
 
-            internal NamedTable(string table, string label, string column, string[] scope, Func<string, int, string> candidate, int maxLength = 0)
+            internal NamedTable(string table, string subject, string column, string[] scope, Func<string, int, string> candidate, int maxLength = 0)
             {
                 Table = table;
-                Label = label;
+                Subject = subject;
                 Column = column;
                 Scope = scope;
                 Candidate = candidate;
@@ -41,13 +42,13 @@ namespace Armada.Core.Database
 
         private static readonly NamedTable[] _Tables = new[]
         {
-            new NamedTable("fleets", "fleet", "name", Array.Empty<string>(), Dashed),
-            new NamedTable("vessels", "vessel", "name", Array.Empty<string>(), Dashed),
-            new NamedTable("captains", "captain", "name", Array.Empty<string>(), Dashed),
-            new NamedTable("pipelines", "pipeline", "name", Array.Empty<string>(), Spaced),
-            new NamedTable("prompt_templates", "prompt template", "name", Array.Empty<string>(), Dotted),
-            new NamedTable("playbooks", "playbook", "file_name", Array.Empty<string>(), BeforeExtension),
-            new NamedTable("runtime_logins", "runtime login", "name", new[] { "host_key", "runtime" }, Spaced, RuntimeLogin.MaxNameLength)
+            new NamedTable("fleets", UpgradeMessages.SubjectFleet, "name", Array.Empty<string>(), Dashed),
+            new NamedTable("vessels", UpgradeMessages.SubjectVessel, "name", Array.Empty<string>(), Dashed),
+            new NamedTable("captains", UpgradeMessages.SubjectCaptain, "name", Array.Empty<string>(), Dashed),
+            new NamedTable("pipelines", UpgradeMessages.SubjectPipeline, "name", Array.Empty<string>(), Spaced),
+            new NamedTable("prompt_templates", UpgradeMessages.SubjectPromptTemplate, "name", Array.Empty<string>(), Dotted),
+            new NamedTable("playbooks", UpgradeMessages.SubjectPlaybook, "file_name", Array.Empty<string>(), BeforeExtension),
+            new NamedTable("runtime_logins", UpgradeMessages.SubjectRuntimeLogin, "name", new[] { "host_key", "runtime" }, Spaced, RuntimeLogin.MaxNameLength)
         };
 
         #endregion
@@ -91,8 +92,8 @@ namespace Armada.Core.Database
 
                     if (apply && named.Table == "prompt_templates") await FollowTemplateAsync(context, layout, name, free, token).ConfigureAwait(false);
                     renamed++;
-                    findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.SystemTenantMoved, UpgradeFindingSeverityEnum.Warning, named.Label + " " + name,
-                        "The " + named.Label + " " + name + " of the 1.x API key is now " + free + " in the tenant default, which has a " + named.Label + " of that name already. Rename or remove the one you do not need."));
+                    findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.SystemTenantMoved, UpgradeFindingSeverityEnum.Warning, new ServerMessage(named.Subject, "name", name),
+                        new ServerMessage(UpgradeMessages.NameTaken, "name", name, "renamed", free)));
                 }
             }
 

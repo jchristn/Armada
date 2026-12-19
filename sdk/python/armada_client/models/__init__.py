@@ -1717,6 +1717,7 @@ if TYPE_CHECKING:
     from .upgrade_count import UpgradeCount
     from .upgrade_finding import UpgradeFinding
     from .upgrade_finding_kind_enum import UpgradeFindingKindEnum
+    from .upgrade_finding_message_params_type_0 import UpgradeFindingMessageParamsType0
     from .upgrade_finding_severity_enum import UpgradeFindingSeverityEnum
     from .upgrade_harbor import UpgradeHarbor
     from .upgrade_moved_employee import UpgradeMovedEmployee
@@ -3593,6 +3594,7 @@ _MODULES = {
     "UpgradeCount": ".upgrade_count",
     "UpgradeFinding": ".upgrade_finding",
     "UpgradeFindingKindEnum": ".upgrade_finding_kind_enum",
+    "UpgradeFindingMessageParamsType0": ".upgrade_finding_message_params_type_0",
     "UpgradeFindingSeverityEnum": ".upgrade_finding_severity_enum",
     "UpgradeHarbor": ".upgrade_harbor",
     "UpgradeMovedEmployee": ".upgrade_moved_employee",
@@ -5470,6 +5472,7 @@ __all__ = (
     "UpgradeCount",
     "UpgradeFinding",
     "UpgradeFindingKindEnum",
+    "UpgradeFindingMessageParamsType0",
     "UpgradeFindingSeverityEnum",
     "UpgradeHarbor",
     "UpgradeMovedEmployee",

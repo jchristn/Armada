@@ -16,8 +16,8 @@ namespace Armada.Tui.Screens.Admin
 
     /// <summary>
     /// What the last upgrade changed for this person (dashboard <c>pages/WhatChanged.tsx</c>): what moved, how to sign
-    /// in, which Harbors to update, and the stored report. Marks itself seen. The text of a finding comes from the
-    /// server, in English.
+    /// in, which Harbors to update, and the stored report. Marks itself seen. A finding comes from the server as a
+    /// catalog key with its values.
     /// </summary>
     public sealed class WhatChangedScreen : StackScreen
     {
@@ -155,9 +155,9 @@ namespace Armada.Tui.Screens.Admin
             return kind == UpgradeFindingKindEnum.Setting || kind == UpgradeFindingKindEnum.SettingsTemplate || kind == UpgradeFindingKindEnum.MuxDirectory || kind == UpgradeFindingKindEnum.ProjectProfile;
         }
 
-        private static List<string> Lines(IEnumerable<UpgradeFinding> findings)
+        private List<string> Lines(IEnumerable<UpgradeFinding> findings)
         {
-            return findings.Select(f => "**" + Plain(f.Subject) + "**: " + Plain(f.Message)).ToList();
+            return findings.Select(f => "**" + Plain(ServerWords.Say(Context.Loc, f.SubjectKey, f.MessageParams, f.Subject)) + "**: " + Plain(ServerWords.Say(Context.Loc, f.MessageKey, f.MessageParams, f.Message))).ToList();
         }
 
         private string Item(string title, string description)

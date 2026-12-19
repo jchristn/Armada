@@ -8,6 +8,7 @@ namespace Armada.Core.Database
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// The captains that still name a Mux config directory in their runtime options, which 2.0 does not read, and the
@@ -62,7 +63,7 @@ namespace Armada.Core.Database
                 {
                     // Without the option the captain would quietly run on the host's default account. With it, its launch is refused.
                     plan.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.MuxDirectory, UpgradeFindingSeverityEnum.Warning, captain,
-                        "Its Mux config directory is longer than " + _LongestDirectory + " characters, so it could not become a runtime login. The captain does not run until you move the directory and bind it to a login."));
+                        new ServerMessage(UpgradeMessages.MuxDirectoryTooLong, "limit", _LongestDirectory.ToString(System.Globalization.CultureInfo.InvariantCulture))));
                     return false;
                 }
 
@@ -77,12 +78,12 @@ namespace Armada.Core.Database
                 if (needsLogin && hostDefault)
                 {
                     plan.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.MuxDirectory, UpgradeFindingSeverityEnum.Info, captain,
-                        "It was bound to the host default login " + reader.GetString(11) + " but ran in the Mux directory " + directory + ". It is now bound to a runtime login of that directory."));
+                        new ServerMessage(UpgradeMessages.MuxDirectoryBound, "login", reader.GetString(11), "directory", directory)));
                 }
                 else if (isMux && directory != null && hasLogin && (reader.IsDBNull(10) || reader.GetString(10) != directory))
                 {
                     plan.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.MuxDirectory, UpgradeFindingSeverityEnum.Info, captain,
-                        "It is bound to the login " + reader.GetString(11) + " and its options named another Mux directory, " + directory + ". The login is kept and the option is gone."));
+                        new ServerMessage(UpgradeMessages.MuxDirectoryDropped, "login", reader.GetString(11), "directory", directory)));
                 }
 
                 return true;

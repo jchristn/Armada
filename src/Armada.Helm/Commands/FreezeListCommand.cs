@@ -51,7 +51,10 @@ namespace Armada.Helm.Commands
 
             AnsiConsole.Write(table);
             TableRenderer.RenderPaginationHeader(page);
-            if (page.Objects.Any(f => !f.ReleasedUtc.HasValue)) AnsiConsole.MarkupLine("Release one with: [green]armada unfreeze <id> --reason \"why\"[/]");
+            Freeze? held = page.Objects.FirstOrDefault(f => !f.ReleasedUtc.HasValue);
+            if (held == null) return 0;
+            UserMaster? member = await ReadMemberAsync().ConfigureAwait(false);
+            AnsiConsole.MarkupLine(member == null ? "Release one with: [green]armada unfreeze <id> --reason \"why\"[/]" : MemberHints.Release(member, held.Id, held.Scope));
             return 0;
         }
     }

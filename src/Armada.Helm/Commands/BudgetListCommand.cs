@@ -48,8 +48,10 @@ namespace Armada.Helm.Commands
 
             AnsiConsole.Write(table);
             TableRenderer.RenderPaginationHeader(page);
-            foreach (Budget budget in page.Objects.Where(b => b.Status?.FreezeId != null))
-                AnsiConsole.MarkupLine("[bold]" + Markup.Escape(budget.Id) + "[/] froze its work. Release it with:\n  armada unfreeze " + Markup.Escape(budget.Status!.FreezeId!));
+            List<Budget> frozen = page.Objects.Where(b => b.Status?.FreezeId != null).ToList();
+            UserMaster? member = frozen.Count == 0 ? null : await ReadMemberAsync().ConfigureAwait(false);
+            foreach (Budget budget in frozen)
+                AnsiConsole.MarkupLine("[bold]" + Markup.Escape(budget.Id) + "[/] froze its work. " + MemberHints.Release(member, budget.Status!.FreezeId!));
             return 0;
         }
     }

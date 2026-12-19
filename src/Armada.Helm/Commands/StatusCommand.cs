@@ -207,7 +207,7 @@ namespace Armada.Helm.Commands
             // Suggest next steps if nothing is happening
             if (status.TotalCaptains == 0 && status.MissionsByStatus.Count == 0)
             {
-                AnsiConsole.MarkupLine("[dim]Get started: [green]armada go \"your task\"[/] to dispatch work.[/]");
+                AnsiConsole.MarkupLine("[dim]" + MemberHints.Start(await ReadMemberAsync().ConfigureAwait(false), "Get started: [green]armada go \"your task\"[/] to dispatch work.") + "[/]");
             }
 
             return 0;
@@ -227,11 +227,12 @@ namespace Armada.Helm.Commands
             }
 
             if (page == null || page.Objects.Count == 0) return;
+            UserMaster? member = await ReadMemberAsync().ConfigureAwait(false);
             foreach (Freeze freeze in page.Objects)
             {
                 string reason = String.IsNullOrWhiteSpace(freeze.Reason) ? "" : ": " + freeze.Reason;
                 AnsiConsole.MarkupLine("[red bold]Frozen[/] " + freeze.Scope + " " + Markup.Escape(freeze.ScopeId ?? freeze.TenantId ?? "") + " since "
-                    + freeze.CreatedUtc.ToString("yyyy-MM-dd HH:mm") + " UTC" + Markup.Escape(reason.TrimEnd('.')) + ". Release it with [green]armada unfreeze " + Markup.Escape(freeze.Id) + "[/].");
+                    + freeze.CreatedUtc.ToString("yyyy-MM-dd HH:mm") + " UTC" + Markup.Escape(reason.TrimEnd('.')) + ". " + MemberHints.Release(member, freeze.Id, freeze.Scope));
             }
 
             if (page.TotalRecords > page.Objects.Count) AnsiConsole.MarkupLine("[dim]More freezes:[/] [green]armada freeze list[/]");
