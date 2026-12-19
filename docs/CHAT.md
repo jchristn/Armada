@@ -252,7 +252,9 @@ waits. The card changes when the item does, and when somebody answers it, in any
 - A channel that people from outside the organization read cannot have it.
 
 **Nobody can answer from chat at first.** A card has a button that opens Armada, if `A2A.PublicBaseUrl` is set. An admin may name the
-kinds that can be answered there in the link's `AnswerKinds`:
+kinds that can be answered there in the link's `AnswerKinds`: in the dashboard under "Answered in chat" when the link is made or changed,
+in the TUI in the same field of the link dialog, and with `armada chat link add` or `update` and `--answer-kind` (repeat it, or `none`
+to let nobody answer from chat again):
 
 | Kind | Answers with a button |
 |---|---|

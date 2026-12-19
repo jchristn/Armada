@@ -56,5 +56,12 @@ namespace Armada.Helm.Commands
         [Description("Whether messages of people who have not linked an account wake the executive (true or false). It reads them as information, never as an order")]
         [CommandOption("--outsiders-may-wake <BOOL>")]
         public bool? OutsidersMayWake { get; set; } = null;
+
+        /// <summary>
+        /// NeedsYou: a kind of Needs You that can be answered in chat; repeat for more. 'none' lets nobody answer from chat
+        /// </summary>
+        [Description("NeedsYou: a kind of Needs You that can be answered in chat (review, deployment_approval, proposal, cli_permission: Deny; landing_failed: Retry landing, Cancel the work; failed: Restart; wake_attention: Resume, Pause); repeat for more. 'none' lets nobody answer from chat. Every approval stays in Armada")]
+        [CommandOption("--answer-kind <KIND>")]
+        public string[]? AnswerKinds { get; set; } = null;
     }
 }

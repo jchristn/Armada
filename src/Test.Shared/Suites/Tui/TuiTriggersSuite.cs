@@ -98,9 +98,15 @@ namespace Test.Shared.Suites.Tui
                     TuiOutsideFixtures.Field<InputField>(form, "Name").Value = "Outages";
                     Choose(form, "Which channel?", "chl_ops");
                     TuiOutsideFixtures.Field<InputField>(form, "Only with one of these words (optional)").Value = " outage, server down ";
+                    SelectField<string> target = TuiOutsideFixtures.Field<SelectField<string>>(form, "What should it do?");
+                    AssertFalse(target.Options.Any(o => o.Value == nameof(TriggerTargetKindEnum.Pipeline)), "a message dispatches no pipeline, so none is offered");
+                    Choose(form, "What should it listen to?", "Webhook");
+                    AssertTrue(target.Options.Any(o => o.Value == nameof(TriggerTargetKindEnum.Pipeline)), "other kinds offer a pipeline");
                     Choose(form, "What should it do?", "Pipeline");
-                    host.Press("ctrl+s");
-                    AssertTrue(host.PumpUntil(() => (form.Error ?? "").Contains("dispatches no pipeline", StringComparison.Ordinal)), "no pipeline: " + form.Error);
+                    Choose(form, "What should it listen to?", "Chat");
+                    AssertEqual(nameof(TriggerTargetKindEnum.Employee), target.Value, "a chosen pipeline gives way to an employee");
+                    AssertFalse(TuiOutsideFixtures.Field<SelectField<string>>(form, "Pipeline").Visible, "and its field goes");
+                    Choose(form, "Which channel?", "chl_ops");
                     Choose(form, "What should it do?", "Employee");
                     Choose(form, "Employee", "emp_ada");
                     host.Press("ctrl+s");

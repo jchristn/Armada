@@ -39579,6 +39579,14 @@
         },
         {
           "kind": "option",
+          "name": "answer-kind",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "employee",
           "short": null,
           "valueKind": "scalar",
@@ -39950,6 +39958,14 @@
           "valueKind": "scalar",
           "type": "String",
           "required": true
+        },
+        {
+          "kind": "option",
+          "name": "answer-kind",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
         },
         {
           "kind": "option",

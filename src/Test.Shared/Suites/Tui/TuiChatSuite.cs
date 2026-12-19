@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Tui
     using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Tui.Modals;
     using Armada.Tui.Screens.ChatSetup;
     using Armada.Tui.Screens.Kit;
@@ -128,6 +129,7 @@ namespace Test.Shared.Suites.Tui
                 kind.Choose(kind.Options.First(o => o.Value == nameof(ChatLinkKindEnum.NeedsYou)));
                 AssertTrue(host.PumpUntil(() => !strangers.Visible), "Needs You wakes nobody");
                 AssertFalse(listen.Visible, "and listens to nothing");
+                AssertTrue(TuiOutsideFixtures.Field<MultiSelectField<string>>(form, "Answered in chat").Visible, "Needs You chooses what chat may answer");
                 kind.Choose(kind.Options.First(o => o.Value == nameof(ChatLinkKindEnum.Office)));
                 AssertTrue(host.PumpUntil(() => strangers.Visible), "an office again");
                 SelectField<string> employee = TuiOutsideFixtures.Field<SelectField<string>>(form, "Executive or manager");
@@ -143,6 +145,52 @@ namespace Test.Shared.Suites.Tui
                 ChatLinkRequest sent = stub.LastBody<ChatLinkRequest>("POST", "/api/v1/chat/links");
                 AssertEqual(ChatListenEnum.Everything, sent.Listen, "every message");
                 AssertEqual(true, sent.OutsidersMayWake, "people who have not linked may wake it");
+                AssertTrue(sent.AnswerKinds == null, "an office answers no cards");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "answer_kinds", "An admin chooses which kinds of Needs You can be answered in chat, from the kinds the server lets chat answer; the table says it, and whether outsiders may wake an office", () =>
+            {
+                StubHttpHandler stub = TuiChatFixtures.Server();
+                List<ChatLink> links = TuiChatFixtures.Links();
+                links[0].OutsidersMayWake = true;
+                links[1].AnswerKinds = new List<string> { InboxItemKinds.Failed };
+                stub.Page("/api/v1/chat/links/enumerate", TuiChatFixtures.Pages(links));
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/chat/connections/" + TuiChatFixtures.Slack);
+                AssertTrue(host.WaitForText("Acme Corporation"), "page\n" + host.Screen());
+                ChatConnectionScreen screen = (ChatConnectionScreen)host.Tui.Shell.Screen!;
+                screen.ShowPanel("channels");
+                AssertTrue(host.WaitForText("#builds"), "channels\n" + host.Screen());
+                GridColumn<ChatLink> wake = screen.Links.VisibleColumns().Single(c => c.Key == "wake");
+                GridColumn<ChatLink> answers = screen.Links.VisibleColumns().Single(c => c.Key == "answers");
+                AssertEqual("Yes", wake.Value(links[0]), "outsiders may wake the office");
+                AssertEqual("-", wake.Value(links[1]), "Needs You wakes nobody");
+                AssertEqual("1 kind can be answered in chat", answers.Value(links[1]), "what chat may answer");
+                AssertEqual("-", answers.Value(links[0]), "an office answers nothing");
+                links[1].AnswerKinds.Clear();
+                AssertEqual("Answered only in Armada", answers.Value(links[1]), "nothing by default");
+
+                // The choices are exactly the kinds the server lets chat answer.
+                List<string> possible = InboxKindCatalog.All.Where(k => InboxKindCatalog.ForChat(k).Count > 0).Select(k => k.Name).OrderBy(n => n, StringComparer.Ordinal).ToList();
+                AssertEqual(String.Join(",", possible), String.Join(",", ChatWords.AnswerKinds.Select(k => k.Key).OrderBy(n => n, StringComparer.Ordinal)), "the kinds of InboxKindCatalog.ForChat");
+                foreach (KeyValuePair<string, string[]> kind in ChatWords.AnswerKinds)
+                {
+                    InboxKind found = InboxKindCatalog.Find(kind.Key)!;
+                    AssertFalse(InboxKindCatalog.ForChat(found).Any(o => o.Name.StartsWith("approve", StringComparison.Ordinal)), kind.Key + ": chat never approves");
+                }
+
+                host.Press("down");
+                host.Press("w");
+                FormModal form = TuiOutsideFixtures.Form(host);
+                MultiSelectField<string> chosen = TuiOutsideFixtures.Field<MultiSelectField<string>>(form, "Answered in chat");
+                AssertTrue(chosen.Visible, "a NeedsYou link offers the choice\n" + host.Screen());
+                AssertEqual(InboxItemKinds.Failed, String.Join(",", chosen.Values), "the stored kinds");
+                AssertEqual(ChatWords.AnswerKinds.Count, chosen.Options.Count, "every kind chat can answer");
+                AssertEqual("Buttons: Deny", chosen.Options.Single(o => o.Value == InboxItemKinds.Review).Detail, "what the card offers");
+                chosen.SetValues(new[] { InboxItemKinds.Failed, InboxItemKinds.Review }, true);
+                host.Press("ctrl+s");
+                AssertTrue(host.PumpUntil(() => stub.CountFor("PUT", "/api/v1/chat/links/" + TuiChatFixtures.Direct) == 1), "saved\n" + host.Screen());
+                ChatLinkRequest sent = stub.LastBody<ChatLinkRequest>("PUT", "/api/v1/chat/links/" + TuiChatFixtures.Direct);
+                AssertEqual(InboxItemKinds.Review + "," + InboxItemKinds.Failed, String.Join(",", sent.AnswerKinds!), "the kinds are sent, in the order of the form");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "edit_keeps_executive", "Changing a linked channel shows the executive it talks to, also when the list of employees arrives after the form", () =>

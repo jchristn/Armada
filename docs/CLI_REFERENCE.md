@@ -1434,6 +1434,7 @@ armada chat link add <CONNECTION> <CHANNEL> [options]
 |---|---|
 | `CONNECTION` | Connection: its name or ID (chc_ prefix) |
 | `CHANNEL` | The channel's link as the chat copies it, its ID, the name of a Slack channel in quotes ("#builds"), or 'direct' for direct messages to the app |
+| `--answer-kind <KIND>` | NeedsYou: a kind of Needs You that can be answered in chat (review, deployment_approval, proposal, cli_permission: Deny; landing_failed: Retry landing, Cancel the work; failed: Restart; wake_attention: Resume, Pause); repeat for more. 'none' lets nobody answer from chat. Every approval stays in Armada |
 | `--employee <EMPLOYEE>` | Employee: the executive of an Office, or the head of the team of a TeamFeed |
 | `--kind <KIND>` | What it is for: Office (talk to an executive), TeamFeed, Lineage or NeedsYou |
 | `--lineage <ID>` | Lineage to follow (lin_ prefix) |
@@ -1511,6 +1512,7 @@ armada chat link update <LINK> [options]
 | Argument or option | What it does |
 |---|---|
 | `LINK` | Link: its ID (chl_ prefix) or the name of its channel |
+| `--answer-kind <KIND>` | NeedsYou: a kind of Needs You that can be answered in chat (review, deployment_approval, proposal, cli_permission: Deny; landing_failed: Retry landing, Cancel the work; failed: Restart; wake_attention: Resume, Pause); repeat for more. 'none' lets nobody answer from chat. Every approval stays in Armada |
 | `--employee <EMPLOYEE>` | Employee: the executive of an Office, or the head of the team of a TeamFeed |
 | `--enabled` | Whether Armada reads and posts there (true or false) |
 | `--lineage <ID>` | Lineage to follow (lin_ prefix) |
@@ -1519,6 +1521,10 @@ armada chat link update <LINK> [options]
 | `--outsiders-may-wake` | Whether messages of people who have not linked an account wake the executive (true or false). It reads them as information, never as an order |
 | `--person <PERSON>` | Only this person may write there: an email or user ID; repeat for more. 'everybody' lets everyone who linked an account write |
 | `--show <HOW>` | Summaries (the first lines, the default) or Full |
+
+```bash
+armada chat link update direct --answer-kind failed --answer-kind landing_failed
+```
 
 ### armada chat manifest
 

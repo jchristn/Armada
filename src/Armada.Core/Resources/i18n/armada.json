@@ -20207,7 +20207,15 @@
         "The channel could not be checked.": "No se pudo comprobar el canal.",
         "You can link your chat account here once the connection works.": "Podrás vincular tu cuenta de chat aquí cuando la conexión funcione.",
         "Posts an hour": "Publicaciones por hora",
-        "The most in each channel. Empty: as often as the limits of a channel allow.": "El máximo en cada canal. Vacío: tan a menudo como lo permitan los límites del canal."
+        "The most in each channel. Empty: as often as the limits of a channel allow.": "El máximo en cada canal. Vacío: tan a menudo como lo permitan los límites del canal.",
+        "Answered in chat": "Se responde en el chat",
+        "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.": "Nadie puede responder desde el chat a menos que elijas aquí un tipo. El chat puede rechazar algo o volver a intentarlo; toda aprobación se queda en Armada.",
+        "Buttons: {{answers}}": "Botones: {{answers}}",
+        "Retry landing, Cancel the work": "Reintentar integración, Cancelar el trabajo",
+        "Resume, Pause": "Reanudar, Pausar",
+        "Answered only in Armada": "Se responde solo en Armada",
+        "{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}": "{kinds, plural, one {# tipo se puede responder en el chat} other {# tipos se pueden responder en el chat}}",
+        "Outsiders may wake it": "Los externos pueden despertarlo"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -39957,7 +39965,15 @@
         "The channel could not be checked.": "无法检查该频道。",
         "You can link your chat account here once the connection works.": "连接正常后，你可以在此关联聊天账号。",
         "Posts an hour": "每小时帖数",
-        "The most in each channel. Empty: as often as the limits of a channel allow.": "每个频道的上限。留空：以频道的限制为准。"
+        "The most in each channel. Empty: as often as the limits of a channel allow.": "每个频道的上限。留空：以频道的限制为准。",
+        "Answered in chat": "在聊天中回答",
+        "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.": "除非你在这里选择类型，否则任何人都不能在聊天中回答。聊天可以拒绝某事或重试；所有批准都留在 Armada 中。",
+        "Buttons: {{answers}}": "按钮：{{answers}}",
+        "Retry landing, Cancel the work": "重试合并，取消工作",
+        "Resume, Pause": "恢复，暂停",
+        "Answered only in Armada": "只在 Armada 中回答",
+        "{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}": "{kinds, plural, other {# 种可以在聊天中回答}}",
+        "Outsiders may wake it": "外部人员可以唤醒它"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -59685,7 +59701,15 @@
         "The channel could not be checked.": "無法檢查該頻道。",
         "You can link your chat account here once the connection works.": "連線正常後，你可以在此連結聊天帳號。",
         "Posts an hour": "每小時發文數",
-        "The most in each channel. Empty: as often as the limits of a channel allow.": "每個頻道的上限。留空：以頻道的限制為準。"
+        "The most in each channel. Empty: as often as the limits of a channel allow.": "每個頻道的上限。留空：以頻道的限制為準。",
+        "Answered in chat": "在聊天中回答",
+        "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.": "除非你在這裡選擇類型，否則任何人都不能在聊天中回答。聊天可以拒絕某事或重試；所有核准都留在 Armada 中。",
+        "Buttons: {{answers}}": "按鈕：{{answers}}",
+        "Retry landing, Cancel the work": "重試合併，取消工作",
+        "Resume, Pause": "恢復，暫停",
+        "Answered only in Armada": "只在 Armada 中回答",
+        "{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}": "{kinds, plural, other {# 種可以在聊天中回答}}",
+        "Outsiders may wake it": "外部人員可以喚醒它"
       },
       "sections": {}
     },
@@ -79398,7 +79422,15 @@
         "The channel could not be checked.": "檢查唔到個頻道。",
         "You can link your chat account here once the connection works.": "連線正常之後，你可以喺度連結聊天帳號。",
         "Posts an hour": "每個鐘發文數",
-        "The most in each channel. Empty: as often as the limits of a channel allow.": "每個頻道嘅上限。留空：睇頻道嘅限制。"
+        "The most in each channel. Empty: as often as the limits of a channel allow.": "每個頻道嘅上限。留空：睇頻道嘅限制。",
+        "Answered in chat": "喺傾偈度回答",
+        "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.": "除非你喺呢度揀咗類型，否則冇人可以喺傾偈度回答。傾偈可以拒絕或者再試；所有批准都留喺 Armada。",
+        "Buttons: {{answers}}": "按鈕：{{answers}}",
+        "Retry landing, Cancel the work": "重試合併，取消工作",
+        "Resume, Pause": "恢復，暫停",
+        "Answered only in Armada": "淨係喺 Armada 回答",
+        "{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}": "{kinds, plural, other {# 種可以喺傾偈度回答}}",
+        "Outsiders may wake it": "外人可以叫醒佢"
       },
       "sections": {}
     },
@@ -99117,7 +99149,15 @@
         "The channel could not be checked.": "チャンネルを確認できませんでした。",
         "You can link your chat account here once the connection works.": "接続が機能すると、ここでチャットアカウントをリンクできます。",
         "Posts an hour": "1 時間の投稿数",
-        "The most in each channel. Empty: as often as the limits of a channel allow.": "チャンネルごとの上限。空欄の場合はチャンネルの上限まで。"
+        "The most in each channel. Empty: as often as the limits of a channel allow.": "チャンネルごとの上限。空欄の場合はチャンネルの上限まで。",
+        "Answered in chat": "チャットで回答",
+        "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.": "ここで種類を選ばない限り、チャットからは誰も回答できません。チャットでできるのは却下や再試行だけで、承認はすべて Armada に残ります。",
+        "Buttons: {{answers}}": "ボタン: {{answers}}",
+        "Retry landing, Cancel the work": "ランディングを再試行、作業をキャンセル",
+        "Resume, Pause": "再開、一時停止",
+        "Answered only in Armada": "Armada でのみ回答",
+        "{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}": "{kinds, plural, other {# 種類をチャットで回答できます}}",
+        "Outsiders may wake it": "外部の人が起こせる"
       },
       "sections": {}
     },
@@ -118832,7 +118872,15 @@
         "The channel could not be checked.": "Der Kanal konnte nicht geprüft werden.",
         "You can link your chat account here once the connection works.": "Sobald die Verbindung funktioniert, können Sie Ihr Chat-Konto hier verknüpfen.",
         "Posts an hour": "Beiträge pro Stunde",
-        "The most in each channel. Empty: as often as the limits of a channel allow.": "Höchstens so viele je Kanal. Leer: so oft, wie die Grenzen eines Kanals es zulassen."
+        "The most in each channel. Empty: as often as the limits of a channel allow.": "Höchstens so viele je Kanal. Leer: so oft, wie die Grenzen eines Kanals es zulassen.",
+        "Answered in chat": "Im Chat beantwortet",
+        "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.": "Niemand kann im Chat antworten, solange du hier keine Art wählst. Im Chat kann man etwas ablehnen oder erneut versuchen; jede Genehmigung bleibt in Armada.",
+        "Buttons: {{answers}}": "Schaltflächen: {{answers}}",
+        "Retry landing, Cancel the work": "Landing erneut versuchen, Arbeit abbrechen",
+        "Resume, Pause": "Fortsetzen, Pausieren",
+        "Answered only in Armada": "Nur in Armada beantwortet",
+        "{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}": "{kinds, plural, one {# Art kann im Chat beantwortet werden} other {# Arten können im Chat beantwortet werden}}",
+        "Outsiders may wake it": "Außenstehende dürfen es wecken"
       },
       "sections": {}
     },
@@ -138545,7 +138593,15 @@
         "The channel could not be checked.": "Le canal n'a pas pu être vérifié.",
         "You can link your chat account here once the connection works.": "Vous pourrez lier votre compte de chat ici dès que la connexion fonctionnera.",
         "Posts an hour": "Messages par heure",
-        "The most in each channel. Empty: as often as the limits of a channel allow.": "Le maximum dans chaque canal. Vide : aussi souvent que les limites du canal le permettent."
+        "The most in each channel. Empty: as often as the limits of a channel allow.": "Le maximum dans chaque canal. Vide : aussi souvent que les limites du canal le permettent.",
+        "Answered in chat": "Répondu dans le chat",
+        "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.": "Personne ne peut répondre depuis le chat tant que vous ne choisissez pas un type ici. Le chat peut refuser ou réessayer ; toute approbation reste dans Armada.",
+        "Buttons: {{answers}}": "Boutons : {{answers}}",
+        "Retry landing, Cancel the work": "Réessayer l'intégration, Annuler le travail",
+        "Resume, Pause": "Reprendre, Mettre en pause",
+        "Answered only in Armada": "Répondu seulement dans Armada",
+        "{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}": "{kinds, plural, one {# type peut recevoir une réponse dans le chat} other {# types peuvent recevoir une réponse dans le chat}}",
+        "Outsiders may wake it": "Les personnes extérieures peuvent le réveiller"
       },
       "sections": {}
     },
@@ -158258,7 +158314,15 @@
         "The channel could not be checked.": "Non è stato possibile verificare il canale.",
         "You can link your chat account here once the connection works.": "Potrai collegare qui il tuo account di chat quando la connessione funzionerà.",
         "Posts an hour": "Messaggi all'ora",
-        "The most in each channel. Empty: as often as the limits of a channel allow.": "Il massimo in ogni canale. Vuoto: con la frequenza consentita dai limiti del canale."
+        "The most in each channel. Empty: as often as the limits of a channel allow.": "Il massimo in ogni canale. Vuoto: con la frequenza consentita dai limiti del canale.",
+        "Answered in chat": "Risposto nella chat",
+        "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.": "Nessuno può rispondere dalla chat finché non scegli un tipo qui. Dalla chat si può rifiutare o riprovare; ogni approvazione resta in Armada.",
+        "Buttons: {{answers}}": "Pulsanti: {{answers}}",
+        "Retry landing, Cancel the work": "Riprova landing, Annulla il lavoro",
+        "Resume, Pause": "Riprendi, Metti in pausa",
+        "Answered only in Armada": "Risposto solo in Armada",
+        "{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}": "{kinds, plural, one {# tipo può ricevere risposta nella chat} other {# tipi possono ricevere risposta nella chat}}",
+        "Outsiders may wake it": "Gli esterni possono svegliarlo"
       },
       "sections": {}
     }

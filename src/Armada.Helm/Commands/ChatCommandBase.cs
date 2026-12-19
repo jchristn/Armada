@@ -106,7 +106,8 @@ namespace Armada.Helm.Commands
                 Listen = BlackBoxCli.ParseEnum<ChatListenEnum>("--listen", settings.Listen),
                 Show = BlackBoxCli.ParseEnum<ChatShowEnum>("--show", settings.Show),
                 HasOutsidePeople = settings.OutsidePeople,
-                OutsidersMayWake = settings.OutsidersMayWake
+                OutsidersMayWake = settings.OutsidersMayWake,
+                AnswerKinds = AnswerKinds(settings.AnswerKinds)
             };
             if (settings.People == null || settings.People.Length == 0) return request;
             if (settings.People.Any(p => String.Equals(p.Trim(), "everybody", StringComparison.OrdinalIgnoreCase)))
@@ -119,6 +120,14 @@ namespace Armada.Helm.Commands
             request.UserIds = new List<string>();
             foreach (string person in settings.People) request.UserIds.Add(await ReadUserIdAsync(person).ConfigureAwait(false));
             return request;
+        }
+
+        // The kinds given with --answer-kind, null when the option was left out, and empty for 'none'. The server says which kinds it takes.
+        internal static List<string>? AnswerKinds(string[]? given)
+        {
+            if (given == null || given.Length == 0) return null;
+            List<string> kinds = given.SelectMany(k => k.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)).ToList();
+            return kinds.Any(k => String.Equals(k, "none", StringComparison.OrdinalIgnoreCase)) ? new List<string>() : kinds.Distinct(StringComparer.Ordinal).ToList();
         }
 
         /// <summary>

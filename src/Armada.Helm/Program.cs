@@ -1411,7 +1411,8 @@ namespace Armada.Helm
                     links.AddCommand<ChatLinkAddCommand>("add").WithDescription("Link a channel to an executive, a team, a piece of work or Needs You")
                         .WithExample("chat", "link", "add", "acme", "https://acme.slack.com/archives/C0123456789", "--kind", "Office", "--employee", "Ava")
                         .WithExample("chat", "link", "add", "acme", "direct", "--kind", "NeedsYou");
-                    links.AddCommand<ChatLinkUpdateCommand>("update").WithDescription("Change a linked channel, or turn it on or off");
+                    links.AddCommand<ChatLinkUpdateCommand>("update").WithDescription("Change a linked channel, or turn it on or off")
+                        .WithExample("chat", "link", "update", "direct", "--answer-kind", "failed", "--answer-kind", "landing_failed");
                     links.AddCommand<ChatLinkRemoveCommand>("remove").WithDescription("Remove the link of a channel; conversations stay");
                     links.AddCommand<ChatLinkTestCommand>("test").WithDescription("Post a short test and say whether it arrived");
                 });
