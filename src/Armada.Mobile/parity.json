@@ -65,6 +65,14 @@
     },
     {
       "kind": "route",
+      "key": "/artifacts/:id",
+      "status": "implemented",
+      "mobile": "src/app/(app)/(work)/artifacts/[id].tsx",
+      "workstream": "AG-6.26",
+      "notes": "One artifact in its viewer: Markdown, text, JSON, CSV and pictures, and the share sheet for any other file (AG-6.26)"
+    },
+    {
+      "kind": "route",
       "key": "/ask",
       "status": "implemented",
       "mobile": "src/app/(app)/(ask)/ask/index.tsx",
@@ -409,6 +417,14 @@
     },
     {
       "kind": "route",
+      "key": "/pipelines/compose",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-6.26",
+      "notes": "Pipelines are put together at a desk; nothing is configured on a phone."
+    },
+    {
+      "kind": "route",
       "key": "/planning",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/planning/index.tsx",
@@ -554,18 +570,26 @@
     {
       "kind": "route",
       "key": "/standing-orders/:id",
-      "status": "planned",
+      "status": "implemented",
       "mobile": "src/app/(app)/(work)/standing-orders/[id].tsx",
       "workstream": "AG-5.25",
-      "notes": ""
+      "notes": "StandingOrderDetail"
+    },
+    {
+      "kind": "route",
+      "key": "/tool-servers/:id",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk; nothing is configured on a phone."
     },
     {
       "kind": "route",
       "key": "/triggers/:id",
-      "status": "planned",
-      "mobile": "src/app/(app)/(work)/triggers/[id].tsx",
+      "status": "not-applicable",
+      "mobile": "",
       "workstream": "AG-5.25",
-      "notes": ""
+      "notes": "A trigger holds a signing secret and is set up at a desk; the phone shows the wakes it causes."
     },
     {
       "kind": "route",
@@ -634,10 +658,10 @@
     {
       "kind": "route",
       "key": "/wakes/:id",
-      "status": "planned",
+      "status": "implemented",
       "mobile": "src/app/(app)/(work)/wakes/[id].tsx",
       "workstream": "AG-5.25",
-      "notes": ""
+      "notes": "WakeDetail"
     },
     {
       "kind": "route",
@@ -664,12 +688,20 @@
       "notes": "panels files, search, changes, diff, terminal"
     },
     {
-      "kind": "tab",
-      "key": "Activity:agent-acts",
+      "kind": "route",
+      "key": "/workspace/scratch/:id",
       "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.3",
-      "notes": "the audit of every call an employee made is a dashboard table; the phone follows the work through lineages"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed at a desk; on a phone its answer is an artifact, which opens in a viewer."
+    },
+    {
+      "kind": "tab",
+      "key": "Activity:agent-acts",
+      "status": "implemented",
+      "mobile": "src/screens/activity/AgentActsList.tsx",
+      "workstream": "AG-5.25",
+      "notes": "Agent Acts"
     },
     {
       "kind": "tab",
@@ -881,6 +913,14 @@
     },
     {
       "kind": "tab",
+      "key": "Configuration:tool-servers",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
+    },
+    {
+      "kind": "tab",
       "key": "Configuration:workflow-profiles",
       "status": "implemented",
       "mobile": "/configuration?tab=workflow-profiles",
@@ -1026,9 +1066,9 @@
     {
       "kind": "tab",
       "key": "OrganizationHub:orders",
-      "status": "planned",
-      "mobile": "/organization?tab=orders",
-      "workstream": "AG-1.30",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/StandingOrdersTab.tsx",
+      "workstream": "AG-5.25",
       "notes": "Standing Orders"
     },
     {
@@ -1090,10 +1130,10 @@
     {
       "kind": "tab",
       "key": "ServerHub:notifications",
-      "status": "planned",
-      "mobile": "/server?tab=notifications",
-      "workstream": "W4.4",
-      "notes": "Notifications"
+      "status": "implemented",
+      "mobile": "src/push/DeliveryPreferencesSection.tsx",
+      "workstream": "AG-5.25",
+      "notes": "The address opens the preferences of the app, where what is sent to a person stands above the switches of the phone; notification addresses are set up at a desk"
     },
     {
       "kind": "tab",
@@ -1298,10 +1338,10 @@
     {
       "kind": "api",
       "key": "attachArtifact",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Artifacts (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Files are attached to work at a desk, where they are; a phone reads artifacts and shares them"
     },
     {
       "kind": "api",
@@ -1458,10 +1498,10 @@
     {
       "kind": "api",
       "key": "cleanScratchWorkspace",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Scratch workspaces (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",
@@ -1490,10 +1530,10 @@
     {
       "kind": "api",
       "key": "composePipeline",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "workstream": "AG-6.26",
+      "notes": "Pipelines are put together on the dashboard; nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -1562,10 +1602,10 @@
     {
       "kind": "api",
       "key": "createEmployeeNote",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Employee memory (2.0.0)"
+      "notes": "A phone shows an employee's pinned notes with their author and date; writing, pinning and removing a note is done on the dashboard"
     },
     {
       "kind": "api",
@@ -1690,10 +1730,10 @@
     {
       "kind": "api",
       "key": "createNotificationEndpoint",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "An administrator connects mail, Slack or a webhook on the dashboard; the phone sets the person's own delivery preferences and quiet hours"
     },
     {
       "kind": "api",
@@ -1786,10 +1826,10 @@
     {
       "kind": "api",
       "key": "createStandingOrder",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": "A standing order is written and changed on the dashboard, where its instructions and limits are edited and compared; the phone reads, pauses, resumes and wakes it"
     },
     {
       "kind": "api",
@@ -1802,10 +1842,10 @@
     {
       "kind": "api",
       "key": "createTrigger",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
@@ -1858,10 +1898,10 @@
     {
       "kind": "api",
       "key": "deleteArtifact",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Artifacts (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The person who stored an artifact, or an administrator, deletes it on the dashboard; a phone reads artifacts and shares them"
     },
     {
       "kind": "api",
@@ -1962,10 +2002,10 @@
     {
       "kind": "api",
       "key": "deleteEmployeeNote",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Employee memory (2.0.0)"
+      "notes": "A phone shows an employee's pinned notes with their author and date; writing, pinning and removing a note is done on the dashboard"
     },
     {
       "kind": "api",
@@ -2074,10 +2114,10 @@
     {
       "kind": "api",
       "key": "deleteNotificationEndpoint",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "An administrator connects mail, Slack or a webhook on the dashboard; the phone sets the person's own delivery preferences and quiet hours"
     },
     {
       "kind": "api",
@@ -2202,10 +2242,10 @@
     {
       "kind": "api",
       "key": "deleteTrigger",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
@@ -2330,9 +2370,9 @@
     {
       "kind": "api",
       "key": "downloadArtifact",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "W4.4",
+      "status": "implemented",
+      "mobile": "src/screens/artifacts/ArtifactScreen.tsx",
+      "workstream": "AG-6.26",
       "notes": "Artifacts (2.0.0)"
     },
     {
@@ -2410,10 +2450,10 @@
     {
       "kind": "api",
       "key": "enumerateAgentActs",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives. The audit of every call an employee made is a dashboard table; the phone follows the work through lineages."
+      "status": "implemented",
+      "mobile": "src/screens/activity/AgentActsList.tsx",
+      "workstream": "AG-5.25",
+      "notes": "Activity, Agent Acts; the figure of a brief opens it filtered"
     },
     {
       "kind": "api",
@@ -2426,9 +2466,9 @@
     {
       "kind": "api",
       "key": "enumerateArtifacts",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "W4.4",
+      "status": "implemented",
+      "mobile": "src/screens/artifacts/MissionArtifacts.tsx",
+      "workstream": "AG-6.26",
       "notes": "Artifacts (2.0.0)"
     },
     {
@@ -2530,10 +2570,10 @@
     {
       "kind": "api",
       "key": "enumerateEmployeeInbox",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/organization/EmployeeSummary.tsx",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "the Incoming count of an employee"
     },
     {
       "kind": "api",
@@ -2722,18 +2762,18 @@
     {
       "kind": "api",
       "key": "enumerateNotificationDeliveries",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "An administrator connects mail, Slack or a webhook on the dashboard; the phone sets the person's own delivery preferences and quiet hours"
     },
     {
       "kind": "api",
       "key": "enumerateNotificationEndpoints",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "An administrator connects mail, Slack or a webhook on the dashboard; the phone sets the person's own delivery preferences and quiet hours"
     },
     {
       "kind": "api",
@@ -2786,10 +2826,10 @@
     {
       "kind": "api",
       "key": "enumerateReports",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/reports/ReportRows.tsx",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "Reports tab of an executive; the latest brief on its desk"
     },
     {
       "kind": "api",
@@ -2818,10 +2858,10 @@
     {
       "kind": "api",
       "key": "enumerateScratchWorkspaces",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Scratch workspaces (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",
@@ -2834,18 +2874,18 @@
     {
       "kind": "api",
       "key": "enumerateStandingOrderRevisions",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": "A standing order is written and changed on the dashboard, where its instructions and limits are edited and compared; the phone reads, pauses, resumes and wakes it"
     },
     {
       "kind": "api",
       "key": "enumerateStandingOrders",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/StandingOrdersTab.tsx",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": "Organization, Standing orders; also on an employee"
     },
     {
       "kind": "api",
@@ -2858,10 +2898,10 @@
     {
       "kind": "api",
       "key": "enumerateToolServers",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -2898,18 +2938,18 @@
     {
       "kind": "api",
       "key": "enumerateTriggerFires",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
       "key": "enumerateTriggers",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
@@ -2938,10 +2978,10 @@
     {
       "kind": "api",
       "key": "enumerateWakes",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/WakeRows.tsx",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": ""
     },
     {
       "kind": "api",
@@ -2986,10 +3026,10 @@
     {
       "kind": "api",
       "key": "explainAssignment",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "workstream": "AG-6.26",
+      "notes": "The mission screen names the employee, the captain and the reason the captain was chosen (Captain Selection, getCaptainSelection); the full explanation is on the dashboard, in the TUI, in VS Code and in the CLI"
     },
     {
       "kind": "api",
@@ -3050,9 +3090,9 @@
     {
       "kind": "api",
       "key": "getArtifact",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "W4.4",
+      "status": "implemented",
+      "mobile": "src/screens/artifacts/ArtifactScreen.tsx",
+      "workstream": "AG-6.26",
       "notes": "Artifacts (2.0.0)"
     },
     {
@@ -3274,10 +3314,10 @@
     {
       "kind": "api",
       "key": "getDeliveryPreferences",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/push/DeliveryPreferencesSection.tsx",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "Preferences"
     },
     {
       "kind": "api",
@@ -3322,10 +3362,10 @@
     {
       "kind": "api",
       "key": "getEmployeeDesk",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/organization/EmployeeSummary.tsx",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "the desk behind the Incoming count and the executive page"
     },
     {
       "kind": "api",
@@ -3338,10 +3378,10 @@
     {
       "kind": "api",
       "key": "getEmployeeEnvelopes",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-6.26",
+      "notes": "What size of task an employee does reliably is set on the dashboard; the phone shows the size, the limit and the fit of each slice of a plan (getPlanFit)"
     },
     {
       "kind": "api",
@@ -3362,10 +3402,10 @@
     {
       "kind": "api",
       "key": "getEmployeeNote",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Employee memory (2.0.0)"
+      "notes": "A phone shows an employee's pinned notes with their author and date; writing, pinning and removing a note is done on the dashboard"
     },
     {
       "kind": "api",
@@ -3738,10 +3778,10 @@
     {
       "kind": "api",
       "key": "getNotificationEndpoint",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "An administrator connects mail, Slack or a webhook on the dashboard; the phone sets the person's own delivery preferences and quiet hours"
     },
     {
       "kind": "api",
@@ -3802,9 +3842,9 @@
     {
       "kind": "api",
       "key": "getPlanFit",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "AG-2.40",
+      "status": "implemented",
+      "mobile": "src/components/plan/PlanSlices.tsx",
+      "workstream": "AG-6.26",
       "notes": "Executives"
     },
     {
@@ -3882,10 +3922,10 @@
     {
       "kind": "api",
       "key": "getReport",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/reports/ReportScreen.tsx",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "a brief or report as a page; opened by its push"
     },
     {
       "kind": "api",
@@ -3962,26 +4002,26 @@
     {
       "kind": "api",
       "key": "getScratchFile",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Scratch workspaces (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",
       "key": "getScratchTree",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Scratch workspaces (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",
       "key": "getScratchWorkspace",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Scratch workspaces (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",
@@ -4034,10 +4074,10 @@
     {
       "kind": "api",
       "key": "getStandingOrder",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/StandingOrderDetail.tsx",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": ""
     },
     {
       "kind": "api",
@@ -4074,10 +4114,10 @@
     {
       "kind": "api",
       "key": "getToolServer",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -4098,18 +4138,18 @@
     {
       "kind": "api",
       "key": "getTrigger",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
       "key": "getTriggerFire",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
@@ -4330,10 +4370,10 @@
     {
       "kind": "api",
       "key": "getWake",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/WakeDetail.tsx",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": ""
     },
     {
       "kind": "api",
@@ -4394,10 +4434,10 @@
     {
       "kind": "api",
       "key": "grantToolServer",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -4538,10 +4578,10 @@
     {
       "kind": "api",
       "key": "listArtifacts",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Artifacts (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The paged enumerateArtifacts reads the same list"
     },
     {
       "kind": "api",
@@ -4650,18 +4690,18 @@
     {
       "kind": "api",
       "key": "listEmployeeMemory",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/organization/PinnedNotes.tsx",
       "workstream": "AG-5.25",
-      "notes": "Employee memory (2.0.0)"
+      "notes": "the pinned notes of an employee, with their author and date"
     },
     {
       "kind": "api",
       "key": "listEmployeeToolGrants",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -4842,10 +4882,10 @@
     {
       "kind": "api",
       "key": "listNotificationEvents",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "An administrator connects mail, Slack or a webhook on the dashboard; the phone sets the person's own delivery preferences and quiet hours"
     },
     {
       "kind": "api",
@@ -4945,11 +4985,19 @@
     },
     {
       "kind": "api",
-      "key": "listScratchWorkspaces",
-      "status": "planned",
+      "key": "listScratchDirectory",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Scratch workspaces (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
+    },
+    {
+      "kind": "api",
+      "key": "listScratchWorkspaces",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",
@@ -5002,18 +5050,18 @@
     {
       "kind": "api",
       "key": "listToolServers",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
       "key": "listTriggers",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
@@ -5234,10 +5282,10 @@
     {
       "kind": "api",
       "key": "pauseStandingOrder",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/useOrderActions.tsx",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": ""
     },
     {
       "kind": "api",
@@ -5338,10 +5386,10 @@
     {
       "kind": "api",
       "key": "previewPlanFit",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-6.26",
+      "notes": "Checks a plan that is still being written, for scripts and agents; a submitted plan shows its fit through getPlanFit"
     },
     {
       "kind": "api",
@@ -5370,10 +5418,10 @@
     {
       "kind": "api",
       "key": "previewVesselScaffold",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W3.1",
-      "notes": "Vessels"
+      "workstream": "AG-6.26",
+      "notes": "A repository is set up at a desk, with its files in reach: the dashboard and the CLI"
     },
     {
       "kind": "api",
@@ -5386,10 +5434,10 @@
     {
       "kind": "api",
       "key": "probeToolServer",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -5530,10 +5578,10 @@
     {
       "kind": "api",
       "key": "registerToolServer",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -5570,10 +5618,10 @@
     {
       "kind": "api",
       "key": "removeToolServer",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -5674,10 +5722,10 @@
     {
       "kind": "api",
       "key": "resumeStandingOrder",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/useOrderActions.tsx",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": ""
     },
     {
       "kind": "api",
@@ -5762,10 +5810,10 @@
     {
       "kind": "api",
       "key": "revokeToolServerGrant",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -5874,10 +5922,10 @@
     {
       "kind": "api",
       "key": "saveScratchFile",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Scratch workspaces (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",
@@ -5890,10 +5938,10 @@
     {
       "kind": "api",
       "key": "scaffoldVessel",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W3.1",
-      "notes": "Vessels"
+      "workstream": "AG-6.26",
+      "notes": "A repository is set up at a desk, with its files in reach: the dashboard and the CLI"
     },
     {
       "kind": "api",
@@ -5906,10 +5954,10 @@
     {
       "kind": "api",
       "key": "searchScratchWorkspace",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Scratch workspaces (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",
@@ -5954,10 +6002,10 @@
     {
       "kind": "api",
       "key": "setDeliveryPreferences",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/push/DeliveryPreferencesSection.tsx",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "Preferences"
     },
     {
       "kind": "api",
@@ -5970,10 +6018,10 @@
     {
       "kind": "api",
       "key": "setEmployeeEnvelope",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-6.26",
+      "notes": "What size of task an employee does reliably is set on the dashboard; the phone shows the size, the limit and the fit of each slice of a plan (getPlanFit)"
     },
     {
       "kind": "api",
@@ -6026,10 +6074,10 @@
     {
       "kind": "api",
       "key": "setSliceTarget",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-2.40",
-      "notes": "Executives"
+      "workstream": "AG-6.26",
+      "notes": "Nothing is configured on a phone: the review card says who does each slice and why it fits, and the dashboard gives a slice to someone else"
     },
     {
       "kind": "api",
@@ -6114,10 +6162,10 @@
     {
       "kind": "api",
       "key": "suggestPipelines",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "workstream": "AG-6.26",
+      "notes": "Pipelines are put together on the dashboard; nothing is configured on a phone"
     },
     {
       "kind": "api",
@@ -6138,18 +6186,18 @@
     {
       "kind": "api",
       "key": "testNotificationEndpoint",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "An administrator connects mail, Slack or a webhook on the dashboard; the phone sets the person's own delivery preferences and quiet hours"
     },
     {
       "kind": "api",
       "key": "testTrigger",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
@@ -6258,10 +6306,10 @@
     {
       "kind": "api",
       "key": "updateEmployeeNote",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Employee memory (2.0.0)"
+      "notes": "A phone shows an employee's pinned notes with their author and date; writing, pinning and removing a note is done on the dashboard"
     },
     {
       "kind": "api",
@@ -6362,10 +6410,10 @@
     {
       "kind": "api",
       "key": "updateNotificationEndpoint",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Inboxes, desks, reports and notifications (2.0.0)"
+      "notes": "An administrator connects mail, Slack or a webhook on the dashboard; the phone sets the person's own delivery preferences and quiet hours"
     },
     {
       "kind": "api",
@@ -6474,10 +6522,10 @@
     {
       "kind": "api",
       "key": "updateStandingOrder",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": "A standing order is written and changed on the dashboard, where its instructions and limits are edited and compared; the phone reads, pauses, resumes and wakes it"
     },
     {
       "kind": "api",
@@ -6490,18 +6538,18 @@
     {
       "kind": "api",
       "key": "updateToolServer",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Tool servers (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "api",
       "key": "updateTrigger",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-5.25",
-      "notes": "Triggers"
+      "notes": "A trigger connects another system with a secret and a filter, and is set up and tested on the dashboard; the phone shows why each wake started"
     },
     {
       "kind": "api",
@@ -6538,10 +6586,10 @@
     {
       "kind": "api",
       "key": "uploadArtifact",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Artifacts (2.0.0)"
+      "workstream": "AG-6.26",
+      "notes": "Files are attached to work at a desk, where they are; a phone reads artifacts and shares them"
     },
     {
       "kind": "api",
@@ -6594,10 +6642,10 @@
     {
       "kind": "api",
       "key": "wakeStandingOrder",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/useOrderActions.tsx",
       "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "notes": ""
     },
     {
       "kind": "api",
@@ -7306,9 +7354,9 @@
     {
       "kind": "setting",
       "key": "settings.retention.inboxItemRetentionDays",
-      "status": "planned",
-      "mobile": "ServerSettingsScreen",
-      "workstream": "W4.4",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "AG-5.25",
       "notes": ""
     },
     {
@@ -7322,41 +7370,41 @@
     {
       "kind": "setting",
       "key": "settings.retention.notificationDeliveryRetentionDays",
-      "status": "planned",
-      "mobile": "ServerSettingsScreen",
-      "workstream": "W4.4",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "AG-5.25",
       "notes": ""
     },
     {
       "kind": "setting",
       "key": "settings.retention.reportArchiveAfterDays",
-      "status": "planned",
-      "mobile": "ServerSettingsScreen",
-      "workstream": "W4.4",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "AG-5.25",
       "notes": ""
     },
     {
       "kind": "setting",
       "key": "settings.retention.reportDeleteAfterDays",
-      "status": "planned",
-      "mobile": "ServerSettingsScreen",
-      "workstream": "W4.4",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "AG-5.25",
       "notes": ""
     },
     {
       "kind": "setting",
       "key": "settings.retention.triggerFireRetentionDays",
-      "status": "planned",
-      "mobile": "ServerSettingsScreen",
-      "workstream": "W4.4",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "AG-5.25",
       "notes": ""
     },
     {
       "kind": "setting",
       "key": "settings.retention.wakeRetentionDays",
-      "status": "planned",
-      "mobile": "ServerSettingsScreen",
-      "workstream": "W4.4",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerPolicySections.tsx",
+      "workstream": "AG-5.25",
       "notes": ""
     },
     {

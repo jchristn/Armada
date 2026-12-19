@@ -88,6 +88,8 @@ export function configureForegroundPresentation(isRetired: (deviceId: string) =>
       if (payload?.deviceId && await isRetired(payload.deviceId)) {
         return { shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false };
       }
+      // A withdrawal only takes away what another device answered; it is nothing to show.
+      if (payload?.kind === 'withdrawn') return { shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false };
       const banner = !!payload && ACTIONABLE_KINDS.includes(payload.kind);
       return { shouldShowBanner: banner, shouldShowList: true, shouldPlaySound: banner, shouldSetBadge: true };
     },

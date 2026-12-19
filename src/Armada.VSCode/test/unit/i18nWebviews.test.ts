@@ -4,6 +4,7 @@ import * as path from 'path';
 import { afterEach, describe, it } from 'node:test';
 import type { I18nCatalog } from '@dashboard/i18n/catalog';
 import { initialConversation } from '@dashboard/lib/askConversation';
+import { EXECUTIVE_RECORD_KEYS } from '@dashboard/lib/executiveRecords';
 import { useCatalog } from '../../src/i18n';
 import { chatHtml } from '../../src/surfaces/ask/askView';
 import { buildChatView } from '../../src/surfaces/ask/askViewModel';
@@ -25,6 +26,8 @@ const SOURCES: Array<[file: string, drawn: boolean]> = [
   ['src/surfaces/tabs/treeTab.ts', true], ['src/surfaces/resources/resourceViews.ts', false], ['src/surfaces/resources/cliPolicyPicker.ts', false],
   ['src/surfaces/dashboard/dashboardPages.ts', false], ['src/connection/passwordPrompt.ts', false],
   ['src/surfaces/organization/organizationTree.ts', false],
+  ['src/surfaces/executive/executivePages.ts', true], ['src/surfaces/executive/recordTree.ts', false], ['src/surfaces/executive/reportsTree.ts', true],
+  ['src/surfaces/executive/standingOrdersTree.ts', true],
   ['webview/dashboard/EmbeddedShell.tsx', false], ['webview/dashboard/main.tsx', false],
 ];
 
@@ -35,7 +38,7 @@ const FROM_DATA = ['Pending', 'Approved', 'Denied', 'Executed', 'Failed', 'Expir
 const SAME = new Set(['Weathertop URL', 'Markdown', 'JSON', '{{model}} / {{effort}}']);
 
 const catalog = JSON.parse(fs.readFileSync(CATALOG, 'utf8')) as I18nCatalog;
-const keys = [...new Set([...SOURCES.flatMap(([file, drawn]) => displayStrings(path.join(ROOT, file), drawn)), ...FROM_DATA])].filter((key) => /[A-Za-z]/.test(key) && !SAME.has(key));
+const keys = [...new Set([...SOURCES.flatMap(([file, drawn]) => displayStrings(path.join(ROOT, file), drawn)), ...EXECUTIVE_RECORD_KEYS, ...FROM_DATA])].filter((key) => /[A-Za-z]/.test(key) && !SAME.has(key));
 const placeholders = (text: string): string => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).concat(/\{\s*count\s*,\s*plural/.test(text) ? ['count:plural'] : []).sort().join(',');
 
 describe('chat and webview translations', () => {

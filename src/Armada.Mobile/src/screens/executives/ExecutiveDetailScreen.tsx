@@ -1,7 +1,8 @@
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { enumerateConversations, enumerateFreezes, enumerateLineages, enumerateOfficeMembers, getExecutive, getObjective, getOrganizationSubtree, removeOfficeMember, setOfficeMember } from 'armada-ai-client';
-import type { Employee, Freeze, Objective, OfficeMember, OrganizationTreeNode } from 'armada-ai-client/types/models';
+import { enumerateConversations, enumerateFreezes, enumerateLineages, enumerateOfficeMembers, enumerateWakes, getEmployeeDesk, getExecutive, getObjective, getOrganizationSubtree, removeOfficeMember, setOfficeMember } from 'armada-ai-client';
+import type { Desk as DeskSummary, Employee, Freeze, Objective, OfficeMember, OrganizationTreeNode, Wake } from 'armada-ai-client/types/models';
+import { healthWord } from '@dashboard/lib/executiveRecords';
 import { canRelease, FREEZE_SCOPE_TEXT, FREEZES_PATH } from '@dashboard/lib/freezes';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { useAuth } from '../../auth/AuthContext';
@@ -18,23 +19,34 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { SwitchRow } from '../../components/ui/SwitchRow';
 import { useLocale } from '../../i18n/LocaleContext';
 import { employeeStatusBadge } from '../../lib/duties';
-import { employeePath } from '../../navigation/hubLinks';
+import { employeePath, reportsPath } from '../../navigation/hubLinks';
 import { useApprovals } from '../../notifications/ApprovalsContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { usePeople } from '../../resource/people';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { usePagedLoad } from '../activity/usePagedLoad';
+import { ExecutiveReports } from '../reports/ReportRows';
+import { EmployeeOrders } from '../standingOrders/EmployeeOrders';
+import { WakeRows } from '../standingOrders/WakeRows';
 
 const OBJECTIVE_LIMIT = 10;
 const TEAM_LIMIT = 15;
 
-export type ExecutiveTab = 'desk' | 'members';
+/** Wakes read for the desk: a night of half-hourly looks. */
+const WAKE_LIMIT = 25;
+
+/** The sections of an executive's page, as ?tab= names them. */
+export const EXECUTIVE_TABS = ['desk', 'reports', 'orders', 'members'] as const;
+export type ExecutiveTab = (typeof EXECUTIVE_TABS)[number];
 
 interface Desk {
   executive: Employee;
   freezes: Freeze[];
   objectives: Objective[];
   team: Employee[];
+  /** Health, the last brief and what waits for each direct report; null when the server could not build it. */
+  summary: DeskSummary | null;
+  wakes: Wake[];
 }
 
 function everybody(node: OrganizationTreeNode): Employee[] {
@@ -53,8 +65,9 @@ async function readObjectives(executiveId: string): Promise<Objective[]> {
 }
 
 async function readDesk(id: string): Promise<Desk> {
-  const [executive, freezes, objectives, tree] = await Promise.all([
+  const [executive, freezes, objectives, tree, summary, wakes] = await Promise.all([
     getExecutive(id), enumerateFreezes({ status: 'Active', maxResults: 100 }), readObjectives(id), getOrganizationSubtree(id),
+    getEmployeeDesk(id).catch(() => null), enumerateWakes({ employeeId: id, maxResults: WAKE_LIMIT }).then((page) => page?.objects ?? []).catch(() => [] as Wake[]),
   ]);
   const team = everybody(tree);
   const ids = new Set(team.map((employee) => employee.id));
@@ -63,6 +76,8 @@ async function readDesk(id: string): Promise<Desk> {
     freezes: freezes.objects.filter((freeze) => freeze.scope === 'Tenant' || freeze.scope === 'Server' || (!!freeze.scopeId && ids.has(freeze.scopeId))),
     objectives,
     team: team.slice(1),
+    summary: summary ?? null,
+    wakes,
   };
 }
 
@@ -128,22 +143,24 @@ function Members({ executive, canChange }: { executive: Employee; canChange: boo
 }
 
 /**
- * An executive's page (/executives/:executiveId?tab=desk): what waits for an answer, whether its work is frozen, its objectives,
- * its team, and who may talk to it. Its conversations are the Executives tab itself.
+ * An executive's page (/executives/:executiveId?tab=desk): its last brief and latest wakes, what waits for an answer, whether its
+ * work is frozen, its objectives and its team; its briefs and reports; its standing orders; and who may talk to it. Its conversations are the Executives tab itself.
  */
 export function ExecutiveDetailScreen({ id, tab, onTabChange }: { id: string; tab: ExecutiveTab; onTabChange: (tab: ExecutiveTab) => void }) {
-  const { t } = useLocale();
+  const { t, formatDateTime } = useLocale();
   const router = useRouter();
   const viewer = useAuth();
   const { pushToast } = useNotifications();
   const { items } = useApprovals();
   const [placing, setPlacing] = useState(false);
   const [releasing, setReleasing] = useState<Freeze | null>(null);
-  const { data, loading, refreshing, error, reload, refresh } = useLoad(() => readDesk(id), [id], { live: ['freeze.', 'employee.', 'proposal.'], fallbackError: t('The desk could not be read.') });
+  const { data, loading, refreshing, error, reload, refresh } = useLoad(() => readDesk(id), [id], { live: ['freeze.', 'employee.', 'proposal.', 'wake.', 'report.'], fallbackError: t('The desk could not be read.') });
   useReloadOnFocus(reload);
   if (!data) return <DetailPending loading={loading} error={error} onRetry={() => void reload()} />;
 
-  const { executive, freezes, objectives, team } = data;
+  const { executive, freezes, objectives, team, summary, wakes } = data;
+  const health = summary ? healthWord(summary.health) : null;
+  const incoming = new Map((summary?.team ?? []).map((member) => [member.employeeId, member.incoming]));
   const go = (path: string) => router.push(path as Href);
   const owner = viewer.isAdmin || viewer.isTenantAdmin || executive.ownerUserId === viewer.user?.user?.id;
   const waiting = items.filter((item) => item.executiveId === id && (item.kind === INBOX_KINDS.askProposal || item.kind === INBOX_KINDS.cliPermission));
@@ -153,8 +170,9 @@ export function ExecutiveDetailScreen({ id, tab, onTabChange }: { id: string; ta
   return (
     <DetailBody refreshing={refreshing} onRefresh={() => void refresh()} testID="executive-detail">
       <Stack.Screen options={{ title: executive.name }} />
-      <DetailHeader title={executive.name} subtitle={executive.title} badges={<StatusBadge {...employeeStatusBadge(t, executive.status)} />} />
+      <DetailHeader title={executive.name} subtitle={executive.title} badges={<><StatusBadge {...employeeStatusBadge(t, executive.status)} />{health && summary?.health !== 'Unknown' ? <StatusBadge label={t(health.text)} tone={health.tone} /> : null}</>} />
       {error ? <AppText color="danger" accessibilityRole="alert">{error}</AppText> : null}
+      {summary?.healthReasons.length && summary.health !== 'Healthy' ? <AppText muted style={resourceStyles.pad} testID="executive-health">{summary.healthReasons.join(' ')}</AppText> : null}
       <ActionBar>
         <Button label={t('Conversations')} icon="chatbubbles-outline" onPress={() => router.navigate(`/executives/${encodeURIComponent(id)}` as Href)} style={resourceStyles.action} testID="executive-talk" />
         {owner && executive.status !== 'Retired' ? <Button label={t('Freeze')} variant="danger" onPress={() => setPlacing(true)} accessibilityHint={t('Hold its work back until a person releases it.')} style={resourceStyles.action} testID="executive-freeze" /> : null}
@@ -164,10 +182,19 @@ export function ExecutiveDetailScreen({ id, tab, onTabChange }: { id: string; ta
         label={t('Executive sections')}
         value={tab}
         onChange={onTabChange}
-        options={[{ value: 'desk', label: t('Desk'), testID: 'executive-tab-desk' }, { value: 'members', label: t('Members'), testID: 'executive-tab-members' }]}
+        options={[{ value: 'desk', label: t('Desk'), testID: 'executive-tab-desk' }, { value: 'reports', label: t('Reports'), testID: 'executive-tab-reports' }, { value: 'orders', label: t('Orders'), testID: 'executive-tab-orders' }, { value: 'members', label: t('Members'), testID: 'executive-tab-members' }]}
       />
-      {tab === 'members' ? <Members executive={executive} canChange={owner} /> : (
+      {tab === 'members' ? <Members executive={executive} canChange={owner} /> : null}
+      {tab === 'reports' ? <ExecutiveReports id={id} name={executive.name} /> : null}
+      {tab === 'orders' ? <EmployeeOrders employeeId={id} employeeName={executive.name} /> : null}
+      {tab === 'desk' ? (
         <>
+          {summary?.lastBrief ? (
+            <FieldCard title={t('Latest brief')} testID="executive-brief">
+              <ResourceRow title={summary.lastBrief.text} subtitle={summary.lastBrief.utc ? formatDateTime(summary.lastBrief.utc) : null} onPress={() => go(reportsPath(id, summary.lastBrief!.id))} testID="executive-brief-open" />
+            </FieldCard>
+          ) : null}
+          <FieldCard title={t('Latest wakes')} testID="executive-wakes"><WakeRows wakes={wakes} emptyText={t('No standing order has woken it yet.')} /></FieldCard>
           <FieldCard title={`${t('Waiting for an answer')} (${waiting.length})`}>
             {waiting.length === 0 ? <AppText muted>{t('Nothing waits for you here.')}</AppText> : <ResourceRow title={t('Needs You')} meta={String(waiting.length)} onPress={() => go(`/inbox?executive=${encodeURIComponent(id)}`)} testID="executive-waiting" />}
           </FieldCard>
@@ -183,12 +210,12 @@ export function ExecutiveDetailScreen({ id, tab, onTabChange }: { id: string; ta
           </FieldCard>
           <FieldCard title={`${t('Team')} (${team.length})`}>
             {team.length === 0 ? <AppText muted>{t('Nobody reports to it yet.')}</AppText> : team.slice(0, TEAM_LIMIT).map((employee) => (
-              <ResourceRow key={employee.id} title={employee.name} subtitle={employee.title} badge={employeeStatusBadge(t, employee.status)} onPress={() => go(employeePath(employee.id))} />
+              <ResourceRow key={employee.id} title={employee.name} subtitle={employee.title} badge={employeeStatusBadge(t, employee.status)} meta={incoming.get(employee.id) ? t('{count, plural, one {# item waits for it} other {# items wait for it}}', { count: incoming.get(employee.id) }) : null} onPress={() => go(employeePath(employee.id))} />
             ))}
             {team.length > TEAM_LIMIT ? <AppText muted>{t('and {{count}} more', { count: team.length - TEAM_LIMIT })}</AppText> : null}
           </FieldCard>
         </>
-      )}
+      ) : null}
       {placing ? <PlaceFreezeSheet scopes={['Subtree', 'Employee']} scopeId={id} name={executive.name} onClose={() => setPlacing(false)} onPlaced={() => { setPlacing(false); pushToast('warning', t('Work is frozen.')); void reload(); }} /> : null}
       {releasing ? <ReleaseFreezeSheet freeze={releasing} onClose={() => setReleasing(null)} onReleased={() => { setReleasing(null); void reload(); }} /> : null}
     </DetailBody>

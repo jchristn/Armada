@@ -63,6 +63,22 @@ MILESTONES = {
 
 # Calls the extension makes today, and the command or view that reaches each one.
 IMPLEMENTED_API = {
+    # Work breakdown, work without a repository and artifacts (AG-6.27). The mission page and the editor show what a person
+    # reads; what is set up (tool servers, envelopes, pipelines, scratch files, a slice's owner) is on the embedded
+    # dashboard's pages.
+    "getPlanFit": "command:armada.mission.open",
+    "explainAssignment": "command:armada.mission.open",
+    "enumerateArtifacts": "command:armada.artifact.open",
+    "getArtifact": "command:armada.artifact.open",
+    "downloadArtifact": "command:armada.artifact.open",
+    **{name: "view:armadaNav" for name in (
+        "listToolServers", "enumerateToolServers", "getToolServer", "grantToolServer",
+        "listEmployeeToolGrants", "probeToolServer", "registerToolServer", "removeToolServer",
+        "revokeToolServerGrant", "updateToolServer", "cleanScratchWorkspace", "enumerateScratchWorkspaces",
+        "getScratchFile", "getScratchTree", "listScratchDirectory", "getScratchWorkspace", "listScratchWorkspaces", "saveScratchFile",
+        "searchScratchWorkspace", "composePipeline", "suggestPipelines", "getEmployeeEnvelopes",
+        "setEmployeeEnvelope", "setSliceTarget", "previewVesselScaffold", "scaffoldVessel", "uploadArtifact",
+    )},
     # The embedded Credentials tab (dashboard page); the extension itself also reveals a token.
     "createEnrollmentCode": "view:armadaNav",
     "createHarborCredential": "view:armadaNav",
@@ -124,6 +140,24 @@ IMPLEMENTED_API = {
     "previewRetire": "command:armada.employee.retire",
     "retireEmployeeWithReason": "command:armada.employee.retire",
     "restoreEmployee": "command:armada.employee.restore",
+    # Briefs and reports, standing orders and wakes (AG-5.26).
+    "enumerateReports": "view:armadaReports",
+    "getReport": "command:armada.report.open",
+    "enumerateStandingOrders": "view:armadaStandingOrders",
+    "getStandingOrder": "command:armada.order.open",
+    "pauseStandingOrder": "command:armada.order.pause",
+    "resumeStandingOrder": "command:armada.order.resume",
+    "wakeStandingOrder": "command:armada.order.wake",
+    "enumerateWakes": "view:armadaStandingOrders",
+    "getWake": "command:armada.wake.open",
+    # Phase 5 on the dashboard's pages: an order's form and revisions, triggers, notes, the desk and incoming of an
+    # employee, and the notification settings.
+    **{name: "view:armadaNav" for name in (
+        "createStandingOrder", "updateStandingOrder", "enumerateStandingOrderRevisions", "getEmployeeDesk", "enumerateEmployeeInbox",
+        "createTrigger", "deleteTrigger", "enumerateTriggerFires", "enumerateTriggers", "getTrigger", "getTriggerFire", "listTriggers", "testTrigger", "updateTrigger",
+        "listEmployeeMemory", "createEmployeeNote", "getEmployeeNote", "updateEmployeeNote", "deleteEmployeeNote",
+        "getDeliveryPreferences", "setDeliveryPreferences", "createNotificationEndpoint", "deleteNotificationEndpoint", "enumerateNotificationDeliveries",
+        "enumerateNotificationEndpoints", "getNotificationEndpoint", "listNotificationEvents", "testNotificationEndpoint", "updateNotificationEndpoint")},
     # Called by dashboard pages, which open in editor tabs from Manage.
     "getStageSpeed": "view:armadaNav",
     "getCaptainStageSpeed": "view:armadaNav",
@@ -150,6 +184,10 @@ _NOTICES = "An outbox that the onboarding portal reads and marks to send mail; n
 _TEMPLATES = "A template is imported, read and deleted on the dashboard's Templates page, which opens from Manage; its definition is written in a file and imported, not edited in a form"
 _MANIFESTS = "The Org Chart page in Manage exports, previews and applies a manifest; its history and revert are in the CLI (armada org revert) and over MCP"
 NOT_APPLICABLE_API = {
+    "attachArtifact": "Puts a stored artifact on another record, for scripts and agents; files are given to work where it is dispatched (uploadArtifact)",
+    "deleteArtifact": "An artifact opens in a read-only editor tab; the person who stored it, or an administrator, deletes it on its page in the browser",
+    "listArtifacts": "The paged enumerateArtifacts reads the same list",
+    "previewPlanFit": "Checks a plan that is still being written, for scripts and agents; a submitted plan shows its fit on the mission page (getPlanFit)",
     **{name: _LOCKS for name in ("getEmployeeLocks", "lockEmployee", "unlockEmployee")},
     **{name: _EVALUATION_SETS for name in ("approveEvaluationSet", "listEvaluationSets", "withdrawEvaluationSet")},
     **{name: _NOTICES for name in ("enumerateAccountNotices", "markAccountNoticeSent")},
@@ -184,8 +222,33 @@ IMPLEMENTED_SURFACES = {
     # The TUI's own names for pages of Manage: Activity, Tasks and Organization, Peers.
     ("tui", "route:/agent-tasks"): "view:armadaNav",
     ("tui", "route:/peers"): "view:armadaNav",
+    # The TUI's own addresses for what the dashboard shows inside another page (AG-5.24, AG-6.24).
+    ("tui", "route:/artifacts"): "command:armada.artifact.open",
+    ("tui", "route:/plans/:id"): "command:armada.mission.open",
+    ("tui", "route:/reports"): "view:armadaReports",
+    ("tui", "route:/reports/:id"): "command:armada.report.open",
+    ("tui", "tab:OrganizationHub:reports"): "view:armadaReports",
+    ("tui", "route:/standing-orders"): "view:armadaStandingOrders",
+    ("tui", "route:/wakes"): "view:armadaStandingOrders",
+    ("tui", "route:/triggers"): "view:armadaNav",
+    ("tui", "route:/tool-servers"): "view:armadaNav",
     ("harbor", "menu:Changelog"): "command:armada.changelog",
     ("harbor", "menu:Community"): "command:armada.community",
+    ("route", "/standing-orders/:id"): "command:armada.order.open",
+    ("route", "/wakes/:id"): "command:armada.wake.open",
+    ("route", "/triggers/:id"): "view:armadaNav",
+    ("tab", "ServerHub:notifications"): "view:armadaNav",
+    # Retention settings of what standing orders, triggers, inboxes, notifications and reports leave behind.
+    **{("setting", "settings.retention." + field): "view:armadaNav" for field in (
+        "inboxItemRetentionDays", "notificationDeliveryRetentionDays", "reportArchiveAfterDays", "reportDeleteAfterDays",
+        "triggerFireRetentionDays", "wakeRetentionDays")},
+    ("route", "/artifacts/:id"): "command:armada.artifact.open",
+    ("route", "/pipelines/compose"): "view:armadaNav",
+    ("route", "/tool-servers/:id"): "view:armadaNav",
+    ("route", "/workspace/scratch/:id"): "view:armadaNav",
+    ("tab", "Configuration:tool-servers"): "view:armadaNav",
+    ("event", "wake.changed"): "view:armadaStandingOrders",
+    ("event", "report.filed"): "view:armadaReports",
     ("event", "employee.changed"): "view:armadaOrganization",
     ("event", "mission.tiered_up"): "view:armadaNav",
 }

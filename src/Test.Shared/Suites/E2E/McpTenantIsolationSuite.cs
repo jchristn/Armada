@@ -42,6 +42,8 @@ namespace Test.Shared.Suites.E2E
             ["create_captain"] = "loginId is the captain's runtime login; RuntimeLoginBindingValidator refuses a missing or foreign one the same way",
             ["create_skill"] = "employeeId is the employee the skill reaches; SkillService refuses a missing or foreign one the same way",
             ["create_employee"] = "parentEmployeeId, ownerUserId and defaultCaptainId are references; EmployeeService refuses a missing or foreign one the same way",
+            ["preview_vessel_scaffold"] = "fleetId is the fleet the repository would join; the preview is refused and names a missing or foreign one the same way",
+            ["scaffold_vessel"] = "fleetId is the fleet the repository joins; VesselScaffoldService refuses a missing or foreign one the same way",
             ["create_workflow_profile"] = "fleetId and vesselId are the profile's application targets; WorkflowProfileAccessService refuses a missing or foreign one the same way",
             ["validate_workflow_profile"] = "fleetId and vesselId are the definition's application targets; WorkflowProfileAccessService refuses a missing or foreign one the same way"
         };
@@ -303,7 +305,7 @@ namespace Test.Shared.Suites.E2E
                         // Refused before the id is looked at, whoever it belongs to.
                         if (McpToolResultProbe.From(result).Code == "PersonOnly") continue;
                         if (_ReferenceIdTools.ContainsKey(tool.Name)
-                            && McpToolResultProbe.From(result).ErrorCode == McpToolErrorCodeEnum.InvalidArgument
+                            && (McpToolResultProbe.From(result).ErrorCode == McpToolErrorCodeEnum.InvalidArgument || McpToolResultProbe.From(result).Outcome == "Refused")
                             && result.Text.IndexOf("not found", StringComparison.OrdinalIgnoreCase) >= 0) continue;
                         if (!IsDenied(result))
                             failures.Add(tool.Name + " did not answer not-found: " + Truncate(result.Text));
@@ -878,9 +880,11 @@ namespace Test.Shared.Suites.E2E
             foreach (KeyValuePair<string, McpToolInputProperty> property in schema.Properties)
             {
                 string name = property.Key;
-                // set_vessel_health_override validates its optional status before resolving the vessel.
+                // These tools validate an optional field before they resolve the id, so the call carries it.
                 bool required = schema.Required.Contains(name)
-                    || (tool.Name == "set_vessel_health_override" && name == "status");
+                    || (tool.Name == "set_vessel_health_override" && name == "status")
+                    || (tool.Name == "put_artifact" && name == "text")
+                    || (tool.Name == "set_slice_target" && name == "employee");
                 string? idValue = MapId(tool.Name, name, property.Value.Type);
                 string? json = null;
                 if (idValue != null)

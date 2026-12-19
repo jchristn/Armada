@@ -314,7 +314,7 @@ export function HomeScreen() {
             key={m.id}
             testID={`home-mission-${m.id}`}
             title={m.title}
-            subtitle={`${lookups.vesselName(m.vesselId)} - ${lookups.captainName(m.captainId)} - ${formatRelativeTime(m.createdUtc)}`}
+            subtitle={`${m.vesselId ? lookups.vesselName(m.vesselId) : t('No repository')} - ${lookups.captainName(m.captainId)} - ${formatRelativeTime(m.createdUtc)}`}
             accessory={<EntityStatusBadge status={m.status} />}
             accessibilityValue={t(m.status)}
             menu={{ label: t('Actions'), onPress: () => setRowMenu(m), testID: `home-mission-${m.id}-menu` }}

@@ -19,6 +19,9 @@ curl -H "Authorization: Bearer $TOKEN" -F "file=@chart.png" -F "MissionId=msn_ab
 curl -H "Authorization: Bearer $TOKEN" https://armada.example.com/api/v1/artifacts/atf_abc123/content -o chart.png
 ```
 
+The mobile app and the VS Code extension list a mission's artifacts on the mission and open them: in a viewer on the phone, in
+an editor tab in VS Code (**Armada: Open Artifact...**).
+
 An agent uses the tools `put_artifact` and `get_artifact`. Reading a large one, `get_artifact` returns a part and the offset
 of the rest.
 

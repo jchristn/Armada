@@ -395,7 +395,7 @@ export function missionItem(mission: MissionSummary, idPrefix: string, store: Op
     mission.branchName && tf('Branch: {{branch}}', { branch: code(mission.branchName) }),
     mission.failureReason && `$(error) ${escapeMd(mission.failureReason)}`,
   ]);
-  item.contextValue = `armadaMission armadaMission.${mission.status}${mission.prUrl ? ' armadaMission.hasPr' : ''}`;
+  item.contextValue = `armadaMission armadaMission.${mission.status}${mission.prUrl ? ' armadaMission.hasPr' : ''}${mission.vesselId ? '' : ' armadaMission.noRepository'}`;
   item.command = { command: OPEN_MISSION_COMMAND, title: t('Open Mission'), arguments: [mission.id] };
   return item;
 }

@@ -5,16 +5,20 @@ import { LocalePicker } from '../components/app/LocalePicker';
 import { SignInSecuritySection } from '../components/app/SignInSecurity';
 import { ThemePicker } from '../components/app/ThemePicker';
 import { ListRow, Screen, Section } from '../components/ui';
+import { contractMode } from '../contract/serverContract';
+import { useAuth } from '../auth/AuthContext';
+import { DeliveryPreferencesSection } from '../push/DeliveryPreferencesSection';
 import { NotificationSettingsSection } from '../push/NotificationSettingsSection';
 import { useLocale } from '../i18n/LocaleContext';
 import { spacing } from '../theme/typography';
 
 /**
  * Device preferences: theme, language, sign-in and security (Face ID app lock and saved password for the connected
- * server), push notifications for the connected server, and app information. Server settings live under Settings (W4.4).
+ * server), what the connected server sends to the person and what this phone shows of it, and app information. Server settings live under Settings (W4.4).
  */
 export function PreferencesScreen() {
   const { t, catalogSource } = useLocale();
+  const { status, contract } = useAuth();
   // extra.releaseVersion carries any pre-release label; version is the numeric store version.
   const releaseVersion = Constants.expoConfig?.extra?.releaseVersion;
   const version = typeof releaseVersion === 'string' && releaseVersion ? releaseVersion : Constants.expoConfig?.version ?? '';
@@ -30,6 +34,7 @@ export function PreferencesScreen() {
       </Section>
       <AccountLanguagePicker />
       <SignInSecuritySection />
+      {status === 'signedIn' && contractMode(contract) !== 'legacy' ? <DeliveryPreferencesSection /> : null}
       <NotificationSettingsSection />
       <Section title={t('About')}>
         <ListRow title={t('Version')} accessory={null} subtitle={version} />

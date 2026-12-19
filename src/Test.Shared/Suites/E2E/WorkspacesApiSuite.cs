@@ -143,8 +143,10 @@ namespace Test.Shared.Suites.E2E
             AssertNotNull(stored.ExpiresUtc);
             AssertTrue(Enumerable.SequenceEqual(bytes, await admin.Artifacts.DownloadAsync(stored.Id).ConfigureAwait(false)), "the same bytes");
             AssertTrue((await admin.Artifacts.EnumerateAsync().ConfigureAwait(false))!.Objects.Any(a => a.Id == stored.Id));
-            AssertEqual(1, (await admin.Artifacts.AttachAsync(stored.Id, ArtifactAttachmentKindEnum.Report, "rpt_1").ConfigureAwait(false))!.Attachments!.Count);
-            AssertEqual(1, (await admin.Artifacts.AttachAsync(stored.Id, ArtifactAttachmentKindEnum.Report, "rpt_1").ConfigureAwait(false))!.Attachments!.Count, "attaching again changes nothing");
+            AssertEqual(404, (await RefusedAsync(() => admin.Artifacts.AttachAsync(stored.Id, ArtifactAttachmentKindEnum.Report, "rpt_none")).ConfigureAwait(false)).StatusCode, "a report that does not exist");
+            Mission reader = await CreateAsync(admin, new Mission("Read the data") { WorkspaceKind = WorkspaceKindEnum.None }).ConfigureAwait(false);
+            AssertEqual(1, (await admin.Artifacts.AttachAsync(stored.Id, ArtifactAttachmentKindEnum.Mission, reader.Id).ConfigureAwait(false))!.Attachments!.Count);
+            AssertEqual(1, (await admin.Artifacts.AttachAsync(stored.Id, ArtifactAttachmentKindEnum.Mission, reader.Id).ConfigureAwait(false))!.Attachments!.Count, "attaching again changes nothing");
 
             string credential = "ghp_" + "Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4zAb3d";
             ArmadaApiException secret = await RefusedAsync(() => admin.Artifacts.UploadAsync("env.txt", Encoding.UTF8.GetBytes("T=" + credential))).ConfigureAwait(false);

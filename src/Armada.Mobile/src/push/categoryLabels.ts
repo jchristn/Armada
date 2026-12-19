@@ -14,4 +14,6 @@ export const CATEGORY_TEXT: Record<PushCategory, { label: string; description: s
   MissionTieredUp: { label: 'Tiered-up missions', description: 'A mission moved to a stronger captain on its tier-up ladder' },
   RecoveryExhausted: { label: 'Recovery exhausted', description: 'A failed mission used up its rescue attempts and needs you' },
   RuntimeLogin: { label: 'Runtime logins', description: 'A runtime login signed out, or its sign-in renewal keeps failing' },
+  Brief: { label: 'Executive briefs', description: 'An executive finished its brief for you' },
+  WakeAttention: { label: 'Wakes that need a person', description: 'A standing order found something you must look at, or was paused' },
 };

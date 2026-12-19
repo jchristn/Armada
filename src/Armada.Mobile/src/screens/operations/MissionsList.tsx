@@ -325,7 +325,7 @@ export function MissionsList({ onSelect, selectedId, onOpenTab }: MissionsListPr
         renderItem={({ item: m }) => {
           const checked = selection?.includes(m.id) ?? false;
           const subtitle = [
-            names.vesselName(m.vesselId),
+            m.vesselId ? names.vesselName(m.vesselId) : t('No repository'),
             m.captainId ? names.captainName(m.captainId) : null,
             m.branchName,
             `${t('Priority')} ${m.priority}`,

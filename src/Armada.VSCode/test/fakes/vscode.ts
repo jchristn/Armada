@@ -21,6 +21,8 @@ export const fake = {
   openExternalResult: true,
   documents: [] as Array<{ language?: string; content?: string; uri: Uri }>,
   writtenFiles: new Map<string, string>(),
+  /** What each Save dialog answers. */
+  saveDialog: [] as Responder[],
   workspaceFolders: [] as Array<{ uri: Uri; name: string; index: number }>,
   quickPick: [] as Responder[],
   inputBox: [] as Responder[],
@@ -53,6 +55,7 @@ export const fake = {
     this.openExternalResult = true;
     this.documents = [];
     this.writtenFiles.clear();
+    this.saveDialog = [];
     this.workspaceFolders = [];
     this.quickPick = [];
     this.inputBox = [];
@@ -118,6 +121,9 @@ export class Uri {
     (uri as any)._Raw = value;
     return uri;
   }
+  public static from(parts: { scheme: string; path: string }): Uri {
+    return new Uri(parts.scheme, parts.path);
+  }
   public static joinPath(base: Uri, ...parts: string[]): Uri {
     return new Uri(base.scheme, path.join(base.path, ...parts));
   }
@@ -127,6 +133,19 @@ export class Uri {
 }
 
 export enum TreeItemCollapsibleState { None = 0, Collapsed = 1, Expanded = 2 }
+export enum FileType { Unknown = 0, File = 1, Directory = 2 }
+export enum FilePermission { Readonly = 1 }
+
+/** The errors a file system provider throws; `code` says which. */
+export class FileSystemError extends Error {
+  public constructor(public readonly code: string, about?: unknown) {
+    super(String(about ?? code));
+  }
+  public static FileNotFound(about?: unknown): FileSystemError { return new FileSystemError('FileNotFound', about); }
+  public static NoPermissions(about?: unknown): FileSystemError { return new FileSystemError('NoPermissions', about); }
+  public static Unavailable(about?: unknown): FileSystemError { return new FileSystemError('Unavailable', about); }
+}
+
 export enum StatusBarAlignment { Left = 1, Right = 2 }
 
 /** A status bar item that records what the extension shows. */
@@ -212,6 +231,7 @@ function message(level: 'info' | 'warning' | 'error', queue: Responder[], text: 
 }
 
 export const window = {
+  showSaveDialog: async (options?: unknown) => respond(fake.saveDialog, options),
   get activeTextEditor() {
     return fake.activeTextEditor;
   },

@@ -9,7 +9,7 @@ import { usePush } from './PushContext';
 import { PUSH_CATEGORIES, type PushCategory } from './types';
 
 /**
- * Push notification settings for the active server: OS permission, this device's registration with the server, the
+ * What this phone shows of the notifications the active server sends (DeliveryPreferencesSection decides what is sent): OS permission, this device's registration with the server, the
  * categories it receives (the server's PushCategoryEnum), and a test push.
  */
 export function NotificationSettingsSection() {
@@ -66,7 +66,7 @@ export function NotificationSettingsSection() {
   }
 
   return (
-    <Section title={t('Notifications')} footer={registered ? t('Choices apply to this device and this server only.') : undefined}>
+    <Section title={t('What this phone shows')} footer={registered ? t('These switches apply to this phone and this server only. A switch that is off hides a notification here; your other devices still get it.') : undefined}>
       <View style={styles.pad} testID="push-settings">
         <AppText muted testID="push-status">{status}</AppText>
         {permission !== 'granted' && permission !== 'unknown' ? (

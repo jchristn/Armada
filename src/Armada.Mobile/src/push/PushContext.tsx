@@ -6,6 +6,7 @@ import { useLocale } from '../i18n/LocaleContext';
 import { notePendingLink } from '../navigation/pendingLink';
 import { useApprovals } from '../notifications/ApprovalsContext';
 import { PREF_KEYS, readPref, writePref } from '../storage/prefs';
+import { isWithdrawnBy, isSettled } from './withdrawal';
 import { defaultPushNative, type PushNative, type PushResponse } from './nativeAdapter';
 import { parsePushData, responseAction, type PushPayload, type PushResponseAction } from './payload';
 import { pushApi as defaultPushApi } from './pushApi';
@@ -90,7 +91,7 @@ export interface PushProviderProps {
 export function PushProvider({ children, deps: injected, now = Date.now }: PushProviderProps) {
   const deps = useMemo(() => injected ?? defaultPushDeps(), [injected]);
   const { status, activeProfile, profiles, sessionToken, proxyToken, user, mustChangePassword, selectProfile } = useAuth();
-  const { count } = useApprovals();
+  const { count, items, loaded } = useApprovals();
   const { t } = useLocale();
   const [permission, setPermission] = useState<PermissionState | 'unknown'>('unknown');
   // Kept with the profile it belongs to, so switching servers never shows another server's registration.
@@ -174,10 +175,32 @@ export function PushProvider({ children, deps: injected, now = Date.now }: PushP
     void deps.native.setBadge(signedIn ? count : 0);
   }, [deps, signedIn, status, count]);
 
+  // Another device answered an item: take away what this phone shows for it. The message says so while the app runs;
+  // one that arrived while it was closed is caught up with from the items that still need the person.
+  useEffect(() => {
+    const sub = deps.native.addReceivedListener((data) => {
+      const payload = parsePushData(data);
+      if (payload?.kind !== 'withdrawn') return;
+      void (async () => {
+        if (!payload.deviceId || !await profileForDevice(deps.store, profilesRef.current.map((p) => p.id), payload.deviceId)) return;
+        for (const shown of await deps.native.shown()) if (isWithdrawnBy(parsePushData(shown.data), payload)) await deps.native.dismiss(shown.id);
+      })();
+    });
+    return () => sub.remove();
+  }, [deps]);
+
+  const ownDeviceId = currentRegistration?.state === 'registered' ? currentRegistration.record.deviceId : null;
+  useEffect(() => {
+    if (!signedIn || !loaded || !ownDeviceId) return;
+    void deps.native.shown().then(async (list) => {
+      for (const shown of list) if (isSettled(shown, parsePushData(shown.data), ownDeviceId, items, now())) await deps.native.dismiss(shown.id);
+    });
+  }, [deps, signedIn, loaded, ownDeviceId, items, now]);
+
   // Notification taps and actions, including the one that launched the app.
   const capture = useCallback(async (response: PushResponse) => {
     const payload = parsePushData(response.data);
-    if (!payload) return;
+    if (!payload || payload.kind === 'withdrawn') return;
     // A device this app signed out of (its server-side removal still pending): not handled at all.
     if (payload.deviceId && await isRetiredDevice(deps.store, payload.deviceId)) return;
     // Only a push naming a device this app registered (for exactly one profile) may carry Approve / Deny. The server

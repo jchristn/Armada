@@ -66,8 +66,11 @@ export const OPEN_EXECUTIVE_COMMAND = 'armada.executive.open';
 /** The command that opens a conversation in the chat: the arg is its id. */
 export const OPEN_CONVERSATION_COMMAND = 'armada.conversations.open';
 
+/** The command that opens an artifact in an editor tab: the arg is its id. */
+export const OPEN_ARTIFACT_COMMAND = 'armada.artifact.open';
+
 /**
- * Routes the host handles itself instead of the page: talking to an executive and its conversations have their own
+ * Routes the host handles itself instead of the page: an artifact (/artifacts/{id}) opens in an editor tab, and talking to an executive and its conversations have their own
  * view in VS Code. /executives (the last executive, or ?executive=), /executives/{id} without a tab or with
  * ?tab=conversations, /conversations/{id}, and the retired /ask and /ask/{id} (?prompt= is kept and only fills the
  * composer). An executive's desk and members, and /executives/new, stay pages.
@@ -78,6 +81,8 @@ export function hostHandledRoute(path: string): HostRoute | undefined {
   const prompt = query.get('prompt');
   const conversation = /^\/(?:ask|conversations)\/([^/]+)\/?$/.exec(pathname);
   if (conversation) return { command: OPEN_CONVERSATION_COMMAND, args: [decodeURIComponent(conversation[1])] };
+  const artifact = /^\/artifacts\/([^/]+)\/?$/.exec(pathname);
+  if (artifact) return { command: OPEN_ARTIFACT_COMMAND, args: [decodeURIComponent(artifact[1])] };
   if (pathname === '/ask' || pathname === '/ask/' || pathname === '/executives' || pathname === '/executives/') {
     return { command: OPEN_EXECUTIVE_COMMAND, args: [query.get('executive'), prompt] };
   }

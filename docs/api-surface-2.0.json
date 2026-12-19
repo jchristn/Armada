@@ -22353,11 +22353,6 @@
           "required": true
         },
         {
-          "name": "toolServerId",
-          "type": "string",
-          "required": false
-        },
-        {
           "name": "transport",
           "type": "string",
           "required": true
