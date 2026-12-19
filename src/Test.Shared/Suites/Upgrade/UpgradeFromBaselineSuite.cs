@@ -826,7 +826,7 @@ namespace Test.Shared.Suites.Upgrade
             foreach (string column in new[] { "voyages.captain_overrides_json:", "voyages.auto_push:", "voyages.auto_create_pull_requests:", "vessels.auto_approve:", "conversations.auto_approve:", "personas.", "persona_captain_priorities.", "persona_escalation_rungs.", "captains.allowed_personas:", "captains.preferred_persona:" })
                 AssertFalse(schema.Any(line => line.StartsWith(column, StringComparison.Ordinal)), column + " is dropped");
             // AG-3.17 drops the planning and refinement tables and columns the baseline has (1.7.0 kept planning sessions in
-            // SQLite only, so PostgreSQL reports fewer); the other drops are those of the 2.0 move, named here, and, with AG-7.18, the signals table.
+            // SQLite only, so PostgreSQL reports fewer); the other drops are those of the 2.0 move, named here, with the signals table of AG-7.18.
             string[] planningDrops = new[] { "table planning_session_messages", "table planning_sessions", "table objective_refinement_messages", "table objective_refinement_sessions", "column voyages.source_planning_session_id", "column voyages.source_planning_message_id", "column objectives.planning_session_ids_json", "column objectives.refinement_session_ids_json" };
             // AG-2.27 drops tenant_create_requests, which only a 1.8.0 baseline has.
             const string createRequestsDrop = "table tenant_create_requests";

@@ -3617,6 +3617,14 @@
     },
     {
       "kind": "api",
+      "key": "getEmployeeTrackRecord",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-1.30",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getEntity",
       "status": "not-applicable",
       "mobile": "",

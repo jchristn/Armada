@@ -613,6 +613,7 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | PUT | `/api/v1/employees/{id}` | EmployeeRoutes | Employee:Update | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | DELETE | `/api/v1/employees/{id}` | EmployeeRoutes | Employee:Delete | Authenticated | caller tenant/user (handler) | path + query | - |
 | GET | `/api/v1/employees/{id}/duties` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | path | - |
+| GET | `/api/v1/employees/{id}/track-record` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | path | - |
 | POST | `/api/v1/employees/{id}/revisions/enumerate` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | GET | `/api/v1/employees/{id}/revisions/{number}` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | path | - |
 | POST | `/api/v1/employees/{id}/revisions/{number}/rollback` | EmployeeRoutes | Employee:Update | Authenticated | caller tenant/user (handler) | typed JSON body | - |
@@ -817,6 +818,7 @@ advertised tool by `E2E.McpTenantIsolation`; `status` is tenant-scoped like `GET
 | `unfreeze` | Freeze:Update | Authenticated | a person who is an admin of the tenant; refused in runs and conversations | - |
 | `get_lineage` | Lineage:Read | Authenticated | caller tenant; a person sees the lineages that run for them | - |
 | `get_employee` | Employee:Read | Authenticated | caller tenant/user | F-25 Fixed |
+| `get_employee_track_record` | Employee:Read | Authenticated | caller tenant/user | - |
 | `get_organization_tree` | Employee:Read | Authenticated | caller tenant/user | - |
 | `get_pipeline` | Pipeline:Read | Authenticated | caller tenant/user | F-25 Fixed |
 | `get_playbook` | Playbook:Read | Authenticated | caller tenant/user | F-25 Fixed |

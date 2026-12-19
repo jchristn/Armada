@@ -217,6 +217,28 @@ namespace Armada.Server.Mcp.Tools
                 });
 
             register(
+                "run_reviewer_battery",
+                "Measure whether the reviewers catch defects: queue one battery run for each verifying employee on each captain it uses. Each run reviews changes with seeded defects mixed with clean ones. What each review found enters the employee's track record (get_employee_track_record) as its detection rate and false positive rate. With no employees named it takes every verifying employee, and with no captains named the ones each employee uses. preview true starts nothing and says which runs it would start. The runs use real captains and their model allowance. Needs a global admin or a tenant admin. Poll each run with get_battery_run.",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        employees = new { type = "array", items = new { type = "string" }, description = "Verifying employees by ID or name (default: every one)" },
+                        captainIds = new { type = "array", items = new { type = "string" }, description = "Captains to measure them on (default: the captains each employee uses)" },
+                        packs = new { type = "array", items = new { type = "string" }, description = "Packs with review tasks (default: [\"review\"])" },
+                        runCount = new { type = "integer", description = "Runs of each task (1-10, default 3)" },
+                        createFixtureVessel = new { type = "boolean", description = "Create a pack's fixture vessel when it does not exist yet (default false)" },
+                        preview = new { type = "boolean", description = "Only say which runs it would start (default false)" }
+                    }
+                },
+                async (args) =>
+                {
+                    if (service == null) return (object)McpToolError.Unavailable(UnavailableMessage);
+                    return (object)await service.RunReviewersAsync(McpToolHelpers.ResolveCallerContext(), Read<ReviewerBatteryRequest>(args), McpToolHelpers.CallToken).ConfigureAwait(false);
+                });
+
+            register(
                 "get_battery_run",
                 "Get one fixture battery run visible to the caller: its provenance (seed, sampling settings, battery version, configuration revision) and outcome counts. The per-task results are not embedded: page them with list_battery_results.",
                 new

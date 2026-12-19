@@ -1403,6 +1403,16 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// What Armada asks of the employees that verify work (AG-7.15). Never null; setting null restores the defaults, which
+        /// refuse nothing.
+        /// </summary>
+        public VerificationSettings Verification
+        {
+            get => _Verification;
+            set => _Verification = value ?? new VerificationSettings();
+        }
+
+        /// <summary>
         /// Vessel health evaluation settings (schedule, concurrency, freshness, scored criteria, thresholds).
         /// Never null; setting null restores the defaults.
         /// </summary>
@@ -1642,6 +1652,7 @@ namespace Armada.Core.Settings
         private EvaluationSettings _Evaluation = new EvaluationSettings();
         private ModelAlertSettings _ModelAlerts = new ModelAlertSettings();
         private RoutingDataSettings _RoutingData = new RoutingDataSettings();
+        private VerificationSettings _Verification = new VerificationSettings();
         private ExecutiveSettings _Executives = new ExecutiveSettings();
         private ConversationSettings _Conversations = new ConversationSettings();
         private CliPermissionSettings _Permissions = new CliPermissionSettings();

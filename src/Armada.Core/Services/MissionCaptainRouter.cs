@@ -194,6 +194,8 @@ namespace Armada.Core.Services
             if (context.UsageFallbackRequired) return Failure("FallbackPermissionRequired", "preferred captain fallback requires administrator authorization");
             if (context.JudgePolicy == JudgeStrengthPolicyEnum.Wait && !JudgeStrengthRule.Meets(captain, context.JudgeRequiredTier))
                 return Failure("JudgeStrength", "tier " + CaptainTierSelector.EffectiveTier(captain) + " is below the reviewed work's tier " + context.JudgeRequiredTier!.Value + " (Judge strength rule)");
+            if (context.JudgePolicy == JudgeStrengthPolicyEnum.Wait && context.DetectionRefusals.TryGetValue(captain.Id, out string? detection))
+                return Failure("JudgeDetection", detection + " for work of tier " + context.JudgeRequiredTier!.Value + " (Judge strength rule)");
             // ML-5.6: a Login or Runtime target is an explicit choice like a requested captain, so a matching captain
             // bypasses the employee and tier fences; a strict target admits nothing else.
             CaptainTarget? target = String.IsNullOrEmpty(mission.RequestedCaptainId) ? context.Routing.BucketTarget : null;
@@ -414,7 +416,7 @@ namespace Armada.Core.Services
                 List<Captain> matching = targeted.OrderBy(c => StageSpeedOrder.Primary(context, c))
                     .ThenBy(c => c.ActiveMissionCount).ThenBy(speed).ThenBy(c => c.LastUpdateUtc).ThenBy(c => c.Id, StringComparer.Ordinal).ToList();
                 bool judgeRule = context.JudgePolicy != JudgeStrengthPolicyEnum.Off;
-                AddGroup("RequestedTarget", matching.Where(c => !reviewAuthors.Contains(c.Id) && (!judgeRule || JudgeStrengthRule.Meets(c, context.JudgeRequiredTier))));
+                AddGroup("RequestedTarget", matching.Where(c => !reviewAuthors.Contains(c.Id) && (!judgeRule || MeetsJudgeRule(context, c))));
                 AddGroup("RequestedTargetJudgeException", matching.Where(c => !reviewAuthors.Contains(c.Id)));
                 AddGroup("RequestedTargetAuthor", matching);
                 // A strict target has no fallback buckets, including when none of its captains is idle.
@@ -429,10 +431,10 @@ namespace Armada.Core.Services
                 // RS-8.7: a Judge that meets the rule and is of another model family than every author first, then one that
                 // meets the rule (ProceedAndFlag also falls through to the rest, and the assignment is flagged).
                 AddGeneral(pool.Where(c => !reviewAuthors.Contains(c.Id) && !context.SameFamilyAsAuthors.Contains(c.Id)
-                    && !context.SharesLoginOrModelWithAuthors.Contains(c.Id) && JudgeStrengthRule.Meets(c, context.JudgeRequiredTier)));
+                    && !context.SharesLoginOrModelWithAuthors.Contains(c.Id) && MeetsJudgeRule(context, c)));
                 AddGeneral(pool.Where(c => !reviewAuthors.Contains(c.Id) && !context.SameFamilyAsAuthors.Contains(c.Id)
-                    && JudgeStrengthRule.Meets(c, context.JudgeRequiredTier)));
-                AddGeneral(pool.Where(c => !reviewAuthors.Contains(c.Id) && JudgeStrengthRule.Meets(c, context.JudgeRequiredTier)));
+                    && MeetsJudgeRule(context, c)));
+                AddGeneral(pool.Where(c => !reviewAuthors.Contains(c.Id) && MeetsJudgeRule(context, c)));
             }
             // AG-6.4 (VerifierIndependence): a verifier on another login and model than every author before one that shares them.
             if (reviewAuthors.Count > 0)
@@ -542,9 +544,10 @@ namespace Armada.Core.Services
         {
             CaptainEligibilityContext context = selection.Eligibility;
             List<ArmadaEvent> events = new List<ArmadaEvent>();
-            if (context.JudgePolicy == JudgeStrengthPolicyEnum.ProceedAndFlag && !JudgeStrengthRule.Meets(captain, context.JudgeRequiredTier))
+            if (context.JudgePolicy == JudgeStrengthPolicyEnum.ProceedAndFlag && !MeetsJudgeRule(context, captain))
             {
                 string message = "Judge strength exception: " + captain.Name + " (tier " + CaptainTierSelector.EffectiveTier(captain)
+                    + (context.DetectionRefusals.TryGetValue(captain.Id, out string? detection) ? ", " + detection : "")
                     + ") judges work of tier " + context.JudgeRequiredTier!.Value + " because no captain that meets the rule was available.";
                 _Logging.Warn(_Header + "mission " + mission.Id + ": " + message);
                 events.Add(RoutingEvent(mission, captain, JudgeStrengthRule.ExceptionEventType, message, null));
@@ -798,6 +801,30 @@ namespace Armada.Core.Services
             }
             if (_Settings.ExcludeReviewAuthorsFromJudge)
                 foreach (Captain author in authors) context.ExcludedAuthors.Add(author.Id);
+            await AddDetectionRefusalsAsync(context, mission, visible, token).ConfigureAwait(false);
+        }
+
+        // AG-7.15: a measured detection rate below the minimum a person set for the reviewed work's tier. Nothing is read while it is unset.
+        private async Task AddDetectionRefusalsAsync(CaptainEligibilityContext context, Mission mission, List<Captain> visible, CancellationToken token)
+        {
+            if (context.JudgePolicy == JudgeStrengthPolicyEnum.Off || !context.JudgeRequiredTier.HasValue) return;
+            double? minimum = _Settings.Verification.MinDetectionRate.For(context.JudgeRequiredTier.Value);
+            if (!minimum.HasValue) return;
+            string? employeeId = mission.EmployeeId ?? context.Employee?.Id;
+            if (String.IsNullOrEmpty(employeeId)) return;
+            Dictionary<string, TrackRecordRate> rates = await _Database.ReviewDetections.ReadRatesAsync(mission.TenantId ?? Constants.DefaultTenantId, employeeId, token).ConfigureAwait(false);
+            foreach (Captain captain in visible)
+            {
+                ModelEndpoint? endpoint = await CaptainEndpointAsync(captain, token).ConfigureAwait(false);
+                rates.TryGetValue(ReviewerDetectionService.RateKey(captain.Id, JudgeStrengthRule.ModelIdentity(captain, endpoint)), out TrackRecordRate? rate);
+                string? refusal = ReviewerDetectionService.Refusal(rate, minimum);
+                if (refusal != null) context.DetectionRefusals[captain.Id] = refusal;
+            }
+        }
+
+        private static bool MeetsJudgeRule(CaptainEligibilityContext context, Captain captain)
+        {
+            return JudgeStrengthRule.Meets(captain, context.JudgeRequiredTier) && !context.DetectionRefusals.ContainsKey(captain.Id);
         }
 
         private async Task AddContextFitAsync(CaptainEligibilityContext context, Mission mission, List<Captain> visible, CancellationToken token)

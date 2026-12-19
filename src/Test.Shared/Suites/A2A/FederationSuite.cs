@@ -115,7 +115,7 @@ namespace Test.Shared.Suites.A2A
             AssertEqual(0, (await TasksAsync(alpha).ConfigureAwait(false)).Count(t => t.CallerKind == AgentTaskCallerKindEnum.Peer), "no task was made of it");
         }
 
-        private static async Task HireEachOtherAsync(A2AWorld alpha, A2AWorld bravo)
+        internal static async Task HireEachOtherAsync(A2AWorld alpha, A2AWorld bravo)
         {
             RemoteEmployee bravoAtAlpha = await AddAsync(alpha, bravo, (await RegisterAsync(bravo, "alpha").ConfigureAwait(false)).Credential).ConfigureAwait(false);
             RemoteEmployee alphaAtBravo = await AddAsync(bravo, alpha, (await RegisterAsync(alpha, "bravo").ConfigureAwait(false)).Credential).ConfigureAwait(false);
@@ -143,7 +143,7 @@ namespace Test.Shared.Suites.A2A
             });
         }
 
-        private static Task<A2APeerRegistration> RegisterAsync(A2AWorld at, string name)
+        internal static Task<A2APeerRegistration> RegisterAsync(A2AWorld at, string name)
         {
             return RequiredAsync(at.Person.A2AManagement.RegisterPeerAsync(new A2APeerRequest { Name = name, Employees = new List<string> { at.Executive.Id } }));
         }
@@ -164,13 +164,13 @@ namespace Test.Shared.Suites.A2A
             return remote;
         }
 
-        private static async Task SayAsync(A2AWorld world, string text)
+        internal static async Task SayAsync(A2AWorld world, string text)
         {
             Conversation thread = await RequiredAsync(world.Client.Conversations.CreateAsync(new ConversationCreateRequest { Title = "federation", CaptainId = world.Captain.Id })).ConfigureAwait(false);
             await world.Client.Conversations.SendMessageAsync(thread.Id, text).ConfigureAwait(false);
         }
 
-        private static async Task<List<AgentTask>> TasksAsync(A2AWorld world)
+        internal static async Task<List<AgentTask>> TasksAsync(A2AWorld world)
         {
             return (await RequiredAsync(world.Client.AgentTasks.EnumerateAsync(new AgentTaskEnumerateRequest { MaxResults = 50 })).ConfigureAwait(false)).Objects;
         }
@@ -187,7 +187,7 @@ namespace Test.Shared.Suites.A2A
             return (await world.Db.AgentTasks.ReadAsync(found!.Id).ConfigureAwait(false))!;
         }
 
-        private static async Task<GuardEvent> TripAsync(A2AWorld world)
+        internal static async Task<GuardEvent> TripAsync(A2AWorld world)
         {
             GuardEvent? trip = null;
             bool tripped = await LiveServerSetup.WaitUntilAsync(async () =>

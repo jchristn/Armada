@@ -30,10 +30,10 @@ namespace Test.Shared.Suites.E2E
                 Routes = new List<string>
                 {
                     "POST /api/v1/employees", "POST /api/v1/employees/enumerate", "GET /api/v1/employees/{id}", "GET /api/v1/employees/by-name/{name}",
-                    "PUT /api/v1/employees/{id}", "DELETE /api/v1/employees/{id}", "GET /api/v1/employees/{id}/duties",
+                    "PUT /api/v1/employees/{id}", "DELETE /api/v1/employees/{id}", "GET /api/v1/employees/{id}/duties", "GET /api/v1/employees/{id}/track-record",
                     "POST /api/v1/captain-selection/employee-priorities/preview", "GET /api/v1/project-profiles/{id}/employee-preview/{employee}"
                 },
-                Tools = new List<string> { "create_employee", "get_employee", "update_employee", "retire_employee", "preview_employee_priorities" },
+                Tools = new List<string> { "create_employee", "get_employee", "update_employee", "retire_employee", "preview_employee_priorities", "get_employee_track_record" },
                 SocketCommands = new List<string> { "get_employee_by_name", "get_employee_duties", "preview_employee_prompt" },
                 EntityTypes = new List<string> { "employees" },
                 Commands = new List<string> { "employee list", "employee show", "employee priorities", "employee ladder", "employee stage-time" },

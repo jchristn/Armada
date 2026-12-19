@@ -119,6 +119,19 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// POST /api/v1/battery/reviewer-runs: measure which seeded defects the verifying employees catch, one queued run for each
+        /// employee on each captain it uses. With Preview it starts nothing. Global admin or tenant admin.
+        /// </summary>
+        /// <param name="request">Employees, captains, packs and run count; null measures every verifying employee.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The runs.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        public Task<ReviewerBatteryResult?> RunReviewersAsync(ReviewerBatteryRequest? request = null, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<ReviewerBatteryResult>($"/api/v1/battery/reviewer-runs", request ?? new ReviewerBatteryRequest(), null, token);
+        }
+
+        /// <summary>
         /// GET /api/v1/battery/runs/{id}: one run with its outcome counts. The per-task results are not embedded; page
         /// them with <see cref="EnumerateRunResultsAsync"/>.
         /// </summary>

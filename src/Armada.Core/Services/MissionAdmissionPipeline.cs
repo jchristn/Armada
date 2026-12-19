@@ -424,7 +424,14 @@ namespace Armada.Core.Services
         {
             List<string?> codes = selection.Available.Select(c => MissionCaptainRouter.EvaluateCaptainIneligibility(c, mission, selection.Eligibility)?.Code).ToList();
             if (codes.Count == 0) return;
-            if (codes.All(c => c == "JudgeStrength"))
+            if (codes.All(c => c == "JudgeStrength" || c == "JudgeDetection") && codes.Contains("JudgeDetection"))
+            {
+                blocker.SelectionReasonCode = JudgeStrengthRule.BlockerCode;
+                blocker.Summary = "Waiting for a Judge: no available captain meets the pipeline's Judge strength rule for work of tier " + selection.Eligibility.JudgeRequiredTier + ". "
+                    + String.Join(" ", selection.Available.Where(c => selection.Eligibility.DetectionRefusals.ContainsKey(c.Id)).Take(3).Select(c => c.Name + " " + selection.Eligibility.DetectionRefusals[c.Id] + "."))
+                    + " Use another captain or employee for the review, lower verification.minDetectionRate for the tier, or set the pipeline's judgeStrength to ProceedAndFlag.";
+            }
+            else if (codes.All(c => c == "JudgeStrength"))
             {
                 blocker.SelectionReasonCode = JudgeStrengthRule.BlockerCode;
                 blocker.Summary = "Waiting for a Judge: the pipeline's Judge strength rule needs a captain of tier " + selection.Eligibility.JudgeRequiredTier

@@ -3545,6 +3545,14 @@
     },
     {
       "kind": "api",
+      "key": "getEmployeeTrackRecord",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getEntity",
       "status": "not-applicable",
       "surface": "",

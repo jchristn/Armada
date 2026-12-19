@@ -67,13 +67,17 @@ namespace Armada.Core.Services
             return left.Any(f => f.State == FindingStateEnum.Disputed) && !left.Any(f => FindingStates.AwaitsAnswer(f.State));
         }
 
-        // Records the trip when the work has had every round it gets and nobody else can take it.
-        internal async Task RoundsSpentAsync(Mission judge, Mission worker, int rounds, CancellationToken token)
+        // Records the trip when the work has had every round it gets. With stuck, the rounds ended before the limit because the review
+        // keeps finding the same and nobody else can take the work, which is as much an end.
+        internal async Task RoundsSpentAsync(Mission judge, Mission worker, int rounds, bool stuck, CancellationToken token)
         {
             if (!await AppliesAsync(judge, token).ConfigureAwait(false)) return;
             // The findings of this last round are what the dispute is about.
             await _Artifacts.StoreForHandoffAsync(judge, token).ConfigureAwait(false);
-            await _Guard.TestAsync(Check(GuardEnum.ReviewRounds, judge, worker, rounds + 1, "The work was reworked " + rounds + " times and " + (judge.EmployeeName ?? "its reviewer") + " still rejects it."), token).ConfigureAwait(false);
+            GuardCheck check = Check(GuardEnum.ReviewRounds, judge, worker, rounds + 1, "The work was reworked " + rounds + " times and " + (judge.EmployeeName ?? "its reviewer") + " still rejects it."
+                + (stuck ? " No other captain can take it." : ""));
+            check.Always = stuck;
+            await _Guard.TestAsync(check, token).ConfigureAwait(false);
         }
 
         private static GuardCheck Check(GuardEnum guard, Mission judge, Mission worker, long used, string detail)

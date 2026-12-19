@@ -183,6 +183,20 @@ missing tool is named.
 | `php` | `php`, `git` | `php -d zend.assertions=1 tests/run.php`, plain `assert()` and no Composer (`tests/Registry.php`); exit 3 when assertions are disabled | Hidden check `Item::getTotalValue()`; BOM+CRLF `config/legacy_codes.ini` (a BOM before `<?php` breaks `declare`/`namespace`, so the file is data); mutants of `TextUtil::truncate` (null guard returns `''`, `LengthException` becomes `InvalidArgumentException`, boundary, cut length); Judge defects off-by-one, null `find` result dereferenced, `intdiv($percentOff, 100)`; lint missing `declare(strict_types=1)`, missing docblock, `!=`, `echo` |
 | `ruby` | `ruby` (with its bundled minitest), `git` | `ruby tests/run.rb`, stdlib minitest (`tests/registry.rb`); a test file that requires `minitest/autorun` does not run unregistered tests | Hidden check `Item#total_value`; BOM+CRLF `lib/inventory/legacy_codes.rb`; mutants of `truncate` (nil guard returns `''`, `ArgumentError` becomes `RangeError`, boundary, cut length); Judge defects off-by-one range, nil `find` result dereferenced, Integer `percent_off / 100`; lint missing `# frozen_string_literal: true`, missing comment, camelCase `lowItems`, `puts` |
 
+## The review pack (`review`)
+
+The review pack measures reviewers, not builders. It holds eight changes with 15 seeded defects and eight clean ones to a small
+Python ledger. Each request comes twice, once with defects and once clean, in a mixed order, and the task ids say nothing about
+which is which. No task needs a toolchain. A defect counts as found only when a finding under `## Affected Case` or `## Findings`
+names it, or a submitted finding does; a word in the prose around it does not count.
+
+`run_reviewer_battery` / `POST /api/v1/battery/reviewer-runs` runs it for each verifying employee on each captain it uses. Any
+other run that has a Judge do a `seededSet` task, such as a language pack, is measured the same way. What each review found enters
+the employee's track record: see docs/CAPTAIN_ROUTING.md, "Do the reviewers catch defects".
+
+The keywords of a seeded defect decide whether a finding names it, so read a few `matched` and `missed` entries of a run before
+you trust its rate, and add a keyword when a good finding was missed.
+
 ## Adding a pack
 
 1. Create `battery/<id>/fixture/` with the fixture repository content. Add a `.gitattributes` there if any file must

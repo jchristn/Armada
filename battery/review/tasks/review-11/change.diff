@@ -1,0 +1,17 @@
+diff --git a/ledger/paging.py b/ledger/paging.py
+--- a/ledger/paging.py
++++ b/ledger/paging.py
+@@ -12,3 +12,13 @@
+     size = min(size, MAX_PAGE_SIZE)
+     start = (number - 1) * size
+     return items[start:start + size]
++
++
++def page_count(total, size):
++    """How many pages a list of `total` items has. No items is 0 pages."""
++    if total < 0:
++        raise ValueError("total starts at 0")
++    if size < 1:
++        raise ValueError("size starts at 1")
++    size = min(size, MAX_PAGE_SIZE)
++    return (total + size - 1) // size

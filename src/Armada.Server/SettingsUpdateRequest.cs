@@ -341,6 +341,11 @@ namespace Armada.Server
         public RoutingDataSettings? RoutingData { get; set; }
 
         /// <summary>
+        /// What Armada asks of verifying employees (MinDetectionRate for each tier, 0 to 1, null unset). Only a person may send it. When supplied, replaces the full object. Applied live.
+        /// </summary>
+        public VerificationSettings? Verification { get; set; }
+
+        /// <summary>
         /// Runtime login settings (ManagedRoot, VerificationEnabled, RenewalEnabled, AdmiralOpensSignInTerminal, VerifyIntervalMinutes 5..1440, ProbeTimeoutSeconds 5..120, ExpiryWarningDays
         /// 1..90, IdentityDisplay, RenewalLeadMinutes 5..240, UsageRefreshMinutes 5..120, Launch, AntigravityMinimumVersion,
         /// AntigravityKnownGoodVersions, AntigravityProbeTimeoutSeconds 1..120). When supplied, only the members sent

@@ -253,6 +253,7 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "DELETE battery/packs/{packId}/files",
                 "PUT battery/packs/{packId}/manifest",
                 "POST battery/runs",
+                "POST battery/reviewer-runs",
                 "GET battery/runs/{id}",
                 "POST battery/runs/{id}/cancel",
                 "GET battery/runs/{id}/results",

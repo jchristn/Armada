@@ -162,6 +162,7 @@ namespace Armada.Core.Database.Sqlite
             PlanSlices = new PlanSliceMethods(new SqliteBlackBoxSqlDialect(this));
             Budgets = new BudgetMethods(new SqliteBlackBoxSqlDialect(this));
             LineageRetrospectives = new LineageRetrospectiveMethods(new SqliteBlackBoxSqlDialect(this));
+            ReviewDetections = new ReviewDetectionMethods(new SqliteBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
             Triggers = new TriggerMethods(new SqliteBlackBoxSqlDialect(this));
             TriggerFires = new TriggerFireMethods(new SqliteBlackBoxSqlDialect(this));
@@ -316,6 +317,7 @@ namespace Armada.Core.Database.Sqlite
             PlanSlices = new PlanSliceMethods(new SqliteBlackBoxSqlDialect(this));
             Budgets = new BudgetMethods(new SqliteBlackBoxSqlDialect(this));
             LineageRetrospectives = new LineageRetrospectiveMethods(new SqliteBlackBoxSqlDialect(this));
+            ReviewDetections = new ReviewDetectionMethods(new SqliteBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
             Triggers = new TriggerMethods(new SqliteBlackBoxSqlDialect(this));
             TriggerFires = new TriggerFireMethods(new SqliteBlackBoxSqlDialect(this));

@@ -270,6 +270,11 @@ namespace Armada.Server.Responses
         public RoutingDataSettings RoutingData { get; set; } = new RoutingDataSettings();
 
         /// <summary>
+        /// What Armada asks of verifying employees (AG-7.15): the minimum detection rate for each tier, null where it is unset.
+        /// </summary>
+        public VerificationSettings Verification { get; set; } = new VerificationSettings();
+
+        /// <summary>
         /// Runtime login settings: managed login root, verification and usage refresh intervals, idle sign-in renewal lead time and identity display.
         /// </summary>
         public RuntimeLoginSettings RuntimeLogins { get; set; } = new RuntimeLoginSettings();

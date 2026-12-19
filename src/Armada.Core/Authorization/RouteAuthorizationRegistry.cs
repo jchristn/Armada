@@ -143,6 +143,7 @@ namespace Armada.Core.Authorization
             Add("GET", "/api/v1/battery/packs", "BatteryPack", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/battery/packs/enumerate", "BatteryPack", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/battery/runs", "BatteryRun", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/battery/reviewer-runs", "BatteryRun", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/battery/runs", "BatteryRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/battery/runs/enumerate", "BatteryRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/battery/runs/{id}/cancel", "BatteryRun", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
@@ -563,6 +564,7 @@ namespace Armada.Core.Authorization
             Add("PUT", "/api/v1/employees/{id}", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("DELETE", "/api/v1/employees/{id}", "Employee", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/employees/{id}/duties", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/employees/{id}/track-record", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/employees/{id}/revisions/enumerate", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/employees/{id}/revisions/{number}", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/employees/{id}/revisions/{number}/rollback", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);

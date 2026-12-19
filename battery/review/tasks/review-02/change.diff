@@ -1,0 +1,15 @@
+diff --git a/ledger/store.py b/ledger/store.py
+--- a/ledger/store.py
++++ b/ledger/store.py
+@@ -24,3 +24,11 @@
+             cursor = self._connection.execute(
+                 "SELECT COUNT(*) FROM accounts WHERE tenant_id = ?", (tenant_id,))
+             return cursor.fetchone()[0]
++
++    def search(self, tenant_id, owner):
++        """The accounts of one owner, by id."""
++        with self._lock:
++            cursor = self._connection.execute(
++                "SELECT id, owner, balance FROM accounts WHERE tenant_id = ? AND owner = ? ORDER BY id",
++                (tenant_id, owner))
++            return cursor.fetchall()

@@ -27,6 +27,12 @@ namespace Armada.Core.Services
         public string? Pipeline { get; set; } = null;
 
         /// <summary>
+        /// Verifying employee the run measures (AG-7.15): only the review tasks run, and this employee does them. Null runs every task
+        /// with the employee the pack names.
+        /// </summary>
+        public Employee? Reviewer { get; set; } = null;
+
+        /// <summary>
         /// Per-employee captains for <see cref="Pipeline"/> (for example Architect to an Opus captain, Worker to a Qwen
         /// captain, Judge to a GPT captain). Required when <see cref="Pipeline"/> is set; each entry is strict.
         /// </summary>

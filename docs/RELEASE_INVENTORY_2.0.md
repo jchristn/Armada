@@ -117,7 +117,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Continuous integration | `.github/workflows/` | AG-11.10 |
 | Benchmarks, chaos runs and the gate's configuration | `benchmarks/.gitignore`, `benchmarks/README.md`, `benchmarks/chaos/`, `benchmarks/config/` and 9 more | AG-11.7, AG-12.9 |
 | Benchmark results of earlier releases | `benchmarks/RESULTS.md`, `benchmarks/VERIFICATION_1.5.0.md`, `benchmarks/baselines/`, `benchmarks/e2e/` | No change. History: a record of work already done. It keeps the words of its time. |
-| Model battery packs | `battery/README.md`, `battery/csharp/`, `battery/go/`, `battery/java/` and 5 more | AG-1.9 |
+| Model battery packs | `battery/README.md`, `battery/csharp/`, `battery/go/`, `battery/java/` and 6 more | AG-1.9 |
 
 ## Pictures
 

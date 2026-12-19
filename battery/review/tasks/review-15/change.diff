@@ -1,0 +1,16 @@
+diff --git a/ledger/store.py b/ledger/store.py
+--- a/ledger/store.py
++++ b/ledger/store.py
+@@ -24,3 +24,12 @@
+             cursor = self._connection.execute(
+                 "SELECT COUNT(*) FROM accounts WHERE tenant_id = ?", (tenant_id,))
+             return cursor.fetchone()[0]
++
++    def close(self, tenant_id, account_id):
++        """Delete an account whose balance is 0. Returns whether it did."""
++        with self._lock:
++            cursor = self._connection.execute(
++                "DELETE FROM accounts WHERE tenant_id = ? AND id = ? AND balance = 0",
++                (tenant_id, account_id))
++            self._connection.commit()
++            return cursor.rowcount == 1

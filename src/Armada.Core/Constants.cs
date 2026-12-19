@@ -872,6 +872,11 @@ namespace Armada.Core
         public static readonly string RetrospectiveIdPrefix = "rtp_";
 
         /// <summary>
+        /// ID prefix for what a review of a seeded change found (AG-7.15).
+        /// </summary>
+        public static readonly string ReviewDetectionIdPrefix = "rdt_";
+
+        /// <summary>
         /// ID prefix for secrets in the vault (AG-4.1).
         /// </summary>
         public static readonly string SecretIdPrefix = "sec_";

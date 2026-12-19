@@ -55,6 +55,7 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/model-alerts/{id}/ignore");
             Stores("POST /api/v1/battery/packs");
             Stores("POST /api/v1/battery/runs");
+            Stores("POST /api/v1/battery/reviewer-runs");
             Stores("POST /api/v1/battery/runs/{id}/cancel");
             Credential("POST /api/v1/push/devices");
             Stores("POST /api/v1/push/devices/{id}/test");
@@ -246,6 +247,7 @@ namespace Armada.Core.Authorization
             Stores("cancel_model_probe_run");
             Stores("create_battery_pack");
             Stores("run_battery");
+            Stores("run_reviewer_battery");
             Stores("cancel_battery_run");
             Stores("annotate_blackbox");
             Stores("run_blackbox_recovery");

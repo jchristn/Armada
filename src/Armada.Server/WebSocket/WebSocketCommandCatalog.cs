@@ -392,6 +392,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Employees and the organization", "update_employee", "PUT", "/employees/{id}"));
             list.Add(Call("Employees and the organization", "retire_employee", "DELETE", "/employees/{id}"));
             list.Add(Call("Employees and the organization", "get_employee_duties", "GET", "/employees/{id}/duties"));
+            list.Add(Call("Employees and the organization", "get_employee_track_record", "GET", "/employees/{id}/track-record"));
             list.Add(Call("Employees and the organization", "get_employee_revision", "GET", "/employees/{id}/revisions/{number}"));
             list.Add(Call("Employees and the organization", "rollback_employee", "POST", "/employees/{id}/revisions/{number}/rollback"));
             list.Add(List("Employees and the organization", "list_authority", "/employees/{id}/authority/enumerate"));
@@ -710,6 +711,7 @@ namespace Armada.Server.WebSocket
             list.Add(List("Batteries and reliability", "list_battery_runs", "/battery/runs/enumerate"));
             list.Add(Call("Batteries and reliability", "get_battery_run", "GET", "/battery/runs/{id}"));
             list.Add(Call("Batteries and reliability", "run_battery", "POST", "/battery/runs"));
+            list.Add(Call("Batteries and reliability", "run_reviewer_battery", "POST", "/battery/reviewer-runs"));
             list.Add(Call("Batteries and reliability", "cancel_battery_run", "POST", "/battery/runs/{id}/cancel"));
             list.Add(List("Batteries and reliability", "list_battery_results", "/battery/runs/{id}/results/enumerate"));
             list.Add(Call("Batteries and reliability", "get_reliability_summary", "GET", "/reliability/summary"));

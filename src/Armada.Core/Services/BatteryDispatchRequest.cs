@@ -41,6 +41,16 @@ namespace Armada.Core.Services
         public int TimeoutMs { get; }
 
         /// <summary>
+        /// Employee that does the task in place of the one the pack names, by id; null keeps that one.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Duty the employee of <see cref="EmployeeId"/> does it under.
+        /// </summary>
+        public Armada.Core.Enums.DutyEnum? Duty { get; set; } = null;
+
+        /// <summary>
         /// Employee prompt variant the mission renders with, or null to use the captain's own setting. Dispatch records
         /// it on the voyage's captain override.
         /// </summary>

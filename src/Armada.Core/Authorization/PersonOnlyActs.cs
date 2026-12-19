@@ -238,6 +238,7 @@ namespace Armada.Core.Authorization
                     .Route("PUT /api/v1/employees/{id}/cli-permission-policy", RunsWithoutAsking).Tool("set_employee_cli_permission_policy", RunsWithoutAsking)
                     .Route(answerRoute, Answers("allow_and_remember")).Tool(answerTool, Answers("allow_and_remember"))
                     .Route("PUT /api/v1/settings", a => a.Permissions != null),
+                Act(authority, "SetDetectionRate", "Set how many seeded defects a reviewer must catch.").Route("PUT /api/v1/settings", a => a.Verification != null),
 
                 // Identity
                 new PersonOnlyAct(identity, "CreateUser", "Create a user.") { NeedsElevation = true, AllowsProvisioning = true }

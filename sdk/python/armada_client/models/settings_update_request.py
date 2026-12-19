@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from ..models.storage_settings_input import StorageSettingsInput
     from ..models.usage_capture_settings_input import UsageCaptureSettingsInput
     from ..models.usage_selection_settings_input import UsageSelectionSettingsInput
+    from ..models.verification_settings_input import VerificationSettingsInput
     from ..models.vessel_import_settings_input import VesselImportSettingsInput
     from ..models.weathertop_settings_input import WeathertopSettingsInput
 
@@ -91,6 +92,7 @@ _WIRE_NAMES = camel_names(
     "MaxParallelSlices",
     "TierUpOnOpenEndpointBreaker",
     "RoutingData",
+    "Verification",
     "RuntimeLogins",
 )
 
@@ -156,6 +158,7 @@ class SettingsUpdateRequest:
         max_parallel_slices (int | None | Unset):
         tier_up_on_open_endpoint_breaker (bool | None | Unset):
         routing_data (None | RoutingDataSettingsInput | Unset):
+        verification (None | Unset | VerificationSettingsInput):
         runtime_logins (None | RuntimeLoginSettingsInput | Unset):
     """
 
@@ -216,6 +219,7 @@ class SettingsUpdateRequest:
     max_parallel_slices: int | None | Unset = UNSET
     tier_up_on_open_endpoint_breaker: bool | None | Unset = UNSET
     routing_data: None | RoutingDataSettingsInput | Unset = UNSET
+    verification: None | Unset | VerificationSettingsInput = UNSET
     runtime_logins: None | RuntimeLoginSettingsInput | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -235,6 +239,7 @@ class SettingsUpdateRequest:
         from ..models.storage_settings_input import StorageSettingsInput  # noqa: PLC0415
         from ..models.usage_capture_settings_input import UsageCaptureSettingsInput  # noqa: PLC0415
         from ..models.usage_selection_settings_input import UsageSelectionSettingsInput  # noqa: PLC0415
+        from ..models.verification_settings_input import VerificationSettingsInput  # noqa: PLC0415
         from ..models.vessel_import_settings_input import VesselImportSettingsInput  # noqa: PLC0415
         from ..models.weathertop_settings_input import WeathertopSettingsInput  # noqa: PLC0415
 
@@ -616,6 +621,14 @@ class SettingsUpdateRequest:
         else:
             routing_data = self.routing_data
 
+        verification: dict[str, Any] | None | Unset
+        if isinstance(self.verification, Unset):
+            verification = UNSET
+        elif isinstance(self.verification, VerificationSettingsInput):
+            verification = self.verification.to_dict()
+        else:
+            verification = self.verification
+
         runtime_logins: dict[str, Any] | None | Unset
         if isinstance(self.runtime_logins, Unset):
             runtime_logins = UNSET
@@ -741,6 +754,8 @@ class SettingsUpdateRequest:
             field_dict["TierUpOnOpenEndpointBreaker"] = tier_up_on_open_endpoint_breaker
         if routing_data is not UNSET:
             field_dict["RoutingData"] = routing_data
+        if verification is not UNSET:
+            field_dict["Verification"] = verification
         if runtime_logins is not UNSET:
             field_dict["RuntimeLogins"] = runtime_logins
 
@@ -763,6 +778,7 @@ class SettingsUpdateRequest:
         from ..models.storage_settings_input import StorageSettingsInput  # noqa: PLC0415
         from ..models.usage_capture_settings_input import UsageCaptureSettingsInput  # noqa: PLC0415
         from ..models.usage_selection_settings_input import UsageSelectionSettingsInput  # noqa: PLC0415
+        from ..models.verification_settings_input import VerificationSettingsInput  # noqa: PLC0415
         from ..models.vessel_import_settings_input import VesselImportSettingsInput  # noqa: PLC0415
         from ..models.weathertop_settings_input import WeathertopSettingsInput  # noqa: PLC0415
 
@@ -1453,6 +1469,23 @@ class SettingsUpdateRequest:
 
         routing_data = _parse_routing_data(d.pop("RoutingData", UNSET))
 
+        def _parse_verification(data: object) -> None | Unset | VerificationSettingsInput:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                verification_type_0 = VerificationSettingsInput.from_dict(data)
+
+                return verification_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | Unset | VerificationSettingsInput, data)
+
+        verification = _parse_verification(d.pop("Verification", UNSET))
+
         def _parse_runtime_logins(data: object) -> None | RuntimeLoginSettingsInput | Unset:
             if data is None:
                 return data
@@ -1528,6 +1561,7 @@ class SettingsUpdateRequest:
             max_parallel_slices=max_parallel_slices,
             tier_up_on_open_endpoint_breaker=tier_up_on_open_endpoint_breaker,
             routing_data=routing_data,
+            verification=verification,
             runtime_logins=runtime_logins,
         )
 
