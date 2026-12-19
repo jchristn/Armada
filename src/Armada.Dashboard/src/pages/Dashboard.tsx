@@ -349,10 +349,10 @@ export default function Dashboard() {
           <div className="card-label">{t('Captains')}</div>
           <div className="card-value">{status?.totalCaptains ?? 0}</div>
           <div className="card-detail">
-            <span className="tag idle" title={t('Captains free to take a mission.')}>{status?.idleCaptains ?? 0} idle</span>
-            <span className="tag working" title={t('Captains running a mission or session right now.')}>{status?.workingCaptains ?? 0} working</span>
+            <span className="tag idle" title={t('Captains free to take a mission.')}>{t('{{count}} idle', { count: status?.idleCaptains ?? 0 })}</span>
+            <span className="tag working" title={t('Captains running a mission or session right now.')}>{t('{{count}} working', { count: status?.workingCaptains ?? 0 })}</span>
             {(status?.stalledCaptains ?? 0) > 0 && (
-              <span className="tag stalled" title={t('Captains that stopped reporting progress. Open Captains to recover or stop them.')}>{status?.stalledCaptains ?? 0} stalled</span>
+              <span className="tag stalled" title={t('Captains that stopped reporting progress. Open Captains to recover or stop them.')}>{t('{{count}} stalled', { count: status?.stalledCaptains ?? 0 })}</span>
             )}
           </div>
         </div>

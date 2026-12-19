@@ -101,3 +101,28 @@ button.card { color: var(--text); }
 }
 @media (prefers-reduced-motion: reduce) { .log-live-badge { animation: none; } }
 [data-theme="dark"] .log-live-badge { background: #15803d; }
+
+/* Nobody who asked for less motion gets any: every animation and transition ends at once, spinners included
+   (each stands beside words that say the same). One rule, so that a new animation cannot forget it. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Every control is at least 24 by 24 pixels, or has that much room to itself (WCAG 2.2, 2.5.8). */
+.sidebar-section-header { min-height: 24px; }
+.employee-ref a { display: inline-flex; align-items: center; min-width: 24px; min-height: 24px; }
+.ask-threads-archived,
+.ask-threads-select-all,
+.ask-thread-select { min-height: 24px; min-width: 24px; }
+.ask-threads-archived input[type="checkbox"],
+.ask-threads-select-all input[type="checkbox"],
+.ask-thread-select input[type="checkbox"] { width: 16px; height: 16px; margin: 4px; }
+
+/* The links of a banner: underlined, and dark enough on its tinted background in the light theme. */
+.freeze-banner-text a { text-decoration: underline; text-underline-offset: 2px; }
+:root:not([data-theme="dark"]) :is(.freeze-banner, .alert-warning, .banner-warning) a:not(.btn) { color: var(--accent-hover); }

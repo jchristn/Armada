@@ -126,18 +126,18 @@ namespace Armada.Tui.Routing
                 new HubTab("missions", "Missions", "MissionsScreen", "W3.8"),
                 new HubTab("voyages", "Voyages", "VoyagesScreen", "W3.9"),
                 new HubTab("merge-queue", "Merge Queue", "MergeQueueScreen", "W3.10"),
-                new HubTab("blackbox", "Black Box", "BlackBoxScreen", "BB"),
-                new HubTab("feedback", "Feedback", "FeedbackScreen", "AG-7.24"));
+                new HubTab("feedback", "Feedback", "FeedbackScreen", "AG-7.24"),
+                new HubTab("blackbox", "Black Box", "BlackBoxScreen", "BB"));
             HubDefinition activity = new HubDefinition("source",
                 new HubTab("history", "All Activity", "ActivityScreen", "W7.1"),
                 new HubTab("requests", "API Requests", "RequestHistoryScreen", "W7.2"),
                 new HubTab("events", "Events", "EventsScreen", "W7.3"),
+                new HubTab("tokens", "Token Usage", "TokenUsageScreen", "W7.5"),
+                new HubTab("usage-limits", "Account Limits", "UsageLimitsScreen", "AC6"),
+                new HubTab("concurrency", "Concurrency", "ConcurrencyScreen", "AG-9.15"),
                 new HubTab("agent-acts", "Agent Acts", "AgentActsScreen", "AG-2.38"),
                 new HubTab("tasks", "Tasks", "AgentTasksScreen", "AG-4.27"),
                 new HubTab("lineages", "Lineages", "LineagesScreen", "AG-2.38"),
-                new HubTab("usage-limits", "Account Limits", "UsageLimitsScreen", "AC6"),
-                new HubTab("tokens", "Token Usage", "TokenUsageScreen", "W7.5"),
-                new HubTab("concurrency", "Concurrency", "ConcurrencyScreen", "AG-9.15"),
                 new HubTab("jobs", "Jobs", "JobsScreen", "W3.11"));
             HubDefinition insights = new HubDefinition("tab",
                 new HubTab("overview", "Overview", "InsightsOverviewScreen", "AG-9.15"),
@@ -188,9 +188,9 @@ namespace Armada.Tui.Routing
                 new HubTab("users", "Users", "UsersScreen", "W7.9", false, true),
                 new HubTab("access", "Access", "AccessScreen", "AG-2.38"),
                 new HubTab("vault", "Vault", "VaultSectionsScreen", "AG-8.29"),
-                new HubTab("a2a", "A2A", "A2AScreen", "AG-4.27", false, true),
-                new HubTab("notifications", "Notifications", "NotificationsScreen", "AG-5.23"),
+                new HubTab("a2a", "Outside Agents", "A2AScreen", "AG-4.27", false, true),
                 new HubTab("guards", "Guards", "GuardSectionsScreen", "AG-7.24"),
+                new HubTab("notifications", "Notifications", "NotificationsScreen", "AG-5.23"),
                 new HubTab("what-changed", "What Changed", "WhatChangedScreen", "AG-2.31") { UpgradedOnly = true });
 
             r.Add(Screen("/", "Dashboard", "HomeScreen", "W3.1"));

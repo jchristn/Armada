@@ -32,10 +32,10 @@ namespace Armada.Tui.Screens.Organization
         {
             switch (state)
             {
-                case RemoteAgentStateEnum.Draft: return "Waits to be accepted";
-                case RemoteAgentStateEnum.CardChanged: return "Waits: its Agent Card changed";
-                case RemoteAgentStateEnum.Unavailable: return "Cannot be reached";
-                default: return "Takes work";
+                case RemoteAgentStateEnum.Draft: return "Waiting to be accepted";
+                case RemoteAgentStateEnum.CardChanged: return "Card changed";
+                case RemoteAgentStateEnum.Unavailable: return "Unavailable";
+                default: return "Available";
             }
         }
 

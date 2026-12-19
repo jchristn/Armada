@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { enumerateWakes } from 'armada-ai-client';
 import type { PageParams, Wake, WakeOutcome } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
-import { intervalText, WAKE_OUTCOME_TEXT, wakeCauseText, wakeHref } from '../../lib/standingOrders';
+import { intervalText, WAKE_OUTCOME_NAME, wakeCauseText, wakeHref } from '../../lib/standingOrders';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import { useServerTable } from '../../lib/useServerTable';
 import { useUserNames } from '../../lib/useUserNames';
@@ -42,7 +42,7 @@ export default function WakeTable({ orderId, triggerName }: WakeTableProps) {
           <label className="table-toolbar-check">{t('Show')}{' '}
             <select className="filter-select" value={outcome} onChange={(event) => setOutcome(event.target.value as WakeOutcome | '')}>
               <option value="">{t('All')}</option>
-              {(Object.keys(WAKE_OUTCOME_TEXT) as WakeOutcome[]).map((value) => <option key={value} value={value}>{t(value)}</option>)}
+              {(Object.keys(WAKE_OUTCOME_NAME) as WakeOutcome[]).map((value) => <option key={value} value={value}>{t(WAKE_OUTCOME_NAME[value])}</option>)}
             </select>
           </label>
         )}

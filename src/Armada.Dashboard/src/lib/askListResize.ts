@@ -4,6 +4,8 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject
 export const ASK_LIST_WIDTH_STORAGE_KEY = 'armada_ask_list_width';
 export const ASK_LIST_MIN_WIDTH = 200;
 export const ASK_LIST_MAX_WIDTH = 640;
+/** The width of the list before anybody drags it, as App.css lays it out. */
+export const ASK_LIST_DEFAULT_WIDTH = 280;
 /** Room always left for the conversation pane beside the list. */
 export const ASK_CONV_MIN_WIDTH = 360;
 const KEY_STEP = 16;

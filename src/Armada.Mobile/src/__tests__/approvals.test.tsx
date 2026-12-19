@@ -39,7 +39,7 @@ function item(over: Partial<InboxItem>): InboxItem {
   return { kind: 'failed', severity: 'Warning', title: 'Failed: Fix login', detail: 'boom', entityType: 'mission', entityId: 'msn_1', href: '/missions/msn_1', ...over };
 }
 
-const ASK_ITEM = item({ kind: 'proposal', title: 'Ask approval: Dispatch 1 mission', detail: 'Armada proposed an action', entityType: 'proposal', entityId: 'prp_1', href: '/conversations/thr_1' });
+const ASK_ITEM = item({ kind: 'proposal', title: 'Waiting for your approval: Dispatch 1 mission', detail: 'Armada proposed an action', entityType: 'proposal', entityId: 'prp_1', href: '/conversations/thr_1' });
 const CLI_ITEM = item({
   kind: 'cli_permission', title: 'CLI permission: Bash git push', entityType: 'cli_permission_request', entityId: 'cpr_1', href: '/server?tab=cli-permissions&request=cpr_1',
   cliPermission: { id: 'cpr_1', toolName: 'Bash', summaryText: 'git push', status: 'Pending', canDecide: true, conversationId: 'thr_9', conversationTitle: 'Release' },

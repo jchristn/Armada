@@ -26,24 +26,24 @@ export interface MobileNavSection {
 
 /** Dashboard nav icon keys (navIcons.tsx) to Ionicons glyphs. Unknown keys fall back to a neutral glyph. */
 const ICONS: Record<string, IconName> = {
-  dashboard: 'speedometer-outline',
+  dashboard: 'grid-outline',
   ask: 'chatbubbles-outline',
-  needsYou: 'alert-circle-outline',
+  needsYou: 'file-tray-outline',
   dispatch: 'paper-plane-outline',
-  fleetActions: 'git-network-outline',
-  missions: 'flag-outline',
-  delivery: 'rocket-outline',
-  vessels: 'boat-outline',
-  organization: 'people-outline',
-  employees: 'people-outline',
-  captains: 'person-circle-outline',
+  fleetActions: 'flash-outline',
+  missions: 'document-text-outline',
+  delivery: 'download-outline',
+  vessels: 'list-outline',
+  organization: 'git-network-outline',
+  employees: 'person-outline',
+  captains: 'person-outline',
   configuration: 'options-outline',
-  activity: 'pulse-outline',
+  activity: 'globe-outline',
   cliPermissions: 'shield-checkmark-outline',
-  apiExplorer: 'code-slash-outline',
+  apiExplorer: 'search-outline',
   server: 'server-outline',
-  blackBox: 'file-tray-full-outline',
-  blackbox: 'file-tray-full-outline',
+  blackBox: 'cube-outline',
+  blackbox: 'cube-outline',
 };
 
 export function iconFor(key: string): IconName {
@@ -76,7 +76,7 @@ function fromSection(section: NavModelSection): MobileNavSection {
 }
 
 export const EXECUTIVES_ITEM: MobileNavItem = { key: 'executives', to: '/executives', label: 'Executives', icon: 'chatbubbles-outline', tooltip: 'Talk to the agents that answer, plan and send out work for you' };
-export const NEEDS_YOU_ITEM: MobileNavItem = { key: 'inbox', to: NEEDS_YOU_PATH, label: 'Needs You', icon: 'checkmark-done-circle-outline', tooltip: 'Reviews, failures, and stalls awaiting your attention' };
+export const NEEDS_YOU_ITEM: MobileNavItem = { key: 'inbox', to: NEEDS_YOU_PATH, label: 'Needs You', icon: 'file-tray-outline', tooltip: 'Reviews, failures, and stalls awaiting your attention' };
 export const NOTIFICATIONS_ITEM: MobileNavItem = { key: 'notifications', to: '/notification-center', label: 'Notifications', icon: 'notifications-outline' };
 export const HOME_ITEM: MobileNavItem = { key: 'home', to: appPathFor(dashboardModelItem.to), label: dashboardModelItem.label, icon: iconFor(dashboardModelItem.icon), tooltip: dashboardModelItem.tooltip };
 export const PREFERENCES_ITEM: MobileNavItem = { key: 'preferences', to: '/preferences', label: 'Preferences', icon: 'color-palette-outline' };

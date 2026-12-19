@@ -51,7 +51,7 @@ import { AskBlackBoxActionsContext, type AskBlackBoxActionsValue } from '../comp
 import { runLocalCommand, type AskCommandOutcome, type AskLocalCommand } from '../lib/askCommands';
 import { isWorkActive, workRoute } from '../lib/askWork';
 import { useFocusTrap } from '../lib/useFocusTrap';
-import { ASK_LIST_MAX_WIDTH, ASK_LIST_MIN_WIDTH, useAskListResize } from '../lib/askListResize';
+import { ASK_LIST_DEFAULT_WIDTH, ASK_LIST_MAX_WIDTH, ASK_LIST_MIN_WIDTH, useAskListResize } from '../lib/askListResize';
 import { askCaptainAccess, instructionsDocUrl } from '../lib/askCaptain';
 import { fallbackReasonText, isPendingRequest, parseCliPermissionEvent } from '../lib/cliPermissions';
 
@@ -892,7 +892,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive }: A
         aria-label={t('Resize conversation list')}
         aria-valuemin={ASK_LIST_MIN_WIDTH}
         aria-valuemax={ASK_LIST_MAX_WIDTH}
-        aria-valuenow={listResize.width ?? undefined}
+        aria-valuenow={listResize.width ?? ASK_LIST_DEFAULT_WIDTH}
         title={t('Drag to resize. Double-click to reset.')}
         tabIndex={0}
         data-testid="ask-list-splitter"

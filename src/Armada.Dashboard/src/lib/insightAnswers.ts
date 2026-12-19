@@ -40,6 +40,9 @@ const ATTENTION_ANSWER: Record<InsightVerdict, string> = {
   Unavailable: 'There is nothing from before to compare with.',
 };
 
+// A reason is a sentence of its own. Inside another sentence it must not bring a second full stop.
+const withoutStop = (text: string): string => text.replace(/[.。]$/u, '');
+
 /** This range against the one before. Read it beside the backlog, because items nobody answers would make it look better. */
 export function attentionAnswer(t: Translate, report: InsightsReport, range: string): InsightAnswer {
   const acts = report.values.attentionActs;
@@ -53,7 +56,7 @@ export function attentionAnswer(t: Translate, report: InsightsReport, range: str
     ? t('{count, plural, =0 {Nobody had to act} one {People acted once} other {People acted # times}}, against {{before}} in {{past}}.', { count, before: before.text, past: t(past) })
     : t('{count, plural, =0 {Nobody had to act.} one {People acted once.} other {People acted # times.}}', { count });
   const evidence = [t(ATTENTION_ANSWER[ratio?.verdict ?? 'Unavailable'])];
-  if (ratio) evidence.push(t('Acts for each change: {{after}}. Before: {{before}}.', { after: insightText(t, ratio.after), before: insightText(t, ratio.before) }));
+  if (ratio) evidence.push(t('Acts for each change: {{after}}. Before: {{before}}.', { after: withoutStop(insightText(t, ratio.after)), before: withoutStop(insightText(t, ratio.before)) }));
   const open = report.values.attentionBacklog;
   if (open && !open.unavailable) evidence.push(t('{count, plural, =0 {Nothing waits for you now.} one {One item waits for you now.} other {# items wait for you now.}}', { count: open.numerator ?? 0 }));
   return { question: 'attention', tone: ratio?.verdict === 'Better' ? 'good' : ratio?.verdict === 'Worse' ? 'bad' : 'plain', answer, evidence, links };

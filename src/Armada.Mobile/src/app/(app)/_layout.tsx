@@ -77,7 +77,7 @@ export default function AppTabsLayout() {
           title: t('Needs You'),
           tabBarButtonTestID: 'tab-approvals',
           tabBarAccessibilityLabel: count > 0 ? `${t('Needs You')}, ${count}` : t('Needs You'),
-          tabBarIcon: tabIcon('checkmark-done-circle-outline', 'checkmark-done-circle', count),
+          tabBarIcon: tabIcon('file-tray-outline', 'file-tray', count),
         }}
       />
       <Tabs.Screen

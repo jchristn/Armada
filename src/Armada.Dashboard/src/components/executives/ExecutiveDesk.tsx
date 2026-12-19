@@ -8,7 +8,7 @@ import { useNotifications } from '../../context/NotificationContext';
 import { executivePath } from '../../lib/askNavigation';
 import { canRelease, FREEZE_SCOPE_TEXT, FREEZES_PATH } from '../../lib/freezes';
 import { healthReasonText, reportHref } from '../../lib/reports';
-import { WAKE_OUTCOME_TEXT, wakeHref } from '../../lib/standingOrders';
+import { WAKE_OUTCOME_NAME, WAKE_OUTCOME_TEXT, wakeHref } from '../../lib/standingOrders';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import PendingApprovals, { isCardItem } from '../approvals/PendingApprovals';
 import EmployeeRef from '../employees/EmployeeRef';
@@ -101,7 +101,7 @@ export default function ExecutiveDesk({ executive }: { executive: Employee }) {
         <Panel title={t('Recent wakes')} action={<Link className="btn btn-sm" to={executivePath(executive.id, 'orders')}>{t('Open Standing Orders')}</Link>}>
           {desk.own.wakes.length === 0 ? <p className="text-dim">{t('No wakes yet')}</p> : (
             <ul className="executive-rows">
-              {desk.own.wakes.map((wake) => <li key={wake.id} className={wake.state === 'Quiet' ? 'is-quiet-row' : undefined}><span><Link to={wakeHref(wake.id)}>{formatRelativeTime(wake.utc)}</Link>{wake.text && ` ${wake.text}`}</span>{wake.state && <StatusBadge status={wake.state} title={t(WAKE_OUTCOME_TEXT[wake.state as WakeOutcome] ?? '')} />}</li>)}
+              {desk.own.wakes.map((wake) => <li key={wake.id} className={wake.state === 'Quiet' ? 'is-quiet-row' : undefined}><span><Link to={wakeHref(wake.id)}>{formatRelativeTime(wake.utc)}</Link>{wake.text && ` ${wake.text}`}</span>{wake.state && <StatusBadge status={wake.state} text={WAKE_OUTCOME_NAME[wake.state as WakeOutcome]} title={t(WAKE_OUTCOME_TEXT[wake.state as WakeOutcome] ?? '')} />}</li>)}
             </ul>
           )}
         </Panel>

@@ -1,5 +1,6 @@
 import type { BacklogGroupDefinition, BacklogGroupKey } from './backlogUtils';
 import LoadingValue from '../shared/LoadingValue';
+import { useLocale } from '../../context/LocaleContext';
 
 interface BacklogGroupPillsProps {
   groups: BacklogGroupDefinition[];
@@ -26,8 +27,9 @@ export default function BacklogGroupPills({
   onChange,
   loading = false,
 }: BacklogGroupPillsProps) {
+  const { t } = useLocale();
   return (
-    <div className="backlog-group-pills" role="group" aria-label="Backlog group views" title="Quick views of the backlog by stage. The number is how many items are in each view.">
+    <div className="backlog-group-pills" role="group" aria-label={t('Backlog group views')} title={t('Quick views of the backlog by stage. The number is how many items are in each view.')}>
       {groups.map((group) => (
         <button
           key={group.key}

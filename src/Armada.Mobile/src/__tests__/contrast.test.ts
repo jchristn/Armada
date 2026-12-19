@@ -39,6 +39,7 @@ function pairs(name: ThemeName): Pair[] {
     out.push({ fg: 'warning', bg, min: aa, use: 'warning badges and notes' });
     out.push({ fg: 'success', bg, min: aa, use: 'success badges' });
     out.push({ fg: 'info', bg, min: aa, use: 'running and info badges' });
+    out.push({ fg: 'dispute', bg, min: aa, use: 'the name of a dispute' });
     out.push({ fg: 'control', bg, min: 3, use: 'form control boundary, switch off track' });
     out.push({ fg: 'focus', bg, min: 3, use: 'focused field ring' });
   }
