@@ -27,6 +27,7 @@ _WIRE_NAMES = camel_names(
     "Show",
     "HasOutsidePeople",
     "Enabled",
+    "AnswerKinds",
 )
 
 
@@ -45,6 +46,7 @@ class ChatLinkRequest:
         show (ChatShowEnum | None | Unset):
         has_outside_people (bool | None | Unset):
         enabled (bool | None | Unset):
+        answer_kinds (list[str] | None | Unset):
     """
 
     connection_id: None | str | Unset = UNSET
@@ -58,6 +60,7 @@ class ChatLinkRequest:
     show: ChatShowEnum | None | Unset = UNSET
     has_outside_people: bool | None | Unset = UNSET
     enabled: bool | None | Unset = UNSET
+    answer_kinds: list[str] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -138,6 +141,15 @@ class ChatLinkRequest:
         else:
             enabled = self.enabled
 
+        answer_kinds: list[str] | None | Unset
+        if isinstance(self.answer_kinds, Unset):
+            answer_kinds = UNSET
+        elif isinstance(self.answer_kinds, list):
+            answer_kinds = self.answer_kinds
+
+        else:
+            answer_kinds = self.answer_kinds
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -163,6 +175,8 @@ class ChatLinkRequest:
             field_dict["HasOutsidePeople"] = has_outside_people
         if enabled is not UNSET:
             field_dict["Enabled"] = enabled
+        if answer_kinds is not UNSET:
+            field_dict["AnswerKinds"] = answer_kinds
 
         return field_dict
 
@@ -309,6 +323,23 @@ class ChatLinkRequest:
 
         enabled = _parse_enabled(d.pop("Enabled", UNSET))
 
+        def _parse_answer_kinds(data: object) -> list[str] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                answer_kinds_type_0 = cast(list[str], data)
+
+                return answer_kinds_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[str] | None | Unset, data)
+
+        answer_kinds = _parse_answer_kinds(d.pop("AnswerKinds", UNSET))
+
         chat_link_request = cls(
             connection_id=connection_id,
             channel_id=channel_id,
@@ -321,6 +352,7 @@ class ChatLinkRequest:
             show=show,
             has_outside_people=has_outside_people,
             enabled=enabled,
+            answer_kinds=answer_kinds,
         )
 
         chat_link_request.additional_properties = d

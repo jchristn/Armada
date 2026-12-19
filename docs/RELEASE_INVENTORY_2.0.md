@@ -76,7 +76,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Peers, remote employees and employees as MCP tools | `docs/PEERS.md`, `docs/REMOTE_EMPLOYEES.md` | AG-4.12, AG-4.13, AG-4.14, AG-4.15, AG-4.33 |
 | New repositories | `docs/NEW_REPOSITORIES.md` | AG-6.16 |
 | Standing orders and wakes | `docs/STANDING_ORDERS.md` | AG-5.29 |
-| Chat: Slack and Microsoft Teams | `docs/CHAT.md` | AG-16.1, AG-16.2, AG-16.19 |
+| Chat: Slack and Microsoft Teams, and when to use A2A, MCP or chat | `docs/A2A_MCP_AND_CHAT.md`, `docs/CHAT.md` | AG-16.1, AG-16.2, AG-16.14, AG-16.19 |
 | Triggers | `docs/TRIGGERS.md` | AG-5.29 |
 | Harness guides | `docs/ANTIGRAVITY_AS_ORCHESTRATOR.md`, `docs/CLAUDE_CODE_AS_ORCHESTRATOR.md`, `docs/CODEX_AS_ORCHESTRATOR.md`, `docs/CURSOR_AS_ORCHESTRATOR.md` and 12 more | AG-2.9, AG-12.7 |
 | Upgrading and compatibility | `docs/COMPATIBILITY.md`, `docs/REMOVED_IN_2.0.md`, `docs/SDKS.md`, `docs/UPGRADING.md` | AG-12.5 |

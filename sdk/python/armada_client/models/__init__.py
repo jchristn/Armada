@@ -315,6 +315,8 @@ if TYPE_CHECKING:
     from .captain_tool_summary import CaptainToolSummary
     from .captain_tools_query import CaptainToolsQuery
     from .chat_app_manifest import ChatAppManifest
+    from .chat_card import ChatCard
+    from .chat_card_option import ChatCardOption
     from .chat_channel_check import ChatChannelCheck
     from .chat_channel_check_request import ChatChannelCheckRequest
     from .chat_connection import ChatConnection
@@ -2241,6 +2243,8 @@ _MODULES = {
     "CaptainToolSummary": ".captain_tool_summary",
     "CaptainToolsQuery": ".captain_tools_query",
     "ChatAppManifest": ".chat_app_manifest",
+    "ChatCard": ".chat_card",
+    "ChatCardOption": ".chat_card_option",
     "ChatChannelCheck": ".chat_channel_check",
     "ChatChannelCheckRequest": ".chat_channel_check_request",
     "ChatConnection": ".chat_connection",
@@ -4154,6 +4158,8 @@ __all__ = (
     "CaptainToolsQuery",
     "CaptainToolSummary",
     "ChatAppManifest",
+    "ChatCard",
+    "ChatCardOption",
     "ChatChannelCheck",
     "ChatChannelCheckRequest",
     "ChatConnection",
