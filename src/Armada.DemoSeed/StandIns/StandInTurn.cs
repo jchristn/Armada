@@ -12,7 +12,7 @@ namespace Armada.DemoSeed.StandIns
     public sealed class StandInTurn
     {
         private static readonly Regex _Self = new Regex(@"You are (.+?), .*\(emp_", RegexOptions.Compiled);
-        private static readonly Regex _Issue = new Regex(@"Issue #\d+:? ([^\n]+)", RegexOptions.Compiled);
+        private static readonly Regex _Issue = new Regex(@"Issue [^\s#]*#\d+(?: [a-z]+)?: (.+?)(?= \[/UNTRUSTED|\n|$)", RegexOptions.Compiled);
         private static readonly Regex _Work = new Regex(@"^(please )?(fix|build|change|add|make|write|implement|repair)\b", RegexOptions.Compiled);
 
         private static readonly Regex _Update = new Regex(@"^\s*Rewrite this status update .*?\nUpdate: (.+?)(?:\nWork: |$)", RegexOptions.Compiled | RegexOptions.Singleline);
@@ -91,6 +91,14 @@ namespace Armada.DemoSeed.StandIns
         {
             string asked = request.ToLowerInvariant();
             bool vp = me == "VP of Product";
+            if (request.Contains("aap_", StringComparison.Ordinal))
+            {
+                // Armada tells what became of a proposal. The same is never asked for a second time.
+                _Voice.Say(request.Contains("It ran successfully.", StringComparison.Ordinal) ? "Thank you. It is done, and you see the result above."
+                    : request.Contains("It failed:", StringComparison.Ordinal) ? "You agreed, but it did not work. The reason is above." : "Understood. I leave it as it is.");
+                return;
+            }
+
             if (asked.Contains("issue 7", StringComparison.Ordinal) || asked.Contains("cart is empty", StringComparison.Ordinal))
             {
                 await DispatchAsync("Empty cart", "The app closes when the cart is empty", "Opening the checkout with an empty cart closes the app. It should say that the cart is empty.", "FullPipeline", vp).ConfigureAwait(false);

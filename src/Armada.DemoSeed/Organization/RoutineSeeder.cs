@@ -39,7 +39,21 @@ namespace Armada.DemoSeed.Organization
             await MemoriesAsync().ConfigureAwait(false);
             // Nothing is due before somebody asks for it, so that a fresh environment is quiet and the store demo spends nothing.
             foreach (StandingOrder order in _Story.Orders.Values)
-                await _Story.Rows.ExecuteAsync("UPDATE standing_orders SET next_due_utc = @due" + (_Story.Work == DemoCaptainsEnum.None ? ", state = 'Paused'" : "") + " WHERE id = @id", new Row { ["due"] = _Story.Now.AddHours(20), ["id"] = order.Id }).ConfigureAwait(false);
+                await _Story.Rows.ExecuteAsync("UPDATE standing_orders SET next_due_utc = @due" + (_Story.Work == DemoCaptainsEnum.None ? ", state = 'Paused'" : "") + " WHERE id = @id", new Row { ["due"] = Due(order.Definition.Title), ["id"] = order.Id }).ConfigureAwait(false);
+        }
+
+        private DateTime Due(string title)
+        {
+            if (title == "Weekly dependency check") return Next(DayOfWeek.Monday, 6);
+            if (title == "Weekly brief") return Next(DayOfWeek.Friday, 15);
+            return _Story.Now.AddHours(20);
+        }
+
+        private DateTime Next(DayOfWeek day, int hour)
+        {
+            DateTime at = _Story.Now.Date.AddHours(hour);
+            while (at.DayOfWeek != day || at <= _Story.Now.AddHours(1)) at = at.AddDays(1);
+            return at;
         }
 
         private async Task<string> TriggersAsync()

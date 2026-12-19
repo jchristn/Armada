@@ -326,7 +326,7 @@ namespace Armada.DemoSeed
                 null, null, CaptainSelectionStrategyEnum.MostRemainingAllowance, CaptainTargetSourceEnum.Employee, "EmployeePriority1", claude, "claude-foundation").ConfigureAwait(false);
 
             // The pipeline's Judge stage: lowest-usage Codex, the subscription login ranks ahead of the API key.
-            await SeedDecisionAsync(voyage, vessel, "Review: pagination for the refunds list", LegacyPersonaDuties.Judge, 180,
+            await SeedDecisionAsync(voyage, vessel, "Check the pagination of the refunds list", LegacyPersonaDuties.Judge, 180,
                 new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.Codex, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance },
                 CaptainTargetSourceEnum.Stage, CaptainSelectionStrategyEnum.MostRemainingAllowance, CaptainTargetSourceEnum.Stage, "RequestedTarget",
                 new string[] { "codex-a-judge", "codex-key-judge" }, "codex-a-judge").ConfigureAwait(false);

@@ -21,6 +21,7 @@ namespace Armada.DemoSeed.StandIns
         private static readonly Regex _Intent = new Regex(@"pin_[A-Za-z0-9_]+", RegexOptions.Compiled);
         private static readonly Regex _Proposed = new Regex(@"Proposed: ([0-9.]+)\. ", RegexOptions.Compiled);
 
+        private static readonly Regex _Published = new Regex(@"^Publish ([0-9][0-9A-Za-z.\-]*) of ", RegexOptions.Compiled | RegexOptions.Multiline);
         private static readonly Regex _Short = new Regex(@"Mission: (.+?) Branch: ", RegexOptions.Compiled);
         private static readonly Regex _Role = new Regex(@"You are an Armada (architect|product manager|test engineer|linter|judge|usability engineer|worker) agent", RegexOptions.Compiled);
         private static readonly Regex _Tool = new Regex(@"armada_submit_(plan|verdict|result|triage|release|report)\b", RegexOptions.Compiled);
@@ -161,14 +162,13 @@ namespace Armada.DemoSeed.StandIns
                 evidence.Add(Run("/bin/sh", script));
             }
 
-
             if (_Instructions.Contains("publish_package", StringComparison.Ordinal))
             {
                 foreach (string intent in _Intent.Matches(_Instructions).Select(m => m.Value).Distinct())
                     evidence.Add(Armada.Runtimes.Mcp.McpToolClient.RenderResultText(await _Tools.CallAsync("publish_package", new { intentId = intent }).ConfigureAwait(false)));
             }
 
-            await SubmitAsync("armada_submit_release", new { version = "", artifacts = Array.Empty<object>(), evidence, summary = "Ran the commands of the release." }).ConfigureAwait(false);
+            await SubmitAsync("armada_submit_release", new { version = _Published.Match(_Instructions).Groups[1].Value, artifacts = Array.Empty<object>(), evidence, summary = "Ran the commands of the release." }).ConfigureAwait(false);
         }
 
         private Task ReportAsync(DutyEnum duty, string summary)

@@ -211,10 +211,10 @@ namespace Armada.DemoSeed
 
             Mission ledger = await CreateMissionAsync(voyage, vessel, "Record refunds in the ledger export", LegacyPersonaDuties.Worker, "qwen-worker-1", MissionStatusEnum.Testing, 40, null, plan.Id).ConfigureAwait(false);
 
-            Mission review = await CreateMissionAsync(voyage, vessel, "Review: refund endpoint and validation", LegacyPersonaDuties.Judge, "opus-judge", MissionStatusEnum.Review, 60, null, refunds.Id).ConfigureAwait(false);
+            Mission review = await CreateMissionAsync(voyage, vessel, "Check the refund endpoint and its validation", LegacyPersonaDuties.Judge, "opus-judge", MissionStatusEnum.Review, 60, null, refunds.Id).ConfigureAwait(false);
             await DemoHistorySeeder.AddOutcomeAsync(_Db, review, _Captains["opus-judge"], 1, StageDispositionEnum.Completed, null, null, review.StartedUtc!.Value, _Now.AddMinutes(-35)).ConfigureAwait(false);
 
-            await CreateMissionAsync(voyage, vessel, "Review: ledger export", LegacyPersonaDuties.Judge, "opus-judge", MissionStatusEnum.Pending, 30, null, ledger.Id).ConfigureAwait(false);
+            await CreateMissionAsync(voyage, vessel, "Check the ledger export", LegacyPersonaDuties.Judge, "opus-judge", MissionStatusEnum.Pending, 30, null, ledger.Id).ConfigureAwait(false);
             return voyage;
         }
 
@@ -224,7 +224,7 @@ namespace Armada.DemoSeed
             Vessel web = _Vessels["web-storefront"];
             await CreateMissionAsync(checkout, web, "Split the checkout form into steps", LegacyPersonaDuties.Worker, "sonnet-worker", MissionStatusEnum.PullRequestOpen, 580, null).ConfigureAwait(false);
             await CreateMissionAsync(checkout, web, "Add address autocomplete", LegacyPersonaDuties.Worker, "qwen-worker-2", MissionStatusEnum.WorkProduced, 400, null).ConfigureAwait(false);
-            await CreateMissionAsync(checkout, web, "Review: checkout steps", LegacyPersonaDuties.Judge, "opus-judge", MissionStatusEnum.Review, 120, null).ConfigureAwait(false);
+            await CreateMissionAsync(checkout, web, "Check the checkout steps", LegacyPersonaDuties.Judge, "opus-judge", MissionStatusEnum.Review, 120, null).ConfigureAwait(false);
             Mission tests = await CreateMissionAsync(checkout, web, "Checkout end-to-end tests", LegacyPersonaDuties.Worker, "sonnet-worker", MissionStatusEnum.Testing, 25, null).ConfigureAwait(false);
             await CreateMissionAsync(checkout, web, "Update the checkout screenshots in the docs", LegacyPersonaDuties.Worker, null, MissionStatusEnum.Pending, 20, null, tests.Id).ConfigureAwait(false);
 
