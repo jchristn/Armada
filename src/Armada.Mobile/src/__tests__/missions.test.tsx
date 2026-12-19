@@ -254,13 +254,13 @@ describe('Mission detail', () => {
   });
 
   it('on a 1.x Admiral offers no link and no black box that would only say it needs 2.0', async () => {
-    // The provider starts without a contract, so it is known when the mission arrives, as after a sign-in.
-    api.getMission.mockImplementation(async () => {
-      applyContract(contractProblemOf({ status: 'healthy', version: '1.8.0', contractVersion: '1.0' }) ?? null);
-      return mission({ status: 'Failed', vesselId: 'vsl_1', captainId: 'cpt_1', voyageId: 'vyg_1', failureReason: 'It broke.' });
-    });
-    await renderScreen(<MissionDetail id="msn_1" />);
+    api.getMission.mockResolvedValue(mission({ status: 'Failed', vesselId: 'vsl_1', captainId: 'cpt_1', voyageId: 'vyg_1', failureReason: 'It broke.' }));
+    const { socket } = await renderScreen(<MissionDetail id="msn_1" />);
     expect(await screen.findByText('It broke.')).toBeTruthy();
+    applyContract(contractProblemOf({ status: 'healthy', version: '1.8.0', contractVersion: '1.0' }) ?? null);
+    api.getMission.mockResolvedValue(mission({ status: 'Failed', vesselId: 'vsl_1', captainId: 'cpt_1', voyageId: 'vyg_1', failureReason: 'It broke again.' }));
+    await act(async () => { socket.message({ type: 'mission.changed', data: { id: 'msn_1', status: 'Failed' } }); });
+    expect(await screen.findByText('It broke again.')).toBeTruthy();
     expect(screen.getByRole('link', { name: /Voyage/ })).toBeTruthy();
     expect(screen.queryByRole('link', { name: /Vessel|Captain/ })).toBeNull();
     expect(screen.queryByTestId('bbx-panel')).toBeNull();

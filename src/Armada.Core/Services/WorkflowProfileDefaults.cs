@@ -53,6 +53,23 @@ namespace Armada.Core.Services
             }
         }
 
+        /// <summary>
+        /// The active defaults that share a scope with another one, which an older release could store. In each group the
+        /// first is the one Armada uses; saving it as the default clears the others.
+        /// </summary>
+        /// <param name="profiles">Profiles.</param>
+        /// <returns>The groups; empty when every scope has one default at most.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when profiles is null.</exception>
+        public static List<List<WorkflowProfile>> Duplicates(IEnumerable<WorkflowProfile> profiles)
+        {
+            ArgumentNullException.ThrowIfNull(profiles);
+            return profiles.Where(p => p.IsDefault && p.Active)
+                .GroupBy(p => String.Join("|", p.TenantId, p.Scope, p.Scope == WorkflowProfileScopeEnum.Fleet ? p.FleetId : p.Scope == WorkflowProfileScopeEnum.Vessel ? p.VesselId : ""), StringComparer.Ordinal)
+                .Where(g => g.Count() > 1)
+                .Select(g => g.OrderByDescending(p => p.LastUpdateUtc).ThenBy(p => p.Id, StringComparer.Ordinal).ToList())
+                .ToList();
+        }
+
         #endregion
 
         #region Private-Methods

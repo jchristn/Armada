@@ -18856,7 +18856,10 @@
         "Voyages deleted: {{success}}.": "Viajes eliminados: {{success}}.",
         "Voyages deleted: {{success}}. Failed: {{failed}}.": "Viajes eliminados: {{success}}. Con error: {{failed}}.",
         "Voyages cancelled: {{success}}.": "Viajes cancelados: {{success}}.",
-        "Voyages cancelled: {{success}}. Failed: {{failed}}.": "Viajes cancelados: {{success}}. Con error: {{failed}}."
+        "Voyages cancelled: {{success}}. Failed: {{failed}}.": "Viajes cancelados: {{success}}. Con error: {{failed}}.",
+        "More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.": "Más de un perfil de flujo de trabajo predeterminado tiene el mismo ámbito: {{names}}. Armada usa {{name}}.",
+        "Keep only {{name}} as default": "Dejar solo {{name}} como predeterminado",
+        "Duplicate defaults": "Predeterminados duplicados"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -37185,7 +37188,10 @@
         "Voyages deleted: {{success}}.": "已删除 {{success}} 个航程。",
         "Voyages deleted: {{success}}. Failed: {{failed}}.": "已删除 {{success}} 个航程，{{failed}} 个失败。",
         "Voyages cancelled: {{success}}.": "已取消 {{success}} 个航程。",
-        "Voyages cancelled: {{success}}. Failed: {{failed}}.": "已取消 {{success}} 个航程。{{failed}} 个失败。"
+        "Voyages cancelled: {{success}}. Failed: {{failed}}.": "已取消 {{success}} 个航程。{{failed}} 个失败。",
+        "More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.": "同一范围内有多个默认工作流配置文件：{{names}}。Armada 使用 {{name}}。",
+        "Keep only {{name}} as default": "仅保留 {{name}} 为默认",
+        "Duplicate defaults": "重复的默认项"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -55485,7 +55491,10 @@
         "Voyages deleted: {{success}}.": "已刪除 {{success}} 個航程。",
         "Voyages deleted: {{success}}. Failed: {{failed}}.": "已刪除 {{success}} 個航程，{{failed}} 個失敗。",
         "Voyages cancelled: {{success}}.": "已取消 {{success}} 個航程。",
-        "Voyages cancelled: {{success}}. Failed: {{failed}}.": "已取消 {{success}} 個航程。{{failed}} 個失敗。"
+        "Voyages cancelled: {{success}}. Failed: {{failed}}.": "已取消 {{success}} 個航程。{{failed}} 個失敗。",
+        "More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.": "同一範圍內有多個預設工作流程設定檔：{{names}}。Armada 使用 {{name}}。",
+        "Keep only {{name}} as default": "只保留 {{name}} 為預設",
+        "Duplicate defaults": "重複的預設"
       },
       "sections": {}
     },
@@ -73766,7 +73775,10 @@
         "Voyages deleted: {{success}}.": "刪除咗 {{success}} 個航程。",
         "Voyages deleted: {{success}}. Failed: {{failed}}.": "刪除咗 {{success}} 個航程，{{failed}} 個失敗。",
         "Voyages cancelled: {{success}}.": "已取消 {{success}} 個航程。",
-        "Voyages cancelled: {{success}}. Failed: {{failed}}.": "已取消 {{success}} 個航程。{{failed}} 個失敗。"
+        "Voyages cancelled: {{success}}. Failed: {{failed}}.": "已取消 {{success}} 個航程。{{failed}} 個失敗。",
+        "More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.": "同一個範圍有多過一個預設工作流程設定檔：{{names}}。Armada 用緊 {{name}}。",
+        "Keep only {{name}} as default": "淨係保留 {{name}} 做預設",
+        "Duplicate defaults": "重複嘅預設"
       },
       "sections": {}
     },
@@ -92054,7 +92066,10 @@
         "Voyages deleted: {{success}}.": "{{success}} 件の航海を削除しました。",
         "Voyages deleted: {{success}}. Failed: {{failed}}.": "{{success}} 件の航海を削除しました。{{failed}} 件は失敗しました。",
         "Voyages cancelled: {{success}}.": "航海 {{success}} 件をキャンセルしました。",
-        "Voyages cancelled: {{success}}. Failed: {{failed}}.": "航海 {{success}} 件をキャンセルしました。{{failed}} 件は失敗しました。"
+        "Voyages cancelled: {{success}}. Failed: {{failed}}.": "航海 {{success}} 件をキャンセルしました。{{failed}} 件は失敗しました。",
+        "More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.": "同じ範囲に既定のワークフロープロファイルが複数あります: {{names}}。Armada は {{name}} を使用します。",
+        "Keep only {{name}} as default": "{{name}} だけを既定にする",
+        "Duplicate defaults": "重複した既定"
       },
       "sections": {}
     },
@@ -110339,7 +110354,10 @@
         "Voyages deleted: {{success}}.": "Gelöschte Voyages: {{success}}.",
         "Voyages deleted: {{success}}. Failed: {{failed}}.": "Gelöschte Voyages: {{success}}. Fehlgeschlagen: {{failed}}.",
         "Voyages cancelled: {{success}}.": "Abgebrochene Voyages: {{success}}.",
-        "Voyages cancelled: {{success}}. Failed: {{failed}}.": "Abgebrochene Voyages: {{success}}. Fehlgeschlagen: {{failed}}."
+        "Voyages cancelled: {{success}}. Failed: {{failed}}.": "Abgebrochene Voyages: {{success}}. Fehlgeschlagen: {{failed}}.",
+        "More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.": "Mehr als ein Standard-Workflow-Profil hat denselben Geltungsbereich: {{names}}. Armada verwendet {{name}}.",
+        "Keep only {{name}} as default": "Nur {{name}} als Standard behalten",
+        "Duplicate defaults": "Doppelte Standards"
       },
       "sections": {}
     },
@@ -128622,7 +128640,10 @@
         "Voyages deleted: {{success}}.": "Voyages supprimés : {{success}}.",
         "Voyages deleted: {{success}}. Failed: {{failed}}.": "Voyages supprimés : {{success}}. Échecs : {{failed}}.",
         "Voyages cancelled: {{success}}.": "Voyages annulés : {{success}}.",
-        "Voyages cancelled: {{success}}. Failed: {{failed}}.": "Voyages annulés : {{success}}. Échecs : {{failed}}."
+        "Voyages cancelled: {{success}}. Failed: {{failed}}.": "Voyages annulés : {{success}}. Échecs : {{failed}}.",
+        "More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.": "Plusieurs profils de workflow par défaut ont la même portée : {{names}}. Armada utilise {{name}}.",
+        "Keep only {{name}} as default": "Garder seulement {{name}} par défaut",
+        "Duplicate defaults": "Doublons par défaut"
       },
       "sections": {}
     },
@@ -146905,7 +146926,10 @@
         "Voyages deleted: {{success}}.": "Viaggi eliminati: {{success}}.",
         "Voyages deleted: {{success}}. Failed: {{failed}}.": "Viaggi eliminati: {{success}}. Non riusciti: {{failed}}.",
         "Voyages cancelled: {{success}}.": "Viaggi annullati: {{success}}.",
-        "Voyages cancelled: {{success}}. Failed: {{failed}}.": "Viaggi annullati: {{success}}. Non riusciti: {{failed}}."
+        "Voyages cancelled: {{success}}. Failed: {{failed}}.": "Viaggi annullati: {{success}}. Non riusciti: {{failed}}.",
+        "More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.": "Più di un profilo di workflow predefinito ha lo stesso ambito: {{names}}. Armada usa {{name}}.",
+        "Keep only {{name}} as default": "Mantieni solo {{name}} come predefinito",
+        "Duplicate defaults": "Predefiniti duplicati"
       },
       "sections": {}
     }

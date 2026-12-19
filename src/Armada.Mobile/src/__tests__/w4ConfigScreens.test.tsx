@@ -74,6 +74,16 @@ describe('Configuration hub', () => {
     expect(screen.getByTestId('workflow-row-wfp_1-swipe-duplicate')).toBeTruthy();
   });
 
+  it('names duplicate defaults and keeps the one in use', async () => {
+    api.listWorkflowProfiles.mockResolvedValue(page([
+      workflow({ id: 'wfp_old', name: 'Old', isDefault: true, lastUpdateUtc: '2026-01-01T00:00:00Z' }), workflow({ id: 'wfp_new', name: 'New', isDefault: true, lastUpdateUtc: '2026-02-01T00:00:00Z' }),
+    ]) as never);
+    api.updateWorkflowProfile.mockResolvedValue(workflow({ id: 'wfp_new', name: 'New' }));
+    await renderW4Routes(ROUTES, '/configuration?tab=workflow-profiles');
+    await act(async () => { await fireEvent.press(await screen.findByTestId('workflow-keep-default-wfp_new')); });
+    expect(api.updateWorkflowProfile).toHaveBeenCalledWith('wfp_new', expect.objectContaining({ isDefault: true }));
+  });
+
   it('creates a workflow profile from the list', async () => {
     api.createWorkflowProfile.mockResolvedValue(workflow({ id: 'wfp_2', name: 'Node' }));
     api.getWorkflowProfile.mockResolvedValue(workflow({ id: 'wfp_2', name: 'Node' }));
