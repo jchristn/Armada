@@ -13,7 +13,7 @@ import { t, tf } from '../i18n';
 export const SUPPORTED_CONTRACT_MAJOR = CONTRACT_MAJOR;
 
 /** The last version of the extension that speaks contract 1, for someone whose Admiral stays on 1.x. */
-export const LAST_CONTRACT_1_EXTENSION = '1.8.0';
+export const LAST_CONTRACT_1_EXTENSION = '1.7.0';
 
 const updateAdmiral = (): string => tf('Update Armada, or install version {{version}} of this extension (Extensions view, "Install Specific Version...") to keep using a 1.x Admiral.', { version: LAST_CONTRACT_1_EXTENSION });
 
