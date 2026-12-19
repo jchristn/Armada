@@ -10043,6 +10043,7 @@ The largest task an employee does reliably, and the check that every slice of a 
 | GET | `/api/v1/employees/{id}/envelopes` | `EmployeeEnvelopeView`: `Configured`, and `Measured` from the employee's own finished slices |
 | PUT | `/api/v1/employees/{id}/envelopes` | `EmployeeEnvelopeView`. Body `EmployeeEnvelopeRequest`: the scope (`Duty`, `Tier` or `CaptainTarget`), and `MaxFiles`, `MaxSteps`, `MaxContextTokens` and `Capabilities`, or `AcceptMeasured`. The same scope again replaces it; no limit clears it |
 | POST | `/api/v1/plans/fit/preview` | `PlanFitReport`. Body `PlanFitPreviewRequest` (`Plan`, `VesselId`, `Executive`). It changes nothing |
+| GET | `/api/v1/plans/{id}/fit` | `PlanFitReport` of the Plan stage mission `{id}`, with the choices made for its slices. It changes nothing. `409` when the plan is not there yet |
 | PUT | `/api/v1/plans/{id}/slices/{n}/target` | `PlanFitReport`. Body `SliceTargetRequest` (`Employee`, `CaptainTarget`, `Tier`, `Reason`). `{id}` is the Plan stage mission and `{n}` counts from 1. `409` when the plan is not there yet, or is dispatched or failed |
 
 Each slice has a `Result`: `Fits`, `TooLarge`, `NoCandidate` or `Unknown`. Only `TooLarge` and `NoCandidate` keep a plan
