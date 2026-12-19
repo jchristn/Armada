@@ -112,7 +112,7 @@ const ROUTE_PATTERNS: RegExp[] = [
   '/vessels/:id', '/vessels/:id/onboarding', '/vessels/:id/history', '/workspace/:id', '/workspace/:id/:panel',
   '/captains', '/captains/logins', '/captains/logins/:id', '/captains/:id', '/evaluations', '/evaluations/:id', '/model-profiles/:id', '/missions', '/missions/:id', '/voyages/create',
   '/voyages/:id', '/activity', '/signals/:id', '/events/:id', '/docks/:id', '/merge-queue/:id', '/configuration',
-  '/organization', '/employees/:id', '/pipelines/:id', '/prompt-templates/create', '/prompt-templates/:id', '/playbooks/:id',
+  '/organization', '/employees/:id', '/executives', '/executives/:id', '/lineages/:id', '/standing-orders/:id', '/wakes/:id', '/triggers/:id', '/pipelines/:id', '/prompt-templates/create', '/prompt-templates/:id', '/playbooks/:id',
   '/workflow-profiles/:id', '/project-profiles/:id', '/skills/:id', '/inbox', '/blackbox/:id', '/delivery',
   '/fleet-actions', '/fleet-actions/runs/:id', '/checks/:id', '/environments/:id', '/deployments/:id', '/releases/new',
   '/releases/:id', '/incidents/:id', '/runbooks/:id', '/requests/:id', '/api-explorer', '/api-explorer/:id', '/server',
@@ -140,12 +140,15 @@ export function entityRoute(kind: 'mission' | 'voyage' | 'captain' | 'merge', id
   return `/merge-queue/${encoded}`;
 }
 
-/** The page an entity id opens by its prefix (msn_, vyg_, emp_, cpt_, rlg_, mrg_, vsl_, flt_, dck_, mdl_), or undefined. */
+/** The page an entity id opens by its prefix (msn_, vyg_, emp_, sor_, wak_, trg_, cpt_, rlg_, mrg_, vsl_, flt_, dck_, mdl_), or undefined. */
 export function routeForId(id: string): string | undefined {
   const encoded = encodeURIComponent(id);
   if (id.startsWith('msn_')) return `/missions/${encoded}`;
   if (id.startsWith('vyg_')) return `/voyages/${encoded}`;
   if (id.startsWith('emp_')) return `/employees/${encoded}`;
+  if (id.startsWith('sor_')) return `/standing-orders/${encoded}`;
+  if (id.startsWith('wak_')) return `/wakes/${encoded}`;
+  if (id.startsWith('trg_')) return `/triggers/${encoded}`;
   if (id.startsWith('cpt_')) return `/captains/${encoded}`;
   if (id.startsWith('rlg_')) return `/captains/logins/${encoded}`;
   if (id.startsWith('mrg_')) return `/merge-queue/${encoded}`;

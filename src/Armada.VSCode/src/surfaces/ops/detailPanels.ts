@@ -1,12 +1,12 @@
 /*
- * Detail pages in editor tabs, one per entity (opening it again reveals the tab). Each page reloads when the store
+ * Detail pages (missions, voyages, captains, merge entries, reports, standing orders and wakes) in editor tabs, one per entity (opening it again reveals the tab). Each page reloads when the store
  * reports a change in its domain, and pages of running missions and working captains also follow the log every few
  * seconds; updates replace the page body in place, keeping the scroll position.
  */
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import { getCaptain, getCaptainLog, getCaptainSelection, getMergeEntry, getMission, getMissionLog, getVoyage, listMissionSummaries } from 'armada-ai-client';
+import { getCaptain, getCaptainLog, getCaptainSelection, getMergeEntry, getMission, getMissionLog, getReport, getStandingOrder, getVoyage, getWake, listMissionSummaries } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { MissionSummary } from 'armada-ai-client/types/models';
 import { activeLocale, t } from '../../i18n';
@@ -14,12 +14,18 @@ import { describeError } from '../../transport/errors';
 import { getMissionAttempts, getRuntimeLogin } from '../../transport/hostClient';
 import { openAsPage } from '../dashboard/pageRouting';
 import { entityRoute } from '../dashboard/routes';
+import { orderPage, reportPage, wakePage } from '../executive/executivePages';
 import { DetailPage, escapeHtml, isDetailMessage, renderDetailContent, renderDetailHtml } from './detailHtml';
 import { captainPage, mergePage, missionPage, selectionSection, voyagePage } from './detailPages';
 import { ACTIVE_MISSION_STATUSES, OpsDomain, OpsStore } from './opsStore';
 
-/** The kinds of detail page. */
-export type DetailKind = 'mission' | 'voyage' | 'captain' | 'merge';
+/** The kinds of detail page that the dashboard has too, so a setting may open the dashboard's. */
+type EntityKind = 'mission' | 'voyage' | 'captain' | 'merge';
+
+/** The kinds of detail page. A report, a standing order and a wake always open here, to be read beside the code. */
+export type DetailKind = EntityKind | 'report' | 'order' | 'wake';
+
+const isEntity = (kind: DetailKind): kind is EntityKind => kind !== 'report' && kind !== 'order' && kind !== 'wake';
 
 /** Lines of live log shown on a page. */
 const LOG_TAIL_LINES = 60;
@@ -30,6 +36,9 @@ const RELOAD_ON: Record<DetailKind, OpsDomain[]> = {
   voyage: ['voyages', 'missions'],
   captain: ['captains', 'missions'],
   merge: ['merge'],
+  report: [],
+  order: [],
+  wake: [],
 };
 
 interface OpenPage {
@@ -67,7 +76,7 @@ export class DetailPanelManager implements vscode.Disposable {
 
   /** Opens (or reveals) the page for an entity. */
   public async open(kind: DetailKind, id: string): Promise<void> {
-    if (openAsPage(entityRoute(kind, id))) return;
+    if (isEntity(kind) && openAsPage(entityRoute(kind, id))) return;
     const key = `${kind}:${id}`;
     const existing = this._Pages.get(key);
     if (existing) {
@@ -95,6 +104,11 @@ export class DetailPanelManager implements vscode.Disposable {
   public reload(kind: DetailKind, id: string): void {
     const page = this._Pages.get(`${kind}:${id}`);
     if (page) void this.load(page);
+  }
+
+  /** Reloads every open page of these kinds (after a live event that names no page). */
+  public reloadKinds(...kinds: DetailKind[]): void {
+    for (const page of this._Pages.values()) if (kinds.includes(page.kind)) void this.load(page);
   }
 
   public dispose(): void {
@@ -163,6 +177,15 @@ export class DetailPanelManager implements vscode.Disposable {
         const entry = await getMergeEntry(page.id);
         page.live = entry.status === 'Testing';
         return mergePage(entry, this._Store, now);
+      }
+      case 'report':
+        return reportPage(await getReport(page.id));
+      case 'order':
+        return orderPage(await getStandingOrder(page.id));
+      case 'wake': {
+        const wake = await getWake(page.id);
+        const order = await getStandingOrder(wake.standingOrderId).catch(() => undefined);
+        return wakePage(wake, order?.order.definition.title);
       }
     }
   }

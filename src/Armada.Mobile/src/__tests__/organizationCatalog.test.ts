@@ -3,6 +3,9 @@ import { join } from 'path';
 import catalog from '@armada-i18n/armada.json';
 import { EXPOSURE_TEXT } from '../screens/organization/EmployeeSummary';
 import { SECRET_KIND_TEXT } from '../screens/system/VaultTab';
+import { EXECUTIVE_RECORD_KEYS } from '@dashboard/lib/executiveRecords';
+import { CATEGORY_TEXT } from '../push/categoryLabels';
+import { NOTE_SCOPE_TEXT } from '../screens/organization/PinnedNotes';
 import { DUTIES, DUTY_DESCRIPTIONS, DUTY_EXPLANATION, GENERAL_NOTICE } from '../lib/duties';
 
 const LOCALES = ['es', 'zh-Hans', 'zh-Hant', 'yue-Hant', 'ja', 'de', 'fr', 'it'];
@@ -31,6 +34,10 @@ describe('strings of the organization, the duties and the contract check', () =>
       // AG-4.29: who waits for an answer and the vault by name.
       ...fileLiterals('components/approvals/ProposalCard.tsx'), ...fileLiterals('screens/system/VaultTab.tsx'), ...Object.values(EXPOSURE_TEXT), ...Object.values(SECRET_KIND_TEXT),
       'A secret or a token is never revealed on a phone. Reveal it in the dashboard.', 'Vault',
+      // AG-5.25: briefs, standing orders, wakes, agent acts, pinned notes, and what reaches a person and this phone.
+      ...literals('screens/reports'), ...literals('screens/standingOrders'), ...fileLiterals('screens/activity/AgentActsList.tsx'), ...fileLiterals('screens/executives/ExecutiveDetailScreen.tsx'),
+      ...fileLiterals('screens/NeedsYouScreen.tsx'), ...fileLiterals('push/DeliveryPreferencesSection.tsx'), ...fileLiterals('push/NotificationSettingsSection.tsx'), ...EXECUTIVE_RECORD_KEYS,
+      ...Object.values(CATEGORY_TEXT).flatMap((text) => [text.label, text.description]), ...Object.values(NOTE_SCOPE_TEXT), 'Standing orders', 'Reports', 'Notices', 'Agent Acts', 'Wake',
       'Refine', 'Open a conversation with the employee that writes specifications, which refines this item and saves its summary, acceptance criteria, non-goals and rollout constraints.',
       'Most missions this captain can run at once. Blank uses the server default on create.',
     ])];

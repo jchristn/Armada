@@ -12,6 +12,8 @@ import { ASK_VIEW_ID } from '../../src/surfaces/ask/askView';
 import { NAV_VIEW_ID } from '../../src/surfaces/nav/navTree';
 import { ORGANIZATION_VIEW_ID } from '../../src/surfaces/organization/organizationTree';
 import { CONVERSATIONS_VIEW_ID } from '../../src/surfaces/ask/conversationsTree';
+import { REPORTS_VIEW_ID } from '../../src/surfaces/executive/reportsTree';
+import { STANDING_ORDERS_VIEW_ID } from '../../src/surfaces/executive/standingOrdersTree';
 import { OPS_VIEW_IDS } from '../../src/surfaces/ops/opsTrees';
 import { fake, FakeMemento, FakeSecretStorage, Uri } from '../fakes/vscode';
 
@@ -91,15 +93,15 @@ describe('extension manifest and activation', () => {
     assert.deepStrictEqual(MANIFEST.activationEvents, ['onStartupFinished', 'onFileSystem:armada-vessel', 'onWebviewPanel:armada.dashboardPage']);
   });
 
-  it('contributes the Armada container with Needs You, the executives and their conversations, the organization, missions and the Armada tree, and the Explorer Black Box behind its setting', () => {
+  it('contributes the Armada container with Needs You, the executives with their conversations, reports and standing orders, the organization, missions and the Armada tree, and the Explorer Black Box behind its setting', () => {
     const container = MANIFEST.contributes.viewsContainers.activitybar.find((c) => c.id === 'armada');
     assert.ok(container);
     assert.ok(fs.existsSync(path.join(ROOT, container.icon)), 'container icon exists');
-    assert.deepStrictEqual(MANIFEST.contributes.views.armada.map((v) => v.id), [OPS_VIEW_IDS.needsYou, ASK_VIEW_ID, CONVERSATIONS_VIEW_ID, ORGANIZATION_VIEW_ID, OPS_VIEW_IDS.missions, NAV_VIEW_ID]);
+    assert.deepStrictEqual(MANIFEST.contributes.views.armada.map((v) => v.id), [OPS_VIEW_IDS.needsYou, ASK_VIEW_ID, CONVERSATIONS_VIEW_ID, REPORTS_VIEW_ID, STANDING_ORDERS_VIEW_ID, ORGANIZATION_VIEW_ID, OPS_VIEW_IDS.missions, NAV_VIEW_ID]);
     const explorer = MANIFEST.contributes.views.explorer.find((v) => v.id === FAILURES_EXPLORER_VIEW_ID);
     assert.strictEqual(explorer?.when, 'config.armada.failures.showInExplorer');
     assert.strictEqual(MANIFEST.contributes.configuration.properties['armada.failures.showInExplorer'].default, false);
-    for (const view of [OPS_VIEW_IDS.needsYou, OPS_VIEW_IDS.missions, NAV_VIEW_ID, ORGANIZATION_VIEW_ID, CONVERSATIONS_VIEW_ID, FAILURES_EXPLORER_VIEW_ID]) {
+    for (const view of [OPS_VIEW_IDS.needsYou, OPS_VIEW_IDS.missions, NAV_VIEW_ID, ORGANIZATION_VIEW_ID, CONVERSATIONS_VIEW_ID, REPORTS_VIEW_ID, STANDING_ORDERS_VIEW_ID, FAILURES_EXPLORER_VIEW_ID]) {
       const welcome = MANIFEST.contributes.viewsWelcome.filter((w) => w.view === view);
       assert.ok(welcome.some((w) => w.when.includes('!armada.connected') && w.contents.includes('command:armada.connect')), `disconnected welcome for ${view}`);
     }
@@ -119,7 +121,7 @@ describe('extension manifest and activation', () => {
       for (const welcome of MANIFEST.contributes.viewsWelcome) {
         for (const match of welcome.contents.matchAll(/command:([A-Za-z.]+)/g)) assert.ok(contributed.includes(match[1]), `welcome link ${match[1]}`);
       }
-      assert.deepStrictEqual(fake.treeViews, [OPS_VIEW_IDS.needsYou, OPS_VIEW_IDS.missions, NAV_VIEW_ID, ORGANIZATION_VIEW_ID, CONVERSATIONS_VIEW_ID, FAILURES_EXPLORER_VIEW_ID]);
+      assert.deepStrictEqual(fake.treeViews, [OPS_VIEW_IDS.needsYou, OPS_VIEW_IDS.missions, NAV_VIEW_ID, ORGANIZATION_VIEW_ID, REPORTS_VIEW_ID, STANDING_ORDERS_VIEW_ID, CONVERSATIONS_VIEW_ID, FAILURES_EXPLORER_VIEW_ID]);
       assert.deepStrictEqual(fake.statusBarItems.map((i) => (typeof i.command === 'string' ? i.command : (i.command as { command: string } | undefined)?.command)), ['armada.page.open', 'armada.page.open', 'armada.showConnectionActions']);
       assert.strictEqual(api.connection.state.phase, 'disconnected', 'no network work during activate');
       assert.strictEqual(api.liveMode(), 'stopped');
