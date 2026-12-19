@@ -8,7 +8,7 @@ run. It replaces the escalation rules of 1.x: see [UPGRADING.md](UPGRADING.md#es
 
 | Field | Meaning |
 |---|---|
-| `Kind` | `Webhook` (a signed POST from anything), `Event` (an Armada event) or `GitHub` (a GitHub webhook) or `Chat` (messages in a linked Slack or Teams channel). Fixed once created |
+| `Kind` | `Webhook` (a signed POST from anything), `Event` (an Armada event), `GitHub` (a GitHub webhook) or `Chat` (messages in a linked Slack or Teams channel). Fixed once created |
 | `TargetKind` | `StandingOrder` (wake the order named in `StandingOrderId`, which must belong to `Employee`), `Employee` (wake the employee), `Pipeline` (dispatch a voyage on `VesselId`), or `IntakeRule` (GitHub only, see below) |
 | `Employee` | The employee whose work it starts, by id or name. Required, except for a `StandingOrder` target, where it is the order's employee. The work runs as that employee. A [remote employee](REMOTE_EMPLOYEES.md) is refused with `RemoteNotWakeable` |
 | `AuthorityKinds` | The part of the employee's authority that work may use. Empty means none: the work can read, report and propose, and every act asks a person |
