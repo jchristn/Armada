@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   createRelease,
   deleteRelease,
@@ -19,6 +19,7 @@ import type { CheckRun, Deployment, GitHubPullRequestDetail, Objective, Release,
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
+import ReleasePipeline from '../components/releases/ReleasePipeline';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import CopyButton from '../components/shared/CopyButton';
 import DataTable from '../components/shared/DataTable';
@@ -43,6 +44,7 @@ const GITHUB_PULL_REQUEST_PAGE_SIZE = 25;
 export default function ReleaseDetail() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   const { isAdmin, isTenantAdmin } = useAuth();
   const { t, formatDateTime, formatRelativeTime } = useLocale();
@@ -507,6 +509,8 @@ export default function ReleaseDetail() {
           </div>
         </div>
       )}
+
+      {!createMode && release && <ReleasePipeline key={release.id} release={release} vesselName={vesselMap.get(release.vesselId ?? '')} approvalId={params.get('approval')} propagationId={params.get('propagation')} />}
 
       <div className="card playbook-editor-card">
         <div className="detail-grid" style={{ marginBottom: '1rem' }}>

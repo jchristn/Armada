@@ -1,0 +1,27 @@
+/* The release pipeline (AG-8.30). Everything else comes from App.css. */
+.release-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr)); gap: 0.5rem; list-style: none; margin: 0 0 1rem; padding: 0; counter-reset: stage; }
+.release-stages li { border: 1px solid var(--border); border-top: 3px solid var(--border); border-radius: 6px; padding: 0.5rem 0.6rem; min-width: 0; }
+.release-stages li.is-done { border-top-color: var(--green); }
+.release-stages li.is-now { border-top-color: var(--accent); }
+.release-stages li.is-stopped { border-top-color: var(--red); }
+.release-stages strong { display: block; overflow-wrap: anywhere; }
+.release-versions { display: grid; gap: 0.35rem; }
+.release-versions .checkbox-row { align-items: flex-start; }
+.release-versions input[type='text'] { max-width: 14rem; }
+.release-changes ul { margin: 0.25rem 0 0.75rem; padding-left: 1.1rem; }
+.release-changes li { overflow-wrap: anywhere; }
+.release-permanence ul { margin: 0.35rem 0 0; padding-left: 1.1rem; }
+.release-hash { overflow-wrap: anywhere; font-size: 0.78rem; }
+.release-checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.release-checklist li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; align-items: start; }
+.release-checklist .text-dim { overflow-wrap: anywhere; }
+.release-command { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .release-checklist li { grid-template-columns: auto minmax(0, 1fr); }
+  .release-checklist li > a { grid-column: 2; justify-self: start; }
+  .release-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.outward-text { min-width: 12rem; max-width: 34rem; overflow-wrap: anywhere; }
+.outward-text p { margin: 0; white-space: pre-wrap; }
+.release-location { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 0.5rem; align-items: end; margin-bottom: 0.5rem; }
+@media (max-width: 600px) { .release-location { grid-template-columns: minmax(0, 1fr); } }

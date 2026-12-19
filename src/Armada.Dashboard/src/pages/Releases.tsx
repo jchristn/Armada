@@ -7,6 +7,7 @@ import type { Release, ReleaseStatus, ReleaseUpsertRequest, Vessel, WorkflowProf
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
+import StartReleaseDialog from '../components/releases/StartReleaseDialog';
 import ActionMenu from '../components/shared/ActionMenu';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import ErrorModal from '../components/shared/ErrorModal';
@@ -77,6 +78,7 @@ export default function Releases() {
   };
 
   const [showCreate, setShowCreate] = useState(false);
+  const [planning, setPlanning] = useState(false);
   const [editing, setEditing] = useState<Release | null>(null);
   const [saving, setSaving] = useState(false);
   const [createForm, setCreateForm] = useState(EMPTY_CREATE_FORM);
@@ -285,10 +287,11 @@ export default function Releases() {
         actions={(
           <>
             {canManage && (
-              <button className="btn btn-primary" onClick={openCreate} title={t('Draft a release from voyages, missions, and check runs. Blank fields are generated from the linked work.')}>
+              <button className="btn" onClick={openCreate} title={t('Draft a release from voyages, missions, and check runs. Blank fields are generated from the linked work.')}>
                 + {t('Release')}
               </button>
             )}
+            <button className="btn btn-primary" onClick={() => setPlanning(true)} title={t('See what a release of a vessel would do, then start it or rehearse it.')}>{t('Start a release')}</button>
           </>
         )}
       />
@@ -303,6 +306,8 @@ export default function Releases() {
         onConfirm={confirm.onConfirm}
         onCancel={() => setConfirm((current) => ({ ...current, open: false }))}
       />
+
+      {planning && <StartReleaseDialog onClose={() => setPlanning(false)} onStarted={(run) => navigate(`/releases/${encodeURIComponent(run.releaseId)}`)} />}
 
       {showCreate && (
         <div className="modal-overlay" onClick={() => setShowCreate(false)}>
