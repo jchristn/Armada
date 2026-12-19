@@ -45,6 +45,16 @@ export function chatConnectionForm(provider: ChatProvider, connection?: ChatConn
   };
 }
 
+/** The name of a new connection: the service, with a number when there is one already. */
+export function chatFreeName(provider: ChatProvider, taken: readonly string[]): string {
+  const name = CHAT_PROVIDER_TEXT[provider];
+  const used = new Set(taken.map((other) => other.toLowerCase()));
+  for (let number = 1; ; number++) {
+    const free = number === 1 ? name : `${name} ${number}`;
+    if (!used.has(free.toLowerCase())) return free;
+  }
+}
+
 const GUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** What is wrong with a value that was typed, or null. An empty field is not yet wrong. */
@@ -82,7 +92,7 @@ export function chatConnectionBody(form: ChatConnectionForm, stored = false): Ch
 export interface ChatStateBadge { text: string; tone: BadgeTone; icon: BadgeIcon; detail?: string }
 
 /** Codes that end only when a person does something. Armada tries again by itself after any other. */
-const TOKEN_CODES = ['invalid_auth', 'not_authed', 'token_revoked', 'token_expired', 'account_inactive', 'not_allowed_token_type', 'no_credentials', 'http_401'];
+const TOKEN_CODES = ['invalid_auth', 'not_authed', 'token_revoked', 'token_expired', 'account_inactive', 'not_allowed_token_type', 'no_credentials', 'http_400', 'http_401', 'invalid_client', 'unauthorized_client', 'invalid_request', 'invalid_tenant'];
 const APP_CODES = ['missing_scope', 'no_permission', 'link_disabled', 'access_denied', 'http_403', 'socket_mode_disabled', 'protocol_version'];
 const OTHER_CODES = ['app_in_use', 'address_refused', 'unsupported'];
 
@@ -117,6 +127,12 @@ export function chatRemedy(connection: ChatConnection): ChatRemedy {
   return APP_CODES.includes(code) ? 'app' : null;
 }
 
+/** Opens the direct messages with the app; null when the service has no link for it. */
+export function chatDirectUrl(connection: Pick<ChatConnection, 'provider' | 'appId' | 'workspaceId'>): string | null {
+  if (connection.provider !== 'Slack' || !connection.appId) return null;
+  return `https://slack.com/app_redirect?app=${encodeURIComponent(connection.appId)}${connection.workspaceId ? `&team=${encodeURIComponent(connection.workspaceId)}` : ''}`;
+}
+
 /** The page where the app of a connection is changed. */
 export function chatAppUrl(connection: Pick<ChatConnection, 'provider' | 'appId'>): string {
   if (connection.provider === 'Teams') return 'https://dev.teams.microsoft.com/apps';
@@ -145,10 +161,15 @@ export const CHAT_KINDS: readonly ChatLinkKind[] = ['Office', 'TeamFeed', 'Linea
 
 export const CHAT_KIND_TEXT: Record<ChatLinkKind, { name: string; detail: string }> = {
   Office: { name: 'Talk to an executive', detail: 'What people write is said to the executive, and the answer comes back to the thread.' },
-  TeamFeed: { name: 'Follow a team', detail: 'What a manager and the team below do is posted there.' },
-  Lineage: { name: 'Follow one piece of work', detail: 'What one request caused is posted there, until it is done.' },
+  TeamFeed: { name: 'Follow a team', detail: 'What its employees say to each other is posted there.' },
+  Lineage: { name: 'Follow one piece of work', detail: 'What employees say about it is posted there.' },
   NeedsYou: { name: 'What needs you', detail: 'What waits for an answer is posted there.' },
 };
+
+/** The kinds that show what employees say to each other. Only the organization's own people may read such a channel. */
+export function chatIsFeed(kind: ChatLinkKind): boolean {
+  return kind === 'TeamFeed' || kind === 'Lineage';
+}
 
 /** Direct messages go to one person, so they can hold a conversation or what waits for that person. */
 export function chatKinds(direct: boolean): readonly ChatLinkKind[] {
@@ -174,6 +195,7 @@ export function chatPurposeText(kind: ChatLinkKind, name: string, t: Translate):
 /** The settings of a link, in one line. */
 export function chatSettingsText(link: ChatLink, t: Translate): string {
   const parts = link.kind === 'Office' && link.channelId !== DIRECT_CHANNEL ? [t(CHAT_LISTEN_TEXT[link.listen])] : [];
+  if (chatIsFeed(link.kind)) parts.push(t('One thread for each piece of work'));
   parts.push(t(CHAT_SHOW_TEXT[link.show]));
   if (link.posters === 'NamedPeople') parts.push(t('{people, plural, one {# person may write} other {# people may write}}', { people: link.userIds.length }));
   return parts.join(' · ');
@@ -223,11 +245,34 @@ export function chatLinkBody(form: ChatLinkForm, provider: ChatProvider | undefi
   return {
     ...(stored || !provider ? {} : { connectionId: form.connectionId, channelId: form.direct ? DIRECT_CHANNEL : chatChannelId(provider, form.channel) ?? '', kind: form.kind }),
     ...(form.kind === 'Office' || form.kind === 'TeamFeed' ? { employee: form.employeeId } : {}), ...(form.kind === 'Lineage' ? { lineageId: form.lineageId } : {}),
-    listen: form.listen, show: form.show, posters: form.posters, ...(form.posters === 'NamedPeople' ? { userIds: form.userIds } : {}), hasOutsidePeople: form.hasOutsidePeople,
+    listen: form.listen, show: form.show, posters: form.posters, ...(form.posters === 'NamedPeople' ? { userIds: form.userIds } : {}), hasOutsidePeople: !chatIsFeed(form.kind) && form.hasOutsidePeople,
   };
 }
 
 // ---- Messages
+
+/** One thread of a feed: the post that opens it, and what was said below it, oldest first. */
+export interface ChatFeedThread { opening: ChatPost; replies: ChatPost[] }
+
+/** The threads of a feed, the one that was written in last first. `posts` holds the newest posts of its connection. */
+export function chatFeedThreads(posts: readonly ChatPost[], linkId: string): ChatFeedThread[] {
+  const own = posts.filter((post) => post.linkId === linkId && post.sourceKey).sort((a, b) => a.createdUtc.localeCompare(b.createdUtc));
+  const threads = own.filter((post) => !post.threadPostId && !post.threadId).map((opening) => ({ opening, replies: [] as ChatPost[] }));
+  for (const post of own) threads.find(({ opening }) => opening.id === post.threadPostId || (!!post.threadId && opening.providerMessageId === post.threadId))?.replies.push(post);
+  const last = (thread: ChatFeedThread) => (thread.replies[thread.replies.length - 1] ?? thread.opening).createdUtc;
+  return threads.sort((a, b) => last(b).localeCompare(last(a)));
+}
+
+/** The plain first words of a post: its marks are for the chat service. */
+export function chatPlainText(text: string, length = 240): string {
+  const plain = text.replace(/\*\*/g, '');
+  return plain.length > length ? `${plain.slice(0, length)}...` : plain;
+}
+
+/** Whether an answer came back, or a test or a feed reached a channel. A reply to a code does not count. */
+export function chatHasWorked(posts: readonly ChatPost[], links: readonly ChatLink[]): boolean {
+  return posts.some((post) => post.state === 'Sent' && (!!post.conversationId || links.some((link) => link.id === post.linkId && link.channelId === post.channelId)));
+}
 
 export function chatPostBadge(post: Pick<ChatPost, 'state' | 'errorCode'>): ChatStateBadge {
   if (post.state === 'Sent') return { text: 'Posted', tone: 'success', icon: 'check' };

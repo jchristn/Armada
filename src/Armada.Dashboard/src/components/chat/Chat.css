@@ -7,6 +7,7 @@
 .chat-links > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; align-items: start; padding: 0.6rem 0; border-top: 1px solid var(--border); }
 .chat-links > li:first-child { border-top: none; }
 .chat-links > li > div { min-width: 0; overflow-wrap: anywhere; }
+.chat-links > li > details { grid-column: 1 / -1; min-width: 0; }
 .chat-links .chat-actions { display: flex; align-items: center; gap: 0.4rem; }
 .chat-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; counter-reset: chat-step; }
 .chat-steps > li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.6rem; counter-increment: chat-step; }
@@ -37,3 +38,10 @@
 .chat-account-row + .chat-account-row { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 .chat-account-row h4 { margin: 0 0 0.35rem; }
 .chat-choice { display: grid; gap: 0.5rem; }
+.chat-thread { border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem 0.75rem; margin: 0.5rem 0; overflow-wrap: anywhere; }
+.chat-thread p { margin: 0; }
+.chat-thread ul { list-style: none; margin: 0.5rem 0 0; padding: 0 0 0 0.75rem; border-left: 2px solid var(--border); display: grid; gap: 0.5rem; }
+form.card .chat-steps { margin-bottom: 1rem; gap: 1rem; }
+.chat-steps .chat-field { width: 100%; }
+.chat-steps ol { padding-inline-start: 1.25rem; display: grid; gap: 0.6rem; }
+.alert-success + .artifact-card { margin-top: 1rem; }
