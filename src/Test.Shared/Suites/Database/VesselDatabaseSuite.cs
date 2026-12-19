@@ -264,8 +264,10 @@ namespace Test.Shared.Suites.Database
 
                     Vessel? created = await db.Vessels.ReadAsync(vessel.Id);
                     AssertNotNull(created);
-                    AssertEqual("ghp_repo_token", created!.GitHubTokenOverride);
-                    AssertTrue(created.HasGitHubTokenOverride);
+                    AssertTrue(created!.HasGitHubTokenOverride);
+                    AssertNotNull(created.GitHubTokenSecretId, "the token is in the vault");
+                    AssertEqual("ghp_repo_token", await db.Secrets!.RevealAsync(Armada.Core.Services.SecretStore.Purpose, created.GitHubTokenSecretId!, (await db.VaultSecrets.ReadByIdAsync(created.GitHubTokenSecretId!))!.EncryptedValue!));
+                    AssertNull(created.GitHubTokenOverride, "a read does not carry the token");
 
                     created.GitHubTokenOverride = "   ";
                     created.NormalizeGitHubTokenOverride();

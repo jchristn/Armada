@@ -5,7 +5,6 @@
   "reposDirectory": "/app/data/repos",
   "admiralPort": 7890,
   "mcpPort": 7891,
-  "gitHubToken": null,
   "webSocketEnabled": true,
   "deploymentMode": "Split",
   "requireHarborForLaunch": true,

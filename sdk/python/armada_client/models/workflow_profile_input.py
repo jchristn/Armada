@@ -48,7 +48,6 @@ _WIRE_NAMES = camel_names(
     "PublishArtifactCommand",
     "ReleaseVersioningCommand",
     "ChangelogGenerationCommand",
-    "RequiredSecrets",
     "RequiredInputs",
     "ExpectedArtifacts",
     "Environments",
@@ -89,7 +88,6 @@ class WorkflowProfileInput:
         publish_artifact_command (None | str | Unset):
         release_versioning_command (None | str | Unset):
         changelog_generation_command (None | str | Unset):
-        required_secrets (list[str] | Unset):
         required_inputs (list[WorkflowInputReferenceInput] | Unset):
         expected_artifacts (list[str] | Unset):
         environments (list[WorkflowEnvironmentProfileInput] | Unset):
@@ -125,7 +123,6 @@ class WorkflowProfileInput:
     publish_artifact_command: None | str | Unset = UNSET
     release_versioning_command: None | str | Unset = UNSET
     changelog_generation_command: None | str | Unset = UNSET
-    required_secrets: list[str] | Unset = UNSET
     required_inputs: list[WorkflowInputReferenceInput] | Unset = UNSET
     expected_artifacts: list[str] | Unset = UNSET
     environments: list[WorkflowEnvironmentProfileInput] | Unset = UNSET
@@ -280,10 +277,6 @@ class WorkflowProfileInput:
         else:
             changelog_generation_command = self.changelog_generation_command
 
-        required_secrets: list[str] | Unset = UNSET
-        if not isinstance(self.required_secrets, Unset):
-            required_secrets = self.required_secrets
-
         required_inputs: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.required_inputs, Unset):
             required_inputs = []
@@ -369,8 +362,6 @@ class WorkflowProfileInput:
             field_dict["ReleaseVersioningCommand"] = release_versioning_command
         if changelog_generation_command is not UNSET:
             field_dict["ChangelogGenerationCommand"] = changelog_generation_command
-        if required_secrets is not UNSET:
-            field_dict["RequiredSecrets"] = required_secrets
         if required_inputs is not UNSET:
             field_dict["RequiredInputs"] = required_inputs
         if expected_artifacts is not UNSET:
@@ -607,8 +598,6 @@ class WorkflowProfileInput:
 
         changelog_generation_command = _parse_changelog_generation_command(d.pop("ChangelogGenerationCommand", UNSET))
 
-        required_secrets = cast(list[str], d.pop("RequiredSecrets", UNSET))
-
         _required_inputs = d.pop("RequiredInputs", UNSET)
         required_inputs: list[WorkflowInputReferenceInput] | Unset = UNSET
         if _required_inputs is not UNSET:
@@ -672,7 +661,6 @@ class WorkflowProfileInput:
             publish_artifact_command=publish_artifact_command,
             release_versioning_command=release_versioning_command,
             changelog_generation_command=changelog_generation_command,
-            required_secrets=required_secrets,
             required_inputs=required_inputs,
             expected_artifacts=expected_artifacts,
             environments=environments,

@@ -33,6 +33,7 @@ namespace Test.Shared.Infrastructure.OpenApi
             Step("POST", "secrets", "{\"Name\":\"tour-secret\",\"Kind\":\"Token\",\"Value\":\"tour-value-0123456789\"}", "secrets"),
             Step("PUT", "secrets/{id}", "{\"Description\":\"tour\"}"),
             Step("POST", "secrets/{id}/reveal", "{\"Reason\":\"tour\"}"),
+            Step("POST", "vault/rotate-key", "{}"),
             Step("PUT", "credentials/{id}/reveal-scope", "{\"Secrets\":[]}"),
             Step("PUT", "outbound/allowed-networks", "{\"Networks\":[{\"Network\":\"10.0.0.0/8\",\"Reason\":\"tour\"}]}"),
             Step("POST", "authenticate", "{\"TenantId\":\"{{tenants}}\",\"Email\":\"tour@example.com\",\"Password\":\"long-enough-1\"}"),

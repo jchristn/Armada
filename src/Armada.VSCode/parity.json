@@ -1649,6 +1649,14 @@
     },
     {
       "kind": "api",
+      "key": "createSecretReference",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createSkill",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5425,6 +5433,14 @@
     },
     {
       "kind": "api",
+      "key": "rotateMasterKey",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "runAdHocFleetAction",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -7222,6 +7238,22 @@
       "surface": "",
       "milestone": "",
       "notes": "Generic message dialog; VS Code notifications and modal dialogs replace it"
+    },
+    {
+      "kind": "harbor",
+      "key": "window:HarborReasonDialog",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V7",
+      "notes": ""
+    },
+    {
+      "kind": "harbor",
+      "key": "window:HarborSecretDialog",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V7",
+      "notes": ""
     },
     {
       "kind": "harbor",

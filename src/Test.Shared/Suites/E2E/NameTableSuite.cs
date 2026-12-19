@@ -293,10 +293,10 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Secret")
             {
                 Word = "secret",
-                Routes = new List<string> { "GET /api/v1/secrets", "POST /api/v1/secrets", "POST /api/v1/secrets/enumerate", "GET /api/v1/secrets/{id}", "PUT /api/v1/secrets/{id}", "DELETE /api/v1/secrets/{id}", "POST /api/v1/secrets/{id}/reveal" },
-                SocketCommands = new List<string> { "list_secrets", "create_secret", "get_secret", "update_secret", "delete_secret", "reveal_secret" },
+                Routes = new List<string> { "GET /api/v1/secrets", "POST /api/v1/secrets", "POST /api/v1/secrets/enumerate", "GET /api/v1/secrets/{id}", "PUT /api/v1/secrets/{id}", "DELETE /api/v1/secrets/{id}", "POST /api/v1/secrets/{id}/reveal", "POST /api/v1/vault/rotate-key" },
+                SocketCommands = new List<string> { "list_secrets", "create_secret", "get_secret", "update_secret", "delete_secret", "reveal_secret", "rotate_master_key" },
                 EntityTypes = new List<string> { "secrets" },
-                Commands = new List<string> { "secret add", "secret list", "secret remove", "secret reveal", "secret reveals" },
+                Commands = new List<string> { "secret add", "secret replace", "secret list", "secret remove", "secret reveal", "secret reveals", "secret rotate-key" },
                 Client = "SecretsClient",
                 Events = new List<string> { "secret.revealed" },
                 IdPrefix = "sec_"

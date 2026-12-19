@@ -785,6 +785,7 @@ if TYPE_CHECKING:
     from .manifest_step_kind_enum import ManifestStepKindEnum
     from .manifest_step_outcome_enum import ManifestStepOutcomeEnum
     from .manifest_validation_error import ManifestValidationError
+    from .master_key_change import MasterKeyChange
     from .memory import Memory
     from .memory_enumerate_request import MemoryEnumerateRequest
     from .memory_input import MemoryInput
@@ -1234,8 +1235,13 @@ if TYPE_CHECKING:
     from .scratch_workspace_request_input import ScratchWorkspaceRequestInput
     from .scratch_workspace_status_enum import ScratchWorkspaceStatusEnum
     from .secret import Secret
+    from .secret_expiry_stage_enum import SecretExpiryStageEnum
     from .secret_kind_enum import SecretKindEnum
+    from .secret_lease_options import SecretLeaseOptions
+    from .secret_lease_options_input import SecretLeaseOptionsInput
+    from .secret_provider_enum import SecretProviderEnum
     from .secret_reveal_scope import SecretRevealScope
+    from .secret_value_change import SecretValueChange
     from .secret_write_request import SecretWriteRequest
     from .selected_playbook import SelectedPlaybook
     from .selected_playbook_input import SelectedPlaybookInput
@@ -2314,6 +2320,7 @@ _MODULES = {
     "ManifestStepKindEnum": ".manifest_step_kind_enum",
     "ManifestStepOutcomeEnum": ".manifest_step_outcome_enum",
     "ManifestValidationError": ".manifest_validation_error",
+    "MasterKeyChange": ".master_key_change",
     "Memory": ".memory",
     "MemoryEnumerateRequest": ".memory_enumerate_request",
     "MemoryInput": ".memory_input",
@@ -2753,8 +2760,13 @@ _MODULES = {
     "ScratchWorkspaceRequestInput": ".scratch_workspace_request_input",
     "ScratchWorkspaceStatusEnum": ".scratch_workspace_status_enum",
     "Secret": ".secret",
+    "SecretExpiryStageEnum": ".secret_expiry_stage_enum",
     "SecretKindEnum": ".secret_kind_enum",
+    "SecretLeaseOptions": ".secret_lease_options",
+    "SecretLeaseOptionsInput": ".secret_lease_options_input",
+    "SecretProviderEnum": ".secret_provider_enum",
     "SecretRevealScope": ".secret_reveal_scope",
+    "SecretValueChange": ".secret_value_change",
     "SecretWriteRequest": ".secret_write_request",
     "SelectedPlaybook": ".selected_playbook",
     "SelectedPlaybookInput": ".selected_playbook_input",
@@ -3834,6 +3846,7 @@ __all__ = (
     "ManifestStepKindEnum",
     "ManifestStepOutcomeEnum",
     "ManifestValidationError",
+    "MasterKeyChange",
     "Memory",
     "MemoryEnumerateRequest",
     "MemoryInput",
@@ -4273,8 +4286,13 @@ __all__ = (
     "ScratchWorkspaceRequestInput",
     "ScratchWorkspaceStatusEnum",
     "Secret",
+    "SecretExpiryStageEnum",
     "SecretKindEnum",
+    "SecretLeaseOptions",
+    "SecretLeaseOptionsInput",
+    "SecretProviderEnum",
     "SecretRevealScope",
+    "SecretValueChange",
     "SecretWriteRequest",
     "SelectedPlaybook",
     "SelectedPlaybookInput",

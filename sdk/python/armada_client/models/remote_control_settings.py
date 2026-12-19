@@ -21,7 +21,9 @@ _WIRE_NAMES = camel_names(
     "TunnelUrl",
     "InstanceId",
     "EnrollmentToken",
+    "EnrollmentTokenSecret",
     "Password",
+    "PasswordSecret",
 )
 
 
@@ -38,7 +40,9 @@ class RemoteControlSettings:
         tunnel_url (None | str | Unset):
         instance_id (None | str | Unset):
         enrollment_token (None | str | Unset):
+        enrollment_token_secret (None | str | Unset):
         password (None | str | Unset):
+        password_secret (None | str | Unset):
     """
 
     enabled: bool
@@ -50,7 +54,9 @@ class RemoteControlSettings:
     tunnel_url: None | str | Unset = UNSET
     instance_id: None | str | Unset = UNSET
     enrollment_token: None | str | Unset = UNSET
+    enrollment_token_secret: None | str | Unset = UNSET
     password: None | str | Unset = UNSET
+    password_secret: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -84,11 +90,23 @@ class RemoteControlSettings:
         else:
             enrollment_token = self.enrollment_token
 
+        enrollment_token_secret: None | str | Unset
+        if isinstance(self.enrollment_token_secret, Unset):
+            enrollment_token_secret = UNSET
+        else:
+            enrollment_token_secret = self.enrollment_token_secret
+
         password: None | str | Unset
         if isinstance(self.password, Unset):
             password = UNSET
         else:
             password = self.password
+
+        password_secret: None | str | Unset
+        if isinstance(self.password_secret, Unset):
+            password_secret = UNSET
+        else:
+            password_secret = self.password_secret
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -108,8 +126,12 @@ class RemoteControlSettings:
             field_dict["InstanceId"] = instance_id
         if enrollment_token is not UNSET:
             field_dict["EnrollmentToken"] = enrollment_token
+        if enrollment_token_secret is not UNSET:
+            field_dict["EnrollmentTokenSecret"] = enrollment_token_secret
         if password is not UNSET:
             field_dict["Password"] = password
+        if password_secret is not UNSET:
+            field_dict["PasswordSecret"] = password_secret
 
         return field_dict
 
@@ -155,6 +177,15 @@ class RemoteControlSettings:
 
         enrollment_token = _parse_enrollment_token(d.pop("EnrollmentToken", UNSET))
 
+        def _parse_enrollment_token_secret(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        enrollment_token_secret = _parse_enrollment_token_secret(d.pop("EnrollmentTokenSecret", UNSET))
+
         def _parse_password(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -163,6 +194,15 @@ class RemoteControlSettings:
             return cast(None | str | Unset, data)
 
         password = _parse_password(d.pop("Password", UNSET))
+
+        def _parse_password_secret(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        password_secret = _parse_password_secret(d.pop("PasswordSecret", UNSET))
 
         remote_control_settings = cls(
             enabled=enabled,
@@ -174,7 +214,9 @@ class RemoteControlSettings:
             tunnel_url=tunnel_url,
             instance_id=instance_id,
             enrollment_token=enrollment_token,
+            enrollment_token_secret=enrollment_token_secret,
             password=password,
+            password_secret=password_secret,
         )
 
         remote_control_settings.additional_properties = d
