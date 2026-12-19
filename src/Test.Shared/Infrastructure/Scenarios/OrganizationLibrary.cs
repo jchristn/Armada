@@ -50,6 +50,19 @@ namespace Test.Shared.Infrastructure.Scenarios
         }
 
         /// <summary>
+        /// Read every file below a folder of an organization.
+        /// </summary>
+        /// <param name="name">Organization.</param>
+        /// <param name="folder">Folder below the organization's, with forward slashes.</param>
+        /// <returns>Text by path below the folder, with forward slashes.</returns>
+        public static Dictionary<string, string> Files(string name, string folder)
+        {
+            string from = Path.Combine(Root, name, folder.Replace('/', Path.DirectorySeparatorChar));
+            return Directory.GetFiles(from, "*", SearchOption.AllDirectories)
+                .ToDictionary(f => Path.GetRelativePath(from, f).Replace('\\', '/'), f => File.ReadAllText(f).Replace("\r\n", "\n"), StringComparer.Ordinal);
+        }
+
+        /// <summary>
         /// Read the manifest of an organization.
         /// </summary>
         /// <param name="name">Organization.</param>

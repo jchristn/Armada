@@ -1,0 +1,165 @@
+{
+  "story": "The owner asks a VP of Product for a simple to-do app. The VP writes down what will be built and has it cut into two pieces. Each is built, tested and reviewed, and the owner lands it before the next one starts. Then one small change goes the same way. The captains commit the real files of the app from the folder work.",
+  "fleets": ["To-do"],
+  "vessels": [{"name": "todo-app", "fleet": "To-do", "landingMode": "MergeAndPush", "filesFrom": "start"}],
+  "captains": [
+    {"name": "vp", "runtime": "ClaudeCode"},
+    {"name": "team-1", "runtime": "ClaudeCode"},
+    {"name": "team-2", "runtime": "ClaudeCode"}
+  ],
+  "steps": [
+    {
+      "title": "The owner asks for the app",
+      "ask": "To-do VP",
+      "text": "Build the to-do app that REQUEST.md describes.",
+      "answer": "Accounts come first.",
+      "parts": [
+        {
+          "who": "To-do VP",
+          "do": [
+            {"call": "assign_work", "with": {"employee": "To-do Planner", "kind": "Question", "title": "Cut the to-do app into pieces", "instructions": "We build one page where each person signs in with an email and a password and keeps a to-do list: add, edit, remove. Nobody sees the list of somebody else. Not in it: password recovery, deleting accounts. Cut it into two or three small pieces."}},
+            {"say": "This is what we build: one page where you create an account with an email and a password, sign in, and add, edit and remove to-dos. Each person sees only their own. Not in it: password recovery and deleting accounts. The Planner cuts it into pieces."}
+          ]
+        },
+        {
+          "who": "To-do Planner",
+          "when": "Cut it into two or three small pieces.",
+          "do": [
+            {"say": "First piece: accounts. Create one, sign in, sign out. Second piece: the list on top of it. Both with Node.js alone and one JSON file. What must be right: passwords are hashed with a salt, a wrong email and a wrong password get the same answer, and nobody reaches the to-do of somebody else by its id."}
+          ]
+        },
+        {
+          "who": "To-do VP",
+          "when": "First piece: accounts.",
+          "do": [
+            {"call": "dispatch", "with": {"title": "Accounts", "vesselId": "{{vessel:todo-app}}", "pipeline": "Tested", "missions": [{"title": "Accounts", "description": "One page where a person creates an account with an email and a password, signs in and signs out. Node.js and its standard library only, data in one JSON file, npm start and npm test. Passwords are hashed with a salt (scrypt). The session is a random value in an HttpOnly, SameSite cookie. A wrong email and a wrong password get the same answer. No password recovery and no deleting of accounts."}]}},
+            {"say": "Accounts come first. The piece is built, tested and reviewed, and then I ask you whether it may land. The list comes after it."}
+          ]
+        },
+        {
+          "who": "To-do Builder",
+          "do": [
+            {"commitFolder": "work/1-accounts/build", "message": "Accounts: create one, sign in, sign out"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "Accounts work: create one, sign in, sign out. npm start runs the app."}},
+            {"say": "Done."}
+          ]
+        },
+        {
+          "who": "To-do Tester",
+          "do": [
+            {"commitFolder": "work/1-accounts/test", "message": "Test the accounts"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "npm test covers the accounts.", "sections": [{"heading": "Coverage Added", "body": "Creating an account, signing in and out, how the password and the session are kept."}, {"heading": "Negative Paths", "body": "A wrong email and a wrong password get the same answer; a short password, an email that is taken, a form of another site and broken JSON are refused."}, {"heading": "Residual Risks", "body": "None."}]}},
+            {"say": "Done."}
+          ]
+        },
+        {
+          "who": "To-do Reviewer",
+          "do": [
+            {"call": "armada_submit_verdict", "with": {"verdict": "PASS", "correctness": "Read accounts.js and server.js: a password is stored as a scrypt hash with its own salt, and a wrong email is answered like a wrong password.", "blastRadius": "The repository held only a request before, so nothing else can break.", "sourceFidelity": "The request asks for this piece. The diff holds it and nothing that was not asked for.", "evidence": {"checksRun": ["npm test"], "inspectedFiles": ["accounts.js", "server.js", "public/page.js"]}}},
+            {"say": "Passed."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The owner lands the first piece",
+      "decide": {"kind": "proposal", "contains": null, "option": "approve"},
+      "parts": [
+        {
+          "who": "To-do VP",
+          "when": "has finished. Results:",
+          "do": [
+            {"call": "dispatch", "with": {"title": "The to-do list", "vesselId": "{{vessel:todo-app}}", "pipeline": "Tested", "missions": [{"title": "The to-do list", "description": "A signed-in person adds, edits and removes to-dos and sees only their own. An empty to-do is refused. Text is shown as text, never as HTML. Nobody reads or changes the to-do of somebody else by its id."}]}},
+            {"say": "People can create an account and sign in now. The list is being built."}
+          ]
+        },
+        {
+          "who": "To-do Builder",
+          "do": [
+            {"commitFolder": "work/2-todos/build", "message": "The to-do list: add, edit, remove"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "A signed-in person adds, edits and removes to-dos."}},
+            {"say": "Done."}
+          ]
+        },
+        {
+          "who": "To-do Tester",
+          "do": [
+            {"commitFolder": "work/2-todos/test", "message": "Test the to-do list"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "npm test covers the list.", "sections": [{"heading": "Coverage Added", "body": "Adding, editing and removing, what the page shows, and that everything is there after a restart."}, {"heading": "Negative Paths", "body": "An empty to-do is refused, and one person cannot read or change the to-do of another by its id."}, {"heading": "Residual Risks", "body": "None."}]}},
+            {"say": "Done."}
+          ]
+        },
+        {
+          "who": "To-do Reviewer",
+          "do": [
+            {"call": "armada_submit_verdict", "with": {"verdict": "PASS", "correctness": "Read todos.js: every read and change looks for the to-do of the signed-in person, and that of somebody else is answered like one that does not exist.", "blastRadius": "server.js has four new routes; the routes of the accounts are as they were.", "sourceFidelity": "The request asks for this piece. The diff holds it and nothing that was not asked for.", "evidence": {"checksRun": ["npm test"], "inspectedFiles": ["todos.js", "server.js", "public/row.js"]}}},
+            {"say": "Passed."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The owner lands the second piece",
+      "decide": {"kind": "proposal", "contains": null, "option": "approve"},
+      "parts": [
+        {
+          "who": "To-do VP",
+          "when": "has finished. Results:",
+          "do": [
+            {"say": "The to-do app works: create an account, sign in, and add, edit and remove to-dos. Start it with npm start and open the address it prints."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The owner asks for one small change",
+      "ask": "To-do VP",
+      "text": "Let me press Enter to save an edit.",
+      "answer": "That is one small piece.",
+      "parts": [
+        {
+          "who": "To-do VP",
+          "do": [
+            {"call": "dispatch", "with": {"title": "Enter saves an edit", "vesselId": "{{vessel:todo-app}}", "pipeline": "Tested", "missions": [{"title": "Enter saves an edit", "description": "While a person edits a to-do, the Enter key saves it, as the Save button does. Nothing else changes."}]}},
+            {"say": "That is one small piece. It is tested and reviewed, and then I ask you whether it may land."}
+          ]
+        },
+        {
+          "who": "To-do Builder",
+          "do": [
+            {"commitFolder": "work/3-enter/build", "message": "Enter saves an edit"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "Enter saves an edit, as Save does."}},
+            {"say": "Done."}
+          ]
+        },
+        {
+          "who": "To-do Tester",
+          "do": [
+            {"commitFolder": "work/3-enter/test", "message": "Test that Enter saves an edit"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "npm test covers the key.", "sections": [{"heading": "Coverage Added", "body": "Enter saves the edit."}, {"heading": "Negative Paths", "body": "Another key does not save, and neither does the Enter that finishes a word of a Japanese or Chinese keyboard."}, {"heading": "Residual Risks", "body": "None."}]}},
+            {"say": "Done."}
+          ]
+        },
+        {
+          "who": "To-do Reviewer",
+          "do": [
+            {"call": "armada_submit_verdict", "with": {"verdict": "PASS", "correctness": "Read public/row.js: the Enter key calls the same function as the Save button.", "blastRadius": "One line in public/row.js. Save, Cancel and Remove are as they were.", "sourceFidelity": "The request asks for this piece. The diff holds it and nothing that was not asked for.", "evidence": {"checksRun": ["npm test"], "inspectedFiles": ["public/row.js"]}}},
+            {"say": "Passed."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The owner lands the change",
+      "decide": {"kind": "proposal", "contains": null, "option": "approve"},
+      "parts": [
+        {
+          "who": "To-do VP",
+          "when": "has finished. Results:",
+          "do": [{"say": "Enter saves an edit now. Start the app again with npm start to see it."}]
+        }
+      ]
+    }
+  ],
+  "end": {"missions": {"To-do Builder": 3, "To-do Tester": 3, "To-do Reviewer": 3}}
+}
