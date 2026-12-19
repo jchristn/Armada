@@ -100,6 +100,7 @@ ENTRIES = [
     ("Docs", "Walkthroughs, one for each reference organization", r"docs/walkthroughs/", "AG-10.7", ""),
     ("Docs", "The tour of 2.0 for a reviewer", r"docs/REVIEW_2\.0\.md$", "AG-10.7", ""),
     ("Docs", "TUI screens shown in the docs", r"docs/tui-screens/", "AG-12.9", ""),
+    ("Docs", "Readiness of 2.0.0", r"docs/READINESS_2\.0\.md$", "AG-11.12", ""),
     ("Docs", "This inventory", r"docs/RELEASE_INVENTORY_2\.0\.md$", "", "Generated"),
 
     ("Deployment", "Grafana dashboards, Prometheus and the collector", r"(docker/armada/observability/|assets/grafana/)", "AG-1.33 AG-2.43 AG-9.25", ""),

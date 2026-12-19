@@ -30,8 +30,8 @@ namespace Test.Shared.Suites.Docs
             ".md", ".cs", ".ts", ".tsx", ".js", ".css", ".html", ".json", ".yaml", ".yml", ".sh", ".bat", ".ps1", ".py", ".toml", ".props", ".csproj", ".axaml"
         };
 
-        // A working document: the inventory is the index of the plan.
-        private static readonly HashSet<string> _MayNameItems = new HashSet<string>(StringComparer.Ordinal) { "RELEASE_INVENTORY_2.0.md" };
+        // Working documents: the inventory is the index of the plan, and the readiness report names the item behind each number.
+        private static readonly HashSet<string> _MayNameItems = new HashSet<string>(StringComparer.Ordinal) { "RELEASE_INVENTORY_2.0.md", "READINESS_2.0.md" };
 
         #endregion
 

@@ -1457,7 +1457,7 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 | Operating an install | [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/DOCKER.md](docs/DOCKER.md), [docs/KUBERNETES.md](docs/KUBERNETES.md), [docs/HOSTED_PLATFORM_CONTRACT.md](docs/HOSTED_PLATFORM_CONTRACT.md), [docs/RUN_ON_STARTUP.md](docs/RUN_ON_STARTUP.md), [docs/TELEMETRY.md](docs/TELEMETRY.md), [docs/ALERTS.md](docs/ALERTS.md), [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
 | Security | [SECURITY.md](SECURITY.md), [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) |
 | Activity and screenshot data | [docs/SYNTHETIC_ACTIVITY.md](docs/SYNTHETIC_ACTIVITY.md), [docs/DEMO_ADMIRAL.md](docs/DEMO_ADMIRAL.md), [docs/REVIEW_2.0.md](docs/REVIEW_2.0.md) |
-| Contributing and testing | [docs/TESTING.md](docs/TESTING.md), [docs/TESTING_PIPELINES.md](docs/TESTING_PIPELINES.md), [docs/CONCURRENCY_TESTING.md](docs/CONCURRENCY_TESTING.md), [docs/TUI_PERFORMANCE.md](docs/TUI_PERFORMANCE.md), [BUILDING_INSTALLERS.md](BUILDING_INSTALLERS.md), [docs/RELEASING.md](docs/RELEASING.md), [docs/RELEASE_INVENTORY_2.0.md](docs/RELEASE_INVENTORY_2.0.md) |
+| Contributing and testing | [docs/TESTING.md](docs/TESTING.md), [docs/TESTING_PIPELINES.md](docs/TESTING_PIPELINES.md), [docs/CONCURRENCY_TESTING.md](docs/CONCURRENCY_TESTING.md), [docs/TUI_PERFORMANCE.md](docs/TUI_PERFORMANCE.md), [BUILDING_INSTALLERS.md](BUILDING_INSTALLERS.md), [docs/RELEASING.md](docs/RELEASING.md), [docs/RELEASE_INVENTORY_2.0.md](docs/RELEASE_INVENTORY_2.0.md), [docs/READINESS_2.0.md](docs/READINESS_2.0.md) |
 
 ## Community
 
