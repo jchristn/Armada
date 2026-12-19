@@ -2122,6 +2122,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 |---|---|---|---|---|
 | `list_executives` | `POST /api/v1/executives/enumerate` |  | `EmployeeEnumerateRequest` | Authenticated |
 | `get_executive` | `GET /api/v1/executives/{id}` | `id` |  | Authenticated |
+| `get_executive_readiness` | `GET /api/v1/executives/{id}/readiness` | `id` |  | Authenticated |
 | `list_executive_templates` | `GET /api/v1/executives/templates` |  |  | Authenticated |
 | `preview_executive` | `POST /api/v1/executives/preview` |  | `ExecutiveCreateRequest` | Authenticated |
 | `create_executive` | `POST /api/v1/executives` |  | `ExecutiveCreateRequest` | Authenticated |

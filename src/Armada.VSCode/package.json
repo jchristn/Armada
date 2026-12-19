@@ -993,6 +993,12 @@
         "icon": "$(clock)"
       },
       {
+        "command": "armada.inbox.aside",
+        "title": "%command.armada.inbox.aside%",
+        "category": "Armada",
+        "icon": "$(history)"
+      },
+      {
         "command": "armada.tab.open",
         "title": "%command.armada.tab.open%",
         "category": "Armada",
@@ -2536,6 +2542,11 @@
           "command": "armada.ops.refresh",
           "when": "view == armadaNeedsYou && armada.connected",
           "group": "navigation@1"
+        },
+        {
+          "command": "armada.inbox.aside",
+          "when": "view == armadaNeedsYou && armada.connected",
+          "group": "navigation@2"
         },
         {
           "command": "armada.ops.refresh",

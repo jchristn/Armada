@@ -108,6 +108,7 @@
   "command.armada.inbox.deny": "拒絕...",
   "command.armada.inbox.allow": "批准並從而家起允許...",
   "command.armada.inbox.snooze": "遲啲處理...",
+  "command.armada.inbox.aside": "顯示擱置咗嘅項目...",
   "command.armada.tab.open": "喺編輯器分頁中開啟檢視...",
   "command.armada.tab.refresh": "重新整理檢視分頁",
   "command.armada.tab.armadaNeedsYou": "喺編輯器分頁中開啟",

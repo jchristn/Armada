@@ -108,6 +108,7 @@
   "command.armada.inbox.deny": "Ablehnen...",
   "command.armada.inbox.allow": "Freigeben und ab jetzt erlauben...",
   "command.armada.inbox.snooze": "Zurückstellen...",
+  "command.armada.inbox.aside": "Zurückgestelltes anzeigen...",
   "command.armada.tab.open": "Ansicht in einem Editor-Tab öffnen...",
   "command.armada.tab.refresh": "Ansichts-Tab aktualisieren",
   "command.armada.tab.armadaNeedsYou": "In Editor-Tab öffnen",

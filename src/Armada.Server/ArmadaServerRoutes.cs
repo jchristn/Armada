@@ -373,7 +373,8 @@ namespace Armada.Server
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Executives and the people in their offices
-            new ExecutiveRoutes(_Components.Employees, _Components.Offices, new ExecutiveCreationService(_Components.Database, _Components.Employees, _Components.AuthorityGrants) { Orders = _Components.StandingOrders }, ArmadaServer.JsonOptions)
+            new ExecutiveRoutes(_Components.Employees, _Components.Offices, new ExecutiveCreationService(_Components.Database, _Components.Employees, _Components.AuthorityGrants) { Orders = _Components.StandingOrders },
+                new TurnReadinessReader(_Components.Database, _Components.Settings, () => _Components.LoginRoutingFacts), ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Lineages and freezes

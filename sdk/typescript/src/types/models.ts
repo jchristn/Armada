@@ -5980,6 +5980,17 @@ export interface ExecutiveCreateRequest {
   reason?: string | null;
 }
 
+/** Whether an employee can answer the caller now. With SignedOut and NoCaptain a message waits until somebody acts. */
+export interface TurnReadiness {
+  state: 'Ready' | 'Busy' | 'Paused' | 'SignedOut' | 'NoCaptain' | string;
+  captainName?: string | null;
+  untilUtc?: string | null;
+  /** The caller can add a captain or sign one in. */
+  canChange: boolean;
+  /** Administrators who can, at most three. */
+  people: string[];
+}
+
 export interface ExecutiveCaptains {
   allowed: number;
   supportApproval: number;

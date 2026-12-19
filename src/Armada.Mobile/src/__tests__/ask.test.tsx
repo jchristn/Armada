@@ -92,6 +92,7 @@ async function emit(type: string, data: unknown) {
 beforeEach(async () => {
   await AsyncStorage.clear();
   jest.clearAllMocks();
+    api.getExecutiveReadiness.mockResolvedValue(undefined as never);
   resetAskSessionForTests();
   Object.defineProperty(AppState, 'currentState', { get: () => 'active', configurable: true });
   api.listCaptains.mockResolvedValue({ objects: [{ id: 'cpt_1', name: 'Ada', runtime: 'ClaudeCode', model: 'opus' }] } as never);
@@ -194,11 +195,12 @@ describe('Ask Armada', () => {
     expect(StyleSheet.flatten(screen.getByTestId('ask-send').props.style).minHeight).toBe(64);
   });
 
-  it('a person without a captain is told so, with a link to Captains, and can still send: the server chooses a captain', async () => {
+  it('nobody can answer: a person is told before sending who can change it, and can still send', async () => {
     api.listCaptains.mockResolvedValue({ objects: [] } as never);
+    api.getExecutiveReadiness.mockResolvedValue({ state: 'NoCaptain', canChange: false, people: ['Ada Lovelace'] } as never);
     await renderAsk();
-    expect(await screen.findByTestId('ask-no-captains')).toBeTruthy();
-    expect(screen.getByText('You have no captain of your own. If the executive has none to use either, nobody answers. Quick actions still work.')).toBeTruthy();
+    expect(await screen.findByTestId('ask-readiness')).toBeTruthy();
+    expect(screen.getByText(/no captain \(AI agent\) may work for you here\. A message waits until this changes\. Ask: Ada Lovelace\./)).toBeTruthy();
     expect(screen.queryByTestId('ask-choose-captain')).toBeNull();
     await act(async () => { await fireEvent.changeText(screen.getByTestId('ask-input'), 'What is going on?'); });
     expect(screen.getByTestId('ask-send')).toBeEnabled();
@@ -206,11 +208,12 @@ describe('Ask Armada', () => {
 
   it('the composer stays outside the region the banners share, so a short window (landscape with the keyboard) cannot push it off screen', async () => {
     api.listCaptains.mockResolvedValue({ objects: [] } as never);
+    api.getExecutiveReadiness.mockResolvedValue({ state: 'NoCaptain', canChange: false, people: ['Ada Lovelace'] } as never);
     await renderAsk();
-    expect(await screen.findByTestId('ask-no-captains')).toBeTruthy();
+    expect(await screen.findByTestId('ask-readiness')).toBeTruthy();
     const above = screen.getByTestId('ask-above-composer');
     expect(StyleSheet.flatten(above.props.style)).toMatchObject({ flex: 1, minHeight: 0, overflow: 'hidden' });
-    expect(within(above).getByTestId('ask-no-captains')).toBeTruthy();
+    expect(within(above).getByTestId('ask-readiness')).toBeTruthy();
     expect(within(above).queryByTestId('ask-composer')).toBeNull();
     expect(screen.getByTestId('ask-composer')).toBeTruthy();
   });
@@ -218,7 +221,7 @@ describe('Ask Armada', () => {
   it('with captains available, no captain notice is shown once one is selected', async () => {
     await renderAsk();
     await waitFor(() => expect(api.listCaptains).toHaveBeenCalled());
-    await waitFor(() => expect(screen.queryByTestId('ask-no-captains')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('ask-readiness')).toBeNull());
     expect(screen.queryByTestId('ask-choose-captain')).toBeNull();
   });
 

@@ -493,7 +493,7 @@ namespace Armada.Server
             _Components.RuntimeFactory.LoginResolver = new DatabaseRuntimeLoginResolver(_Components.Database);
             // ML-2.7: a bound captain on a connected Harbor without the runtime-logins capability is held at admission
             // (HarborLacksRuntimeLogins) instead of failing at launch. The connection manager is created later, so read it lazily.
-            missionService.RuntimeLoginRoutingFacts = new DatabaseRuntimeLoginRoutingFacts(_Components.Database)
+            _Components.LoginRoutingFacts = new DatabaseRuntimeLoginRoutingFacts(_Components.Database)
             {
                 HarborSupportsRuntimeLogins = harborId =>
                 {
@@ -503,6 +503,7 @@ namespace Armada.Server
                 },
                 ApiKeyWindowHoursSource = () => _Components.Settings.EffectiveUsageSelection.ApiKeyWindowHours
             };
+            missionService.RuntimeLoginRoutingFacts = _Components.LoginRoutingFacts;
             _Components.RuntimeLogins = new RuntimeLoginService(_Components.Database, _Components.Logging);
             // API-key logins for a harness with no key variable (OpenCode, Pi and Mux by default) are refused at create.
             _Components.RuntimeLogins.LaunchSettings = () => _Components.Settings.RuntimeLogins.Launch;

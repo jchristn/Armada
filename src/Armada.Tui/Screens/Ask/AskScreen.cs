@@ -796,6 +796,17 @@ namespace Armada.Tui.Screens.Ask
                 }
             }
 
+            Ask.EnsureReadiness();
+            string readiness = String.IsNullOrEmpty(Ask.Conversation.WaitDetail) ? Ask.ReadinessNote : "";
+            if (readiness.Length > 0)
+            {
+                foreach (string line in TextCells.Wrap(readiness, cw - 2).Take(3))
+                {
+                    SurfaceText.FillRow(surface, x0, y, cw, Theme.Text);
+                    SurfaceText.Draw(surface, x0 + 1, y++, line, Theme.Warning, cw - 2);
+                }
+            }
+
             Ask.EnsureTools();
             if (Ask.McpMissing)
             {

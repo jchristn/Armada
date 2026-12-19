@@ -10200,6 +10200,27 @@
                     }
                 },
                 {
+                    "name": "Get Executive Readiness",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/executives/{{executiveId}}/readiness",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "executives",
+                                "{{executiveId}}",
+                                "readiness"
+                            ]
+                        },
+                        "description": "Whether a captain can answer the caller now, which captain holds it, until when, and who can change it. Add captainId for a conversation that names a captain."
+                    }
+                },
+                {
                     "name": "Update Executive",
                     "request": {
                         "method": "PUT",

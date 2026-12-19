@@ -32,6 +32,7 @@ vi.mock('armada-ai-client', async (importOriginal) => {
     getConversationActions: vi.fn(),
     getCaptainTools: vi.fn(),
     listCaptains: vi.fn(),
+    getExecutiveReadiness: vi.fn(async () => null),
     listVessels: vi.fn(),
     listPipelines: vi.fn(),
     enumerateFleetActions: vi.fn(),

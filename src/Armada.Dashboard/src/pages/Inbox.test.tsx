@@ -126,6 +126,25 @@ describe('Needs You on a Monday with many things', () => {
   });
 });
 
+describe('Needs You answered several at once', () => {
+  it('says which item refused, why, and keeps it selected', async () => {
+    const failed = (n: number): InboxItem => ({ ...item('failed', `Failed: Job ${n}`, `/missions/msn_${n}`), id: `msn_${n}`, entityId: `msn_${n}`, options: ['restart'], groupAnswer: true });
+    vi.mocked(getInbox).mockResolvedValueOnce([failed(1), failed(2)]).mockResolvedValue([failed(2)]);
+    vi.mocked(answerInboxItem).mockImplementation(async (id) => { if (id === 'msn_2') throw new Error('refused'); return {} as never; });
+    render(<MemoryRouter initialEntries={['/inbox']}><Inbox /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Select several' }));
+    for (const n of [1, 2]) await userEvent.click(screen.getByRole('checkbox', { name: `Select Failed: Job ${n}` }));
+    await userEvent.click(within(screen.getByRole('group', { name: 'Select several' })).getByRole('button', { name: 'Restart all' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Restart all' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveFocus();
+    expect(alert).toHaveTextContent('Failed: Job 2: The answer was not saved. Try again.');
+    expect(await screen.findByRole('checkbox', { name: 'Select Failed: Job 2' })).toBeChecked();
+    await userEvent.click(within(alert).getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
 describe('Needs You opened from a number in a brief or from a push', () => {
   const open = (address: string) => render(<MemoryRouter initialEntries={[address]}><Routes><Route path="*" element={<><Inbox /><Probe /></>} /></Routes></MemoryRouter>);
 

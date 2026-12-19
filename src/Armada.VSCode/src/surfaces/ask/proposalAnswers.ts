@@ -60,7 +60,8 @@ export async function answerProposal(itemId: string, answer: ProposalAnswer): Pr
   }
   try {
     const result = await answerInboxItem(itemId, request);
-    void vscode.window.showInformationMessage(`Armada: ${request.option === 'deny' ? t('Denied. Nothing was run.') : t('Your answer arrived.')}`);
+    if (result?.proposal?.status === 'Failed') void vscode.window.showWarningMessage(`Armada: ${[result.proposal.summaryText, result.proposal.errorText || t('The action failed.')].filter(Boolean).join(': ')}`);
+    else void vscode.window.showInformationMessage(`Armada: ${request.option === 'deny' ? t('Denied. Nothing was run.') : t('Your answer arrived.')}`);
     return { outcome: 'sent', proposal: result?.proposal ?? null };
   } catch (err) {
     return { outcome: await explainFailure(itemId, err), proposal: null };

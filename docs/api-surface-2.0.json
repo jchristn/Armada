@@ -5322,6 +5322,26 @@
     },
     {
       "method": "GET",
+      "route": "/api/v1/executives/{id}/readiness",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "TurnReadiness",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": ""
+      },
+      "tags": [
+        "Executives"
+      ],
+      "summary": "Read whether an employee can answer now",
+      "experimental": false
+    },
+    {
+      "method": "GET",
       "route": "/api/v1/failure-cause-rules",
       "auth": "Authenticated",
       "resource": "FailureCauseRule:Read",
@@ -30051,6 +30071,7 @@
       "get_escalation",
       "get_event",
       "get_executive",
+      "get_executive_readiness",
       "get_failure_cause_rule",
       "get_finding",
       "get_fleet",
@@ -30763,6 +30784,7 @@
       "get_escalation": "GET /api/v1/escalations/{id}",
       "get_event": "GET /api/v1/events/{id}",
       "get_executive": "GET /api/v1/executives/{id}",
+      "get_executive_readiness": "GET /api/v1/executives/{id}/readiness",
       "get_failure_cause_rule": "GET /api/v1/failure-cause-rules/{id}",
       "get_finding": "GET /api/v1/findings/{id}",
       "get_fleet": "GET /api/v1/fleets/{id}",

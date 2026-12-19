@@ -108,6 +108,7 @@
   "command.armada.inbox.deny": "Deny...",
   "command.armada.inbox.allow": "Approve and Allow From Now On...",
   "command.armada.inbox.snooze": "Snooze...",
+  "command.armada.inbox.aside": "Show What Was Put Aside...",
   "command.armada.tab.open": "Open a View in an Editor Tab...",
   "command.armada.tab.refresh": "Refresh View Tab",
   "command.armada.tab.armadaNeedsYou": "Open in Editor Tab",

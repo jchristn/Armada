@@ -1,5 +1,5 @@
 import type { A2ASigningKey, AgentMessage, AgentMessageQuery, AgentTask, AgentTaskCreateRequest, AgentTaskDetail, AgentTaskQuery, Consult, ConsultQuery, Dispute, DisputeDecisionRequest, DisputeQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Escalation, EscalationAnswerRequest, EscalationDetail, EscalationPassUpRequest, EscalationQuery, Finding, FindingDetail, FindingDisposeRequest, FindingQuery, FindingVerifyRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeReleaseRequest, FreezeRequest, GuardEvent, GuardEventQuery, GuardLimit, GuardLimitInForce, GuardSetRequest, GuardSubject, GuardTable, GuardsInForce, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, InboxDismissRequest, InboxDismissResult, Lineage, LineageDetail, LineageQuery, MessageSendRequest, MessageThread, MessageThreadDetail, MessageThreadQuery } from '../types/models.ts';
-import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
+import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList, TurnReadiness } from '../types/models.ts';
 import type { InsightDefinition, InsightView, InsightsQuery, InsightsReport, InsightsRollupResult, InsightsRollupStatus, LineageSummary, LineageTimelineEntry, RevisionEffect } from '../types/models.ts';
 import type { Budget, BudgetQuery, BudgetRequest, LineageRetrospective } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
@@ -2690,6 +2690,9 @@ const officeMemberPath = (id: string, userId: string) => `${executivePath(id)}/m
 export const enumerateExecutives = (query: EmployeeQuery = {}, opts?: RequestOptions) =>
   post<EnumerationResult<Employee>>(`${EXECUTIVES}/enumerate`, query, opts);
 export const getExecutive = (id: string, opts?: RequestOptions) => get<Employee>(executivePath(id), opts);
+/** Whether a captain can answer the caller now, and who can change it when not. */
+export const getExecutiveReadiness = (id: string, captainId?: string | null, opts?: RequestOptions) =>
+  get<TurnReadiness>(`${executivePath(id)}/readiness${captainId ? `?captainId=${encodeURIComponent(captainId)}` : ''}`, opts);
 /** What an executive can be created from. A template carries no authority. */
 export const listExecutiveTemplates = (opts?: RequestOptions) => get<ExecutiveTemplateList>(`${EXECUTIVES}/templates`, opts);
 /** What the executive of a request could do without asking, before it exists. Writes nothing. */

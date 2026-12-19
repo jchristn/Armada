@@ -2282,6 +2282,14 @@
    "auth": "Authenticated"
   },
   {
+   "method": "get",
+   "path": "/api/v1/executives/{id}/readiness",
+   "summary": "Read whether an employee can answer now",
+   "tag": "Executives",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
    "method": "post",
    "path": "/api/v1/harbors",
    "summary": "[Experimental] Register a Harbor",

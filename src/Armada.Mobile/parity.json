@@ -3881,6 +3881,14 @@
     },
     {
       "kind": "api",
+      "key": "getExecutiveReadiness",
+      "status": "implemented",
+      "mobile": "src/screens/AskScreen.tsx",
+      "workstream": "AG-11.11",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "getFailureCauseRule",
       "status": "not-applicable",
       "mobile": "",
@@ -4690,8 +4698,8 @@
     {
       "kind": "api",
       "key": "getSnoozedInbox",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/components/approvals/AsideSection.tsx",
       "workstream": "W1.3",
       "notes": "Needs-you inbox"
     },

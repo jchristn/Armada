@@ -247,6 +247,18 @@ namespace Armada.Tui.Ask
         }
 
         /// <summary>
+        /// Why nobody can answer the next message, or not yet, and who can change it. Empty when a captain can, or it is not known.
+        /// </summary>
+        public string ReadinessNote
+        {
+            get
+            {
+                return _Readiness == null || _ReadinessKey != ReadinessKey() ? ""
+                    : ReadinessText.Of(Context.Loc, _Readiness, Executives.Label(ConversationExecutiveId));
+            }
+        }
+
+        /// <summary>
         /// The rotating waiting phrase while a turn has produced no text yet (changes every 4 seconds), or empty.
         /// </summary>
         public string WaitingText
@@ -254,7 +266,11 @@ namespace Armada.Tui.Ask
             get
             {
                 if (!Conversation.TurnActive) return "";
-                if (!String.IsNullOrEmpty(Conversation.WaitDetail)) return Conversation.WaitDetail!;
+                if (!String.IsNullOrEmpty(Conversation.WaitDetail))
+                {
+                    string note = ReadinessNote;
+                    return note.Length > 0 ? note : Conversation.WaitDetail!;
+                }
                 DateTime now = Context.Clock.UtcNow;
                 if (now >= _WaitingNextUtc || _Waiting.Length == 0)
                 {
@@ -284,6 +300,9 @@ namespace Armada.Tui.Ask
         private const string ArmadaSocketEventsCaptain = "captain.changed";
         private readonly Dictionary<string, CaptainToolAccessResult> _ToolsCache = new Dictionary<string, CaptainToolAccessResult>(StringComparer.Ordinal);
         private string? _ToolsRequestedFor = null;
+        private TurnReadiness? _Readiness = null;
+        private string? _ReadinessKey = null;
+        private DateTime _ReadinessNextUtc = DateTime.MinValue;
         private readonly HashSet<string> _BusyProposals = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _BusyCliPermissions = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _ToolCallFetches = new HashSet<string>(StringComparer.Ordinal);
@@ -498,6 +517,31 @@ namespace Armada.Tui.Ask
                 {
                     Context.Dispatcher.Post(() => { if (_ToolsRequestedFor == id) _ToolsRequestedFor = null; });
                 }
+            });
+        }
+
+        /// <summary>
+        /// Ask whether the employee can answer, when the conversation changed and every half minute while it cannot.
+        /// </summary>
+        public void EnsureReadiness()
+        {
+            string? employeeId = ConversationExecutiveId;
+            if (String.IsNullOrEmpty(employeeId)) return;
+            string key = ReadinessKey();
+            DateTime now = Context.Clock.UtcNow;
+            bool ready = _Readiness == null || _Readiness.State == TurnReadinessEnum.Ready;
+            if (key == _ReadinessKey && (ready || now < _ReadinessNextUtc)) return;
+            if (key != _ReadinessKey) _Readiness = null;
+            _ReadinessKey = key;
+            _ReadinessNextUtc = now.AddSeconds(30);
+            string? captainId = String.IsNullOrEmpty(ActiveCaptainId) ? null : ActiveCaptainId;
+            ArmadaClient client = Context.Client;
+            _ = Task.Run(async () =>
+            {
+                TurnReadiness? found;
+                try { found = await client.Executives.GetReadinessAsync(employeeId, captainId).ConfigureAwait(false); }
+                catch (ArmadaApiException) { return; }
+                Context.Dispatcher.Post(() => { if (_ReadinessKey == key) _Readiness = found; });
             });
         }
 
@@ -1463,6 +1507,12 @@ namespace Armada.Tui.Ask
         #endregion
 
         #region Private-Methods
+
+        // The wait is part of it: a message that starts to wait asks again.
+        private string ReadinessKey()
+        {
+            return ConversationExecutiveId + " " + ActiveCaptainId + " " + Conversation.WaitDetail;
+        }
 
         private static string EntityKind(string pattern)
         {

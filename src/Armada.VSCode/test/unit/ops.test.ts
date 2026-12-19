@@ -6,6 +6,7 @@ import { isDetailMessage, renderDetailHtml } from '../../src/surfaces/ops/detail
 import { attemptRow, dispositionTone, missionPage, statusTone, voyagePage } from '../../src/surfaces/ops/detailPages';
 import { renderFormHtml } from '../../src/surfaces/ops/formPanel';
 import { parseArmadaDocumentPath } from '../../src/surfaces/ops/opsDocuments';
+import { bringBack } from '../../src/surfaces/ops/inboxAside';
 import { domainsForEvent, OpsStore } from '../../src/surfaces/ops/opsStore';
 import { MissionsTreeProvider, NeedsYouTreeProvider, OpsNode } from '../../src/surfaces/ops/opsTrees';
 import { elapsed, humanize, missionLook } from '../../src/surfaces/ops/presentation';
@@ -269,5 +270,16 @@ describe('views as editor tabs', () => {
     assert.ok(active.kind === 'list' && active.items[0].link?.command === 'armada.mission.open' && active.items[0].link.args?.[0] === 'msn_a');
     assert.ok(active.kind === 'list' && active.items[0].description === 'In Progress · Armada · 30m');
     assert.deepStrictEqual(page.actions.map((a) => a.command), ['armada.dispatch', 'armada.tab.refresh']);
+  });
+});
+
+describe('what was put aside', () => {
+  it('is listed and comes back when it is picked', async () => {
+    const admiralFetch = admiral()
+      .on('POST', '/api/v1/inbox/enumerate', { json: page([{ Id: 'msn_b', Kind: 'review', Severity: 'Warning', Title: 'Review Mission msn_b', Detail: 'waiting', EntityType: 'mission', EntityId: 'msn_b', Href: '/missions/msn_b' }]) })
+      .on('POST', '/api/v1/inbox/msn_b/snooze', { json: { ItemId: 'msn_b', UntilUtc: '2026-11-20T12:00:00Z' } });
+    fake.quickPick.push((items: unknown[]) => items);
+    assert.strictEqual(await bringBack(), true);
+    assert.strictEqual(admiralFetch.calls('POST', '/api/v1/inbox/msn_b/snooze').length, 1);
   });
 });

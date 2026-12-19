@@ -396,6 +396,7 @@ namespace Armada.Server.WebSocket
             // Executives and conversations
             list.Add(List("Executives and conversations", "list_executives", "/executives/enumerate"));
             list.Add(Call("Executives and conversations", "get_executive", "GET", "/executives/{id}"));
+            list.Add(Call("Executives and conversations", "get_executive_readiness", "GET", "/executives/{id}/readiness"));
             list.Add(Call("Executives and conversations", "list_executive_templates", "GET", "/executives/templates"));
             list.Add(Call("Executives and conversations", "preview_executive", "POST", "/executives/preview"));
             list.Add(Call("Executives and conversations", "create_executive", "POST", "/executives"));

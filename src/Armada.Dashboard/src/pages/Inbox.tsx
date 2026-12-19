@@ -31,6 +31,7 @@ import { useAnsweredElsewhere } from '../components/inbox/useAnsweredElsewhere';
 import InboxAnswers from '../components/inbox/InboxAnswers';
 import InboxAside from '../components/inbox/InboxAside';
 import InboxGroup, { AnswerAllButton, sharedAnswer } from '../components/inbox/InboxGroup';
+import RefusedAnswers, { type Refusal } from '../components/inbox/RefusedAnswers';
 import SnoozeButton from '../components/approvals/SnoozeButton';
 import { FEEDBACK_EVENT_PREFIXES } from '../lib/feedback';
 import { APPROVAL_KINDS, INBOX_KINDS, inboxActionLabel, groupInbox, inboxItemKey, isNotice, NOTICE_KINDS, splitInboxTiers } from '../lib/inboxKinds';
@@ -68,6 +69,8 @@ export default function Inbox() {
   // What an answer or a retry ran into. A refresh of the list leaves it: only the person closes it.
   const [error, setError] = useState('');
 
+  // What an answer did not reach or could not carry out.
+  const [refused, setRefused] = useState<Refusal[]>([]);
   const [retrying, setRetrying] = useState<string | null>(null);
 
   const { elsewhere, noteList, settledHere, dismiss: dismissElsewhere } = useAnsweredElsewhere();
@@ -312,12 +315,20 @@ export default function Inbox() {
   function renderList(groups: InboxItem[][], renderOne: (item: InboxItem, index: number) => ReactNode, openGroups = false) {
     const render = (item: InboxItem, index: number) => pickable(item, index, renderOne(item, index));
     return groups.map((group, index) => (group.length === 1 ? render(group[0], index) : (
-      <InboxGroup key={group[0].groupKey} items={group} open={(openGroups && group.length <= DECISION_STEP) || group.some(isWanted) || (!!picked && group.length <= DECISION_STEP)} onSent={(item) => settledHere([item])} onChanged={() => { void acted([]); }}>{group.map(render)}</InboxGroup>
+      <InboxGroup key={group[0].groupKey} items={group} open={(openGroups && group.length <= DECISION_STEP) || group.some(isWanted) || (!!picked && group.length <= DECISION_STEP)} onSent={(item) => settledHere([item])} onChanged={(left) => { setRefused(left); void acted([]); }}>{group.map(render)}</InboxGroup>
     )));
   }
 
   function renderDecision(item: InboxItem, index: number) {
-    if (isCardItem(item)) return <div key={inboxItemKey(item, index)} id={isWanted(item) ? `item-${wanted}` : undefined}><RequestCard item={item} onMoved={() => { void load(); }} onChanged={() => { void acted([item]); }} /></div>;
+    if (isCardItem(item)) return <div key={inboxItemKey(item, index)} id={isWanted(item) ? `item-${wanted}` : undefined}><RequestCard
+      item={item}
+      onMoved={() => { void load(); }}
+      onChanged={(decided) => {
+        // Approved, but what it asked for could not be done. Its card is gone, so the page says it.
+        if (decided?.status === 'Failed') setRefused((before) => [...before, { item, title: decided.summaryText, reason: decided.errorText || t('The action failed.') }]);
+        void acted([item]);
+      }}
+    /></div>;
     if (isFeedbackItem(item)) return <FeedbackItemCard key={inboxItemKey(item, index)} item={item} highlighted={isWanted(item)} onChanged={() => { void acted([item]); }} />;
     return renderItem(item, index);
   }
@@ -374,7 +385,7 @@ export default function Inbox() {
           {pickedItems.length > 0 && (
             <>
               <button type="button" className="btn btn-sm" onClick={() => setPicked([])}>{t('Clear selection')}</button>
-              <AnswerAllButton items={pickedItems} onSent={(item) => settledHere([item])} onChanged={() => { setPicked([]); void acted([]); }} />
+              <AnswerAllButton items={pickedItems} onSent={(item) => settledHere([item])} onChanged={(left) => { setRefused(left); setPicked(left.map(({ item }) => item.id as string)); void acted([]); }} />
               <SnoozeButton itemId={pickedItems.map((item) => item.id as string)} onSnoozed={() => { const aside = pickedItems; setPicked([]); void acted(aside); }} />
             </>
           )}
@@ -382,6 +393,7 @@ export default function Inbox() {
         </div>
       )}
 
+      <RefusedAnswers refused={refused} onDismiss={() => setRefused([])} />
       <AnsweredElsewhere items={elsewhere} onDismiss={dismissElsewhere} />
 
       <div ref={listRef}>
