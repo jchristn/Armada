@@ -519,7 +519,8 @@
             "Manage",
             "Converse",
             "Research",
-            "Triage"
+            "Triage",
+            "Release"
           ]
         },
         "tier": {

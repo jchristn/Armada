@@ -4881,7 +4881,7 @@
       "kind": "api",
       "key": "grantSecret",
       "status": "implemented",
-      "tui": "ArmadaClient.GrantSecretAsync",
+      "tui": "ArmadaClient.SecretGrants.GrantAsync",
       "workstream": "W0.2",
       "notes": "Vault: scopes and networks (2.0.0)"
     },

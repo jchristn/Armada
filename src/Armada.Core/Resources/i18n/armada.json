@@ -17168,7 +17168,10 @@
         "Disputes about a finding": "Disputas sobre un hallazgo",
         "Work a guard stopped": "Trabajo detenido por una protección",
         "Lineages to renew": "Linajes por renovar",
-        "Budgets nearly used up": "Presupuestos casi agotados"
+        "Budgets nearly used up": "Presupuestos casi agotados",
+        "Vault Secret": "Secreto de la bóveda",
+        "VaultSecret": "Secreto de la bóveda",
+        "(Vault secret)": "(Secreto de la bóveda)"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -33804,7 +33807,10 @@
         "Disputes about a finding": "关于问题的争议",
         "Work a guard stopped": "被防护停止的工作",
         "Lineages to renew": "需要续期的谱系",
-        "Budgets nearly used up": "即将用完的预算"
+        "Budgets nearly used up": "即将用完的预算",
+        "Vault Secret": "保险库密钥",
+        "VaultSecret": "保险库密钥",
+        "(Vault secret)": "(保险库密钥)"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -50411,7 +50417,10 @@
         "Disputes about a finding": "關於問題的爭議",
         "Work a guard stopped": "被防護停止的工作",
         "Lineages to renew": "需要續期的譜系",
-        "Budgets nearly used up": "即將用完的預算"
+        "Budgets nearly used up": "即將用完的預算",
+        "Vault Secret": "保險庫密鑰",
+        "VaultSecret": "保險庫密鑰",
+        "(Vault secret)": "(保險庫密鑰)"
       },
       "sections": {}
     },
@@ -66999,7 +67008,10 @@
         "Disputes about a finding": "關於問題嘅爭議",
         "Work a guard stopped": "被防護停咗嘅工作",
         "Lineages to renew": "要續期嘅譜系",
-        "Budgets nearly used up": "就快用完嘅預算"
+        "Budgets nearly used up": "就快用完嘅預算",
+        "Vault Secret": "保險庫密鑰",
+        "VaultSecret": "保險庫密鑰",
+        "(Vault secret)": "(保險庫密鑰)"
       },
       "sections": {}
     },
@@ -83594,7 +83606,10 @@
         "Disputes about a finding": "指摘をめぐる争点",
         "Work a guard stopped": "ガードが止めた作業",
         "Lineages to renew": "更新が必要な系譜",
-        "Budgets nearly used up": "残りわずかな予算"
+        "Budgets nearly used up": "残りわずかな予算",
+        "Vault Secret": "保管庫のシークレット",
+        "VaultSecret": "保管庫のシークレット",
+        "(Vault secret)": "(保管庫のシークレット)"
       },
       "sections": {}
     },
@@ -100184,7 +100199,10 @@
         "Disputes about a finding": "Streitfälle zu einem Befund",
         "Work a guard stopped": "Von einer Schutzregel gestoppte Arbeit",
         "Lineages to renew": "Zu verlängernde Abstammungen",
-        "Budgets nearly used up": "Fast aufgebrauchte Budgets"
+        "Budgets nearly used up": "Fast aufgebrauchte Budgets",
+        "Vault Secret": "Tresorgeheimnis",
+        "VaultSecret": "Tresorgeheimnis",
+        "(Vault secret)": "(Tresorgeheimnis)"
       },
       "sections": {}
     },
@@ -116774,7 +116792,10 @@
         "Disputes about a finding": "Litiges sur un constat",
         "Work a guard stopped": "Travail arrêté par un garde-fou",
         "Lineages to renew": "Lignées à renouveler",
-        "Budgets nearly used up": "Budgets presque épuisés"
+        "Budgets nearly used up": "Budgets presque épuisés",
+        "Vault Secret": "Secret du coffre",
+        "VaultSecret": "Secret du coffre",
+        "(Vault secret)": "(Secret du coffre)"
       },
       "sections": {}
     },
@@ -133364,7 +133385,10 @@
         "Disputes about a finding": "Dispute su un rilievo",
         "Work a guard stopped": "Lavoro fermato da una protezione",
         "Lineages to renew": "Discendenze da rinnovare",
-        "Budgets nearly used up": "Budget quasi esauriti"
+        "Budgets nearly used up": "Budget quasi esauriti",
+        "Vault Secret": "Segreto della cassaforte",
+        "VaultSecret": "Segreto della cassaforte",
+        "(Vault secret)": "(Segreto della cassaforte)"
       },
       "sections": {}
     }

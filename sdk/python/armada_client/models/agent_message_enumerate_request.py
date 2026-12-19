@@ -19,7 +19,6 @@ _WIRE_NAMES = camel_names(
     "MessageThreadId",
     "EmployeeId",
     "Urgency",
-    "LineageId",
     "Order",
     "CreatedAfter",
     "CreatedBefore",
@@ -38,6 +37,7 @@ _WIRE_NAMES = camel_names(
     "WaitingGate",
     "MaxConcurrency",
     "LoginId",
+    "LineageId",
     "ConversationId",
     "UserId",
     "TenantId",
@@ -54,7 +54,6 @@ class AgentMessageEnumerateRequest:
         message_thread_id (None | str | Unset):
         employee_id (None | str | Unset):
         urgency (InboxUrgencyEnum | None | Unset):
-        lineage_id (None | str | Unset):
         order (EnumerationOrderEnum | Unset):
         created_after (datetime.datetime | None | Unset):
         created_before (datetime.datetime | None | Unset):
@@ -73,6 +72,7 @@ class AgentMessageEnumerateRequest:
         waiting_gate (MissionWaitGateEnum | None | Unset):
         max_concurrency (int | None | Unset):
         login_id (None | str | Unset):
+        lineage_id (None | str | Unset):
         conversation_id (None | str | Unset):
         user_id (None | str | Unset):
         tenant_id (None | str | Unset):
@@ -84,7 +84,6 @@ class AgentMessageEnumerateRequest:
     message_thread_id: None | str | Unset = UNSET
     employee_id: None | str | Unset = UNSET
     urgency: InboxUrgencyEnum | None | Unset = UNSET
-    lineage_id: None | str | Unset = UNSET
     order: EnumerationOrderEnum | Unset = UNSET
     created_after: datetime.datetime | None | Unset = UNSET
     created_before: datetime.datetime | None | Unset = UNSET
@@ -103,6 +102,7 @@ class AgentMessageEnumerateRequest:
     waiting_gate: MissionWaitGateEnum | None | Unset = UNSET
     max_concurrency: int | None | Unset = UNSET
     login_id: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
     conversation_id: None | str | Unset = UNSET
     user_id: None | str | Unset = UNSET
     tenant_id: None | str | Unset = UNSET
@@ -131,12 +131,6 @@ class AgentMessageEnumerateRequest:
             urgency = self.urgency.value
         else:
             urgency = self.urgency
-
-        lineage_id: None | str | Unset
-        if isinstance(self.lineage_id, Unset):
-            lineage_id = UNSET
-        else:
-            lineage_id = self.lineage_id
 
         order: str | Unset = UNSET
         if not isinstance(self.order, Unset):
@@ -254,6 +248,12 @@ class AgentMessageEnumerateRequest:
         else:
             login_id = self.login_id
 
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
+
         conversation_id: None | str | Unset
         if isinstance(self.conversation_id, Unset):
             conversation_id = UNSET
@@ -299,8 +299,6 @@ class AgentMessageEnumerateRequest:
             field_dict["EmployeeId"] = employee_id
         if urgency is not UNSET:
             field_dict["Urgency"] = urgency
-        if lineage_id is not UNSET:
-            field_dict["LineageId"] = lineage_id
         if order is not UNSET:
             field_dict["Order"] = order
         if created_after is not UNSET:
@@ -337,6 +335,8 @@ class AgentMessageEnumerateRequest:
             field_dict["MaxConcurrency"] = max_concurrency
         if login_id is not UNSET:
             field_dict["LoginId"] = login_id
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
         if conversation_id is not UNSET:
             field_dict["ConversationId"] = conversation_id
         if user_id is not UNSET:
@@ -390,15 +390,6 @@ class AgentMessageEnumerateRequest:
             return cast(InboxUrgencyEnum | None | Unset, data)
 
         urgency = _parse_urgency(d.pop("Urgency", UNSET))
-
-        def _parse_lineage_id(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
 
         _order = d.pop("Order", UNSET)
         order: EnumerationOrderEnum | Unset
@@ -600,6 +591,15 @@ class AgentMessageEnumerateRequest:
 
         login_id = _parse_login_id(d.pop("LoginId", UNSET))
 
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
         def _parse_conversation_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -658,7 +658,6 @@ class AgentMessageEnumerateRequest:
             message_thread_id=message_thread_id,
             employee_id=employee_id,
             urgency=urgency,
-            lineage_id=lineage_id,
             order=order,
             created_after=created_after,
             created_before=created_before,
@@ -677,6 +676,7 @@ class AgentMessageEnumerateRequest:
             waiting_gate=waiting_gate,
             max_concurrency=max_concurrency,
             login_id=login_id,
+            lineage_id=lineage_id,
             conversation_id=conversation_id,
             user_id=user_id,
             tenant_id=tenant_id,
