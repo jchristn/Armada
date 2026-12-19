@@ -125,9 +125,10 @@ export function chatAppUrl(connection: Pick<ChatConnection, 'provider' | 'appId'
 
 // ---- Channels
 
-/** The id of the channel in a link copied from Slack or Teams, or in the id itself; null when there is none. */
+/** The id of the channel in a link copied from Slack or Teams, or in the id itself, or the #name of a Slack channel, which the server looks up; null when there is none. */
 export function chatChannelId(provider: ChatProvider, text: string): string | null {
   const value = text.trim();
+  if (provider === 'Slack' && /^#[^\s#]+$/.test(value)) return value.toLowerCase();
   if (provider === 'Slack') return (/^([CG][A-Z0-9]{5,})$/.exec(value) ?? /\/(?:archives|client\/[A-Z0-9]+)\/([CG][A-Z0-9]{5,})/.exec(value))?.[1] ?? null;
   let plain = value;
   try { plain = decodeURIComponent(value); } catch { /* Not a link; the text is read as it is. */ }
@@ -137,7 +138,7 @@ export function chatChannelId(provider: ChatProvider, text: string): string | nu
 /** What is wrong with a pasted channel, or null. */
 export function chatChannelProblem(provider: ChatProvider, text: string): string | null {
   if (!text.trim() || chatChannelId(provider, text)) return null;
-  if (provider === 'Slack') return /^#/.test(text.trim()) ? 'A name is not enough. In Slack, choose Copy link on the channel and paste it here.' : 'No channel found in this. In Slack, choose Copy link on the channel and paste it here.';
+  if (provider === 'Slack') return 'No channel found in this. Write its name with #, such as #builds, or choose Copy link on the channel in Slack and paste it here.';
   return 'No channel found in this. In Teams, choose Get link to channel and paste it here.';
 }
 

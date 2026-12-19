@@ -27,6 +27,7 @@ namespace Armada.Core.Services.Chat.Slack
         internal const string DefaultBaseUrl = "https://slack.com/api/";
 
         private const string _Header = "[SlackConnector] ";
+        private const int _MaxListPages = 20;
         private const int _MaxMessageBytes = 4 * 1024 * 1024;
         private static readonly TimeSpan _Drain = TimeSpan.FromSeconds(15);
         private static readonly TimeSpan _Opening = TimeSpan.FromSeconds(30);
@@ -130,13 +131,14 @@ namespace Armada.Core.Services.Chat.Slack
         public async Task<ChatChannel?> FindChannelAsync(string channelId, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(channelId)) throw new ArgumentNullException(nameof(channelId));
+            if (channelId.StartsWith('#')) return await FindByNameAsync(channelId.Substring(1), token).ConfigureAwait(false);
             using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, _BaseUrl + "conversations.info?channel=" + Uri.EscapeDataString(channelId));
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _Context.Secret);
             ChatHttpAnswer answer = await _Http.SendAsync(request, token).ConfigureAwait(false);
             SlackChannelAnswer? read = ChatHttp.Read<SlackChannelAnswer>(answer.Body);
             if (read?.Error == "channel_not_found") return null;
             if (read?.Ok != true || read.Channel == null) throw SlackErrors.For(read?.Error, answer.RetryAfter);
-            return new ChatChannel { Id = channelId, Name = read.Channel.Name, HasOutsidePeople = read.Channel.IsExtShared == true, AppIsIn = read.Channel.IsMember, IsArchived = read.Channel.IsArchived == true };
+            return Describe(channelId, read.Channel);
         }
 
         /// <inheritdoc />
@@ -157,6 +159,31 @@ namespace Armada.Core.Services.Chat.Slack
         public ValueTask DisposeAsync()
         {
             return ValueTask.CompletedTask;
+        }
+
+        private static ChatChannel Describe(string id, SlackChannel channel)
+        {
+            return new ChatChannel { Id = id, Name = channel.Name, HasOutsidePeople = channel.IsExtShared == true, AppIsIn = channel.IsMember, IsArchived = channel.IsArchived == true };
+        }
+
+        // Slack finds no channel by its name, so this reads the list: the public channels, and the private ones that the app is in.
+        private async Task<ChatChannel?> FindByNameAsync(string name, CancellationToken token)
+        {
+            string? cursor = null;
+            for (int page = 0; page < _MaxListPages; page++)
+            {
+                using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, _BaseUrl + "conversations.list?exclude_archived=true&limit=1000&types=public_channel,private_channel" + (cursor == null ? String.Empty : "&cursor=" + Uri.EscapeDataString(cursor)));
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _Context.Secret);
+                ChatHttpAnswer answer = await _Http.SendAsync(request, token).ConfigureAwait(false);
+                SlackChannelListAnswer? read = ChatHttp.Read<SlackChannelListAnswer>(answer.Body);
+                if (read?.Ok != true || read.Channels == null) throw SlackErrors.For(read?.Error, answer.RetryAfter);
+                SlackChannel? found = read.Channels.FirstOrDefault(c => !String.IsNullOrEmpty(c.Id) && String.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+                if (found != null) return Describe(found.Id!, found);
+                cursor = read.Metadata?.NextCursor;
+                if (String.IsNullOrEmpty(cursor)) return null;
+            }
+
+            throw new ChatConnectorException("too_many", "The workspace has too many channels to look one up by name.", false);
         }
 
         private async Task<string> PostAsync(ChatOutgoing message, bool underName, CancellationToken token)

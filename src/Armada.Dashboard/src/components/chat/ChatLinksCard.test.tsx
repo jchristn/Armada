@@ -60,7 +60,7 @@ describe('ChatLinksCard', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Link a channel' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).queryByText('What is it for?')).toBeNull();
-    fireEvent.change(within(dialog).getByLabelText('Link of the channel'), { target: { value: 'https://acme.slack.com/archives/C0123ABCD' } });
+    fireEvent.change(within(dialog).getByLabelText('Name or link of the channel'), { target: { value: 'https://acme.slack.com/archives/C0123ABCD' } });
     expect(await within(dialog).findByText(/The app is in this channel/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Link it' }));
     await waitFor(() => expect(api.createChatLink).toHaveBeenCalledWith(expect.objectContaining({ connectionId: 'chc_1', channelId: 'C0123ABCD', kind: 'Office', employee: 'emp_1' })));
@@ -70,7 +70,7 @@ describe('ChatLinksCard', () => {
     api.checkChatChannel.mockResolvedValue({ channelId: 'C0123ABCD', ready: false, name: 'builds', message: 'This channel is linked already. Change that link, or delete it first.', linkId: 'chl_1' });
     show(<ChatLinksCard employee={{ id: 'emp_1', name: 'Ava', hasOffice: true }} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Link a channel' }));
-    fireEvent.change(screen.getByLabelText('Link of the channel'), { target: { value: 'C0123ABCD' } });
+    fireEvent.change(screen.getByLabelText('Name or link of the channel'), { target: { value: 'C0123ABCD' } });
     expect(await screen.findByText(/This channel is linked already/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Link it' })).toBeDisabled();
   });

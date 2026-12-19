@@ -181,6 +181,7 @@ namespace Test.Shared.Infrastructure
                 case "apps.connections.open": return "{\"ok\":true,\"url\":\"ws://127.0.0.1:" + _Port + "/link/?ticket=" + Interlocked.Increment(ref _Ids) + "\"}";
                 case "chat.postMessage": return "{\"ok\":true,\"channel\":\"C1\",\"ts\":\"1700000000." + Interlocked.Increment(ref _Ids).ToString("000000") + "\",\"message\":{\"text\":\"x\"}}";
                 case "chat.update": return "{\"ok\":true,\"channel\":\"C1\",\"ts\":\"1\",\"text\":\"x\"}";
+                case "conversations.list": return "{\"ok\":true,\"channels\":[{\"id\":\"C1\",\"name\":\"partners\",\"is_ext_shared\":true}],\"response_metadata\":{\"next_cursor\":\"\"}}";
                 case "conversations.info": return "{\"ok\":true,\"channel\":{\"id\":\"C1\",\"name\":\"partners\",\"is_shared\":true,\"is_ext_shared\":true}}";
                 default: return "{\"ok\":false,\"error\":\"unknown_method\"}";
             }

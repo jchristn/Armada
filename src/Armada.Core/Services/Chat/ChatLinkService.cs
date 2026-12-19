@@ -78,7 +78,7 @@ namespace Armada.Core.Services.Chat
             if (request.Kind == null) throw new ArgumentException("Kind is required: Office, TeamFeed, Lineage or NeedsYou.", nameof(request));
             if (String.IsNullOrWhiteSpace(request.ConnectionId)) throw new ArgumentException("ConnectionId is required.", nameof(request));
             ChatConnection connection = await ConnectionAsync(tenantId, request.ConnectionId, token).ConfigureAwait(false) ?? throw new ArgumentException("No chat connection " + request.ConnectionId + " in the tenant.", nameof(request));
-            string channelId = ReadChannelId(connection, request.ChannelId);
+            string channelId = await ReadChannelIdAsync(connection, request.ChannelId, token).ConfigureAwait(false);
             bool direct = channelId == ChatLink.Direct;
             if (direct && request.Kind != ChatLinkKindEnum.Office && request.Kind != ChatLinkKindEnum.NeedsYou) throw new ArgumentException("Direct messages can be tied to an Office or to NeedsYou. A team or a piece of work needs a channel.", nameof(request));
             List<ChatLink> existing = await _Database.ChatLinks.EnumerateByChannelAsync(connection.Id, channelId, token).ConfigureAwait(false);
@@ -127,7 +127,7 @@ namespace Armada.Core.Services.Chat
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(request);
             ChatConnection connection = await ConnectionAsync(ChatAdmin.TenantOf(caller), connectionId, token).ConfigureAwait(false) ?? throw new KeyNotFoundException("Chat connection not found: " + connectionId + ".");
-            ChatChannelCheck check = new ChatChannelCheck { ChannelId = ReadChannelId(connection, request.ChannelId) };
+            ChatChannelCheck check = new ChatChannelCheck { ChannelId = await ReadChannelIdAsync(connection, request.ChannelId, token).ConfigureAwait(false) };
             if (check.ChannelId == ChatLink.Direct)
             {
                 check.Ready = true;
@@ -298,11 +298,23 @@ namespace Armada.Core.Services.Chat
             check.Message = message;
         }
 
-        private static string ReadChannelId(ChatConnection connection, string? given)
+        private async Task<string> ReadChannelIdAsync(ChatConnection connection, string? given, CancellationToken token)
         {
             string channelId = ChatChannelReference.Read(connection.Provider, given);
-            if (channelId.Length == 0 || channelId.Length > _MaxChannelIdLength) throw new ArgumentException("ChannelId is required: the channel's id at the provider or the link to it, or \"direct\" for direct messages to the app.", nameof(given));
-            return channelId;
+            if (channelId.Length == 0 || channelId.Length > _MaxChannelIdLength) throw new ArgumentException("ChannelId is required: the channel's id at the provider, the link to it, the #name of a Slack channel, or \"direct\" for direct messages to the app.", nameof(given));
+            if (!channelId.StartsWith('#')) return channelId;
+            string paste = " In Slack, right-click the channel, choose Copy, Copy link, and give that link.";
+            ChatChannel? found;
+            try
+            {
+                found = FindChannel == null ? null : await FindChannel(connection, channelId, token).ConfigureAwait(false);
+            }
+            catch (ChatConnectorException ex)
+            {
+                throw new ArgumentException((ex.Code == SlackErrors.MissingScope ? "The app may not look channels up by name." : channelId + " could not be looked up: " + ex.Message) + paste, nameof(given), ex);
+            }
+
+            return found?.Id ?? throw new ArgumentException("The app sees no channel " + channelId + ". Check the name. A private channel shows up after you invite the app to it." + paste, nameof(given));
         }
 
         private async Task<ChatConnection?> ConnectionAsync(string tenantId, string? idOrName, CancellationToken token)

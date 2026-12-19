@@ -7,6 +7,7 @@ namespace Armada.Tui.Screens.Organization
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Routing;
+    using Armada.Tui.Screens.ChatSetup;
     using Armada.Tui.Screens.Entities;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
@@ -95,6 +96,7 @@ namespace Armada.Tui.Screens.Organization
             });
             if (!first) return;
             ScreenOps.Quiet(_Context, () => EntityLookups.VesselsAsync(_Context.Client), rows => Know(rows.Select(v => new KeyValuePair<string, string>(v.Id, v.Name))));
+            ScreenOps.Quiet(_Context, () => ChatDialogs.ScopeNamesAsync(_Context), Know);
             ScreenOps.Quiet(_Context, () => EntityLookups.FleetsAsync(_Context.Client), rows => Know(rows.Select(f => new KeyValuePair<string, string>(f.Id, f.Name))));
         }
 

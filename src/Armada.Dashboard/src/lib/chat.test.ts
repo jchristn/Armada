@@ -48,7 +48,8 @@ describe('a linked channel', () => {
     expect(chatChannelId('Slack', 'https://acme.slack.com/archives/C0123ABCD/p1700000000')).toBe('C0123ABCD');
     expect(chatChannelId('Slack', 'https://app.slack.com/client/T01/G0123ABCD')).toBe('G0123ABCD');
     expect(chatChannelId('Teams', 'https://teams.microsoft.com/l/channel/19%3Aabc%40thread.tacv2/General?groupId=1')).toBe('19:abc@thread.tacv2');
-    expect(chatChannelProblem('Slack', '#builds')).toMatch(/A name is not enough/);
+    expect(chatChannelId('Slack', ' #Builds ')).toBe('#builds');
+    expect(chatChannelProblem('Slack', 'builds')).toMatch(/Write its name with #/);
     expect(chatChannelProblem('Teams', 'https://example.com/%')).toMatch(/No channel found/);
   });
 

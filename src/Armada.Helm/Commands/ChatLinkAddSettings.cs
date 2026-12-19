@@ -16,9 +16,9 @@ namespace Armada.Helm.Commands
         public string Connection { get; set; } = "";
 
         /// <summary>
-        /// The channel's link as the chat copies it, its ID, or 'direct' for direct messages to the app
+        /// The channel's link as the chat copies it, its ID, the name of a Slack channel, or 'direct' for direct messages to the app
         /// </summary>
-        [Description("The channel's link as the chat copies it, its ID, or 'direct' for direct messages to the app")]
+        [Description("The channel's link as the chat copies it, its ID, the name of a Slack channel in quotes (\"#builds\"), or 'direct' for direct messages to the app")]
         [CommandArgument(1, "<CHANNEL>")]
         public string Channel { get; set; } = "";
 
