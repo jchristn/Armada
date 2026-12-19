@@ -127,8 +127,7 @@ namespace Armada.Server
 
             await RequireVisibleReferencesAsync(caller, profile, token).ConfigureAwait(false);
             await RequireValidAsync(profile, token).ConfigureAwait(false);
-            await EnsureUniqueDefaultAsync(profile, token).ConfigureAwait(false);
-            return await _Database.WorkflowProfiles.CreateAsync(profile, token).ConfigureAwait(false);
+            return (await WorkflowProfileDefaults.SaveAsync(_Database, profile, true, null, token).ConfigureAwait(false))!;
         }
 
         /// <summary>
@@ -162,8 +161,7 @@ namespace Armada.Server
 
             await RequireVisibleReferencesAsync(caller, existing, token).ConfigureAwait(false);
             await RequireValidAsync(existing, token).ConfigureAwait(false);
-            await EnsureUniqueDefaultAsync(existing, token).ConfigureAwait(false);
-            return await _Database.WorkflowProfiles.UpdateAsync(existing, token).ConfigureAwait(false);
+            return (await WorkflowProfileDefaults.SaveAsync(_Database, existing, false, null, token).ConfigureAwait(false))!;
         }
 
         /// <summary>
@@ -359,30 +357,6 @@ namespace Armada.Server
             CollectionBounds.Validate(profile);
             WorkflowProfileValidationResult validation = await _Service.ValidateAsync(profile, token).ConfigureAwait(false);
             if (!validation.IsValid) throw new ArgumentException(String.Join(" ", validation.Errors));
-        }
-
-        private async Task EnsureUniqueDefaultAsync(WorkflowProfile profile, CancellationToken token)
-        {
-            if (!profile.IsDefault) return;
-
-            WorkflowProfileQuery query = new WorkflowProfileQuery
-            {
-                TenantId = profile.TenantId,
-                Scope = profile.Scope,
-                MaxResults = 1000
-            };
-
-            if (profile.Scope == WorkflowProfileScopeEnum.Fleet)
-                query.FleetId = profile.FleetId;
-            if (profile.Scope == WorkflowProfileScopeEnum.Vessel)
-                query.VesselId = profile.VesselId;
-
-            List<WorkflowProfile> peers = await _Database.WorkflowProfiles.EnumerateAllAsync(query, token).ConfigureAwait(false);
-            foreach (WorkflowProfile peer in peers.Where(item => item.IsDefault && !String.Equals(item.Id, profile.Id, StringComparison.Ordinal)))
-            {
-                peer.IsDefault = false;
-                await _Database.WorkflowProfiles.UpdateAsync(peer, token).ConfigureAwait(false);
-            }
         }
 
         private async Task<Vessel> ReadAccessibleVesselAsync(AuthContext caller, string? vesselId, CancellationToken token)

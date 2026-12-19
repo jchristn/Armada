@@ -874,7 +874,11 @@ calls them without a proposal.
   `preview_mission_overlap`.
 - **Chaining overlapping missions.** Set `serializeOverlappingMissions` on the vessel (REST, `add_vessel`,
   `update_vessel`) and a mission that overlaps an active one is dispatched with `DependsOnMissionId` set to it, so it
-  starts after that mission lands. A dependency you set yourself is never replaced.
+  starts after that mission lands. A dependency you set yourself is never replaced. When the mission it waits for fails or
+  is cancelled, or its voyage ends before the change landed, the chained mission is released within one health cycle, also
+  after an Admiral restart, or chained to the next older active mission it overlaps (`mission.dependency_released`). A
+  mission outside that voyage whose dependency you set yourself needs the change: it keeps waiting, says so in its wait
+  reason, and a question in Needs You asks whether it may start without it ([ESCALATIONS.md](ESCALATIONS.md#waiting-work)).
 - **Soft directory reservations.** An active mission whose scoped files sit in a hotspot directory (at least
   `blackBox.hotspotReservationThreshold` entries, default 3, 0 turns it off) reserves it; a second mission there is
   warned or chained. List them with `GET /api/v1/vessels/{id}/reservations` or `list_vessel_reservations`.

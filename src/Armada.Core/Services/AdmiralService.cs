@@ -208,6 +208,17 @@ namespace Armada.Core.Services
 
         internal UnlandedWorkRecovery WorkRecovery { get; }
 
+        /// <summary>
+        /// Asks a person about missions that wait for a change that will not land. Null until the escalations start.
+        /// </summary>
+        public IDependencyQuestions? DependencyQuestions
+        {
+            get => EndedDependencies.Questions;
+            set => EndedDependencies.Questions = value;
+        }
+
+        internal EndedDependencyRelease EndedDependencies { get; }
+
         /// <summary>Shared with the Admiral collaborators.</summary>
         internal LoggingModule Logging => _Logging;
 
@@ -412,6 +423,7 @@ namespace Armada.Core.Services
             Recovery = new AdmiralRecoveryPhases(this);
             StaleCaptains = new AdmiralStaleCaptainCleanup(this);
             WorkRecovery = new UnlandedWorkRecovery(_Settings);
+            EndedDependencies = new EndedDependencyRelease(_Database, Transitions, () => DispatchAdvisor, RequestDispatch, _Logging);
             StageOverruns = new StageOverrunHandler(this);
             WaitingMissions = new MissionWaiting(this);
             MissionApprovalParking parking = new MissionApprovalParking(Database, WaitingMissions);
@@ -490,6 +502,7 @@ namespace Armada.Core.Services
             ScratchWorkspaceRequest? workspaceRequest = mission.Workspace;
             if (_ScratchWorkspaces != null) await _ScratchWorkspaces.ValidateRequestAsync(mission, token).ConfigureAwait(false);
             mission = await _Database.Missions.CreateAsync(mission, token).ConfigureAwait(false);
+            if (advice?.SerializedAfterMissionId != null) await EndedDependencyRelease.RecordChainAsync(_Database, mission, token).ConfigureAwait(false);
             if (workspaceRequest != null && _ScratchWorkspaces != null)
             {
                 mission.Workspace = workspaceRequest;
@@ -755,6 +768,8 @@ namespace Armada.Core.Services
                 int settled = await _Missions.SettleStagesBehindFailedDependenciesAsync(token).ConfigureAwait(false);
                 if (settled > 0) _Logging.Info(_Header + "settled the waiting stages of " + settled + " failed or cancelled mission(s)");
             }, token).ConfigureAwait(false);
+
+            await RunHealthPhaseAsync("missions behind ended work", () => EndedDependencies.SweepAsync(token), token).ConfigureAwait(false);
 
             // Re-drive pipeline handoffs that dangled: WorkProduced missions whose downstream
             // Pending stage was never prepared and would otherwise never be dispatched.

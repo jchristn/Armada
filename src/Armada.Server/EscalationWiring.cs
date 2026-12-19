@@ -43,6 +43,7 @@ namespace Armada.Server
             DisputeService disputes = new DisputeService(components.Database, guard, components.Logging) { Turns = turns };
             admiral.Waiting.Turns = turns;
             guard.Escalations = escalations;
+            admiral.DependencyQuestions = escalations;
             components.Escalations = escalations;
             components.Disputes = disputes;
 

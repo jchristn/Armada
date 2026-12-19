@@ -118,11 +118,12 @@ namespace Armada.Core.Services
                     built.CreatedUtc = resolved.CreatedUtc;
                     built.LastUpdateUtc = DateTime.UtcNow;
                     _Logging.Info(_Header + "vessel " + vessel.Id + " now recognized as " + key + "; upgrading its generic profile");
-                    return await _Database.WorkflowProfiles.UpdateAsync(built, token).ConfigureAwait(false);
+                    return await WorkflowProfileDefaults.SaveAsync(_Database, built, false, () => IsUnchangedAsync(system, vessel, resolved, token), token).ConfigureAwait(false);
                 }
 
-                _Logging.Info(_Header + "vessel " + vessel.Id + " (" + vessel.Name + ") had no workflow profile; created one from the " + key + " template");
-                return await _Database.WorkflowProfiles.CreateAsync(built, token).ConfigureAwait(false);
+                WorkflowProfile? created = await WorkflowProfileDefaults.SaveAsync(_Database, built, true, () => IsUnchangedAsync(system, vessel, null, token), token).ConfigureAwait(false);
+                if (created != null) _Logging.Info(_Header + "vessel " + vessel.Id + " (" + vessel.Name + ") had no workflow profile; created one from the " + key + " template");
+                return created;
             }
             catch (OperationCanceledException)
             {
@@ -200,6 +201,13 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // Reading the repository can take a while, and a person may have saved a profile meanwhile. Theirs stays.
+        private async Task<bool> IsUnchangedAsync(AuthContext system, Vessel vessel, WorkflowProfile? before, CancellationToken token)
+        {
+            WorkflowProfile? now = await _Profiles.ResolveForVesselAsync(system, vessel, null, token).ConfigureAwait(false);
+            return String.Equals(now?.Id, before?.Id, StringComparison.Ordinal) && String.Equals(now?.SourceTemplate, before?.SourceTemplate, StringComparison.Ordinal);
+        }
 
         private static string Ref(Vessel vessel)
         {

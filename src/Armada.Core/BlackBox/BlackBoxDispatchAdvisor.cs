@@ -102,6 +102,19 @@ namespace Armada.Core.BlackBox
             return advice;
         }
 
+        /// <inheritdoc />
+        public async Task<string?> SuggestEarlierAsync(Mission mission, Vessel vessel, IReadOnlyCollection<string> excludedIds, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(mission);
+            ArgumentNullException.ThrowIfNull(vessel);
+            ArgumentNullException.ThrowIfNull(excludedIds);
+            if (!vessel.SerializeOverlappingMissions || mission.IsEvaluation) return null;
+            VesselOverlapContext context = await _Analyzer.LoadAsync(vessel, mission.Id, token).ConfigureAwait(false);
+            context.ActiveMissions.RemoveAll(a => excludedIds.Contains(a.Mission.Id) || a.Mission.CreatedUtc > mission.CreatedUtc
+                || (a.Mission.CreatedUtc == mission.CreatedUtc && String.CompareOrdinal(a.Mission.Id, mission.Id) >= 0));
+            return MissionOverlapAnalyzer.Compare(context, MissionOverlapAnalyzer.LikelyFiles(mission, context.Tracked), null, null).SuggestedDependsOnMissionId;
+        }
+
         #endregion
     }
 }
