@@ -364,9 +364,9 @@ namespace Armada.Helm.Commands
                 // GET /api/v1/runtime-logins (1.6.0). An older Admiral has no such route.
                 loginResult = await GetAllAsync<RuntimeLogin>("/api/v1/runtime-logins").ConfigureAwait(false);
             }
-            catch
+            catch (Exception ex)
             {
-                Say("[dim]SKIP  Runtime logins (this Admiral does not report them)[/]");
+                Say("[dim]SKIP  Runtime logins (" + DoctorSkip.Reason(ex) + ")[/]");
                 return 0;
             }
 
@@ -420,15 +420,19 @@ namespace Armada.Helm.Commands
         private async Task<int> CheckContainmentAsync()
         {
             List<ContainmentFinding> findings = new List<ContainmentFinding>();
+            Exception? failure = null;
             try
             {
                 List<ContainmentFinding>? lines = await GetAsync<List<ContainmentFinding>>("/api/v1/doctor").ConfigureAwait(false);
                 findings = ContainmentFinding.Select(lines);
                 if (lines != null) findings.AddRange(lines.Where(l => l.Name == AntigravityProfileEntries.CheckName || l.Name == DoctorCheckNames.ApprovalTokens || l.Name == DoctorCheckNames.RevealTokens || l.Name == DoctorCheckNames.ToolServers || l.Name == DoctorCheckNames.Toolchains || l.Name == DoctorCheckNames.KeyReaders || l.Name == DoctorCheckNames.ExecutiveCaptains || l.Name == DoctorCheckNames.ScratchStorage || l.Name == DoctorCheckNames.Triggers || l.Name == DoctorCheckNames.Budgets || l.Name == DoctorCheckNames.A2AAddress));
             }
-            catch { }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
 
-            if (findings.Count == 0) Say("[dim]SKIP  Containment (the Admiral could not be asked, or is older than this check)[/]");
+            if (findings.Count == 0) Say("[dim]SKIP  Containment (" + DoctorSkip.Reason(failure) + ")[/]");
             foreach (ContainmentFinding finding in findings)
             {
                 string line = Markup.Escape(finding.Name + ": " + finding.Message);
@@ -444,13 +448,17 @@ namespace Armada.Helm.Commands
         private async Task CheckInsightsAsync()
         {
             InsightsRollupStatus? status = null;
+            Exception? failure = null;
             try
             {
                 status = await GetAsync<InsightsRollupStatus>("/api/v1/insights/status").ConfigureAwait(false);
             }
-            catch { }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
 
-            if (status == null) Say("[dim]SKIP  Insights rollups (the Admiral could not be asked, or is older than this check)[/]");
+            if (status == null) Say("[dim]SKIP  Insights rollups (" + DoctorSkip.Reason(failure) + ")[/]");
             else if (!status.Healthy) Warn(Markup.Escape("Insights: " + status.Problem));
             else Pass("Insights rollups are up to date (" + ((int)(status.Tables.Max(t => t.LagSeconds ?? 0) / 60)).ToString(CultureInfo.InvariantCulture) + " minutes behind)");
         }
@@ -458,15 +466,19 @@ namespace Armada.Helm.Commands
         private async Task CheckGuardsAsync()
         {
             GuardsInForce? guards = null;
+            Exception? failure = null;
             try
             {
                 guards = await GetAsync<GuardsInForce>("/api/v1/guards/effective").ConfigureAwait(false);
             }
-            catch { }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
 
             if (guards == null)
             {
-                Say("[dim]SKIP  Guards (the Admiral could not be asked, or is older than this check)[/]");
+                Say("[dim]SKIP  Guards (" + DoctorSkip.Reason(failure) + ")[/]");
                 return;
             }
 
@@ -490,9 +502,9 @@ namespace Armada.Helm.Commands
             {
                 templates = await ArmadaPaging.ReadAllAsync(new PagedQuery(), (query, ct) => GetAsync<EnumerationResult<PromptTemplate>>("/api/v1/prompt-templates" + PagingArguments.Querystring(query))).ConfigureAwait(false);
             }
-            catch
+            catch (Exception ex)
             {
-                Say("[dim]SKIP  Prompt templates (could not be read from the Admiral)[/]");
+                Say("[dim]SKIP  Prompt templates (" + DoctorSkip.Reason(ex) + ")[/]");
                 return;
             }
 
