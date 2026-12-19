@@ -213,6 +213,7 @@ namespace Armada.DemoSeed
 
             Mission review = await CreateMissionAsync(voyage, vessel, "Check the refund endpoint and its validation", LegacyPersonaDuties.Judge, "opus-judge", MissionStatusEnum.Review, 60, null, refunds.Id).ConfigureAwait(false);
             await DemoHistorySeeder.AddOutcomeAsync(_Db, review, _Captains["opus-judge"], 1, StageDispositionEnum.Completed, null, null, review.StartedUtc!.Value, _Now.AddMinutes(-35)).ConfigureAwait(false);
+            await CreateAfterReviewAsync(voyage, vessel, "Write down how refunds work", review).ConfigureAwait(false);
 
             await CreateMissionAsync(voyage, vessel, "Check the ledger export", LegacyPersonaDuties.Judge, "opus-judge", MissionStatusEnum.Pending, 30, null, ledger.Id).ConfigureAwait(false);
             return voyage;
@@ -224,7 +225,8 @@ namespace Armada.DemoSeed
             Vessel web = _Vessels["web-storefront"];
             await CreateMissionAsync(checkout, web, "Split the checkout form into steps", LegacyPersonaDuties.Worker, "sonnet-worker", MissionStatusEnum.PullRequestOpen, 580, null).ConfigureAwait(false);
             await CreateMissionAsync(checkout, web, "Add address autocomplete", LegacyPersonaDuties.Worker, "qwen-worker-2", MissionStatusEnum.WorkProduced, 400, null).ConfigureAwait(false);
-            await CreateMissionAsync(checkout, web, "Check the checkout steps", LegacyPersonaDuties.Judge, "opus-judge", MissionStatusEnum.Review, 120, null).ConfigureAwait(false);
+            Mission steps = await CreateMissionAsync(checkout, web, "Check the checkout steps", LegacyPersonaDuties.Judge, "opus-judge", MissionStatusEnum.Review, 120, null).ConfigureAwait(false);
+            await CreateAfterReviewAsync(checkout, web, "Write down the checkout steps", steps).ConfigureAwait(false);
             Mission tests = await CreateMissionAsync(checkout, web, "Checkout end-to-end tests", LegacyPersonaDuties.Worker, "sonnet-worker", MissionStatusEnum.Testing, 25, null).ConfigureAwait(false);
             await CreateMissionAsync(checkout, web, "Update the checkout screenshots in the docs", LegacyPersonaDuties.Worker, null, MissionStatusEnum.Pending, 20, null, tests.Id).ConfigureAwait(false);
 
@@ -279,9 +281,23 @@ namespace Armada.DemoSeed
             if (status != MissionStatusEnum.Pending && status != MissionStatusEnum.Blocked) mission.StartedUtc = _Now.AddMinutes(-startedMinutesAgo);
             if (completedMinutesAgo.HasValue) mission.CompletedUtc = _Now.AddMinutes(-completedMinutesAgo.Value);
             if (status == MissionStatusEnum.PullRequestOpen) mission.PrUrl = "https://github.com/example/" + vessel.Name + "/pull/42";
+            if (status == MissionStatusEnum.Review)
+            {
+                // Without this the review is listed in Needs You and no answer is taken.
+                mission.RequiresReview = true;
+                mission.ReviewRequestedUtc = _Now.AddMinutes(-Math.Max(1, startedMinutesAgo - 25));
+            }
+
             mission.BranchName = "armada/demo/" + title.ToLowerInvariant().Replace(' ', '-').Replace(":", "");
             mission.LastUpdateUtc = mission.CompletedUtc ?? mission.StartedUtc ?? mission.CreatedUtc;
             return mission;
+        }
+
+        // The stage after a review, called off before it began. There is no repository behind these vessels: an approval
+        // completes a review that has a stage after it, and would look for a worktree to land if it had none.
+        private Task CreateAfterReviewAsync(Voyage voyage, Vessel vessel, string title, Mission review)
+        {
+            return CreateMissionAsync(voyage, vessel, title, LegacyPersonaDuties.Worker, null, MissionStatusEnum.Cancelled, 20, 15, review.Id);
         }
 
         private async Task<Mission> CreateMissionAsync(Voyage voyage, Vessel vessel, string title, string employee, string? captain, MissionStatusEnum status, int startedMinutesAgo, int? completedMinutesAgo, string? dependsOn = null)

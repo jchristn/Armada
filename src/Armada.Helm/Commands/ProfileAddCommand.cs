@@ -9,6 +9,7 @@ namespace Armada.Helm.Commands
     using Armada.Helm.Infrastructure;
     using Armada.Tui.Services;
     using Armada.Core.Security;
+    using Armada.Core.Services;
     using Armada.Tui.Services.Credentials;
 
     /// <summary>
@@ -45,7 +46,7 @@ namespace Armada.Helm.Commands
 
             ServerProfile profile = prefs.UpsertProfile(name, url);
             profile.FollowsLocalAdmiral = false;
-            if (token != null) profile.AuthMethod = "apikey";
+            if (token != null) profile.AuthMethod = CredentialTokens.IsSession(token) ? "password" : "apikey";
             prefs.Current.ActiveProfile = settings.Use ? profile.Name : previousActive;
             if (!prefs.Save())
             {

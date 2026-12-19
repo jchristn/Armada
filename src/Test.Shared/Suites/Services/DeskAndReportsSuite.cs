@@ -317,6 +317,7 @@ namespace Test.Shared.Suites.Services
             await rig.Reports.FileAsync(rig.Fx.Other, new ReportFiling { Title = "other" }, null, null);
             EnumerationResult<Report> all = await rig.Reports.EnumerateAsync(rig.Fx.Admin, new ReportEnumerateRequest { MaxResults = 10 });
             AssertEqual(3, all.Objects.Count, "a tenant admin");
+            AssertEqual(rig.Fx.Director.Name, all.Objects.Single(r => r.Title == "director").EmployeeName, "a list names who filed each report");
             AssertEqual("builder", (await rig.Reports.EnumerateAsync(rig.Fx.Admin, new ReportEnumerateRequest { Kind = ReportKindEnum.Incident })).Objects.Single().Title);
             EnumerationResult<Report> below = await rig.Reports.EnumerateAsync(rig.Fx.Admin, new ReportEnumerateRequest { BelowEmployeeId = rig.Fx.Vp.Id });
             AssertEqual(2, below.Objects.Count, "below the VP");

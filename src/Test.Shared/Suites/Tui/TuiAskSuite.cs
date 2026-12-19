@@ -448,7 +448,8 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual(1, host.Tui.Context.Approvals.Count, "queued");
                     AssertEqual(1, arrived, "attention raised once");
                     string frame = host.Screen();
-                    TuiCase.Contains(frame, "Approval needed in Greeting rollout: dispatch", "toast text");
+                    TuiCase.Contains(frame, "Waiting for your approval: Dispatch voyage", "the toast says what would happen, as the inbox does");
+                    AssertFalse(frame.Contains("Approval needed in", StringComparison.Ordinal), "the name of a tool is not a title");
                     TuiCase.Contains(frame, "[!1 approvals]", "header count");
                     host.Press("ctrl+o");
                     AssertEqual("/conversations/ath_2", host.Tui.Context.Router.Current!.FullPath, "toast opens the conversation");

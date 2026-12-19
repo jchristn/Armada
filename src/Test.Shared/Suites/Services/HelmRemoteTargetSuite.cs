@@ -381,6 +381,11 @@ namespace Test.Shared.Suites.Services
                         AssertEqual(0, await RunCliAsync("mission", "list").ConfigureAwait(false));
                         AssertTrue(stub.Requests().Any(r => r.Path == "/api/v1/missions" && r.Authorization == "Bearer profile-token"), "the active profile and its stored token were used");
 
+                        AssertEqual("apikey", saved.AuthMethod, "a token is a token");
+                        AssertEqual(0, await RunCliAsync("profile", "add", "stub-remote", "--server", stub.BaseUrl, "--token", "armada_session_abc").ConfigureAwait(false));
+                        prefs.Load();
+                        AssertEqual("password", prefs.FindProfile("stub-remote")!.AuthMethod, "a session came from a password, so the terminal UI asks for one when it ends");
+
                         AdmiralTargetException reserved = await ExpectTargetErrorAsync(() => RunCliAsync("profile", "add", "local", "--server", stub.BaseUrl, "--no-token")).ConfigureAwait(false);
                         AssertEqual(AdmiralTargetErrorEnum.ReservedProfileName, reserved.ErrorCode);
                     }
