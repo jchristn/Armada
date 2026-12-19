@@ -85,8 +85,8 @@ are `400`), and the Admiral does not clone a new vessel to inspect its layout.
   [VAULT.md](VAULT.md#where-a-value-lives).
 - A release runs on the tenant's Harbor, from the build to the push. The Admiral builds and publishes nothing, and no shared
   Harbor and no other tenant's is used. See [PUBLISHING.md](PUBLISHING.md#a-release-on-a-harbor).
-- The Admiral keeps only what it uses itself: model endpoint keys, GitHub tokens, webhook secrets and credentials of
-  peers.
+- The Admiral keeps only what it uses itself: model endpoint keys, GitHub tokens, webhook secrets, credentials of
+  peers and of chat connections.
 - References to the Admiral's own environment, files, command line tools or identity are refused, global admins
   included; a tenant makes them for its Harbor.
 
@@ -102,6 +102,17 @@ are `400`), and the Admiral does not clone a new vessel to inspect its layout.
 - Deployment health and verification requests go through the same check; a refused URL fails the check run.
 - GitHub calls go only to `api.github.com`, and the server's `gitHubToken` is used only for the default tenant.
   Tenants set their own token.
+
+**Chat**
+
+- A connection to [Slack or Teams](CHAT.md) belongs to the tenant that made it. Another tenant gets `404` for it, for its links, for its
+  linked accounts and for its posts, and none of them is in its lists, its live events or its doctor. That holds for the operator
+  too, who sees only the connections of the operator's own tenant. Only the state of all of them together is in the
+  [telemetry](TELEMETRY.md), by provider and without a tenant.
+- An app of a workspace is connected once in an installation. A second tenant that has the credentials of the same app is told that the
+  app is in use (`app_in_use`), and not by whom.
+- A client secret or a token of a chat connection is one of those the Admiral uses itself, so it is stored in the tenant's vault on the
+  Admiral.
 
 ## Per-tenant request limit
 

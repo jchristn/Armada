@@ -1,6 +1,7 @@
 namespace Armada.Core.Services.Chat
 {
     using System;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Services.Chat.Slack;
     using Armada.Core.Services.Chat.Teams;
@@ -27,6 +28,22 @@ namespace Armada.Core.Services.Chat
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
         }
 
+        // Only a test names others than Microsoft's.
+        internal TeamsAddresses Teams { get; } = new TeamsAddresses();
+
+        /// <summary>
+        /// Create what takes the calls of Teams, at the same addresses of Microsoft as the connectors.
+        /// </summary>
+        /// <param name="database">Database.</param>
+        /// <param name="intake">Takes the events.</param>
+        /// <param name="time">Clock, or null for the system clock.</param>
+        /// <returns>The receiver.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the database or the intake is null.</exception>
+        public TeamsInbound Inbound(DatabaseDriver database, ChatIntake intake, TimeProvider? time = null)
+        {
+            return new TeamsInbound(database, intake, _Policy, time, Teams);
+        }
+
         /// <inheritdoc />
         public IChatConnector Create(ChatConnectorContext context)
         {
@@ -34,7 +51,7 @@ namespace Armada.Core.Services.Chat
             switch (context.Connection.Provider)
             {
                 case ChatProviderEnum.Slack: return new SlackConnector(context, _Policy, _Logging);
-                case ChatProviderEnum.Teams: return new TeamsConnector(context, _Policy, _Logging);
+                case ChatProviderEnum.Teams: return new TeamsConnector(context, _Policy, _Logging, Teams);
                 default: throw new ChatConnectorException("unsupported", "This Admiral does not know the chat service " + context.Connection.Provider + ".", true);
             }
         }

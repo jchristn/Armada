@@ -48,7 +48,7 @@ Armada uses another name only for its employees, marked as agents, and never the
   message id.
 - The pages read do not say when Teams delivers an activity twice. Armada handles each message once, by its id.
 - Issue 14673 of `msteams-docs` could not be opened. The documentation itself now says that bots do not hear each other.
-- None of it was tried in a real workspace or tenant. That is AG-16.22 and AG-16.23 of the plan.
+- None of it was tried in a real workspace or tenant.
 
 ### Libraries
 
@@ -97,6 +97,18 @@ open before the old one ends.
 
 Every call is checked before anything of it is used: the signature (RS256, with a key that Microsoft publishes and endorses for
 Teams), the issuer, the bot, the time, the service address, the tenant and the recipient. The check cannot be turned off.
+
+### Teams through the Proxy
+
+An Admiral at home can take calls over HTTPS through [the Proxy](PROXY_API.md#relayed-teams-calls), which has the public address.
+Connect the Admiral to a Proxy, and enter this as the messaging endpoint of the bot:
+
+`https://{proxy}/instances/{instanceId}` followed by the connection's `InboundPath`
+
+When `a2a.publicBaseUrl` is `https://{proxy}/instances/{instanceId}`, the manifest that Armada writes for Teams has the endpoint in it
+already. The Proxy checks the signature, the time, the bot and the tenant of every call before it relays it, so a wrong, old or
+foreign call never reaches the Admiral, and the Admiral checks it again. The Proxy holds no credential of the bot, and keeps
+nothing of a message. It does see each message pass, as it sees everything it relays, so use a Proxy that you trust with it.
 
 ### Teams over a socket (Preview)
 
@@ -170,3 +182,52 @@ back by themselves and need no grant.
 
 What a linked person answers in the thread of such a post starts a conversation with the executive of that channel, which is given the
 post as well. The guards of the channel hold here too: 120 posts an hour, and 20 without a person between them in one thread.
+
+## Who can read it
+
+| Where | What is there | Who can read it |
+|---|---|---|
+| Slack or Teams | Every message and every post | The members of the channel, and the admins of the workspace under their own rules |
+| The Admiral's database | Each message Armada took up, with its writer, and each post | Who may read the conversation in Armada; admins see posts and their state |
+| The request history | That Teams called, when, and the answer. Never the body and never the token | Admins |
+| The Proxy | Counts | Who is signed in to it |
+| Telemetry | Counts and times by provider | Who runs the Grafana stack. No text, name, channel or tenant is in a label |
+| A Harbor | Nothing | |
+
+## Harbors
+
+Chat does not concern a [Harbor](HARBOR.md). A Harbor runs captains, git and worktrees on a developer's machine. The connections
+to Slack and Teams are held by the Admiral, and their credentials stay in its vault: no captain gets one, and an employee that writes
+in a channel asks the Admiral to do it. A Harbor therefore needs no setting, no address and no permission for chat, and works the same
+when a chat service is down.
+
+## Hosted Admirals
+
+On a [hosted Admiral](HOSTED_MODE.md) a connection belongs to one tenant. Another tenant, and the operator, cannot see it, use it or
+learn that it exists. Teams calls the public address of the platform directly, so no Proxy is needed.
+
+## When a connection does not work
+
+`armada doctor` and `GET /api/v1/doctor` have up to three lines about chat. Without a connection there is none.
+
+| Line | Warns when | What to do |
+|---|---|---|
+| `Chat Connections` | A connection is down, has not connected for five minutes, or lacks a permission | The line has the reason, in the words of the connection's page |
+| `Chat Secrets` | The client secret of a Teams connection runs out soon or has run out, by the date entered with it | Make a new one in Microsoft Entra ID. Needs You asks for it too |
+| `Chat Channels` | A linked channel is gone, is archived, or the app is not in it any more | Invite the app again, or delete the link. One run asks about at most 25 channels |
+
+[Telemetry](TELEMETRY.md) counts messages and posts with their delay, the turns that messages started, and failures by code, for each
+provider. The alert `ArmadaChatConnectionDown` fires when a connection does not come up for half an hour. The codes:
+
+| Code | Meaning |
+|---|---|
+| `unreachable`, `closed`, `bad_answer`, `answer_too_large`, `not_ready`, `http_500` to `http_504` | The service did not answer as it should. Armada tries again |
+| `rate_limited` | The service asks for a pause, and Armada waits |
+| `invalid_auth`, `not_authed`, `token_revoked`, `token_expired`, `account_inactive`, `not_allowed_token_type`, `no_credentials`, `http_400`, `http_401` | The credential is wrong or has run out. Enter it again |
+| `missing_scope`, `no_permission`, `access_denied`, `http_403` | The app lacks a permission |
+| `link_disabled`, `socket_mode_disabled`, `protocol_version`, `unsupported` | The way of connecting is turned off at the service, or changed |
+| `app_in_use` | Another connection uses the same app in the same workspace |
+| `address_refused`, `insecure_address` | The [outbound address policy](VAULT.md#outbound-addresses) or the check of the address refuses it |
+| `not_in_channel`, `channel_not_found`, `is_archived`, `restricted_action` and its kinds, `msg_too_long`, `http_404` | A post could not go to this channel |
+| `expired`, `frozen`, `ChatReplies`, `no_thread` | Armada gave a post up: it waited over four hours, a [freeze](FREEZES.md) held it, only employees wrote in the thread, or the post that opens its thread was not delivered |
+| `error` | Something else. The log of the Admiral says more |

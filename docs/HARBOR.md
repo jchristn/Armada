@@ -23,6 +23,10 @@ reaching into the host.
 A2A needs nothing from a Harbor. An exposed employee's work runs as any other job does, on a Harbor or not, and a remote
 employee's work is sent by the Admiral and runs on no Harbor ([REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md)).
 
+Chat needs nothing from a Harbor either. The Admiral holds the connections to Slack and Teams, and their credentials are in its
+vault. No captain holds a chat credential: an employee asks the Admiral to post, and the Admiral posts. So no setting, no port and no
+message of the link has to do with chat ([CHAT.md](CHAT.md#harbors)).
+
 ## Local mode vs Split mode
 
 Today Armada runs in Local mode by default, and Local mode is fully functional. The Admiral and the agent

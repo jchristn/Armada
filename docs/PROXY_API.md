@@ -60,6 +60,8 @@ Configuration is read from the first file found among: the path passed on the co
 | `requestTimeoutSeconds` | `20` | 1-300; relayed request timeout |
 | `webhookRelay` | `true` | Relay deliveries to the triggers of the instances (below) |
 | `webhooksPerMinute` | `120` | 1-100000; deliveries one client address may send in a minute |
+| `teamsRelay` | `true` | Relay calls of Microsoft Teams to the chat connections of the instances (below) |
+| `teamsCallsPerMinute` | `600` | 1-100000; Teams calls one client address may send in a minute. Microsoft calls for every team from few addresses |
 | `a2ARelay` | `true` | Relay A2A callers to the instances (below) |
 | `a2ARequestsPerMinute` | `120` | 1-100000; A2A requests one client address may send in a minute |
 | `a2AOpenRequestsPerCaller` | `16` | 1-1000; A2A requests one client address may have open, streams included |
@@ -249,11 +251,13 @@ Requires a proxy session (`401` otherwise). Returns `{ "count": 1, "instances": 
   "recentEventCount": 12,
   "pendingRequestCount": 0,
   "a2ARequestsRelayed": 12,
-  "webhooksRelayed": 3
+  "webhooksRelayed": 3,
+  "teamsCallsRelayed": 41,
+  "teamsCallsRefused": 0
 }
 ```
 
-`state` is `connected`, `stale`, or `offline`. `a2ARequestsRelayed` and `webhooksRelayed` count what the proxy passed on to the
+`state` is `connected`, `stale`, or `offline`. `a2ARequestsRelayed`, `webhooksRelayed`, `teamsCallsRelayed` and `teamsCallsRefused` count what the proxy passed on to the
 instance since the proxy started, also when the instance then refused it; what the proxy refused itself is not counted. The
 portal shows both in the column Relayed requests.
 
@@ -372,6 +376,26 @@ and the content type are passed on, and no other route of the REST API has an ad
 a body over 256 KiB (413), an address over `webhooksPerMinute` (429 with `Retry-After`) and an instance it does not know (404); an
 instance that is not connected answers 503. `webhookRelay` set to `false` turns it off.
 
+## Relayed Teams Calls
+
+`POST /instances/{instanceId}/api/v1/chat/connections/{id}/teams` goes to that instance's
+`/api/v1/chat/connections/{id}/teams`, which is how Microsoft Teams reaches an Admiral at home
+([CHAT.md](CHAT.md#teams-through-the-proxy)). No proxy session is asked for. The proxy checks each call itself and relays only one
+that passed; the Admiral checks it again.
+
+| Status | The call was refused here because |
+|---|---|
+| 401 | Microsoft did not sign it for this bot: no token, a forged signature, another algorithm, issuer, bot or service address, run out, or not valid yet |
+| 403 | It is signed, and is for another tenant, recipient or channel, or the key is not endorsed for Teams |
+| 404 | `teamsRelay` is `false`, or there is no such instance or no enabled connection of that id that uses HTTPS |
+| 405, 413, 429 | It is not a POST, holds more than 256 KiB, or the address sent more than `teamsCallsPerMinute` (with `Retry-After`) |
+| 503 | Microsoft's keys could not be read, or the instance is not connected |
+
+To know which bot and tenant a connection is, the proxy asks the Admiral over the tunnel (`armada.chat.bots`). The question holds
+nothing of a call. The answer (connection id, app id, tenant id) is kept in memory for five minutes and asked again at most every
+30 seconds. The proxy holds no client secret and no token of a bot. It writes neither the token nor the body of a call to its log or
+its disk. Only `Authorization` and the content type are passed on.
+
 ## Relay Policy
 
 The relay transport is generic, but remote policy is still explicit.
@@ -443,6 +467,6 @@ The proxy relays dashboard traffic with the generic methods:
 - `armada.ws.close`
 
 A2A callers are relayed with `armada.a2a.request`, `armada.a2a.cancel` and the event `armada.a2a.stream`, and the portal reads
-`armada.a2a.published`.
+`armada.a2a.published`. Calls of Teams use `armada.http.request`, after `armada.chat.bots` said whose they are.
 
 The Admiral serves only these methods; the older feature-specific tunnel methods were removed and now return `404 unsupported_method` (see [TUNNEL_PROTOCOL.md](TUNNEL_PROTOCOL.md#unsupported-methods)).

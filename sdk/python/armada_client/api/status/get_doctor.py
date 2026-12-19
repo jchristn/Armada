@@ -45,9 +45,10 @@ def sync(
     Admiral holds the wake scheduler's lease, how late the oldest due wake is, scratch workspaces near
     their storage limits, the granted tool servers, triggers that need a person: no signing secret, or
     their last deliveries all refused or unable to start, and for admins the address Agent Cards name)
-    and returns results as a JSON array. Budgets in force add a row that lists them. Containment adds a
-    line for authority that should wait for a separate account and one for wide authority on a shared
-    Harbor, when it finds any.
+    and returns results as a JSON array. Budgets in force add a row that lists them, and chat
+    connections a row that says whether they work, with more for a client secret that runs out and for a
+    linked channel that is gone. Containment adds a line for authority that should wait for a separate
+    account and one for wide authority on a shared Harbor, when it finds any.
 
     """
 
@@ -68,9 +69,10 @@ async def asyncio(
     Admiral holds the wake scheduler's lease, how late the oldest due wake is, scratch workspaces near
     their storage limits, the granted tool servers, triggers that need a person: no signing secret, or
     their last deliveries all refused or unable to start, and for admins the address Agent Cards name)
-    and returns results as a JSON array. Budgets in force add a row that lists them. Containment adds a
-    line for authority that should wait for a separate account and one for wide authority on a shared
-    Harbor, when it finds any.
+    and returns results as a JSON array. Budgets in force add a row that lists them, and chat
+    connections a row that says whether they work, with more for a client secret that runs out and for a
+    linked channel that is gone. Containment adds a line for authority that should wait for a separate
+    account and one for wide authority on a shared Harbor, when it finds any.
 
     """
 

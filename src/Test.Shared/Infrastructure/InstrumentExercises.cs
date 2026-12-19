@@ -9,6 +9,7 @@ namespace Test.Shared.Infrastructure
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Chat;
     using Armada.Core.Services.Health;
     using Armada.Core.Services.Hiring;
     using Armada.Core.Services.Insights;
@@ -100,6 +101,10 @@ namespace Test.Shared.Infrastructure
                 EscalationTelemetry.Count(odd == 0, (EscalationLevelEnum)odd, (EscalationStepEnum)odd);
                 EscalationTelemetry.Answered(odd == 0, (EscalationLevelEnum)odd, TimeSpan.FromMinutes(1));
                 EscalationTelemetry.CountDispute(odd == 0 ? "opened" : Hostile);
+                ChatTelemetry.Received((ChatProviderEnum)odd, new ChatEvent { State = odd == 0 ? ChatEventStateEnum.Handled : (ChatEventStateEnum)odd, Text = Hostile, AccountName = Hostile, HandledUtc = now });
+                ChatTelemetry.Posted((ChatProviderEnum)odd, new ChatPost { State = odd == 0 ? ChatPostStateEnum.Undelivered : (ChatPostStateEnum)odd, ErrorCode = Hostile, Error = Hostile, Text = Hostile }, now);
+                ChatTelemetry.Failed((ChatProviderEnum)odd, odd == 0 ? ChatTelemetry.CallPart : Hostile, odd == 0 ? "http_401" : Hostile);
+                ChatTelemetry.Woke((ChatProviderEnum)odd);
                 AgentTaskTelemetry.Count(odd == 0 ? AgentTaskTelemetry.Accepted : Hostile);
                 ConsultTelemetry.Count(odd == 0 ? ConsultTelemetry.Answered : Hostile, TimeSpan.FromSeconds(1));
                 WakeTelemetry.Ended(new Wake { Source = (WakeSourceEnum)odd, IntervalMinutes = 5 });

@@ -314,12 +314,15 @@ function renderMenu() {
   });
 }
 
-// What other agents and senders of webhooks asked of a deployment through this proxy.
+// What other agents, senders of webhooks and Microsoft Teams asked of a deployment through this proxy.
 function formatRelayed(instance) {
   const agents = Number(instance.a2ARequestsRelayed) || 0;
   const webhooks = Number(instance.webhooksRelayed) || 0;
-  if (!agents && !webhooks) return 'None';
-  return `<span>${agents.toLocaleString()} A2A</span> <span>${webhooks.toLocaleString()} ${webhooks === 1 ? 'webhook' : 'webhooks'}</span>`;
+  const teams = Number(instance.teamsCallsRelayed) || 0;
+  const refused = Number(instance.teamsCallsRefused) || 0;
+  if (!agents && !webhooks && !teams && !refused) return 'None';
+  const calls = teams || refused ? ` <span>${teams.toLocaleString()} from Teams${refused ? `, ${refused.toLocaleString()} refused` : ''}</span>` : '';
+  return `<span>${agents.toLocaleString()} A2A</span> <span>${webhooks.toLocaleString()} ${webhooks === 1 ? 'webhook' : 'webhooks'}</span>${calls}`;
 }
 
 // Which Agent Cards a deployment publishes through this proxy, as one line under its name.

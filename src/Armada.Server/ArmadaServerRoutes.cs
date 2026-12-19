@@ -122,6 +122,7 @@ namespace Armada.Server
             {
                 RuntimeLogins = _Components.RuntimeLoginAccess,
                 Triggers = _Components.Triggers,
+                Chat = new ChatDoctorCheck(_Components.Database, _Components.Chat.Links),
                 BlackBox = _Components.BlackBox,
                 Containment = _Components.Containment,
                 ToolServers = _Components.ToolServers,

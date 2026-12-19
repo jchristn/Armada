@@ -153,17 +153,25 @@ namespace Armada.Core.Services.Chat
                 if (post.NextAttemptUtc > now || (_NextByChannel.TryGetValue(channel, out DateTime next) && next > now)) continue;
                 if (!await PlaceAsync(post, token).ConfigureAwait(false))
                 {
+                    ChatTelemetry.Posted(connection.Provider, post, now);
                     settled++;
                     continue;
                 }
 
                 if (await HoldAsync(post, now, token).ConfigureAwait(false))
                 {
-                    if (post.State == ChatPostStateEnum.Undelivered) settled++;
+                    if (post.State != ChatPostStateEnum.Undelivered) continue;
+                    ChatTelemetry.Posted(connection.Provider, post, now);
+                    settled++;
                     continue;
                 }
 
-                if (await SendAsync(connector, post, token).ConfigureAwait(false)) settled++;
+                if (await SendAsync(connector, post, token).ConfigureAwait(false))
+                {
+                    ChatTelemetry.Posted(connection.Provider, post, _Time.GetUtcNow().UtcDateTime);
+                    settled++;
+                }
+
                 _NextByChannel[channel] = _Time.GetUtcNow().UtcDateTime + Pace;
             }
 

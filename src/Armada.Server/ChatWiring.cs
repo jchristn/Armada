@@ -39,7 +39,8 @@ namespace Armada.Server
             ChatPeopleService people = new ChatPeopleService(components.Database, components.Time);
             ChatOutbox outbox = new ChatOutbox(components.Database, components.Time, components.Logging) { Freezes = components.FreezeGate, Guard = guard, Redactor = components.SecretText };
             ChatIntake intake = new ChatIntake(components.Database, people, outbox, components.Time, components.Logging) { Freezes = components.FreezeGate };
-            ChatHost host = new ChatHost(components.Database, connections, new ChatConnectorFactory(components.OutboundPolicy, components.Logging), intake, outbox, components.Time, components.Logging);
+            ChatConnectorFactory services = new ChatConnectorFactory(components.OutboundPolicy, components.Logging);
+            ChatHost host = new ChatHost(components.Database, connections, services, intake, outbox, components.Time, components.Logging);
             links.FindChannel = host.LookUpAsync;
             intake.OnStored = host.Wake;
             outbox.OnQueued = host.Wake;
@@ -59,7 +60,7 @@ namespace Armada.Server
             components.Chat = new ChatComponents
             {
                 Connections = connections, Links = links, People = people, Outbox = outbox, Posts = new ChatPostService(components.Database, links, outbox), Intake = intake, Host = host,
-                Teams = new TeamsInbound(components.Database, intake, components.OutboundPolicy, components.Time)
+                Teams = services.Inbound(components.Database, intake, components.Time)
             };
             components.Chat.Voice = new ChatVoice(components.Database, components.Authority, outbox);
             ChatAnswers answers = new ChatAnswers(components.Database, outbox, components.Logging);

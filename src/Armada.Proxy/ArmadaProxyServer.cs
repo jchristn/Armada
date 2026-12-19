@@ -32,6 +32,10 @@ namespace Armada.Proxy
         /// </summary>
         public A2ARelay A2A => _A2A;
 
+        internal TeamsRelay Teams => _Teams;
+
+        internal InstanceRegistry Registry => _Registry;
+
         private readonly string _Header = "[ArmadaProxyServer] ";
         private readonly LoggingModule _Logging;
         private readonly ProxySettings _Settings;
@@ -42,6 +46,7 @@ namespace Armada.Proxy
         private readonly ProxyLoginRateLimiter _LoginLimiter;
         private readonly A2ARelay _A2A;
         private readonly WebhookRelay _Webhooks;
+        private readonly TeamsRelay _Teams;
         private readonly string _WwwrootDirectory;
         private readonly string _DashboardDirectory;
         private readonly DateTime _StartUtc = DateTime.UtcNow;
@@ -71,6 +76,7 @@ namespace Armada.Proxy
             _LoginLimiter = new ProxyLoginRateLimiter(_Settings, ProxyLoginRateLimiter.DefaultStatePath(_Settings.DataDirectory));
             _A2A = new A2ARelay(_Registry, _Settings, _Logging);
             _Webhooks = new WebhookRelay(_Registry, _Settings, _Logging);
+            _Teams = new TeamsRelay(_Registry, _Settings, _Logging);
             _WwwrootDirectory = Path.Combine(AppContext.BaseDirectory, "wwwroot");
             _DashboardDirectory = Path.Combine(AppContext.BaseDirectory, "dashboard");
             _Registry.EventReceived += HandleInstanceEvent;
@@ -946,6 +952,7 @@ namespace Armada.Proxy
 
             if (await _A2A.TryHandleAsync(ctx, path, ResolveRequesterIp(ctx)).ConfigureAwait(false)) return;
             if (await _Webhooks.TryHandleAsync(ctx, path, ResolveRequesterIp(ctx)).ConfigureAwait(false)) return;
+            if (await _Teams.TryHandleAsync(ctx, path, ResolveRequesterIp(ctx)).ConfigureAwait(false)) return;
 
             if (IsRelayedApiPath(path))
             {
@@ -1138,7 +1145,9 @@ namespace Armada.Proxy
                 recentEventCount = summary.RecentEventCount,
                 pendingRequestCount = summary.PendingRequestCount,
                 a2ARequestsRelayed = _A2A.CountOf(summary.InstanceId),
-                webhooksRelayed = _Webhooks.CountOf(summary.InstanceId)
+                webhooksRelayed = _Webhooks.CountOf(summary.InstanceId),
+                teamsCallsRelayed = _Teams.CountOf(summary.InstanceId),
+                teamsCallsRefused = _Teams.RefusedOf(summary.InstanceId)
             };
         }
 

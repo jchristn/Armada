@@ -36,6 +36,11 @@ namespace Armada.Core
         public const string A2APublishedMethod = "armada.a2a.published";
 
         /// <summary>
+        /// Request to an Admiral: which Teams bots it takes calls for, answered with a <see cref="RemoteTunnelChatBots"/>.
+        /// </summary>
+        public const string ChatBotsMethod = "armada.chat.bots";
+
+        /// <summary>
         /// Request to an Admiral: the caller of a stream left, with a <see cref="RemoteTunnelA2AStreamPart"/> that names it.
         /// </summary>
         public const string A2ACancelMethod = "armada.a2a.cancel";
