@@ -10,6 +10,7 @@ namespace Armada.Tui.Screens.Admin
     using Armada.Tui.Modals;
     using Armada.Tui.Screens.Entities;
     using Armada.Tui.Screens.Kit;
+    using Armada.Tui.Screens.Publishing;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
@@ -85,16 +86,20 @@ namespace Armada.Tui.Screens.Admin
             ArgumentNullException.ThrowIfNull(secret);
             List<Reveal>? earlier = null;
             List<Credential> tokens = new List<Credential>();
+            List<SecretGrant>? grants = null;
+            PublishingNames names = new PublishingNames();
             ScreenOps.Run(_Context, async () =>
             {
                 Secret? full = await _Context.Client.Secrets.GetAsync(secret.Id).ConfigureAwait(false);
+                grants = await GrantsAsync(secret.Id).ConfigureAwait(false);
+                await names.ReadAsync(_Context.Client).ConfigureAwait(false);
                 if (!administrator) return full;
                 earlier = await EarlierAsync(secret.Id).ConfigureAwait(false);
                 if (full?.RevealScopes?.Count > 0) tokens = await TokensAsync().ConfigureAwait(false);
                 return full;
             }, full =>
             {
-                if (full != null) ScreenOps.ShowViewer(_Context, _Context.Loc.T("Secret") + ": " + full.Name, Details(full, tokens, earlier, administrator), full.Name, "Name");
+                if (full != null) ScreenOps.ShowViewer(_Context, _Context.Loc.T("Secret") + ": " + full.Name, Details(full, tokens, earlier, administrator, grants, names), full.Name, "Name");
             }, "The details could not be loaded.");
         }
 
@@ -122,29 +127,55 @@ namespace Armada.Tui.Screens.Admin
         /// <returns>The form.</returns>
         public FormModal Create(Action? saved = null)
         {
-            FormView form = new FormView();
-            InputField name = form.AddField("Name", new InputField { Placeholder = "e.g., partner-agent-token" });
-            SelectField<SecretKindEnum> kind = form.AddField("Kind", new SelectField<SecretKindEnum>());
-            kind.ModalHost = _Context.Modals;
-            kind.PickerTitle = "Kind";
-            kind.Options = new[] { SecretKindEnum.Token, SecretKindEnum.Password, SecretKindEnum.WebhookSecret, SecretKindEnum.Other }.Select(k => new SelectOption<SecretKindEnum>(k, _Context.Loc.T(KindText(k)))).ToList();
-            kind.SetValue(SecretKindEnum.Token);
-            InputField value = form.AddField("Value", new InputField { Masked = true });
-            InputField description = form.AddField("Description (optional)", new InputField());
-            form.MarkClean();
-            form.Scope.FocusFirst();
-            FormModal modal = new FormModal("Store a secret", form, _Context, "Store")
+            FormFields fields = new FormFields(_Context);
+            InputField name = fields.Line("Name", "", null, "nuget-key");
+            SelectField<string> kind = fields.Choose("Kind", nameof(SecretKindEnum.Token), new[] { SecretKindEnum.Token, SecretKindEnum.RegistryKey, SecretKindEnum.Password, SecretKindEnum.WebhookSecret, SecretKindEnum.File, SecretKindEnum.KeyPair, SecretKindEnum.Other }
+                .Select(k => new SelectOption<string>(k.ToString(), _Context.Loc.T(KindText(k)))));
+            SelectField<string> place = fields.Choose("Where the value is kept", nameof(SecretProviderEnum.Stored), Places());
+            SelectField<string> harbor = fields.Choose("Harbor", "", new[] { fields.Option("", "The Admiral") });
+            InputField value = fields.Line("Value", "", "At least 8 characters.");
+            value.Masked = true;
+            InputField key = fields.Line("Its name there", "", "The variable, the path, or the name in the other secret manager.");
+            InputField field = fields.Line("Field in the answer (optional)", "");
+            InputField days = fields.Line("Ends after days (optional)", "", "Armada tells you before it ends.", "30");
+            InputField description = fields.Line("Description (optional)", "");
+            void Follow()
             {
-                Intro = _Context.Loc.T("The value is kept encrypted on the Admiral. Lists and logs never show it.")
-            };
+                value.Visible = place.Value == nameof(SecretProviderEnum.Stored);
+                harbor.Visible = !value.Visible;
+                key.Visible = !value.Visible && place.Value != nameof(Armada.Core.Models.Secret.LocationHarbor);
+                field.Visible = key.Visible && place.Value != nameof(SecretProviderEnum.EnvironmentVariable) && place.Value != nameof(SecretProviderEnum.FilePath);
+            }
+
+            place.ValueChanged += (s, e) => Follow();
+            Follow();
+            ScreenOps.Quiet(_Context, () => _Context.Client.Harbors.ListAsync(), harbors =>
+                harbor.Options = new[] { fields.Option("", "The Admiral") }.Concat((harbors ?? new List<Harbor>()).Select(h => new SelectOption<string>(h.Id, h.Name))).ToList());
+            FormModal modal = fields.Dialog("Store a secret", "Store", _Context.Loc.T("The value is kept encrypted on the Admiral. Lists and logs never show it."));
             modal.SubmitAsync = async () =>
             {
                 if (!Secret.IsValidName(name.Value.Trim())) return "Enter a name of letters, digits, dots, dashes and underscores.";
-                if (value.Value.Length == 0) return "Enter the value.";
-                await _Context.Client.Secrets.CreateAsync(name.Value.Trim(), value.Value, kind.Value, EntityUi.Blank(description.Value)).ConfigureAwait(false);
+                bool onHarbor = place.Value == nameof(Armada.Core.Models.Secret.LocationHarbor);
+                if (value.Visible && value.Value.Length == 0) return "Enter the value.";
+                if (value.Visible && value.Value.Length < Secret.MinValueLength) return "The value needs at least 8 characters.";
+                if (onHarbor && String.IsNullOrEmpty(harbor.Value)) return "Choose the Harbor that keeps it.";
+                if (key.Visible && String.IsNullOrWhiteSpace(key.Value)) return "Enter its name there.";
+                if (!SecretText.TryDays(days.Value, _Context.Clock.UtcNow, out DateTime? expires)) return "Enter the days as a whole number from 1 to 3650, or leave it empty.";
+                await _Context.Client.Secrets.CreateAsync(new SecretWriteRequest
+                {
+                    Name = name.Value.Trim(),
+                    Kind = Enum.Parse<SecretKindEnum>(kind.Value ?? nameof(SecretKindEnum.Token)),
+                    Description = EntityUi.Blank(description.Value),
+                    Value = value.Visible ? value.Value : null,
+                    Provider = value.Visible || onHarbor ? null : Enum.Parse<SecretProviderEnum>(place.Value!),
+                    HarborId = value.Visible ? null : EntityUi.Blank(harbor.Value),
+                    ReferenceKey = key.Visible ? key.Value.Trim() : null,
+                    ReferenceField = field.Visible ? EntityUi.Blank(field.Value) : null,
+                    ExpiresUtc = expires
+                }).ConfigureAwait(false);
                 return null;
             };
-            _Context.Modals.Show(modal, result => Stored(result, "The secret is stored.", saved));
+            _Context.Modals.Show(modal, result => Stored(result, place.Value == nameof(Armada.Core.Models.Secret.LocationHarbor) ? "The name is stored. Enter the value in the Harbor app on that computer." : "The secret is stored.", saved));
             return modal;
         }
 
@@ -158,18 +189,17 @@ namespace Armada.Tui.Screens.Admin
         public FormModal Replace(Secret secret, Action? saved = null)
         {
             ArgumentNullException.ThrowIfNull(secret);
-            FormView form = new FormView();
-            InputField value = form.AddField("New value", new InputField { Masked = true });
-            form.MarkClean();
-            form.Scope.FocusFirst();
-            FormModal modal = new FormModal("Replace the value", form, _Context, "Replace")
-            {
-                Intro = secret.Name + "\n" + _Context.Loc.T("What uses this secret gets the new value from now on. The old value is gone.")
-            };
+            FormFields fields = new FormFields(_Context);
+            InputField value = fields.Line("New value", "", "At least 8 characters.");
+            value.Masked = true;
+            InputField days = fields.Line("Ends after days (optional)", "", "Empty means it has no end. The old end is forgotten.", "30");
+            FormModal modal = fields.Dialog("Replace the value", "Replace", secret.Name + "\n" + _Context.Loc.T("What uses this secret gets the new value from now on. The old value is gone. Who may use it stays as it is."));
             modal.SubmitAsync = async () =>
             {
                 if (value.Value.Length == 0) return "Enter the value.";
-                await _Context.Client.Secrets.UpdateAsync(secret.Id, new SecretWriteRequest { Value = value.Value }).ConfigureAwait(false);
+                if (value.Value.Length < Secret.MinValueLength) return "The value needs at least 8 characters.";
+                if (!SecretText.TryDays(days.Value, _Context.Clock.UtcNow, out DateTime? expires)) return "Enter the days as a whole number from 1 to 3650, or leave it empty.";
+                await _Context.Client.Secrets.UpdateAsync(secret.Id, new SecretWriteRequest { Value = value.Value, ExpiresUtc = expires }).ConfigureAwait(false);
                 return null;
             };
             _Context.Modals.Show(modal, result => Stored(result, "The value is replaced.", saved));
@@ -196,6 +226,22 @@ namespace Armada.Tui.Screens.Admin
             return confirm;
         }
 
+        /// <summary>
+        /// Whether the Admiral itself keeps the value. Any other value is shown and replaced where it is kept, and the person is told so.
+        /// </summary>
+        /// <param name="secret">Secret.</param>
+        /// <returns>True when it does.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="secret"/> is null.</exception>
+        public bool KeptHere(Secret secret)
+        {
+            ArgumentNullException.ThrowIfNull(secret);
+            if (secret.Location == Secret.LocationAdmiral) return true;
+            ScreenOps.Toast(_Context, NotificationSeverityEnum.Info, secret.Location == Secret.LocationHarbor
+                ? "The Admiral does not have this value. Show or replace it in the Harbor app on the computer that keeps it."
+                : "The Admiral does not have this value. Change it where it is kept.");
+            return false;
+        }
+
         #endregion
 
         #region Private-Methods
@@ -207,17 +253,32 @@ namespace Armada.Tui.Screens.Admin
             saved?.Invoke();
         }
 
-        private LinkDetailView Details(Secret secret, List<Credential> tokens, List<Reveal>? earlier, bool administrator)
+        private LinkDetailView Details(Secret secret, List<Credential> tokens, List<Reveal>? earlier, bool administrator, List<SecretGrant>? grants, PublishingNames names)
         {
             LinkDetailView view = new LinkDetailView();
             view.Row("Kind", _Context.Loc.T(KindText(secret.Kind)));
             view.Row("Description", EntityUi.Dash(secret.Description));
             view.Row("Value", secret.HasValue ? secret.ValuePreview ?? _Context.Loc.T("Stored") : _Context.Loc.T("None"), t => t.Code);
+            view.Row("Where the value is", SecretText.Where(_Context.Loc, secret, names.Harbors) + (String.IsNullOrEmpty(secret.ReferenceKey) ? "" : ": " + secret.ReferenceKey + (String.IsNullOrEmpty(secret.ReferenceField) ? "" : ", " + secret.ReferenceField)));
+            string ends = SecretText.Ends(_Context.Loc, secret, _Context.Clock.UtcNow, out StatusSeverityEnum severity);
+            view.Row("Ends", secret.ExpiresUtc.HasValue ? ends + " (" + EntityUi.Date(_Context, secret.ExpiresUtc) + ")" : _Context.Loc.T("No end is set"), PublishingText.Style(severity));
             view.Row("Value written by", _Context.Names.Person(secret.ValueSetByUserId) ?? "-");
             view.Row("Value written", EntityUi.Date(_Context, secret.ValueSetUtc));
             view.Row("Last shown", secret.LastRevealedUtc.HasValue ? EntityUi.Date(_Context, secret.LastRevealedUtc) : _Context.Loc.T("Never"));
             view.Row("Created", EntityUi.Date(_Context, secret.CreatedUtc));
             view.Row("ID", secret.Id, t => t.Code);
+            view.Section("Who may use it");
+            if (grants == null) view.Row("", _Context.Loc.T("The list could not be loaded."), t => t.Error);
+            else if (grants.Count == 0) view.Row("", _Context.Loc.T("Nobody yet. Armada itself uses it only where its settings name it."), t => t.Muted);
+            foreach (SecretGrant grant in grants ?? new List<SecretGrant>())
+                view.Row(SecretText.Grantee(_Context.Loc, grant), SecretText.Scopes(_Context.Loc, grant.Scopes, names.Vessels, names.Registries) + ". " + SecretText.Containment(_Context.Loc, grant.Containment));
+            List<SecretValueChange> changes = (secret.ValueChanges ?? new List<SecretValueChange>()).OrderByDescending(c => c.SetUtc).Take(MaxEarlier).ToList();
+            if (changes.Count > 1)
+            {
+                view.Section("Value written before");
+                foreach (SecretValueChange change in changes) view.Row(EntityUi.Date(_Context, change.SetUtc), _Context.Names.Person(change.SetByUserId) ?? SecretText.Host(_Context.Loc, change.HarborId, names.Harbors));
+            }
+
             if (!administrator) return view;
             view.Section("Tokens that may show it");
             if (secret.RevealScopes == null || secret.RevealScopes.Count == 0) view.Row("", _Context.Loc.T("None. Only a person who administers this tenant can see the value."), t => t.Muted);
@@ -248,6 +309,26 @@ namespace Armada.Tui.Screens.Admin
         {
             string person = _Context.Names.Person(reveal.RevealedByUserId) ?? reveal.RevealedByUserId;
             return String.IsNullOrEmpty(reveal.TokenId) ? person : _Context.Loc.T("a token of {{person}}", LocalizationArgs.Of("person", person));
+        }
+
+        private IEnumerable<SelectOption<string>> Places()
+        {
+            yield return new SelectOption<string>(nameof(SecretProviderEnum.Stored), _Context.Loc.T("On the Admiral, encrypted"));
+            yield return new SelectOption<string>(nameof(Armada.Core.Models.Secret.LocationHarbor), _Context.Loc.T("Only on one Harbor"), _Context.Loc.T("You enter the value on that computer."));
+            foreach (SecretProviderEnum provider in new[] { SecretProviderEnum.EnvironmentVariable, SecretProviderEnum.FilePath, SecretProviderEnum.AwsSecretsManager, SecretProviderEnum.AzureKeyVaultSecret, SecretProviderEnum.HashiCorpVault, SecretProviderEnum.OnePassword })
+                yield return new SelectOption<string>(provider.ToString(), _Context.Loc.T(SecretText.Provider(provider)), _Context.Loc.T("Read there when it is needed."));
+        }
+
+        private async Task<List<SecretGrant>?> GrantsAsync(string secretId)
+        {
+            try
+            {
+                return await ArmadaPaging.ReadAllAsync(new SecretGrantQuery { SecretId = secretId }, (q, ct) => _Context.Client.SecretGrants.EnumerateAsync(q, ct)).ConfigureAwait(false);
+            }
+            catch (ArmadaApiException)
+            {
+                return null;
+            }
         }
 
         // Newest first. A list that cannot be read is said so and stops nothing.
