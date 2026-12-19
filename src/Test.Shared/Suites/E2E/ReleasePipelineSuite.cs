@@ -84,7 +84,7 @@ namespace Test.Shared.Suites.E2E
             AssertEqual("0", rig.GitAtRemote("rev-list", "--count", "main", "--grep", "1.1.0"), "the branch is as it was");
         }
 
-        private static async Task PropagatesBackAsync(ReleaseRig rig)
+        internal static async Task PropagatesBackAsync(ReleaseRig rig)
         {
             await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
             DatabaseDriver db = rig.Server.Server!.Database;

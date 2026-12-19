@@ -808,8 +808,8 @@ namespace Armada.Core.Services.Releases
         // it, so its own updates never go back to a repository that was released earlier.
         private async Task<List<string>> LandedAsync(ReleaseRun run, Vessel vessel, CancellationToken token)
         {
-            string clone = await _Git.RefreshAsync(vessel, token).ConfigureAwait(false);
-            HashSet<string> commits = (await _Git.CommitsAsync(clone, run.PreviousTag, run.ReleaseCommit!, token).ConfigureAwait(false)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            ReleaseRepository repository = await _Git.RefreshAsync(vessel, run.HarborId, run.TenantId, token).ConfigureAwait(false);
+            HashSet<string> commits = (await _Git.CommitsAsync(repository, run.PreviousTag, run.ReleaseCommit!, token).ConfigureAwait(false)).ToHashSet(StringComparer.OrdinalIgnoreCase);
             return (await _Database.Missions.EnumerateSummariesByVesselAsync(run.TenantId, vessel.Id, token).ConfigureAwait(false))
                 .Where(m => m.CommitHash != null && commits.Contains(m.CommitHash)).OrderByDescending(m => m.CreatedUtc).Select(m => m.Id).ToList();
         }

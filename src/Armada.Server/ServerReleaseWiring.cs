@@ -50,7 +50,7 @@ namespace Armada.Server
             PublishStageGate gate = new PublishStageGate(components.Database, preconditions, intents, components.Artifacts, keys, hosts);
             ReleaseParts parts = new ReleaseParts
             {
-                Database = components.Database, Settings = components.Settings, Logging = components.Logging, Git = git, Hosts = hosts, Proposer = new ReleaseProposer(components.Database, git), Builder = builder,
+                Database = components.Database, Settings = components.Settings, Logging = components.Logging, Git = git, Http = http, Hosts = hosts, Proposer = new ReleaseProposer(components.Database, git), Builder = builder,
                 Missions = new ReleaseMissions(components.Database, components.Admiral), Approvals = new ReleaseApprovalService(components.Database, events), Registries = registries, Intents = intents,
                 Preconditions = preconditions, Gate = gate, Events = events, Keys = keys,
                 Publisher = new PackagePublisher(components.Database, preconditions, intents, registries, http, components.Artifacts, hosts, runner, keys)

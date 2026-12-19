@@ -30,6 +30,11 @@ namespace Armada.Core.Services.Releases
         public required ReleaseGit Git { get; init; }
 
         /// <summary>
+        /// The Admiral's own connections to registries.
+        /// </summary>
+        public RegistryHttp? Http { get; init; } = null;
+
+        /// <summary>
         /// The computers releases run on.
         /// </summary>
         public required ReleaseHosts Hosts { get; init; }

@@ -37,7 +37,8 @@ namespace Test.Shared.Suites.E2E
                 Case("refused", "An old Harbor, a shared one, one of another tenant, one that is away and keys on two hosts are refused with the reason", TestTags.Negative, RefusedAsync),
                 Case("no_value", "A Harbor that holds no value for the key pushes nothing, and the release says so", TestTags.Negative, NoValueAsync),
                 Case("away", "A release waits while its Harbor is away and goes on when it is back", TestTags.Negative, AwayAsync),
-                Case("withdraw", "An image is withdrawn by the Harbor with its own key", TestTags.Positive, WithdrawAsync)
+                Case("withdraw", "An image is withdrawn by the Harbor with its own key", TestTags.Positive, WithdrawAsync),
+                Case("propagates_back", "A release on a Harbor links what landed in it, read from the Harbor's repository, and leaves the repository that began the chain for a person", TestTags.Negative, PropagatesBackAsync)
             };
             foreach (RegistryKindEnum kind in new[] { RegistryKindEnum.Npm, RegistryKindEnum.Oci })
             {
@@ -61,6 +62,7 @@ namespace Test.Shared.Suites.E2E
             foreach (RegistryKindEnum kind in new[] { RegistryKindEnum.Npm, RegistryKindEnum.PyPi, RegistryKindEnum.Oci }) await rig.RegistryAsync(kind, kind == RegistryKindEnum.Oci).ConfigureAwait(false);
             string head = Git(rig, "rev-parse", "HEAD");
             string tags = Git(rig, "tag");
+            if (hosted) rig.Server.Server!.Components!.Releases!.Parts.Http!.IsInternal = address => false;
             rig.Server.Settings.HostedMode = hosted;
             try
             {
@@ -89,6 +91,18 @@ namespace Test.Shared.Suites.E2E
             }
 
             await NoKeyAsync(rig, harbor).ConfigureAwait(false);
+        }
+
+        private static async Task PropagatesBackAsync(ReleaseRig rig)
+        {
+            using ReleaseHarbor harbor = await ReleaseHarbor.StartAsync(rig).ConfigureAwait(false);
+            rig.UseKey((await harbor.HoldKeyAsync().ConfigureAwait(false)).Id);
+            // Commits can be read on the Harbor only: the Admiral has no clone of the repository.
+            Vessel vessel = (await rig.Server.Server!.Database.Vessels.ReadAsync(rig.Repository.Vessel.Id).ConfigureAwait(false))!;
+            string clone = vessel.LocalPath ?? Path.Combine(rig.Server.Settings.ReposDirectory, vessel.Name + ".git");
+            if (Directory.Exists(clone)) Directory.Delete(clone, true);
+            await ReleasePipelineSuite.PropagatesBackAsync(rig).ConfigureAwait(false);
+            AssertFalse(Directory.Exists(clone), "and the release made none");
         }
 
         private static async Task DryRunAsync(ReleaseRig rig)

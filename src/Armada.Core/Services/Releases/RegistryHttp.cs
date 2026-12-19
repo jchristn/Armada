@@ -27,6 +27,11 @@ namespace Armada.Core.Services.Releases
         /// </summary>
         public const long MaxAnswerBytes = 1024L * 1024 * 1024;
 
+        /// <summary>
+        /// Which addresses a hosted Admiral does not connect to. Only a test, whose registries are on this machine, sets another rule.
+        /// </summary>
+        internal Func<IPAddress, bool> IsInternal { get; set; } = OutboundUrlGuard.IsBlockedAddress;
+
         #endregion
 
         #region Private-Members
@@ -179,7 +184,7 @@ namespace Armada.Core.Services.Releases
 
         #region Private-Methods
 
-        private static HttpClient Create(ArmadaSettings settings, TimeSpan keep)
+        private HttpClient Create(ArmadaSettings settings, TimeSpan keep)
         {
             SocketsHttpHandler handler = new SocketsHttpHandler
             {
@@ -223,11 +228,11 @@ namespace Armada.Core.Services.Releases
         }
 
         // Every connection passes here, redirects included, so the address that is checked is the address that is used.
-        private static async ValueTask<Stream> ConnectAsync(ArmadaSettings settings, SocketsHttpConnectionContext context, CancellationToken token)
+        private async ValueTask<Stream> ConnectAsync(ArmadaSettings settings, SocketsHttpConnectionContext context, CancellationToken token)
         {
             IPAddress[] addresses = await ResolveAsync(context.DnsEndPoint.Host, token).ConfigureAwait(false);
             if (settings.Publishing.LoopbackOnly && (addresses.Length == 0 || !addresses.All(IPAddress.IsLoopback))) throw new HttpRequestException(LoopbackRefusal(context.DnsEndPoint.Host));
-            if (settings.HostedMode && addresses.Any(OutboundUrlGuard.IsBlockedAddress))
+            if (settings.HostedMode && addresses.Any(IsInternal))
                 throw new HttpRequestException("A hosted Admiral opens no connection to " + context.DnsEndPoint.Host + ", which is an internal address.");
             Socket socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
             try

@@ -189,14 +189,14 @@ namespace Armada.Core.Services.Releases
         /// <summary>
         /// The commits between a tag and a commit, merges included, newest first. At most <see cref="MaxChanges"/>.
         /// </summary>
-        /// <param name="clone">Clone.</param>
+        /// <param name="repository">Repository.</param>
         /// <param name="tag">Tag of the last release, or null for everything.</param>
         /// <param name="commit">Commit.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Their hashes.</returns>
-        public async Task<List<string>> CommitsAsync(string clone, string? tag, string commit, CancellationToken token = default)
+        public async Task<List<string>> CommitsAsync(ReleaseRepository repository, string? tag, string commit, CancellationToken token = default)
         {
-            string output = await RunAsync(clone, token, true, "rev-list", "--max-count=" + MaxChanges, tag == null ? commit : "refs/tags/" + tag + ".." + commit).ConfigureAwait(false);
+            string output = await RunAsync(repository, token, true, "rev-list", "--max-count=" + MaxChanges, tag == null ? commit : repository.TagPrefix + tag + ".." + commit).ConfigureAwait(false);
             return output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
         }
 
