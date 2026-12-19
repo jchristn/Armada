@@ -78,7 +78,6 @@ namespace Test.Shared.Suites.Client
         private static readonly Dictionary<string, string> _RoutesWithoutClientMethod = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["DELETE /api/v1/docks/{id}/purge"] = "Operator recovery, also the MCP tool purge_dock; no dashboard function",
-            ["POST /api/v1/chat/connections/{id}/teams"] = "The messaging endpoint of a Teams bot: only Microsoft calls it, with a token it signed",
             ["DELETE /api/v1/events/{id}"] = "Single delete; the dashboard deletes through POST /api/v1/events/delete/multiple (DeleteEventsBatchAsync)",
             ["DELETE /api/v1/merge-queue/{id}/purge"] = "Operator recovery, also the MCP tool purge_merge_entry; no dashboard function",
             ["GET /api/v1/credentials/{id}"] = "The dashboard reads credentials from the list",
