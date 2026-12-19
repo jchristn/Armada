@@ -341,7 +341,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     const parsed = parseAskEvent(event as unknown as WebSocketMessage);
     if (parsed?.type === 'conversation.changed') listener(parsed.thread, parsed.conversationId);
     else if (parsed?.type === 'turn.changed' && parsed.state !== 'started') listener(null, parsed.conversationId);
-  })), bus.onPoll(() => void vscode.commands.executeCommand('armada.conversations.refresh')));
+  }), (listener) => bus.onPoll(listener)));
 
   // The black box tree, in the Armada container, and in the Explorer when armada.failures.showInExplorer is on (the
   // view's `when` clause reads the setting).
