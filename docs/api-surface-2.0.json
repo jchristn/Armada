@@ -16706,7 +16706,7 @@
           "required": false
         }
       ],
-      "description": "Assign work to one of your direct reports. Kinds: Question (answered by its next turn; needs instructions), Objective (it plans and assigns the work itself; needs objectiveId), Mission (one mission it runs; needs vesselId and instructions) and Voyage (a voyage on a pipeline; needs vesselId). A Mission or a Voyage is dispatched now and needs your Dispatch authority; without it the call is refused with AuthorityRequired, and you ask your manager or use request_authority. Question and Objective go to an employee that runs turns (the Manage duty, or an office). Returns the task (tsk_); when it ends, its result comes back to you as a note. Assignments nested deeper than the delegation depth are refused with GuardTripped. To reach an employee who is not your direct report, look it up in the directory (find_employees, get_agent_card) and consult it; work itself goes down the tree. Fan-out: name several direct reports in employees (up to the fan-out width, 8 by default) to give each the same assignment, for example to ask three reviewers. join says when they are done together: All (default; every one completes), Any (the first that completes) or Quorum (quorum of them complete). When Any or the quorum is met, or the join can no longer be met, or timeLimitMinutes (default 1440) passes, the assignments still running are cancelled and every result comes back to you as one note. A fan-out returns the fan-out (tfo_) and its tasks. Every branch counts toward your lineage's guards.",
+      "description": "Assign work to a direct report. Question (its next turn answers; needs instructions) and Objective (it plans the work itself; needs objectiveId) go to an employee that runs turns. Mission (needs vesselId and instructions) and Voyage (on a pipeline; needs vesselId) are dispatched now and need your Dispatch authority, else AuthorityRequired. Returns the task (tsk_); its result comes back to you as a note. GuardTripped means work is nested too deep. Anybody else you consult; work goes down the tree. Fan-out: name several direct reports in employees to give each the same; join says when they are done: All (default), Any, or Quorum (quorum of them). The rest is then cancelled, as it is after timeLimitMinutes (default 1440), and all results come as one note.",
       "experimental": false
     },
     {
@@ -17054,7 +17054,7 @@
           "required": false
         }
       ],
-      "description": "Permission prompt tool for CLI captains (Claude Code --permission-prompt-tool). Only callable by a captain with its own run token; people decide requests with decide_cli_permission_request. Waits until an approver allows or denies the call, a CLI permission rule decides it, or it expires, then returns {\"behavior\":\"allow\",\"updatedInput\":{...}} or {\"behavior\":\"deny\",\"message\":\"...\"}.",
+      "description": "Called by the harness, never by you: asks Armada whether a tool may run, and waits for the answer of a person or a rule. Returns behavior allow with updatedInput, or deny with a message.",
       "experimental": false
     },
     {
@@ -17170,7 +17170,7 @@
           "required": false
         }
       ],
-      "description": "Ask another employee a question and get its answer. It answers in a read-only turn of its own, so ask for knowledge, a check or an opinion, never for work. The call waits up to 90 seconds. If Consult.State is then Queued or Running, go on with other work: the answer is told to you when it comes, and get_consult reads it. After 10 minutes a consult closes as Unanswered. You reach your managers, everybody below you, shared employees, teams yours is connected to and employees in the same work (find_employees shows who); anybody else is refused with NoLine, which names the manager to go through. Refused with GuardTripped (guard, limit, used) when consults nest too deep or come back to somebody already in the chain, at the hop limit and at the send rate, and with ConsultUnsupported when the employee has no captain that can be held to reading.",
+      "description": "Ask another employee a question and get its answer. It answers in a read-only turn, so ask for knowledge or a check, never for work. The call waits up to 90 seconds. If Consult.State is then Queued or Running, go on: the answer is told to you, and get_consult reads it. You reach your managers, everybody below you, shared employees, connected teams and employees in the same work; anybody else is refused with NoLine, which names the manager to go through. GuardTripped means consults nest too deep, come back to somebody already asked, or are too many.",
       "experimental": false
     },
     {
@@ -17939,7 +17939,7 @@
           "required": false
         }
       ],
-      "description": "Create a durable memory, or update it in place when a memory with the same key already exists (idempotent consolidation). Classify the content as Episodic (what happened/when), Semantic (a standalone fact), or Procedural (how to do something). Working memory is never stored. memoryScope Employee writes your own note; Team (a manager only) a note everyone below you reads; Organization (the root executive only) a note your whole organization reads. Pinned notes are in every prompt of the employees that read them, so pin only what each run needs.",
+      "description": "Create a durable memory, or update the one with the same key. type is Episodic (what happened), Semantic (a fact) or Procedural (how to do something). memoryScope Employee is your own note; Team (a manager only) is read by everyone below you; Organization (the root executive only) by all. Pinned notes are in every prompt of those who read them, so pin only what each run needs.",
       "experimental": false
     },
     {
@@ -20215,7 +20215,7 @@
           "required": false
         }
       ],
-      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, budgets, guard_events, team_connections, trials, peers, agent_audit, agent_tasks, consults, messages, message_threads, escalations, disputes, findings, standing_orders, wakes, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals, secrets (the vault by name and kind, never a value), secret_grants (who may use which of them), secret_uses (which run received which), reports (each status report and brief you may read; employeeId, status as the health), notification_endpoints (tenant admins), triggers, trigger_fires (requires triggerId; payloads excluded), artifacts (files that are not commits), scratch_workspaces, propagations, outward_posts, registries, publish_intents and tool_servers. Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+      "description": "List anything Armada keeps, a page at a time. entityType names the collection; every other argument is a filter, and one that a collection does not take is refused. Long fields are left out and their lengths given; the get_ tool of the entity reads them.",
       "experimental": false
     },
     {
@@ -20264,7 +20264,7 @@
           "required": false
         }
       ],
-      "description": "Ask your manager a question you cannot settle yourself. It answers or passes it up, at most to a person. Say what you would do: give options with a recommendation when you see choices. blocking true means your work cannot go on without the answer: a mission then ends here with its work kept, and starts again with the answer, so finish what does not depend on it first. Without blocking you go on and the answer comes to you as a note. The same question while one is open returns that one. Do not raise an answered question again: the second time it goes over your manager's head. Returns the escalation (esc_). When it would go to a person who reads another language the call is refused and names the language to write in.",
+      "description": "Ask your manager a question you cannot settle. It answers or passes it up, at most to a person. Give options with a recommendation when you see choices. blocking true ends a mission here with its work kept, and starts it again with the answer, so first finish what does not depend on it; otherwise you go on and the answer comes as a note. Do not raise an answered question again: the second time it goes over your manager's head. Returns the escalation (esc_). Refused when the person it would go to reads another language, which it names.",
       "experimental": false
     },
     {
@@ -20538,7 +20538,7 @@
           "required": true
         }
       ],
-      "description": "Raise a finding: something is wrong with what you work from. Say what it is about: Plan (the plan or a slice of it), Specification (the requirements), Instructions (your own), Report, Change (another mission's work) or Release. It goes to whoever made it, who must answer. A Blocking finding about a plan holds the slices that build on it until the planner has answered. Reviewers report defects in the work they review in their verdict or result instead. Returns the finding (fnd_).",
+      "description": "Raise a finding: something is wrong with what you work from. It goes to whoever made that, who must answer. A Blocking finding about a plan holds the slices that build on it until the planner has answered. Reviewers report defects in the work they review in their verdict or result instead. Returns the finding (fnd_).",
       "experimental": false
     },
     {
@@ -20597,7 +20597,7 @@
           "required": false
         }
       ],
-      "description": "File a report. Kinds: Status (how your area is doing), Incident (something went wrong), Decision (what you decided and why), Handoff (what the next one needs to know) and Brief (a root executive's report to its owner, written in the owner's language; Armada opens it with counted figures). Health: Healthy, AtRisk, Unhealthy or Unknown. Audience: Manager (your manager's desk, the default), Chain (every desk above you) or Owner. A report never changes after it is filed. Metrics you give are shown as your own; only figures Armada counted are marked Counted.",
+      "description": "File a report: Status (how your area does), Incident (what went wrong), Decision (what and why), Handoff (what the next one must know) or Brief (a root executive to its owner, in the owner's language). Audience: Manager (default), Chain (everybody above you) or Owner. A report never changes once filed. Your metrics are shown as your own; only figures Armada counted are marked Counted.",
       "experimental": false
     },
     {
@@ -20646,7 +20646,7 @@
           "required": false
         }
       ],
-      "description": "Search the directory: find employees by duty, skill, tag or words, across your whole organization, the shared employees and the teams connected to yours. Each match says how to reach it: Direct (your manager, your reports, a connected team or a shared employee: give it work or ask it), or ThroughManager (ask the common manager named in via). Use it before you guess who owns something or give work to anyone; read one's Agent Card with get_agent_card.",
+      "description": "Find employees by duty, skill, tag or words, in your organization, among shared employees and in connected teams. Each match says how to reach it: Direct (give it work or ask it) or ThroughManager (ask the manager named in via). Use it before you guess who owns something; get_agent_card reads one's card.",
       "experimental": false
     },
     {
@@ -25036,7 +25036,7 @@
           "required": false
         }
       ],
-      "description": "Read your inbox: what was filed for you that a run has not disposed of, urgent first and then oldest first. Kinds: Note, Assignment, ConsultTicket, FindingNotice, Escalation, EscalationAnswer, CompletionNotice, and the place of a person's Message. Your prompt carries at most 50; read the rest here. State lists Pending, Delivered or Done items instead. When you have dealt with an item, call ack_incoming_item. A manager may name a direct report's employee to read its inbox.",
+      "description": "Read your inbox: what no run has dealt with yet, urgent first, then oldest. Your prompt carries at most 50; read the rest here. Call ack_incoming_item for an item you have dealt with. A manager may read the inbox of a direct report.",
       "experimental": false
     },
     {
@@ -26424,7 +26424,7 @@
           "required": false
         }
       ],
-      "description": "Search durable memories (episodic/semantic/procedural). Use this BEFORE writing to find existing memories to consolidate against. Returns matches ordered by salience, newest first. A run searches the tenant memories it may read and every note its employee reads: its own, its team's and its organization's.",
+      "description": "Search durable memories, most salient and newest first. Search before you write, to update what exists. A run finds the tenant memories it may read and the notes of itself, its team and its organization.",
       "experimental": false
     },
     {
@@ -26497,7 +26497,7 @@
           "required": false
         }
       ],
-      "description": "Send a message to other employees, or answer a thread. It goes to their inboxes and is read in their next turn; nothing comes back in this call. Use consult_employee when you need an answer now. Use Urgent only when waiting costs something. Write only when the reader has to know or do something, and never only to confirm. You reach the employees consult_employee reaches, and everybody in a thread you take part in; anybody else is refused with NoLine, which names the manager to go through. Refused with Frozen during a freeze, ThreadClosed on a closed thread, and GuardTripped (guard, limit, used) at the hop limit, at the thread size and at the send rate.",
+      "description": "Send a message to other employees, or answer a thread. They read it in their next turn; nothing comes back in this call (consult_employee does that). Write only when the reader has to know or do something, never only to confirm. You reach whom consult_employee reaches, and everybody in a thread you take part in; anybody else is refused with NoLine. Also refused: Frozen, ThreadClosed, and GuardTripped at the hop limit, the thread size and the send rate.",
       "experimental": false
     },
     {

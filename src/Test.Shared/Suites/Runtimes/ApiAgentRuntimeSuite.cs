@@ -622,6 +622,18 @@ namespace Test.Shared.Suites.Runtimes
                 AssertFalse(unscoped.Client.ToolNames.Contains("armada_discover_mcp_tools"));
             }));
 
+            cases.Add(CaseAsync("a_list_with_a_search_tool_is_sent_as_it_is", "A list that the Admiral keeps inside its budget is not deferred again, and an allowlist gets no search tool", TestTags.Positive, async () =>
+            {
+                CatalogRun run = await RunCatalogAsync(40, Array.Empty<ToolCall>(), extraNames: new[] { ToolOffers.FindTool }).ConfigureAwait(false);
+                AssertEqual(40, run.Client.ToolNames.Count(n => n.StartsWith("remote_", StringComparison.Ordinal)), "every tool of the list");
+                AssertTrue(run.Client.ToolNames.Contains(ToolOffers.FindTool), "with the search of the Admiral");
+                AssertFalse(run.Client.ToolNames.Contains("armada_discover_mcp_tools"), "and no second one");
+
+                CatalogRun allowed = await RunCatalogAsync(40, Array.Empty<ToolCall>(), new InferenceOptions { AllowedTools = new List<string> { "remote_01", "unlisted" } }, extraNames: new[] { ToolOffers.FindTool }).ConfigureAwait(false);
+                AssertEqual("remote_01", String.Join(",", allowed.Client.ToolNames), "only what the allowlist names");
+                AssertEqual(1, allowed.Stub.Requests.Count(r => r.Method == "tools/call" && r.Params!.Name == ToolOffers.FindTool), "a name that is not listed is looked up");
+            }));
+
             cases.Add(CaseAsync("builtin_tool_schema_estimate_matches_registry", "RS-6.11: Core's built-in tool schema estimate for the instructions budget stays within a quarter of the registry's real schemas", TestTags.Reliability, () =>
             {
                 List<PolyPrompt.Models.ToolDefinition> builtIn = new BuiltInToolRegistry(new Armada.Runtimes.Tools.Tasks.TaskPlan()).GetToolDefinitions()

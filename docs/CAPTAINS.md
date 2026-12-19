@@ -532,11 +532,11 @@ turns that offer only the submit tool with `tool_choice` set to `required`; if t
 marker text decides as before. A structured-output (`response_format: json_schema`) final turn is not used: the
 inference client Armada uses does not expose it.
 
-Armada's MCP catalog has about 270 tools, and their schemas are resent on every model turn (about 62,000 input tokens
-for the whole catalog). A mission launch therefore names the few Armada tools its employee uses in
-`ARMADA_MCP_TOOL_SCOPE` (see [MCP API](MCP_API.md#calls-of-a-mission)); those are sent up front (about 700 to
-900 tokens, 1,800 for the Recorder) and the rest stay available through `armada_discover_mcp_tools`. Without a scope
-(conversation turns), a catalog of more than 32 tools is deferred behind discovery as before. The context-window check that
+Armada's MCP catalog has more than 360 tools, and the schemas of a list are resent on every model turn. The Admiral
+therefore keeps each list inside a budget and offers [`find_tools`](MCP_API.md#tool-lists-and-find_tools) for the rest, on
+every runtime. The API runtime sends that list as it is. An endpoint with `AllowedTools` gets exactly those tools and no
+search. Against an Admiral without `find_tools`, the runtime defers by itself as before (`ARMADA_MCP_TOOL_SCOPE` and
+`armada_discover_mcp_tools`). The context-window check that
 compacts earlier tool output counts the tool schemas sent, not only the messages.
 
 Since 1.5.0 the loop also absorbs three common open-model tool-calling failures:

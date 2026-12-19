@@ -67,28 +67,28 @@ namespace Armada.Server.Mcp.Tools
                                 {
                                     title = new { type = "string" },
                                     description = new { type = "string" },
-                                    requestedCaptainId = new { type = "string", description = "Optional captain (cpt_ prefix) to run this mission (the first stage in a pipeline); overrides employee captain priorities" },
-                                    captainTarget = McpCaptainTargetSchema.Build("Optional captain target for this mission (first stage): a captain, any captain on a login, or any captain of a runtime, with an optional strategy and strict flag. Wins over requestedCaptainId"),
-                                    tier = new { type = "string", description = "Optional minimum captain tier for this mission: Economy, Standard, or Premium" },
-                                    employee = new { type = "string", description = "Optional employee (e.g. Worker, Judge, Test Engineer). When every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it" },
+                                    requestedCaptainId = new { type = "string", description = "Captain (cpt_ prefix) for the first stage; overrides the employee's priorities" },
+                                    captainTarget = McpCaptainTargetSchema.Build("Who runs the first stage. Wins over requestedCaptainId"),
+                                    tier = new { type = "string", description = "Lowest captain tier: Economy, Standard or Premium" },
+                                    employee = new { type = "string", description = "Employee that does it, for example Worker. Without a pipeline it runs as one stage; a pipeline of several stages ignores it" },
                                     workspaceKind = McpWorkspaceSchema.Kind(),
                                     workspace = McpWorkspaceSchema.Request(),
-                                    mode = new { type = "string", description = "Optional mode: Implementation (default), Audit, or Research. Audit and Research are read-only report modes whose empty diff counts as success; every stage of the mission gets this mode" },
-                                    key = new { type = "string", description = "Optional key naming this mission so a later mission can name it as parentKey" },
-                                    parentKey = new { type = "string", description = "Optional key of an earlier mission in this dispatch: this mission becomes its child and starts once the parent finishes, on its result. Use it only when this mission needs the parent's code; unrelated missions run in parallel. An unknown or later key creates nothing" },
-                                    branchStrategy = new { type = "string", description = "Optional branch relationship to the parent: New, ContinueParent (default for the first child) or ForkFromParent (default for later children)" },
-                                    ownedPaths = new { type = "array", items = new { type = "string" }, description = "Optional files or directories (trailing / for a directory) this mission may change; missions that can run at the same time should not share them" },
-                                    duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Optional duty of the work (default: the employee's first, else Build)" },
-                                    estimate = new { type = "object", description = "Optional size of the work. With an estimate or a verifier on any mission, the dispatch first passes the plan validator and the fit check, and one that does not fit creates nothing (PlanDoesNotFit); preview_fit runs the same check", properties = new { files = new { type = "integer" }, steps = new { type = "integer" }, contextTokens = new { type = "integer" } } },
-                                    verifier = new { type = "string", description = "Optional employee (ID or name) that does the verifying stages of this mission; never its builder" }
+                                    mode = new { type = "string", description = "Implementation (default), or Audit or Research, which read only and report" },
+                                    key = new { type = "string", description = "Name for parentKey of a later mission" },
+                                    parentKey = new { type = "string", description = "Key of an earlier mission this one waits for and builds on. Only when it needs that code; other missions run in parallel" },
+                                    branchStrategy = new { type = "string", description = "New, ContinueParent (default for the first child) or ForkFromParent (default for the others)" },
+                                    ownedPaths = new { type = "array", items = new { type = "string" }, description = "Files or directories (with a trailing /) it may change; missions that run together should not share them" },
+                                    duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Default: the employee's first, else Build" },
+                                    estimate = new { type = "object", description = "Size of the work. An estimate or a verifier makes the dispatch pass the fit check of preview_fit first (PlanDoesNotFit)", properties = new { files = new { type = "integer" }, steps = new { type = "integer" }, contextTokens = new { type = "integer" } } },
+                                    verifier = new { type = "string", description = "Employee that verifies it; never its builder" }
                                 }
                             }
                         },
-                        landingMode = new { type = "string", description = "Optional landing mode for this voyage: LocalMerge, MergeAndPush, PullRequest, MergeQueue, or None (overrides the vessel and server default)" },
-                        isEvaluation = new { type = "boolean", description = "True for evaluation work (fixture battery, model evaluation): the voyage and its missions are flagged and their stage outcomes never count as production data. Default false." },
-                        pipelineId = new { type = "string", description = "Pipeline ID to use for this dispatch (overrides vessel/fleet default)" },
-                        pipeline = new { type = "string", description = "Pipeline name to use (convenience alias for pipelineId -- resolves by name)" },
-                        objectiveId = new { type = "string", description = "Optional objective (obj_ prefix) to link this voyage to; must exist. Parity with REST dispatch." },
+                        landingMode = new { type = "string", description = "LocalMerge, MergeAndPush, PullRequest, MergeQueue or None. Default: the vessel's" },
+                        isEvaluation = new { type = "boolean", description = "Evaluation work, which never counts as production data" },
+                        pipelineId = new { type = "string", description = "Pipeline ID. Default: the vessel's or fleet's" },
+                        pipeline = new { type = "string", description = "Pipeline name, instead of pipelineId" },
+                        objectiveId = new { type = "string", description = "Objective (obj_ prefix) it serves" },
                         selectedPlaybooks = new
                         {
                             type = "array",
@@ -107,24 +107,24 @@ namespace Armada.Server.Mcp.Tools
                         approvalOptions = new { type = "object", description = "Per-run tool and review approvals; ApproveAll and timeout Approve require admin.", properties = new {
                             approveAll = new { type = "boolean" }, timeoutSeconds = new { type = "integer", minimum = 10, maximum = 3600 }, timeoutDecision = new { type = "string", @enum = new[] { "Deny", "Approve" } }
                         } },
-                        captainTarget = McpCaptainTargetSchema.Build("Optional default captain target for every mission that names neither captainTarget nor requestedCaptainId, for example any Codex or lowest usage Claude Code"),
+                        captainTarget = McpCaptainTargetSchema.Build("Who runs the missions that name no captain of their own"),
                         captainAssignments = new
                         {
                             type = "array",
-                            description = "Optional per-employee captain overrides. Each entry binds a pipeline step (employee) to a preferred captain, a login, or a runtime (with an optional model and strategy), and a fallback tier.",
+                            description = "Who runs the stages of one employee: a captain, any captain on a login, or any of a runtime",
                             items = new
                             {
                                 type = "object",
                                 properties = new
                                 {
-                                    employeeName = new { type = "string", description = "Employee name the override applies to (e.g. Worker, Architect, Judge)" },
-                                    captainId = new { type = "string", description = "Preferred captain id (cpt_ prefix), or omit for tier-only routing" },
-                                    fallbackTier = new { type = "string", description = "Fallback tier when the preferred captain is busy: Economy, Standard, or Premium" },
-                                    strictCaptain = new { type = "boolean", description = "Wait for the named captain, login or runtime instead of falling back (default false)" },
-                                    loginId = new { type = "string", description = "Any captain on this runtime login (rlg_ prefix); use instead of captainId" },
-                                    runtime = new { type = "string", @enum = Enum.GetNames<AgentRuntimeEnum>(), description = "Any captain of this runtime; use instead of captainId and loginId" },
-                                    model = new { type = "string", description = "Optional exact model narrowing runtime" },
-                                    strategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "Selection strategy for this employee; MostRemainingAllowance is Lowest usage per login, MostUsedAllowance is Drain one login first. Omit for the server setting" }
+                                    employeeName = new { type = "string", description = "Employee name, for example Worker or Judge" },
+                                    captainId = new { type = "string", description = "Captain (cpt_ prefix)" },
+                                    fallbackTier = new { type = "string", description = "Tier to fall back to when it is busy: Economy, Standard or Premium" },
+                                    strictCaptain = new { type = "boolean", description = "Wait instead of falling back" },
+                                    loginId = new { type = "string", description = "Any captain on this login (rlg_ prefix)" },
+                                    runtime = new { type = "string", @enum = Enum.GetNames<AgentRuntimeEnum>(), description = "Any captain of this runtime" },
+                                    model = new { type = "string", description = "Exact model of the runtime" },
+                                    strategy = new { type = "string", @enum = Enum.GetNames<CaptainSelectionStrategyEnum>(), description = "As in captainTarget" }
                                 },
                                 required = new[] { "employeeName" }
                             }

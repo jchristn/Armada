@@ -5835,6 +5835,7 @@ A failed turn returns `200` with `Success: false`, the reason in `Error`, and, f
 |---|---|
 | `HarborRequired` | `requireHarborForLaunch` is on and no eligible Harbor owned by the caller is connected ("No Harbor is connected to run this captain"); nothing ran on the Admiral host |
 | `RuntimeNotInstalled` | The runtime's CLI is not installed on the Admiral host (and no Harbor ran the turn) |
+| `ContextWindowTooSmall` | The prompt and the tools do not fit in the context window of the captain's model. The message gives the window, what is needed, and what to change |
 | `HarborLaunchFailed` | The chosen Harbor could not start the captain; `Error` names the Harbor and carries its reason (for example the CLI is not installed there) |
 
 conversation turns fail the same way: the reason becomes the turn's error message in the conversation.
