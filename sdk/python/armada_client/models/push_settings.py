@@ -19,6 +19,7 @@ _WIRE_NAMES = camel_names(
     "DedupeWindowSeconds",
     "MaxDevicesPerUser",
     "ExpoAccessToken",
+    "ExpoAccessTokenSecret",
 )
 
 
@@ -32,6 +33,7 @@ class PushSettings:
         dedupe_window_seconds (int):
         max_devices_per_user (int):
         expo_access_token (None | str | Unset):
+        expo_access_token_secret (None | str | Unset):
     """
 
     enabled: bool
@@ -40,6 +42,7 @@ class PushSettings:
     dedupe_window_seconds: int
     max_devices_per_user: int
     expo_access_token: None | str | Unset = UNSET
+    expo_access_token_secret: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -62,6 +65,12 @@ class PushSettings:
         else:
             expo_access_token = self.expo_access_token
 
+        expo_access_token_secret: None | str | Unset
+        if isinstance(self.expo_access_token_secret, Unset):
+            expo_access_token_secret = UNSET
+        else:
+            expo_access_token_secret = self.expo_access_token_secret
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -75,6 +84,8 @@ class PushSettings:
         )
         if expo_access_token is not UNSET:
             field_dict["ExpoAccessToken"] = expo_access_token
+        if expo_access_token_secret is not UNSET:
+            field_dict["ExpoAccessTokenSecret"] = expo_access_token_secret
 
         return field_dict
 
@@ -105,6 +116,15 @@ class PushSettings:
 
         expo_access_token = _parse_expo_access_token(d.pop("ExpoAccessToken", UNSET))
 
+        def _parse_expo_access_token_secret(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        expo_access_token_secret = _parse_expo_access_token_secret(d.pop("ExpoAccessTokenSecret", UNSET))
+
         push_settings = cls(
             enabled=enabled,
             categories=categories,
@@ -112,6 +132,7 @@ class PushSettings:
             dedupe_window_seconds=dedupe_window_seconds,
             max_devices_per_user=max_devices_per_user,
             expo_access_token=expo_access_token,
+            expo_access_token_secret=expo_access_token_secret,
         )
 
         push_settings.additional_properties = d

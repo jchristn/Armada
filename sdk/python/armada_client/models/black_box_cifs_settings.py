@@ -19,6 +19,7 @@ _WIRE_NAMES = camel_names(
     "Domain",
     "Username",
     "Password",
+    "PasswordSecret",
 )
 
 
@@ -33,6 +34,7 @@ class BlackBoxCifsSettings:
         domain (None | str | Unset):
         username (None | str | Unset):
         password (None | str | Unset):
+        password_secret (None | str | Unset):
     """
 
     port: int
@@ -42,6 +44,7 @@ class BlackBoxCifsSettings:
     domain: None | str | Unset = UNSET
     username: None | str | Unset = UNSET
     password: None | str | Unset = UNSET
+    password_secret: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -79,6 +82,12 @@ class BlackBoxCifsSettings:
         else:
             password = self.password
 
+        password_secret: None | str | Unset
+        if isinstance(self.password_secret, Unset):
+            password_secret = UNSET
+        else:
+            password_secret = self.password_secret
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -97,6 +106,8 @@ class BlackBoxCifsSettings:
             field_dict["Username"] = username
         if password is not UNSET:
             field_dict["Password"] = password
+        if password_secret is not UNSET:
+            field_dict["PasswordSecret"] = password_secret
 
         return field_dict
 
@@ -152,6 +163,15 @@ class BlackBoxCifsSettings:
 
         password = _parse_password(d.pop("Password", UNSET))
 
+        def _parse_password_secret(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        password_secret = _parse_password_secret(d.pop("PasswordSecret", UNSET))
+
         black_box_cifs_settings = cls(
             port=port,
             prefer_encryption=prefer_encryption,
@@ -160,6 +180,7 @@ class BlackBoxCifsSettings:
             domain=domain,
             username=username,
             password=password,
+            password_secret=password_secret,
         )
 
         black_box_cifs_settings.additional_properties = d

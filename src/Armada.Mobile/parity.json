@@ -1721,6 +1721,14 @@
     },
     {
       "kind": "api",
+      "key": "createSecretReference",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createSkill",
       "status": "implemented",
       "mobile": "src/screens/configuration/SkillsTab, SkillDetail",
@@ -5526,6 +5534,14 @@
       "mobile": "",
       "workstream": "W4.4",
       "notes": "Credentials (admin). No token is revealed on a phone: creating, replacing and revealing a token stay in the dashboard on a computer. Server > Access shows what each token may do."
+    },
+    {
+      "kind": "api",
+      "key": "rotateMasterKey",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W4.4",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",

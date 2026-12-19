@@ -11414,6 +11414,24 @@
     },
     {
       "method": "POST",
+      "route": "/api/v1/vault/rotate-key",
+      "auth": "AdminOnly",
+      "resource": "Secret:Update",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "MasterKeyChange",
+        "403": "ApiErrorResponse",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Secrets"
+      ],
+      "summary": "Change the master key",
+      "experimental": false
+    },
+    {
+      "method": "POST",
       "route": "/api/v1/vessel-health/enumerate",
       "auth": "Authenticated",
       "resource": "VesselHealth:Read",
@@ -25321,6 +25339,7 @@
       "rotate_a2a_signing_key",
       "rotate_credential",
       "rotate_credentials_issued_before_upgrade",
+      "rotate_master_key",
       "run_battery",
       "run_blackbox_gc",
       "run_blackbox_recovery",
@@ -25908,6 +25927,7 @@
       "rotate_a2a_signing_key": "POST /api/v1/a2a/signing-keys/rotate",
       "rotate_credential": "POST /api/v1/credentials/{id}/rotate",
       "rotate_credentials_issued_before_upgrade": "POST /api/v1/credentials/rotate-issued-before-upgrade",
+      "rotate_master_key": "POST /api/v1/vault/rotate-key",
       "run_battery": "POST /api/v1/battery/runs",
       "run_blackbox_gc": "POST /api/v1/blackbox/gc",
       "run_blackbox_recovery": "POST /api/v1/blackbox/{id}/recovery/{pathId}",
@@ -44071,7 +44091,7 @@
     },
     {
       "command": "secret add",
-      "description": "Store a secret, or replace its value with --replace (value from stdin, --from-file or a prompt)",
+      "description": "Store a secret (value from stdin, --from-file or a prompt), or name one that is on a Harbor or with a provider",
       "parameters": [
         {
           "kind": "argument",
@@ -44091,7 +44111,31 @@
         },
         {
           "kind": "option",
+          "name": "expires",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "field",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "from-file",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "harbor",
           "short": null,
           "valueKind": "scalar",
           "type": "String",
@@ -44107,6 +44151,14 @@
         },
         {
           "kind": "option",
+          "name": "key",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "kind",
           "short": null,
           "valueKind": "scalar",
@@ -44116,6 +44168,14 @@
         {
           "kind": "option",
           "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "provider",
           "short": null,
           "valueKind": "scalar",
           "type": "String",
@@ -44212,6 +44272,84 @@
           "valueKind": "scalar",
           "type": "String",
           "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "secret replace",
+      "description": "Replace the value of a secret (from stdin, --from-file or a prompt)",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "NAME",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "description",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "expires",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "from-file",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
         },
         {
           "kind": "option",
@@ -44357,6 +44495,60 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "secret rotate-key",
+      "description": "Change the master key, and encrypt every stored value again under it",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false
@@ -48649,6 +48841,12 @@
       "experimental": false
     },
     {
+      "key": "blackBox.storage.azureBlob.accessKeySecret",
+      "type": "string",
+      "default": "null",
+      "experimental": false
+    },
+    {
       "key": "blackBox.storage.azureBlob.accountName",
       "type": "string",
       "default": "null",
@@ -48656,6 +48854,12 @@
     },
     {
       "key": "blackBox.storage.azureBlob.connectionString",
+      "type": "string",
+      "default": "null",
+      "experimental": false
+    },
+    {
+      "key": "blackBox.storage.azureBlob.connectionStringSecret",
       "type": "string",
       "default": "null",
       "experimental": false
@@ -48692,6 +48896,12 @@
     },
     {
       "key": "blackBox.storage.cifs.password",
+      "type": "string",
+      "default": "null",
+      "experimental": false
+    },
+    {
+      "key": "blackBox.storage.cifs.passwordSecret",
       "type": "string",
       "default": "null",
       "experimental": false
@@ -48853,6 +49063,12 @@
       "experimental": false
     },
     {
+      "key": "blackBox.storage.s3.accessKeySecret",
+      "type": "string",
+      "default": "null",
+      "experimental": false
+    },
+    {
       "key": "blackBox.storage.s3.bucket",
       "type": "string",
       "default": "null",
@@ -48872,6 +49088,12 @@
     },
     {
       "key": "blackBox.storage.s3.secretKey",
+      "type": "string",
+      "default": "null",
+      "experimental": false
+    },
+    {
+      "key": "blackBox.storage.s3.secretKeySecret",
       "type": "string",
       "default": "null",
       "experimental": false
@@ -49446,6 +49668,12 @@
     },
     {
       "key": "gitHubToken",
+      "type": "string",
+      "default": "null",
+      "experimental": false
+    },
+    {
+      "key": "gitHubTokenSecret",
       "type": "string",
       "default": "null",
       "experimental": false
@@ -50347,6 +50575,12 @@
       "experimental": false
     },
     {
+      "key": "push.expoAccessTokenSecret",
+      "type": "string",
+      "default": "null",
+      "experimental": false
+    },
+    {
       "key": "push.maxDevicesPerUser",
       "type": "int",
       "default": "10",
@@ -50401,6 +50635,12 @@
       "experimental": false
     },
     {
+      "key": "remoteControl.enrollmentTokenSecret",
+      "type": "string",
+      "default": "null",
+      "experimental": false
+    },
+    {
       "key": "remoteControl.heartbeatIntervalSeconds",
       "type": "int",
       "default": "30",
@@ -50416,6 +50656,12 @@
       "key": "remoteControl.password",
       "type": "string",
       "default": "\"armadaadmin\"",
+      "experimental": false
+    },
+    {
+      "key": "remoteControl.passwordSecret",
+      "type": "string",
+      "default": "null",
       "experimental": false
     },
     {

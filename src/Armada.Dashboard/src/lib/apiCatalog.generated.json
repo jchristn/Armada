@@ -4347,6 +4347,14 @@
   },
   {
    "method": "post",
+   "path": "/api/v1/vault/rotate-key",
+   "summary": "Change the master key",
+   "tag": "Secrets",
+   "requestType": "",
+   "auth": "AdminOnly"
+  },
+  {
+   "method": "post",
    "path": "/api/v1/server/reset",
    "summary": "Factory reset",
    "tag": "Settings",

@@ -16,7 +16,9 @@ _WIRE_NAMES = camel_names(
     "Region",
     "Bucket",
     "AccessKey",
+    "AccessKeySecret",
     "SecretKey",
+    "SecretKeySecret",
     "UsePathStyle",
     "UseSsl",
 )
@@ -30,7 +32,9 @@ class BlackBoxS3SettingsInput:
         region (None | str | Unset):
         bucket (None | str | Unset):
         access_key (None | str | Unset):
+        access_key_secret (None | str | Unset):
         secret_key (None | str | Unset):
+        secret_key_secret (None | str | Unset):
         use_path_style (bool | Unset):
         use_ssl (bool | Unset):
     """
@@ -39,7 +43,9 @@ class BlackBoxS3SettingsInput:
     region: None | str | Unset = UNSET
     bucket: None | str | Unset = UNSET
     access_key: None | str | Unset = UNSET
+    access_key_secret: None | str | Unset = UNSET
     secret_key: None | str | Unset = UNSET
+    secret_key_secret: None | str | Unset = UNSET
     use_path_style: bool | Unset = UNSET
     use_ssl: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -69,11 +75,23 @@ class BlackBoxS3SettingsInput:
         else:
             access_key = self.access_key
 
+        access_key_secret: None | str | Unset
+        if isinstance(self.access_key_secret, Unset):
+            access_key_secret = UNSET
+        else:
+            access_key_secret = self.access_key_secret
+
         secret_key: None | str | Unset
         if isinstance(self.secret_key, Unset):
             secret_key = UNSET
         else:
             secret_key = self.secret_key
+
+        secret_key_secret: None | str | Unset
+        if isinstance(self.secret_key_secret, Unset):
+            secret_key_secret = UNSET
+        else:
+            secret_key_secret = self.secret_key_secret
 
         use_path_style = self.use_path_style
 
@@ -90,8 +108,12 @@ class BlackBoxS3SettingsInput:
             field_dict["Bucket"] = bucket
         if access_key is not UNSET:
             field_dict["AccessKey"] = access_key
+        if access_key_secret is not UNSET:
+            field_dict["AccessKeySecret"] = access_key_secret
         if secret_key is not UNSET:
             field_dict["SecretKey"] = secret_key
+        if secret_key_secret is not UNSET:
+            field_dict["SecretKeySecret"] = secret_key_secret
         if use_path_style is not UNSET:
             field_dict["UsePathStyle"] = use_path_style
         if use_ssl is not UNSET:
@@ -139,6 +161,15 @@ class BlackBoxS3SettingsInput:
 
         access_key = _parse_access_key(d.pop("AccessKey", UNSET))
 
+        def _parse_access_key_secret(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        access_key_secret = _parse_access_key_secret(d.pop("AccessKeySecret", UNSET))
+
         def _parse_secret_key(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -147,6 +178,15 @@ class BlackBoxS3SettingsInput:
             return cast(None | str | Unset, data)
 
         secret_key = _parse_secret_key(d.pop("SecretKey", UNSET))
+
+        def _parse_secret_key_secret(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        secret_key_secret = _parse_secret_key_secret(d.pop("SecretKeySecret", UNSET))
 
         use_path_style = d.pop("UsePathStyle", UNSET)
 
@@ -157,7 +197,9 @@ class BlackBoxS3SettingsInput:
             region=region,
             bucket=bucket,
             access_key=access_key,
+            access_key_secret=access_key_secret,
             secret_key=secret_key,
+            secret_key_secret=secret_key_secret,
             use_path_style=use_path_style,
             use_ssl=use_ssl,
         )

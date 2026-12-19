@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   configureClient,
   createSecret,
+  createSecretReference,
   deleteSecret,
   enumerateSecrets,
   getOutboundAllowedNetworks,
@@ -9,6 +10,7 @@ import {
   getSecret,
   listSecrets,
   revealSecret,
+  rotateMasterKey,
   setAuthToken,
   setOutboundAllowedNetworks,
   setRevealScope,
@@ -70,5 +72,26 @@ describe('the vault: secrets, reveal, reveal scopes and allowed networks', () =>
     fetchMock = stub(200, { CredentialId: 'crd_1', Secrets: [] });
     await setRevealScope('crd_1', ['registry-key', 'sec_2']);
     expect(JSON.parse(String(onlyCallArgs(fetchMock)[1].body))).toEqual({ Secrets: ['registry-key', 'sec_2'] });
+  });
+});
+
+describe('secrets that live elsewhere', () => {
+  beforeEach(() => configureClient({ checkContract: false }));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    configureClient({ checkContract: true });
+  });
+
+  it('creates a reference without a value and changes the master key', async () => {
+    const fetchMock = stub(201, { Id: 'sec_1', Name: 'npm' });
+    await createSecretReference({ name: 'npm', kind: 'RegistryKey', harborId: 'hbr_1', lease: { arguments: ['a'] } });
+    const [url, init] = onlyCallArgs(fetchMock);
+    expect(String(url)).toContain('/api/v1/secrets');
+    const sent = JSON.parse(init.body as string);
+    expect(sent).toMatchObject({ Name: 'npm', Kind: 'RegistryKey', HarborId: 'hbr_1', Lease: { Arguments: ['a'] } });
+    expect(sent.Value).toBeUndefined();
+    const rotated = stub(200, { Secrets: 2, Tokens: 1, Unreadable: 0, Location: 'file' });
+    expect((await rotateMasterKey()).secrets).toBe(2);
+    expect(String(onlyCallArgs(rotated)[0])).toContain('/api/v1/vault/rotate-key');
   });
 });
