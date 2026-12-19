@@ -691,7 +691,7 @@ namespace Test.Shared.Suites.Services
             public Task RemoveWorktreeAsync(string worktreePath, CancellationToken token = default) { throw new NotImplementedException(); }
             public Task FetchAsync(string repoPath, CancellationToken token = default) { throw new NotImplementedException(); }
             public Task PushBranchAsync(string worktreePath, string remoteName = "origin", CancellationToken token = default) { throw new NotImplementedException(); }
-            public Task<string> CreatePullRequestAsync(string worktreePath, string title, string body, CancellationToken token = default) { throw new NotImplementedException(); }
+            public Task<string> CreatePullRequestAsync(string worktreePath, string title, string body, string? baseBranch = null, CancellationToken token = default) { throw new NotImplementedException(); }
             public Task RepairWorktreeAsync(string worktreePath, CancellationToken token = default)
             {
                 RepairWorktreeCalls++;

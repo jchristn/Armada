@@ -137,6 +137,7 @@ namespace Test.Shared.Suites.Services
             AuthContext run = resolved.Caller!;
             foreach (string tool in Armada.Server.Mcp.Tools.McpRunScope.FinishTools)
                 AssertNull(await Armada.Server.Mcp.Tools.McpRunScope.FindRefusalAsync(gate, run, tool), "it can submit with " + tool);
+            AssertNull(await Armada.Server.Mcp.Tools.McpRunScope.FindRefusalAsync(gate, run, "put_artifact"), "it can save what it made");
             AssertEqual(RunTokenResolution.FrozenCode, (await Armada.Server.Mcp.Tools.McpRunScope.FindRefusalAsync(gate, run, "dispatch"))?.Code, "the tool that dispatches is refused");
             await AssertThrowsAsync<FrozenException>(() => fx.Admiral.DispatchMissionAsync(run, new Mission("more") { TenantId = Constants.DefaultTenantId }));
             AssertEqual(MissionStatusEnum.InProgress, (await fx.Db.Missions.ReadAsync(running.Id))!.Status, "the work in hand keeps running");

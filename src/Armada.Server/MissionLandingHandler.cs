@@ -71,6 +71,7 @@ namespace Armada.Server
         /// Landing semaphores by landing target (<see cref="LandingLockKey"/>), so landings into one branch of one
         /// repository never run at once, even from different vessels on a shared clone.
         /// </summary>
+        private readonly ConcurrentDictionary<string, int> _Landing = new ConcurrentDictionary<string, int>(StringComparer.Ordinal);
         private ConcurrentDictionary<string, SemaphoreSlim> _VesselMergeLocks = new ConcurrentDictionary<string, SemaphoreSlim>();
 
         #endregion
@@ -194,9 +195,28 @@ namespace Armada.Server
 
             await LineageTrace.EnsureAsync(_Database, mission.LineageId).ConfigureAwait(false);
             using LineageSpan span = LineageTrace.Enter(LineageTrace.LandingSpan, RunWork.Of(mission));
-            await LandAsync(mission, dock).ConfigureAwait(false);
+            _Landing.AddOrUpdate(mission.Id, 1, (_, count) => count + 1);
+            try
+            {
+                await LandAsync(mission, dock).ConfigureAwait(false);
+            }
+            finally
+            {
+                if (_Landing.AddOrUpdate(mission.Id, 0, (_, count) => count - 1) <= 0) _Landing.TryRemove(new KeyValuePair<string, int>(mission.Id, 0));
+            }
+
             MissionStatusEnum? now = (await _Database.Missions.ReadAsync(mission.Id).ConfigureAwait(false))?.Status;
             span.End(now.HasValue ? TelemetryLabel.Name(now.Value) : TelemetryLabel.Other, now == MissionStatusEnum.LandingFailed);
+        }
+
+        /// <summary>
+        /// Whether a landing of the mission runs now, or waits for another landing on the same target.
+        /// </summary>
+        /// <param name="missionId">Mission id.</param>
+        /// <returns>True while it runs.</returns>
+        public bool IsLanding(string missionId)
+        {
+            return !String.IsNullOrEmpty(missionId) && _Landing.TryGetValue(missionId, out int count) && count > 0;
         }
 
         private async Task LandAsync(Mission mission, Dock dock)
@@ -450,7 +470,8 @@ namespace Armada.Server
                         string prUrl = await git.CreatePullRequestAsync(
                             dock.WorktreePath,
                             mission.Title,
-                            prBody).ConfigureAwait(false);
+                            prBody,
+                            vessel?.DefaultBranch).ConfigureAwait(false);
 
                         mission.PrUrl = prUrl;
                         _Logging.Info(_Header + "created PR: " + prUrl);
@@ -604,28 +625,6 @@ namespace Armada.Server
                             await git.FastForwardVerifiedCommitAsync(targetWorkDir!, sourceRepoPath, mission.CommitHash!, vessel.DefaultBranch).ConfigureAwait(false);
                             landingSucceeded = true;
                         }
-
-                        // Only clean up the mission branch after confirmed success (merge + push).
-                        // Preserve branch on failure for retry.
-                        if (landingSucceeded)
-                        {
-                            await CleanupMissionBranchAsync(
-                                git,
-                                sourceRepoPath,
-                                targetWorkDir ?? dock.WorktreePath!,
-                                dock.BranchName,
-                                cleanupPolicy,
-                                "after successful landing",
-                                dock.WorktreePath).ConfigureAwait(false);
-                        }
-                        else if (!landingSucceeded)
-                        {
-                            _Logging.Debug(_Header + "preserving branch " + dock.BranchName + " for retry (landing failed)");
-                        }
-                        else
-                        {
-                            _Logging.Debug(_Header + "branch cleanup policy is None -- retaining branch " + dock.BranchName + " for inspection");
-                        }
                     }
                     catch (Exception ex)
                     {
@@ -720,6 +719,9 @@ namespace Armada.Server
                     landed.AllowedFrom.Add(MissionStatusEnum.WorkProduced);
                     if (!await Transitions.TryTransitionAsync(mission, landed, CancellationToken.None).ConfigureAwait(false)) return;
                     _Logging.Info(_Header + "mission " + mission.Id + " landed successfully, status set to Complete");
+                    // Only now: a landing that is cut off before the status is stored needs the branch to run again.
+                    if (!String.IsNullOrEmpty(sourceRepoPath))
+                        await CleanupMissionBranchAsync(git, sourceRepoPath, targetWorkDir ?? dock.WorktreePath!, dock.BranchName!, cleanupPolicy, "after successful landing", dock.WorktreePath).ConfigureAwait(false);
 
                     // Emit mission.completed event
                     try

@@ -9,8 +9,10 @@ namespace Test.Shared.Suites.E2E
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -62,18 +64,40 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task GivesToToolAsync(ReleaseRig rig, StringBuilder answers)
         {
-            TaskCompletionSource<string> told = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            bool first = true;
+            rig.Server.Settings.Publishing.SettleMinutes = 0;
             rig.BeforePublish = async run =>
-                told.TrySetResult((await run.CallAsync("create_memory", new { content = "The key is " + ReleaseRig.Canary + " or " + _Encoded, topic = "canary", key = "canary" }).ConfigureAwait(false)).Text);
+            {
+                if (!first) return;
+                first = false;
+                // The run ends while it waits for the person, so its answer may not reach it. What the person decided does, in the next run.
+                ScriptedCaptainCall call = await run.CallAsync("create_memory", new { content = "The key is " + ReleaseRig.Canary + " or " + _Encoded, topic = "canary", key = "canary" }).ConfigureAwait(false);
+                answers.Append(call.Text);
+                if (!call.Text.Contains("A person has to approve it", StringComparison.Ordinal)) rig.Captains.Errors.Enqueue("a Publisher writes no memory on its own: " + call.Text);
+                await Task.Delay(Timeout.Infinite, run.Token).ConfigureAwait(false);
+            };
             string releaseId = await rig.ReleaseAsync().ConfigureAwait(false);
-            await rig.UntilAsync(releaseId, run => told.Task.IsCompleted).ConfigureAwait(false);
-            string answer = await told.Task.ConfigureAwait(false);
-            AssertContains("A person has to approve it", answer, "a Publisher writes no memory on its own");
-            answers.Append(answer);
-            List<Proposal> waiting = (await rig.Server.Server!.Database.Proposals.EnumerateAsync(new ProposalQuery { TenantId = rig.Repository.Vessel.TenantId }).ConfigureAwait(false)).Objects;
+            DatabaseDriver database = rig.Server.Server!.Database;
+            Mission? waits = null;
+            await rig.UntilAsync(releaseId, run =>
+            {
+                waits = run.PublishMissionId == null ? null : database.Missions.ReadAsync(run.PublishMissionId).GetAwaiter().GetResult();
+                return waits?.Status == MissionStatusEnum.WaitingForApproval;
+            }).ConfigureAwait(false);
+            List<Proposal> waiting = (await database.Proposals.EnumerateAsync(new ProposalQuery { TenantId = rig.Repository.Vessel.TenantId }).ConfigureAwait(false)).Objects;
             Proposal asked = waiting.Single(p => p.ToolName == "create_memory");
             AssertContains("[REDACTED]", asked.ArgumentsText, "the mark is where the key was");
+            AssertEqual(0, rig.Host.Count("npm release-rig"), "nothing is pushed while it waits");
             answers.Append(JsonHelper.Serialize(asked));
+
+            await rig.Admin.Inbox.AnswerAsync(asked.Id, new InboxAnswerRequest { Option = "deny", Reason = "Publish without a note." }).ConfigureAwait(false);
+            // The stopped run held the key, so it is not started again. The release asks the registry at once and starts another.
+            await rig.UntilAsync(releaseId, run => run.PublishMissionId != waits!.Id, 40).ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(releaseId).ConfigureAwait(false);
+            AssertEqual("Completed", ended.State.ToString(), ended.Stage + " " + ended.Message + " " + String.Join("; ", rig.Asked));
+            AssertEqual(1, rig.Host.Count("npm release-rig"), "published once, after the answer");
+            List<Mission> published = (await database.Missions.EnumerateAsync().ConfigureAwait(false)).Where(m => m.Title == waits!.Title && m.Id != waits.Id).ToList();
+            AssertContains("Publish without a note.", MissionNotes.EffectiveDescription(published.Single()), "the next Publisher knows what the person said, and does not ask again");
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, Func<ReleaseRig, StringBuilder, Task> body)

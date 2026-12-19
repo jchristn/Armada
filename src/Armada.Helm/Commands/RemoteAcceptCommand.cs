@@ -45,7 +45,22 @@ namespace Armada.Helm.Commands
             }
             else
             {
-                accepted = await PostAsync<RemoteEmployee>(path + "/accept-card", new { }).ConfigureAwait(false);
+                // Only a card whose changes were read is accepted: the one just shown, or the one named.
+                string? card = settings.Card;
+                if (String.IsNullOrWhiteSpace(card) && current.PendingCardHash != null)
+                {
+                    if (!IsJsonMode(settings)) RemoteCommandText.Write("Changed", current);
+                    if (IsJsonMode(settings) || !HelmSecretInput.CanPrompt())
+                    {
+                        HelmConsole.Error.MarkupLine("[red]Not accepted.[/] Name the changed card you read with --card <HASH>; remote refresh prints it.");
+                        return 1;
+                    }
+
+                    if (!HelmConfirmation.Ask(false, false, "Accept the changed card of " + current.Employee.Name + "?", "It takes work again.")) return 1;
+                    card = current.PendingCardHash;
+                }
+
+                accepted = await PostAsync<RemoteEmployee>(path + "/accept-card", new RemoteCardAcceptRequest { PendingCardHash = card }).ConfigureAwait(false);
             }
 
             if (IsJsonMode(settings))

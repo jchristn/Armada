@@ -51,7 +51,7 @@ namespace Test.Shared.Infrastructure
         public Task PushBranchAsync(string worktreePath, string remoteName = "origin", CancellationToken token = default) => Task.CompletedTask;
 
         /// <summary>Create a pull request, returning a fixed URL.</summary>
-        public Task<string> CreatePullRequestAsync(string worktreePath, string title, string body, CancellationToken token = default)
+        public Task<string> CreatePullRequestAsync(string worktreePath, string title, string body, string? baseBranch = null, CancellationToken token = default)
             => Task.FromResult("https://github.com/test/repo/pull/1");
 
         /// <summary>Repair a worktree (no-op).</summary>

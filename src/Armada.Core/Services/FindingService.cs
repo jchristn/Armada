@@ -44,6 +44,11 @@ namespace Armada.Core.Services
         public IPlanAmendments? Amendments { get; set; } = null;
 
         /// <summary>
+        /// Lets a builder wait for the change to its slice that it asked for, or null.
+        /// </summary>
+        public AmendmentWaits? AuthorWaits { get; set; } = null;
+
+        /// <summary>
         /// Takes over what author and addressee cannot settle, or null.
         /// </summary>
         public IFindingEscalations? Escalations { get; set; } = null;
@@ -627,7 +632,12 @@ namespace Armada.Core.Services
         private async Task<Finding> AfterFiledAsync(Finding finding, CancellationToken token)
         {
             if (finding.SubjectKind == FindingSubjectKindEnum.Plan && finding.Severity == HandoffFindingSeverityEnum.Blocking && Amendments != null)
-                return await Amendments.StartAsync(finding, token: token).ConfigureAwait(false);
+            {
+                Finding started = await Amendments.StartAsync(finding, token: token).ConfigureAwait(false);
+                AuthorWaits?.Start(started);
+                return started;
+            }
+
             if (finding.SubjectKind == FindingSubjectKindEnum.Instructions && finding.AddresseeEmployeeId != null) await TellManagerAsync(finding, token).ConfigureAwait(false);
             return finding;
         }

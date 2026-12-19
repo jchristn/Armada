@@ -102,6 +102,29 @@ namespace Armada.Core.Services
 
         internal async Task HandleCompletionCoreAsync(Captain captain, string missionId, CancellationToken token, DateTime? expectedVersion = null)
         {
+            if (await CompleteAsync(captain, missionId, expectedVersion, false, token).ConfigureAwait(false)) await _Context.InterruptedCompletions.EndAsync(missionId).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Run the checks of a WorkProduced mission whose completion was cut off.
+        /// </summary>
+        internal async Task ResumeCompletionAsync(Captain captain, string missionId, CancellationToken token)
+        {
+            _CompletionRuns.Enter(missionId);
+            try
+            {
+                if (await CompleteAsync(captain, missionId, null, true, token).ConfigureAwait(false)) await _Context.InterruptedCompletions.EndAsync(missionId).ConfigureAwait(false);
+            }
+            finally
+            {
+                _CompletionRuns.Exit(missionId);
+                await _Context.ReviewResumption.OnCompletionEndedAsync(missionId, token).ConfigureAwait(false);
+            }
+        }
+
+        // Returns false when there was nothing to complete, or another run completes it.
+        private async Task<bool> CompleteAsync(Captain captain, string missionId, DateTime? expectedVersion, bool resumed, CancellationToken token)
+        {
             Mission? mission = null;
             if (!String.IsNullOrEmpty(captain.TenantId))
             {
@@ -111,18 +134,18 @@ namespace Armada.Core.Services
             {
                 mission = await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);
             }
-            if (mission == null) return;
+            if (mission == null) return false;
             captain = captain.ForMission(mission);
             if (expectedVersion.HasValue && (mission.LastUpdateUtc != expectedVersion.Value
                 || mission.ProcessId.HasValue || (mission.Status != MissionStatusEnum.InProgress && mission.Status != MissionStatusEnum.Testing && mission.Status != MissionStatusEnum.Verifying)))
             {
                 _Logging.Info(_Header + "ignoring stale claimed completion for " + missionId);
-                return;
+                return false;
             }
 
             // Idempotency guard: if the mission has already been processed (e.g. by a concurrent
             // health check or process exit handler), skip to avoid double-processing.
-            if (mission.Status == MissionStatusEnum.WorkProduced ||
+            if ((mission.Status == MissionStatusEnum.WorkProduced && !resumed) ||
                 mission.Status == MissionStatusEnum.Complete ||
                 mission.Status == MissionStatusEnum.Failed ||
                 mission.Status == MissionStatusEnum.Cancelled ||
@@ -130,7 +153,7 @@ namespace Armada.Core.Services
                 mission.Status == MissionStatusEnum.PullRequestOpen)
             {
                 _Logging.Debug(_Header + "mission " + missionId + " already in post-work state " + mission.Status + " -- skipping completion handler");
-                return;
+                return false;
             }
 
             // Completion callers must not bypass the last mechanical check, including orphan recovery and
@@ -146,7 +169,7 @@ namespace Armada.Core.Services
             if (checks.Objects.Count > 0 && (lastCheck == null || lastCheck.IsBlocking))
             {
                 _Logging.Warn(_Header + "mission " + mission.Id + " cannot complete while its stage check is unverified");
-                return;
+                return false;
             }
 
             RunApprovalOptions? completionApproval = await ReadApprovalOptionsAsync(mission, token).ConfigureAwait(false);
@@ -166,20 +189,25 @@ namespace Armada.Core.Services
             // re-dispatch, a cancel, a second completion) is never overwritten by this one.
             MissionStatusEnum observedStatus = mission.Status;
             DateTime observedVersion = mission.LastUpdateUtc;
-            if (!MissionStateMachine.IsValidInternalTransition(observedStatus, MissionStatusEnum.WorkProduced))
+            if (!resumed)
             {
-                _Logging.Debug(_Header + "mission " + missionId + " is " + observedStatus + ", which cannot produce work -- skipping completion handler");
-                return;
-            }
-            mission.FailureReason = null;
-            mission.FailureKind = null;
-            mission.ProcessId = null;
-            MissionTransitionRequest produced = new MissionTransitionRequest { To = MissionStatusEnum.WorkProduced, ExpectedLastUpdateUtc = observedVersion };
-            produced.AllowedFrom.Add(observedStatus);
-            if (!await _Service.Transitions.TryTransitionAsync(mission, produced, token).ConfigureAwait(false))
-            {
-                _Logging.Debug(_Header + "mission " + missionId + " left " + observedStatus + " before its completion was recorded -- skipping completion handler");
-                return;
+                if (!MissionStateMachine.IsValidInternalTransition(observedStatus, MissionStatusEnum.WorkProduced))
+                {
+                    _Logging.Debug(_Header + "mission " + missionId + " is " + observedStatus + ", which cannot produce work -- skipping completion handler");
+                    return false;
+                }
+                mission.FailureReason = null;
+                mission.FailureKind = null;
+                mission.ProcessId = null;
+                await _Context.InterruptedCompletions.BeginAsync(mission.Id, 0, token).ConfigureAwait(false);
+                MissionTransitionRequest produced = new MissionTransitionRequest { To = MissionStatusEnum.WorkProduced, ExpectedLastUpdateUtc = observedVersion };
+                produced.AllowedFrom.Add(observedStatus);
+                if (!await _Service.Transitions.TryTransitionAsync(mission, produced, token).ConfigureAwait(false))
+                {
+                    _Logging.Debug(_Header + "mission " + missionId + " left " + observedStatus + " before its completion was recorded -- skipping completion handler");
+                    return false;
+                }
+                CrashPoints.Hit(CrashPointNames.CompletionRecorded);
             }
 
             _Logging.Info(_Header + "mission " + mission.Id + " work produced by captain " + captain.Id);
@@ -251,7 +279,8 @@ namespace Armada.Core.Services
             {
                 string? agentOutput = _Service.OnGetMissionOutput?.Invoke(mission.Id);
                 ChatTurnTelemetryRecorder? reported = _Service.OnTakeMissionTelemetry?.Invoke(mission.Id);
-                if (!String.IsNullOrEmpty(agentOutput))
+                // A completion that was cut off may have stored and counted the output already.
+                if (!String.IsNullOrEmpty(agentOutput) && !(resumed && !String.IsNullOrEmpty(mission.AgentOutput)))
                 {
                     mission.AgentOutput = agentOutput;
                     await _Database.Missions.UpdateAsync(mission, token).ConfigureAwait(false);
@@ -301,7 +330,7 @@ namespace Armada.Core.Services
             {
                 await ReleaseCaptainAfterCompletionAsync(captain, mission.Id).ConfigureAwait(false);
                 _Context.MissionWaitCoordinator.RequestDispatch();
-                return;
+                return true;
             }
 
             // Pre-land dock-boundary scan: secrets, protected paths, private-identifier leaks. A finding
@@ -311,7 +340,7 @@ namespace Armada.Core.Services
             {
                 await ReleaseCaptainAfterCompletionAsync(captain, mission.Id).ConfigureAwait(false);
                 _Context.MissionWaitCoordinator.RequestDispatch();
-                return;
+                return true;
             }
 
             // The work stage left work on its branch: a missing or malformed completion line, or a missing commit, is
@@ -328,7 +357,7 @@ namespace Armada.Core.Services
                     if (await _Context.OutputRepairService.TryScheduleOutputRepairAsync(mission, unanswered, token).ConfigureAwait(false))
                     {
                         await _Context.OutputRepairService.FinishOutputRepairScheduledAsync(mission, captain, dock, token).ConfigureAwait(false);
-                        return;
+                        return true;
                     }
 
                     mission.CompletedUtc = DateTime.UtcNow;
@@ -456,7 +485,7 @@ namespace Armada.Core.Services
                         // PASS, or a block without an affected case). That is a formatting failure, not a review
                         // outcome: the same Judge runs again with the exact problem quoted before anything fails.
                         await _Context.OutputRepairService.FinishOutputRepairScheduledAsync(mission, captain, dock, token).ConfigureAwait(false);
-                        return;
+                        return true;
                     }
                     else
                     {
@@ -495,7 +524,7 @@ namespace Armada.Core.Services
                     if (await _Context.OutputRepairService.TryScheduleOutputRepairAsync(mission, problem, token).ConfigureAwait(false))
                     {
                         await _Context.OutputRepairService.FinishOutputRepairScheduledAsync(mission, captain, dock, token).ConfigureAwait(false);
-                        return;
+                        return true;
                     }
                     reworkUnavailableReason = problem;
                 }
@@ -532,7 +561,7 @@ namespace Armada.Core.Services
                     if (await _Context.OutputRepairService.TryScheduleOutputRepairAsync(mission, problem, token).ConfigureAwait(false))
                     {
                         await _Context.OutputRepairService.FinishOutputRepairScheduledAsync(mission, captain, dock, token).ConfigureAwait(false);
-                        return;
+                        return true;
                     }
 
                     if (mission.RequiresReview)
@@ -659,6 +688,8 @@ namespace Armada.Core.Services
             if (shouldAttemptLanding && dock != null && _Service.OnMissionComplete != null)
             {
                 _Logging.Debug(_Header + "executing synchronous landing handoff for mission " + mission.Id);
+                // Every check passed: from here the recovery of lost landings takes over.
+                await _Context.InterruptedCompletions.EndAsync(mission.Id).ConfigureAwait(false);
                 try
                 {
                     await _Service.OnMissionComplete.Invoke(mission, dock).ConfigureAwait(false);
@@ -675,7 +706,9 @@ namespace Armada.Core.Services
                             new EnumerationQuery { MissionId = mission.Id, MaxResults = 1 }, token).ConfigureAwait(false);
                         // A landing the handler itself settled (LandingFailed with its own reason) has no entry by design.
                         Mission? handedOff = entries.Objects.Count > 0 ? null : await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
-                        if (handedOff?.Status == MissionStatusEnum.WorkProduced)
+                        // Nor has one that a freeze holds: it lands when the freeze is released.
+                        if (handedOff?.Status == MissionStatusEnum.WorkProduced
+                            && await _Database.RecoveryState.ReadAsync(LandingHolds.StateKind, mission.Id, token).ConfigureAwait(false) == null)
                             throw new MergeQueueEntryNotFoundException(mission.Id);
                     }
                 }
@@ -754,6 +787,7 @@ namespace Armada.Core.Services
             await ReleaseCaptainAfterCompletionAsync(captain, mission.Id).ConfigureAwait(false);
 
             _Context.MissionWaitCoordinator.RequestDispatch();
+            return true;
         }
 
         /// <inheritdoc />

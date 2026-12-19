@@ -48,10 +48,11 @@ const peer = (over: Partial<A2APeer> = {}): A2APeer => ({
   credentialPreview: 'armada_peer_ab...', secretId: 'sec_1', createdByUserId: 'usr_1', lastSeenUtc: null, createdUtc: '2026-12-01', lastUpdateUtc: '2026-12-01', ...over,
 });
 const card = (over: object = {}) => JSON.stringify({ name: 'Harbor Reviewer', version: '1', supportedInterfaces: [{ url: 'https://agent.example/a2a' }], skills: [{ id: 'a', name: 'Review' }], ...over });
-const remote = (over: Partial<RemoteAgent> = {}): RemoteEmployee => ({
+const remote = (over: Partial<RemoteAgent> = {}, pendingCardHash: string | null = null): RemoteEmployee => ({
   employee: employee({ id: 'emp_remote', name: 'Harbor Reviewer', runtimeKind: 'Remote', duties: ['Judge'] }),
   agent: { employeeId: 'emp_remote', protocol: 'A2A', endpoint: 'https://agent.example', state: 'Available', cardJson: card(), cardSigned: true, cardVerified: true, pendingCardJson: null, pendingCardVerified: false, lastError: null, ...over } as RemoteAgent,
   cardChanges: [],
+  pendingCardHash,
 });
 
 const Where = () => { const location = useLocation(); return <output data-testid="where">{location.pathname}{location.search}</output>; };
@@ -273,7 +274,7 @@ describe('a changed Agent Card', () => {
   const show = (canChange = true) => render(<MemoryRouter><RemoteAgentPanel employee={remote().employee} canChange={canChange} /></MemoryRouter>);
 
   it('says what changed and what it means, and uses the new card only after a person accepts', async () => {
-    vi.mocked(getRemoteEmployee).mockResolvedValue(remote({ state: 'CardChanged', pendingCardJson: card({ supportedInterfaces: [{ url: 'https://elsewhere.example/a2a' }] }) }));
+    vi.mocked(getRemoteEmployee).mockResolvedValue(remote({ state: 'CardChanged', pendingCardJson: card({ supportedInterfaces: [{ url: 'https://elsewhere.example/a2a' }] }) }, 'abc'));
     vi.mocked(acceptAgentCard).mockResolvedValue(remote());
     show();
     const change = (await screen.findByRole('heading', { name: 'The Agent Card of Harbor Reviewer changed' })).closest('section')!;
@@ -283,7 +284,7 @@ describe('a changed Agent Card', () => {
     expect(row).toHaveTextContent('https://agent.example/a2a');
     expect(row).toHaveTextContent('https://elsewhere.example/a2a');
     fireEvent.click(within(change).getByRole('button', { name: 'Accept the new card' }));
-    await waitFor(() => expect(acceptAgentCard).toHaveBeenCalledWith('emp_remote'));
+    await waitFor(() => expect(acceptAgentCard).toHaveBeenCalledWith('emp_remote', 'abc'));
     await waitFor(() => expect(screen.queryByRole('heading', { name: /changed/ })).toBeNull());
   });
 

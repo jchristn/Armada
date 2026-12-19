@@ -2360,7 +2360,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `add_remote_employee` | `POST /api/v1/remote-employees` |  | `RemoteEmployeeRequest` | Authenticated |
 | `get_remote_employee` | `GET /api/v1/remote-employees/{id}` | `id` |  | Authenticated |
 | `refresh_remote_agent_card` | `POST /api/v1/remote-employees/{id}/refresh` | `id` |  | Authenticated |
-| `accept_agent_card` | `POST /api/v1/remote-employees/{id}/accept-card` | `id` |  | Authenticated |
+| `accept_agent_card` | `POST /api/v1/remote-employees/{id}/accept-card` | `id` | `RemoteCardAcceptRequest` | Authenticated |
 | `hire_remote_employee` | `POST /api/v1/remote-employees/{id}/hire` | `id` | `RemoteHireRequest` | Authenticated |
 | `get_employee_mcp_tool` | `GET /api/v1/employees/{id}/mcp-tool` | `id` |  | Authenticated |
 | `offer_employee_mcp_tool` | `PUT /api/v1/employees/{id}/mcp-tool` | `id` | `EmployeeToolRequest` | Authenticated |

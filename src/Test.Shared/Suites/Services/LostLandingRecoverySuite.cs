@@ -65,6 +65,27 @@ namespace Test.Shared.Suites.Services
                 }));
             }
 
+            cases.Add(CaseAsync("running_landing_is_not_lost", "A landing that runs longer than five minutes is not taken for lost", async ct =>
+            {
+                using LostLandingScenario s = await LostLandingScenario.CreateAsync(LandingModeEnum.MergeAndPush).ConfigureAwait(false);
+                s.Landing.Running.Add(s.Mission.Id);
+                await s.Admiral.Recovery.FlagMissingLandingHandoffsAsync(DateTime.UtcNow.AddMinutes(10), ct).ConfigureAwait(false);
+                AssertEqual(0, s.Resumed.Count, "it runs once");
+                AssertEqual(0, (await s.Db.Missions.ReadAsync(s.Mission.Id, ct).ConfigureAwait(false))!.AdmiralRestartRecoveries, "nothing spent");
+            }));
+
+            cases.Add(CaseAsync("every_pull_request_is_checked", "More than ten pull requests that stay open are all checked in turn", async ct =>
+            {
+                using LostLandingScenario s = await LostLandingScenario.CreateAsync(LandingModeEnum.PullRequest).ConfigureAwait(false);
+                for (int i = 0; i < 25; i++)
+                    await s.Db.Missions.CreateAsync(new Mission("open " + i) { VesselId = s.Mission.VesselId, Status = MissionStatusEnum.PullRequestOpen, PrUrl = "https://example.invalid/pulls/" + i }, ct).ConfigureAwait(false);
+                List<string> asked = new List<string>();
+                s.Landing.ReconcilePullRequest = mission => { asked.Add(mission.Id); return Task.FromResult(false); };
+                for (int i = 0; i < 3; i++) await s.Admiral.Recovery.ReconcilePullRequestMissionsAsync(ct).ConfigureAwait(false);
+                AssertEqual(25, asked.Distinct().Count());
+                AssertEqual(30, asked.Count, "ten in each cycle");
+            }));
+
             cases.Add(CaseAsync("cancelled_merge_entry_is_enqueued_again", "A MergeQueue mission whose only entry was cancelled is enqueued again instead of resting in WorkProduced", async ct =>
             {
                 using LostLandingScenario s = await LostLandingScenario.CreateAsync(LandingModeEnum.MergeQueue).ConfigureAwait(false);
@@ -122,6 +143,8 @@ namespace Test.Shared.Suites.Services
 
             public Mission Mission { get; private set; } = null!;
 
+            public TestLandingHost Landing { get; private set; } = null!;
+
             public List<string> Resumed { get; } = new List<string>();
 
             public static async Task<LostLandingScenario> CreateAsync(LandingModeEnum mode, int restartsUsed = 0)
@@ -149,6 +172,7 @@ namespace Test.Shared.Suites.Services
                         return mode != LandingModeEnum.PullRequest;
                     }
                 };
+                s.Landing = landing;
                 s.Admiral = new AdmiralService(logging, s.Db, settings, captains, missions, new VoyageService(logging, s.Db), docks,
                     hosts: new AdmiralHosts { Landing = landing });
                 Vessel vessel = await s.Db.Vessels.CreateAsync(new Vessel("lost-" + mode, "https://example.invalid/repo.git") { LandingMode = mode }).ConfigureAwait(false);

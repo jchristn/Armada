@@ -16,6 +16,13 @@ namespace Armada.Helm.Commands
         public string Employee { get; set; } = string.Empty;
 
         /// <summary>
+        /// The changed card that was read.
+        /// </summary>
+        [Description("For accept, the changed card you read, as remote refresh names it. Without it, you are shown the changes and asked")]
+        [CommandOption("--card <HASH>")]
+        public string? Card { get; set; }
+
+        /// <summary>
         /// Manager, for an announced agent.
         /// </summary>
         [Description("For an agent a peer announced: the manager to accept it under, by ID or name")]

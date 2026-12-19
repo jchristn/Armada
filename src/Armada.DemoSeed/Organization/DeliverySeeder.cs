@@ -165,7 +165,7 @@ namespace Armada.DemoSeed.Organization
             story.Employees[stored.Name] = stored;
             string card = JsonSerializer.Serialize(new
             {
-                name = "Lingua Nova translator", description = "Translates product pages and keeps the tone.", version = "3.2.0", url = "https://agents.example.com/lingua/a2a", capabilities = new { streaming = true, pushNotifications = false },
+                name = "Lingua Nova translator", description = "Translates product pages and keeps the tone.", version = "3.2.0", supportedInterfaces = new[] { new { url = "https://agents.example.com/lingua/a2a", protocolBinding = "JSONRPC", protocolVersion = "1.0" } }, capabilities = new { streaming = true, pushNotifications = false },
                 defaultInputModes = new[] { "text/markdown" }, defaultOutputModes = new[] { "text/markdown" },
                 skills = new[] { new { id = "translate", name = "Translate a page", description = "English, German, French and Spanish", tags = new[] { "translation" } } }
             });

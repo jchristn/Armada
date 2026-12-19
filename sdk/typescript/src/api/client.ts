@@ -3720,8 +3720,8 @@ export const addRemoteEmployee = (body: RemoteEmployeeRequest) => post<RemoteEmp
 export const getRemoteEmployee = (employeeId: string, opts?: RequestOptions) => get<RemoteEmployee>(remotePath(employeeId), opts);
 /** Fetch a remote employee's Agent Card now. */
 export const refreshRemoteAgentCard = (employeeId: string) => post<RemoteEmployee>(`${remotePath(employeeId)}/refresh`, {});
-/** Accept a changed Agent Card. A person's act. */
-export const acceptAgentCard = (employeeId: string) => post<RemoteEmployee>(`${remotePath(employeeId)}/accept-card`, {});
+/** Accept the changed Agent Card that was read, named by its pendingCardHash. Answers 409 when the card changed again. A person's act. */
+export const acceptAgentCard = (employeeId: string, pendingCardHash: string) => post<RemoteEmployee>(`${remotePath(employeeId)}/accept-card`, { pendingCardHash });
 /** Accept an announced agent into a tree. */
 export const hireRemoteEmployee = (employeeId: string, body: RemoteHireRequest = {}) => post<RemoteEmployee>(`${remotePath(employeeId)}/hire`, body);
 /** As a peer (its credential as the token), announce an agent's card URL for a lifetime. */

@@ -184,7 +184,7 @@ namespace Armada.Tui.Screens.Organization
         {
             ArgumentNullException.ThrowIfNull(remote);
             return _Context.Confirm("Accept the changed Agent Card?", RemoteText.Accept(_Context.Loc, remote), () =>
-                ScreenOps.Run(_Context, () => _Context.Client.A2AManagement.AcceptAgentCardAsync(remote.Employee.Id), _ =>
+                ScreenOps.Run(_Context, () => _Context.Client.A2AManagement.AcceptAgentCardAsync(remote.Employee.Id, remote.PendingCardHash ?? ""), _ =>
                 {
                     ScreenOps.Toast(_Context, NotificationSeverityEnum.Success, "The card is accepted.");
                     accepted?.Invoke();

@@ -145,6 +145,7 @@ namespace Test.Shared.Suites.Tui
                 RemoteEmployee record = TuiOutsideFixtures.RemoteRecord();
                 record.Agent.State = RemoteAgentStateEnum.CardChanged;
                 record.Agent.PendingCardJson = "{}";
+                record.PendingCardHash = "abc";
                 record.CardChanges = Enumerable.Range(1, 11).Select(i => "skill " + i + " was added").ToList();
                 StubHttpHandler stub = TuiOutsideFixtures.Server();
                 stub.Json("GET", "/api/v1/remote-employees/emp_remote", ArmadaJson.Serialize(record));
@@ -158,6 +159,7 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual(0, stub.CountFor("POST", "/api/v1/remote-employees/emp_remote/accept-card"), "nothing yet");
                 host.Press("y");
                 TuiEntityFixtures.WaitFor(host, () => stub.CountFor("POST", "/api/v1/remote-employees/emp_remote/accept-card") == 1, "accepted");
+                AssertEqual("abc", stub.LastBody<RemoteCardAcceptRequest>("POST", "/api/v1/remote-employees/emp_remote/accept-card").PendingCardHash, "the card that was shown");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "announced_agent_accepted", "An announced agent is accepted with a manager and duties after a confirmation", () =>
