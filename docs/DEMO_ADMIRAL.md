@@ -76,7 +76,7 @@ See `src/Armada.Mobile/store/README.md` for the targets and devices.
 
 ## Hosted demo for reviewers
 
-`docker/demo/compose.yaml` runs `armada-server` on loopback port 7890 with the seeded `./data`, capped at half a CPU and
+`docker/demo/compose.yaml` runs `armada-server` on loopback port 7890 with the seeded `./data` as its data directory, capped at half a CPU and
 512 MB so it cannot starve the host it shares (the remote-access proxy host). `docker/demo/reset.sh` stops it, reseeds
 `./data` with the seeder from this checkout (in the .NET SDK image), and starts it again; run it once to create the
 demo and nightly from cron to undo reviewer changes. Put the passwords, and `ARMADA_DEMO_TUNNEL_URL` with

@@ -18,6 +18,13 @@
     "requireAuth": true,
     "advertisedMcpBaseUrl": "__ARMADA_MCP_PUBLIC_URL__"
   },
+  "a2a": {
+    "publicBaseUrl": "__ARMADA_ADMIRAL_PUBLIC_URL__"
+  },
+  "vault": {
+    "masterKeySource": "File",
+    "masterKeyFile": "/run/secrets/armada/master.key"
+  },
   "database": {
     "type": "Postgresql",
     "hostname": "armada-admiral-db",

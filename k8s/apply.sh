@@ -29,8 +29,8 @@ if [ ! -f "$SECRETS_FILE" ]; then
   echo "${SECRETS_FILE} not found. Copy secrets.example.yaml to secrets.yaml and replace the REPLACE_ME values."
   exit 1
 fi
-if grep -Eq '^[[:space:]]*(ARMADA_INITIAL_ADMIN_PASSWORD|ARMADA_PROXY_PASSWORD):[[:space:]]*REPLACE_ME' "$SECRETS_FILE"; then
-  echo "${SECRETS_FILE} still has a placeholder admin or proxy password."
+if grep -Eq '^[[:space:]]*(ARMADA_INITIAL_ADMIN_PASSWORD|ARMADA_MASTER_KEY|ARMADA_PROXY_PASSWORD):[[:space:]]*REPLACE_ME' "$SECRETS_FILE"; then
+  echo "${SECRETS_FILE} still has a placeholder admin password, master key or proxy password."
   exit 1
 fi
 

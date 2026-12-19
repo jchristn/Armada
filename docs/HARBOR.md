@@ -309,7 +309,7 @@ Cancel stops it. The probe is `Armada.Core.Connectivity.UrlProbe`.
 first. Harbor saves the page, asks you to sign in if nobody is signed in, asks for your password again when your last
 proof of presence is too old, and has the Admiral create a credential for this Harbor ID in your name, so you become the
 Harbor's owner. It then stores the credential as the access key and reconnects. The credential is never shown. Pair again
-to replace it, and revoke the old one on the dashboard (**Server > Credentials**).
+to replace it, and revoke the old one on the dashboard (**Settings > Access**).
 
 **Restarting the Admiral requires an administrator.** Restart Admiral sends `POST /api/v1/server/restart`, which the
 Admiral allows only for a global administrator. A Harbor credential is not one, so sign in on this tab first. Harbor asks

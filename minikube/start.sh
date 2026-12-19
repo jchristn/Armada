@@ -49,11 +49,11 @@ SECRETS_FILE="${SCRIPT_DIR}/secrets.yaml"
 if [ ! -f "$SECRETS_FILE" ]; then
   cp "${SCRIPT_DIR}/secrets.example.yaml" "$SECRETS_FILE"
   echo "Created ${SECRETS_FILE} from secrets.example.yaml."
-  echo "Replace the REPLACE_ME values (at least the admin and proxy passwords), then run start.sh again."
+  echo "Replace the REPLACE_ME values (at least the admin password, the master key and the proxy password), then run start.sh again."
   exit 1
 fi
-if grep -Eq '^[[:space:]]*(ARMADA_INITIAL_ADMIN_PASSWORD|ARMADA_PROXY_PASSWORD):[[:space:]]*REPLACE_ME' "$SECRETS_FILE"; then
-  echo "${SECRETS_FILE} still has a placeholder admin or proxy password. Replace it, then run start.sh again."
+if grep -Eq '^[[:space:]]*(ARMADA_INITIAL_ADMIN_PASSWORD|ARMADA_MASTER_KEY|ARMADA_PROXY_PASSWORD):[[:space:]]*REPLACE_ME' "$SECRETS_FILE"; then
+  echo "${SECRETS_FILE} still has a placeholder admin password, master key or proxy password. Replace it, then run start.sh again."
   exit 1
 fi
 

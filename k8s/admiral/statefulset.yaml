@@ -49,6 +49,7 @@ spec:
               if [ "${ARMADA_SETTINGS_SEED_MODE:-Always}" = "Always" ] || [ ! -f /app/data/settings.json ]; then
                 esc() { printf '%s' "$1" | sed -e 's/[|&\\]/\\&/g'; }
                 sed -e "s|__ARMADA_MCP_PUBLIC_URL__|$(esc "${ARMADA_MCP_PUBLIC_URL}")|g" \
+                    -e "s|__ARMADA_ADMIRAL_PUBLIC_URL__|$(esc "${ARMADA_ADMIRAL_PUBLIC_URL}")|g" \
                     -e "s|__ARMADA_DB_PASSWORD__|$(esc "${ARMADA_DB_PASSWORD:-}")|g" \
                     /config/settings.json > /app/data/settings.json.tmp
                 mv /app/data/settings.json.tmp /app/data/settings.json
@@ -64,6 +65,11 @@ spec:
                 configMapKeyRef:
                   name: armada-public-urls
                   key: ARMADA_MCP_PUBLIC_URL
+            - name: ARMADA_ADMIRAL_PUBLIC_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: armada-public-urls
+                  key: ARMADA_ADMIRAL_PUBLIC_URL
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -90,12 +96,19 @@ spec:
             - name: mcp
               containerPort: 7891
           env:
-            # The Admiral listens on 0.0.0.0 and refuses to start with the default admin password.
+            # The password of admin@armada, read at the first start only.
             - name: ARMADA_INITIAL_ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: armada-admiral-secrets
                   key: ARMADA_INITIAL_ADMIN_PASSWORD
+            # Optional: a code that a program redeems once for a personal token, when nobody signs in by hand.
+            - name: ARMADA_ENROLLMENT_CODE
+              valueFrom:
+                secretKeyRef:
+                  name: armada-admiral-secrets
+                  key: ARMADA_ENROLLMENT_CODE
+                  optional: true
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -132,10 +145,22 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /app/data
+            # The vault's master key (vault.masterKeyFile). The key's fingerprint is master.key.id on the data volume, so
+            # the Admiral refuses to start when the Secret holds another key than before.
+            - name: master-key
+              mountPath: /run/secrets/armada
+              readOnly: true
       volumes:
         - name: settings
           configMap:
             name: armada-admiral-settings
+        - name: master-key
+          secret:
+            secretName: armada-admiral-master-key
+            defaultMode: 0400
+            items:
+              - key: ARMADA_MASTER_KEY
+                path: master.key
   # Database, logs, black box, docks, repos, battery packs and pre-migration backups.
   volumeClaimTemplates:
     - metadata:

@@ -32,6 +32,7 @@ namespace Test.Shared.Suites.Services
                 Case("key_in_the_store", "With a credential store the key is there and in no file", TestTags.Positive, StoreAsync),
                 Case("key_in_an_owner_only_file", "Without a store, or when it refuses, the key is in a file only its owner reads", TestTags.Positive, FileAsync),
                 Case("a_lost_or_wrong_key_stops", "A missing or exchanged key is an error, never a new key", TestTags.Negative, LostAsync),
+                Case("a_mounted_key_is_read_only", "A key file in a directory the Admiral cannot write is used, and its fingerprint goes to the data directory", TestTags.Positive, MountedAsync),
                 Case("source_is_never_a_variable", "The source follows the settings and the data directory, and no setting holds the key", TestTags.Positive, SourceAsync),
                 Case("values_are_bound_to_their_record", "A protected value opens only for its own record, purpose and key", TestTags.Negative, ProtectAsync)
             });
@@ -78,6 +79,31 @@ namespace Test.Shared.Suites.Services
             await AssertThrowsAsync<MasterKeyUnavailableException>(() => new MasterKeyProvider(store, "a", file).GetKeyAsync(ct), "no key").ConfigureAwait(false);
             store.Values["a"] = original;
             await new MasterKeyProvider(store, "a", file).GetKeyAsync(ct).ConfigureAwait(false);
+        }
+
+        private static async Task MountedAsync(CancellationToken ct)
+        {
+            string mount = TestTemp.NewDirectory("master-mount");
+            string file = Path.Combine(mount, "key");
+            byte[] expected = new byte[MasterKeyProvider.KeyBytes];
+            expected[0] = 1;
+            File.WriteAllText(file, Convert.ToBase64String(expected) + "\n");
+            ArmadaSettings settings = new ArmadaSettings { DataDirectory = TestTemp.NewDirectory("master") };
+            settings.Vault.MasterKeyFile = file;
+            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(mount, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            try
+            {
+                AssertTrue(Enumerable.SequenceEqual(expected, await MasterKeyProvider.ForSettings(settings).GetKeyAsync(ct).ConfigureAwait(false)), "the mounted key is used");
+                AssertTrue(File.Exists(Path.Combine(settings.DataDirectory, "master.key.id")), "the fingerprint is in the data directory");
+                AssertEqual(1, Directory.GetFiles(mount).Length, "nothing is written beside the key");
+            }
+            finally
+            {
+                if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(mount, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+
+            File.WriteAllText(file, Convert.ToBase64String(new byte[MasterKeyProvider.KeyBytes]));
+            await AssertThrowsAsync<MasterKeyUnavailableException>(() => MasterKeyProvider.ForSettings(settings).GetKeyAsync(ct), "another key mounted").ConfigureAwait(false);
         }
 
         private static Task SourceAsync(CancellationToken ct)

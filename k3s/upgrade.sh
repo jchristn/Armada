@@ -8,7 +8,7 @@
 #  under /app/data/backups and then runs the schema migrations at startup.
 #
 #  Usage:   ./upgrade.sh <version> [--skip-backup]
-#  Example: ./upgrade.sh v1.8.1
+#  Example: ./upgrade.sh v2.0.1
 #  Environment: ARMADA_ADMIN_TOKEN (passed to backup.sh)
 # =============================================================================
 set -euo pipefail
@@ -36,7 +36,13 @@ case "$VERSION" in
   *) VERSION="v${VERSION}" ;;
 esac
 if ! printf '%s' "$VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
-  echo "Not a release version: ${VERSION} (expected for example v1.8.1)"
+  echo "Not a release version: ${VERSION} (expected for example v2.0.1)"
+  exit 1
+fi
+
+if ! kc -n armada get secret armada-admiral-master-key >/dev/null 2>&1; then
+  echo "The Secret armada-admiral-master-key is missing, and the Admiral of 2.0.0 and later does not start without it."
+  echo "Add it to secrets.yaml from secrets.example.yaml, run kubectl apply -f secrets.yaml, and run upgrade.sh again."
   exit 1
 fi
 

@@ -955,13 +955,14 @@ Docker Compose runs the server (and an optional standalone dashboard) in contain
 
 ```bash
 cd docker/armada
-export ARMADA_INITIAL_ADMIN_PASSWORD='choose-a-strong-password'   # required; 8+ characters
+mkdir -m 700 secrets && openssl rand -base64 32 > secrets/master.key   # once: the key that encrypts stored secrets
+export ARMADA_INITIAL_ADMIN_PASSWORD='choose-a-strong-password'        # required; 8+ characters
 export ARMADA_GRAFANA_ADMIN_PASSWORD='choose-another-strong-password'
 docker compose up -d       # start
 docker compose down        # stop (data is kept)
 ```
 
-Sign in as `admin@armada` with the password you set. The compose file requires `ARMADA_INITIAL_ADMIN_PASSWORD` and `ARMADA_GRAFANA_ADMIN_PASSWORD`. Observability ports bind to loopback; use an authenticated proxy or tunnel for remote access.
+Sign in as `admin@armada` with the password you set. The compose file requires the key file, `ARMADA_INITIAL_ADMIN_PASSWORD` and `ARMADA_GRAFANA_ADMIN_PASSWORD`. Keep a copy of the key file apart from the backups of `db/`. Observability ports bind to loopback; use an authenticated proxy or tunnel for remote access.
 
 | Service | Port | URL | Description |
 |---------|------|-----|-------------|
@@ -970,7 +971,7 @@ Sign in as `admin@armada` with the password you set. The compose file requires `
 | `armada-dashboard` | 3000 | `http://localhost:3000/dashboard/` | Standalone React dashboard (nginx, proxies the API to `armada-server`) |
 | `prometheus` / `loki` / `grafana` / `tempo` | loopback 9090 / 3100 / 3001 / 3200 | `http://localhost:3001` | Observability stack (Grafana login `admin` / configured password) |
 
-Data persists under `docker/armada/` (`db/`, `logs/`), and configuration is `docker/armada/armada.json` (restart `armada-server` after editing). `docker/armada/factory/reset.sh` (or `reset.bat`) deletes the local database and logs while keeping configuration. The compose files run the published `v2.0.0` images; to build images from source (`src/Armada.Server/Dockerfile`, `src/Armada.Dashboard/Dockerfile`, `src/Armada.Proxy/Dockerfile`) and for the volume layout, split mode, and the proxy stack, see [docs/DOCKER.md](docs/DOCKER.md).
+Data persists under `docker/armada/` (`db/`, `logs/`) and in the volume `admiral-data`, and configuration is `docker/armada/armada.json` (restart `armada-server` after editing). `docker/armada/factory/reset.sh` (or `reset.bat`) deletes the local database and logs while keeping configuration. The compose files run the published `v2.0.0` images; to build images from source (`src/Armada.Server/Dockerfile`, `src/Armada.Dashboard/Dockerfile`, `src/Armada.Proxy/Dockerfile`) and for the volume layout, split mode, and the proxy stack, see [docs/DOCKER.md](docs/DOCKER.md).
 
 ### Deploy on Kubernetes
 
@@ -1016,6 +1017,7 @@ Split mode is **experimental** in 1.0 (decision D3 in [archive/V1_READINESS.md](
 
 ```bash
 cd docker/armada
+mkdir -m 700 secrets && openssl rand -base64 32 > secrets/master.key   # once: the key that encrypts stored secrets
 ARMADA_INITIAL_ADMIN_PASSWORD='choose-a-password' ARMADA_GRAFANA_ADMIN_PASSWORD='choose-another-password' docker compose -f compose.split.yaml up -d
 ```
 
@@ -1187,7 +1189,7 @@ Armada supports multi-tenant authentication with two methods:
 | Method | Header | Description |
 |--------|--------|-------------|
 | **Session** | `X-Token: <token>` | A signed-in person, from `POST /api/v1/authenticate` or `armada login`. 24 hours, or 30 days for the CLI and the TUI |
-| **Token** | `Authorization: Bearer <token>` | A program, from `armada token create` or Server > Credentials. Linked to a tenant and user; it cannot do what is left to a person |
+| **Token** | `Authorization: Bearer <token>` | A program, from `armada token create` or Settings > Access. Linked to a tenant and user; it cannot do what is left to a person |
 
 The Admiral stores tokens as hashes, with an encrypted copy of personal, harness, and Harbor tokens that an administrator can reveal. Creating a token asks for your password again. All operational data is tenant-scoped:
 

@@ -29,6 +29,17 @@ echo " Armada Update"
 echo " Compose file: $COMPOSE_FILE"
 echo "========================================"
 
+# The Admiral's compose files mount the vault's master key from here (from 2.0.0). Without the file the stack does not start.
+KEY_FILE="${ARMADA_MASTER_KEY_FILE:-$(dirname "$COMPOSE_FILE")/secrets/master.key}"
+if grep -q "armada-master-key" "$COMPOSE_FILE" && [ ! -f "$KEY_FILE" ]; then
+  echo
+  echo "Creating the master key $KEY_FILE. Keep a copy of it, apart from the backups of db/."
+  # The folder is closed to other accounts; the file itself must be readable by the container's user (UID 1654).
+  mkdir -p "$(dirname "$KEY_FILE")"
+  chmod 700 "$(dirname "$KEY_FILE")"
+  (umask 022; head -c 32 /dev/urandom | base64 > "$KEY_FILE")
+fi
+
 echo
 echo "[1/4] Pulling the images named in the compose file..."
 # The compose files pin release tags (for example jchristn77/armada-server:v2.0.0); edit the tags to move

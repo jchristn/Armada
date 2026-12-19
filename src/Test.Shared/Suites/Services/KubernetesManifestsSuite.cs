@@ -180,9 +180,10 @@ namespace Test.Shared.Suites.Services
                     string text = File.ReadAllText(file);
                     AssertTrue(Regex.IsMatch(text, "\"hostedMode\"\\s*:\\s*true"), file + " turns hosted mode on");
                     AssertContains("__ARMADA_MCP_PUBLIC_URL__", text, file + " takes the MCP URL from the overlay");
-                    string seeded = text.Replace("__ARMADA_MCP_PUBLIC_URL__", "https://mcp.example.test/mcp", StringComparison.Ordinal)
-                        .Replace("__ARMADA_DB_PASSWORD__", "test-password", StringComparison.Ordinal);
-                    ArmadaSettings settings = ArmadaSettings.Parse(seeded);
+                    ArmadaSettings settings = ArmadaSettings.Parse(Seeded(text));
+                    AssertEqual("https://admiral.example.test", settings.A2A.PublicBaseUrl, file + " puts the public address into Agent Cards");
+                    AssertEqual(MasterKeySourceEnum.File, settings.Vault.MasterKeySource, file + " reads the master key from a file");
+                    AssertEqual("/run/secrets/armada/master.key", settings.Vault.MasterKeyFile, file + " names the mounted key");
                     AssertEqual("0.0.0.0", settings.Rest.Hostname, file + " listens on all interfaces");
                     AssertEqual(7890, settings.AdmiralPort, file + " REST port");
                     AssertEqual(7891, settings.McpPort, file + " MCP port");
@@ -194,12 +195,33 @@ namespace Test.Shared.Suites.Services
                     AssertStartsWith("/app/data", settings.DataDirectory, file + " keeps data on the volume");
                 }
 
-                ArmadaSettings sqlite = ArmadaSettings.Parse(File.ReadAllText(files[0]).Replace("__ARMADA_MCP_PUBLIC_URL__", "http://x/mcp", StringComparison.Ordinal));
+                ArmadaSettings sqlite = ArmadaSettings.Parse(Seeded(File.ReadAllText(files[0])));
                 AssertEqual(DatabaseTypeEnum.Sqlite, sqlite.Database.Type, "the base uses SQLite");
                 AssertStartsWith("/app/data/", sqlite.Database.Filename, "the SQLite file is on the Admiral volume");
-                ArmadaSettings postgres = ArmadaSettings.Parse(File.ReadAllText(files[1]).Replace("__ARMADA_MCP_PUBLIC_URL__", "http://x/mcp", StringComparison.Ordinal).Replace("__ARMADA_DB_PASSWORD__", "pw", StringComparison.Ordinal));
+                ArmadaSettings postgres = ArmadaSettings.Parse(Seeded(File.ReadAllText(files[1])));
                 AssertEqual(DatabaseTypeEnum.Postgresql, postgres.Database.Type, "the admiral-postgres component uses PostgreSQL");
                 AssertEqual("armada-admiral-db", postgres.Database.Hostname, "the component's database service");
+            }));
+
+            cases.Add(Case("admiral_mounts_the_master_key", "The Admiral mounts the vault's master key from a Secret of its own, which every example holds, and every token of the settings files is filled in by the init container", TestTags.Positive, null, () =>
+            {
+                string root = FindRepositoryRoot();
+                string statefulSet = File.ReadAllText(Path.Combine(root, "k8s", "admiral", "statefulset.yaml"));
+                AssertContains("secretName: armada-admiral-master-key", statefulSet, "the key comes from a Secret");
+                AssertContains("mountPath: /run/secrets/armada", statefulSet, "the key is mounted where the settings look for it");
+                AssertContains("path: master.key", statefulSet, "under the name the settings give");
+                foreach (string folder in _Folders)
+                {
+                    string example = File.ReadAllText(Path.Combine(root, folder, "secrets.example.yaml"));
+                    AssertContains("name: armada-admiral-master-key", example, folder + " has the Secret in its example");
+                    AssertContains("ARMADA_MASTER_KEY: " + Placeholder, example, folder + " holds a placeholder for the key");
+                }
+
+                foreach (string file in ManifestFiles().Where(f => f.EndsWith(".json", StringComparison.OrdinalIgnoreCase)))
+                {
+                    foreach (Match token in Regex.Matches(File.ReadAllText(file), "__ARMADA_[A-Z_]+?__"))
+                        AssertContains("s|" + token.Value + "|", statefulSet, "the init container fills in " + token.Value + " of " + file);
+                }
             }));
 
             cases.Add(Case("kubectl_kustomize_renders_every_folder", "kubectl kustomize renders k8s, minikube, k3s and the base with both components; the rendered output keeps one Admiral replica, no autoscaler on it, no Secret, pinned images and non-root pods", TestTags.Process, kubectlSkip, () =>
@@ -260,6 +282,13 @@ namespace Test.Shared.Suites.Services
             {
                 AssertTrue(seen.Contains(image), target + " renders " + image);
             }
+        }
+
+        private static string Seeded(string text)
+        {
+            return text.Replace("__ARMADA_MCP_PUBLIC_URL__", "https://mcp.example.test/mcp", StringComparison.Ordinal)
+                .Replace("__ARMADA_ADMIRAL_PUBLIC_URL__", "https://admiral.example.test", StringComparison.Ordinal)
+                .Replace("__ARMADA_DB_PASSWORD__", "test-password", StringComparison.Ordinal);
         }
 
         private static string FindRepositoryRoot()

@@ -9,9 +9,8 @@ services:
     environment:
       - ARMADA_DATA_DIR=/app/data
     volumes:
-      - ./data/settings.json:/app/data/settings.json
-      - ./data/db:/app/data/db
-      - ./data/logs:/app/data/logs
+      # The whole data directory, so that the master key made at the first start stays when the container is replaced.
+      - ./data:/app/data
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:7890/api/v1/status/health"]
       interval: 10s

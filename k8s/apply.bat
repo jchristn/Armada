@@ -24,9 +24,9 @@ if not exist "%SECRETS_FILE%" (
   echo %SECRETS_FILE% not found. Copy secrets.example.yaml to secrets.yaml and replace the REPLACE_ME values.
   exit /b 1
 )
-findstr /r /c:"ARMADA_INITIAL_ADMIN_PASSWORD: *REPLACE_ME" /c:"ARMADA_PROXY_PASSWORD: *REPLACE_ME" "%SECRETS_FILE%" >nul
+findstr /r /c:"ARMADA_INITIAL_ADMIN_PASSWORD: *REPLACE_ME" /c:"ARMADA_MASTER_KEY: *REPLACE_ME" /c:"ARMADA_PROXY_PASSWORD: *REPLACE_ME" "%SECRETS_FILE%" >nul
 if not errorlevel 1 (
-  echo %SECRETS_FILE% still has a placeholder admin or proxy password.
+  echo %SECRETS_FILE% still has a placeholder admin password, master key or proxy password.
   exit /b 1
 )
 

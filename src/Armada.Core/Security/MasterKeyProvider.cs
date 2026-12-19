@@ -35,6 +35,7 @@ namespace Armada.Core.Security
         public const int KeyBytes = 32;
 
         private const string _NextSuffix = ".next";
+        private const string _MarkerSuffix = ".id";
 
         /// <inheritdoc />
         public string Location
@@ -66,15 +67,16 @@ namespace Armada.Core.Security
         /// <param name="store">Credential store to keep the key in, or null to use the file only.</param>
         /// <param name="account">Entry name in the store; one for each installation.</param>
         /// <param name="filePath">Key file, also used when the store refuses the key.</param>
+        /// <param name="markerPath">File with the key's fingerprint. Null puts it beside the key file.</param>
         /// <exception cref="ArgumentNullException">A name or path is missing.</exception>
-        public MasterKeyProvider(ICredentialStore? store, string account, string filePath)
+        public MasterKeyProvider(ICredentialStore? store, string account, string filePath, string? markerPath = null)
         {
             if (String.IsNullOrWhiteSpace(account)) throw new ArgumentNullException(nameof(account));
             if (String.IsNullOrWhiteSpace(filePath)) throw new ArgumentNullException(nameof(filePath));
             _Store = store;
             _Account = account;
             _FilePath = Path.GetFullPath(filePath);
-            _MarkerPath = _FilePath + ".id";
+            _MarkerPath = markerPath != null ? Path.GetFullPath(markerPath) : _FilePath + _MarkerSuffix;
             _Location = store != null ? "the operating system's credential store" : _FilePath;
         }
 
@@ -91,7 +93,9 @@ namespace Armada.Core.Security
             string dataDirectory = Path.GetFullPath(settings.DataDirectory);
             string file = settings.Vault.MasterKeyFile ?? Path.Combine(dataDirectory, "master.key");
             ICredentialStore? store = ResolveSource(settings) == MasterKeySourceEnum.CredentialStore ? PlatformStore(StoreService) : null;
-            return new MasterKeyProvider(store, "master-key:" + dataDirectory, file);
+            // A key mounted from outside is often in a read-only directory, so the Admiral's own file is in its data directory.
+            string marker = File.Exists(file + _MarkerSuffix) ? file + _MarkerSuffix : Path.Combine(dataDirectory, "master.key" + _MarkerSuffix);
+            return new MasterKeyProvider(store, "master-key:" + dataDirectory, file, marker);
         }
 
         /// <summary>
