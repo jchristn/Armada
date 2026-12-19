@@ -6,7 +6,7 @@ namespace Armada.Tui.Screens.Build
     using Armada.Core.Models;
 
     /// <summary>
-    /// Workspace path and draft helpers, ported from the dashboard's <c>workspaceUtils.ts</c>: path normalization,
+    /// Workspace path and draft helpers, ported from the dashboard's <c>lib/workspace.ts</c>: path normalization,
     /// names and parents, language inference, the "Touch only ..." scope directive, the Plan and Dispatch drafts,
     /// and the context snippet built from selected files.
     /// </summary>

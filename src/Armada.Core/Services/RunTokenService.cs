@@ -161,19 +161,6 @@ namespace Armada.Core.Services
             return RunTokenResolution.For(caller);
         }
 
-        /// <summary>
-        /// Revoke the tokens of a mission, for instance when its process exited.
-        /// </summary>
-        /// <param name="missionId">Mission id.</param>
-        /// <param name="captainId">Only the tokens minted for this captain, or null for all.</param>
-        /// <param name="reason">Why.</param>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>Number of tokens revoked.</returns>
-        public Task<int> RevokeForMissionAsync(string missionId, string? captainId, string reason, CancellationToken token = default)
-        {
-            return _Database.RunTokens.RevokeForMissionAsync(missionId, captainId, reason, token);
-        }
-
         #endregion
 
         #region Private-Methods

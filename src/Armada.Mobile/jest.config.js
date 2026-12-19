@@ -21,7 +21,7 @@ module.exports = {
     '^react/(.*)$': local('react') + '/$1',
   },
   transformIgnorePatterns: [
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|react-native-.*|@react-native-async-storage/.*|standard-navigation|marked))',
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|react-native-.*|@react-native-async-storage/.*|standard-navigation|marked|decode-uri-component))',
   ],
   clearMocks: true,
   // Tests wait on conditions, never on time. The timeout only guards against a hang: Jest's 5 s default acted as a

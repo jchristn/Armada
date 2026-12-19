@@ -525,7 +525,7 @@
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V5",
-      "notes": "redirect to /activity?source=signals"
+      "notes": "redirect to /activity?source=events"
     },
     {
       "kind": "route",

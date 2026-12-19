@@ -274,7 +274,7 @@ namespace Test.Shared.Suites.E2E
             cases.Add(Case("websocket_event_literals_are_declared", "Every event type the server source broadcasts is declared in WebSocketSurface", TestTags.Positive, () =>
             {
                 string serverSource = Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "src", "Armada.Server");
-                Regex call = new Regex("(BroadcastToTenant|SendToUser|_emitEvent|EmitEventAsync|_EmitEventAsync)\\s*\\((?<args>[^;]{0,400})", RegexOptions.Singleline);
+                Regex call = new Regex("(BroadcastToTenant|BroadcastToRecordReaders|SendToUser|_emitEvent|EmitEventAsync|_EmitEventAsync)\\s*\\((?<args>[^;]{0,400})", RegexOptions.Singleline);
                 Regex literal = new Regex("\"(?<type>[a-z][a-z0-9_\\-]*(\\.[a-z0-9_\\-]+)+|approval-needed)\"");
                 Regex assigned = new Regex("eventType\\s*=\\s*\"(?<type>[a-z][a-z0-9_\\-]*(\\.[a-z0-9_\\-]+)+)\"");
                 SortedSet<string> undeclared = new SortedSet<string>(StringComparer.Ordinal);

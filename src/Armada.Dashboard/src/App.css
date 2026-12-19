@@ -4936,11 +4936,6 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
 .markdown th, .markdown td { border: 1px solid var(--border); padding: 0.3rem 0.55rem; text-align: left; }
 .markdown img { max-width: 100%; }
 
-/* Per-turn chat metrics strip (time to first token, streaming time, tokens/sec, ...). */
-.chat-metrics { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; padding-top: 0.4rem; border-top: 1px solid var(--border); font-size: 0.7rem; }
-.chat-metric { white-space: nowrap; }
-.chat-metric-value { font-weight: 600; color: var(--text, inherit); }
-
 /* Reusable collapsible section header (click to expand/collapse). */
 .collapsible-header {
     display: flex;
@@ -7561,13 +7556,6 @@ thead tr.column-filter-row td input.col-filter::placeholder {
     min-width: 0;
 }
 
-/* ── Ask Armada: per-turn metrics (i) popover ── */
-.chat-turn-header {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-}
-
 /* Ask Armada: rotating "waiting" message with a gentle fade on each change */
 .ask-thinking {
     font-size: 0.82rem;
@@ -7782,22 +7770,6 @@ thead tr.column-filter-row td input.col-filter::placeholder {
 .mcp-warning-body { display: flex; flex-direction: column; gap: 0.15rem; flex: 1; min-width: 0; }
 .mcp-warning-actions { display: flex; gap: 0.4rem; flex-shrink: 0; align-items: center; }
 
-/* Small, always-visible caveat at the top of a chat/transcript window (e.g. Codex cannot stream). */
-.chat-stream-notice {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.4rem 0.7rem;
-    margin-bottom: 0.6rem;
-    font-size: 0.76rem;
-    line-height: 1.3;
-    border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
-    border-radius: var(--radius);
-    background: color-mix(in srgb, var(--accent) 10%, var(--bg-card));
-    color: var(--text);
-}
-.chat-stream-notice svg { color: var(--accent); flex-shrink: 0; }
-
 /* ── Ask Armada: full-height chat layout ── */
 .ask-page {
     display: flex;
@@ -7828,34 +7800,6 @@ thead tr.column-filter-row td input.col-filter::placeholder {
     display: flex;
     flex-direction: column;
 }
-.ask-chat-window {
-    flex: 1 1 0;
-    min-height: 0;
-    overflow-y: auto;
-    /* Keep wheel/touch scrolling inside the transcript instead of chaining to the page once it reaches an
-       edge. */
-    overscroll-behavior: contain;
-}
-.ask-disclaimer {
-    text-align: center;
-    color: var(--text-dim);
-    font-size: 0.72rem;
-    margin: 0.5rem 0 0.45rem;
-}
-.ask-input-form {
-    flex-shrink: 0;
-    margin-top: 0.75rem;
-}
-
-/* Shared captain-chat panel (Ask Armada). Fills its host so the window
-   scrolls internally while the disclaimer and composer stay pinned below. */
-.chat-panel {
-    flex: 1 1 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-}
-
 /* ==========================================================================
    Vessel import wizard, fleet actions, and shared dialog shell
    ========================================================================== */
@@ -9418,7 +9362,6 @@ a.usage-cell:hover { text-decoration: none; box-shadow: inset 0 0 0 1px currentC
 a.btn:hover { text-decoration: none; }
 .tag.info { background: var(--tag-working-bg); color: var(--tag-working-fg); }
 .tag.warning, .tag.couldnotrun, .tag.pendingevaluation { background: var(--tag-review-bg); color: var(--tag-review-fg); }
-.tag.admin { background: var(--tag-failed-bg); color: var(--tag-failed-fg); }
 
 .evaluation-detail { min-width: 0; }
 .evaluation-detail .page-header h2 { overflow-wrap: anywhere; }

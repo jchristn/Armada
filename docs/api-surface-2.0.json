@@ -32596,6 +32596,14 @@
         "generic": true
       },
       {
+        "type": "voyage.blockers_changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": "VoyageBlockersChange",
+        "fields": [],
+        "generic": false
+      },
+      {
         "type": "voyage.changed",
         "scope": "tenant",
         "hasMessage": false,

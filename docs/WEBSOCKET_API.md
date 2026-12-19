@@ -1487,7 +1487,7 @@ event is about.
 
 <!-- BEGIN GENERATED: events (scripts/common/generate-api-surface.sh) -->
 
-107 events.
+108 events.
 
 | Event | Fields of `data` |
 |---|---|
@@ -1595,6 +1595,7 @@ event is about.
 | `usage.snapshot` | `tenantId`, `snapshotId`, `hostId`, `runtime`, `provider`, `captainIds`, `capturedUtc`, `status` |
 | `vessel.batch_deleted` | [Generic](#generic-events) |
 | `voyage.batch_deleted` | [Generic](#generic-events) |
+| `voyage.blockers_changed` | `VoyageBlockersChange` |
 | `voyage.changed` | `id`, `title`, `status` |
 | `voyage.deleted` | [Generic](#generic-events) |
 | `wake.changed` | `id`, `standingOrderId`, `employeeId`, `state`, `outcome`, `orderState` |
