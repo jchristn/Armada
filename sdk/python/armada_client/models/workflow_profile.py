@@ -27,7 +27,6 @@ _WIRE_NAMES = camel_names(
     "IsDefault",
     "Active",
     "LanguageHints",
-    "RequiredSecrets",
     "RequiredInputs",
     "ExpectedArtifacts",
     "Environments",
@@ -68,7 +67,6 @@ class WorkflowProfile:
         is_default (bool):
         active (bool):
         language_hints (list[str]):
-        required_secrets (list[str]):
         required_inputs (list[WorkflowInputReference]):
         expected_artifacts (list[str]):
         environments (list[WorkflowEnvironmentProfile]):
@@ -104,7 +102,6 @@ class WorkflowProfile:
     is_default: bool
     active: bool
     language_hints: list[str]
-    required_secrets: list[str]
     required_inputs: list[WorkflowInputReference]
     expected_artifacts: list[str]
     environments: list[WorkflowEnvironmentProfile]
@@ -147,8 +144,6 @@ class WorkflowProfile:
         active = self.active
 
         language_hints = self.language_hints
-
-        required_secrets = self.required_secrets
 
         required_inputs = []
         for required_inputs_item_data in self.required_inputs:
@@ -303,7 +298,6 @@ class WorkflowProfile:
                 "IsDefault": is_default,
                 "Active": active,
                 "LanguageHints": language_hints,
-                "RequiredSecrets": required_secrets,
                 "RequiredInputs": required_inputs,
                 "ExpectedArtifacts": expected_artifacts,
                 "Environments": environments,
@@ -375,8 +369,6 @@ class WorkflowProfile:
         active = d.pop("Active")
 
         language_hints = cast(list[str], d.pop("LanguageHints"))
-
-        required_secrets = cast(list[str], d.pop("RequiredSecrets"))
 
         required_inputs = []
         _required_inputs = d.pop("RequiredInputs")
@@ -599,7 +591,6 @@ class WorkflowProfile:
             is_default=is_default,
             active=active,
             language_hints=language_hints,
-            required_secrets=required_secrets,
             required_inputs=required_inputs,
             expected_artifacts=expected_artifacts,
             environments=environments,

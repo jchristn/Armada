@@ -16,7 +16,9 @@ _WIRE_NAMES = camel_names(
     "TunnelUrl",
     "InstanceId",
     "EnrollmentToken",
+    "EnrollmentTokenSecret",
     "Password",
+    "PasswordSecret",
     "ConnectTimeoutSeconds",
     "HeartbeatIntervalSeconds",
     "ReconnectBaseDelaySeconds",
@@ -33,7 +35,9 @@ class RemoteControlSettingsInput:
         tunnel_url (None | str | Unset):
         instance_id (None | str | Unset):
         enrollment_token (None | str | Unset):
+        enrollment_token_secret (None | str | Unset):
         password (None | str | Unset):
+        password_secret (None | str | Unset):
         connect_timeout_seconds (int | Unset):
         heartbeat_interval_seconds (int | Unset):
         reconnect_base_delay_seconds (int | Unset):
@@ -45,7 +49,9 @@ class RemoteControlSettingsInput:
     tunnel_url: None | str | Unset = UNSET
     instance_id: None | str | Unset = UNSET
     enrollment_token: None | str | Unset = UNSET
+    enrollment_token_secret: None | str | Unset = UNSET
     password: None | str | Unset = UNSET
+    password_secret: None | str | Unset = UNSET
     connect_timeout_seconds: int | Unset = UNSET
     heartbeat_interval_seconds: int | Unset = UNSET
     reconnect_base_delay_seconds: int | Unset = UNSET
@@ -74,11 +80,23 @@ class RemoteControlSettingsInput:
         else:
             enrollment_token = self.enrollment_token
 
+        enrollment_token_secret: None | str | Unset
+        if isinstance(self.enrollment_token_secret, Unset):
+            enrollment_token_secret = UNSET
+        else:
+            enrollment_token_secret = self.enrollment_token_secret
+
         password: None | str | Unset
         if isinstance(self.password, Unset):
             password = UNSET
         else:
             password = self.password
+
+        password_secret: None | str | Unset
+        if isinstance(self.password_secret, Unset):
+            password_secret = UNSET
+        else:
+            password_secret = self.password_secret
 
         connect_timeout_seconds = self.connect_timeout_seconds
 
@@ -101,8 +119,12 @@ class RemoteControlSettingsInput:
             field_dict["InstanceId"] = instance_id
         if enrollment_token is not UNSET:
             field_dict["EnrollmentToken"] = enrollment_token
+        if enrollment_token_secret is not UNSET:
+            field_dict["EnrollmentTokenSecret"] = enrollment_token_secret
         if password is not UNSET:
             field_dict["Password"] = password
+        if password_secret is not UNSET:
+            field_dict["PasswordSecret"] = password_secret
         if connect_timeout_seconds is not UNSET:
             field_dict["ConnectTimeoutSeconds"] = connect_timeout_seconds
         if heartbeat_interval_seconds is not UNSET:
@@ -148,6 +170,15 @@ class RemoteControlSettingsInput:
 
         enrollment_token = _parse_enrollment_token(d.pop("EnrollmentToken", UNSET))
 
+        def _parse_enrollment_token_secret(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        enrollment_token_secret = _parse_enrollment_token_secret(d.pop("EnrollmentTokenSecret", UNSET))
+
         def _parse_password(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -156,6 +187,15 @@ class RemoteControlSettingsInput:
             return cast(None | str | Unset, data)
 
         password = _parse_password(d.pop("Password", UNSET))
+
+        def _parse_password_secret(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        password_secret = _parse_password_secret(d.pop("PasswordSecret", UNSET))
 
         connect_timeout_seconds = d.pop("ConnectTimeoutSeconds", UNSET)
 
@@ -172,7 +212,9 @@ class RemoteControlSettingsInput:
             tunnel_url=tunnel_url,
             instance_id=instance_id,
             enrollment_token=enrollment_token,
+            enrollment_token_secret=enrollment_token_secret,
             password=password,
+            password_secret=password_secret,
             connect_timeout_seconds=connect_timeout_seconds,
             heartbeat_interval_seconds=heartbeat_interval_seconds,
             reconnect_base_delay_seconds=reconnect_base_delay_seconds,

@@ -56,7 +56,11 @@ def sync(
 
      Tenant admins, from an elevated session: no token writes a secret. The value is encrypted under the
     master key and never returned by this route, a list or a read. Name: letters, digits, dot, dash and
-    underscore, unique in the tenant. Refused through the remote-access Proxy.
+    underscore, unique in the tenant. HarborId makes it a secret that only that Harbor holds: send no
+    Value, and enter it on that computer. Provider and ReferenceKey point to a value that is somewhere
+    else: a variable or file of the host, an outside secret manager, or a credential minted for each
+    run. A hosted Admiral keeps no registry key, file or key pair itself. Refused through the remote-
+    access Proxy.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -85,7 +89,11 @@ async def asyncio(
 
      Tenant admins, from an elevated session: no token writes a secret. The value is encrypted under the
     master key and never returned by this route, a list or a read. Name: letters, digits, dot, dash and
-    underscore, unique in the tenant. Refused through the remote-access Proxy.
+    underscore, unique in the tenant. HarborId makes it a secret that only that Harbor holds: send no
+    Value, and enter it on that computer. Provider and ReferenceKey point to a value that is somewhere
+    else: a variable or file of the host, an outside secret manager, or a credential minted for each
+    run. A hosted Admiral keeps no registry key, file or key pair itself. Refused through the remote-
+    access Proxy.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

@@ -165,7 +165,7 @@ namespace Test.Shared.Suites.Services
                     string written = await File.ReadAllTextAsync(tempFile).ConfigureAwait(false);
                     AssertContains("\"advertisedMcpBaseUrl\": \"http://localhost:" + Constants.DefaultMcpPort + "/mcp\"", written, "derived MCP URL is written");
                     AssertContains("\"heartbeatTimeoutSeconds\": 45", written, "a missing nested setting is written with its default");
-                    AssertContains("\"gitHubToken\": null", written, "a null setting is written as null");
+                    AssertContains("\"gitHubTokenSecret\": null", written, "a null setting is written as null");
                     AssertContains("\"requireAuth\": false", written, "a value from the file is kept");
 
                     List<string> backups = Armada.Core.Hosting.SettingsFileStore.ListBackups(tempFile);

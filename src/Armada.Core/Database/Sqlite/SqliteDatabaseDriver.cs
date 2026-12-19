@@ -484,11 +484,11 @@ namespace Armada.Core.Database.Sqlite
                 // The end of the upgrade (AG-1.6): verify, then drop what SchemaRemovals lists, all of it or nothing. A
                 // database that a newer build migrated is left alone.
                 if (currentVersion <= migrations[migrations.Count - 1].Version
-                    && (await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Sqlite), SchemaPlan.Removals, token).ConfigureAwait(false)).Count > 0)
+                    && (await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Sqlite) { Secrets = Secrets }, SchemaPlan.Removals, token).ConfigureAwait(false)).Count > 0)
                 {
                     using (SqliteTransaction tx = conn.BeginTransaction())
                     {
-                        List<SchemaRemoval> dropped = await SchemaClosingPhase.RunAsync(new SchemaStepContext(conn, tx, DatabaseTypeEnum.Sqlite), SchemaPlan.Removals, token).ConfigureAwait(false);
+                        List<SchemaRemoval> dropped = await SchemaClosingPhase.RunAsync(new SchemaStepContext(conn, tx, DatabaseTypeEnum.Sqlite) { Secrets = Secrets }, SchemaPlan.Removals, token).ConfigureAwait(false);
                         tx.Commit();
                         _Logging.Info(_Header + "upgrade verified, dropped: " + String.Join(", ", dropped.Select(r => r.Label)));
                     }
@@ -621,7 +621,7 @@ namespace Armada.Core.Database.Sqlite
             using (SqliteConnection conn = new SqliteProviderConnection(_ConnectionString))
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
-                return await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Sqlite), SchemaPlan.Removals, token).ConfigureAwait(false);
+                return await SchemaClosingPhase.FindPendingAsync(new SchemaStepContext(conn, null, DatabaseTypeEnum.Sqlite) { Secrets = Secrets }, SchemaPlan.Removals, token).ConfigureAwait(false);
             }
         }
 

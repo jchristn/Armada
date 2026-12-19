@@ -34,8 +34,8 @@ namespace Armada.Helm.Commands
         /// Workflow profile whose checks receive it when a person starts them
         /// </summary>
         [Description("Workflow profile (wfp_ prefix) whose checks receive it when a person starts them")]
-        [CommandOption("--profile")]
-        public string? Profile { get; set; }
+        [CommandOption("--workflow-profile")]
+        public string? WorkflowProfile { get; set; }
 
         /// <summary>
         /// Vessel it may be used on

@@ -121,6 +121,8 @@ waiting missions). See
 | `armada_missions_active` | gauge | `runtime` | Missions holding captain slots |
 | `armada_captains_slots_in_use` / `armada_captains_slots_total` | gauges | `runtime` | Occupied and configured captain slots (inactive captains count 0) |
 | `armada_vessels_voyage_slots_in_use` / `armada_vessels_voyage_slots_total` | gauges | none | Summed over vessels with a voyage limit |
+| `armada_vault_resolutions_total` | counter | `operation` (`resolve`, `check`), `provider`, `outcome` | Secret references the Admiral resolved or checked, by how it ended (`Available`, `NotFound`, `AccessDenied`, ...). Each also makes a `vault.resolve` or `vault.check` span with the secret's name, its provider and the state, never a value (2.0.0) |
+| `armada_vault_secrets_expiring` | gauge | `stage` (`Notice`, `Urgent`, `Expired`) | Secrets close to their expiry: a quarter of their life left, three days left, or past it (2.0.0) |
 | `armada_vessels_unlimited` | gauge | none | Vessels with no voyage limit |
 
 Wait histograms use buckets of 1, 5, 15, 30, 60, 120, 300, 600, 1800, 3600 and 7200 seconds. Gauges read a snapshot the
@@ -131,6 +133,8 @@ Per-vessel, per-captain and per-mission waits are served by the REST API, not Pr
 Example alerts:
 
 ```yaml
+- alert: ArmadaSecretExpiresSoon
+  expr: armada_vault_secrets_expiring{stage=~"Urgent|Expired"} > 0
 - alert: ArmadaConcurrencyLimitViolation
   expr: increase(armada_concurrency_limit_violations_total{cause="unexpected"}[15m]) > 0
   labels: { severity: warning }

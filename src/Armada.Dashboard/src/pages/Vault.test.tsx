@@ -27,7 +27,7 @@ vi.mock('../lib/useLiveRefresh', () => ({ useLiveRefresh: () => {} }));
 
 const page = <T,>(objects: T[]) => ({ success: true, totalRecords: objects.length, totalMs: 1, objects }) as never;
 const secret = (over: Partial<Secret> = {}): Secret => ({
-  id: 'sec_1', tenantId: 'default', name: 'ci-registry', kind: 'Token', description: null, hasValue: true, valuePreview: '1234', location: 'Vault', createdByUserId: 'usr_1', valueSetByUserId: 'usr_ann', valueSetUtc: '2026-12-01',
+  id: 'sec_1', tenantId: 'default', name: 'ci-registry', kind: 'Token', description: null, hasValue: true, valuePreview: '1234', location: 'Admiral', provider: 'Stored', harborId: null, referenceKey: null, referenceField: null, lease: null, expiresUtc: null, expiryStage: 'None', createdByUserId: 'usr_1', valueSetByUserId: 'usr_ann', valueSetUtc: '2026-12-01',
   lastRevealedUtc: null, createdUtc: '2026-12-01', lastUpdateUtc: '2026-12-01', ...over,
 });
 const scope = (over: Partial<SecretRevealScope> = {}): SecretRevealScope => ({ credentialId: 'crd_1', secretId: 'sec_1', tenantId: 'default', scopedByUserId: 'usr_1', scopedUtc: '', lastRevealedUtc: null, suspended: false, ...over });

@@ -63,17 +63,7 @@ namespace Armada.Core.Services.Secrets
             int kept = 0;
             while (found >= 0)
             {
-                // Values that overlap or touch become one mark.
-                int end = found;
-                int at = found;
-                while (true)
-                {
-                    end = Math.Max(end, at + LongestAt(text, at));
-                    int next = at + 1 >= text.Length ? -1 : text.AsSpan(at + 1).IndexOfAny(_Search);
-                    if (next < 0 || at + 1 + next > end) break;
-                    at = at + 1 + next;
-                }
-
+                int end = RunEnd(text, found);
                 clean.Append(text, kept, found - kept).Append(Mark);
                 kept = end;
                 int rest = kept >= text.Length ? -1 : text.AsSpan(kept).IndexOfAny(_Search);
@@ -96,9 +86,41 @@ namespace Armada.Core.Services.Secrets
             return 0;
         }
 
+        // Where a text can be cut at or before a place without cutting a value in two.
+        internal int CutBefore(string text, int at)
+        {
+            if (_Search == null) return at;
+            int from = 0;
+            while (from < at)
+            {
+                int next = text.AsSpan(from).IndexOfAny(_Search);
+                if (next < 0 || from + next >= at) break;
+                int start = from + next;
+                int end = RunEnd(text, start);
+                if (end > at) return start;
+                from = end;
+            }
+
+            return at;
+        }
+
         #endregion
 
         #region Private-Methods
+
+        // Values that overlap or touch are one run.
+        private int RunEnd(string text, int start)
+        {
+            int end = start;
+            int at = start;
+            while (true)
+            {
+                end = Math.Max(end, at + LongestAt(text, at));
+                int next = at + 1 >= text.Length ? -1 : text.AsSpan(at + 1).IndexOfAny(_Search!);
+                if (next < 0 || at + 1 + next > end) return end;
+                at = at + 1 + next;
+            }
+        }
 
         // The forms that begin with a text stand together in ordinal order, right after the text itself.
         private bool StartsAForm(ReadOnlySpan<char> tail)

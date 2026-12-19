@@ -54,7 +54,7 @@ namespace Armada.Core.Services.Secrets
             ArgumentNullException.ThrowIfNull(reference);
             ArgumentNullException.ThrowIfNull(context);
             SecretResolution? refused = Refuse(reference);
-            return refused != null ? Task.FromResult(refused) : Find(reference)!.CheckAsync(reference, context, token);
+            return VaultTelemetry.TrackAsync("check", reference, () => refused != null ? Task.FromResult(refused) : Find(reference)!.CheckAsync(reference, context, token));
         }
 
         /// <inheritdoc />
@@ -63,7 +63,7 @@ namespace Armada.Core.Services.Secrets
             ArgumentNullException.ThrowIfNull(reference);
             ArgumentNullException.ThrowIfNull(context);
             SecretResolution? refused = Refuse(reference);
-            return refused != null ? Task.FromResult(refused) : Find(reference)!.ResolveAsync(reference, context, token);
+            return VaultTelemetry.TrackAsync("resolve", reference, () => refused != null ? Task.FromResult(refused) : Find(reference)!.ResolveAsync(reference, context, token));
         }
 
         /// <inheritdoc />

@@ -39,7 +39,9 @@ def sync(
     """Delete a secret
 
      Tenant admins. Deletes the secret, its value and every reveal scope that names it. The record of its
-    reveals stays. Refused through the remote-access Proxy.
+    reveals stays. The key of a model endpoint and the GitHub token of a vessel are removed there (409).
+    The value a Harbor holds is deleted on that computer when it is next connected. Refused through the
+    remote-access Proxy.
 
     Args:
         id (str): Secret ID (sec_ prefix) or name
@@ -62,7 +64,9 @@ async def asyncio(
     """Delete a secret
 
      Tenant admins. Deletes the secret, its value and every reveal scope that names it. The record of its
-    reveals stays. Refused through the remote-access Proxy.
+    reveals stays. The key of a model endpoint and the GitHub token of a vessel are removed there (409).
+    The value a Harbor holds is deleted on that computer when it is next connected. Refused through the
+    remote-access Proxy.
 
     Args:
         id (str): Secret ID (sec_ prefix) or name

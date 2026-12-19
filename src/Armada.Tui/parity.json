@@ -1671,6 +1671,14 @@
     },
     {
       "kind": "api",
+      "key": "createSecretReference",
+      "status": "implemented",
+      "tui": "ArmadaClient.CreateSecretReferenceAsync",
+      "workstream": "W0.2",
+      "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createSkill",
       "status": "implemented",
       "tui": "ArmadaClient.Skills.CreateAsync",
@@ -5444,6 +5452,14 @@
       "tui": "ArmadaClient.Credentials.RotateIssuedBeforeUpgradeAsync",
       "workstream": "W0.2",
       "notes": "Credentials (admin)"
+    },
+    {
+      "kind": "api",
+      "key": "rotateMasterKey",
+      "status": "implemented",
+      "tui": "ArmadaClient.RotateMasterKeyAsync",
+      "workstream": "W0.2",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",

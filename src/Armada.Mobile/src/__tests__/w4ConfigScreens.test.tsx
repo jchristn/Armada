@@ -38,7 +38,7 @@ function workflow(over: Partial<WorkflowProfile> = {}): WorkflowProfile {
     id: 'wfp_1', tenantId: 'ten_1', userId: 'usr_9', ownershipScope: 'TenantWide', name: 'Dotnet', description: null, scope: 'Global', fleetId: null, vesselId: null,
     isDefault: true, active: true, languageHints: ['dotnet'], lintCommand: null, buildCommand: 'dotnet build', unitTestCommand: 'dotnet test', abbreviatedUnitTestCommand: null, integrationTestCommand: null,
     e2eTestCommand: null, migrationCommand: null, securityScanCommand: null, performanceCommand: null, packageCommand: null, deploymentVerificationCommand: null,
-    rollbackVerificationCommand: null, publishArtifactCommand: null, releaseVersioningCommand: null, changelogGenerationCommand: null, requiredSecrets: [],
+    rollbackVerificationCommand: null, publishArtifactCommand: null, releaseVersioningCommand: null, changelogGenerationCommand: null,
     requiredInputs: [], expectedArtifacts: [], environments: [], ...STAMP, ...over,
   };
 }
