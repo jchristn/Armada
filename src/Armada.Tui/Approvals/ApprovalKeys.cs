@@ -2,7 +2,9 @@ namespace Armada.Tui.Approvals
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Core.Services.Hiring;
     using Armada.Tui.Screens.Publishing;
     using Armada.Tui.Services;
@@ -12,6 +14,12 @@ namespace Armada.Tui.Approvals
     /// </summary>
     public static class ApprovalKeys
     {
+        #region Private-Members
+
+        private static readonly string[] _OwnKeys = new[] { "retry_landing", "restart", "resume", "pause" };
+
+        #endregion
+
         #region Public-Methods
 
         /// <summary>
@@ -120,9 +128,29 @@ namespace Armada.Tui.Approvals
                     break;
             }
 
+            foreach (KeyValuePair<char, InboxAnswerWords> answer in OtherAnswers(item)) Add(keys, answer.Key.ToString(), answer.Value.Label);
             keys.AddRange(FeedbackApprovals.Keys(item.Inbox));
             Add(keys, "z", "Snooze");
             return keys;
+        }
+
+        /// <summary>
+        /// Every option the item declares that has no key of its own above, with its key: x cancels, and any other is numbered.
+        /// </summary>
+        /// <param name="item">Item.</param>
+        /// <returns>Key and words of each.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="item"/> is null.</exception>
+        public static List<KeyValuePair<char, InboxAnswerWords>> OtherAnswers(ApprovalItem item)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+            List<KeyValuePair<char, InboxAnswerWords>> others = new List<KeyValuePair<char, InboxAnswerWords>>();
+            foreach (InboxAnswerWords words in InboxAnswerWords.For(item.Inbox))
+            {
+                if (_OwnKeys.Contains(words.Option)) continue;
+                others.Add(new KeyValuePair<char, InboxAnswerWords>(words.Option == "cancel" ? 'x' : (char)('1' + others.Count), words));
+            }
+
+            return others;
         }
 
         #endregion

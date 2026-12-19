@@ -51,6 +51,9 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(row!.IdPrefix.Length > 2, name + " has an id prefix");
                 AssertEqual(row.Options.Count > 0, row.AnsweredIn.Count > 0, name + " says where it is answered");
                 if (row.Tier == InboxTierEnum.Decision) AssertEqual(InboxDeliveryEnum.Push, row.Delivery, name + " is work or a request that waits");
+                // The terminal clients show every option; one whose words are missing would stand there by its name.
+                foreach (InboxAnswerWords words in InboxAnswerWords.For(new InboxItem { Kind = name, Options = row.Options.Select(o => o.Name).ToList() }))
+                    AssertFalse(words.Question != null && words.Question.StartsWith(words.Label + ":", StringComparison.Ordinal), name + "." + words.Option + " has words");
                 foreach (InboxOption option in row.Options) AssertTrue(McpToolAuthorizationRegistry.TryGet(option.Tool, out _), name + "." + option.Name);
             }
 

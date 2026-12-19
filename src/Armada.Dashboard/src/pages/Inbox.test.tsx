@@ -223,6 +223,24 @@ describe('Recent alerts preview', () => {
   });
 });
 
+describe('Needs You offers every option an item declares', () => {
+  it('cancels the mission of a closed pull request after a question, beside the retry', async () => {
+    const closed = { ...item('landing_failed', 'Landing failed: Append line', '/missions/msn_9', 'Critical'), id: 'msn_9', entityId: 'msn_9', entityName: 'Append line', options: ['retry_landing', 'cancel', 'hand_over'] };
+    vi.mocked(getInbox).mockResolvedValueOnce([closed]).mockResolvedValue([]);
+    vi.mocked(answerInboxItem).mockClear().mockResolvedValue({} as never);
+    render(<MemoryRouter initialEntries={['/inbox']}><Routes><Route path="*" element={<><Inbox /><Probe /></>} /></Routes></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel Mission' }));
+    expect(screen.getByRole('button', { name: 'Hand over' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Retry Landing' })).toHaveLength(1);
+    expect(answerInboxItem).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Cancel mission "Append line"?');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel Mission' }));
+    await waitFor(() => expect(answerInboxItem).toHaveBeenCalledWith('msn_9', { option: 'cancel' }));
+    expect(screen.getByTestId('location').textContent).toBe('/inbox');
+  });
+});
+
 describe('Needs You landing failures (A4)', () => {
   it('shows the full failure reason preformatted and retries landing in one click', async () => {
     const reason = 'Landing was blocked: the checkout at /Users/dev/Code/app has uncommitted changes.\n M src/app.ts\n?? notes.txt';

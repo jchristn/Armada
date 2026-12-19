@@ -96,7 +96,7 @@ namespace Test.Shared.Suites.Services
             {
                 ArmadaSettings settings = new ArmadaSettings { DataDirectory = TestTemp.NewDirectory("helm-restart"), AdmiralPort = new Uri(stub.BaseUrl).Port };
                 await settings.SaveAsync(path).ConfigureAwait(false);
-                HelmCliRun run = await HelmCliHarness.RunHandledAsync("server", "restart").ConfigureAwait(false);
+                HelmCliRun run = await HelmCliHarness.RunHandledAsync("server", "restart", "--yes").ConfigureAwait(false);
                 AssertEqual(1, run.ExitCode, run.Output + run.StandardError);
                 AssertContains("Not restarted", run.StandardError);
             }
