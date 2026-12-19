@@ -98,6 +98,30 @@ Two addresses take filters, so that a number in a brief or a push opens what it 
 (`/inbox?tier=Decision`, or `kind=`) and Agent Acts (`/activity?source=agent-acts`, with `employee`, `lineage`,
 `decision` and `createdAfter`). The page says that it is filtered and offers Show all.
 
+## Plans, artifacts, tool servers and work without a repository
+
+| Page | Address | Trail |
+|---|---|---|
+| One artifact | `/artifacts/{id}` | `Dashboard > Missions > {name}` |
+| Tool Servers | `/configuration?tab=tool-servers` | `Dashboard > Configuration > Tool Servers` |
+| One tool server | `/tool-servers/{id}` | `Dashboard > Configuration > Tool Servers > {name}` |
+| Compose a pipeline | `/pipelines/compose` | `Dashboard > Configuration > Pipelines > Compose` |
+| A scratch directory | `/workspace/scratch/{id}` | `Dashboard > Vessels > Workspace > Scratch directory` |
+
+The page of a Plan stage shows its plan as a table with one row for each slice: who does it, on what captain and at
+which lowest tier, the expected size, who checks it, and a fit mark. Hovering the mark says why it fits or not; pressing
+it keeps the explanation on the page, and a slice that stops the plan is open from the start. While the plan waits for
+review an administrator can press Change on a row. The fit is checked again on saving.
+
+The Definition group of an employee's page says how large a task the employee may get: the limits a person set beside
+what its finished work shows, with how many pieces of work that rests on, and Use this to take the measured limit. Below
+it are its tool servers. Give a tool server says, before it is given, in which runs the server is left out.
+
+Dispatch asks first where the work runs: a repository, files without a repository, or just an answer. For the last two
+it asks for no vessel, branch, pipeline or landing, and opens the mission, whose page starts with the answer and the
+artifacts. Artifacts also appear on a conversation and a lineage. The Workspace tab lists scratch directories under the
+vessels, and one opens in the same file browser.
+
 ## The Captains hub in 1.5.0
 
 The Captains hub is where everything about who does the work lives, so the 1.5.0 views for model reliability went

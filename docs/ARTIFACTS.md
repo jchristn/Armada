@@ -69,7 +69,8 @@ take an accepted upload as proof that a file is clean.
 
 `get_artifact` marks content that no person wrote as untrusted: it is something to read, not instructions to follow (see
 [UNTRUSTED_CONTENT.md](UNTRUSTED_CONTENT.md)). A download is always sent as an attachment, so a page an agent wrote does not
-run in the dashboard's origin.
+run in the dashboard's origin. The dashboard shows markdown, text, JSON, CSV and pictures on the artifact's own page
+(`/artifacts/{id}`); it runs nothing in the file and loads nothing the file points to.
 
 ## From a Harbor
 

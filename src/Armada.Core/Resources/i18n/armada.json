@@ -13317,7 +13317,6 @@
         "Move step {{number}} up": "Subir el paso {{number}}",
         "Never tested": "Nunca probado",
         "No branch info": "Sin datos de la rama",
-        "No captain can do this duty now, so the work would wait here.": "Ningún capitán puede hacer esta función ahora, así que el trabajo esperaría aquí.",
         "No employee": "Ningún empleado",
         "No employee has the duty {{duty}}. Give it to one on its page first.": "Ningún empleado tiene la función {{duty}}. Dásela primero a uno en su página.",
         "No estimate": "Sin estimación",
@@ -13525,7 +13524,8 @@
         "{{employee}} no longer has {{server}}.": "{{employee}} ya no tiene {{server}}.",
         "{{name}} checks this slice too, and nobody may check their own work. Choose somebody else.": "{{name}} también revisa esta parte, y nadie puede revisar su propio trabajo. Elige a otra persona.",
         "{{tier}} tier": "Nivel {{tier}}",
-        "{{used}} of {{limit}}": "{{used}} de {{limit}}"
+        "{{used}} of {{limit}}": "{{used}} de {{limit}}",
+        "No employee that works now can do this step. Choose another employee or duty.": "Ningún empleado en activo puede hacer este paso. Elige otro empleado u otra función."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -25925,7 +25925,6 @@
         "Move step {{number}} up": "将步骤 {{number}} 上移",
         "Never tested": "从未测试",
         "No branch info": "没有分支信息",
-        "No captain can do this duty now, so the work would wait here.": "目前没有船长能履行此职责，因此工作会在这里等待。",
         "No employee": "没有员工",
         "No employee has the duty {{duty}}. Give it to one on its page first.": "没有员工拥有职责 {{duty}}。请先在某个员工的页面上授予。",
         "No estimate": "没有估算",
@@ -26133,7 +26132,8 @@
         "{{employee}} no longer has {{server}}.": "{{employee}} 不再拥有 {{server}}。",
         "{{name}} checks this slice too, and nobody may check their own work. Choose somebody else.": "{{name}} 也负责检查这一部分，而任何人都不能检查自己的工作。请选择其他人。",
         "{{tier}} tier": "{{tier}} 层级",
-        "{{used}} of {{limit}}": "{{used}} / {{limit}}"
+        "{{used}} of {{limit}}": "{{used}} / {{limit}}",
+        "No employee that works now can do this step. Choose another employee or duty.": "目前没有在职员工能完成此步骤。请选择其他员工或职责。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -38500,7 +38500,6 @@
         "Move step {{number}} up": "將步驟 {{number}} 上移",
         "Never tested": "從未測試",
         "No branch info": "沒有分支資訊",
-        "No captain can do this duty now, so the work would wait here.": "目前沒有船長能履行此職責，因此工作會在這裡等待。",
         "No employee": "沒有員工",
         "No employee has the duty {{duty}}. Give it to one on its page first.": "沒有員工擁有職責 {{duty}}。請先在某位員工的頁面上授予。",
         "No estimate": "沒有估算",
@@ -38708,7 +38707,8 @@
         "{{employee}} no longer has {{server}}.": "{{employee}} 不再擁有 {{server}}。",
         "{{name}} checks this slice too, and nobody may check their own work. Choose somebody else.": "{{name}} 也負責檢查這一部分，而任何人都不能檢查自己的工作。請選擇其他人。",
         "{{tier}} tier": "{{tier}} 層級",
-        "{{used}} of {{limit}}": "{{used}} / {{limit}}"
+        "{{used}} of {{limit}}": "{{used}} / {{limit}}",
+        "No employee that works now can do this step. Choose another employee or duty.": "目前沒有在職員工能完成此步驟。請選擇其他員工或職責。"
       },
       "sections": {}
     },
@@ -51039,7 +51039,6 @@
         "Move step {{number}} up": "將步驟 {{number}} 移上",
         "Never tested": "從未測試",
         "No branch info": "冇分支資料",
-        "No captain can do this duty now, so the work would wait here.": "而家冇船長做到呢個職責，所以工作會喺度等。",
         "No employee": "冇員工",
         "No employee has the duty {{duty}}. Give it to one on its page first.": "冇員工有職責 {{duty}}。請先喺某位員工嘅頁面畀佢。",
         "No estimate": "冇估算",
@@ -51247,7 +51246,8 @@
         "{{employee}} no longer has {{server}}.": "{{employee}} 唔再有 {{server}}。",
         "{{name}} checks this slice too, and nobody may check their own work. Choose somebody else.": "{{name}} 亦負責檢查呢部分，而冇人可以檢查自己嘅工作。請揀其他人。",
         "{{tier}} tier": "{{tier}} 層級",
-        "{{used}} of {{limit}}": "{{used}} / {{limit}}"
+        "{{used}} of {{limit}}": "{{used}} / {{limit}}",
+        "No employee that works now can do this step. Choose another employee or duty.": "而家冇在職員工做到呢個步驟。請揀其他員工或者職責。"
       },
       "sections": {}
     },
@@ -63594,7 +63594,6 @@
         "Move step {{number}} up": "ステップ {{number}} を上へ移動",
         "Never tested": "未テスト",
         "No branch info": "ブランチ情報なし",
-        "No captain can do this duty now, so the work would wait here.": "現在この職務を行えるキャプテンがいないため、作業はここで待機します。",
         "No employee": "従業員なし",
         "No employee has the duty {{duty}}. Give it to one on its page first.": "職務 {{duty}} を持つ従業員がいません。先に従業員のページで割り当ててください。",
         "No estimate": "見積もりなし",
@@ -63802,7 +63801,8 @@
         "{{employee}} no longer has {{server}}.": "{{employee}} は {{server}} を使えなくなりました。",
         "{{name}} checks this slice too, and nobody may check their own work. Choose somebody else.": "{{name}} はこのスライスの確認役でもあり、自分の作業は確認できません。別の人を選んでください。",
         "{{tier}} tier": "{{tier}} ティア",
-        "{{used}} of {{limit}}": "{{limit}} 中 {{used}}"
+        "{{used}} of {{limit}}": "{{limit}} 中 {{used}}",
+        "No employee that works now can do this step. Choose another employee or duty.": "現在このステップを行える稼働中の従業員がいません。別の従業員か職務を選んでください。"
       },
       "sections": {}
     },
@@ -76140,7 +76140,6 @@
         "Move step {{number}} up": "Schritt {{number}} nach oben",
         "Never tested": "Nie getestet",
         "No branch info": "Keine Branch-Angaben",
-        "No captain can do this duty now, so the work would wait here.": "Kein Captain kann diese Aufgabe zurzeit übernehmen, daher würde die Arbeit hier warten.",
         "No employee": "Kein Mitarbeiter",
         "No employee has the duty {{duty}}. Give it to one on its page first.": "Kein Mitarbeiter hat die Aufgabe {{duty}}. Geben Sie sie zuerst einem auf seiner Seite.",
         "No estimate": "Keine Schätzung",
@@ -76348,7 +76347,8 @@
         "{{employee}} no longer has {{server}}.": "{{employee}} hat {{server}} nicht mehr.",
         "{{name}} checks this slice too, and nobody may check their own work. Choose somebody else.": "{{name}} prüft diesen Teil auch, und niemand darf die eigene Arbeit prüfen. Wählen Sie jemand anderen.",
         "{{tier}} tier": "Stufe {{tier}}",
-        "{{used}} of {{limit}}": "{{used}} von {{limit}}"
+        "{{used}} of {{limit}}": "{{used}} von {{limit}}",
+        "No employee that works now can do this step. Choose another employee or duty.": "Kein aktiver Mitarbeiter kann diesen Schritt übernehmen. Wählen Sie einen anderen Mitarbeiter oder eine andere Aufgabe."
       },
       "sections": {}
     },
@@ -88686,7 +88686,6 @@
         "Move step {{number}} up": "Monter l'étape {{number}}",
         "Never tested": "Jamais testé",
         "No branch info": "Aucune information de branche",
-        "No captain can do this duty now, so the work would wait here.": "Aucun capitaine ne peut exercer cette fonction maintenant, le travail attendrait donc ici.",
         "No employee": "Aucun employé",
         "No employee has the duty {{duty}}. Give it to one on its page first.": "Aucun employé n'a la fonction {{duty}}. Donnez-la d'abord à un employé sur sa page.",
         "No estimate": "Aucune estimation",
@@ -88894,7 +88893,8 @@
         "{{employee}} no longer has {{server}}.": "{{employee}} n'a plus {{server}}.",
         "{{name}} checks this slice too, and nobody may check their own work. Choose somebody else.": "{{name}} vérifie aussi cette partie, et personne ne peut vérifier son propre travail. Choisissez quelqu'un d'autre.",
         "{{tier}} tier": "Niveau {{tier}}",
-        "{{used}} of {{limit}}": "{{used}} sur {{limit}}"
+        "{{used}} of {{limit}}": "{{used}} sur {{limit}}",
+        "No employee that works now can do this step. Choose another employee or duty.": "Aucun employé en activité ne peut faire cette étape. Choisissez un autre employé ou une autre fonction."
       },
       "sections": {}
     },
@@ -101232,7 +101232,6 @@
         "Move step {{number}} up": "Sposta su il passo {{number}}",
         "Never tested": "Mai testato",
         "No branch info": "Nessuna informazione sul branch",
-        "No captain can do this duty now, so the work would wait here.": "Nessun capitano può svolgere questa mansione ora, quindi il lavoro aspetterebbe qui.",
         "No employee": "Nessun dipendente",
         "No employee has the duty {{duty}}. Give it to one on its page first.": "Nessun dipendente ha la mansione {{duty}}. Assegnala prima a uno sulla sua pagina.",
         "No estimate": "Nessuna stima",
@@ -101440,7 +101439,8 @@
         "{{employee}} no longer has {{server}}.": "{{employee}} non ha più {{server}}.",
         "{{name}} checks this slice too, and nobody may check their own work. Choose somebody else.": "{{name}} controlla anche questa parte, e nessuno può controllare il proprio lavoro. Scegli qualcun altro.",
         "{{tier}} tier": "Livello {{tier}}",
-        "{{used}} of {{limit}}": "{{used}} di {{limit}}"
+        "{{used}} of {{limit}}": "{{used}} di {{limit}}",
+        "No employee that works now can do this step. Choose another employee or duty.": "Nessun dipendente attivo può fare questo passo. Scegli un altro dipendente o un'altra mansione."
       },
       "sections": {}
     }

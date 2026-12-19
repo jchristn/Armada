@@ -10,7 +10,7 @@ export const COMPOSITION_RULE_TEXT: Record<PipelineCompositionRule, string> = {
   NoVerifierBeforeLanding: 'Nobody checks this work before it lands. Add a step with the duty Judge after it, done by somebody else.',
   VerifierNotIndependent: 'This step checks work that the same employee did. Choose another employee.',
   DutyRepeats: 'This duty was done in an earlier step already, and nothing in between gives it new work.',
-  DutyUnreachable: 'No captain can do this duty now, so the work would wait here.',
+  DutyUnreachable: 'No employee that works now can do this step. Choose another employee or duty.',
   DutyNotAStage: 'This duty is not done in a pipeline. Choose another one.',
 };
 
