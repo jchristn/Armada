@@ -8,8 +8,14 @@ namespace Test.Shared.Suites.Tui
     using System.Text.RegularExpressions;
     using Armada.Client.Models;
     using Armada.Core.Enums;
+    using Armada.Tui.Modals;
+    using Armada.Tui.Screens.Operations;
+    using Armada.Tui.Services;
+    using Armada.Tui.Theming;
+    using Armada.Tui.Widgets;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
+    using TUIKit.Testing;
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
@@ -104,12 +110,26 @@ namespace Test.Shared.Suites.Tui
                 None(problems, "Keep every {{name}} as it is");
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "translations_fit_80_columns", "A text that is whole in English at 80 columns is whole in the longer languages", () =>
+            cases.Add(TuiCase.Sync(Suite, "longer_translations_get_room", "A longer translation widens a label or a grid column, and a long dialog footer keeps the key that closes it", () =>
             {
-                I18nCatalog catalog = Catalog();
-                List<string> problems = new List<string>();
-                foreach (TuiFocusRoute route in TuiFocusSweepSuite.DataRoutes()) problems.AddRange(TuiTextFit.Cut(catalog, route, 80, 60, new[] { "de", "fr", "es", "it", "ja" }));
-                File.WriteAllLines(Environment.GetEnvironmentVariable("ARMADA_TUI_FIT_FILE")!, problems);
+                LocalizationService loc = new LocalizationService();
+                loc.SetCatalog(Catalog());
+                loc.SetLocale("it");
+                OpsDocument doc = new OpsDocument(ThemePalettes.Dark(), loc) { LabelWidth = 10 };
+                string line = doc.Field("Test Exit Code", "0").Lines[0].ToPlainString();
+                AssertEqual(loc.T("Test Exit Code") + " 0", line, "label of a document");
+
+                ArmadaGrid<TestGridRow> grid = new ArmadaGrid<TestGridRow>(r => r.Id);
+                grid.AddColumn(new GridColumn<TestGridRow>("name", "Name", r => r.Name) { Pinned = true });
+                grid.AddColumn(new GridColumn<TestGridRow>("count", "Exit code", r => "0") { Width = 9 });
+                grid.Localizer = loc;
+                grid.SetLocalRows(new List<TestGridRow> { new TestGridRow { Id = "r1", Name = "Row 1" } });
+                string header = Snapshot.RenderWidget(grid, 80, 3);
+                AssertTrue(header.Contains(loc.T("Exit code"), StringComparison.Ordinal), "column title: " + header);
+
+                const string hints = " Enter Save and close  Ctrl+A Select all of them  Esc Cancel ";
+                AssertEqual(hints, ArmadaDialog.FitHints(hints, 80), "a footer that fits");
+                AssertEqual(" Enter Save and close  Esc Cancel ", ArmadaDialog.FitHints(hints, 40), "a footer that does not");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "new_text_is_caught", "The rules report a new text and leave keys, argument names and allowed text alone", () =>

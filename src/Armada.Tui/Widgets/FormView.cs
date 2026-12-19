@@ -225,7 +225,7 @@ namespace Armada.Tui.Widgets
             if (width < 4 || height < 1) return;
             SurfaceText.FillRect(surface, new Rect(0, 0, width, height), Theme.Text);
 
-            int labelWidth = Math.Min(Math.Max(12, _Rows.Where(r => !r.IsSection).Select(r => TextCells.Width(T(r.Label))).DefaultIfEmpty(10).Max() + 2), Math.Max(10, width / 3));
+            int labelWidth = Math.Min(Math.Max(12, _Rows.Where(r => !r.IsSection).Select(r => TextCells.Width(T(r.Label))).DefaultIfEmpty(10).Max() + 2), Math.Max(10, LabelColumnLimit(width)));
             int fieldWidth = Math.Max(4, width - labelWidth - 1);
 
             List<int> tops = new List<int>();

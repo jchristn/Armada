@@ -335,6 +335,14 @@ namespace Armada.Tui.Widgets
             if (handler != null) handler(this, key);
         }
 
+        // Field widths are chosen for English words; a translated choice may take more cells, so it is not cut.
+        private int FieldWidth(FilterBarItem item)
+        {
+            if (IsEnglish || !(item.Field is SelectField<string> select)) return item.Width;
+            string shown = select.Selected != null ? select.Selected.Label : T(select.Placeholder);
+            return Math.Max(item.Width, Math.Min(TextCells.Width(shown) + 2, item.Width + 14));
+        }
+
         private List<Rect> Layout(int width)
         {
             List<Rect> rects = new List<Rect>();
@@ -343,7 +351,7 @@ namespace Armada.Tui.Widgets
             foreach (FilterBarItem item in _Items)
             {
                 int labelWidth = item.Label.Length > 0 ? TextCells.Width(T(item.Label)) + 2 : 0;
-                int w = Math.Min(Math.Max(4, width), labelWidth + item.Width);
+                int w = Math.Min(Math.Max(4, width), labelWidth + FieldWidth(item));
                 if (x > 0 && x + w > width)
                 {
                     x = 0;

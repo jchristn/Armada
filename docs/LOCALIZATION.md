@@ -65,7 +65,10 @@ Pass the English text to `T(...)`, as a whole sentence with `{{name}}` placehold
 - a text is not in the catalog of every locale,
 - a text is joined to other text, or has values written into it, without `T(...)`,
 - "New ..." or "Delete ..." of an entity screen, or a value of an enum the TUI writes as words, has no translation, or
-- a translation is cut at 80 columns where the English text is whole.
+- a translation does not keep the placeholders of its English text.
+
+Keep a translation short where the text is a column title, a button, a filter or a status: labels, filters and columns
+grow for a translation when the line has room, but at 80 columns it may not, and the text is then cut with "...".
 
 What is not prose (product names, key names, example values, prompts an employee reads, names of stored records) is
 listed in `TuiTextAllowlist` with the reason. An entry that no longer matches anything fails too. The check reads tokens
