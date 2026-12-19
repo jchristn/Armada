@@ -11,7 +11,10 @@ from .conftest import EMAIL, PASSWORD, Admiral
 README = Path(__file__).resolve().parent.parent / "README.md"
 
 
-def test_examples_run(admiral: Admiral, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_examples_run(
+    admiral: Admiral, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("ARMADA_URL", admiral.url)
     monkeypatch.setenv("ARMADA_EMAIL", EMAIL)
     monkeypatch.setenv("ARMADA_PASSWORD", PASSWORD)
@@ -29,4 +32,5 @@ def test_examples_run(admiral: Admiral, monkeypatch: pytest.MonkeyPatch, capsys:
     printed = capsys.readouterr().out
     assert "signed in until" in printed
     assert "captains" in printed
+    assert "7 bytes" in printed
     assert "no such vessel" in printed

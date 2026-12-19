@@ -22,6 +22,11 @@ namespace Armada.Core.Database
             MissionStatusEnum.Pending, MissionStatusEnum.Assigned, MissionStatusEnum.InProgress, MissionStatusEnum.Verifying, MissionStatusEnum.Testing, MissionStatusEnum.Review
         }.Select(s => "'" + s + "'"));
 
+        private static readonly string _StartedStatuses = String.Join(", ", new[]
+        {
+            MissionStatusEnum.Assigned, MissionStatusEnum.InProgress, MissionStatusEnum.Verifying, MissionStatusEnum.Testing, MissionStatusEnum.Review
+        }.Select(s => "'" + s + "'"));
+
         private readonly BlackBoxSqlDialect _Sql;
 
         internal DispatchTermsMethods(BlackBoxSqlDialect sql)
@@ -100,6 +105,21 @@ namespace Armada.Core.Database
             {
                 _Sql.Add(cmd, "@employee_id", employeeId);
                 _Sql.Add(cmd, "@tenant_id", tenantId);
+            }, token);
+        }
+
+        /// <inheritdoc />
+        public Task<List<DispatchRunningMission>> EnumerateStartedAsync(string tenantId, string employeeId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(employeeId)) throw new ArgumentNullException(nameof(employeeId));
+            return _Sql.QueryAsync("SELECT id, voyage_id FROM missions WHERE requested_by_employee_id = @employee_id AND tenant_id = @tenant_id AND status IN (" + _StartedStatuses + ") ORDER BY created_utc, id;", cmd =>
+            {
+                _Sql.Add(cmd, "@employee_id", employeeId);
+                _Sql.Add(cmd, "@tenant_id", tenantId);
+            }, reader => new DispatchRunningMission
+            {
+                MissionId = reader["id"].ToString()!,
+                VoyageId = reader["voyage_id"] == DBNull.Value ? null : reader["voyage_id"].ToString()
             }, token);
         }
 

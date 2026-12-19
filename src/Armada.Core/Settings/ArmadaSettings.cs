@@ -999,6 +999,15 @@ namespace Armada.Core.Settings
         public string? GitHubToken { get; set; } = null;
 
         /// <summary>
+        /// New repositories: the template directory and where repositories are created (AG-6.16).
+        /// </summary>
+        public ScaffoldSettings Scaffolding
+        {
+            get => _Scaffolding;
+            set => _Scaffolding = value ?? new ScaffoldSettings();
+        }
+
+        /// <summary>
         /// Path to the external web dashboard directory (React build output).
         /// When set, the server serves static files from this directory at /dashboard.
         /// When null/empty, the server looks for a dashboard folder in the data directory, then next to its executable.
@@ -1117,9 +1126,13 @@ namespace Armada.Core.Settings
         public List<AgentSettings> Agents { get; set; } = new List<AgentSettings>();
 
         /// <summary>
-        /// Escalation rules for automated notifications.
+        /// Delivery to notification endpoints, and the thresholds of mission.overdue and pool.exhausted (AG-5.11).
         /// </summary>
-        public List<EscalationRule> EscalationRules { get; set; } = new List<EscalationRule>();
+        public NotificationEndpointSettings NotificationEndpoints
+        {
+            get => _NotificationEndpoints;
+            set => _NotificationEndpoints = value ?? new NotificationEndpointSettings();
+        }
 
         /// <summary>
         /// Database connection settings.
@@ -1148,6 +1161,16 @@ namespace Armada.Core.Settings
         {
             get => _RemoteEmployees;
             set => _RemoteEmployees = value ?? new RemoteEmployeeSettings();
+        }
+
+        /// <summary>
+        /// Bounds of standing orders and the wake scheduler: the default minimum and maximum interval, and how many wakes of a
+        /// tenant run at once.
+        /// </summary>
+        public WakeSettings Wakes
+        {
+            get => _Wakes;
+            set => _Wakes = value ?? new WakeSettings();
         }
 
         /// <summary>
@@ -1195,6 +1218,36 @@ namespace Armada.Core.Settings
         {
             get => _Vault;
             set => _Vault = value ?? new VaultSettings();
+        }
+
+        /// <summary>
+        /// Scratch workspaces (AG-6.8): retention after the lineage closes and the size cap. Never null; setting null
+        /// restores the defaults.
+        /// </summary>
+        public ScratchSettings Scratch
+        {
+            get => _Scratch;
+            set => _Scratch = value ?? new ScratchSettings();
+        }
+
+        /// <summary>
+        /// Artifacts (AG-6.9): the largest artifact and the most bytes per lineage. Never null; setting null restores the
+        /// defaults.
+        /// </summary>
+        public ArtifactSettings Artifacts
+        {
+            get => _Artifacts;
+            set => _Artifacts = value ?? new ArtifactSettings();
+        }
+
+        /// <summary>
+        /// Employee memory: the pinned set of each employee and the lessons written when a lineage closes (2.0.0). Never null;
+        /// setting null restores the defaults.
+        /// </summary>
+        public MemorySettings Memory
+        {
+            get => _Memory;
+            set => _Memory = value ?? new MemorySettings();
         }
 
         /// <summary>
@@ -1485,7 +1538,10 @@ namespace Armada.Core.Settings
 
         #region Private-Members
 
+        private WakeSettings _Wakes = new WakeSettings();
+
         private string _DataDirectory = Constants.DefaultDataDirectory;
+        private ScaffoldSettings _Scaffolding = new ScaffoldSettings();
 
         private string _DatabasePath = Path.Combine(
             Constants.DefaultDataDirectory,
@@ -1561,6 +1617,9 @@ namespace Armada.Core.Settings
         private AccessSettings _Access = new AccessSettings();
         private A2ASettings _A2A = new A2ASettings();
         private VaultSettings _Vault = new VaultSettings();
+        private ScratchSettings _Scratch = new ScratchSettings();
+        private ArtifactSettings _Artifacts = new ArtifactSettings();
+        private MemorySettings _Memory = new MemorySettings();
         private string? _PortalUrl = null;
         private TenantRateLimitSettings _TenantRateLimit = new TenantRateLimitSettings();
         private RuntimeLoginSettings _RuntimeLogins = new RuntimeLoginSettings();
@@ -1579,6 +1638,7 @@ namespace Armada.Core.Settings
         private RetentionSettings _Retention = new RetentionSettings();
         private PushSettings _Push = new PushSettings();
         private UsageCaptureSettings _UsageCapture = new UsageCaptureSettings();
+        private NotificationEndpointSettings _NotificationEndpoints = new NotificationEndpointSettings();
         private DatabaseSettings _Database = new DatabaseSettings();
         private bool _DatabasePathConfigured = false;
 

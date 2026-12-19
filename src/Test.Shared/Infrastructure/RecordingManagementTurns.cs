@@ -36,7 +36,7 @@ namespace Test.Shared.Infrastructure
         {
             if (!_Threads.TryGetValue(employee.Id, out string? conversationId))
             {
-                Conversation conversation = await _Database.Conversations.CreateAsync(new Conversation { TenantId = employee.TenantId, UserId = note.SenderUserId, EmployeeId = employee.Id, Title = employee.Name }, token).ConfigureAwait(false);
+                Conversation conversation = await _Database.Conversations.CreateAsync(new Conversation { TenantId = employee.TenantId, UserId = note.SenderUserId ?? employee.OwnerUserId ?? "usr_recording_turns", EmployeeId = employee.Id, Title = employee.Name }, token).ConfigureAwait(false);
                 conversationId = conversation.Id;
                 _Threads[employee.Id] = conversationId;
                 await _Database.AgentTasks.SetThreadAsync(employee.Id, employee.TenantId, conversationId, token).ConfigureAwait(false);
@@ -50,7 +50,8 @@ namespace Test.Shared.Infrastructure
         {
             Conversation? conversation = await _Database.Conversations.ReadByIdAsync(conversationId, token).ConfigureAwait(false);
             if (conversation == null) return false;
-            note.Kind = Armada.Core.Enums.InboxItemKindEnum.Note;
+            // Kept as filed when it is one of the inbox's own kinds (AG-5.3), as the Admiral's queue keeps it.
+            if (!Armada.Core.Services.EmployeeInboxKinds.IsNoteLike(note.Kind)) note.Kind = Armada.Core.Enums.InboxItemKindEnum.Note;
             note.ConversationId = conversation.Id;
             note.EmployeeId = conversation.EmployeeId;
             if (!await _Database.EmployeeInbox.TryCreateAsync(note, token).ConfigureAwait(false)) return false;

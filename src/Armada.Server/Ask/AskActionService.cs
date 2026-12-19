@@ -390,11 +390,42 @@ namespace Armada.Server.Ask
                 return "the entry";
             }
 
+            string List(string key)
+            {
+                if (args == null) return String.Empty;
+                JsonNode? node = args.FirstOrDefault(kvp => String.Equals(kvp.Key, key, StringComparison.OrdinalIgnoreCase)).Value;
+                return node is JsonArray array ? String.Join(" ", array.Where(i => i != null).Select(i => i!.ToString())) : String.Empty;
+            }
+
+            // A tool server decides what its runs can reach, so the proposal shows how it is reached, where, and its class.
+            string ToolServer(string act)
+            {
+                string endpoint = Str("url").Length > 0 ? Str("url") : (Str("command") + " " + List("arguments")).Trim();
+                string name = Str("name").Length > 0 ? Str("name") : Str("toolServerId");
+                return act + " tool server \"" + name + "\""
+                    + (endpoint.Length > 0 ? ": " + endpoint : String.Empty)
+                    + (List("hosts").Length > 0 ? ", on " + List("hosts") : (act == "Register" ? ", on admiral" : String.Empty))
+                    + (Str("effectClass").Length > 0 ? ", effect class " + Str("effectClass") : String.Empty);
+            }
+
             string tool = AskToolPolicy.NormalizeToolName(toolName);
             switch (tool)
             {
+                case "register_tool_server":
+                    return ToolServer("Register");
+                case "update_tool_server":
+                    return ToolServer("Change");
+                case "remove_tool_server":
+                    return "Remove tool server " + Str("toolServerId") + " and every grant of it";
+                case "grant_tool_server":
+                    return "Grant tool server " + Str("toolServerId") + " to employee " + Str("employeeId");
+                case "revoke_tool_server_grant":
+                    return "Revoke tool server " + Str("toolServerId") + " from employee " + Str("employeeId");
                 case "dispatch":
                     return "Dispatch voyage \"" + Str("title") + "\"" + (Str("vesselId").Length > 0 ? " to vessel " + Vessel("vesselId") : String.Empty) + " with " + Count("missions") + " mission(s)";
+                case "scaffold_vessel":
+                    return "Create the " + (Str("visibility").Length > 0 ? Str("visibility").ToLowerInvariant() : "private") + " repository " + Str("account") + "/" + Str("name")
+                        + (Str("template").Length > 0 ? " from template " + Str("template") : String.Empty) + " and register it as a vessel in fleet " + Str("fleetId");
                 case "cancel_voyage":
                     return "Cancel voyage " + Str("voyageId");
                 case "cancel_mission":

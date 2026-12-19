@@ -90,7 +90,7 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(ArchitectFanOutService.IsEmptyIntegrationOfOneSlice(three.Missions), "with two slices there is something to integrate");
             }));
 
-            cases.Add(Case("architect_field_table_covers_the_model", "The field table lists every prompted model field, and the example writes every one except the optional branch strategy", TestTags.Positive, () =>
+            cases.Add(Case("architect_field_table_covers_the_model", "The field table lists every prompted model field, and the example writes every one except the optional choices", TestTags.Positive, () =>
             {
                 string contract = StageOutputContract.For(DutyEnum.Plan);
                 string example = StageOutputContract.ArchitectPlanExample();
@@ -107,7 +107,8 @@ namespace Test.Shared.Suites.Services
                 {
                     AssertContains("| " + path + " |", contract, path + " has a table row");
                     string name = path.Substring(path.LastIndexOf('.') + 1).Replace("[]", String.Empty);
-                    if (name == "branchStrategy") continue;
+                    // Naming an employee, a captain or a tier in the example would lead planners to copy it.
+                    if (name == "branchStrategy" || name == "employee" || name == "captainTarget" || name == "tier" || name == "verifier") continue;
                     AssertContains("\"" + name + "\"", example, path + " appears in the example");
                 }
             }));

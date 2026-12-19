@@ -306,6 +306,31 @@ namespace Armada.Core.Database
         public IAgentTaskMethods AgentTasks { get; protected set; } = null!;
 
         /// <summary>
+        /// Fan-outs of agent tasks.
+        /// </summary>
+        public IAgentTaskFanOutMethods AgentTaskFanOuts { get; protected set; } = null!;
+
+        /// <summary>
+        /// Vessel scaffolds: new repositories the Admiral creates and registers.
+        /// </summary>
+        public IVesselScaffoldMethods VesselScaffolds { get; protected set; } = null!;
+
+        /// <summary>
+        /// The harness sessions conversations run in (AG-5.13).
+        /// </summary>
+        public IRunSessionMethods RunSessions { get; protected set; } = null!;
+
+        /// <summary>
+        /// Standing orders and their revisions.
+        /// </summary>
+        public IStandingOrderMethods StandingOrders { get; protected set; } = null!;
+
+        /// <summary>
+        /// Wakes: one row per standing order and due instant.
+        /// </summary>
+        public IWakeMethods Wakes { get; protected set; } = null!;
+
+        /// <summary>
         /// The agent audit.
         /// </summary>
         public IAgentActMethods AgentActs { get; protected set; } = null!;
@@ -470,6 +495,24 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Employee envelopes (AG-6.1).
+        /// </summary>
+        public IEmployeeEnvelopeMethods EmployeeEnvelopes
+        {
+            get => _EmployeeEnvelopes;
+            protected set => _EmployeeEnvelopes = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Plan slices (AG-6.2, AG-6.3).
+        /// </summary>
+        public IPlanSliceMethods PlanSlices
+        {
+            get => _PlanSlices;
+            protected set => _PlanSlices = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// Secrets in the vault (AG-4.1).
         /// </summary>
         public ISecretMethods VaultSecrets
@@ -479,14 +522,52 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Triggers (AG-5.7).
+        /// </summary>
+        public ITriggerMethods Triggers
+        {
+            get => _Triggers;
+            protected set => _Triggers = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// The fires of triggers (AG-5.7). A repeated delivery id is refused as a duplicate.
+        /// </summary>
+        public ITriggerFireMethods TriggerFires
+        {
+            get => _TriggerFires;
+            protected set => _TriggerFires = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// The secrets personal tokens may reveal (AG-4.2).
         /// </summary>
         public ISecretRevealScopeMethods SecretRevealScopes { get; protected set; } = null!;
 
         /// <summary>
+        /// Scratch workspaces (AG-6.8).
+        /// </summary>
+        public IScratchWorkspaceMethods ScratchWorkspaces { get; protected set; } = null!;
+
+        /// <summary>
+        /// Artifacts (AG-6.9).
+        /// </summary>
+        public IArtifactMethods Artifacts { get; protected set; } = null!;
+
+        /// <summary>
         /// The private networks a tenant's outbound requests may reach (AG-4.3).
         /// </summary>
         public IOutboundAllowedNetworkMethods OutboundAllowedNetworks { get; protected set; } = null!;
+
+        /// <summary>
+        /// Registered tool servers (AG-6.10).
+        /// </summary>
+        public IToolServerMethods ToolServers { get; protected set; } = null!;
+
+        /// <summary>
+        /// The tool servers employees hold (AG-6.10).
+        /// </summary>
+        public IEmployeeToolGrantMethods EmployeeToolGrants { get; protected set; } = null!;
 
         /// <summary>
         /// Employee templates: the job descriptions an employee is hired from.
@@ -523,6 +604,35 @@ namespace Armada.Core.Database
             get => _EmployeeTools;
             protected set => _EmployeeTools = DuplicateEntityTranslationProxy.Wrap(value);
         }
+
+        /// <summary>
+        /// Reports and briefs (AG-5.10).
+        /// </summary>
+        public IReportMethods Reports { get; protected set; } = null!;
+
+        /// <summary>
+        /// The stored desks of executives and managers (AG-5.4).
+        /// </summary>
+        public IDeskMethods Desks { get; protected set; } = null!;
+
+        /// <summary>
+        /// Notification endpoints (AG-5.11).
+        /// </summary>
+        public INotificationEndpointMethods NotificationEndpoints
+        {
+            get => _NotificationEndpoints;
+            protected set => _NotificationEndpoints = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Deliveries to notification endpoints (AG-5.11).
+        /// </summary>
+        public INotificationDeliveryMethods NotificationDeliveries { get; protected set; } = null!;
+
+        /// <summary>
+        /// Delivery preferences and quiet hours of people (AG-5.12).
+        /// </summary>
+        public IDeliveryPreferenceMethods DeliveryPreferences { get; protected set; } = null!;
 
         /// <summary>
         /// Trips of the guards.
@@ -1055,11 +1165,16 @@ namespace Armada.Core.Database
         private IEmployeeSkillMethods _EmployeeSkills = null!;
         private IAgentCardOverrideMethods _AgentCardOverrides = null!;
         private ITeamConnectionMethods _TeamConnections = null!;
+        private IEmployeeEnvelopeMethods _EmployeeEnvelopes = null!;
+        private IPlanSliceMethods _PlanSlices = null!;
         private ISecretMethods _VaultSecrets = null!;
         private IEmployeeTemplateMethods _EmployeeTemplates = null!;
         private IA2APeerMethods _A2APeers = null!;
         private IRemoteAgentMethods _RemoteAgents = null!;
         private IEmployeeToolMethods _EmployeeTools = null!;
+        private INotificationEndpointMethods _NotificationEndpoints = null!;
+        private ITriggerMethods _Triggers = null!;
+        private ITriggerFireMethods _TriggerFires = null!;
         private IDispatchTermsMethods _DispatchTerms = null!;
         private IGuardEventMethods _GuardEvents = null!;
         private IEmployeeTrackRecordMethods _EmployeeTrackRecords = null!;
@@ -1201,6 +1316,22 @@ namespace Armada.Core.Database
             MigrationLedger = report;
             if (report.HasGaps) logging.Warn((header ?? String.Empty) + report.Message);
             return report;
+        }
+
+        /// <summary>
+        /// Attach the tables of reports, desks, notification endpoints and delivery preferences (AG-5.4 to AG-5.12), which use the
+        /// same SQL on both providers.
+        /// </summary>
+        /// <param name="sql">The provider's dialect.</param>
+        /// <exception cref="ArgumentNullException">Thrown when sql is null.</exception>
+        protected void AttachDeskTables(Armada.Core.Database.BlackBox.BlackBoxSqlDialect sql)
+        {
+            ArgumentNullException.ThrowIfNull(sql);
+            Reports = new ReportMethods(sql);
+            Desks = new DeskMethods(sql);
+            NotificationEndpoints = new NotificationEndpointMethods(sql);
+            NotificationDeliveries = new NotificationDeliveryMethods(sql);
+            DeliveryPreferences = new DeliveryPreferenceMethods(sql);
         }
 
         #endregion

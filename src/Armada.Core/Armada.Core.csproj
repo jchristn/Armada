@@ -29,6 +29,7 @@
 
   <ItemGroup>
     <PackageReference Include="Blobject.AmazonS3" Version="6.1.2" />
+    <PackageReference Include="Cronos" Version="0.13.0" />
     <PackageReference Include="Blobject.AzureBlob" Version="6.1.2" />
     <PackageReference Include="Blobject.CIFS" Version="6.1.2" />
     <PackageReference Include="Blobject.Core" Version="6.1.2" />

@@ -42,6 +42,8 @@ namespace Test.Shared.Suites.E2E
             ["create_captain"] = "loginId is the captain's runtime login; RuntimeLoginBindingValidator refuses a missing or foreign one the same way",
             ["create_skill"] = "employeeId is the employee the skill reaches; SkillService refuses a missing or foreign one the same way",
             ["create_employee"] = "parentEmployeeId, ownerUserId and defaultCaptainId are references; EmployeeService refuses a missing or foreign one the same way",
+            ["preview_vessel_scaffold"] = "fleetId is the fleet the repository would join; the preview is refused and names a missing or foreign one the same way",
+            ["scaffold_vessel"] = "fleetId is the fleet the repository joins; VesselScaffoldService refuses a missing or foreign one the same way",
             ["create_workflow_profile"] = "fleetId and vesselId are the profile's application targets; WorkflowProfileAccessService refuses a missing or foreign one the same way",
             ["validate_workflow_profile"] = "fleetId and vesselId are the definition's application targets; WorkflowProfileAccessService refuses a missing or foreign one the same way"
         };
@@ -65,6 +67,17 @@ namespace Test.Shared.Suites.E2E
             ["disconnect_teams"] = "team connection (TeamConnectionService reads the caller's tenant only; covered by Services.Directory team_connection_rules)",
             ["get_lineage"] = "lineage (LineageService scopes by caller; covered by Services.Lineage)",
             ["get_agent_task"] = "agent task (AgentTaskService.CanSeeAsync refuses another tenant before anything else)",
+            ["get_report"] = "report (ReportService.CanReadAsync refuses another tenant before anything else; covered by Services.DeskAndReports report_audience)",
+            ["create_standing_order"] = "employee (StandingOrderService refuses another tenant's employee as not found; covered by Services.StandingOrders)",
+            ["update_standing_order"] = "standing order (StandingOrderService.VisibleAsync refuses another tenant before anything else)",
+            ["pause_standing_order"] = "standing order (StandingOrderService.VisibleAsync refuses another tenant before anything else)",
+            ["resume_standing_order"] = "standing order (StandingOrderService.VisibleAsync refuses another tenant before anything else)",
+            ["wake_standing_order"] = "standing order (StandingOrderService.VisibleAsync refuses another tenant before anything else)",
+            ["create_trigger"] = "employee (TriggerService reads the caller's tenant only, and the tool takes a signed-in person; covered by E2E.Triggers)",
+            ["update_trigger"] = "trigger (TriggerService reads the caller's tenant only, and the tool takes a signed-in person; covered by E2E.Triggers)",
+            ["delete_trigger"] = "trigger (TriggerService reads the caller's tenant only, and the tool takes a signed-in person; covered by E2E.Triggers)",
+            ["test_trigger"] = "trigger (TriggerService reads the caller's tenant only, and the tool takes a signed-in person; covered by E2E.Triggers)",
+            ["armada_submit_wake_outcome"] = "wake (only the turn holding the wake's item reports; covered by Services.WakeScheduler)",
             ["get_deployment"] = "deployment (DeploymentService scopes by caller)",
             ["approve_deployment"] = "deployment (DeploymentService scopes by caller)",
             ["deny_deployment"] = "deployment (DeploymentService scopes by caller)",
@@ -166,7 +179,8 @@ namespace Test.Shared.Suites.E2E
             "voyages", "docks", "signals", "events", "releases", "deployments", "incidents", "runbooks", "runbook_executions",
             "merge_queue", "employees", "memories", "prompt_templates", "pipelines", "playbooks", "workflow_profiles",
             "project_profiles", "skills", "check_runs", "vessel_import_batch", "fleet_action", "fleet_action_run",
-            "inbox", "cli_permission_rules", "cli_permission_requests", "blackbox", "runtime_logins"
+            "inbox", "cli_permission_rules", "cli_permission_requests", "blackbox", "runtime_logins", "artifacts",
+            "scratch_workspaces", "tool_servers"
         };
 
         private SecurityTestServer? _Server;
@@ -291,7 +305,7 @@ namespace Test.Shared.Suites.E2E
                         // Refused before the id is looked at, whoever it belongs to.
                         if (McpToolResultProbe.From(result).Code == "PersonOnly") continue;
                         if (_ReferenceIdTools.ContainsKey(tool.Name)
-                            && McpToolResultProbe.From(result).ErrorCode == McpToolErrorCodeEnum.InvalidArgument
+                            && (McpToolResultProbe.From(result).ErrorCode == McpToolErrorCodeEnum.InvalidArgument || McpToolResultProbe.From(result).Outcome == "Refused")
                             && result.Text.IndexOf("not found", StringComparison.OrdinalIgnoreCase) >= 0) continue;
                         if (!IsDenied(result))
                             failures.Add(tool.Name + " did not answer not-found: " + Truncate(result.Text));
@@ -786,6 +800,30 @@ namespace Test.Shared.Suites.E2E
                 conversation.Title = "iso-conversation-" + suffix;
                 conversation = await db.Conversations.CreateAsync(conversation).ConfigureAwait(false);
                 _Ids["conversation"] = conversation.Id;
+
+                ToolServer toolServer = new ToolServer();
+                toolServer.TenantId = tenant;
+                toolServer.Name = "iso-tools-" + suffix;
+                toolServer.Description = _Marker;
+                toolServer.Command = "iso-tools";
+                toolServer = await db.ToolServers.CreateAsync(toolServer).ConfigureAwait(false);
+                _Ids["toolserver"] = toolServer.Id;
+
+                Artifact artifact = new Artifact();
+                artifact.TenantId = tenant;
+                artifact.UserId = user;
+                artifact.Name = "iso-artifact-" + _Marker + ".txt";
+                byte[] content = System.Text.Encoding.UTF8.GetBytes(_Marker);
+                artifact.SizeBytes = content.Length;
+                artifact = await db.Artifacts.CreateAsync(artifact, new List<ArtifactAttachment>(), content).ConfigureAwait(false);
+                _Ids["artifact"] = artifact.Id;
+
+                ScratchWorkspace scratch = new ScratchWorkspace();
+                scratch.TenantId = tenant;
+                scratch.UserId = user;
+                scratch.Note = _Marker;
+                scratch = await db.ScratchWorkspaces.CreateAsync(scratch).ConfigureAwait(false);
+                _Ids["scratch"] = scratch.Id;
             }
         }
 
@@ -842,9 +880,11 @@ namespace Test.Shared.Suites.E2E
             foreach (KeyValuePair<string, McpToolInputProperty> property in schema.Properties)
             {
                 string name = property.Key;
-                // set_vessel_health_override validates its optional status before resolving the vessel.
+                // These tools validate an optional field before they resolve the id, so the call carries it.
                 bool required = schema.Required.Contains(name)
-                    || (tool.Name == "set_vessel_health_override" && name == "status");
+                    || (tool.Name == "set_vessel_health_override" && name == "status")
+                    || (tool.Name == "put_artifact" && name == "text")
+                    || (tool.Name == "set_slice_target" && name == "employee");
                 string? idValue = MapId(tool.Name, name, property.Value.Type);
                 string? json = null;
                 if (idValue != null)
@@ -889,6 +929,7 @@ namespace Test.Shared.Suites.E2E
                 case "missionId":
                 case "parentMissionId":
                 case "sourceMissionId":
+                case "planId":
                     single = _Ids["mission"]; break;
                 case "voyageId":
                 case "sourceVoyageId":
@@ -918,6 +959,12 @@ namespace Test.Shared.Suites.E2E
                     single = _Ids["objective"]; break;
                 case "memoryId":
                     single = _Ids["memory"]; break;
+                case "toolServerId":
+                    single = _Ids["toolserver"]; break;
+                case "artifactId":
+                    single = _Ids["artifact"]; break;
+                case "scratchWorkspaceId":
+                    single = _Ids["scratch"]; break;
                 case "endpointId":
                     single = _Ids["endpoint"]; break;
                 case "harborId":

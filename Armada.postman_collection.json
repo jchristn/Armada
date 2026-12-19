@@ -617,6 +617,18 @@
             "description": "Agent task ID (tsk_ prefix)."
         },
         {
+            "key": "artifactId",
+            "value": ""
+        },
+        {
+            "key": "scratchWorkspaceId",
+            "value": ""
+        },
+        {
+            "key": "toolServerId",
+            "value": ""
+        },
+        {
             "key": "peerId",
             "value": ""
         },
@@ -2492,6 +2504,479 @@
             ]
         },
         {
+            "name": "Artifacts",
+            "description": "Files that are not commits: what a mission, a turn or a person stored. Content is scanned for credentials (400 SecretInContent) and held to the size limits (409 StorageLimitExceeded). See docs/ARTIFACTS.md.",
+            "item": [
+                {
+                    "name": "List Artifacts",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/artifacts?maxResults=100",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "artifacts"
+                            ],
+                            "query": [
+                                {
+                                    "key": "maxResults",
+                                    "value": "100"
+                                }
+                            ]
+                        },
+                        "description": "One page, newest first, without the bytes. Filters: missionId, employee, createdAfter, createdBefore."
+                    }
+                },
+                {
+                    "name": "Enumerate Artifacts",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/artifacts/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "artifacts",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "The list as a POST. Filters: MissionId, Employee, LineageId, ConversationId, CreatedAfter, CreatedBefore.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Upload Artifact (file)",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/artifacts",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "artifacts"
+                            ]
+                        },
+                        "description": "Store a file. Pick it in the form's file field; the other fields are optional.",
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "file",
+                                    "type": "file",
+                                    "src": []
+                                },
+                                {
+                                    "key": "Name",
+                                    "value": "report.md",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "RetentionDays",
+                                    "value": "30",
+                                    "type": "text",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "MissionId",
+                                    "value": "{{missionId}}",
+                                    "type": "text",
+                                    "disabled": true
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Upload Artifact (text)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/artifacts",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "artifacts"
+                            ]
+                        },
+                        "description": "The same with the content as text in JSON.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Name\": \"notes.md\",\n    \"Text\": \"# Notes\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Artifact",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/artifacts/{{artifactId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "artifacts",
+                                "{{artifactId}}"
+                            ]
+                        },
+                        "description": "The record and what it is attached to."
+                    }
+                },
+                {
+                    "name": "Download Artifact",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/artifacts/{{artifactId}}/content",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "artifacts",
+                                "{{artifactId}}",
+                                "content"
+                            ]
+                        },
+                        "description": "The bytes, as an attachment."
+                    }
+                },
+                {
+                    "name": "Attach Artifact",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/artifacts/{{artifactId}}/attachments",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "artifacts",
+                                "{{artifactId}}",
+                                "attachments"
+                            ]
+                        },
+                        "description": "Attach it to a Mission, Turn, Report, Finding or A2AFilePart.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Kind\": \"Mission\",\n    \"TargetId\": \"{{missionId}}\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Delete Artifact",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/artifacts/{{artifactId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "artifacts",
+                                "{{artifactId}}"
+                            ]
+                        },
+                        "description": "Delete the record and the bytes. Who stored it, or an admin."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Scratch Workspaces",
+            "description": "The directories of missions whose WorkspaceKind is Scratch or None. Anyone in the tenant browses; the owner or an admin saves and cleans. See docs/WORKSPACES.md.",
+            "item": [
+                {
+                    "name": "List Scratch Workspaces",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/scratch-workspaces?maxResults=100",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "scratch-workspaces"
+                            ],
+                            "query": [
+                                {
+                                    "key": "maxResults",
+                                    "value": "100"
+                                }
+                            ]
+                        },
+                        "description": "One page, newest first."
+                    }
+                },
+                {
+                    "name": "Enumerate Scratch Workspaces",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/scratch-workspaces/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "scratch-workspaces",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "The list as a POST.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Scratch Workspace",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/scratch-workspaces/{{scratchWorkspaceId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "scratch-workspaces",
+                                "{{scratchWorkspaceId}}"
+                            ]
+                        },
+                        "description": "One workspace with its path, size and expiry."
+                    }
+                },
+                {
+                    "name": "Clean Scratch Workspace",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/scratch-workspaces/{{scratchWorkspaceId}}/clean",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "scratch-workspaces",
+                                "{{scratchWorkspaceId}}",
+                                "clean"
+                            ]
+                        },
+                        "description": "Delete its directory now. 409 while its mission runs."
+                    }
+                },
+                {
+                    "name": "List Directory",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/workspace/scratch/{{scratchWorkspaceId}}/tree?path=",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "workspace",
+                                "scratch",
+                                "{{scratchWorkspaceId}}",
+                                "tree"
+                            ],
+                            "query": [
+                                {
+                                    "key": "path",
+                                    "value": ""
+                                }
+                            ]
+                        },
+                        "description": "One page of one directory."
+                    }
+                },
+                {
+                    "name": "Read File",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/workspace/scratch/{{scratchWorkspaceId}}/file?path=summary.md",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "workspace",
+                                "scratch",
+                                "{{scratchWorkspaceId}}",
+                                "file"
+                            ],
+                            "query": [
+                                {
+                                    "key": "path",
+                                    "value": "summary.md"
+                                }
+                            ]
+                        },
+                        "description": "One file."
+                    }
+                },
+                {
+                    "name": "Save File",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/workspace/scratch/{{scratchWorkspaceId}}/file",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "workspace",
+                                "scratch",
+                                "{{scratchWorkspaceId}}",
+                                "file"
+                            ]
+                        },
+                        "description": "Create or replace a text file.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Path\": \"notes.txt\",\n    \"Content\": \"Check the totals.\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Search Files",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/workspace/scratch/{{scratchWorkspaceId}}/search?q=total&maxResults=50",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "workspace",
+                                "scratch",
+                                "{{scratchWorkspaceId}}",
+                                "search"
+                            ],
+                            "query": [
+                                {
+                                    "key": "q",
+                                    "value": "total"
+                                },
+                                {
+                                    "key": "maxResults",
+                                    "value": "50"
+                                }
+                            ]
+                        },
+                        "description": "Matches in its text files."
+                    }
+                },
+                {
+                    "name": "Create Scratch Mission",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/missions",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "missions"
+                            ]
+                        },
+                        "description": "A mission without a repository: no vessel, and nothing lands.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Title\": \"Summarize the table\",\n    \"Description\": \"Write summary.md\",\n    \"WorkspaceKind\": \"Scratch\"\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
             "name": "Status",
             "item": [
                 {
@@ -3418,6 +3903,67 @@
                             "body": "{\n  \"Id\": \"vsl_abc123\",\n  \"FleetId\": \"flt_abc123\",\n  \"Name\": \"MyRepo\",\n  \"RepoUrl\": \"https://github.com/org/repo.git\",\n  \"LocalPath\": null,\n  \"WorkingDirectory\": null,\n  \"DefaultBranch\": \"main\",\n  \"Active\": true,\n  \"CreatedUtc\": \"2026-03-07T12:00:00Z\",\n  \"LastUpdateUtc\": \"2026-03-07T12:00:00Z\"\n}"
                         }
                     ]
+                },
+                {
+                    "name": "Preview Vessel Scaffold",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"billing\",\n  \"Account\": \"acme\",\n  \"Visibility\": \"Private\",\n  \"FleetId\": \"{{fleetId}}\",\n  \"Template\": null,\n  \"Description\": \"Billing service\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/vessels/scaffold/preview",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "vessels",
+                                "scaffold",
+                                "preview"
+                            ]
+                        },
+                        "description": "What scaffolding a new repository would do, without doing it."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Scaffold Vessel",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"billing\",\n  \"Account\": \"acme\",\n  \"Visibility\": \"Private\",\n  \"FleetId\": \"{{fleetId}}\",\n  \"Template\": null,\n  \"Description\": \"Billing service\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/vessels/scaffold",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "vessels",
+                                "scaffold"
+                            ]
+                        },
+                        "description": "Creates a new repository from a template or from nothing with the Admiral's own credential, pushes the first commit and registers it as a vessel."
+                    },
+                    "response": []
                 },
                 {
                     "name": "Get Vessel",
@@ -6360,6 +6906,27 @@
                             ]
                         },
                         "description": "Create a mission with a CaptainTarget: Kind Captain (CaptainId), Login (LoginId: any captain on that login) or Runtime (Runtime with optional Model: any captain of that runtime), an optional Strategy (MostRemainingAllowance is lowest usage, measured per login) and Strict (wait for a match instead of falling back). An invalid target is 400. When a different RequestedCaptainId is also sent, the target wins and the X-Armada-Captain-Target header says so. Saves the ID to missionId."
+                    }
+                },
+                {
+                    "name": "Explain Assignment",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/missions/{{missionId}}/assignment",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "missions",
+                                "{{missionId}}",
+                                "assignment"
+                            ]
+                        },
+                        "description": "Why this employee runs the mission on this captain (AG-6.5)."
                     }
                 }
             ]
@@ -12928,6 +13495,176 @@
             ]
         },
         {
+            "name": "Envelopes and plan fit",
+            "description": "The largest task each employee does reliably, and the check that a plan's slices fit. See docs/WORK_BREAKDOWN.md.",
+            "item": [
+                {
+                    "name": "Get Employee Envelopes",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/envelopes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "envelopes"
+                            ]
+                        },
+                        "description": "Configured envelopes of an employee, with the measured ones beside them."
+                    }
+                },
+                {
+                    "name": "Set Employee Envelope",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Duty\": \"Build\",\n  \"Tier\": \"Economy\",\n  \"MaxFiles\": 3,\n  \"MaxSteps\": 12,\n  \"MaxContextTokens\": 32000,\n  \"Reason\": \"Local model\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/envelopes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "envelopes"
+                            ]
+                        },
+                        "description": "Sets the envelope of one scope. The same scope again replaces it; no limit clears it."
+                    }
+                },
+                {
+                    "name": "Accept Measured Envelope",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Duty\": \"Build\",\n  \"Tier\": \"Economy\",\n  \"AcceptMeasured\": true\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/envelopes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "envelopes"
+                            ]
+                        },
+                        "description": "Takes the measured limits for the duty and tier."
+                    }
+                },
+                {
+                    "name": "Preview Plan Fit (example v5 plan)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Plan\": {\n    \"contractVersion\": 5,\n    \"requirements\": [\n      \"R1\",\n      \"R2\"\n    ],\n    \"decisions\": [\n      \"Codes are stored in the existing settings table, so no migration is needed\"\n    ],\n    \"missions\": [\n      {\n        \"kind\": \"implementation\",\n        \"title\": \"Discount lookup\",\n        \"description\": \"Add discount_for(code) to tally/discounts.py. It returns the percentage, or raises ExpiredCode.\",\n        \"ownedPaths\": [\n          \"tally/discounts.py\",\n          \"tests/test_discounts.py\"\n        ],\n        \"decisionIndexes\": [\n          1\n        ],\n        \"validationCommands\": [\n          \"pytest tests/test_discounts.py\"\n        ],\n        \"acceptanceCriteria\": [\n          {\n            \"id\": \"A1\",\n            \"scenario\": \"An expired code\",\n            \"expected\": \"ExpiredCode is raised\",\n            \"verification\": \"pytest tests/test_discounts.py\",\n            \"requirementIds\": [\n              \"R2\"\n            ],\n            \"decisionIndexes\": [\n              1\n            ],\n            \"negativeCases\": [\n              \"An unknown code\"\n            ]\n          }\n        ],\n        \"employee\": \"Worker\",\n        \"captainTarget\": {\n          \"kind\": \"Runtime\",\n          \"runtime\": \"Mux\"\n        },\n        \"estimate\": {\n          \"files\": 2,\n          \"steps\": 8,\n          \"contextTokens\": 12000\n        },\n        \"verifier\": \"Judge\"\n      },\n      {\n        \"kind\": \"implementation\",\n        \"title\": \"Order total with a discount\",\n        \"description\": \"Apply the percentage in OrderService.place_order.\",\n        \"ownedPaths\": [\n          \"tally/orders.py\",\n          \"tests/test_orders.py\"\n        ],\n        \"validationCommands\": [\n          \"pytest tests/test_orders.py\"\n        ],\n        \"acceptanceCriteria\": [\n          {\n            \"id\": \"A2\",\n            \"scenario\": \"A 10 percent code on 100.00\",\n            \"expected\": \"The total is 90.00\",\n            \"verification\": \"pytest tests/test_orders.py\",\n            \"requirementIds\": [\n              \"R1\"\n            ],\n            \"decisionIndexes\": [],\n            \"negativeCases\": [\n              \"A code on an empty order\"\n            ]\n          }\n        ],\n        \"employee\": \"Worker\",\n        \"captainTarget\": {\n          \"kind\": \"Runtime\",\n          \"runtime\": \"Mux\"\n        },\n        \"estimate\": {\n          \"files\": 2,\n          \"steps\": 10,\n          \"contextTokens\": 16000\n        },\n        \"verifier\": \"Judge\"\n      },\n      {\n        \"kind\": \"integration\",\n        \"title\": \"Integrate discounts\",\n        \"description\": \"Join both slices and run the whole suite.\",\n        \"waitForOtherMissions\": true,\n        \"ownedPaths\": [\n          \"README.md\"\n        ],\n        \"validationCommands\": [\n          \"pytest\"\n        ],\n        \"acceptanceCriteria\": [\n          {\n            \"id\": \"A3\",\n            \"scenario\": \"An order with an expired code\",\n            \"expected\": \"It is refused and nothing is stored\",\n            \"verification\": \"pytest\",\n            \"requirementIds\": [\n              \"R1\",\n              \"R2\"\n            ],\n            \"decisionIndexes\": [],\n            \"negativeCases\": [\n              \"No code at all\"\n            ]\n          }\n        ],\n        \"employee\": \"Worker\",\n        \"captainTarget\": {\n          \"kind\": \"Runtime\",\n          \"runtime\": \"ClaudeCode\"\n        },\n        \"estimate\": {\n          \"files\": 5,\n          \"steps\": 30,\n          \"contextTokens\": 60000\n        },\n        \"verifier\": \"Judge\"\n      }\n    ]\n  },\n  \"VesselId\": null,\n  \"Executive\": null\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/plans/fit/preview",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "plans",
+                                "fit",
+                                "preview"
+                            ]
+                        },
+                        "description": "Checks a draft plan of contract v5 and changes nothing. Fits is false when a slice is TooLarge or NoCandidate, or anything does not validate."
+                    }
+                },
+                {
+                    "name": "Get Plan Fit",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/plans/{{missionId}}/fit",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "plans",
+                                "{{missionId}}",
+                                "fit"
+                            ]
+                        },
+                        "description": "The slices of a Plan stage's plan with their fit, and the choices made for them. The plan is its Plan stage mission. It changes nothing."
+                    }
+                },
+                {
+                    "name": "Set Slice Target",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Tier\": \"Premium\",\n  \"Reason\": \"The hard part\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/plans/{{missionId}}/slices/1/target",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "plans",
+                                "{{missionId}}",
+                                "slices",
+                                "1",
+                                "target"
+                            ]
+                        },
+                        "description": "Changes who does a slice of a plan that waits to be dispatched. The plan is its Plan stage mission."
+                    }
+                }
+            ]
+        },
+        {
             "name": "Organization",
             "description": "The organization tree (2.0.0): who reports to whom, as far as the caller may see. An employee whose manager the caller may not see stands at the top of a tree of its own. Move an employee with Update Employee and ParentEmployeeId. Manifests (AG-3.12) write the organization as one YAML file to export, preview, apply and revert; advice (AG-3.15) suggests changes. See docs/ORG_MANIFESTS.md.",
             "item": [
@@ -14030,6 +14767,64 @@
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"Reason\": \"Not now\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Compose Pipeline",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/pipelines/compose",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "pipelines",
+                                "compose"
+                            ]
+                        },
+                        "description": "Compose a stage list for one voyage (AG-6.6).",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Description\": \"Build, test and judge\",\n  \"Stages\": [\n    {\n      \"Duty\": \"Build\"\n    },\n    {\n      \"Duty\": \"Test\"\n    },\n    {\n      \"Duty\": \"Judge\"\n    }\n  ]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Suggest Pipelines",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/pipelines/suggest",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "pipelines",
+                                "suggest"
+                            ]
+                        },
+                        "description": "Rank pipelines for a piece of work (AG-6.6).",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Title\": \"Add retry to the parser\"\n}"
                         }
                     }
                 }
@@ -25860,6 +26655,269 @@
                             }
                         }
                     ]
+                }
+            ]
+        },
+        {
+            "name": "Tool Servers",
+            "description": "MCP servers that employees may be given besides Armada's own tools: registration, health and grants. See docs/TOOL_SERVERS.md.",
+            "item": [
+                {
+                    "name": "List Tool Servers",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tool-servers?maxResults=100",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tool-servers"
+                            ],
+                            "query": [
+                                {
+                                    "key": "maxResults",
+                                    "value": "100"
+                                }
+                            ]
+                        },
+                        "description": "The tenant's tool servers with their last probe."
+                    }
+                },
+                {
+                    "name": "Enumerate Tool Servers",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tool-servers/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tool-servers",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of tool servers. Status is a health: Unknown, Healthy, Unhealthy or NotProbed.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25,\n    \"Status\": \"Healthy\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Register Tool Server",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tool-servers",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tool-servers"
+                            ]
+                        },
+                        "description": "Registers a tool server. Tenant admins. Environment and Headers name vault secrets, never values.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Name\": \"docs\",\n    \"Description\": \"Searches the handbook\",\n    \"Transport\": \"Stdio\",\n    \"Command\": \"docs-mcp\",\n    \"Arguments\": [\n        \"--root\",\n        \"/srv/docs\"\n    ],\n    \"Hosts\": [\n        \"admiral\"\n    ],\n    \"EffectClass\": \"ReadOnly\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('toolServerId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Tool Server",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tool-servers/{{toolServerId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tool-servers",
+                                "{{toolServerId}}"
+                            ]
+                        },
+                        "description": "One tool server by id or name."
+                    }
+                },
+                {
+                    "name": "Update Tool Server",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tool-servers/{{toolServerId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tool-servers",
+                                "{{toolServerId}}"
+                            ]
+                        },
+                        "description": "Changes a tool server; a field left out is kept.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"AllowedTools\": [\n        \"search\"\n    ]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Probe Tool Server",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tool-servers/{{toolServerId}}/probe",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tool-servers",
+                                "{{toolServerId}}",
+                                "probe"
+                            ]
+                        },
+                        "description": "Asks the server for its tools and records its health."
+                    }
+                },
+                {
+                    "name": "List Tool Grants of an Employee",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/tool-grants",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "tool-grants"
+                            ]
+                        },
+                        "description": "The tool servers granted to an employee."
+                    }
+                },
+                {
+                    "name": "Grant Tool Server",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/tool-grants",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "tool-grants"
+                            ]
+                        },
+                        "description": "Gives a tool server to an employee under UseToolServer. Tenant admins.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"ToolServerId\": \"{{toolServerId}}\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Revoke Tool Server Grant",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/tool-grants/{{toolServerId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "tool-grants",
+                                "{{toolServerId}}"
+                            ]
+                        },
+                        "description": "Takes a tool server away from an employee."
+                    }
+                },
+                {
+                    "name": "Remove Tool Server",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/tool-servers/{{toolServerId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "tool-servers",
+                                "{{toolServerId}}"
+                            ]
+                        },
+                        "description": "Removes a tool server and every grant of it."
+                    }
                 }
             ]
         },

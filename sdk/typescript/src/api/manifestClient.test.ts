@@ -2,15 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ApiError,
   applyManifest,
+  composePipeline,
   configureClient,
   enumerateManifestApplies,
   enumerateOrganizationAdvice,
+  explainAssignment,
   exportManifest,
   getManifestApply,
   getOrganizationAdvice,
   previewManifest,
   previewStageResolution,
   revertManifest,
+  suggestPipelines,
 } from './client.ts';
 import { onlyCallArgs } from '../test/mockCalls.ts';
 
@@ -45,6 +48,10 @@ describe('organization manifests, advice and stage resolution', () => {
     ['reads advice', () => getOrganizationAdvice({ kind: 'Idle', maxResults: 10 }), 'GET', '/api/v1/organization/advice?maxResults=10&kind=Idle'],
     ['lists advice', () => enumerateOrganizationAdvice({ kind: 'NoCaptain' }), 'POST', '/api/v1/organization/advice/enumerate'],
     ['previews stage resolution', () => previewStageResolution('Full Review', { dispatchingEmployee: 'Head of Platform' }), 'POST', '/api/v1/pipelines/Full%20Review/resolution/preview'],
+    ['composes a pipeline', () => composePipeline({ stages: [{ duty: 'Build' }, { duty: 'Judge' }] }), 'POST', '/api/v1/pipelines/compose'],
+    ['previews a composition', () => composePipeline({ stages: [{ duty: 'Build' }] }, true), 'POST', '/api/v1/pipelines/compose?preview=true'],
+    ['suggests pipelines', () => suggestPipelines({ title: 'Parser' }), 'POST', '/api/v1/pipelines/suggest'],
+    ['explains an assignment', () => explainAssignment('msn_1'), 'GET', '/api/v1/missions/msn_1/assignment'],
   ];
 
   it.each(calls)('%s', async (_name, call, method, path) => {

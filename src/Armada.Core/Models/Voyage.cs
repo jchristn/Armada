@@ -172,6 +172,11 @@ namespace Armada.Core.Models
         public int? MaxParallelSlices { get; set; } = null;
 
         /// <summary>
+        /// The pipeline the voyage ran (AG-6.6), or null for a voyage without one or created before 2.0.0. Set by the server.
+        /// </summary>
+        public string? PipelineId { get; set; } = null;
+
+        /// <summary>
         /// The voyage's current black box entry (bbx_ prefix), or null when it has none.
         /// </summary>
         public string? LastBlackBoxEntryId { get; set; } = null;

@@ -62,8 +62,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     {
                         cmd.Connection = conn;
                         cmd.Transaction = transaction;
-                        cmd.CommandText = @"INSERT INTO pipelines (id, tenant_id, user_id, scope, name, description, is_built_in, active, judge_strength, max_architect_slices, max_parallel_slices, created_utc, last_update_utc)
-                        VALUES (@id, @tenant_id, @user_id, @scope, @name, @description, @is_built_in, @active, @judge_strength, @max_architect_slices, @max_parallel_slices, @created_utc, @last_update_utc);";
+                        cmd.CommandText = @"INSERT INTO pipelines (id, tenant_id, user_id, scope, name, description, is_built_in, active, judge_strength, max_architect_slices, max_parallel_slices, is_composed, composed_by_employee_id, composed_for_voyage_id, created_utc, last_update_utc)
+                        VALUES (@id, @tenant_id, @user_id, @scope, @name, @description, @is_built_in, @active, @judge_strength, @max_architect_slices, @max_parallel_slices, @is_composed, @composed_by_employee_id, @composed_for_voyage_id, @created_utc, @last_update_utc);";
                         cmd.Parameters.AddWithValue("@id", pipeline.Id);
                         cmd.Parameters.AddWithValue("@tenant_id", (object?)pipeline.TenantId ?? DBNull.Value);
                         cmd.Parameters.AddWithValue("@user_id", (object?)pipeline.UserId ?? DBNull.Value);
@@ -75,6 +75,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
                         cmd.Parameters.AddWithValue("@judge_strength", pipeline.JudgeStrength.HasValue ? (object)pipeline.JudgeStrength.Value.ToString() : DBNull.Value);
                         cmd.Parameters.AddWithValue("@max_architect_slices", pipeline.MaxArchitectSlices.HasValue ? (object)pipeline.MaxArchitectSlices.Value : DBNull.Value);
                         cmd.Parameters.AddWithValue("@max_parallel_slices", pipeline.MaxParallelSlices.HasValue ? (object)pipeline.MaxParallelSlices.Value : DBNull.Value);
+                        cmd.Parameters.AddWithValue("@is_composed", pipeline.IsComposed ? 1 : 0);
+                        cmd.Parameters.AddWithValue("@composed_by_employee_id", (object?)pipeline.ComposedByEmployeeId ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@composed_for_voyage_id", (object?)pipeline.ComposedForVoyageId ?? DBNull.Value);
                         PostgresqlCommandHelper.AddDate(cmd, "@created_utc", pipeline.CreatedUtc);
                         PostgresqlCommandHelper.AddDate(cmd, "@last_update_utc", pipeline.LastUpdateUtc);
                         await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
@@ -207,6 +210,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                         is_built_in = @is_built_in,
                         active = @active,
                         judge_strength = @judge_strength, max_architect_slices = @max_architect_slices, max_parallel_slices = @max_parallel_slices,
+                            is_composed = @is_composed, composed_by_employee_id = @composed_by_employee_id, composed_for_voyage_id = @composed_for_voyage_id,
                         last_update_utc = @last_update_utc
                         WHERE id = @id;";
                         cmd.Parameters.AddWithValue("@id", pipeline.Id);
@@ -220,6 +224,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
                         cmd.Parameters.AddWithValue("@judge_strength", pipeline.JudgeStrength.HasValue ? (object)pipeline.JudgeStrength.Value.ToString() : DBNull.Value);
                         cmd.Parameters.AddWithValue("@max_architect_slices", pipeline.MaxArchitectSlices.HasValue ? (object)pipeline.MaxArchitectSlices.Value : DBNull.Value);
                         cmd.Parameters.AddWithValue("@max_parallel_slices", pipeline.MaxParallelSlices.HasValue ? (object)pipeline.MaxParallelSlices.Value : DBNull.Value);
+                        cmd.Parameters.AddWithValue("@is_composed", pipeline.IsComposed ? 1 : 0);
+                        cmd.Parameters.AddWithValue("@composed_by_employee_id", (object?)pipeline.ComposedByEmployeeId ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@composed_for_voyage_id", (object?)pipeline.ComposedForVoyageId ?? DBNull.Value);
                         PostgresqlCommandHelper.AddDate(cmd, "@last_update_utc", pipeline.LastUpdateUtc);
                         await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                     }
@@ -245,6 +252,27 @@ namespace Armada.Core.Database.Postgresql.Implementations
             }
 
             return pipeline;
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> ClaimComposedAsync(string id, string voyageId, CancellationToken token = default)
+        {
+            if (string.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            if (string.IsNullOrEmpty(voyageId)) throw new ArgumentNullException(nameof(voyageId));
+
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                using (NpgsqlCommand cmd = new NpgsqlCommand())
+                {
+                    cmd.Connection = conn;
+                    cmd.CommandText = "UPDATE pipelines SET composed_for_voyage_id = @voyage_id, last_update_utc = @now WHERE id = @id AND is_composed = 1 AND composed_for_voyage_id IS NULL;";
+                    cmd.Parameters.AddWithValue("@voyage_id", voyageId);
+                    cmd.Parameters.AddWithValue("@id", id);
+                    PostgresqlCommandHelper.AddDate(cmd, "@now", DateTime.UtcNow);
+                    return await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false) == 1;
+                }
+            }
         }
 
         /// <inheritdoc />
@@ -351,6 +379,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     parameters.Add(new NpgsqlParameter("@viewer_user_id", viewerUserId));
                 }
 
+                // AG-6.6: a pipeline composed for one voyage is outside the catalog until a person saves it.
+                conditions.Add("is_composed = 0");
                 if (query.CreatedAfter.HasValue)
                 {
                     conditions.Add("created_utc > @created_after");
@@ -518,6 +548,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
             try { pipeline.JudgeStrength = Armada.Core.Services.JudgeStrengthRule.Parse(reader["judge_strength"]); } catch { }
             try { pipeline.MaxArchitectSlices = reader["max_architect_slices"] == DBNull.Value ? null : Convert.ToInt32(reader["max_architect_slices"], System.Globalization.CultureInfo.InvariantCulture); } catch { }
             try { pipeline.MaxParallelSlices = reader["max_parallel_slices"] == DBNull.Value ? null : Convert.ToInt32(reader["max_parallel_slices"], System.Globalization.CultureInfo.InvariantCulture); } catch { }
+            pipeline.IsComposed = Armada.Core.Database.CaptainTargetColumns.Text(reader, "is_composed") is string composed && composed != "0" && !String.Equals(composed, "false", StringComparison.OrdinalIgnoreCase);
+            pipeline.ComposedByEmployeeId = Armada.Core.Database.CaptainTargetColumns.Text(reader, "composed_by_employee_id");
+            pipeline.ComposedForVoyageId = Armada.Core.Database.CaptainTargetColumns.Text(reader, "composed_for_voyage_id");
             pipeline.CreatedUtc = DateTime.SpecifyKind((DateTime)reader["created_utc"], DateTimeKind.Utc);
             pipeline.LastUpdateUtc = DateTime.SpecifyKind((DateTime)reader["last_update_utc"], DateTimeKind.Utc);
             return pipeline;

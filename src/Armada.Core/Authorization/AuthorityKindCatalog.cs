@@ -49,7 +49,8 @@ namespace Armada.Core.Authorization
 
         /// <summary>
         /// Whether an item's scope reaches what an act concerns. Rows that name a place (a fleet or a vessel), or a captain
-        /// (a captain, a login or a runtime), widen each other; every other kind of row narrows on its own.
+        /// (a captain, a login or a runtime), widen each other; every other kind of row narrows on its own. A kind the demand
+        /// lists in <see cref="AuthorityDemand.Named"/> must have a row.
         /// </summary>
         /// <param name="scopes">Scope rows of the item.</param>
         /// <param name="demand">What the act concerns.</param>
@@ -59,6 +60,7 @@ namespace Armada.Core.Authorization
         {
             if (scopes == null) throw new ArgumentNullException(nameof(scopes));
             if (demand == null) throw new ArgumentNullException(nameof(demand));
+            if (demand.Named.Any(kind => !scopes.Any(scope => scope.Kind == kind))) return false;
             return scopes.GroupBy(s => GroupOf(s.Kind)).All(group => group.Any(scope => Names(scope, demand)));
         }
 
@@ -141,7 +143,11 @@ namespace Armada.Core.Authorization
                 Later(AuthorityKindEnum.Publish, "publish a release with a granted secret", "AG-8.10", AuthorityScopeKindEnum.Registry, AuthorityScopeKindEnum.Vessel),
                 Later(AuthorityKindEnum.PostOutward, "post where outsiders read", "AG-8.18", AuthorityScopeKindEnum.Channel),
                 Row(AuthorityKindEnum.CreateVessel, "register a repository as a vessel", new[] { AuthorityScopeKindEnum.Account }, AuthorityScopeKindEnum.Visibility),
-                Later(AuthorityKindEnum.UseToolServer, "call a registered tool server", "AG-6", AuthorityScopeKindEnum.ToolServer, AuthorityScopeKindEnum.Tool),
+                new AuthorityKindDefinition
+                {
+                    Kind = AuthorityKindEnum.UseToolServer, Text = "call a registered tool server", HeldThrough = "a tool grant (/api/v1/employees/{id}/tool-grants)",
+                    RequiredScopes = new[] { AuthorityScopeKindEnum.ToolServer, AuthorityScopeKindEnum.Tool }, Scopes = new[] { AuthorityScopeKindEnum.ToolServer, AuthorityScopeKindEnum.Tool }
+                },
                 Row(AuthorityKindEnum.ConsultOutside, "send work and questions to remote employees", new[] { AuthorityScopeKindEnum.RemoteEmployee }),
                 new AuthorityKindDefinition
                 {
@@ -149,7 +155,7 @@ namespace Armada.Core.Authorization
                     GrantorLevel = PermissionLevel.Authenticated, Scopes = new[] { AuthorityScopeKindEnum.Subtree }
                 },
                 Row(AuthorityKindEnum.ReadAcross, "read about employees outside its own team", new[] { AuthorityScopeKindEnum.Subtree }),
-                Later(AuthorityKindEnum.SetStandingOrders, "create and change its own standing orders", "AG-5", none)
+                Row(AuthorityKindEnum.SetStandingOrders, "create and change its own standing orders", none)
             }.AsReadOnly();
         }
 

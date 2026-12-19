@@ -66,6 +66,25 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "wake_attention_answers", "A wake that holds a standing order says what its keys do, and u and p answer it resume and pause", () =>
+            {
+                const string held = "[{\"Id\":\"wak_1\",\"Kind\":\"wake_attention\",\"Tier\":\"Decision\",\"Severity\":\"Warning\",\"Title\":\"Director needs you\",\"EntityName\":\"Keep main green\",\"Detail\":\"main is red\",\"EntityType\":\"wake\",\"EntityId\":\"wak_1\",\"Href\":\"/employees/emp_1\"}]";
+                foreach (string key in new[] { "u", "p" })
+                {
+                    using (TuiTestHost host = Host(out StubHttpHandler stub, held))
+                    {
+                        stub.Json("POST", "/api/v1/inbox/wak_1/answer", "{\"Message\":\"Answered.\"}");
+                        host.Tui.Context.Status.PollAllAsync().GetAwaiter().GetResult();
+                        AssertTrue(host.PumpUntil(() => host.Screen().Contains("Director needs you", StringComparison.Ordinal)), "the item");
+                        TuiCase.Contains(host.Screen(), "Wake needs you", "the kind in words");
+                        TuiCase.Contains(host.Screen(), "Resume the order", "what u does");
+                        host.Press(key);
+                        AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/inbox/wak_1/answer") == 1), key + " answers");
+                        AssertEqual(key == "u" ? "resume" : "pause", stub.LastBody<InboxAnswerRequest>("POST", "/api/v1/inbox/wak_1/answer").Option);
+                    }
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "deployment_name_agrees_across_sources", "A deployment approval reads the same from a live event and from the inbox, so its confirmation names it the same way", () =>
             {
                 // Regression: the live path named the item by the deployment title and the inbox by the environment,

@@ -27,7 +27,8 @@ namespace Test.Shared.Suites.Client
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
             {
                 ClientContract.Case(Suite, this, "move_retire_restore", "An employee is moved, retired and restored, each previewed first", TreeAsync),
-                ClientContract.Case(Suite, this, "retune_locks_trials", "A retune is previewed and made, fields are locked and unlocked, trials and evaluation sets are listed", RetuneAsync)
+                ClientContract.Case(Suite, this, "retune_locks_trials", "A retune is previewed and made, fields are locked and unlocked, trials and evaluation sets are listed", RetuneAsync),
+                ClientContract.Case(Suite, this, "envelopes_and_fit", "An envelope is set and read, a plan is previewed against it, and the target of an unknown plan's slice is 404", EnvelopesAsync)
             };
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Armada.Client contract: tree operations and retunes", cases: cases);
         }
@@ -48,6 +49,18 @@ namespace Test.Shared.Suites.Client
             TreeOperationResult restored = (await c.Employees.RestoreAsync(report.Id, new RestoreRequest { ManagerId = manager.Id, Reason = "contract" }))!;
             AssertEqual(TreeOperationKindEnum.Restore, restored.Kind);
             AssertEqual(manager.Id, restored.Employee!.ParentEmployeeId, "restored under the manager");
+        }
+
+        private static async Task EnvelopesAsync(ArmadaClient c, E2EServerFixture fx)
+        {
+            Employee employee = (await c.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Sliced " + ClientContract.Suffix(), Duties = new List<DutyEnum> { DutyEnum.Build } }))!;
+            await c.Envelopes.SetAsync(employee.Id, new EmployeeEnvelopeRequest { Duty = DutyEnum.Build, MaxFiles = 3 });
+            AssertEqual(3, (await c.Envelopes.ReadAsync(employee.Id))!.Configured.Single().MaxFiles);
+            ArchitectPlan plan = PlanFitHarness.PlanOf(9);
+            plan.Missions[0].Employee = employee.Name;
+            AssertEqual(SliceFitResultEnum.TooLarge, (await c.Envelopes.PreviewFitAsync(new PlanFitPreviewRequest { Plan = plan }))!.Result);
+            await ClientContract.ExpectErrorAsync(() => c.Envelopes.ReadFitAsync("msn_missing"), "unknown plan", 404, 404);
+            await ClientContract.ExpectErrorAsync(() => c.Envelopes.SetSliceTargetAsync("msn_missing", 1, new SliceTargetRequest { Tier = CaptainTierEnum.Economy }), "unknown plan", 404, 404);
         }
 
         private static async Task RetuneAsync(ArmadaClient c, E2EServerFixture fx)

@@ -12,15 +12,29 @@ from typing import Any
 
 import pytest
 
-from armada_client import ArmadaApiError, ArmadaClient, api
+from armada_client import ArmadaApiError, ArmadaClient, api, upload_artifact, upload_artifact_async
 from armada_client.api.agent_cards import (
     get_employees_by_id_agent_card,
     get_employees_by_id_agent_card_lint,
     put_employees_by_id_agent_card,
 )
+from armada_client.api.artifacts import (
+    delete_artifacts_by_id,
+    get_artifacts_by_id,
+    get_artifacts_by_id_content,
+    post_artifacts_by_id_attachments,
+)
 from armada_client.api.backup import get_backup, post_restore
 from armada_client.api.captain_selection import get_missions_by_id_captain_selection_history
+from armada_client.api.desks_and_inboxes import get_employees_by_id_desk, post_employees_by_id_inbox_enumerate
 from armada_client.api.employee_authority import post_employees_by_id_authority_enumerate
+from armada_client.api.employee_memory import (
+    delete_employees_by_id_memory_by_memory_id,
+    get_employees_by_id_memory,
+    get_employees_by_id_memory_by_memory_id,
+    post_employees_by_id_memory,
+    put_employees_by_id_memory_by_memory_id,
+)
 from armada_client.api.employee_templates import get_employee_templates_library_by_name
 from armada_client.api.employee_tools import (
     delete_employees_by_id_mcp_tool,
@@ -28,21 +42,33 @@ from armada_client.api.employee_tools import (
     put_employees_by_id_mcp_tool,
 )
 from armada_client.api.employees import (
+    get_employees_by_id_envelopes,
     get_employees_by_id_locks,
     post_employees,
     post_employees_by_id_retire_preview,
     post_employees_by_id_retune_preview,
     post_employees_enumerate,
+    put_employees_by_id_envelopes,
 )
 from armada_client.api.executives import post_executives_enumerate
 from armada_client.api.fleets import delete_fleets_by_id, post_fleets
 from armada_client.api.handoff_artifacts import get_missions_by_id_handoff_artifacts
 from armada_client.api.hiring import post_employees_hire_preview
+from armada_client.api.inbox import get_inbox_preferences, put_inbox_preferences
 from armada_client.api.missions import post_missions
+from armada_client.api.notification_endpoints import (
+    delete_notification_endpoints_by_id,
+    get_notification_endpoints_by_id,
+    get_notification_endpoints_events,
+    post_notification_endpoints,
+    post_notification_endpoints_enumerate,
+)
 from armada_client.api.objectives import post_objectives
 from armada_client.api.organization import get_organization_manifest, post_organization_manifest_apply_preview
 from armada_client.api.outbound import get_outbound_allowed_networks, put_outbound_allowed_networks
 from armada_client.api.remote_employees import get_remote_employees_by_id, post_remote_employees_announcements
+from armada_client.api.plans import post_plans_fit_preview
+from armada_client.api.reports_and_briefs import post_reports_enumerate
 from armada_client.api.secrets import (
     delete_secrets_by_id,
     get_secrets_by_id,
@@ -56,6 +82,17 @@ from armada_client.api.team_connections import (
     get_team_connections_by_id,
     post_team_connections,
 )
+from armada_client.api.tool_servers import (
+    delete_employees_by_id_tool_grants_by_server_id,
+    delete_tool_servers_by_id,
+    get_employees_by_id_tool_grants,
+    get_tool_servers_by_id,
+    post_employees_by_id_tool_grants,
+    post_tool_servers,
+    post_tool_servers_by_id_probe,
+    put_tool_servers_by_id,
+)
+from armada_client.api.vessels import post_vessels_scaffold_preview
 from armada_client.api.workspace import (
     get_workspace_vessels_by_vessel_id_file,
     get_workspace_vessels_by_vessel_id_tree,
@@ -64,24 +101,47 @@ from armada_client.api.workspace import (
 from armada_client.models import (
     AgentCardDetail,
     AgentCardOverridesInput,
+    ArchitectPlanInput,
+    ArchitectPlanMissionInput,
+    ArtifactAttachmentKindEnum,
+    ArtifactAttachRequest,
+    DeliveryModeEnum,
+    DeliveryPreferencesInput,
+    DeliveryTierPreferenceInput,
+    Desk,
     DutyEnum,
+    Employee,
     EmployeeCreateRequest,
+    EmployeeEnumerateRequest,
+    EmployeeEnvelopeRequest,
+    EmployeeEnvelopeView,
+    EmployeeInboxEnumerateRequest,
     EmployeeLocks,
     EmployeeTool,
     EmployeeToolRequest,
     EnumerationQuery,
+    ErrorCode,
     Fleet,
     FleetInput,
     HireOutcomeEnum,
     HireRequestInput,
+    InboxTierEnum,
     ManifestApplyRequest,
+    Memory,
+    MemoryNoteRequest,
+    MemoryScopeEnum,
     Mission,
     MissionInput,
+    NotificationEndpointRequest,
+    NotificationEndpointWriteResult,
     Objective,
     ObjectiveUpsertRequest,
     OutboundAllowedNetworkEntry,
     OutboundAllowedNetworksRequest,
     RemoteAnnouncement,
+    PlanFitPreviewRequest,
+    PlanFitReport,
+    ReportEnumerateRequest,
     RetirePreview,
     RetireRequest,
     RetunePreview,
@@ -90,11 +150,21 @@ from armada_client.models import (
     Secret,
     SecretKindEnum,
     SecretWriteRequest,
+    SliceEstimateInput,
+    SliceFitResultEnum,
     SyntheticActivityRequest,
     TeamConnection,
     TeamConnectionRequest,
+    ToolGrantRequest,
+    ToolServerEffectClassEnum,
+    ToolServerHealthEnum,
+    ToolServerRequest,
+    ToolServerTransportEnum,
     UsageQueryInput,
     Vessel,
+    VesselScaffoldOutcomeEnum,
+    VesselScaffoldRequestInput,
+    WorkspaceKindEnum,
     WorkspaceSaveRequest,
 )
 from armada_client.types import File
@@ -112,10 +182,13 @@ BODIES: dict[str, Any] = {
 TESTED_ALONE = {
     "agent_cards",
     "captain_selection",
+    "desks_and_inboxes",
     "employee_authority",
     "employee_tools",
+    "employee_memory",
     "handoff_artifacts",
     "remote_employees",
+    "plans",
     "stage_submissions",
     "synthetic_activity",
     "workspace",
@@ -207,14 +280,14 @@ def test_mission_groups(client: ArmadaClient, vessel: Vessel) -> None:
 
 
 def test_employee_authority(client: ArmadaClient) -> None:
-    employee = post_employees_enumerate.sync(client=client, body=EnumerationQuery()).objects[0]
+    employee = post_employees_enumerate.sync(client=client, body=EmployeeEnumerateRequest()).objects[0]
     items = post_employees_by_id_authority_enumerate.sync(employee.id, client=client, body=EnumerationQuery())
     assert items.total_records >= 0
 
 
 def test_retune_and_retire_previews(client: ArmadaClient) -> None:
     """Previews change nothing and read into their types; a built-in employee is refused, not failed."""
-    employee = post_employees_enumerate.sync(client=client, body=EnumerationQuery()).objects[0]
+    employee = post_employees_enumerate.sync(client=client, body=EmployeeEnumerateRequest()).objects[0]
     preview = post_employees_by_id_retune_preview.sync(
         employee.id, client=client, body=RetuneRequest(instructions="Be brief.")
     )
@@ -224,6 +297,25 @@ def test_retune_and_retire_previews(client: ArmadaClient) -> None:
         post_employees_by_id_retire_preview.sync(employee.id, client=client, body=RetireRequest()), RetirePreview
     )
     assert isinstance(get_employees_by_id_locks.sync(employee.id, client=client), EmployeeLocks)
+
+
+def test_envelopes_and_plan_fit(client: ArmadaClient) -> None:
+    """A slice over its employee's envelope does not fit, and the finding names the slice and the field."""
+    employee = post_employees.sync(client=client, body=EmployeeCreateRequest(name="Sliced", duties=[DutyEnum.BUILD]))
+    view = put_employees_by_id_envelopes.sync(
+        employee.id, client=client, body=EmployeeEnvelopeRequest(duty=DutyEnum.BUILD, max_files=3)
+    )
+    assert isinstance(view, EmployeeEnvelopeView)
+    assert get_employees_by_id_envelopes.sync(employee.id, client=client).configured[0].max_files == 3
+    mission = ArchitectPlanMissionInput(
+        title="Big", description="Too many files", employee="Sliced", estimate=SliceEstimateInput(files=9)
+    )
+    plan = ArchitectPlanInput(contract_version=5, missions=[mission])
+    report = post_plans_fit_preview.sync(client=client, body=PlanFitPreviewRequest(plan=plan))
+    assert isinstance(report, PlanFitReport)
+    assert not report.fits
+    assert report.slices[0].result == SliceFitResultEnum.TOO_LARGE
+    assert "missions[1].estimate" in [finding.field for finding in report.findings]
 
 
 def test_objectives(client: ArmadaClient) -> None:
@@ -252,7 +344,7 @@ def test_workspace(client: ArmadaClient, vessel: Vessel) -> None:
 
 
 def test_agent_cards(client: ArmadaClient) -> None:
-    employee = post_employees_enumerate.sync(client=client, body=EnumerationQuery()).objects[0]
+    employee = post_employees_enumerate.sync(client=client, body=EmployeeEnumerateRequest()).objects[0]
     detail = get_employees_by_id_agent_card.sync(employee.id, client=client)
     assert isinstance(detail, AgentCardDetail)
     assert detail.card.name == employee.name
@@ -299,17 +391,56 @@ def test_secrets(client: ArmadaClient) -> None:
     assert caught.value.status == 404
 
 
+def test_tool_servers(client: ArmadaClient) -> None:
+    server = post_tool_servers.sync(
+        client=client,
+        body=ToolServerRequest(
+            name="sdk-tools",
+            transport=ToolServerTransportEnum.STDIO,
+            command="sdk-tool-server-that-is-not-installed",
+            effect_class=ToolServerEffectClassEnum.READ_ONLY,
+        ),
+    )
+    assert server.id.startswith("tls_")
+    changed = put_tool_servers_by_id.sync(server.id, client=client, body=ToolServerRequest(allowed_tools=["search"]))
+    assert changed.allowed_tools == ["search"]
+    employee = post_employees.sync(client=client, body=EmployeeCreateRequest(name="SDK tool user"))
+    grant = post_employees_by_id_tool_grants.sync(
+        employee.id, client=client, body=ToolGrantRequest(tool_server_id="sdk-tools")
+    )
+    assert grant.tool_server_name == "sdk-tools"
+    assert len(get_employees_by_id_tool_grants.sync(employee.id, client=client).grants) == 1
+    delete_employees_by_id_tool_grants_by_server_id.sync(employee.id, server.id, client=client)
+    probe = post_tool_servers_by_id_probe.sync(server.id, client=client)
+    assert probe.health == ToolServerHealthEnum.UNHEALTHY
+    delete_tool_servers_by_id.sync(server.id, client=client)
+    with pytest.raises(ArmadaApiError) as caught:
+        get_tool_servers_by_id.sync(server.id, client=client)
+    assert caught.value.status == 404
+
+
 def test_outbound_allowed_networks(client: ArmadaClient) -> None:
     networks = put_outbound_allowed_networks.sync(
         client=client,
-        body=OutboundAllowedNetworksRequest(networks=[OutboundAllowedNetworkEntry(network="10.30.0.0/16", reason="SDK")]),
+        body=OutboundAllowedNetworksRequest(
+            networks=[OutboundAllowedNetworkEntry(network="10.30.0.0/16", reason="SDK")]
+        ),
     )
     assert [n.network for n in networks.networks] == ["10.30.0.0/16"]
     assert get_outbound_allowed_networks.sync(client=client).networks[0].reason == "SDK"
 
 
+def test_new_repository(client: ArmadaClient) -> None:
+    preview = post_vessels_scaffold_preview.sync(
+        client=client, body=VesselScaffoldRequestInput(name="sdk-new", account="sdk", fleet_id="flt_missing")
+    )
+    assert preview.outcome == VesselScaffoldOutcomeEnum.REFUSED
+    assert any("Fleet not found" in problem for problem in preview.problems)
+
+
 def test_hiring(client: ArmadaClient) -> None:
     entry = get_employee_templates_library_by_name.sync("qa-engineer", client=client)
+    assert isinstance(entry.markdown, str)
     assert entry.markdown.startswith("---")
     preview = post_employees_hire_preview.sync(
         client=client, body=HireRequestInput(name="SDK Tester", template_id="etp_builtin_test")
@@ -361,3 +492,135 @@ def test_remote_employees(client: ArmadaClient) -> None:
             client=client, body=RemoteAnnouncement(card_url="https://agent.example.com")
         )
     assert refused.value.status == 401
+
+
+def test_artifacts(client: ArmadaClient) -> None:
+    content = b"\x89PNG\r\n\x00\xff--"
+    stored = upload_artifact(client, "chart.png", io.BytesIO(content), retention_days=3)
+    assert stored.id.startswith("atf_")
+    assert (stored.media_type, stored.size_bytes) == ("image/png", len(content))
+    assert get_artifacts_by_id_content.sync(stored.id, client=client).payload.read() == content
+    mission = post_missions.sync(
+        client=client,
+        body=MissionInput(
+            title="Read the chart", description="Nothing to do.", workspace_kind=WorkspaceKindEnum.SCRATCH
+        ),
+    )
+    assert isinstance(mission, Mission)
+    assert mission.workspace_kind == WorkspaceKindEnum.SCRATCH
+    assert not mission.vessel_id
+    attach = ArtifactAttachRequest(kind=ArtifactAttachmentKindEnum.MISSION, target_id=mission.id)
+    post_artifacts_by_id_attachments.sync(stored.id, client=client, body=attach)
+    attached = get_artifacts_by_id.sync(stored.id, client=client).attachments
+    assert attached
+    assert [a.target_id for a in attached] == [mission.id]
+    delete_artifacts_by_id.sync(stored.id, client=client)
+
+
+def test_an_artifact_with_a_credential_is_refused(client: ArmadaClient) -> None:
+    secret = "ghp_" + "a" * 18 + "B" * 18
+
+    async def upload() -> None:
+        async with client:
+            await upload_artifact_async(client, "log.txt", b"token " + secret.encode())
+
+    with pytest.raises(ArmadaApiError) as caught:
+        asyncio.run(upload())
+    assert caught.value.code == ErrorCode.SECRET_IN_CONTENT
+    assert secret not in str(caught.value)
+
+
+def test_employee_memory(client: ArmadaClient) -> None:
+    lead = post_employees.sync(
+        client=client, body=EmployeeCreateRequest(name="SDK memory lead", duties=[DutyEnum.BUILD])
+    )
+    assert isinstance(lead, Employee)
+    note = post_employees_by_id_memory.sync(
+        lead.id, client=client, body=MemoryNoteRequest(content="Run the linter first", key="lint", pinned=True)
+    )
+    assert isinstance(note, Memory)
+    assert note.id.startswith("mem_")
+    assert note.memory_scope == MemoryScopeEnum.EMPLOYEE
+    assert note.employee_id == lead.id
+    page = get_employees_by_id_memory.sync(lead.id, client=client, pinned=True)
+    assert [m.id for m in page.objects] == [note.id]
+    changed = put_employees_by_id_memory_by_memory_id.sync(
+        lead.id,
+        note.id,
+        client=client,
+        body=MemoryNoteRequest(content="Run the linter and tests", expected_version=note.version),
+    )
+    assert changed.version == note.version + 1
+    with pytest.raises(ArmadaApiError) as stale:
+        put_employees_by_id_memory_by_memory_id.sync(
+            lead.id, note.id, client=client, body=MemoryNoteRequest(content="late", expected_version=note.version)
+        )
+    assert stale.value.status == 409
+    assert (
+        get_employees_by_id_memory_by_memory_id.sync(lead.id, note.id, client=client).content
+        == "Run the linter and tests"
+    )
+    delete_employees_by_id_memory_by_memory_id.sync(lead.id, note.id, client=client)
+    with pytest.raises(ArmadaApiError) as caught:
+        get_employees_by_id_memory_by_memory_id.sync(lead.id, note.id, client=client)
+    assert caught.value.status == 404
+
+
+def test_employee_inbox_and_desk(client: ArmadaClient) -> None:
+    employee = post_employees.sync(client=client, body=EmployeeCreateRequest(name="SDK desk", duties=[DutyEnum.BUILD]))
+    employee_id = str(employee.id)
+    page = post_employees_by_id_inbox_enumerate.sync(
+        employee_id, client=client, body=EmployeeInboxEnumerateRequest(max_results=5)
+    )
+    assert page.objects == []
+    desk = get_employees_by_id_desk.sync(employee_id, client=client)
+    assert isinstance(desk, Desk)
+    assert desk.employee_id == employee_id
+
+
+def test_reports(client: ArmadaClient) -> None:
+    page = post_reports_enumerate.sync(client=client, body=ReportEnumerateRequest(max_results=5))
+    assert page.total_records >= 0
+
+
+def test_notification_endpoints(client: ArmadaClient) -> None:
+    put_outbound_allowed_networks.sync(
+        client=client,
+        body=OutboundAllowedNetworksRequest(
+            networks=[OutboundAllowedNetworkEntry(network="10.31.0.0/16", reason="SDK")]
+        ),
+    )
+    assert any(e.name == "proposal.waiting" for e in get_notification_endpoints_events.sync(client=client))
+    written = post_notification_endpoints.sync(
+        client=client,
+        body=NotificationEndpointRequest(name="sdk-hook", url="http://10.31.0.9/hook", events=["freeze.placed"]),
+    )
+    assert isinstance(written, NotificationEndpointWriteResult)
+    assert written.endpoint.id.startswith("nep_")
+    secret = written.signing_secret
+    assert isinstance(secret, str)
+    assert secret.startswith("whsec_")
+    read = get_notification_endpoints_by_id.sync(written.endpoint.id, client=client)
+    assert secret not in str(read.to_dict())
+    assert (
+        post_notification_endpoints_enumerate.sync(client=client, body=EnumerationQuery(max_results=5)).total_records
+        >= 1
+    )
+    delete_notification_endpoints_by_id.sync(written.endpoint.id, client=client)
+    with pytest.raises(ArmadaApiError) as caught:
+        get_notification_endpoints_by_id.sync(written.endpoint.id, client=client)
+    assert caught.value.status == 404
+
+
+def test_delivery_preferences(client: ArmadaClient) -> None:
+    stored = put_inbox_preferences.sync(
+        client=client,
+        body=DeliveryPreferencesInput(
+            tiers=[DeliveryTierPreferenceInput(tier=InboxTierEnum.NOTICE, mode=DeliveryModeEnum.PUSH_NOW)]
+        ),
+    )
+    notice = [t for t in stored.tiers if t.tier == InboxTierEnum.NOTICE][0]
+    assert notice.mode == DeliveryModeEnum.PUSH_NOW
+    assert not notice.is_default
+    read = get_inbox_preferences.sync(client=client)
+    assert [t for t in read.tiers if t.tier == InboxTierEnum.DECISION][0].is_default

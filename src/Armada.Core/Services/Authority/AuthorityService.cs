@@ -40,6 +40,11 @@ namespace Armada.Core.Services.Authority
         public ILineagePeople? LineagePeople { get; set; } = null;
 
         /// <summary>
+        /// Narrows the authority of the runs of a lineage that a trigger started to the part a person chose (AG-5.7), or null.
+        /// </summary>
+        public ILineageAuthorityLimit? AuthorityLimit { get; set; } = null;
+
+        /// <summary>
         /// Server settings, for the landing mode of a vessel that names none. Null reads as the built-in default.
         /// </summary>
         public ArmadaSettings? Settings
@@ -241,6 +246,12 @@ namespace Armada.Core.Services.Authority
 
             actor.Items = await _Database.AuthorityItems.EnumerateHeldAsync(actor.TenantId, actor.Employee.Id, token).ConfigureAwait(false);
             await ResolveAsync(actor.Items, DateTime.UtcNow, token).ConfigureAwait(false);
+            if (AuthorityLimit != null && !String.IsNullOrEmpty(auth.LineageId))
+            {
+                HashSet<AuthorityKindEnum>? allowed = await AuthorityLimit.ReadAllowedKindsAsync(actor.TenantId, auth.LineageId, token).ConfigureAwait(false);
+                if (allowed != null) actor.Items = actor.Items.Where(i => allowed.Contains(i.Kind)).ToList();
+            }
+
             if (drafts != null) actor.Items.AddRange(drafts);
             actor.Directs = actor.Directs || actor.Employee.HasOffice || actor.Items.Any(i => i.State == AuthorityItemStateEnum.Active);
             if (!actor.Directs)
@@ -252,9 +263,11 @@ namespace Armada.Core.Services.Authority
             return actor;
         }
 
-        // A mission has one duty, and the tools of that duty. A turn without a mission has no stage work.
+        // A mission has one duty, and the tools of that duty. A turn without a mission has no stage work. Every run stores and
+        // reads artifacts (AG-6.9): the service keeps it to its own mission and lineage, the size limits and the redactor.
         private static bool IsDutyTool(AuthorityActor actor, string toolName)
         {
+            if (DutyToolScope.ArtifactTools.Contains(toolName, StringComparer.Ordinal)) return true;
             return actor.Mission != null && DutyCatalog.For(DutyResolver.OfOrBuild(actor.Mission)).ToolScope.Contains(toolName, StringComparer.Ordinal);
         }
 
@@ -461,6 +474,8 @@ namespace Armada.Core.Services.Authority
             AuthorityKindDefinition kind = AuthorityKindCatalog.For(demand.Kind);
             List<AuthorityScope> scopes = kind.Scopes.Where(demand.Subjects.ContainsKey).Select(s => new AuthorityScope(s, demand.Subjects[s][0])).ToList();
             if (scopes.Any(s => s.Kind == AuthorityScopeKindEnum.Vessel)) scopes.RemoveAll(s => s.Kind == AuthorityScopeKindEnum.Fleet);
+            // A named vessel means a dock of it, so only another workspace kind is worth a scope of its own.
+            if (scopes.Any(s => s.Kind == AuthorityScopeKindEnum.Vessel)) scopes.RemoveAll(s => s.Kind == AuthorityScopeKindEnum.WorkspaceKind && s.Value == nameof(WorkspaceKindEnum.Dock));
             if (scopes.Any(s => s.Kind == AuthorityScopeKindEnum.Captain)) scopes.RemoveAll(s => s.Kind != AuthorityScopeKindEnum.Captain && s.Kind != AuthorityScopeKindEnum.Duty);
             return scopes;
         }

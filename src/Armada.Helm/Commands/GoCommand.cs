@@ -4,6 +4,7 @@ namespace Armada.Helm.Commands
     using System.Threading;
     using Spectre.Console;
     using Spectre.Console.Cli;
+    using Armada.Client.Models;
     using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Hosting;
@@ -43,6 +44,15 @@ namespace Armada.Helm.Commands
                 HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(target.Error) + "[/]");
                 return 1;
             }
+
+            WorkspaceKindEnum workspace = WorkspaceKindEnum.Dock;
+            if (!String.IsNullOrWhiteSpace(settings.Workspace) && !EnumNames.TryParse(settings.Workspace.Trim(), true, out workspace))
+            {
+                HelmConsole.Error.MarkupLine("[red]Invalid --workspace:[/] " + Markup.Escape(settings.Workspace) + ". Use dock, scratch or none.");
+                return 1;
+            }
+
+            if (workspace != WorkspaceKindEnum.Dock) return await DispatchWithoutVesselAsync(settings, workspace, target).ConfigureAwait(false);
 
             // Step 1: Resolve vessel
             string? vesselId = await ResolveVesselIdAsync(settings).ConfigureAwait(false);
@@ -120,6 +130,39 @@ namespace Armada.Helm.Commands
         }
 
         #region Private-Methods
+
+        // Work without a repository has no vessel to group it under, so each task is a mission of its own.
+        private async Task<int> DispatchWithoutVesselAsync(GoSettings settings, WorkspaceKindEnum workspace, CaptainTargetBuildResult target)
+        {
+            if (!String.IsNullOrWhiteSpace(settings.Vessel) || !String.IsNullOrWhiteSpace(settings.Repo) || !String.IsNullOrWhiteSpace(settings.LandingMode) || !String.IsNullOrWhiteSpace(settings.LogFile))
+            {
+                HelmConsole.Error.MarkupLine("[red]--vessel, --repo, --landing-mode and --log-file do not go with --workspace scratch or none:[/] there is no repository and nothing lands.");
+                return 1;
+            }
+
+            if ((await EnsureCaptainsAsync().ConfigureAwait(false)).Count == 0) return 1;
+            List<string> tasks = GoTaskList.Build(settings.Prompt, settings.Tasks);
+            if (tasks.Count == 0)
+            {
+                HelmConsole.Error.MarkupLine("[red]Provide a prompt, or one or more --task values.[/]");
+                return 1;
+            }
+
+            foreach (string task in tasks)
+            {
+                MissionDispatchResult? result = await CreateMissionAsync(new
+                {
+                    Title = task,
+                    Description = task,
+                    WorkspaceKind = workspace,
+                    CaptainTarget = target.Target
+                }).ConfigureAwait(false);
+                if (result?.Mission == null) return 1;
+                AnsiConsole.MarkupLine("[green]Dispatched[/] [bold]" + Markup.Escape(result.Mission.Id) + "[/] (" + workspace.ToString().ToLowerInvariant() + " workspace) " + Markup.Escape(task));
+            }
+
+            return 0;
+        }
 
         private async Task<string?> ResolveVesselIdAsync(GoSettings settings)
         {

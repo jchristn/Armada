@@ -31,6 +31,21 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Nothing had to be done about it any more.
         /// </summary>
-        Skipped
+        Skipped,
+
+        /// <summary>
+        /// The run marked it done with ack_incoming_item.
+        /// </summary>
+        Acknowledged,
+
+        /// <summary>
+        /// It was delivered three times without a disposition and went to the employee's manager.
+        /// </summary>
+        Forwarded,
+
+        /// <summary>
+        /// It went stale before a run disposed of it.
+        /// </summary>
+        Expired
     }
 }

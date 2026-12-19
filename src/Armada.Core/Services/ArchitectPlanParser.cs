@@ -152,7 +152,7 @@ namespace Armada.Core.Services
         /// <summary>Render validated structured criteria into the persisted slice, so every downstream stage sees the same contract.</summary>
         public static string DescribeMission(ArchitectPlan plan, ArchitectPlanMission mission)
         {
-            if (plan.ContractVersion != 2 && plan.ContractVersion != 3 && plan.ContractVersion != 4) return DescribeOwnership(new StringBuilder(mission.Description ?? mission.Title ?? String.Empty), mission).ToString();
+            if (plan.ContractVersion != 2 && plan.ContractVersion != 3 && plan.ContractVersion != 4 && plan.ContractVersion != 5) return DescribeOwnership(new StringBuilder(mission.Description ?? mission.Title ?? String.Empty), mission).ToString();
             StringBuilder text = new StringBuilder(mission.Description);
             DescribeOwnership(text, mission);
             text.Append("\n\n## Resolved plan decisions\n");
@@ -191,10 +191,10 @@ namespace Armada.Core.Services
             return text;
         }
 
-        // Hierarchy and ownership through the one validator (RS-4.4). Only contract v4 rejects an ownership overlap.
+        // Hierarchy and ownership through the one validator (RS-4.4). Only contract v4 and later reject an ownership overlap.
         private static void ValidateHierarchy(ArchitectPlan plan, int maxHierarchyDepth, List<string> errors)
         {
-            PlanValidationResult result = MissionPlanValidator.Validate(ToNodes(plan), maxHierarchyDepth, plan.ContractVersion == 4);
+            PlanValidationResult result = MissionPlanValidator.Validate(ToNodes(plan), maxHierarchyDepth, plan.ContractVersion >= 4);
             errors.AddRange(result.Errors.Select(e => e.Message));
             plan.Warnings.AddRange(result.Warnings.Select(w => w.Message));
             // R17-5.12: with two or more implementation slices, admission runs slices together only when their owned
@@ -208,7 +208,7 @@ namespace Armada.Core.Services
                 {
                     mission.Parent = result.ParentOf(i + 1);
                 }
-                if (plan.ContractVersion != 4) continue;
+                if (plan.ContractVersion < 4) continue;
                 bool ownsNothing = mission.OwnedPaths == null || mission.OwnedPaths.All(p => OwnedPathMatcher.Normalize(p).Length == 0);
                 if (ownsNothing && mission.Kind == "implementation")
                 {
@@ -259,7 +259,7 @@ namespace Armada.Core.Services
         private static List<string> ValidateContract(ArchitectPlan plan, int maxHierarchyDepth)
         {
             List<string> errors = new List<string>();
-            if (plan.ContractVersion != 2 && plan.ContractVersion != 3 && plan.ContractVersion != 4) { errors.Add("unsupported contractVersion (expected 2, 3 or 4)"); return errors; }
+            if (plan.ContractVersion != 2 && plan.ContractVersion != 3 && plan.ContractVersion != 4 && plan.ContractVersion != 5) { errors.Add("unsupported contractVersion (expected 2, 3, 4 or 5)"); return errors; }
             if (plan.Missions == null || plan.Missions.Count == 0) { errors.Add("missions are required"); return errors; }
             if (plan.Requirements == null || plan.Requirements.Count == 0 || plan.Requirements.Any(String.IsNullOrWhiteSpace))
                 errors.Add("nonempty objective requirements are required");
@@ -325,6 +325,8 @@ namespace Armada.Core.Services
                 }
             }
             ValidateHierarchy(plan, maxHierarchyDepth, errors);
+            // AG-6.2: the v5 slice fields, each finding naming the slice and the field.
+            foreach (PlanSliceFinding finding in PlanSliceRules.Check(plan)) errors.Add(finding.ToString());
             // Integration brings two or more slices together. A single change has nothing to integrate, and requiring an
             // integration slice there cost a full extra Worker, Test Engineer and Judge round that changed nothing.
             ArchitectPlanMission? final = plan.Missions[plan.Missions.Count - 1];

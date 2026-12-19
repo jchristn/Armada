@@ -54,6 +54,11 @@ namespace Armada.Core.Models
         public string? VesselId { get; set; } = null;
 
         /// <summary>
+        /// Workspace kind filter (AG-6.7), or null for every kind.
+        /// </summary>
+        public WorkspaceKindEnum? WorkspaceKind { get; set; } = null;
+
+        /// <summary>
         /// Window length in days that was applied.
         /// </summary>
         public int WindowDays { get; set; } = ModelScorecardRequest.DefaultWindowDays;

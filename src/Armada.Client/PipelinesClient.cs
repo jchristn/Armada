@@ -113,6 +113,37 @@ namespace Armada.Client
             return _Transport.PostAsync<StageResolutionPreview>($"/api/v1/pipelines/{ArmadaQueryString.Escape(name)}/resolution/preview", request ?? new StageResolutionPreviewRequest(), null, token);
         }
 
+        /// <summary>
+        /// POST /api/v1/pipelines/compose: check a stage list against the composition policy and store it for one voyage.
+        /// </summary>
+        /// <param name="request">Stages, in order.</param>
+        /// <param name="preview">True to check without storing.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The composed pipeline, whose id dispatches the voyage, and the objections of a preview.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("composePipeline")]
+        public Task<PipelineComposition?> ComposeAsync(PipelineComposeRequest request, bool preview = false, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            return _Transport.PostAsync<PipelineComposition>("/api/v1/pipelines/compose" + (preview ? "?preview=true" : ""), request, null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/pipelines/suggest: rank pipelines for a piece of work by their record on similar work.
+        /// </summary>
+        /// <param name="request">The work: a title, a description, or both.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Pipelines, best first.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("suggestPipelines")]
+        public Task<PipelineSuggestions?> SuggestAsync(PipelineSuggestRequest request, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            return _Transport.PostAsync<PipelineSuggestions>("/api/v1/pipelines/suggest", request, null, token);
+        }
+
         #endregion
     }
 }

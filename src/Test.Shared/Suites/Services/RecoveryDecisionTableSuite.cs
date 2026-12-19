@@ -62,7 +62,7 @@ namespace Test.Shared.Suites.Services
                     keys++;
                 }
                 int expected = RecoveryDecisionTable.Statuses.Count * Enum.GetValues<LandingModeEnum>().Length * Enum.GetValues<RecoveryCauseEnum>().Length
-                    * Enum.GetValues<RecoveryBudgetStateEnum>().Length * Enum.GetValues<RecoveryDutyKindEnum>().Length * Enum.GetValues<RecoveryAdmissionStateEnum>().Length;
+                    * Enum.GetValues<RecoveryBudgetStateEnum>().Length * Enum.GetValues<RecoveryDutyKindEnum>().Length * Enum.GetValues<RecoveryAdmissionStateEnum>().Length * Enum.GetValues<WorkspaceKindEnum>().Length;
                 AssertEqual(expected, keys, "every combination was checked");
             }));
 
@@ -119,6 +119,21 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(Case("without_a_dock_nothing_lands", "A stage without a dock is never told to land, hold or resume a landing: finished work finishes in every landing mode, and a stopped stage starts again as any other (AG-6.7)", () =>
+            {
+                foreach (RecoveryTableKey key in AllKeys().Where(k => k.Workspace != WorkspaceKindEnum.Dock))
+                {
+                    WorkRecoveryActionEnum action = RecoveryDecisionTable.Find(key).Action;
+                    AssertTrue(action != WorkRecoveryActionEnum.ResumeLanding && action != WorkRecoveryActionEnum.HoldForPerson, key + " is not landed");
+                    AssertEqual(key.Status == MissionStatusEnum.WorkProduced && key.Cause == RecoveryCauseEnum.AdmiralRestart, action == WorkRecoveryActionEnum.FinishWithoutLanding, key + " finishes exactly when its work was cut off before it settled");
+                }
+                foreach (RecoveryTableKey key in AllKeys().Where(k => k.Workspace == WorkspaceKindEnum.Dock))
+                    AssertTrue(RecoveryDecisionTable.Find(key).Action != WorkRecoveryActionEnum.FinishWithoutLanding, key + " lands or waits as before");
+
+                Mission scratch = new Mission { Status = MissionStatusEnum.WorkProduced, WorkspaceKind = WorkspaceKindEnum.Scratch };
+                AssertEqual(WorkRecoveryActionEnum.FinishWithoutLanding, new UnlandedWorkRecovery(new Armada.Core.Settings.ArmadaSettings()).DecideLostLanding(scratch, LandingModeEnum.MergeAndPush, 99).Action, "the owner reads the mission's workspace kind");
+            }));
+
             cases.Add(Case("frozen_stage_is_held_not_recovered", "A stopped stage a freeze holds is held, whatever the cause and allowance, and spends nothing; a freeze changes nothing else (AG-2.48)", () =>
             {
                 foreach (RecoveryTableKey key in AllKeys())
@@ -129,7 +144,7 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(expectHold, row.Action == WorkRecoveryActionEnum.HoldWhileFrozen, key + " is held exactly when a freeze holds a stopped stage");
                     if (key.Admission == RecoveryAdmissionStateEnum.Frozen && !stoppedByARun)
                     {
-                        RecoveryTableKey open = new RecoveryTableKey { Status = key.Status, LandingMode = key.LandingMode, Cause = key.Cause, Budget = key.Budget, DutyKind = key.DutyKind };
+                        RecoveryTableKey open = new RecoveryTableKey { Status = key.Status, LandingMode = key.LandingMode, Cause = key.Cause, Budget = key.Budget, DutyKind = key.DutyKind, Workspace = key.Workspace };
                         AssertEqual(RecoveryDecisionTable.Find(open).Name, row.Name, key + " decides as it would without the freeze");
                     }
                 }
@@ -187,6 +202,7 @@ namespace Test.Shared.Suites.Services
             ["restart_requeue_merge_entry"] = new ExpectedRow(WorkRecoveryActionEnum.ResumeLanding, "mission.landing_handoff_requeued"),
             ["restart_landing_held"] = new ExpectedRow(WorkRecoveryActionEnum.HoldForPerson, "mission.landing_handoff_missing"),
             ["manual_landing_waits"] = new ExpectedRow(WorkRecoveryActionEnum.NoAction, null),
+            ["workspace_finish"] = new ExpectedRow(WorkRecoveryActionEnum.FinishWithoutLanding, "mission.finished_without_landing"),
             ["settled_landing_restart"] = new ExpectedRow(WorkRecoveryActionEnum.NoAction, null),
             ["no_op_requeue"] = new ExpectedRow(WorkRecoveryActionEnum.Requeue, "mission.redispatched"),
             ["no_op_tier_up"] = new ExpectedRow(WorkRecoveryActionEnum.TierUp, "mission.tiered_up"),
@@ -203,7 +219,8 @@ namespace Test.Shared.Suites.Services
                         foreach (RecoveryBudgetStateEnum budget in Enum.GetValues<RecoveryBudgetStateEnum>())
                             foreach (RecoveryDutyKindEnum kind in Enum.GetValues<RecoveryDutyKindEnum>())
                                 foreach (RecoveryAdmissionStateEnum admission in Enum.GetValues<RecoveryAdmissionStateEnum>())
-                                    yield return new RecoveryTableKey { Status = status, LandingMode = mode, Cause = cause, Budget = budget, DutyKind = kind, Admission = admission };
+                                    foreach (WorkspaceKindEnum workspace in Enum.GetValues<WorkspaceKindEnum>())
+                                        yield return new RecoveryTableKey { Status = status, LandingMode = mode, Cause = cause, Budget = budget, DutyKind = kind, Admission = admission, Workspace = workspace };
         }
 
         private static RecoveryTableKey Key(MissionStatusEnum status, RecoveryCauseEnum cause, RecoveryBudgetStateEnum budget, RecoveryDutyKindEnum kind)

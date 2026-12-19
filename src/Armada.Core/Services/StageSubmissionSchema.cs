@@ -46,6 +46,10 @@ namespace Armada.Core.Services
                     return ObjectSchema(typeof(StageVerdictSubmission), String.Empty, false);
                 case StageSubmissionKindEnum.Result:
                     return ObjectSchema(typeof(StageResultSubmission), String.Empty, false);
+                case StageSubmissionKindEnum.Report:
+                    return ObjectSchema(typeof(StageReportSubmission), String.Empty, false);
+                case StageSubmissionKindEnum.Triage:
+                    return ObjectSchema(typeof(StageTriageSubmission), String.Empty, false);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind));
             }
@@ -95,6 +99,7 @@ namespace Armada.Core.Services
             if (core == typeof(int) || core == typeof(long)) return Typed("integer", nullable);
             if (core == typeof(bool)) return Typed("boolean", nullable);
             if (core.IsEnum) return new Dictionary<string, object> { ["type"] = "string", ["enum"] = Enum.GetNames(core).ToList() };
+            if (core == typeof(CaptainTarget)) return CaptainTargetSchema();
 
             if (typeof(IEnumerable).IsAssignableFrom(core) && core.IsGenericType)
             {
@@ -107,6 +112,25 @@ namespace Armada.Core.Services
             }
 
             return ObjectSchema(core, path.EndsWith("[]", StringComparison.Ordinal) ? path + "." : path + ".", plan);
+        }
+
+        // A plan slice's captain target (contract v5), in the plan's camelCase.
+        private static Dictionary<string, object> CaptainTargetSchema()
+        {
+            Dictionary<string, object> properties = new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                ["kind"] = new Dictionary<string, object> { ["type"] = "string", ["enum"] = Enum.GetNames(typeof(CaptainTargetKindEnum)).ToList() },
+                ["captainId"] = Typed("string", true),
+                ["loginId"] = Typed("string", true),
+                ["runtime"] = new Dictionary<string, object> { ["type"] = new List<string> { "string", "null" }, ["description"] = "One of " + String.Join(", ", Enum.GetNames(typeof(AgentRuntimeEnum))) },
+                ["model"] = Typed("string", true)
+            };
+            return new Dictionary<string, object>
+            {
+                ["type"] = "object",
+                ["properties"] = properties,
+                ["required"] = new List<string> { "kind" }
+            };
         }
 
         private static Dictionary<string, object> Typed(string name, bool nullable)

@@ -43,6 +43,7 @@ namespace Armada.Core.Services
             "Duty",
             "VoyageId",
             "BranchName",
+            "WorkspaceKind",
             "VesselId",
             "VesselName",
             "DefaultBranch",
@@ -59,6 +60,7 @@ namespace Armada.Core.Services
             "SelectedPlaybooksMarkdown",
             "WorkerEnvelope",
             "EmployeeDirectory",
+            "EmployeeNotes",
             "MaxParallelMissionsPerVoyage",
             "OwnedPaths",
             "ConcurrentSiblingPaths",
@@ -152,7 +154,8 @@ namespace Armada.Core.Services
                 ["VesselId"] = vessel.Id,
                 ["VesselName"] = vessel.Name,
                 ["DefaultBranch"] = vessel.DefaultBranch,
-                ["BranchName"] = dock?.BranchName ?? mission.BranchName ?? "unknown",
+                ["BranchName"] = dock?.BranchName ?? mission.BranchName ?? (mission.WorkspaceKind == WorkspaceKindEnum.Dock ? "unknown" : "none"),
+                ["WorkspaceKind"] = mission.WorkspaceKind.ToString(),
                 ["FleetId"] = vessel.FleetId ?? "",
                 ["ProjectContext"] = vessel.ProjectContext ?? "",
                 ["StyleGuide"] = vessel.StyleGuide ?? "",
@@ -163,6 +166,7 @@ namespace Armada.Core.Services
                 ["ConcurrentSiblingPaths"] = MergeConflictPrompt.NoConcurrentPaths,
                 ["ParentSummary"] = "",
                 ["EmployeeDirectory"] = "",
+                ["EmployeeNotes"] = "",
                 ["WorkerEnvelope"] = WorkerEnvelopeRules.PromptSection(WorkerEnvelopeRules.Effective(vessel.WorkerEnvelope, mission.WorkerEnvelope, previousStage?.WorkerEnvelope), DutyResolver.Of(mission)),
                 ["CaptainId"] = captain?.Id ?? "",
                 ["CaptainName"] = captain?.Name ?? "",
@@ -412,7 +416,9 @@ namespace Armada.Core.Services
             List<string> sections = new List<string>();
             sections.Add("Role: " + StageOutputContract.RoleSummary(DutyResolver.Of(mission)));
             sections.Add("Mission: " + ImportedObjectiveText.Guard(mission.Title, importedObjectives ?? Array.Empty<Objective>()));
-            sections.Add("Branch: " + (dock.BranchName ?? mission.BranchName ?? vessel.DefaultBranch ?? "main"));
+            sections.Add(mission.WorkspaceKind == WorkspaceKindEnum.Dock
+                ? "Branch: " + (dock.BranchName ?? mission.BranchName ?? vessel.DefaultBranch ?? "main")
+                : "Workspace: " + (mission.WorkspaceKind == WorkspaceKindEnum.Scratch ? "a scratch directory" : "a temporary directory") + " with no repository; nothing is committed or landed");
 
             if (DutyResolver.Of(mission) == DutyEnum.Plan)
             {

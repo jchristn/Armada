@@ -43,12 +43,13 @@ need a signed-in person (below).
 | `Retire` | Retire an employee below it | `Subtree` |
 | `Land` | Merge finished work | `Fleet` or `Vessel` (required), `LandingMode` |
 | `OpenPullRequest` | Open and update pull requests | `Fleet` or `Vessel` (required) |
-| `CreateVessel` | Register a repository as a vessel | `Account` (required), `Visibility` |
+| `CreateVessel` | Register a repository as a vessel, or create a new one ([NEW_REPOSITORIES.md](NEW_REPOSITORIES.md)); a public one needs an item that names its `Visibility` | `Account` (required), `Visibility` |
 | `ActForTeam` | Take on a request from an employee below it and do it under its own authority | `Subtree` |
 | `ReadAcross` | Read about employees outside its own team | `Subtree` (required) |
 
-`Publish`, `PostOutward`, `UseToolServer`, `ConsultOutside` and `SetStandingOrders` are named already, but nothing in this
-version uses them, and a grant of one is refused.
+`Publish`, `PostOutward`, `ConsultOutside` and `SetStandingOrders` are named already, but nothing in this
+version uses them, and a grant of one is refused. `UseToolServer` is held through the [tool servers](TOOL_SERVERS.md) an employee is
+granted, and is shown with its other authority.
 
 A scope is a kind and a value. The value `*` means any, so a wide grant is written out: a kind with a required scope is
 refused without one. Each item may also be **delegable** (its holder may pass it down), and may expire.
@@ -122,6 +123,7 @@ that is only ever a person's has no MCP tool.
 | Authority | Grant authority. Create an executive or change who belongs to its office. Change the person an employee or executive answers to. Store a rule or a policy that lets commands run without asking, including `Bypass` on a captain or an employee and the `permissions` settings |
 | Identity | Create a user or a tenant. Set a user's password, email or role. Create, replace or reactivate a token, a Harbor or harness credential or an enrollment code. Change the remote access settings (`remoteControl`). Restore a backup or reset the server |
 | Secrets and tokens | Reveal a token. Lend a token an approval |
+| Triggers | Create, change, test or delete a trigger. The MCP tools for them exist so that an employee's call becomes a proposal; a person's token is refused ([TRIGGERS.md](TRIGGERS.md)) |
 | Guards | Release a freeze that a guard placed, even for an admin. No run of an employee releases any freeze. Changing guard or budget settings and extending a lineage past a limit are a person's too; today guard settings are set only in `settings.json`, and no route, tool or command changes them |
 
 Turning something down is not on the list. A token that may see a request may deny it, and needs no loan to do so.

@@ -15,6 +15,7 @@ namespace Armada.Server.Remote
     using Armada.Core.Settings;
     using Voltaic.A2A;
     using Voltaic.Mcp;
+    using Artifact = Voltaic.A2A.Artifact;
 
     /// <summary>
     /// Talks to the agents behind remote employees with Voltaic (AG-4.13): Agent Cards through <see cref="A2ACardResolver"/>

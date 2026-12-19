@@ -82,6 +82,11 @@ namespace Armada.Core.Services.Push
         public Lazy<ServerMessageCatalog?>? Catalog { get; set; } = null;
 
         /// <summary>
+        /// Each person's delivery preferences (AG-5.12), applied before a phone's own category switches. Null pushes as 1.8.0 did.
+        /// </summary>
+        public DeliveryPreferenceService? Preferences { get; set; } = null;
+
+        /// <summary>
         /// Number of tickets whose receipt has not been checked yet.
         /// </summary>
         public int PendingReceiptCount => _PendingReceipts.Count;
@@ -102,6 +107,7 @@ namespace Armada.Core.Services.Push
         private readonly Dictionary<string, DateTime> _Dedupe = new Dictionary<string, DateTime>(StringComparer.Ordinal);
         private readonly Dictionary<string, Queue<DateTime>> _RateWindows = new Dictionary<string, Queue<DateTime>>(StringComparer.Ordinal);
         private readonly Dictionary<string, PushPendingReceipt> _PendingReceipts = new Dictionary<string, PushPendingReceipt>(StringComparer.Ordinal);
+        private readonly PushedEntities _Pushed = new PushedEntities();
         private readonly object _IdleLock = new object();
         private int _InFlight = 0;
         private TaskCompletionSource<bool> _Idle = NewCompletedIdle();
@@ -120,7 +126,7 @@ namespace Armada.Core.Services.Push
 
         private static readonly HashSet<string> _ApprovalKinds = new HashSet<string>(StringComparer.Ordinal)
         {
-            InboxItemKinds.Review, InboxItemKinds.DeploymentApproval, InboxItemKinds.Proposal, InboxItemKinds.CliPermission
+            InboxItemKinds.Review, InboxItemKinds.DeploymentApproval, InboxItemKinds.Proposal, InboxItemKinds.CliPermission, InboxItemKinds.WakeAttention
         };
 
         #endregion
@@ -360,6 +366,33 @@ namespace Armada.Core.Services.Push
         }
 
         /// <summary>
+        /// Hook for a wake that holds its standing order until a person answers: announced once per wake to the person on whose
+        /// request the order runs.
+        /// </summary>
+        /// <param name="order">The order.</param>
+        /// <param name="wake">The wake that raised it.</param>
+        /// <param name="employeeName">Name of the employee.</param>
+        public void OnWakeAttention(StandingOrder? order, Wake? wake, string? employeeName)
+        {
+            if (order == null || wake == null) return;
+            PushOccurrence occurrence = FromWakeAttention(order, wake, employeeName);
+            if (IsNewState("wake:" + wake.Id, occurrence.Kind)) Enqueue(occurrence);
+        }
+
+        /// <summary>
+        /// Hook for a standing order Armada paused because its wakes kept failing: announced to the person on whose request the
+        /// order runs.
+        /// </summary>
+        /// <param name="order">The order as paused.</param>
+        /// <param name="employeeName">Name of the employee.</param>
+        public void OnStandingOrderPaused(StandingOrder? order, string? employeeName)
+        {
+            if (order == null) return;
+            PushOccurrence occurrence = FromStandingOrderPaused(order, employeeName);
+            if (IsNewState("standing_order:" + order.Id, occurrence.Kind + ":" + order.Revision.ToString(CultureInfo.InvariantCulture))) Enqueue(occurrence);
+        }
+
+        /// <summary>
         /// Hook for a runtime login that verification found signed out or expired: announced once per sign-out (until
         /// the login verifies again) to the login's owner and the tenant's admins, on devices that enable RuntimeLogin.
         /// </summary>
@@ -422,6 +455,7 @@ namespace Armada.Core.Services.Push
                         && d.Categories.Contains(occurrence.Category))
                     .ToList();
                 if (userDevices.Count == 0) continue;
+                if (Preferences != null && !(await Preferences.DecideAsync(recipient.UserId, occurrence.Kind, token).ConfigureAwait(false)).Push) continue;
                 if (!TryAdmit(recipient.UserId, occurrence.Kind, occurrence.EntityId, push)) continue;
 
                 int? badge = await CountPendingApprovalsAsync(recipient, token).ConfigureAwait(false);
@@ -433,7 +467,24 @@ namespace Armada.Core.Services.Push
             }
 
             if (messages.Count == 0) return 0;
+            _Pushed.Record(occurrence.EntityId, targets);
             return await SendAllAsync(messages, targets, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Withdraw the pushes sent for an item that was answered (AG-5.12): every phone that was shown it gets a data-only
+        /// message that tells the app to clear it. Phones are remembered while the Admiral runs.
+        /// </summary>
+        /// <param name="entityId">The answered item's id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Number of messages the push service accepted.</returns>
+        public async Task<int> WithdrawAsync(string? entityId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(entityId) || !_Settings.Push.Enabled) return 0;
+            List<PushDevice> shown = _Pushed.Take(entityId);
+            if (shown.Count == 0) return 0;
+            List<PushMessage> messages = shown.Select(d => PushedEntities.Withdrawal(d, entityId)).ToList();
+            return await SendAllAsync(messages, shown, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -950,6 +1001,62 @@ namespace Armada.Core.Services.Push
         }
 
         /// <summary>
+        /// Occurrence for a brief a root executive filed for its owner (AG-5.10).
+        /// </summary>
+        /// <param name="report">The brief.</param>
+        /// <param name="ownerUserId">The executive's owner.</param>
+        /// <returns>The occurrence.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when report is null.</exception>
+        public static PushOccurrence FromBrief(Report report, string? ownerUserId)
+        {
+            if (report == null) throw new ArgumentNullException(nameof(report));
+            PushOccurrence occurrence = new PushOccurrence();
+            occurrence.Category = PushCategoryEnum.Brief;
+            occurrence.Kind = PushNotificationKinds.Brief;
+            occurrence.TitleMessage = new ServerMessage(ServerMessages.BriefFiled);
+            occurrence.BodyMessage = new ServerMessage(ServerMessages.BriefBody, "executive", PushContentFormatter.Name(report.EmployeeName ?? report.EmployeeId), "title", PushContentFormatter.Summary(report.Title));
+            occurrence.EntityId = report.Id;
+            occurrence.TenantId = report.TenantId;
+            occurrence.OwnerUserId = ownerUserId;
+            occurrence.Url = "/executives/" + report.EmployeeId + "?tab=reports&report=" + report.Id;
+            return occurrence;
+        }
+
+        /// <summary>
+        /// Occurrence for a wake that holds its standing order until a person answers.
+        /// </summary>
+        /// <param name="order">The order.</param>
+        /// <param name="wake">The wake that raised it.</param>
+        /// <param name="employeeName">Name of the employee.</param>
+        /// <returns>The occurrence.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when order or wake is null.</exception>
+        public static PushOccurrence FromWakeAttention(StandingOrder order, Wake wake, string? employeeName)
+        {
+            ArgumentNullException.ThrowIfNull(order);
+            ArgumentNullException.ThrowIfNull(wake);
+            PushOccurrence occurrence = ForOrder(order, PushNotificationKinds.WakeAttention, wake.Id);
+            occurrence.TitleMessage = new ServerMessage(ServerMessages.WakeAttention, "employee", PushContentFormatter.Name(employeeName ?? order.EmployeeId));
+            occurrence.BodyMessage = new ServerMessage(ServerMessages.WakeAttentionBody, "order", PushContentFormatter.Name(order.Definition.Title), "condition", PushContentFormatter.Summary(wake.Condition ?? wake.Summary ?? ""));
+            return occurrence;
+        }
+
+        /// <summary>
+        /// Occurrence for a standing order Armada paused because its wakes kept failing.
+        /// </summary>
+        /// <param name="order">The order as paused.</param>
+        /// <param name="employeeName">Name of the employee.</param>
+        /// <returns>The occurrence.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when order is null.</exception>
+        public static PushOccurrence FromStandingOrderPaused(StandingOrder order, string? employeeName)
+        {
+            ArgumentNullException.ThrowIfNull(order);
+            PushOccurrence occurrence = ForOrder(order, PushNotificationKinds.StandingOrderPaused, order.Id);
+            occurrence.TitleMessage = new ServerMessage(ServerMessages.StandingOrderPaused);
+            occurrence.BodyMessage = new ServerMessage(ServerMessages.StandingOrderPausedBody, "order", PushContentFormatter.Name(order.Definition.Title), "employee", PushContentFormatter.Name(employeeName ?? order.EmployeeId));
+            return occurrence;
+        }
+
+        /// <summary>
         /// Occurrence for a pending Ask proposal (announced to the conversation's owner).
         /// </summary>
         /// <param name="proposal">Proposal.</param>
@@ -984,6 +1091,18 @@ namespace Armada.Core.Services.Push
         #endregion
 
         #region Private-Methods
+
+        private static PushOccurrence ForOrder(StandingOrder order, string kind, string entityId)
+        {
+            PushOccurrence occurrence = new PushOccurrence();
+            occurrence.Category = PushCategoryEnum.WakeAttention;
+            occurrence.Kind = kind;
+            occurrence.EntityId = entityId;
+            occurrence.TenantId = order.TenantId;
+            occurrence.OwnerUserId = order.RequestedByUserId;
+            occurrence.Url = WakeDesk.HrefOf(order);
+            return occurrence;
+        }
 
         private static TaskCompletionSource<bool> NewCompletedIdle()
         {

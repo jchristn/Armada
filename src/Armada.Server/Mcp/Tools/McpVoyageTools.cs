@@ -71,11 +71,16 @@ namespace Armada.Server.Mcp.Tools
                                     captainTarget = McpCaptainTargetSchema.Build("Optional captain target for this mission (first stage): a captain, any captain on a login, or any captain of a runtime, with an optional strategy and strict flag. Wins over requestedCaptainId"),
                                     tier = new { type = "string", description = "Optional minimum captain tier for this mission: Economy, Standard, or Premium" },
                                     employee = new { type = "string", description = "Optional employee (e.g. Worker, Judge, Test Engineer). When every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it" },
+                                    workspaceKind = McpWorkspaceSchema.Kind(),
+                                    workspace = McpWorkspaceSchema.Request(),
                                     mode = new { type = "string", description = "Optional mode: Implementation (default), Audit, or Research. Audit and Research are read-only report modes whose empty diff counts as success; every stage of the mission gets this mode" },
                                     key = new { type = "string", description = "Optional key naming this mission so a later mission can name it as parentKey" },
                                     parentKey = new { type = "string", description = "Optional key of an earlier mission in this dispatch: this mission becomes its child and starts once the parent finishes, on its result. Use it only when this mission needs the parent's code; unrelated missions run in parallel. An unknown or later key creates nothing" },
                                     branchStrategy = new { type = "string", description = "Optional branch relationship to the parent: New, ContinueParent (default for the first child) or ForkFromParent (default for later children)" },
-                                    ownedPaths = new { type = "array", items = new { type = "string" }, description = "Optional files or directories (trailing / for a directory) this mission may change; missions that can run at the same time should not share them" }
+                                    ownedPaths = new { type = "array", items = new { type = "string" }, description = "Optional files or directories (trailing / for a directory) this mission may change; missions that can run at the same time should not share them" },
+                                    duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Optional duty of the work (default: the employee's first, else Build)" },
+                                    estimate = new { type = "object", description = "Optional size of the work. With an estimate or a verifier on any mission, the dispatch first passes the plan validator and the fit check, and one that does not fit creates nothing (PlanDoesNotFit); preview_fit runs the same check", properties = new { files = new { type = "integer" }, steps = new { type = "integer" }, contextTokens = new { type = "integer" } } },
+                                    verifier = new { type = "string", description = "Optional employee (ID or name) that does the verifying stages of this mission; never its builder" }
                                 }
                             }
                         },
@@ -267,7 +272,7 @@ namespace Armada.Server.Mcp.Tools
                     }
                     catch (ArgumentException ex) when (!(ex is CollectionLimitExceededException || ex is PagingException))
                     {
-                        return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex));
+                        return (object)McpToolError.FromException(ex);
                     }
                 });
 

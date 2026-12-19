@@ -49,5 +49,10 @@ namespace Armada.Core.Services
 
         /// <summary>Plan branchStrategy (continue or fork), or null for the default rule.</summary>
         public string? BranchStrategy { get; set; } = null;
+
+        /// <summary>
+        /// The slice as the plan and the fit check settled it (contract v5), or null for a slice with no v5 field.
+        /// </summary>
+        public PlanSlice? Slice { get; set; } = null;
     }
 }

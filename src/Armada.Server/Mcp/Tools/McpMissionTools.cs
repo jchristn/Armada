@@ -104,7 +104,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "create_mission",
-                "Create and dispatch a standalone mission to a vessel",
+                "Create and dispatch a standalone mission to a vessel, or, with workspaceKind Scratch or None, one that needs no repository",
                 new
                 {
                     type = "object",
@@ -112,10 +112,12 @@ namespace Armada.Server.Mcp.Tools
                     {
                         title = new { type = "string", description = "Mission title" },
                         description = new { type = "string", description = "Mission description/instructions" },
-                        vesselId = new { type = "string", description = "Target vessel ID (vsl_ prefix)" },
+                        vesselId = new { type = "string", description = "Target vessel ID (vsl_ prefix). Required for workspaceKind Dock" },
                         voyageId = new { type = "string", description = "Optional voyage ID to associate with (vyg_ prefix)" },
                         employee = new { type = "string", description = "Employee ID or name for this mission (e.g. Worker, Architect, Judge, Test Engineer)" },
                         duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Duty of the work (default: the employee's first). With no employee, the built-in employee of the duty does it" },
+                        workspaceKind = McpWorkspaceSchema.Kind(),
+                        workspace = McpWorkspaceSchema.Request(),
                         mode = new { type = "string", description = "Execution mode: Implementation (default), Audit, or Research. Audit and Research are read-only modes that produce a written report instead of a commit; their empty diff is treated as success." },
                         tier = new { type = "string", description = "Optional minimum captain tier for this mission (Economy, Standard, or Premium); only captains at or above it are assigned" },
                         requestedCaptainId = new { type = "string", description = "Optional preferred captain (cpt_ prefix); when busy, dispatch falls back by tier" },
@@ -140,13 +142,13 @@ namespace Armada.Server.Mcp.Tools
                             }
                         }
                     },
-                    required = new[] { "title", "description", "vesselId" }
+                    required = new[] { "title", "description" }
                 },
                 async (args) =>
                 {
                     MissionCreateArgs request = JsonSerializer.Deserialize<MissionCreateArgs>(args!.Value, _JsonOptions)!;
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
-                    if (await McpCallerScope.ReadVesselAsync(database, caller, request.VesselId).ConfigureAwait(false) == null)
+                    if (!String.IsNullOrWhiteSpace(request.VesselId) && await McpCallerScope.ReadVesselAsync(database, caller, request.VesselId).ConfigureAwait(false) == null)
                         return (object)McpToolError.NotFound("Vessel not found");
                     if (!String.IsNullOrEmpty(request.VoyageId) && await McpCallerScope.ReadVoyageAsync(database, caller, request.VoyageId).ConfigureAwait(false) == null)
                         return (object)McpToolError.NotFound("Voyage not found");
@@ -155,11 +157,16 @@ namespace Armada.Server.Mcp.Tools
                     mission.UserId = caller.UserId;
                     mission.Title = request.Title;
                     mission.Description = request.Description;
-                    mission.VesselId = request.VesselId;
+                    mission.VesselId = String.IsNullOrWhiteSpace(request.VesselId) ? null : request.VesselId;
+                    mission.WorkspaceKind = request.WorkspaceKind;
+                    mission.Workspace = request.Workspace;
                     if (request.VoyageId != null)
                         mission.VoyageId = request.VoyageId;
                     try { await new StageEmployeeResolver(database).AssignRequestedAsync(mission, request.Employee, request.Duty).ConfigureAwait(false); }
-                    catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex)); }
+                    catch (ArgumentException ex) { return (object)McpToolError.FromException(ex); }
+                    WorkspaceKindDefaults.Settle(mission);
+                    if (String.IsNullOrWhiteSpace(request.VesselId) && mission.WorkspaceKind == WorkspaceKindEnum.Dock)
+                        return (object)McpToolError.InvalidArgument("vesselId is required for a mission that works in a dock; set workspaceKind to Scratch or None for work without a repository.");
                     if (!String.IsNullOrWhiteSpace(request.Tier) && Enum.TryParse<CaptainTierEnum>(request.Tier.Trim(), true, out CaptainTierEnum missionTier))
                         mission.Tier = missionTier;
                     if (!String.IsNullOrWhiteSpace(request.Mode) && Enum.TryParse<MissionModeEnum>(request.Mode.Trim(), true, out MissionModeEnum missionMode))
@@ -280,7 +287,7 @@ namespace Armada.Server.Mcp.Tools
                     try { await new MissionHierarchyValidator(database, settings ?? new ArmadaSettings()).NormalizeAsync(mission, true, previousParent).ConfigureAwait(false); }
                     catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex)); }
                     try { await new StageEmployeeResolver(database).ReassignAsync(mission, request.Employee, request.Duty).ConfigureAwait(false); }
-                    catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex)); }
+                    catch (ArgumentException ex) { return (object)McpToolError.FromException(ex); }
                     catch (InvalidOperationException ex) { return (object)McpToolError.Conflict(ex.Message); }
                     if (!String.IsNullOrWhiteSpace(request.Mode) && Enum.TryParse<MissionModeEnum>(request.Mode.Trim(), true, out MissionModeEnum updatedMode))
                         mission.Mode = updatedMode;

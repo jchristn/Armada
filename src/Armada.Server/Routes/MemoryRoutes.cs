@@ -77,6 +77,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Query("summaryContains", "Summary (or content) substring (case-insensitive)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("scope", "Visibility (TenantWide or UserSpecific)", false))
                 .WithParameter(OpenApiParameterMetadata.Query("minSalience", "Minimum salience (0.0-1.0)", false))
+                .WithParameter(OpenApiParameterMetadata.Query("key", "Exact stable key", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<Memory>>("Paged memories")));
 
             app.Post<MemoryEnumerateRequest>("/api/v1/memories/enumerate", async (ApiRequest req) =>

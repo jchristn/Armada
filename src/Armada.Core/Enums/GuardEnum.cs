@@ -69,6 +69,16 @@ namespace Armada.Core.Enums
         HireRate,
 
         /// <summary>
+        /// Parallel assignments from one act of assign_work. An act that names more is refused.
+        /// </summary>
+        FanOutWidth,
+
+        /// <summary>
+        /// Wakes of one employee in an hour, over all its standing orders and triggers.
+        /// </summary>
+        WakeRate,
+
+        /// <summary>
         /// Hands from agent to agent in one causal chain, counted from its root.
         /// </summary>
         HopLimit

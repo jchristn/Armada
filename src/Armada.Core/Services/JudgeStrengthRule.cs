@@ -53,7 +53,9 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The tier a Judge needs: the highest effective tier among the authors, or null when there are none.
+        /// The tier a verifier needs: the highest effective tier among the authors, or null when there are none. Restated for
+        /// duties (AG-6.4): a verifier on the weakest tier is never the last word on work produced at that tier, so work whose
+        /// authors are all Economy needs a Standard verifier.
         /// </summary>
         /// <param name="authors">Captains that ran the reviewed stages.</param>
         /// <returns>The tier, or null.</returns>
@@ -63,7 +65,8 @@ namespace Armada.Core.Services
             if (authors == null) throw new ArgumentNullException(nameof(authors));
             List<Captain> list = authors.Where(a => a != null).ToList();
             if (list.Count == 0) return null;
-            return list.Max(CaptainTierSelector.EffectiveTier);
+            CaptainTierEnum highest = list.Max(CaptainTierSelector.EffectiveTier);
+            return highest == CaptainTierEnum.Economy ? CaptainTierEnum.Standard : highest;
         }
 
         /// <summary>

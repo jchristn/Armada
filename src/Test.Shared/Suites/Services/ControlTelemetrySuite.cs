@@ -15,6 +15,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Hiring;
+    using Armada.Core.Services.Triggers;
     using Armada.Core.Settings;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -32,7 +33,7 @@ namespace Test.Shared.Suites.Services
 
         private const string SuiteId = "Services.ControlTelemetry";
         private static readonly string[] _Prefixes = { "armada.turns.", "armada.authority.", "armada.proposals.", "armada.approvals.", "armada.reveals.", "armada.elevations.", "armada.attention.", "armada.guards.", "armada.freezes.", "armada.lineages.", "armada.hires." };
-        private static readonly HashSet<string> _Keys = new HashSet<string>(StringComparer.Ordinal) { "kind", "outcome", "result", "class", "actor", "via", "what", "client", "guard", "action", "scope", "origin", "root" };
+        private static readonly HashSet<string> _Keys = new HashSet<string>(StringComparer.Ordinal) { "kind", "outcome", "result", "class", "actor", "via", "what", "client", "guard", "action", "scope", "origin", "root", "source", "urgency" };
         // The A2A series have their own bounded labels (docs/TELEMETRY.md).
         private static readonly HashSet<string> _A2AKeys = new HashSet<string>(StringComparer.Ordinal) { "method", "protocol", "state", "reason" };
 
@@ -185,7 +186,7 @@ namespace Test.Shared.Suites.Services
             {
                 HashSet<string> series = Series();
                 string folder = Path.Combine(DashboardSource.RepoRoot(), "docker", "armada", "observability");
-                foreach (string uid in new[] { "armada-attention", "armada-guards", "armada-organization", "armada-a2a" })
+                foreach (string uid in new[] { "armada-attention", "armada-guards", "armada-organization", "armada-wakes", "armada-a2a" })
                 {
                     GrafanaDashboardFile dashboard = JsonSerializer.Deserialize<GrafanaDashboardFile>(File.ReadAllText(Path.Combine(folder, "grafana", "dashboards", uid + ".json")))!;
                     AssertEqual(uid, dashboard.Uid, "uid");
@@ -202,6 +203,7 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(expressions.Count > 0, "a rule");
                 foreach (string expression in expressions) AssertQueries(expression, series, "rules");
                 AssertContains("armada_lineages_frozen_longest_seconds) > 3600", rules, "a lineage frozen for more than an hour");
+                AssertContains("armada_wakes_lag_seconds_bucket[10m]))) > 60", rules, "wakes late by more than a minute");
                 AssertContains("armada_a2a_auth_failures_total[15m])) > 20", rules, "refused A2A credentials");
                 AssertContains("/etc/prometheus/prometheus-rules.yml", File.ReadAllText(Path.Combine(folder, "prometheus.yml")), "Prometheus loads the rules");
                 foreach (string compose in new[] { "compose.yaml", "compose.split.yaml" })
@@ -249,7 +251,7 @@ namespace Test.Shared.Suites.Services
             LineageTelemetry.Tripped(new GuardEvent());
             HiringTelemetry.Hired(false, HireOutcomeEnum.Hired);
             TurnTelemetry.Ended(new Turn(), TurnStateEnum.Finished, DateTime.UtcNow);
-            foreach (Type instruments in new[] { typeof(RetuneTelemetry), typeof(AgentTaskTelemetry), typeof(DirectoryTelemetry), typeof(OrganizationTelemetry), typeof(Armada.Core.Services.Peers.PeerTelemetry), typeof(Armada.Server.A2A.A2ATelemetry) })
+            foreach (Type instruments in new[] { typeof(RetuneTelemetry), typeof(AgentTaskTelemetry), typeof(DirectoryTelemetry), typeof(OrganizationTelemetry), typeof(WakeTelemetry), typeof(TriggerTelemetry), typeof(InboxTelemetry), typeof(Armada.Core.Services.Peers.PeerTelemetry), typeof(Armada.Server.A2A.A2ATelemetry) })
                 System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(instruments.TypeHandle);
             using TestDatabase unused = TestDatabaseHelper.CreateDatabaseAsync().GetAwaiter().GetResult();
             _ = new ControlTelemetry(unused.Driver);

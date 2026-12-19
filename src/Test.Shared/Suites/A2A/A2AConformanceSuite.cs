@@ -51,6 +51,7 @@ namespace Test.Shared.Suites.A2A
                 Case("card_access", "Public serves without a credential, Tenant needs one, None, retired and another tenant's address answer 404, a bad credential 401", AccessAsync),
                 Case("directory_paged", "GET /a2a/{tenant} lists the exposed cards in pages and needs a credential", DirectoryAsync),
                 Case("send_get_list", "SendMessage over JSON-RPC completes with the turn's answer as an artifact; GetTask and ListTasks read it back", SendAsync),
+                Case("file_parts", "A file part becomes an artifact the run reads; a file the run attaches to its task comes back in the result; a credential in a file is refused", FilesAsync),
                 Case("http_json_second_client", "A client on HttpClient alone reads the card, sends, gets and lists over HTTP+JSON", SecondClientAsync),
                 Case("stream_and_subscribe", "SendStreamingMessage streams Submitted to Completed; SubscribeToTask follows a task that is working", StreamAsync),
                 Case("repeated_message_id", "The same message id returns the task it made, and no second record", RepeatAsync),
@@ -215,6 +216,53 @@ namespace Test.Shared.Suites.A2A
             }).ConfigureAwait(false);
             A2ATask second = followUp.Task!.Status.State == TaskState.Completed ? followUp.Task : await world.WaitForAsync(client, followUp.Task.Id, TaskState.Completed).ConfigureAwait(false);
             AssertEqual(record.ConversationId, (await world.RecordOfAsync(second.Id).ConfigureAwait(false)).ConversationId, "the same context, the same conversation");
+        }
+
+        private static async Task FilesAsync(A2AWorld world)
+        {
+            string read = String.Empty;
+            string attached = String.Empty;
+            string foreign = String.Empty;
+            Armada.Core.Models.AgentTask other = await world.Db.AgentTasks.CreateAsync(new Armada.Core.Models.AgentTask { TenantId = Constants.DefaultTenantId, EmployeeId = world.Executive.Id, Title = "another" }, "made").ConfigureAwait(false);
+            world.Organization.Play(world.Captain.Name, run => new ScriptedCaptainScript().Then(async r =>
+            {
+                read = (await r.CallAsync("get_artifact", new { artifactId = Id(r.Prompt, "atf_") }).ConfigureAwait(false)).Text;
+                foreign = (await r.CallAsync("put_artifact", new { name = "no.txt", text = "no", attachTo = "A2AFilePart", attachToId = other.Id }).ConfigureAwait(false)).Text;
+                attached = (await r.CallAsync("put_artifact", new { name = "answer.csv", text = "a,b", attachTo = "A2AFilePart", attachToId = Id(r.Prompt, "tsk_") }).ConfigureAwait(false)).Text;
+            }).Say("See the file."));
+            A2AClient client = world.Rpc(world.Server.AdminToken);
+            SendMessageResponse sent = await client.SendMessageAsync(WithFile("The limit is 50.")).ConfigureAwait(false);
+            A2ATask task = sent.Task!.Status.State == TaskState.Completed ? sent.Task : await world.WaitForAsync(client, sent.Task.Id, TaskState.Completed).ConfigureAwait(false);
+            AssertContains("The limit is 50.", read, "the run reads the caller's file");
+            AssertContains("not the one this run does", foreign, "a run attaches only to its own task");
+            AssertContains("atf_", attached);
+            List<Part> parts = task.Artifacts!.Single().Parts;
+            AssertContains("See the file.", parts[0].Text!);
+            Part file = parts.Single(p => p.Raw != null);
+            AssertEqual("answer.csv", file.Filename, "the file the run attached, and not the caller's own");
+            AssertEqual("a,b", System.Text.Encoding.UTF8.GetString(file.Raw!));
+            Armada.Core.Models.AgentTask record = await world.RecordOfAsync(task.Id).ConfigureAwait(false);
+            List<Armada.Core.Models.Artifact> stored = await world.Db.Artifacts.EnumerateAttachedAsync(ArtifactAttachmentKindEnum.A2AFilePart, record.Id, 10).ConfigureAwait(false);
+            AssertEqual(2, stored.Count);
+            AssertEqual(ArtifactOriginEnum.A2A, stored.Single(a => a.Name == "notes.txt").Origin);
+
+            string refused = String.Empty;
+            try { await client.SendMessageAsync(WithFile("-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----")).ConfigureAwait(false); }
+            catch (Exception ex) { refused = ex.Message; }
+            AssertContains("notes.txt", refused, "the refusal names the file");
+            AssertFalse(refused.Contains("MIIEow", StringComparison.Ordinal), "and never its content");
+        }
+
+        private static SendMessageRequest WithFile(string content)
+        {
+            SendMessageRequest request = A2AWorld.Ask("Read the file.");
+            request.Message.Parts.Add(Part.FromRaw(System.Text.Encoding.UTF8.GetBytes(content), "text/plain", "notes.txt"));
+            return request;
+        }
+
+        private static string Id(string text, string prefix)
+        {
+            return System.Text.RegularExpressions.Regex.Match(text, prefix + "[A-Za-z0-9_]+").Value;
         }
 
         private static async Task SecondClientAsync(A2AWorld world)

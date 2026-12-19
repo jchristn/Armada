@@ -166,7 +166,7 @@ namespace Test.Shared.Suites.Services
             {
                 string text = StageOutputContract.For(DutyEnum.Plan);
                 AssertContains("armada-plan", text);
-                AssertContains("\"contractVersion\": 4", text);
+                AssertContains("\"contractVersion\": 5", text);
                 AssertContains("| missions[].parent |", text);
                 AssertContains("ownedPaths", text);
                 AssertContains("waitForOtherMissions", text);

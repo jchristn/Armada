@@ -134,6 +134,11 @@ namespace Armada.Core.Services
         public string? McpUrl { get; set; } = null;
 
         /// <summary>
+        /// Tool servers granted to the run's employee that this run gets (AG-6.10), written beside Armada's own entry.
+        /// </summary>
+        public List<Armada.Core.Models.ToolServerLaunchEntry> ToolServers { get; set; } = new List<Armada.Core.Models.ToolServerLaunchEntry>();
+
+        /// <summary>
         /// Armada's MCP URL, or null when neither a URL nor a valid port is set.
         /// </summary>
         /// <returns>The URL, or null.</returns>

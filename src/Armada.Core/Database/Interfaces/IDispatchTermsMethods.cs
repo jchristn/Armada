@@ -81,5 +81,15 @@ namespace Armada.Core.Database.Interfaces
         /// <returns>The number of voyages and of missions outside one.</returns>
         /// <exception cref="ArgumentNullException">employeeId is null or empty.</exception>
         Task<long> CountRunningAsync(string tenantId, string employeeId, CancellationToken token = default);
+
+        /// <summary>
+        /// The missions an employee asked for that have started and not finished: what holds its Dispatch parallel limit (AG-6.12).
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="employeeId">Employee id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The missions, oldest first.</returns>
+        /// <exception cref="ArgumentNullException">employeeId is null or empty.</exception>
+        Task<List<DispatchRunningMission>> EnumerateStartedAsync(string tenantId, string employeeId, CancellationToken token = default);
     }
 }

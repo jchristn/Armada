@@ -16,6 +16,7 @@ from ..models.mission_mode_enum import MissionModeEnum
 from ..models.mission_status_enum import MissionStatusEnum
 from ..models.review_deny_action_enum import ReviewDenyActionEnum
 from ..models.stage_overrun_action_enum import StageOverrunActionEnum
+from ..models.workspace_kind_enum import WorkspaceKindEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names, utc_text
 
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
     from ..models.mission_playbook_snapshot_input import MissionPlaybookSnapshotInput
     from ..models.mission_wait_interval_input import MissionWaitIntervalInput
     from ..models.runtime_activity_input import RuntimeActivityInput
+    from ..models.scratch_workspace_request_input import ScratchWorkspaceRequestInput
     from ..models.selected_playbook_input import SelectedPlaybookInput
     from ..models.worker_envelope_input import WorkerEnvelopeInput
 
@@ -49,6 +51,8 @@ _WIRE_NAMES = camel_names(
     "Description",
     "Status",
     "Mode",
+    "WorkspaceKind",
+    "Workspace",
     "Priority",
     "RedispatchAttempts",
     "OutputRepairAttempts",
@@ -161,6 +165,8 @@ class MissionInput:
         description (None | str | Unset):
         status (MissionStatusEnum | Unset):
         mode (MissionModeEnum | Unset):
+        workspace_kind (WorkspaceKindEnum | Unset):
+        workspace (None | ScratchWorkspaceRequestInput | Unset):
         priority (int | Unset):
         redispatch_attempts (int | Unset):
         output_repair_attempts (int | Unset):
@@ -268,6 +274,8 @@ class MissionInput:
     description: None | str | Unset = UNSET
     status: MissionStatusEnum | Unset = UNSET
     mode: MissionModeEnum | Unset = UNSET
+    workspace_kind: WorkspaceKindEnum | Unset = UNSET
+    workspace: None | ScratchWorkspaceRequestInput | Unset = UNSET
     priority: int | Unset = UNSET
     redispatch_attempts: int | Unset = UNSET
     output_repair_attempts: int | Unset = UNSET
@@ -365,6 +373,7 @@ class MissionInput:
         from ..models.captain_target_input import CaptainTargetInput  # noqa: PLC0415
         from ..models.mission_assignment_blocker_input import MissionAssignmentBlockerInput  # noqa: PLC0415
         from ..models.runtime_activity_input import RuntimeActivityInput  # noqa: PLC0415
+        from ..models.scratch_workspace_request_input import ScratchWorkspaceRequestInput  # noqa: PLC0415
         from ..models.worker_envelope_input import WorkerEnvelopeInput  # noqa: PLC0415
 
         id = self.id
@@ -442,6 +451,18 @@ class MissionInput:
         mode: str | Unset = UNSET
         if not isinstance(self.mode, Unset):
             mode = self.mode.value
+
+        workspace_kind: str | Unset = UNSET
+        if not isinstance(self.workspace_kind, Unset):
+            workspace_kind = self.workspace_kind.value
+
+        workspace: dict[str, Any] | None | Unset
+        if isinstance(self.workspace, Unset):
+            workspace = UNSET
+        elif isinstance(self.workspace, ScratchWorkspaceRequestInput):
+            workspace = self.workspace.to_dict()
+        else:
+            workspace = self.workspace
 
         priority = self.priority
 
@@ -986,6 +1007,10 @@ class MissionInput:
             field_dict["Status"] = status
         if mode is not UNSET:
             field_dict["Mode"] = mode
+        if workspace_kind is not UNSET:
+            field_dict["WorkspaceKind"] = workspace_kind
+        if workspace is not UNSET:
+            field_dict["Workspace"] = workspace
         if priority is not UNSET:
             field_dict["Priority"] = priority
         if redispatch_attempts is not UNSET:
@@ -1181,6 +1206,7 @@ class MissionInput:
         from ..models.mission_playbook_snapshot_input import MissionPlaybookSnapshotInput  # noqa: PLC0415
         from ..models.mission_wait_interval_input import MissionWaitIntervalInput  # noqa: PLC0415
         from ..models.runtime_activity_input import RuntimeActivityInput  # noqa: PLC0415
+        from ..models.scratch_workspace_request_input import ScratchWorkspaceRequestInput  # noqa: PLC0415
         from ..models.selected_playbook_input import SelectedPlaybookInput  # noqa: PLC0415
         from ..models.worker_envelope_input import WorkerEnvelopeInput  # noqa: PLC0415
 
@@ -1308,6 +1334,30 @@ class MissionInput:
             mode = UNSET
         else:
             mode = MissionModeEnum(_mode)
+
+        _workspace_kind = d.pop("WorkspaceKind", UNSET)
+        workspace_kind: WorkspaceKindEnum | Unset
+        if isinstance(_workspace_kind, Unset):
+            workspace_kind = UNSET
+        else:
+            workspace_kind = WorkspaceKindEnum(_workspace_kind)
+
+        def _parse_workspace(data: object) -> None | ScratchWorkspaceRequestInput | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                workspace_type_0 = ScratchWorkspaceRequestInput.from_dict(data)
+
+                return workspace_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | ScratchWorkspaceRequestInput | Unset, data)
+
+        workspace = _parse_workspace(d.pop("Workspace", UNSET))
 
         priority = d.pop("Priority", UNSET)
 
@@ -2195,6 +2245,8 @@ class MissionInput:
             description=description,
             status=status,
             mode=mode,
+            workspace_kind=workspace_kind,
+            workspace=workspace,
             priority=priority,
             redispatch_attempts=redispatch_attempts,
             output_repair_attempts=output_repair_attempts,

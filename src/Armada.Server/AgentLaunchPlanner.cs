@@ -64,18 +64,19 @@ namespace Armada.Server
         /// <returns>The prompt.</returns>
         internal async Task<string> BuildInstructionsAsync(Captain captain, Mission mission, Vessel? vessel, Dock dock)
         {
-            Vessel launchVessel = vessel ?? new Vessel
+            bool usesDock = mission.WorkspaceKind == WorkspaceKindEnum.Dock;
+            Vessel launchVessel = vessel ?? (usesDock ? new Vessel
             {
                 Name = "Unknown Vessel",
                 DefaultBranch = dock.BranchName ?? mission.BranchName ?? "main"
-            };
+            } : WorkspaceVessel.For(mission));
             string prompt = await MissionPromptBuilder.BuildLaunchPromptAsync(mission, launchVessel, captain, dock, _PromptTemplates, default,
                 await new ImportedObjectiveText(_Handler.Database).ForMissionAsync(mission).ConfigureAwait(false)).ConfigureAwait(false);
 
             // Commit message guidance always applies; the Armada trailers are added only when commit metadata is on.
             Dictionary<string, string> templateContext = _Templates.BuildContext(mission, captain, null, null, dock);
             string commitInstructions = await _Templates.RenderCommitInstructionsAsync(_Handler.Settings.MessageTemplates, templateContext).ConfigureAwait(false);
-            if (!String.IsNullOrEmpty(commitInstructions))
+            if (usesDock && !String.IsNullOrEmpty(commitInstructions))
                 prompt += "\n\n" + commitInstructions;
             return MissionPromptBuilder.AppendContractReminder(prompt, DutyResolver.Of(mission), (await ReadLaunchProfileAsync(captain).ConfigureAwait(false))?.Rendering);
         }
@@ -106,6 +107,8 @@ namespace Armada.Server
                 permission = new AgentLaunchPermission { Policy = CliPermissionPolicyEnum.Refuse, PromptTimeoutSeconds = permission.PromptTimeoutSeconds };
                 WriteMissionLogNote(launch.LogFilePath, "shadow run: command policy Refuse, harness read only");
             }
+            ToolServerLaunchSet toolServers = await PlanToolServersAsync(launch, remote, shadow).ConfigureAwait(false);
+            string toolSection = ToolServerLaunchPlanner.PromptSection(toolServers.Entries);
             HarborLaunchDisplay? display = remote == null ? null : await BuildDisplayAsync(launch).ConfigureAwait(false);
             Employee? executive = display == null ? null : await HarborLaunchOrigin.ExecutiveAsync(_Handler.Database, mission.LineageId, _Handler.Logging).ConfigureAwait(false);
             if (display != null)
@@ -113,6 +116,10 @@ namespace Armada.Server
                 display.ExecutiveName = executive?.Name;
                 await HarborLaunchOrigin.DescribeEmployeeAsync(_Handler.Database, display, mission.EmployeeId, executive, _Handler.Logging).ConfigureAwait(false);
             }
+
+            // AG-6.11: what this run reads from outside is recorded; a tool server's output never passes through Armada.
+            await UntrustedInputRecorder.RecordAsync(_Handler.Database, _Handler.Logging, mission, "prompt", UntrustedInputRecorder.SourcesOf(launch.Instructions)).ConfigureAwait(false);
+            await UntrustedInputRecorder.RecordAsync(_Handler.Database, _Handler.Logging, mission, "tool_servers", toolServers.Entries.Select(e => e.Name).ToList()).ConfigureAwait(false);
 
             AgentLaunchEnvironment environment = new AgentLaunchEnvironment();
             if (remote == null) AddMcpConnection(environment, mcp);
@@ -135,7 +142,8 @@ namespace Armada.Server
                 HarborId = remote?.HarborId,
                 WorkingDirectory = launch.Dock.WorktreePath,
                 Model = captain.Model,
-                Instructions = launch.Instructions,
+                Instructions = toolSection.Length == 0 ? launch.Instructions : launch.Instructions + "\n\n" + toolSection,
+                ToolServers = toolServers.Entries,
                 Environment = environment,
                 Mcp = mcp,
                 Permission = permission,
@@ -150,6 +158,25 @@ namespace Armada.Server
         #endregion
 
         #region Private-Methods
+
+        private async Task<ToolServerLaunchSet> PlanToolServersAsync(AgentLaunchContext launch, RemoteAgentRuntime? remote, bool shadow)
+        {
+            Mission mission = launch.Mission;
+            string host = remote?.HarborId ?? ToolServer.AdmiralHost;
+            ToolServerLaunchSet set = await ToolServerLaunchPlanner.PlanAsync(_Handler.Database, mission.TenantId, mission.EmployeeId, host, launch.Captain.Runtime, shadow).ConfigureAwait(false);
+            if (remote != null && set.Entries.Count > 0)
+            {
+                // The Harbor writes its run's configuration itself and is not told of tool servers before AG-6.28.
+                foreach (ToolServerLaunchEntry entry in set.Entries)
+                    set.Skipped.Add(new ToolServerLaunchSkip { ToolServerId = entry.ToolServerId, Name = entry.Name, Reason = ToolServerLaunchSkipEnum.WrongHost, Message = "a Harbor is not given tool servers yet" });
+                set.Entries.Clear();
+            }
+
+            if (set.Entries.Count > 0) WriteMissionLogNote(launch.LogFilePath, "tool servers: " + String.Join(", ", set.Entries.Select(e => e.Name + " (" + e.EffectClass + ")")));
+            foreach (ToolServerLaunchSkip skip in set.Skipped)
+                WriteMissionLogNote(launch.LogFilePath, "tool server " + skip.Name + " left out: " + skip.Message);
+            return set;
+        }
 
         private async Task<AgentLaunchMcp> PlanMcpAsync(AgentLaunchContext launch)
         {
@@ -238,7 +265,7 @@ namespace Armada.Server
         /// </summary>
         private static void AddToolScope(AgentLaunchEnvironment environment, Mission mission)
         {
-            environment.Add(DutyToolScope.EnvironmentVariable, DutyToolScope.Format(DutyToolScope.ForDuty(DutyResolver.OfOrBuild(mission))), "tools shown up front");
+            environment.Add(DutyToolScope.EnvironmentVariable, DutyToolScope.Format(DutyToolScope.ForMission(mission)), "tools shown up front");
         }
 
         /// <summary>

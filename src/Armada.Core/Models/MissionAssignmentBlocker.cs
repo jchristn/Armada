@@ -56,6 +56,12 @@ namespace Armada.Core.Models
         public int BlockingMissionCount { get; set; } = 0;
 
         /// <summary>
+        /// Ready missions of the same tenant that are tried before this one, when it waits for a free captain or a free
+        /// place. Work is served by priority, and within a priority in turn by lineage root. Null for other reasons.
+        /// </summary>
+        public int? WaitingAheadCount { get; set; } = null;
+
+        /// <summary>
         /// What each captain is doing, for captain reasons: the first <see cref="MaxListed"/> captains by name. Only
         /// captains visible to the mission's tenant are listed. <see cref="CaptainCount"/> is the full count.
         /// </summary>

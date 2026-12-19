@@ -6,7 +6,7 @@
     "attention"
   ],
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "timezone": "browser",
   "time": {
     "from": "now-24h",
@@ -18,6 +18,11 @@
       "title": "Armada Guards and Freezes",
       "type": "link",
       "url": "/d/armada-guards"
+    },
+    {
+      "title": "Armada Wakes and Triggers",
+      "type": "link",
+      "url": "/d/armada-wakes"
     }
   ],
   "panels": [
@@ -279,6 +284,63 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Wakes that needed a person",
+      "description": "Wakes per hour that ended in Attention (a person is needed) or Escalated (raised with a manager). Each holds its standing order until it is answered.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_wakes_total{outcome=~\"attention|escalated\"}[1h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Time to answer a wake",
+      "description": "Time until a person answered what a wake raised.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(armada_attention_wait_seconds_bucket{kind=\"standing_order\"}[6h])))",
+          "refId": "A",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(armada_attention_wait_seconds_bucket{kind=\"standing_order\"}[6h])))",
+          "refId": "B",
+          "legendFormat": "p95"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
       }
     }
   ]

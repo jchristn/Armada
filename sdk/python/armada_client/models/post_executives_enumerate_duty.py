@@ -10,6 +10,8 @@ class PostExecutivesEnumerateDuty(OpenStrEnum):
     MANAGE = "Manage"
     PLAN = "Plan"
     RECORD = "Record"
+    RESEARCH = "Research"
     REVIEWUSABILITY = "ReviewUsability"
     SPECIFY = "Specify"
     TEST = "Test"
+    TRIAGE = "Triage"

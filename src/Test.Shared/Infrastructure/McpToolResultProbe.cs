@@ -42,6 +42,11 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public string? Status { get; set; } = null;
 
+        /// <summary>
+        /// Outcome a preview reports (for example Refused), or null.
+        /// </summary>
+        public string? Outcome { get; set; } = null;
+
         #endregion
 
         #region Constructors-and-Factories

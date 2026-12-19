@@ -33,6 +33,10 @@ namespace Armada.Core.Models
         [CollectionBound(32, Reason = "One per reference pipeline the gate ran")]
         public List<GatePipelineResult> Pipelines { get; set; } = new List<GatePipelineResult>();
 
+        /// <summary>The stages of the gate by workspace kind (AG-6.7).</summary>
+        [CollectionBound(3, Reason = "One per workspace kind")]
+        public List<GateWorkspaceResult> Workspaces { get; set; } = new List<GateWorkspaceResult>();
+
         /// <summary>The measures.</summary>
         [CollectionBound(64, Reason = "One per gate measure (G1 to G12 and their parts)")]
         public List<GateMeasure> Measures { get; set; } = new List<GateMeasure>();

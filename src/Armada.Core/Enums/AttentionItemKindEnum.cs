@@ -42,6 +42,9 @@ namespace Armada.Core.Enums
         Freeze,
 
         /// <summary>A lineage.</summary>
-        Lineage
+        Lineage,
+
+        /// <summary>A standing order that a wake holds until a person answers, or one a person pauses or resumes.</summary>
+        StandingOrder
     }
 }

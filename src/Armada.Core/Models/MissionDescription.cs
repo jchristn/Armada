@@ -12,6 +12,18 @@ namespace Armada.Core.Models
         #region Public-Members
 
         /// <summary>
+        /// Where the work runs (2.0.0, AG-6.7): Dock (the default, a worktree of the vessel), Scratch (a plain directory
+        /// Armada makes) or None (no files). Every stage of the mission gets it. Only a dock lands.
+        /// </summary>
+        public WorkspaceKindEnum WorkspaceKind { get; set; } = WorkspaceKindEnum.Dock;
+
+        /// <summary>
+        /// What a Scratch workspace starts with (a template, seed artifacts, the employee's persistent workspace), or null
+        /// for an empty directory. The first stage gets it; later stages continue in the same workspace.
+        /// </summary>
+        public ScratchWorkspaceRequest? Workspace { get; set; } = null;
+
+        /// <summary>
         /// Mission title.
         /// </summary>
         public string Title { get; set; } = "";
@@ -84,6 +96,19 @@ namespace Armada.Core.Models
         /// </summary>
         [Armada.Core.Services.CollectionBound(Armada.Core.Services.CollectionLimits.MaxConfigItems)]
         public List<string>? OwnedPaths { get; set; } = null;
+
+        /// <summary>
+        /// How large the work is expected to be (a plan slice's estimate, AG-6.2). When any mission of a dispatch has an
+        /// estimate or a verifier, the dispatch passes the plan validator and the fit check first, and a slice too large for
+        /// its employee refuses the whole dispatch with PlanDoesNotFit.
+        /// </summary>
+        public SliceEstimate? Estimate { get; set; } = null;
+
+        /// <summary>
+        /// The employee that verifies this work (ID or name): it does the verifying stages (Test, Lint, ReviewUsability,
+        /// Judge) of the pipeline. Never the employee that builds it.
+        /// </summary>
+        public string? Verifier { get; set; } = null;
 
         #endregion
 

@@ -252,6 +252,12 @@ namespace Armada.Core.Services.Untrusted
                 UntrustedSourceEnum.RepositoryFile => "repository file",
                 UntrustedSourceEnum.BlackBoxEvidence => "failure evidence",
                 UntrustedSourceEnum.RemoteEmployee => "remote employee",
+                UntrustedSourceEnum.FetchedPage => "fetched page",
+                UntrustedSourceEnum.Artifact => "artifact",
+                UntrustedSourceEnum.ResearchResult => "research result",
+                UntrustedSourceEnum.MemoryNote => "memory note",
+                UntrustedSourceEnum.WebhookPayload => "webhook payload",
+                UntrustedSourceEnum.GitHubEvent => "GitHub event",
                 _ => throw new ArgumentOutOfRangeException(nameof(source), source, "Unknown source.")
             };
             // The detail can be chosen outside too (a repository or file name), so it keeps only plain characters.

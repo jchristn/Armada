@@ -31,6 +31,7 @@ _WIRE_NAMES = camel_names(
     "UntilUtc",
     "SelectionNextReconsiderUtc",
     "DependsOnMissionId",
+    "WaitingAheadCount",
 )
 
 
@@ -50,6 +51,7 @@ class MissionAssignmentBlocker:
         until_utc (datetime.datetime | None | Unset):
         selection_next_reconsider_utc (datetime.datetime | None | Unset):
         depends_on_mission_id (None | str | Unset):
+        waiting_ahead_count (int | None | Unset):
     """
 
     reason: MissionAssignmentBlockerReasonEnum
@@ -64,6 +66,7 @@ class MissionAssignmentBlocker:
     until_utc: datetime.datetime | None | Unset = UNSET
     selection_next_reconsider_utc: datetime.datetime | None | Unset = UNSET
     depends_on_mission_id: None | str | Unset = UNSET
+    waiting_ahead_count: int | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -117,6 +120,12 @@ class MissionAssignmentBlocker:
         else:
             depends_on_mission_id = self.depends_on_mission_id
 
+        waiting_ahead_count: int | None | Unset
+        if isinstance(self.waiting_ahead_count, Unset):
+            waiting_ahead_count = UNSET
+        else:
+            waiting_ahead_count = self.waiting_ahead_count
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -139,6 +148,8 @@ class MissionAssignmentBlocker:
             field_dict["SelectionNextReconsiderUtc"] = selection_next_reconsider_utc
         if depends_on_mission_id is not UNSET:
             field_dict["DependsOnMissionId"] = depends_on_mission_id
+        if waiting_ahead_count is not UNSET:
+            field_dict["WaitingAheadCount"] = waiting_ahead_count
 
         return field_dict
 
@@ -226,6 +237,15 @@ class MissionAssignmentBlocker:
 
         depends_on_mission_id = _parse_depends_on_mission_id(d.pop("DependsOnMissionId", UNSET))
 
+        def _parse_waiting_ahead_count(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        waiting_ahead_count = _parse_waiting_ahead_count(d.pop("WaitingAheadCount", UNSET))
+
         mission_assignment_blocker = cls(
             reason=reason,
             summary=summary,
@@ -239,6 +259,7 @@ class MissionAssignmentBlocker:
             until_utc=until_utc,
             selection_next_reconsider_utc=selection_next_reconsider_utc,
             depends_on_mission_id=depends_on_mission_id,
+            waiting_ahead_count=waiting_ahead_count,
         )
 
         mission_assignment_blocker.additional_properties = d

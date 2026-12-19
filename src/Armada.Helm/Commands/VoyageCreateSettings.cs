@@ -52,7 +52,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Duty of every mission. With no employee, the built-in employee of the duty does the work.
         /// </summary>
-        [Description("Kind of work every mission is: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge or Record. Alone, the built-in employee of the duty does it; with --employee, the employee must have the duty")]
+        [Description("Kind of work every mission is: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Research or Triage. Alone, the built-in employee of the duty does it; with --employee, the employee must have the duty")]
         [CommandOption("--duty <DUTY>")]
         public string? Duty { get; set; }
 

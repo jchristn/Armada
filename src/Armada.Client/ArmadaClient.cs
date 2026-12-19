@@ -240,6 +240,31 @@ namespace Armada.Client
         public A2AManagementClient A2AManagement { get; }
 
         /// <summary>
+        /// Employee inboxes and desks.
+        /// </summary>
+        public EmployeeInboxClient EmployeeInbox { get; }
+
+        /// <summary>
+        /// Reports and briefs.
+        /// </summary>
+        public ReportsClient Reports { get; }
+
+        /// <summary>
+        /// Notification endpoints and their delivery log.
+        /// </summary>
+        public NotificationEndpointsClient NotificationEndpoints { get; }
+
+        /// <summary>
+        /// Standing orders: what an employee looks after and when it wakes.
+        /// </summary>
+        public StandingOrdersClient StandingOrders { get; }
+
+        /// <summary>
+        /// Wakes: one row per standing order and due instant, with its outcome.
+        /// </summary>
+        public WakesClient Wakes { get; }
+
+        /// <summary>
         /// Freezes: placed, previewed and released.
         /// </summary>
         public FreezesClient Freezes { get; }
@@ -270,6 +295,11 @@ namespace Armada.Client
         public RetuneClient Retune { get; }
 
         /// <summary>
+        /// Employee envelopes and the fit check of plans.
+        /// </summary>
+        public EnvelopesClient Envelopes { get; }
+
+        /// <summary>
         /// The organization tree and the connections between teams.
         /// </summary>
         public OrganizationClient Organization { get; }
@@ -283,6 +313,26 @@ namespace Armada.Client
         /// The vault: secrets without their values, the reveal, reveal scopes of tokens, and allowed outbound networks.
         /// </summary>
         public SecretsClient Secrets { get; }
+
+        /// <summary>
+        /// Artifacts: files that are not commits (AG-6.9).
+        /// </summary>
+        public ArtifactsClient Artifacts { get; }
+
+        /// <summary>
+        /// Scratch workspaces of missions without a repository (AG-6.8).
+        /// </summary>
+        public ScratchWorkspacesClient ScratchWorkspaces { get; }
+
+        /// <summary>
+        /// Tool servers and their grants.
+        /// </summary>
+        public ToolServersClient ToolServers { get; }
+
+        /// <summary>
+        /// Triggers: what starts work on a webhook, an Armada event or a GitHub delivery, their tests and their fires.
+        /// </summary>
+        public TriggersClient Triggers { get; }
 
         /// <summary>
         /// Agent Cards of employees.
@@ -511,14 +561,24 @@ namespace Armada.Client
             AgentAudit = new AgentAuditClient(_Transport);
             Authority = new AuthorityClient(_Transport);
             Retune = new RetuneClient(_Transport);
+            Envelopes = new EnvelopesClient(_Transport);
             Organization = new OrganizationClient(_Transport);
             Directory = new DirectoryClient(_Transport);
             Secrets = new SecretsClient(_Transport);
+            Artifacts = new ArtifactsClient(_Transport);
+            ScratchWorkspaces = new ScratchWorkspacesClient(_Transport);
+            ToolServers = new ToolServersClient(_Transport);
+            Triggers = new TriggersClient(_Transport);
             AgentCards = new AgentCardsClient(_Transport);
             Manifest = new ManifestClient(_Transport);
             Lineages = new LineagesClient(_Transport);
             AgentTasks = new AgentTasksClient(_Transport);
             A2AManagement = new A2AManagementClient(_Transport);
+            EmployeeInbox = new EmployeeInboxClient(_Transport);
+            Reports = new ReportsClient(_Transport);
+            NotificationEndpoints = new NotificationEndpointsClient(_Transport);
+            StandingOrders = new StandingOrdersClient(_Transport);
+            Wakes = new WakesClient(_Transport);
             Freezes = new FreezesClient(_Transport);
             Hiring = new HiringClient(_Transport);
             EmployeeTemplates = new EmployeeTemplatesClient(_Transport);

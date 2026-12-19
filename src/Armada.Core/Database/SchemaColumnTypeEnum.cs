@@ -38,6 +38,12 @@ namespace Armada.Core.Database
         /// Fractional number: REAL on SQLite, DECIMAL(18,6) on PostgreSQL.
         /// </summary>
         [EnumMember(Value = "Decimal")]
-        Decimal
+        Decimal,
+
+        /// <summary>
+        /// Bytes: BLOB on SQLite, BYTEA on PostgreSQL.
+        /// </summary>
+        [EnumMember(Value = "Blob")]
+        Blob
     }
 }

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.report_health_enum import ReportHealthEnum
 from ..wire import camel_names
 
 if TYPE_CHECKING:
@@ -17,6 +18,8 @@ T = TypeVar("T", bound="OrganizationTreeNode")
 _WIRE_NAMES = camel_names(
     "Employee",
     "Depth",
+    "Health",
+    "HealthReasons",
     "Reports",
 )
 
@@ -27,11 +30,15 @@ class OrganizationTreeNode:
     Attributes:
         employee (Employee):
         depth (int):
+        health (ReportHealthEnum):
+        health_reasons (list[str]):
         reports (list[OrganizationTreeNode]):
     """
 
     employee: Employee
     depth: int
+    health: ReportHealthEnum
+    health_reasons: list[str]
     reports: list[OrganizationTreeNode]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -39,6 +46,10 @@ class OrganizationTreeNode:
         employee = self.employee.to_dict()
 
         depth = self.depth
+
+        health = self.health.value
+
+        health_reasons = self.health_reasons
 
         reports = []
         for reports_item_data in self.reports:
@@ -51,6 +62,8 @@ class OrganizationTreeNode:
             {
                 "Employee": employee,
                 "Depth": depth,
+                "Health": health,
+                "HealthReasons": health_reasons,
                 "Reports": reports,
             }
         )
@@ -66,6 +79,10 @@ class OrganizationTreeNode:
 
         depth = d.pop("Depth")
 
+        health = ReportHealthEnum(d.pop("Health"))
+
+        health_reasons = cast(list[str], d.pop("HealthReasons"))
+
         reports = []
         _reports = d.pop("Reports")
         for reports_item_data in _reports:
@@ -76,6 +93,8 @@ class OrganizationTreeNode:
         organization_tree_node = cls(
             employee=employee,
             depth=depth,
+            health=health,
+            health_reasons=health_reasons,
             reports=reports,
         )
 

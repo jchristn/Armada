@@ -44,6 +44,9 @@ namespace Armada.Server
         /// <summary>The server's logging.</summary>
         internal LoggingModule Logging { get; set; } = null!;
 
+        /// <summary>The clock that wakes, triggers, desks, reports and notifications run by. Set before the server starts; tests give one they move.</summary>
+        internal TimeProvider Time { get; set; } = TimeProvider.System;
+
         /// <summary>The server's settings.</summary>
         internal ArmadaSettings Settings { get; set; } = null!;
 
@@ -66,6 +69,12 @@ namespace Armada.Server
         /// Reading docks of conversations on a vessel (AG-3.13).
         /// </summary>
         internal Armada.Server.Ask.ReadingDockService? ReadingDocks { get; set; } = null;
+
+        /// <summary>Artifacts (AG-6.9).</summary>
+        internal ArtifactService Artifacts { get; set; } = null!;
+
+        /// <summary>Scratch workspaces (AG-6.8), the mission service's own instance.</summary>
+        internal ScratchWorkspaceService ScratchWorkspaces { get; set; } = null!;
 
         /// <summary>The server's admiral.</summary>
         internal IAdmiralService Admiral { get; set; } = null!;
@@ -181,6 +190,58 @@ namespace Armada.Server
 
         /// <summary>Stages of remote employees (AG-4.13).</summary>
         internal Armada.Core.Services.Remote.RemoteStageRunner RemoteStages { get; set; } = null!;
+        /// <summary>Desks of executives and managers (AG-5.4).</summary>
+        internal DeskService Desks { get; set; } = null!;
+
+        /// <summary>Employee inboxes: kinds, redelivery and forwarding (AG-5.3).</summary>
+        internal EmployeeInboxService EmployeeInbox { get; set; } = null!;
+
+        /// <summary>Reports and briefs (AG-5.10).</summary>
+        internal ReportService Reports { get; set; } = null!;
+
+        /// <summary>Notification endpoints (AG-5.11).</summary>
+        internal NotificationEndpointService NotificationEndpoints { get; set; } = null!;
+
+        /// <summary>Raises notification events and sends their deliveries (AG-5.11). Other services raise their events here.</summary>
+        internal NotificationDispatcher Notifications { get; set; } = null!;
+
+        /// <summary>Raises the notification events of conditions (AG-5.11).</summary>
+        internal NotificationMonitor NotificationMonitor { get; set; } = null!;
+
+        /// <summary>Delivery preferences of people (AG-5.12).</summary>
+        internal DeliveryPreferenceService DeliveryPreferences { get; set; } = null!;
+
+        /// <summary>Called after a person's answer to a Needs You item is recorded (withdraws its pushes, AG-5.12).</summary>
+        internal Action<AttentionEvent>? AttentionCommitted { get; set; } = null;
+
+        /// <summary>
+        /// Standing orders, and the wakes a person reads.
+        /// </summary>
+        internal StandingOrderService StandingOrders { get; set; } = null!;
+
+        /// <summary>
+        /// How wakes end: the outcome tool, the end of a wake turn.
+        /// </summary>
+        internal WakeOutcomeService WakeOutcomes { get; set; } = null!;
+
+        /// <summary>
+        /// The wake scheduler, the single owner of "is it time".
+        /// </summary>
+        internal WakeScheduler Wakes { get; set; } = null!;
+
+        /// <summary>Triggers (AG-5.7): their management, what receives deliveries, and what starts their work.</summary>
+        internal Armada.Core.Services.Triggers.TriggerService Triggers { get; set; } = null!;
+
+        /// <summary>Receives webhook, GitHub and event deliveries to triggers.</summary>
+        internal Armada.Core.Services.Triggers.TriggerReceiver TriggerReceiver { get; set; } = null!;
+
+        /// <summary>Starts the work of accepted fires, in batches.</summary>
+        internal Armada.Core.Services.Triggers.TriggerDispatcher TriggerDispatcher { get; set; } = null!;
+
+        /// <summary>
+        /// New repositories: scaffold, create, push and register (AG-6.16).
+        /// </summary>
+        internal Armada.Core.Services.Scaffolding.VesselScaffoldService VesselScaffolds { get; set; } = null!;
 
         internal Armada.Core.Services.Authority.AuthorityService Authority { get; set; } = null!;
 
@@ -412,6 +473,9 @@ namespace Armada.Server
         /// <summary>The outbound address policy (AG-4.3).</summary>
         internal IOutboundAddressPolicy OutboundPolicy { get; set; } = null!;
 
+        /// <summary>Tool servers and their grants (AG-6.10).</summary>
+        internal ToolServerService ToolServers { get; set; } = null!;
+
         /// <summary>Freeze gate shared by run tokens, MCP calls and the dispatcher.</summary>
         internal IFreezeGate FreezeGate { get; set; } = new OpenFreezeGate();
 
@@ -455,6 +519,9 @@ namespace Armada.Server
 
         /// <summary>The server's mission service.</summary>
         internal IMissionService MissionService { get; set; } = null!;
+
+        /// <summary>The fit check of plans and the envelope service (AG-6.1, AG-6.3), the mission service's own.</summary>
+        internal PlanFitService PlanFit { get; set; } = null!;
 
         /// <summary>
         /// Lineages of the mission services, or null before they start.

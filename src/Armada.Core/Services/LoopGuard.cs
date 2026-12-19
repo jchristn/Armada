@@ -80,6 +80,37 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Refuse a wake of an employee that has woken as often as the wake rate allows in the last hour, over all of its
+        /// standing orders and triggers. Each refused wake is counted, and the first of an hour is the trip a person reads.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="employeeId">The employee to wake.</param>
+        /// <param name="written">Whether the wake being started is a row already, as a standing order's is; a trigger that only tells an employee writes none.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="GuardTrippedException">The employee woke its limit in the last hour.</exception>
+        public async Task CheckWakeRateAsync(string? tenantId, string employeeId, bool written, CancellationToken token = default)
+        {
+            GuardLimitSettings guard = _Settings.Guards.WakeRate;
+            if (!guard.Enabled) return;
+            DateTime now = _UtcNow();
+            DateTime hourAgo = now.AddHours(-1);
+            // With the wake being started, whether or not it is one of the rows counted.
+            long used = await _Database.Wakes.CountStartedSinceAsync(employeeId, hourAgo, token).ConfigureAwait(false)
+                + await _Database.TriggerFires.CountToldSinceAsync(tenantId ?? Constants.DefaultTenantId, employeeId, hourAgo, token).ConfigureAwait(false) + (written ? 0 : 1);
+            if (used <= guard.Limit) return;
+            GuardEvent trip = new GuardEvent
+            {
+                TenantId = tenantId, Guard = GuardEnum.WakeRate, Action = GuardDecisionTable.For(GuardEnum.WakeRate).Action, EmployeeId = employeeId,
+                Limit = guard.Limit, Used = used - 1, CreatedUtc = now,
+                Detail = "The employee woke " + (used - 1) + " times in the last hour and its limit is " + guard.Limit + ". This wake is skipped; the next one runs when the hour allows it."
+            };
+            if (!await _Database.GuardEvents.ExistsSinceAsync(GuardEnum.WakeRate, employeeId, hourAgo, token).ConfigureAwait(false)) await WriteAsync(trip, token).ConfigureAwait(false);
+            else LineageTelemetry.Tripped(trip);
+            throw new GuardTrippedException(trip);
+        }
+
+        /// <summary>
         /// Refuse a hand from one agent to another that goes past the hop limit, counted from the root of the chain.
         /// </summary>
         /// <param name="tenantId">Tenant id.</param>
@@ -125,6 +156,31 @@ namespace Armada.Core.Services
                 TenantId = tenantId, Guard = GuardEnum.DelegationDepth, Action = GuardDecisionTable.For(GuardEnum.DelegationDepth).Action, LineageId = lineageId, RootLineageId = lineage?.RootLineageId, EmployeeId = employeeId,
                 Limit = guard.Limit, Used = depth, CreatedUtc = _UtcNow(),
                 Detail = "This assignment would be " + depth + " assignments deep and the limit is " + guard.Limit + ". Do the work yourself, or tell the employee that assigned it to you."
+            };
+            await WriteAsync(trip, token).ConfigureAwait(false);
+            throw new GuardTrippedException(trip);
+        }
+
+        /// <summary>
+        /// Refuse an act of assign_work that names more direct reports than the fan-out width allows. Every refusal is a trip.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="employeeId">The employee that assigns.</param>
+        /// <param name="lineageId">The lineage of the run that assigns, or null.</param>
+        /// <param name="width">Assignments the act names.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="GuardTrippedException">The width is over the limit.</exception>
+        public async Task CheckFanOutWidthAsync(string? tenantId, string employeeId, string? lineageId, int width, CancellationToken token = default)
+        {
+            GuardLimitSettings guard = _Settings.Guards.FanOutWidth;
+            if (!guard.Enabled || width <= guard.Limit) return;
+            Lineage? lineage = String.IsNullOrEmpty(lineageId) ? null : await _Database.Lineages.ReadAsync(lineageId, token).ConfigureAwait(false);
+            GuardEvent trip = new GuardEvent
+            {
+                TenantId = tenantId, Guard = GuardEnum.FanOutWidth, Action = GuardDecisionTable.For(GuardEnum.FanOutWidth).Action, LineageId = lineageId, RootLineageId = lineage?.RootLineageId, EmployeeId = employeeId,
+                Limit = guard.Limit, Used = width, CreatedUtc = _UtcNow(),
+                Detail = "This act assigns work to " + width + " employees at once and the limit is " + guard.Limit + ". Assign to at most " + guard.Limit + ", and the rest in a later act."
             };
             await WriteAsync(trip, token).ConfigureAwait(false);
             throw new GuardTrippedException(trip);

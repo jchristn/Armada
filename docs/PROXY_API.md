@@ -342,7 +342,8 @@ Behavior when session state is missing:
 - `/ws` requires both an authenticated proxy session and a selected deployment (the socket is closed with a policy
   violation otherwise)
 - a request path that is not in canonical form returns `400`
-- a relayed request body larger than 8 MiB returns `413`
+- a relayed request body larger than 8 MiB returns `413` with its size and the limit; upload a larger
+  [artifact](ARTIFACTS.md) to the Admiral directly
 - a relay that times out (`requestTimeoutSeconds`) returns `504`; an instance that disconnected returns `503`
 - any other path returns `404` with `{ "error": "Not found" }`
 

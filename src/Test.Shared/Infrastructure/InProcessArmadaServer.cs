@@ -71,6 +71,7 @@ namespace Test.Shared.Infrastructure
 
         #region Private-Members
 
+        private TimeProvider? _Time = null;
         private ArmadaServer? _Server;
         private readonly StubAgentProcesses _StubAgents = new StubAgentProcesses(new LoggingModule { Settings = { EnableConsole = false } });
 
@@ -89,8 +90,9 @@ namespace Test.Shared.Infrastructure
         /// <param name="dataDirectory">Data directory (created when missing).</param>
         /// <param name="database">Database settings.</param>
         /// <param name="configure">Optional settings customization applied before start.</param>
+        /// <param name="time">Clock of wakes, triggers, desks, reports and notifications, or null for the system clock.</param>
         /// <returns>The running server.</returns>
-        public static async Task<InProcessArmadaServer> StartAsync(string dataDirectory, DatabaseSettings database, Action<ArmadaSettings>? configure = null)
+        public static async Task<InProcessArmadaServer> StartAsync(string dataDirectory, DatabaseSettings database, Action<ArmadaSettings>? configure = null, TimeProvider? time = null)
         {
             if (String.IsNullOrEmpty(dataDirectory)) throw new ArgumentNullException(nameof(dataDirectory));
             if (database == null) throw new ArgumentNullException(nameof(database));
@@ -120,7 +122,7 @@ namespace Test.Shared.Infrastructure
             settings.Rest.Hostname = "127.0.0.1";
             configure?.Invoke(settings);
 
-            InProcessArmadaServer server = new InProcessArmadaServer(settings);
+            InProcessArmadaServer server = new InProcessArmadaServer(settings) { _Time = time };
             await server.StartAgainAsync().ConfigureAwait(false);
             return server;
         }
@@ -150,6 +152,7 @@ namespace Test.Shared.Infrastructure
                 Settings.McpPort = ports[1];
                 ArmadaServer candidate = new ArmadaServer(logging, Settings, quiet: true);
                 candidate.RuntimeToolDiscoverySource = new RecordingRuntimeToolDiscoverySource();
+                if (_Time != null) candidate.Components.Time = _Time;
                 candidate.PushTransport = new RecordingPushTransport();
                 try
                 {

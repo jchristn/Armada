@@ -38,6 +38,8 @@ namespace Armada.Core.Database
                     return postgres ? "TIMESTAMP" : "TEXT";
                 case SchemaColumnTypeEnum.Decimal:
                     return postgres ? "DECIMAL(18,6)" : "REAL";
+                case SchemaColumnTypeEnum.Blob:
+                    return postgres ? "BYTEA" : "BLOB";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Unsupported schema column type.");
             }

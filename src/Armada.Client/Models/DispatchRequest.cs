@@ -68,6 +68,17 @@ namespace Armada.Client.Models
         public Armada.Core.Enums.MissionModeEnum? Mode { get; set; } = null;
 
         /// <summary>
+        /// Optional workspace kind: Dock (default, a worktree of the vessel), Scratch (a plain directory) or None (no files).
+        /// A Scratch or None mission needs no vessel and lands nothing.
+        /// </summary>
+        public WorkspaceKindEnum? WorkspaceKind { get; set; } = null;
+
+        /// <summary>
+        /// What a Scratch workspace starts with and whether the employee keeps it, or null for an empty one.
+        /// </summary>
+        public Armada.Core.Models.ScratchWorkspaceRequest? Workspace { get; set; } = null;
+
+        /// <summary>
         /// Optional preferred captain (cpt_ prefix). When set and free, dispatch assigns it; when busy, dispatch falls back
         /// by <see cref="Tier"/>.
         /// </summary>
@@ -84,6 +95,17 @@ namespace Armada.Client.Models
         /// match. Wins over <see cref="RequestedCaptainId"/> when both are sent.
         /// </summary>
         public Armada.Core.Models.CaptainTarget? CaptainTarget { get; set; } = null;
+
+        /// <summary>
+        /// Optional size of the work. With an estimate or a verifier on any mission, the voyage passes the fit check before
+        /// anything is created, and one that does not fit is refused with PlanDoesNotFit.
+        /// </summary>
+        public Armada.Core.Models.SliceEstimate? Estimate { get; set; } = null;
+
+        /// <summary>
+        /// Optional employee that does the verifying stages of this mission. It is never the employee that builds it.
+        /// </summary>
+        public string? Verifier { get; set; } = null;
 
         #endregion
 

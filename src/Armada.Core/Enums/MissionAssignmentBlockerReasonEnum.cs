@@ -174,6 +174,12 @@ namespace Armada.Core.Enums
         /// The mission's employee is remote, and its agent cannot be reached, its announcement lapsed, it waits to be accepted,
         /// or its changed Agent Card waits for a person (AG-4.13). It starts when the agent takes work again.
         /// </summary>
-        RemoteUnavailable
+        RemoteUnavailable,
+
+        /// <summary>
+        /// The employee that dispatched the mission already runs as many voyages and missions as its Dispatch authority allows at
+        /// once (AG-6.12). It starts when one of them finishes.
+        /// </summary>
+        DispatchParallelLimit
     }
 }

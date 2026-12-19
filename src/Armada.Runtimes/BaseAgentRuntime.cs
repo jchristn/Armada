@@ -133,10 +133,26 @@ namespace Armada.Runtimes
         public string? McpSessionToken { get; set; } = null;
 
         /// <summary>
+        /// The harness session of this launch, chosen by Armada, or null to let the harness choose (AG-5.13). Only a runtime
+        /// whose <see cref="SupportsResume"/> is true reads it.
+        /// </summary>
+        public string? SessionId { get; set; } = null;
+
+        /// <summary>
+        /// Whether this launch continues <see cref="SessionId"/> instead of starting it.
+        /// </summary>
+        public bool ResumeSession { get; set; } = false;
+
+        /// <summary>
         /// Armada's full MCP URL when it is not <c>http://host:port/mcp</c> (a Harbor may be given an https address), or null to
         /// use <see cref="McpHost"/> and the port passed to <see cref="StartAsync"/>.
         /// </summary>
         public string? McpUrl { get; set; } = null;
+
+        /// <summary>
+        /// Tool servers of this run (AG-6.10), written into its MCP configuration beside Armada's entry.
+        /// </summary>
+        public List<Armada.Core.Models.ToolServerLaunchEntry> ToolServers { get; set; } = new List<Armada.Core.Models.ToolServerLaunchEntry>();
 
         /// <summary>
         /// Host placed in the Armada MCP URLs written for a launch. The Admiral's MCP listener
@@ -308,7 +324,8 @@ namespace Armada.Runtimes
                     ScopedConfigDirectory = scopedConfigDirectory,
                     WorkingDirectory = workingDirectory,
                     SessionToken = McpSessionToken ?? String.Empty,
-                    LoginConfigDirectory = loginPlan.ConfigDirectory
+                    LoginConfigDirectory = loginPlan.ConfigDirectory,
+                    ToolServers = ToolServers
                 };
                 if (Uri.TryCreate(McpUrl, UriKind.Absolute, out Uri? mcpUri))
                 {

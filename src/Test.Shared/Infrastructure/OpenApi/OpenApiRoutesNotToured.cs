@@ -28,6 +28,14 @@ namespace Test.Shared.Infrastructure.OpenApi
             {
                 "POST employees/{id}/trials"
             } },
+            { "It reads the plan of a Plan stage, and the tour runs none. E2E.PlanFit reads one.", new string[]
+            {
+                "GET plans/{id}/fit"
+            } },
+            { "It changes a slice of a plan that waits to be dispatched, which only a Plan stage submits. Services.PlanFit changes one, and E2E.PlanFit checks its refusals.", new string[]
+            {
+                "PUT plans/{id}/slices/{n}/target"
+            } },
             { "A move needs a second employee to move under, and the tour has one. Services.TreeOperations moves one.", new string[]
             {
                 "POST employees/{id}/move"
@@ -35,6 +43,10 @@ namespace Test.Shared.Infrastructure.OpenApi
             { "Only a call of an employee makes the row it reads, and the tour is a person. E2E.Records reads one.", new string[]
             {
                 "GET audit/agents/{id}"
+            } },
+            { "It creates a repository and registers a vessel, which needs a repository host the tour has not configured. E2E.NewRepository calls it.", new string[]
+            {
+                "POST vessels/scaffold"
             } },
             { "Only a call of an employee (assign_work) makes the task it reads, and the tour is a person. Services.AgentTasks reads one.", new string[]
             {
@@ -59,6 +71,24 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "GET hire-requests/{id}",
                 "POST hire-requests/{id}/approve",
                 "POST hire-requests/{id}/deny"
+            } },
+            { "Only a call of an employee (file_report) makes the report it reads, and the tour is a person. Services.Reports reads one.", new string[]
+            {
+                "GET reports/{id}"
+            } },
+            { "It sends a request to the endpoint, which the tour has nowhere to receive. Services.NotificationSender sends one to an in-process listener.", new string[]
+            {
+                "POST notification-endpoints/{id}/test"
+            } },
+            { "It starts a wake turn of an employee, which runs a captain, or reads the wake that one wrote. E2E.StandingOrders calls them on the scripted captain.", new string[]
+            {
+                "POST standing-orders/{id}/wake",
+                "GET wakes/{id}"
+            } },
+            { "A fire needs a signed delivery or a test that fires, which wakes an employee; the tour only asks what a test would start. E2E.Triggers posts signed deliveries and reads their fires.", new string[]
+            {
+                "POST triggers/{id}/webhook",
+                "GET triggers/{id}/fires/{fireId}"
             } },
             { "Only a hosted Admiral has the notice it marks. E2E.TokenReveal calls it.", new string[]
             {

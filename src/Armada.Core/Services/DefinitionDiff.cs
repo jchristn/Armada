@@ -21,7 +21,8 @@ namespace Armada.Core.Services
         public static IReadOnlyList<string> Fields { get; } = new List<string>
         {
             "Description", "PromptTemplateName", "PromptTemplateContent", "Duties", "DefaultCaptainId", "CaptainPriorities", "Ladder", "SelectionStrategy",
-            "PriorityAvailability", "PriorityExhaustion", "FirstResponseTimeoutMs", "StageBudgetMinutes", "OverrunAction", "TurnSettings", "Skills"
+            "PriorityAvailability", "PriorityExhaustion", "FirstResponseTimeoutMs", "StageBudgetMinutes", "OverrunAction", "TurnSettings", "Skills",
+            "InputSchema", "ResultSchema", "OutputChecks", "StandingOrders"
         };
 
         /// <summary>
@@ -36,9 +37,13 @@ namespace Armada.Core.Services
                 case "Description":
                 case "PromptTemplateName":
                 case "PromptTemplateContent": return RetuneClassEnum.Instructions;
-                case "Duties": return RetuneClassEnum.Duties;
+                case "Duties":
+                case "InputSchema":
+                case "ResultSchema":
+                case "OutputChecks": return RetuneClassEnum.Duties;
                 case "TurnSettings": return RetuneClassEnum.WakeTuning;
                 case "Skills": return RetuneClassEnum.Skills;
+                case "StandingOrders": return RetuneClassEnum.StandingOrder;
                 case "DefaultCaptainId":
                 case "CaptainPriorities":
                 case "Ladder":
@@ -78,6 +83,9 @@ namespace Armada.Core.Services
             Add(changes, "StageBudgetMinutes", before.StageBudgetMinutes?.ToString(), after.StageBudgetMinutes?.ToString());
             Add(changes, "OverrunAction", before.OverrunAction?.ToString(), after.OverrunAction?.ToString());
             Add(changes, "TurnSettings", Text(before.TurnSettings), Text(after.TurnSettings));
+            Add(changes, "InputSchema", before.InputSchema, after.InputSchema);
+            Add(changes, "ResultSchema", before.ResultSchema, after.ResultSchema);
+            Add(changes, "OutputChecks", Text(before.OutputChecks), Text(after.OutputChecks));
             return changes;
         }
 

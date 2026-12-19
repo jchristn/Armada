@@ -184,6 +184,7 @@ namespace Armada.Core.Services
                 repeated.WorkerEnvelope = original.WorkerEnvelope;
                 repeated.CopyEmployeeFrom(original);
                 repeated.Mode = original.Mode;
+                repeated.WorkspaceKind = original.WorkspaceKind;
                 repeated.Tier = original.Tier;
                 repeated.RequestedCaptainId = original.RequestedCaptainId;
                 CopyCaptainTarget(original, repeated);

@@ -17,8 +17,8 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// RELIABILITY_SIMPLICITY_PLAN.md RS-3.7: endpoint breakers, launch backoff, transient outage starts and escalation
-    /// cooldowns survive an Admiral restart. Each case writes the state through one service instance and reads it back
+    /// RELIABILITY_SIMPLICITY_PLAN.md RS-3.7: endpoint breakers, launch backoff and transient outage starts survive an
+    /// Admiral restart. (Escalation cooldowns left with the escalation rules in 2.0.0, AG-5.17.) Each case writes the state through one service instance and reads it back
     /// through a new one, as a restarted Admiral would.
     /// </summary>
     public sealed class RecoveryStateSuite : IArmadaTestSuite
@@ -128,30 +128,6 @@ namespace Test.Shared.Suites.Services
                 AssertNull(await testDb.Driver.RecoveryState.ReadAsync(RecoveryStateKinds.TransientOutage, "msn_outage").ConfigureAwait(false), "an outage past its grace is forgotten");
             }));
 
-            cases.Add(CaseAsync("escalation_cooldown_survives_restart", "A rule that fired just before a restart does not fire again after it; one whose cooldown passed does", TestTags.Reliability, async () =>
-            {
-                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                ArmadaSettings settings = new ArmadaSettings();
-                settings.EscalationRules.Add(new EscalationRule(EscalationTriggerEnum.PoolExhausted, EscalationActionEnum.Log) { CooldownMinutes = 5 });
-
-                EscalationService before = new EscalationService(CreateLogging(), testDb.Driver, settings);
-                await before.FireAsync(EscalationTriggerEnum.PoolExhausted, "pool", "first").ConfigureAwait(false);
-                AssertEqual(1, await CountSignalsAsync(testDb).ConfigureAwait(false), "the rule fires");
-
-                EscalationService after = new EscalationService(CreateLogging(), testDb.Driver, settings);
-                await after.LoadRecoveryStateAsync().ConfigureAwait(false);
-                await after.FireAsync(EscalationTriggerEnum.PoolExhausted, "pool", "after the restart").ConfigureAwait(false);
-                AssertEqual(1, await CountSignalsAsync(testDb).ConfigureAwait(false), "the cooldown survives the restart");
-
-                // The previous run fired the rule six minutes ago, past its five-minute cooldown.
-                await new RecoveryStateStore(testDb.Driver).SaveAsync(RecoveryStateKinds.EscalationCooldown, EscalationTriggerEnum.PoolExhausted + ":pool",
-                    new EscalationCooldownRecord { LastFiredUtc = DateTime.UtcNow.AddMinutes(-6) }, DateTime.UtcNow.AddMinutes(1)).ConfigureAwait(false);
-                EscalationService later = new EscalationService(CreateLogging(), testDb.Driver, settings);
-                await later.LoadRecoveryStateAsync().ConfigureAwait(false);
-                await later.FireAsync(EscalationTriggerEnum.PoolExhausted, "pool", "cooldown over").ConfigureAwait(false);
-                AssertEqual(2, await CountSignalsAsync(testDb).ConfigureAwait(false), "a cooldown that ended while stopped does not hold the rule");
-            }));
-
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Recovery State", cases: cases);
         }
 
@@ -163,12 +139,6 @@ namespace Test.Shared.Suites.Services
             CaptainService captains = new CaptainService(logging, testDb.Driver, settings, git, docks);
             IMissionService missions = new MissionService(logging, testDb.Driver, settings, docks, captains);
             return new AdmiralService(logging, testDb.Driver, settings, captains, missions, new VoyageService(logging, testDb.Driver), docks);
-        }
-
-        private static async Task<int> CountSignalsAsync(TestDatabase testDb)
-        {
-            List<Signal> signals = await testDb.Driver.Signals.EnumerateRecentAsync(100).ConfigureAwait(false);
-            return signals.Count;
         }
 
         private static async Task<Vessel> CreateVesselAsync(TestDatabase testDb)

@@ -11,6 +11,8 @@ from ..wire import camel_names
 
 if TYPE_CHECKING:
     from ..models.architect_acceptance_criterion import ArchitectAcceptanceCriterion
+    from ..models.captain_target import CaptainTarget
+    from ..models.slice_estimate import SliceEstimate
     from ..models.worker_envelope import WorkerEnvelope
 
 
@@ -29,6 +31,12 @@ _WIRE_NAMES = camel_names(
     "parent",
     "branchStrategy",
     "workerEnvelope",
+    "duty",
+    "employee",
+    "captainTarget",
+    "tier",
+    "estimate",
+    "verifier",
 )
 
 
@@ -48,6 +56,12 @@ class ArchitectPlanMission:
         parent (int | None | Unset):
         branch_strategy (None | str | Unset):
         worker_envelope (None | Unset | WorkerEnvelope):
+        duty (None | str | Unset):
+        employee (None | str | Unset):
+        captain_target (CaptainTarget | None | Unset):
+        tier (None | str | Unset):
+        estimate (None | SliceEstimate | Unset):
+        verifier (None | str | Unset):
     """
 
     acceptance_criteria: list[ArchitectAcceptanceCriterion]
@@ -62,9 +76,17 @@ class ArchitectPlanMission:
     parent: int | None | Unset = UNSET
     branch_strategy: None | str | Unset = UNSET
     worker_envelope: None | Unset | WorkerEnvelope = UNSET
+    duty: None | str | Unset = UNSET
+    employee: None | str | Unset = UNSET
+    captain_target: CaptainTarget | None | Unset = UNSET
+    tier: None | str | Unset = UNSET
+    estimate: None | SliceEstimate | Unset = UNSET
+    verifier: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.captain_target import CaptainTarget  # noqa: PLC0415
+        from ..models.slice_estimate import SliceEstimate  # noqa: PLC0415
         from ..models.worker_envelope import WorkerEnvelope  # noqa: PLC0415
 
         acceptance_criteria = []
@@ -127,6 +149,46 @@ class ArchitectPlanMission:
         else:
             worker_envelope = self.worker_envelope
 
+        duty: None | str | Unset
+        if isinstance(self.duty, Unset):
+            duty = UNSET
+        else:
+            duty = self.duty
+
+        employee: None | str | Unset
+        if isinstance(self.employee, Unset):
+            employee = UNSET
+        else:
+            employee = self.employee
+
+        captain_target: dict[str, Any] | None | Unset
+        if isinstance(self.captain_target, Unset):
+            captain_target = UNSET
+        elif isinstance(self.captain_target, CaptainTarget):
+            captain_target = self.captain_target.to_dict()
+        else:
+            captain_target = self.captain_target
+
+        tier: None | str | Unset
+        if isinstance(self.tier, Unset):
+            tier = UNSET
+        else:
+            tier = self.tier
+
+        estimate: dict[str, Any] | None | Unset
+        if isinstance(self.estimate, Unset):
+            estimate = UNSET
+        elif isinstance(self.estimate, SliceEstimate):
+            estimate = self.estimate.to_dict()
+        else:
+            estimate = self.estimate
+
+        verifier: None | str | Unset
+        if isinstance(self.verifier, Unset):
+            verifier = UNSET
+        else:
+            verifier = self.verifier
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -152,12 +214,26 @@ class ArchitectPlanMission:
             field_dict["branchStrategy"] = branch_strategy
         if worker_envelope is not UNSET:
             field_dict["workerEnvelope"] = worker_envelope
+        if duty is not UNSET:
+            field_dict["duty"] = duty
+        if employee is not UNSET:
+            field_dict["employee"] = employee
+        if captain_target is not UNSET:
+            field_dict["captainTarget"] = captain_target
+        if tier is not UNSET:
+            field_dict["tier"] = tier
+        if estimate is not UNSET:
+            field_dict["estimate"] = estimate
+        if verifier is not UNSET:
+            field_dict["verifier"] = verifier
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.architect_acceptance_criterion import ArchitectAcceptanceCriterion  # noqa: PLC0415
+        from ..models.captain_target import CaptainTarget  # noqa: PLC0415
+        from ..models.slice_estimate import SliceEstimate  # noqa: PLC0415
         from ..models.worker_envelope import WorkerEnvelope  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
@@ -255,6 +331,76 @@ class ArchitectPlanMission:
 
         worker_envelope = _parse_worker_envelope(d.pop("workerEnvelope", UNSET))
 
+        def _parse_duty(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        duty = _parse_duty(d.pop("duty", UNSET))
+
+        def _parse_employee(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        employee = _parse_employee(d.pop("employee", UNSET))
+
+        def _parse_captain_target(data: object) -> CaptainTarget | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                captain_target_type_0 = CaptainTarget.from_dict(data)
+
+                return captain_target_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(CaptainTarget | None | Unset, data)
+
+        captain_target = _parse_captain_target(d.pop("captainTarget", UNSET))
+
+        def _parse_tier(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        tier = _parse_tier(d.pop("tier", UNSET))
+
+        def _parse_estimate(data: object) -> None | SliceEstimate | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                estimate_type_0 = SliceEstimate.from_dict(data)
+
+                return estimate_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | SliceEstimate | Unset, data)
+
+        estimate = _parse_estimate(d.pop("estimate", UNSET))
+
+        def _parse_verifier(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        verifier = _parse_verifier(d.pop("verifier", UNSET))
+
         architect_plan_mission = cls(
             acceptance_criteria=acceptance_criteria,
             validation_commands=validation_commands,
@@ -268,6 +414,12 @@ class ArchitectPlanMission:
             parent=parent,
             branch_strategy=branch_strategy,
             worker_envelope=worker_envelope,
+            duty=duty,
+            employee=employee,
+            captain_target=captain_target,
+            tier=tier,
+            estimate=estimate,
+            verifier=verifier,
         )
 
         architect_plan_mission.additional_properties = d

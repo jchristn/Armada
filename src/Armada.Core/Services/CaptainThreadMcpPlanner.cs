@@ -119,6 +119,7 @@ namespace Armada.Core.Services
                 };
             }
 
+            ToolServerMcpConfig.AddOpenCode(request.ToolServers, mcp);
             if (mcp.Count > 0) plan.EnvironmentOverrides["OPENCODE_CONFIG_CONTENT"] = root.ToJsonString();
         }
 
@@ -150,7 +151,7 @@ namespace Armada.Core.Services
                 if (!names.Contains(alias)) names.Add(alias);
             }
 
-            if (names.Count == 0) return;
+            if (names.Count == 0 && request.ToolServers.Count == 0) return;
             JsonObject root = ParseObjectOrEmpty(existing);
             JsonObject servers = root["mcpServers"] as JsonObject ?? new JsonObject();
             root["mcpServers"] = servers;
@@ -165,6 +166,8 @@ namespace Armada.Core.Services
                     ["description"] = PiProjectMcpConfig.GeneratedDescription,
                 };
             }
+
+            ToolServerMcpConfig.AddKeyed(request.ToolServers, servers);
 
             plan.FilesToWrite.Add(new IsolationConfigFile(PiProjectMcpConfig.RelativePath, root.ToJsonString(_Indented))
             {

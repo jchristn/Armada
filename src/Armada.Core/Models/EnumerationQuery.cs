@@ -123,6 +123,16 @@ namespace Armada.Core.Models
         public string? LoginId { get; set; }
 
         /// <summary>
+        /// Return only what belongs to this lineage (artifacts, agent tasks, wakes and memories). Null or empty applies no lineage filter.
+        /// </summary>
+        public string? LineageId { get; set; }
+
+        /// <summary>
+        /// Return only what belongs to this conversation: for artifacts, those its turns stored or were given (artifacts and CLI permission requests). Null or empty applies no filter.
+        /// </summary>
+        public string? ConversationId { get; set; }
+
+        /// <summary>
         /// Server-set filter: ids to leave out, applied before counting. Never read from a request.
         /// </summary>
         [JsonIgnore]
@@ -241,6 +251,12 @@ namespace Armada.Core.Models
 
             val = queryGetter("loginId");
             if (!String.IsNullOrEmpty(val)) LoginId = val;
+
+            val = queryGetter("lineageId");
+            if (!String.IsNullOrEmpty(val)) LineageId = val;
+
+            val = queryGetter("conversationId");
+            if (!String.IsNullOrEmpty(val)) ConversationId = val;
 
             val = queryGetter("waitingGate");
             if (!String.IsNullOrEmpty(val) && Enum.TryParse(val, true, out MissionWaitGateEnum gate) && Enum.IsDefined(typeof(MissionWaitGateEnum), gate)) WaitingGate = gate;

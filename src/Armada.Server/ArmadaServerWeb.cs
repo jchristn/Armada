@@ -51,6 +51,7 @@ namespace Armada.Server
         {
             IdempotencyService idempotency = new IdempotencyService(_Components.Database);
             AttentionService attention = new AttentionService(_Components.Database, _Components.Logging);
+            attention.OnCommitted = answered => _Components.AttentionCommitted?.Invoke(answered);
             _Components.AgentAudit = new AgentAuditService(_Components.Database, _Components.Logging);
             _Components.McpRecords = new Records.McpCallRecords(_Components.AgentAudit, attention, idempotency);
             _Components.RequestRecords = new Records.RequestRecords(

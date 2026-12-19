@@ -40,7 +40,7 @@ namespace Test.Shared.Suites.Services
 
         private static string Sign(string key, long time, string body)
         {
-            return A2APushSender.Signature(key, time, Encoding.UTF8.GetBytes(body));
+            return Armada.Core.Services.NotificationSigner.Sign(key, time, Encoding.UTF8.GetBytes(body));
         }
 
         private static TestCaseDescriptor Case(string id, string name, Action body)

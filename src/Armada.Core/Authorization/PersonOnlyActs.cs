@@ -218,6 +218,8 @@ namespace Armada.Core.Authorization
                     .Route("POST /api/v1/organization/manifest/apply", a => a.GrantAuthority == true).Tool("apply_manifest", a => a.GrantAuthority == true),
                 Act(authority, "RevertManifest", "Revert an organization manifest apply.")
                     .Route("POST /api/v1/organization/manifest/applies/{id}/revert"),
+                Act(authority, "WriteTrigger", "Create, change, test or delete a trigger: what it starts runs with part of an employee's authority. An employee's tool call becomes a proposal (no authority kind covers it).")
+                    .Route("POST /api/v1/triggers").Route("PUT /api/v1/triggers/{id}").Route("DELETE /api/v1/triggers/{id}").Route("POST /api/v1/triggers/{id}/test"),
                 Act(authority, "StandingCommandRule", "Store a standing rule that lets commands run without asking.")
                     .Route(decideRoute, UnknownDecision).Tool(decideTool, UnknownDecision)
                     .Route("POST /api/v1/cli-permissions/rules", AllowsCommands).Route("PUT /api/v1/cli-permissions/rules/{id}", AllowsCommands)

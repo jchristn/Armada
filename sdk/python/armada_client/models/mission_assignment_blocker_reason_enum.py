@@ -9,6 +9,7 @@ class MissionAssignmentBlockerReasonEnum(OpenStrEnum):
     CAPTAIN_CONCURRENCY_LIMIT = "CaptainConcurrencyLimit"
     DEPENDENCY_HANDOFF_PENDING = "DependencyHandoffPending"
     DEPENDENCY_NOT_FINISHED = "DependencyNotFinished"
+    DISPATCH_PARALLEL_LIMIT = "DispatchParallelLimit"
     ENDPOINT_MISSION_LIMIT = "EndpointMissionLimit"
     ENDPOINT_UNAVAILABLE = "EndpointUnavailable"
     FROZEN = "Frozen"

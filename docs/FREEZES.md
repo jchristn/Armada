@@ -86,6 +86,7 @@ agent handed on, never counts.
 | `runsPerDay` | 2000 | Turns and missions of one organization in a day (UTC) | Freezes the executive with everyone below it |
 | `rootsOpened` | 200 | Lineages an organization opens by itself in a day (UTC) | Refuses the next with `GuardTripped` until the day ends |
 | `delegationDepth` | 4 | Assignments nested inside assignments (`assign_work`) | Refuses the assignment with `GuardTripped`; the manager does the work or tells whoever assigned it |
+| `fanOutWidth` | 8 | Direct reports that one `assign_work` names | Refuses the whole act with `GuardTripped`; the manager names fewer |
 | `hopLimit` | 8 | Hands from agent to agent in one chain, counted from the request that started it, across Admirals and other products too | Refuses the next hand with `GuardTripped`: the assignment here, or the task a peer sends |
 | `treeDepth` | 5 | Levels below the root executive that an employee hires into | Refuses the hire with `GuardTripped` |
 | `span` | 12 | Direct reports of the manager of a hire | Refuses the hire with `GuardTripped` |

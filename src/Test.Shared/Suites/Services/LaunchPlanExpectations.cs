@@ -32,6 +32,7 @@ namespace Test.Shared.Suites.Services
                   "AutoApprove": true,
                   "McpSessionToken": "<token>",
                   "CliPermissionPolicy": "Bypass",
+                  "ReadOnly": false,
                   "ScratchWorkingDirectory": false,
                   "StreamJsonOutput": false,
                   "ShowThinking": false,
@@ -50,7 +51,8 @@ namespace Test.Shared.Suites.Services
                     "Stage": "Worker",
                     "EmployeeName": "Worker",
                     "Duty": "Build",
-                    "BranchName": "armada/launch-plan"
+                    "BranchName": "armada/launch-plan",
+                    "WorkspaceKind": "Dock"
                   },
                   "EmployeeName": "Worker",
                   "Duty": "Build"
@@ -70,7 +72,7 @@ namespace Test.Shared.Suites.Services
                   "PromptViaStdin": true,
                   "Arguments": [],
                   "Environment": {
-                    "ARMADA_MCP_TOOL_SCOPE": "get_handoff_artifact,search_memory,mission_status,update_vessel_context,voyage_status,armada_submit_plan",
+                    "ARMADA_MCP_TOOL_SCOPE": "get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,voyage_status,armada_submit_plan",
                     "ARMADA_FIRST_RESPONSE_TIMEOUT_MS": "45000",
                     "ARMADA_SUBMIT_TOOL": "armada_submit_plan",
                     "ARMADA_SUBMIT_DUTY": "Plan"
@@ -98,6 +100,7 @@ namespace Test.Shared.Suites.Services
                   "AutoApprove": true,
                   "McpSessionToken": "<token>",
                   "CliPermissionPolicy": "Bypass",
+                  "ReadOnly": false,
                   "ScratchWorkingDirectory": false,
                   "StreamJsonOutput": false,
                   "ShowThinking": false,
@@ -116,7 +119,8 @@ namespace Test.Shared.Suites.Services
                     "Stage": "Architect",
                     "EmployeeName": "Architect",
                     "Duty": "Plan",
-                    "BranchName": "armada/launch-plan"
+                    "BranchName": "armada/launch-plan",
+                    "WorkspaceKind": "Dock"
                   },
                   "EmployeeName": "Architect",
                   "Duty": "Plan"
@@ -137,7 +141,7 @@ namespace Test.Shared.Suites.Services
                   "Arguments": [],
                   "Environment": {
                     "ARMADA_REQUIRES_COMPLETION_LINE": "1",
-                    "ARMADA_MCP_TOOL_SCOPE": "get_handoff_artifact,search_memory,mission_status,update_vessel_context,armada_submit_result",
+                    "ARMADA_MCP_TOOL_SCOPE": "get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,armada_submit_result",
                     "ARMADA_SUBMIT_TOOL": "armada_submit_result",
                     "ARMADA_SUBMIT_DUTY": "Build"
                   },
@@ -164,6 +168,7 @@ namespace Test.Shared.Suites.Services
                   "AutoApprove": true,
                   "McpSessionToken": "<token>",
                   "CliPermissionPolicy": "Bypass",
+                  "ReadOnly": false,
                   "ScratchWorkingDirectory": false,
                   "StreamJsonOutput": false,
                   "ShowThinking": false,
@@ -182,7 +187,8 @@ namespace Test.Shared.Suites.Services
                     "Stage": "Worker",
                     "EmployeeName": "Worker",
                     "Duty": "Build",
-                    "BranchName": "armada/launch-plan"
+                    "BranchName": "armada/launch-plan",
+                    "WorkspaceKind": "Dock"
                   },
                   "EmployeeName": "Worker",
                   "Duty": "Build"
@@ -207,6 +213,7 @@ namespace Test.Shared.Suites.Services
                   "AutoApprove": false,
                   "McpSessionToken": "<token>",
                   "CliPermissionPolicy": "ApproveInArmada",
+                  "ReadOnly": false,
                   "PermissionPromptTimeoutSeconds": 600,
                   "ScratchWorkingDirectory": false,
                   "StreamJsonOutput": true,
@@ -226,7 +233,8 @@ namespace Test.Shared.Suites.Services
                     "Stage": "Worker",
                     "EmployeeName": "Worker",
                     "Duty": "Build",
-                    "BranchName": "armada/launch-plan"
+                    "BranchName": "armada/launch-plan",
+                    "WorkspaceKind": "Dock"
                   },
                   "EmployeeName": "Worker",
                   "Duty": "Build"
@@ -251,6 +259,7 @@ namespace Test.Shared.Suites.Services
                   "AutoApprove": true,
                   "McpSessionToken": "<token>",
                   "CliPermissionPolicy": "Bypass",
+                  "ReadOnly": false,
                   "ScratchWorkingDirectory": false,
                   "StreamJsonOutput": true,
                   "ShowThinking": false,
@@ -269,7 +278,8 @@ namespace Test.Shared.Suites.Services
                     "Stage": "Worker",
                     "EmployeeName": "Worker",
                     "Duty": "Build",
-                    "BranchName": "armada/launch-plan"
+                    "BranchName": "armada/launch-plan",
+                    "WorkspaceKind": "Dock"
                   },
                   "EmployeeName": "Worker",
                   "Duty": "Build"
@@ -294,6 +304,7 @@ namespace Test.Shared.Suites.Services
                   "AutoApprove": true,
                   "McpSessionToken": "<token>",
                   "CliPermissionPolicy": "Bypass",
+                  "ReadOnly": false,
                   "ScratchWorkingDirectory": false,
                   "StreamJsonOutput": true,
                   "ShowThinking": false,
@@ -312,7 +323,8 @@ namespace Test.Shared.Suites.Services
                     "Stage": "Worker",
                     "EmployeeName": "Worker",
                     "Duty": "Build",
-                    "BranchName": "armada/launch-plan"
+                    "BranchName": "armada/launch-plan",
+                    "WorkspaceKind": "Dock"
                   },
                   "EmployeeName": "Worker",
                   "Duty": "Build"
@@ -337,6 +349,7 @@ namespace Test.Shared.Suites.Services
                   "AutoApprove": true,
                   "McpSessionToken": "<token>",
                   "CliPermissionPolicy": "Bypass",
+                  "ReadOnly": false,
                   "ScratchWorkingDirectory": false,
                   "StreamJsonOutput": false,
                   "ShowThinking": false,
@@ -355,7 +368,8 @@ namespace Test.Shared.Suites.Services
                     "Stage": "Worker",
                     "EmployeeName": "Worker",
                     "Duty": "Build",
-                    "BranchName": "armada/launch-plan"
+                    "BranchName": "armada/launch-plan",
+                    "WorkspaceKind": "Dock"
                   },
                   "EmployeeName": "Worker",
                   "Duty": "Build"
@@ -380,6 +394,7 @@ namespace Test.Shared.Suites.Services
                   "AutoApprove": true,
                   "McpSessionToken": "<token>",
                   "CliPermissionPolicy": "Bypass",
+                  "ReadOnly": false,
                   "ScratchWorkingDirectory": false,
                   "StreamJsonOutput": false,
                   "ShowThinking": false,
@@ -398,7 +413,8 @@ namespace Test.Shared.Suites.Services
                     "Stage": "Worker",
                     "EmployeeName": "Worker",
                     "Duty": "Build",
-                    "BranchName": "armada/launch-plan"
+                    "BranchName": "armada/launch-plan",
+                    "WorkspaceKind": "Dock"
                   },
                   "EmployeeName": "Worker",
                   "Duty": "Build"
@@ -423,6 +439,7 @@ namespace Test.Shared.Suites.Services
                   "AutoApprove": true,
                   "McpSessionToken": "<token>",
                   "CliPermissionPolicy": "Bypass",
+                  "ReadOnly": false,
                   "ScratchWorkingDirectory": false,
                   "StreamJsonOutput": true,
                   "ShowThinking": false,
@@ -441,7 +458,8 @@ namespace Test.Shared.Suites.Services
                     "Stage": "Worker",
                     "EmployeeName": "Worker",
                     "Duty": "Build",
-                    "BranchName": "armada/launch-plan"
+                    "BranchName": "armada/launch-plan",
+                    "WorkspaceKind": "Dock"
                   },
                   "EmployeeName": "Worker",
                   "Duty": "Build",
@@ -469,6 +487,7 @@ namespace Test.Shared.Suites.Services
                   "AutoApprove": true,
                   "McpSessionToken": "<token>",
                   "CliPermissionPolicy": "Bypass",
+                  "ReadOnly": false,
                   "ScratchWorkingDirectory": false,
                   "StreamJsonOutput": true,
                   "ShowThinking": false,
@@ -487,7 +506,8 @@ namespace Test.Shared.Suites.Services
                     "Stage": "Worker",
                     "EmployeeName": "Worker",
                     "Duty": "Build",
-                    "BranchName": "armada/launch-plan"
+                    "BranchName": "armada/launch-plan",
+                    "WorkspaceKind": "Dock"
                   },
                   "EmployeeName": "Worker",
                   "Duty": "Build"
@@ -511,6 +531,7 @@ namespace Test.Shared.Suites.Services
                   },
                   "AutoApprove": true,
                   "CliPermissionPolicy": "Bypass",
+                  "ReadOnly": false,
                   "ScratchWorkingDirectory": false,
                   "StreamJsonOutput": true,
                   "ShowThinking": false,
@@ -529,7 +550,8 @@ namespace Test.Shared.Suites.Services
                     "Stage": "Worker",
                     "EmployeeName": "Worker",
                     "Duty": "Build",
-                    "BranchName": "armada/launch-plan"
+                    "BranchName": "armada/launch-plan",
+                    "WorkspaceKind": "Dock"
                   },
                   "EmployeeName": "Worker",
                   "Duty": "Build"
@@ -554,6 +576,7 @@ namespace Test.Shared.Suites.Services
                   "AutoApprove": true,
                   "McpSessionToken": "<token>",
                   "CliPermissionPolicy": "Bypass",
+                  "ReadOnly": false,
                   "ScratchWorkingDirectory": false,
                   "StreamJsonOutput": false,
                   "ShowThinking": false,
@@ -572,7 +595,8 @@ namespace Test.Shared.Suites.Services
                     "Stage": "Worker",
                     "EmployeeName": "Worker",
                     "Duty": "Build",
-                    "BranchName": "armada/launch-plan"
+                    "BranchName": "armada/launch-plan",
+                    "WorkspaceKind": "Dock"
                   },
                   "EmployeeName": "Worker",
                   "Duty": "Build"
@@ -597,6 +621,7 @@ namespace Test.Shared.Suites.Services
                   "AutoApprove": true,
                   "McpSessionToken": "<token>",
                   "CliPermissionPolicy": "Bypass",
+                  "ReadOnly": false,
                   "ScratchWorkingDirectory": false,
                   "StreamJsonOutput": true,
                   "ShowThinking": false,
@@ -615,7 +640,8 @@ namespace Test.Shared.Suites.Services
                     "Stage": "Worker",
                     "EmployeeName": "Worker",
                     "Duty": "Build",
-                    "BranchName": "armada/launch-plan"
+                    "BranchName": "armada/launch-plan",
+                    "WorkspaceKind": "Dock"
                   },
                   "EmployeeName": "Worker",
                   "Duty": "Build"
@@ -650,7 +676,7 @@ namespace Test.Shared.Suites.Services
                 finalMessage: <root>/logs/final-messages/<mission>.txt
                 env.ARMADA_FIRST_RESPONSE_TIMEOUT_MS: 45000
                 env.ARMADA_MCP_TOKEN: <token>
-                env.ARMADA_MCP_TOOL_SCOPE: get_handoff_artifact,search_memory,mission_status,update_vessel_context,voyage_status,armada_submit_plan
+                env.ARMADA_MCP_TOOL_SCOPE: get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,voyage_status,armada_submit_plan
                 env.ARMADA_MCP_URL: http://localhost:7891/mcp
                 env.ARMADA_SUBMIT_DUTY: Plan
                 env.ARMADA_SUBMIT_TOOL: armada_submit_plan
@@ -668,7 +694,7 @@ namespace Test.Shared.Suites.Services
                 log: <root>/logs/missions/<mission>.log
                 finalMessage: <root>/logs/final-messages/<mission>.txt
                 env.ARMADA_MCP_TOKEN: <token>
-                env.ARMADA_MCP_TOOL_SCOPE: get_handoff_artifact,search_memory,mission_status,update_vessel_context
+                env.ARMADA_MCP_TOOL_SCOPE: get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card
                 env.ARMADA_MCP_URL: http://localhost:7891/mcp
                 env.ARMADA_REQUIRES_COMPLETION_LINE: 1
                 shellPolicy: Bypass
@@ -685,7 +711,7 @@ namespace Test.Shared.Suites.Services
                 log: <root>/logs/missions/<mission>.log
                 finalMessage: <root>/logs/final-messages/<mission>.txt
                 env.ARMADA_MCP_TOKEN: <token>
-                env.ARMADA_MCP_TOOL_SCOPE: get_handoff_artifact,search_memory,mission_status,update_vessel_context,armada_submit_result
+                env.ARMADA_MCP_TOOL_SCOPE: get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,armada_submit_result
                 env.ARMADA_MCP_URL: http://localhost:7891/mcp
                 env.ARMADA_REQUIRES_COMPLETION_LINE: 1
                 env.ARMADA_SUBMIT_DUTY: Build

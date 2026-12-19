@@ -77,9 +77,7 @@ namespace Armada.Core.Services
                 case RecoveryCauseEnum.AdmiralRestart: return mission.AdmiralRestartRecoveries;
                 case RecoveryCauseEnum.HostLost: return mission.HostLostRecoveries;
                 case RecoveryCauseEnum.NoOp: return mission.NoOpRedispatchAttempts;
-
-                // Counted by RemoteStageRunner from the tasks it sent, not on the mission.
-                case RecoveryCauseEnum.RemoteUnavailable: return 0;
+                case RecoveryCauseEnum.RemoteUnavailable: return mission.RemoteUnavailableRecoveries;
                 default: return 0;
             }
         }
@@ -100,6 +98,7 @@ namespace Armada.Core.Services
                 case RecoveryCauseEnum.AdmiralRestart: mission.AdmiralRestartRecoveries++; break;
                 case RecoveryCauseEnum.HostLost: mission.HostLostRecoveries++; break;
                 case RecoveryCauseEnum.NoOp: mission.NoOpRedispatchAttempts++; break;
+                case RecoveryCauseEnum.RemoteUnavailable: mission.RemoteUnavailableRecoveries++; break;
             }
         }
 
@@ -140,7 +139,8 @@ namespace Armada.Core.Services
                 Cause = cause,
                 Budget = used < limit ? RecoveryBudgetStateEnum.Within : RecoveryBudgetStateEnum.Exhausted,
                 DutyKind = RecoveryDecisionTable.KindOf(DutyResolver.Of(mission)),
-                Admission = admission
+                Admission = admission,
+                Workspace = mission.WorkspaceKind
             };
             RecoveryTableRow row = RecoveryDecisionTable.Find(key);
             string? reason = RecoveryDecisionTable.RenderReason(row, cause, used, limit, String.IsNullOrWhiteSpace(history) ? null : ": " + history!.Trim());
@@ -174,7 +174,7 @@ namespace Armada.Core.Services
                 RecoveryTableKey key = new RecoveryTableKey
                 {
                     Status = verdict.Key.Status, LandingMode = landingMode, Cause = RecoveryCauseEnum.AdmiralRestart,
-                    Budget = RecoveryBudgetStateEnum.Exhausted, DutyKind = verdict.Key.DutyKind
+                    Budget = RecoveryBudgetStateEnum.Exhausted, DutyKind = verdict.Key.DutyKind, Workspace = verdict.Key.Workspace
                 };
                 RecoveryTableRow held = RecoveryDecisionTable.Find(key);
                 reason = "The landing did not finish and was not run again: landing runs used up ("

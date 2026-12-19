@@ -80,7 +80,13 @@ namespace Armada.Core.Services
         /// <summary>Runtime login facts for routing; the default reports no constraint.</summary>
         internal IRuntimeLoginRoutingFacts RuntimeLoginFacts { get; set; } = NoRuntimeLoginRoutingFacts.Instance;
 
+        /// <summary>Estimates and fit results of slices (AG-6.5), read from the stored plan slices.</summary>
+        internal Armada.Core.Services.Routing.ISliceFitSource SliceFit { get; set; } = null!;
+
         internal IRetuneTrialRouter? TrialRouter { get; set; } = null;
+
+        /// <summary>The plan validator's organization checks and the fit check (AG-6.3).</summary>
+        internal PlanFitService PlanFit { get; set; } = null!;
 
         /// <summary>Observed stage speed per captain and employee, shared by routing and the server's speed routes (R17-5.17).</summary>
         internal StageSpeedService StageSpeeds { get; set; } = default!;
@@ -92,6 +98,11 @@ namespace Armada.Core.Services
         internal MissionWaitTracker WaitTracker { get; set; } = default!;
 
         /// <summary>The ArchitectFanOutService.</summary>
+        /// <summary>
+        /// Scratch workspaces (AG-6.8).
+        /// </summary>
+        internal ScratchWorkspaceService ScratchWorkspaces { get; set; } = null!;
+
         /// <summary>Opens lineages and passes them on; its gate says what a freeze holds.</summary>
         internal LineageContext Lineages { get; set; } = default!;
 
@@ -168,6 +179,9 @@ namespace Armada.Core.Services
 
         /// <summary>The EmployeePriorityPreviewService.</summary>
         internal EmployeePriorityPreviewService EmployeePriorityPreviewService { get; set; } = null!;
+
+        /// <summary>Checks of results that need no repository (AG-6.13).</summary>
+        internal StageOutputCheckRunner StageOutputCheckRunner { get; set; } = null!;
 
         /// <summary>The StageCheckRunner.</summary>
         internal StageCheckRunner StageCheckRunner { get; set; } = null!;

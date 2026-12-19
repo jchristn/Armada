@@ -49,5 +49,11 @@ namespace Armada.Core.Authorization
         /// Plan item that brings the kind's subject, before which the kind cannot be granted, or null.
         /// </summary>
         public string? ArrivesWith { get; init; } = null;
+
+        /// <summary>
+        /// How the kind is held when not as an authority item, such as UseToolServer through tool grants (AG-6.10), or null.
+        /// Such a kind is never granted as an item.
+        /// </summary>
+        public string? HeldThrough { get; init; } = null;
     }
 }

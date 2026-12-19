@@ -38,6 +38,8 @@ namespace Armada.Core.Services.Authority
 
         internal const string FreezeTool = "freeze";
 
+        internal const string SetSliceTargetTool = "set_slice_target";
+
         internal ArmadaSettings? Settings { get; set; } = null;
 
         #endregion
@@ -69,16 +71,32 @@ namespace Armada.Core.Services.Authority
                 return needs;
             }
 
+            if (String.Equals(requirement.ResourceType, "StandingOrder", StringComparison.Ordinal))
+            {
+                await ReadStandingOrderAsync(needs, act.Name, args, tenantId, employeeId, token).ConfigureAwait(false);
+                return needs;
+            }
+
             if (!requirement.Authority.HasValue) return needs;
+            if (act.Name == SetSliceTargetTool)
+            {
+                // Who does a slice, and on what: each of the captain and the tier it names, or the bare act for an employee.
+                needs.Demands.AddRange(await CaptainDemandsAsync(args.CaptainTarget, args.Tier, tenantId, token).ConfigureAwait(false));
+                return needs;
+            }
 
             // Work that runs without asking is never an employee's to start.
             if (args.ApprovalOptions != null && (args.ApprovalOptions.ApproveAll || args.ApprovalOptions.TimeoutDecision == ApprovalTimeoutDecisionEnum.Approve)) return needs;
 
-            AuthorityDemand demand = new AuthorityDemand(requirement.Authority.Value) { AddsWork = act.Name != "cancel_mission" && act.Name != "cancel_voyage" && act.Name != "update_mission" };
+            AuthorityDemand demand = new AuthorityDemand(requirement.Authority.Value) { AddsWork = act.Name != "cancel_mission" && act.Name != "cancel_voyage" && act.Name != "update_mission" && act.Name != "compose_pipeline" };
             needs.Demands.Add(demand);
             if (requirement.Authority.Value == AuthorityKindEnum.CreateVessel)
             {
-                demand.With(AuthorityScopeKindEnum.Account, AccountOf(args.RepoUrl));
+                demand.With(AuthorityScopeKindEnum.Account, String.IsNullOrWhiteSpace(args.Account) ? AccountOf(args.RepoUrl) : args.Account.Trim());
+                demand.With(AuthorityScopeKindEnum.Visibility, args.Visibility);
+
+                // A public repository is covered only by an item that names its visibility (AG-6.16).
+                if (String.Equals(args.Visibility, RepositoryVisibilityEnum.Public.ToString(), StringComparison.OrdinalIgnoreCase)) demand.Named.Add(AuthorityScopeKindEnum.Visibility);
                 return needs;
             }
 
@@ -97,6 +115,7 @@ namespace Armada.Core.Services.Authority
                 needs.Demands.Add(open);
             }
 
+            if (requirement.Authority.Value == AuthorityKindEnum.Dispatch) await AddWorkspaceKindsAsync(needs, demand, args, tenantId, token).ConfigureAwait(false);
             if (requirement.Authority.Value == AuthorityKindEnum.Dispatch) await AddChoicesAsync(needs, args, tenantId, token).ConfigureAwait(false);
             return needs;
         }
@@ -109,6 +128,16 @@ namespace Armada.Core.Services.Authority
             AuthorityDemand demand = new AuthorityDemand(AuthorityKindEnum.Dispatch);
             await AddPlaceAsync(demand, args, tenantId, token).ConfigureAwait(false);
             return demand.Subjects.TryGetValue(AuthorityScopeKindEnum.Vessel, out List<string>? vessels) ? vessels[0] : null;
+        }
+
+        // What choosing a captain target and a tier needs: one demand each, or a plain ChooseCaptain when neither is named.
+        internal async Task<List<AuthorityDemand>> CaptainDemandsAsync(CaptainTarget? target, CaptainTierEnum? tier, string tenantId, CancellationToken token)
+        {
+            AuthorityNeeds needs = new AuthorityNeeds();
+            if (target != null) await AddCaptainAsync(needs, target, null, tenantId, token).ConfigureAwait(false);
+            if (tier.HasValue) await AddCaptainAsync(needs, null, tier, tenantId, token).ConfigureAwait(false);
+            if (needs.Demands.Count == 0) needs.Demands.Add(new AuthorityDemand(AuthorityKindEnum.ChooseCaptain));
+            return needs.Demands;
         }
 
         // What choosing a captain concerns.
@@ -201,6 +230,35 @@ namespace Armada.Core.Services.Authority
             needs.Demands.Add(demand);
         }
 
+        // An employee sets its own standing orders under SetStandingOrders, and those of its team as a retune of the one below.
+        private async Task ReadStandingOrderAsync(AuthorityNeeds needs, string tool, AuthorityToolArguments args, string tenantId, string? selfId, CancellationToken token)
+        {
+            string? targetId = args.EmployeeId;
+            if (!String.IsNullOrEmpty(args.StandingOrderId))
+            {
+                StandingOrder? order = await _Database.StandingOrders.ReadAsync(args.StandingOrderId, token).ConfigureAwait(false);
+                targetId = order != null && String.Equals(order.TenantId, tenantId, StringComparison.Ordinal) ? order.EmployeeId : null;
+            }
+
+            Employee? target = String.IsNullOrEmpty(targetId) ? null : await _Database.Employees.ReadAsync(tenantId, targetId, token).ConfigureAwait(false);
+            if (target == null && !String.IsNullOrEmpty(targetId) && String.IsNullOrEmpty(args.StandingOrderId))
+                target = await _Database.Employees.ReadByNameAsync(tenantId, targetId, token).ConfigureAwait(false);
+            if (target != null && String.Equals(target.Id, selfId, StringComparison.Ordinal))
+            {
+                needs.Demands.Add(new AuthorityDemand(AuthorityKindEnum.SetStandingOrders).With(AuthorityScopeKindEnum.Subtree, target.Id));
+                return;
+            }
+
+            List<Employee> chain = target == null ? new List<Employee>() : await _Database.Employees.EnumerateChainAsync(tenantId, target.Id, token).ConfigureAwait(false);
+            needs.Target = await PlaceAsync(target, chain, tenantId, selfId, token).ConfigureAwait(false);
+            // Pausing, resuming or waking an order tunes its wakes; anything else changes the order.
+            bool tuning = tool == "pause_standing_order" || tool == "resume_standing_order" || tool == "wake_standing_order";
+            AuthorityDemand retune = new AuthorityDemand(AuthorityKindEnum.Retune).With(AuthorityScopeKindEnum.RetuneClass, tuning ? "WakeTuning" : "StandingOrder");
+            if (target != null) retune.With(AuthorityScopeKindEnum.Subtree, target.Id);
+            foreach (Employee above in chain) retune.With(AuthorityScopeKindEnum.Subtree, above.Id);
+            needs.Demands.Add(retune);
+        }
+
         // Whom a freeze would stop. A tenant, the server and a lineage of nobody below are no place in the tree, so a person decides.
         private async Task<AuthorityTargetEnum> ReadFreezeAsync(string? json, string tenantId, string? selfId, CancellationToken token)
         {
@@ -290,6 +348,38 @@ namespace Armada.Core.Services.Authority
             LandingModeEnum effective = landing ?? EffectiveLanding.Configured(null, vessel, Settings);
             demand.With(AuthorityScopeKindEnum.LandingMode, effective.ToString());
             return effective;
+        }
+
+        // AG-6.7: an item can name the workspace kinds it allows. Every kind the call starts work in is asked for on its own,
+        // because the values of one subject are names of the same thing.
+        private async Task AddWorkspaceKindsAsync(AuthorityNeeds needs, AuthorityDemand demand, AuthorityToolArguments args, string tenantId, CancellationToken token)
+        {
+            List<WorkspaceKindEnum> kinds = new List<WorkspaceKindEnum>();
+            if (args.Missions != null && args.Missions.Count > 0) kinds.AddRange(args.Missions.Where(m => m != null).Select(m => m.WorkspaceKind ?? WorkspaceKindEnum.Dock));
+            else if (args.WorkspaceKind.HasValue) kinds.Add(args.WorkspaceKind.Value);
+            else if (!String.IsNullOrEmpty(args.MissionId))
+            {
+                Mission? mission = await _Database.Missions.ReadAsync(tenantId, args.MissionId, token).ConfigureAwait(false);
+                if (mission == null) return;
+                kinds.Add(mission.WorkspaceKind);
+            }
+            else if (!String.IsNullOrEmpty(args.VoyageId) && String.IsNullOrEmpty(args.VesselId))
+            {
+                kinds.AddRange((await _Database.Missions.EnumerateByVoyageAsync(tenantId, args.VoyageId, token).ConfigureAwait(false)).Select(m => m.WorkspaceKind));
+            }
+            if (kinds.Count == 0) kinds.Add(WorkspaceKindEnum.Dock);
+            kinds = kinds.Distinct().ToList();
+            demand.With(AuthorityScopeKindEnum.WorkspaceKind, kinds[0].ToString());
+            foreach (WorkspaceKindEnum kind in kinds.Skip(1))
+            {
+                AuthorityDemand another = new AuthorityDemand(demand.Kind) { AddsWork = false };
+                foreach (KeyValuePair<AuthorityScopeKindEnum, List<string>> subject in demand.Subjects)
+                {
+                    if (subject.Key == AuthorityScopeKindEnum.WorkspaceKind) continue;
+                    foreach (string value in subject.Value) another.With(subject.Key, value);
+                }
+                needs.Demands.Add(another.With(AuthorityScopeKindEnum.WorkspaceKind, kind.ToString()));
+            }
         }
 
         private async Task AddChoicesAsync(AuthorityNeeds needs, AuthorityToolArguments args, string tenantId, CancellationToken token)

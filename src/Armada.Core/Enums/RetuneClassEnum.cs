@@ -34,17 +34,17 @@ namespace Armada.Core.Enums
         Duties,
 
         /// <summary>
-        /// The employee's standing orders (from Phase 5).
+        /// The employee's standing orders.
         /// </summary>
         StandingOrder,
 
         /// <summary>
-        /// How often and on what the employee wakes (from Phase 5).
+        /// How often and on what the employee wakes, and its turn settings.
         /// </summary>
         WakeTuning,
 
         /// <summary>
-        /// The envelope of work the employee takes (from Phase 6).
+        /// The envelope of work the employee takes.
         /// </summary>
         Envelope
     }

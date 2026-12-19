@@ -108,7 +108,11 @@ namespace Test.Shared.Suites.Services
                 UnlandedWorkRecovery.Spend(mission, RecoveryCauseEnum.ModelTimeout);
                 WorkRecoveryVerdict verdict = owner.Decide(mission, RecoveryCauseEnum.ModelTimeout, LandingModeEnum.MergeAndPush, "first response over 300 s at 04:28, 04:31");
                 AssertEqual(WorkRecoveryActionEnum.Fail, verdict.Action, "a Judge does not tier up");
-                AssertEqual("Model timeouts used up (2 of 2: first response over 300 s at 04:28, 04:31). Process exits: 1 of 3. Admiral restarts: 1 of 5. Host losses: 1 of 1. No-op completions: 1 of 1.", verdict.Reason);
+                AssertEqual("Model timeouts used up (2 of 2: first response over 300 s at 04:28, 04:31). Process exits: 1 of 3. Admiral restarts: 1 of 5. Host losses: 1 of 1. No-op completions: 1 of 1. Unreachable remote employees: 1 of 3.", verdict.Reason);
+                AssertTrue(owner.HasAllowance(mission, RecoveryCauseEnum.RemoteUnavailable), "one of three used");
+                mission.RemoteUnavailableRecoveries = settings.RemoteEmployees.MaxRecoveries;
+                AssertFalse(owner.HasAllowance(mission, RecoveryCauseEnum.RemoteUnavailable), "used up");
+                AssertEqual(WorkRecoveryActionEnum.Fail, owner.Decide(mission, RecoveryCauseEnum.RemoteUnavailable, LandingModeEnum.None).Action, "and then the stage fails");
 
                 Mission worker = new Mission("worker") { Status = MissionStatusEnum.InProgress, EmployeeName = "Worker", ModelTimeoutRecoveries = 2 };
                 AssertEqual(WorkRecoveryActionEnum.TierUp, owner.Decide(worker, RecoveryCauseEnum.ModelTimeout).Action, "a work stage tiers up");

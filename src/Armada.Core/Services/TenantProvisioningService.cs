@@ -248,6 +248,8 @@ namespace Armada.Core.Services
             summary.VoyagesInRange = await _Database.Tenants.CountRowsAsync(tenantId, "voyages", from, to, token).ConfigureAwait(false);
             summary.InputTokensInRange = await _Database.Tenants.SumTokenUsageAsync(tenantId, "input_tokens", from, to, token).ConfigureAwait(false);
             summary.OutputTokensInRange = await _Database.Tenants.SumTokenUsageAsync(tenantId, "output_tokens", from, to, token).ConfigureAwait(false);
+            summary.ArtifactStorageBytes = await _Database.Artifacts.SumBytesByTenantAsync(tenantId, token).ConfigureAwait(false);
+            summary.ScratchStorageBytes = await _Database.ScratchWorkspaces.SumBytesAsync(tenantId, token).ConfigureAwait(false);
             return summary;
         }
 

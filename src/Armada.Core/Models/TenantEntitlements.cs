@@ -90,6 +90,21 @@ namespace Armada.Core.Models
         public int? MaxConcurrentMissions { get => _MaxConcurrentMissions; set => _MaxConcurrentMissions = CheckLimit(value, nameof(MaxConcurrentMissions)); }
 
         /// <summary>
+        /// Most standing orders, or null for unlimited (AG-5.16).
+        /// </summary>
+        public int? MaxStandingOrders { get => _MaxStandingOrders; set => _MaxStandingOrders = CheckLimit(value, nameof(MaxStandingOrders)); }
+
+        /// <summary>
+        /// Most wakes a day, over all standing orders and triggers, or null for unlimited (AG-5.16).
+        /// </summary>
+        public int? MaxWakesPerDay { get => _MaxWakesPerDay; set => _MaxWakesPerDay = CheckLimit(value, nameof(MaxWakesPerDay)); }
+
+        /// <summary>
+        /// Most triggers, or null for unlimited (AG-5.16).
+        /// </summary>
+        public int? MaxTriggers { get => _MaxTriggers; set => _MaxTriggers = CheckLimit(value, nameof(MaxTriggers)); }
+
+        /// <summary>
         /// Most days the tenant's missions, voyages, events and black box records are kept, or null for the server's
         /// retention. Never longer than the server's.
         /// </summary>
@@ -102,6 +117,22 @@ namespace Armada.Core.Models
                 _RetentionDays = value;
             }
         }
+
+        /// <summary>
+        /// Most bytes the tenant's artifacts may hold together, or null for unlimited (AG-6.17). Uploads count against it as
+        /// they are stored.
+        /// </summary>
+        public long? MaxArtifactStorageBytes { get => _MaxArtifactStorageBytes; set => _MaxArtifactStorageBytes = CheckBytes(value, nameof(MaxArtifactStorageBytes)); }
+
+        /// <summary>
+        /// Most bytes the tenant's scratch workspaces may hold together, as last measured, or null for unlimited (AG-6.17).
+        /// </summary>
+        public long? MaxScratchStorageBytes { get => _MaxScratchStorageBytes; set => _MaxScratchStorageBytes = CheckBytes(value, nameof(MaxScratchStorageBytes)); }
+
+        /// <summary>
+        /// Most registered tool servers, or null for unlimited (AG-6.17, read by AG-6.10).
+        /// </summary>
+        public int? MaxToolServers { get => _MaxToolServers; set => _MaxToolServers = CheckLimit(value, nameof(MaxToolServers)); }
 
         /// <summary>
         /// Last update timestamp in UTC.
@@ -124,7 +155,13 @@ namespace Armada.Core.Models
         private int? _MaxPeers = null;
         private int? _MaxPeerTasksPerHour = null;
         private int? _MaxConcurrentMissions = null;
+        private int? _MaxStandingOrders = null;
+        private int? _MaxWakesPerDay = null;
+        private int? _MaxTriggers = null;
         private int? _RetentionDays = null;
+        private long? _MaxArtifactStorageBytes = null;
+        private long? _MaxScratchStorageBytes = null;
+        private int? _MaxToolServers = null;
 
         #endregion
 
@@ -154,6 +191,12 @@ namespace Armada.Core.Models
         private static int? CheckLimit(int? value, string name)
         {
             if (value.HasValue && (value.Value < 0 || value.Value > 1000000)) throw new ArgumentOutOfRangeException(name, name + " is 0 to 1000000, or null for unlimited.");
+            return value;
+        }
+
+        private static long? CheckBytes(long? value, string name)
+        {
+            if (value.HasValue && value.Value < 0) throw new ArgumentOutOfRangeException(name, name + " is 0 or more bytes, or null for unlimited.");
             return value;
         }
 

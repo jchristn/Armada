@@ -125,7 +125,10 @@ namespace Armada.Onboarding.Services
                 MaxEmployees = plan.Entitlements.MaxEmployees,
                 MaxExecutives = plan.Entitlements.MaxExecutives,
                 MaxConcurrentMissions = plan.Entitlements.MaxConcurrentMissions,
-                RetentionDays = plan.Entitlements.RetentionDays
+                RetentionDays = plan.Entitlements.RetentionDays,
+                MaxArtifactStorageBytes = plan.Entitlements.MaxArtifactStorageBytes,
+                MaxScratchStorageBytes = plan.Entitlements.MaxScratchStorageBytes,
+                MaxToolServers = plan.Entitlements.MaxToolServers
             };
         }
 

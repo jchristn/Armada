@@ -132,6 +132,19 @@ namespace Armada.Core.Models
         public MissionModeEnum Mode { get; set; } = MissionModeEnum.Implementation;
 
         /// <summary>
+        /// Where the mission works (AG-6.7): a Dock (a git worktree of its vessel, the default), a Scratch directory, or
+        /// None (the work is done through tools). Only a Dock needs a vessel, and only a Dock lands: a mission of the other
+        /// two kinds finishes when its output contract is met.
+        /// </summary>
+        public WorkspaceKindEnum WorkspaceKind { get; set; } = WorkspaceKindEnum.Dock;
+
+        /// <summary>
+        /// How a Scratch workspace is prepared (AG-6.8), read when the mission is created and kept on its scratch workspace
+        /// record, not on the mission. Null for an empty scratch directory, and ignored for the other kinds.
+        /// </summary>
+        public ScratchWorkspaceRequest? Workspace { get; set; } = null;
+
+        /// <summary>
         /// Mission priority (lower is higher priority).
         /// </summary>
         public int Priority { get; set; } = 100;
@@ -180,6 +193,14 @@ namespace Armada.Core.Models
         /// every other cause.
         /// </summary>
         public int HostLostRecoveries { get; set; } = 0;
+
+        /// <summary>
+        /// Recoveries spent on a remote employee whose agent was not reached, bounded by <c>RemoteEmployees.MaxRecoveries</c>
+        /// and counted apart from every other cause. Not stored here: the tasks sent for the stage are the record, and the
+        /// remote stage runner counts them into this before it decides.
+        /// </summary>
+        [JsonIgnore]
+        public int RemoteUnavailableRecoveries { get; set; } = 0;
 
         /// <summary>
         /// The pipeline stage's first-response timeout in milliseconds, copied when the voyage was created so a later

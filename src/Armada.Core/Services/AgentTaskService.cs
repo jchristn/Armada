@@ -75,6 +75,15 @@ namespace Armada.Core.Services
 
         #endregion
 
+        #region Internal-Members
+
+        /// <summary>
+        /// Clock of the fan-out deadlines. Tests substitute one.
+        /// </summary>
+        internal TimeProvider Time { get; set; } = TimeProvider.System;
+
+        #endregion
+
         #region Private-Members
 
         private const string _Header = "[AgentTaskService] ";
@@ -126,7 +135,7 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(request);
             AssignWorkResult result = await TryAssignAsync(caller, request, token).ConfigureAwait(false);
-            AgentTaskTelemetry.Count(result.Task != null ? AgentTaskTelemetry.Accepted : AgentTaskTelemetry.Refused);
+            AgentTaskTelemetry.Count(result.Tasks.Count > 0 ? AgentTaskTelemetry.Accepted : AgentTaskTelemetry.Refused);
             if (result.Code != null) AgentActScope.Refused(result.Code);
             return result;
         }
@@ -163,7 +172,8 @@ namespace Armada.Core.Services
             AgentTask? task = String.IsNullOrWhiteSpace(id) ? null : await _Database.AgentTasks.ReadAsync(id.Trim(), token).ConfigureAwait(false);
             if (task == null || !await CanSeeAsync(caller, task, token).ConfigureAwait(false)) throw new KeyNotFoundException("Task not found: " + id + ". List the tasks to see their ids.");
             if (!AgentTaskStates.IsFinal(task.State)) task = await SettleAsync(task, token).ConfigureAwait(false);
-            return new AgentTaskDetail { Task = task, Events = await _Database.AgentTasks.EnumerateEventsAsync(task.Id, MaxEvents, token).ConfigureAwait(false) };
+            AgentTaskFanOut? fanOut = String.IsNullOrEmpty(task.FanOutId) ? null : await _Database.AgentTaskFanOuts.ReadAsync(task.FanOutId, token).ConfigureAwait(false);
+            return new AgentTaskDetail { Task = task, Events = await _Database.AgentTasks.EnumerateEventsAsync(task.Id, MaxEvents, token).ConfigureAwait(false), FanOut = fanOut };
         }
 
         /// <summary>
@@ -193,7 +203,7 @@ namespace Armada.Core.Services
         /// <returns>How many tasks changed.</returns>
         public async Task<int> SweepAsync(CancellationToken token = default)
         {
-            int changed = 0;
+            int changed = await TimeOutFanOutsAsync(token).ConfigureAwait(false);
             foreach (AgentTask task in await _Database.AgentTasks.EnumerateUnfinishedAsync(500, token).ConfigureAwait(false))
             {
                 token.ThrowIfCancellationRequested();
@@ -579,6 +589,7 @@ namespace Armada.Core.Services
                 Duty = work ? MissionDuty(employee) : DutyFor(employee, AgentTaskKindEnum.Question),
                 TriggerKind = submission.CallerKind == AgentTaskCallerKindEnum.Peer ? WorkTriggerKindEnum.RemoteTask : WorkTriggerKindEnum.Person
             };
+            if (!String.IsNullOrEmpty(submission.TaskId)) task.Id = submission.TaskId;
 
             string from = submission.CallerKind == AgentTaskCallerKindEnum.Peer ? (String.IsNullOrEmpty(caller.PrincipalDisplay) ? "A peer" : "The peer " + caller.PrincipalDisplay) : await CallerNameAsync(caller, token).ConfigureAwait(false);
             string? rejected = null;
@@ -782,24 +793,13 @@ namespace Armada.Core.Services
                 return Refuse(EmployeeWriteStatusEnum.Forbidden, "assign_work is for an employee's run. A person dispatches work, or talks to an executive.", "PersonOnly");
             Employee? manager = await _Database.Employees.ReadAsync(caller.EmployeeId, token).ConfigureAwait(false);
             if (manager == null) return Refuse(EmployeeWriteStatusEnum.NotFound, "The employee of this run no longer exists.");
-            if (String.IsNullOrWhiteSpace(request.Employee)) return Refuse(EmployeeWriteStatusEnum.Invalid, "employee is required: the id or name of one of your direct reports.");
-            Employee? report = await EmployeeScopeLookup.ReadAsync(_Database, manager.TenantId, request.Employee.Trim(), caller.UserId, token).ConfigureAwait(false);
-            if (report == null || !String.Equals(report.ParentEmployeeId, manager.Id, StringComparison.Ordinal))
-            {
-                string names = String.Join(", ", (await ReadReportsAsync(manager, token).ConfigureAwait(false)).Select(e => e.Name));
-                return Refuse(EmployeeWriteStatusEnum.Forbidden, (report == null ? "No employee is named " + request.Employee.Trim() + ". " : report.Name + " does not report to you. ")
-                    + (names.Length == 0 ? "Nobody reports to you." : "Your direct reports are " + names + "."), "NotDirectReport");
-            }
-
-            if (report.Status != EmployeeStatusEnum.Active) return Refuse(EmployeeWriteStatusEnum.Invalid, report.Name + " is " + report.Status + " and takes no new work.");
-            string? problem = await CheckRequestAsync(manager, report, request, token).ConfigureAwait(false);
-            if (problem != null) return Refuse(EmployeeWriteStatusEnum.Invalid, problem);
-            if (report.RuntimeKind == EmployeeRuntimeKindEnum.Remote)
-            {
-                // Sending work outside Armada needs ConsultOutside for that employee (AG-4.13).
-                AssignWorkResult? outside = await RefuseRemoteAsync(caller, report, token).ConfigureAwait(false);
-                if (outside != null) return outside;
-            }
+            if (request.Employees != null && request.Employees.Count > 0) return await TryFanOutAsync(caller, manager, request, token).ConfigureAwait(false);
+            if (String.IsNullOrWhiteSpace(request.Employee)) return Refuse(EmployeeWriteStatusEnum.Invalid, "employee is required: the id or name of one of your direct reports, or employees for several.");
+            if (request.Join.HasValue || request.Quorum.HasValue || request.TimeLimitMinutes.HasValue)
+                return Refuse(EmployeeWriteStatusEnum.Invalid, "join, quorum and timeLimitMinutes are for a fan-out: name the direct reports in employees.");
+            Branch branch = await ResolveReportAsync(caller, manager, request.Employee, request, token).ConfigureAwait(false);
+            if (branch.Refusal != null) return branch.Refusal;
+            Employee report = branch.Report!;
 
             AgentTask? parent = String.IsNullOrEmpty(caller.LineageId) ? null : await _Database.AgentTasks.FindWorkingOnAsync(manager.Id, caller.LineageId, token).ConfigureAwait(false);
             int depth = (parent?.Depth ?? 0) + 1;
@@ -807,30 +807,7 @@ namespace Armada.Core.Services
             Turn? turn = String.IsNullOrEmpty(caller.TurnId) ? null : await _Database.Turns.ReadAsync(caller.TurnId, token).ConfigureAwait(false);
             await _Lineages.Guard.CheckHopAsync(manager.TenantId, manager.Id, caller.LineageId, (turn?.Hop ?? 0) + 1, token).ConfigureAwait(false);
             Employee? root = await new OrganizationTreeService(_Database).ReadRootAsync(report.TenantId ?? Constants.DefaultTenantId, report.Id, token).ConfigureAwait(false);
-
-            AgentTask task = new AgentTask
-            {
-                TenantId = report.TenantId,
-                Kind = request.Kind,
-                CallerKind = AgentTaskCallerKindEnum.Employee,
-                CallerEmployeeId = manager.Id,
-                CallerUserId = caller.UserId,
-                CallerConversationId = caller.ConversationId,
-                ContextId = request.ObjectiveId ?? caller.ConversationId,
-                Title = TitleOf(request),
-                Instructions = String.IsNullOrWhiteSpace(request.Instructions) ? null : request.Instructions.Trim(),
-                VesselId = String.IsNullOrWhiteSpace(request.VesselId) ? null : request.VesselId.Trim(),
-                ParentTaskId = parent?.Id,
-                Hop = (turn?.Hop ?? 0) + 1,
-                Depth = depth,
-                EmployeeId = report.Id,
-                RevisionId = report.CurrentRevisionId,
-                ExecutiveId = root?.Id,
-                LineageId = caller.LineageId,
-                ObjectiveId = String.IsNullOrWhiteSpace(request.ObjectiveId) ? null : request.ObjectiveId.Trim(),
-                Duty = DutyFor(report, request.Kind),
-                TriggerKind = WorkTriggerKindEnum.Employee
-            };
+            AgentTask task = BuildTask(caller, manager, report, request, parent, turn, root, depth);
 
             if (request.Kind == AgentTaskKindEnum.Voyage || request.Kind == AgentTaskKindEnum.Mission)
             {
@@ -847,7 +824,152 @@ namespace Armada.Core.Services
 
             _Logging.Info(_Header + manager.Id + " assigned " + task.Kind + " " + task.Id + " to " + report.Id);
             Changed(task);
-            return new AssignWorkResult { Task = task };
+            return new AssignWorkResult { Task = task, Tasks = new List<AgentTask> { task } };
+        }
+
+        // Several direct reports in one act: every branch is checked before any is made, and either all are made or none.
+        private async Task<AssignWorkResult> TryFanOutAsync(AuthContext caller, Employee manager, AssignWorkRequest request, CancellationToken token)
+        {
+            if (!String.IsNullOrWhiteSpace(request.Employee)) return Refuse(EmployeeWriteStatusEnum.Invalid, "Name the direct reports either in employee (one) or in employees (several), not in both.");
+            List<string> names = request.Employees!.Where(n => !String.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).ToList();
+            if (names.Count == 0) return Refuse(EmployeeWriteStatusEnum.Invalid, "employees is empty: name the direct reports by id or name.");
+            await _Lineages.Guard.CheckFanOutWidthAsync(manager.TenantId, manager.Id, caller.LineageId, names.Count, token).ConfigureAwait(false);
+            JoinPolicyEnum join = request.Join ?? JoinPolicyEnum.All;
+            if (!Enum.IsDefined(join)) return Refuse(EmployeeWriteStatusEnum.Invalid, "join must be one of " + String.Join(", ", Enum.GetNames<JoinPolicyEnum>()) + ".");
+            if (join == JoinPolicyEnum.Quorum && (!request.Quorum.HasValue || request.Quorum.Value < 1 || request.Quorum.Value > names.Count))
+                return Refuse(EmployeeWriteStatusEnum.Invalid, "quorum must be between 1 and " + names.Count + " (the employees named) for a Quorum join.");
+            if (join != JoinPolicyEnum.Quorum && request.Quorum.HasValue) return Refuse(EmployeeWriteStatusEnum.Invalid, "quorum is only for a Quorum join.");
+            int minutes = request.TimeLimitMinutes ?? FanOutJoinRules.DefaultTimeLimitMinutes;
+            if (minutes < 1 || minutes > FanOutJoinRules.MaxTimeLimitMinutes) return Refuse(EmployeeWriteStatusEnum.Invalid, "timeLimitMinutes must be between 1 and " + FanOutJoinRules.MaxTimeLimitMinutes + ".");
+
+            List<Employee> reports = new List<Employee>();
+            foreach (string name in names)
+            {
+                Branch branch = await ResolveReportAsync(caller, manager, name, request, token).ConfigureAwait(false);
+                if (branch.Refusal != null) return branch.Refusal;
+                if (reports.Any(r => r.Id == branch.Report!.Id)) return Refuse(EmployeeWriteStatusEnum.Invalid, branch.Report!.Name + " is named twice. Name each direct report once.");
+                reports.Add(branch.Report!);
+            }
+
+            AgentTask? parent = String.IsNullOrEmpty(caller.LineageId) ? null : await _Database.AgentTasks.FindWorkingOnAsync(manager.Id, caller.LineageId, token).ConfigureAwait(false);
+            int depth = (parent?.Depth ?? 0) + 1;
+            await _Lineages.Guard.CheckDelegationDepthAsync(manager.TenantId, manager.Id, caller.LineageId, depth, token).ConfigureAwait(false);
+            Turn? turn = String.IsNullOrEmpty(caller.TurnId) ? null : await _Database.Turns.ReadAsync(caller.TurnId, token).ConfigureAwait(false);
+            await _Lineages.Guard.CheckHopAsync(manager.TenantId, manager.Id, caller.LineageId, (turn?.Hop ?? 0) + 1, token).ConfigureAwait(false);
+            Employee? root = await new OrganizationTreeService(_Database).ReadRootAsync(manager.TenantId ?? Constants.DefaultTenantId, reports[0].Id, token).ConfigureAwait(false);
+            DateTime now = Time.GetUtcNow().UtcDateTime;
+            AgentTaskFanOut fanOut = new AgentTaskFanOut
+            {
+                TenantId = manager.TenantId, CallerEmployeeId = manager.Id, CallerUserId = caller.UserId, CallerConversationId = caller.ConversationId, LineageId = caller.LineageId,
+                Kind = request.Kind, Title = TitleOf(request), Join = join, Required = FanOutJoinRules.Required(join, request.Quorum, reports.Count), Branches = reports.Count,
+                DeadlineUtc = now.AddMinutes(minutes), CreatedUtc = now, LastUpdateUtc = now
+            };
+            List<AgentTask> tasks = reports.Select(r =>
+            {
+                AgentTask task = BuildTask(caller, manager, r, request, parent, turn, root, depth);
+                task.FanOutId = fanOut.Id;
+                return task;
+            }).ToList();
+
+            bool dispatches = request.Kind == AgentTaskKindEnum.Voyage || request.Kind == AgentTaskKindEnum.Mission;
+            if (dispatches)
+            {
+                // Every branch is decided before any is dispatched, so a refusal leaves nothing running.
+                for (int i = 0; i < tasks.Count; i++)
+                {
+                    AssignWorkResult? refused = await AuthorizeDispatchAsync(caller, reports[i], request, tasks[i], token).ConfigureAwait(false);
+                    if (refused != null)
+                    {
+                        refused.Message = "Nothing was assigned: the branch for " + reports[i].Name + " was refused. " + refused.Message;
+                        return refused;
+                    }
+                }
+            }
+
+            await _Database.AgentTaskFanOuts.CreateAsync(fanOut, token).ConfigureAwait(false);
+            for (int i = 0; i < tasks.Count; i++)
+            {
+                AgentTask task = tasks[i];
+                if (dispatches)
+                {
+                    AssignWorkResult? failed = await DispatchVoyageAsync(caller, reports[i], request, task, token).ConfigureAwait(false);
+                    if (failed != null)
+                    {
+                        await AbandonFanOutAsync(fanOut, tasks.Take(i).ToList(), failed.Message, token).ConfigureAwait(false);
+                        failed.Message = "Nothing was assigned: the branch for " + reports[i].Name + " could not be dispatched, so the branches before it were cancelled. " + failed.Message;
+                        return failed;
+                    }
+
+                    await _Database.AgentTasks.CreateAsync(task, manager.Name + " assigned it with " + (tasks.Count - 1) + " others (fan-out " + fanOut.Id + "), and voyage " + task.VoyageId + " was dispatched.", token).ConfigureAwait(false);
+                }
+                else
+                {
+                    await _Database.AgentTasks.CreateAsync(task, manager.Name + " assigned it with " + (tasks.Count - 1) + " others (fan-out " + fanOut.Id + ").", token).ConfigureAwait(false);
+                    if (reports[i].RuntimeKind == EmployeeRuntimeKindEnum.Remote)
+                    {
+                        Employee outside = reports[i];
+                        A2ATrace.Under(caller.TurnId, () => Remote!.Start(task, outside));
+                    }
+                    else await FileAsync(task, reports[i], token).ConfigureAwait(false);
+                }
+            }
+
+            _Logging.Info(_Header + manager.Id + " fanned " + request.Kind + " out to " + tasks.Count + " reports as " + fanOut.Id + " (" + join + ", " + fanOut.Required + " required)");
+            foreach (AgentTask task in tasks) Changed(task);
+
+            // Work dispatched now may have settled already, and a join is decided as soon as it can be.
+            await JoinAsync(fanOut.Id, token).ConfigureAwait(false);
+            return new AssignWorkResult { FanOut = await _Database.AgentTaskFanOuts.ReadAsync(fanOut.Id, token).ConfigureAwait(false) ?? fanOut, Tasks = tasks };
+        }
+
+        private async Task<Branch> ResolveReportAsync(AuthContext caller, Employee manager, string name, AssignWorkRequest request, CancellationToken token)
+        {
+            Employee? report = await EmployeeScopeLookup.ReadAsync(_Database, manager.TenantId, name.Trim(), caller.UserId, token).ConfigureAwait(false);
+            if (report == null || !String.Equals(report.ParentEmployeeId, manager.Id, StringComparison.Ordinal))
+            {
+                string names = String.Join(", ", (await ReadReportsAsync(manager, token).ConfigureAwait(false)).Select(e => e.Name));
+                return new Branch(Refuse(EmployeeWriteStatusEnum.Forbidden, (report == null ? "No employee is named " + name.Trim() + ". " : report.Name + " does not report to you. ")
+                    + (names.Length == 0 ? "Nobody reports to you." : "Your direct reports are " + names + "."), "NotDirectReport"));
+            }
+
+            if (report.Status != EmployeeStatusEnum.Active) return new Branch(Refuse(EmployeeWriteStatusEnum.Invalid, report.Name + " is " + report.Status + " and takes no new work."));
+            string? problem = await CheckRequestAsync(manager, report, request, token).ConfigureAwait(false);
+            if (problem != null) return new Branch(Refuse(EmployeeWriteStatusEnum.Invalid, problem));
+            if (report.RuntimeKind == EmployeeRuntimeKindEnum.Remote)
+            {
+                // Sending work outside Armada needs ConsultOutside for that employee (AG-4.13), in a fan-out as for one.
+                AssignWorkResult? outside = await RefuseRemoteAsync(caller, report, token).ConfigureAwait(false);
+                if (outside != null) return new Branch(outside);
+            }
+
+            return new Branch(report);
+        }
+
+        private static AgentTask BuildTask(AuthContext caller, Employee manager, Employee report, AssignWorkRequest request, AgentTask? parent, Turn? turn, Employee? root, int depth)
+        {
+            return new AgentTask
+            {
+                    TenantId = report.TenantId,
+                    Kind = request.Kind,
+                    CallerKind = AgentTaskCallerKindEnum.Employee,
+                    CallerEmployeeId = manager.Id,
+                    CallerUserId = caller.UserId,
+                    CallerConversationId = caller.ConversationId,
+                    ContextId = request.ObjectiveId ?? caller.ConversationId,
+                    Title = TitleOf(request),
+                    Instructions = String.IsNullOrWhiteSpace(request.Instructions) ? null : request.Instructions.Trim(),
+                    VesselId = String.IsNullOrWhiteSpace(request.VesselId) ? null : request.VesselId.Trim(),
+                    ParentTaskId = parent?.Id,
+                    Hop = (turn?.Hop ?? 0) + 1,
+                    Depth = depth,
+                    EmployeeId = report.Id,
+                    RevisionId = report.CurrentRevisionId,
+                    ExecutiveId = root?.Id,
+                    LineageId = caller.LineageId,
+                    ObjectiveId = String.IsNullOrWhiteSpace(request.ObjectiveId) ? null : request.ObjectiveId.Trim(),
+                    Duty = DutyFor(report, request.Kind),
+                    TriggerKind = WorkTriggerKindEnum.Employee
+            };
         }
 
         private async Task<string?> CheckRequestAsync(Employee manager, Employee report, AssignWorkRequest request, CancellationToken token)
@@ -858,6 +980,12 @@ namespace Armada.Core.Services
                     + ". Assign it a Mission or a Voyage, or give it the Manage duty.";
             if ((request.Kind == AgentTaskKindEnum.Question || request.Kind == AgentTaskKindEnum.Mission) && String.IsNullOrWhiteSpace(request.Instructions))
                 return "instructions are required for a " + request.Kind.ToString().ToLowerInvariant() + ".";
+            if (request.Kind == AgentTaskKindEnum.Question || request.Kind == AgentTaskKindEnum.Mission)
+            {
+                List<string> inputErrors = EmployeeResultContract.CheckInput(report, request.Instructions);
+                if (inputErrors.Count > 0) return report.Name + " takes JSON that matches its input schema as instructions: " + String.Join(" ", inputErrors.Take(5)) + " The schema: " + report.InputSchema;
+            }
+
             if (request.Kind == AgentTaskKindEnum.Objective && String.IsNullOrWhiteSpace(request.ObjectiveId)) return "objectiveId is required for an objective.";
             if (!String.IsNullOrWhiteSpace(request.ObjectiveId))
             {
@@ -878,12 +1006,14 @@ namespace Armada.Core.Services
 
         private async Task<AssignWorkResult?> DispatchAsync(AuthContext caller, Employee report, AssignWorkRequest request, AgentTask task, CancellationToken token)
         {
-            MissionDescription mission = new MissionDescription
-            {
-                Title = task.Title,
-                Description = task.Instructions ?? task.Title,
-                Employee = MissionDuty(report) == null ? null : report.Id
-            };
+            AssignWorkResult? refused = await AuthorizeDispatchAsync(caller, report, request, task, token).ConfigureAwait(false);
+            if (refused != null) return refused;
+            return await DispatchVoyageAsync(caller, report, request, task, token).ConfigureAwait(false);
+        }
+
+        private async Task<AssignWorkResult?> AuthorizeDispatchAsync(AuthContext caller, Employee report, AssignWorkRequest request, AgentTask task, CancellationToken token)
+        {
+            MissionDescription mission = MissionOf(report, task);
             string? pipeline = String.IsNullOrWhiteSpace(request.Pipeline) ? null : request.Pipeline.Trim();
             string? pipelineId = pipeline != null && pipeline.StartsWith("ppl_", StringComparison.Ordinal) ? pipeline : null;
             string? pipelineName = pipeline != null && pipelineId == null ? pipeline : null;
@@ -906,6 +1036,25 @@ namespace Armada.Core.Services
             }
 
             if (decision.ItemIds.Count > 0) AgentActScope.Allowed(decision.ItemIds[0]);
+            return null;
+        }
+
+        private static MissionDescription MissionOf(Employee report, AgentTask task)
+        {
+            return new MissionDescription
+            {
+                Title = task.Title,
+                Description = task.Instructions ?? task.Title,
+                Employee = MissionDuty(report) == null ? null : report.Id
+            };
+        }
+
+        private async Task<AssignWorkResult?> DispatchVoyageAsync(AuthContext caller, Employee report, AssignWorkRequest request, AgentTask task, CancellationToken token)
+        {
+            MissionDescription mission = MissionOf(report, task);
+            string? pipeline = String.IsNullOrWhiteSpace(request.Pipeline) ? null : request.Pipeline.Trim();
+            string? pipelineId = pipeline != null && pipeline.StartsWith("ppl_", StringComparison.Ordinal) ? pipeline : null;
+            string? pipelineName = pipeline != null && pipelineId == null ? pipeline : null;
             Voyage voyage;
             try
             {
@@ -940,6 +1089,7 @@ namespace Armada.Core.Services
             {
                 TenantId = report.TenantId ?? Constants.DefaultTenantId,
                 EmployeeId = report.Id,
+                Kind = task.Kind == AgentTaskKindEnum.Question ? InboxItemKindEnum.ConsultTicket : InboxItemKindEnum.Assignment,
                 SenderEmployeeId = task.CallerEmployeeId,
                 SenderUserId = task.CallerUserId,
                 LineageId = task.LineageId,
@@ -1008,7 +1158,8 @@ namespace Armada.Core.Services
             if (AgentTaskStates.IsFinal(task.State))
             {
                 AgentTaskTelemetry.Count(task.State == AgentTaskStateEnum.Completed ? AgentTaskTelemetry.Completed : AgentTaskTelemetry.Failed);
-                await NotifyCallerAsync(task, token).ConfigureAwait(false);
+                if (String.IsNullOrEmpty(task.FanOutId)) await NotifyCallerAsync(task, token).ConfigureAwait(false);
+                else await JoinAsync(task.FanOutId, token).ConfigureAwait(false);
             }
 
             return true;
@@ -1043,6 +1194,143 @@ namespace Armada.Core.Services
             catch (Exception ex) when (!(ex is OperationCanceledException))
             {
                 _Logging.Warn(_Header + "completion notice of task " + task.Id + " failed: " + ex.Message);
+            }
+        }
+
+        // Decide a fan-out from its branches, and close it when its policy is met or can no longer be met.
+        private async Task JoinAsync(string fanOutId, CancellationToken token)
+        {
+            AgentTaskFanOut? fanOut = await _Database.AgentTaskFanOuts.ReadAsync(fanOutId, token).ConfigureAwait(false);
+            if (fanOut == null || fanOut.State != FanOutStateEnum.Open) return;
+            List<AgentTask> branches = await _Database.AgentTasks.EnumerateByFanOutAsync(fanOutId, token).ConfigureAwait(false);
+            if (branches.Count < fanOut.Branches) return;
+            int completed = branches.Count(b => b.State == AgentTaskStateEnum.Completed);
+            int open = branches.Count(b => !AgentTaskStates.IsFinal(b.State));
+            FanOutStateEnum state = FanOutJoinRules.Decide(fanOut.Required, completed, open);
+            if (state != FanOutStateEnum.Open) await CloseAsync(fanOut, state, branches, token).ConfigureAwait(false);
+        }
+
+        private async Task<int> TimeOutFanOutsAsync(CancellationToken token)
+        {
+            int changed = 0;
+            foreach (AgentTaskFanOut fanOut in await _Database.AgentTaskFanOuts.EnumerateDueAsync(Time.GetUtcNow().UtcDateTime, 100, token).ConfigureAwait(false))
+            {
+                try
+                {
+                    List<AgentTask> branches = await _Database.AgentTasks.EnumerateByFanOutAsync(fanOut.Id, token).ConfigureAwait(false);
+                    if (await CloseAsync(fanOut, FanOutStateEnum.TimedOut, branches, token).ConfigureAwait(false)) changed++;
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    _Logging.Warn(_Header + "time limit of fan-out " + fanOut.Id + " failed: " + ex.Message);
+                }
+            }
+
+            return changed;
+        }
+
+        // Close the fan-out once, cancel the branches still running, and send the one completion notice.
+        private async Task<bool> CloseAsync(AgentTaskFanOut fanOut, FanOutStateEnum state, List<AgentTask> branches, CancellationToken token)
+        {
+            List<AgentTask> running = branches.Where(b => !AgentTaskStates.IsFinal(b.State)).ToList();
+            string why = state == FanOutStateEnum.Met ? "The fan-out's join (" + JoinText(fanOut) + ") was met before it finished."
+                : state == FanOutStateEnum.TimedOut ? "The fan-out's time limit passed before its join (" + JoinText(fanOut) + ") was met."
+                : "The fan-out's join (" + JoinText(fanOut) + ") can no longer be met.";
+            fanOut.State = state;
+            fanOut.ResultText = await JoinedTextAsync(fanOut, branches, running, why, token).ConfigureAwait(false);
+            if (!await _Database.AgentTaskFanOuts.TryCloseAsync(fanOut, token).ConfigureAwait(false)) return false;
+            FanOutTelemetry.Closed(fanOut.Join, state);
+            _Logging.Info(_Header + "fan-out " + fanOut.Id + " closed " + state + "; cancelling " + running.Count + " branches");
+            foreach (AgentTask branch in running) await CancelBranchAsync(branch, why, token).ConfigureAwait(false);
+            await NotifyFanOutAsync(fanOut, token).ConfigureAwait(false);
+            return true;
+        }
+
+        private async Task CancelBranchAsync(AgentTask task, string why, CancellationToken token)
+        {
+            try
+            {
+                if (!String.IsNullOrEmpty(task.VoyageId) && _Admiral != null)
+                {
+                    foreach (Mission mission in await _Database.Missions.EnumerateByVoyageAsync(task.VoyageId, token).ConfigureAwait(false))
+                        if (!MissionStateMachine.IsTerminal(mission.Status)) await _Admiral.CancelMissionAsync(mission, token).ConfigureAwait(false);
+                }
+
+                // A note no turn has read yet is withdrawn; a turn that already holds it finds the task ended.
+                if (!String.IsNullOrEmpty(task.InboxItemId)) await _Database.EmployeeInbox.CompleteAsync(task.InboxItemId, InboxItemOutcomeEnum.Cancelled, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                _Logging.Warn(_Header + "cancelling the work of task " + task.Id + " failed: " + ex.Message);
+            }
+
+            task.State = AgentTaskStateEnum.Canceled;
+            task.ErrorText = why;
+            await MoveAsync(task, why, token).ConfigureAwait(false);
+        }
+
+        // A fan-out whose dispatch failed part way: what was dispatched is cancelled and the fan-out is closed as failed.
+        private async Task AbandonFanOutAsync(AgentTaskFanOut fanOut, List<AgentTask> dispatched, string message, CancellationToken token)
+        {
+            fanOut.State = FanOutStateEnum.Failed;
+            fanOut.ResultText = "Not assigned: a branch could not be dispatched. " + message;
+            await _Database.AgentTaskFanOuts.TryCloseAsync(fanOut, token).ConfigureAwait(false);
+            if (_Admiral == null) return;
+            foreach (AgentTask task in dispatched.Where(t => !String.IsNullOrEmpty(t.VoyageId)))
+            {
+                foreach (Mission mission in await _Database.Missions.EnumerateByVoyageAsync(task.VoyageId!, token).ConfigureAwait(false))
+                    if (!MissionStateMachine.IsTerminal(mission.Status)) await _Admiral.CancelMissionAsync(mission, token).ConfigureAwait(false);
+            }
+        }
+
+        private async Task<string> JoinedTextAsync(AgentTaskFanOut fanOut, List<AgentTask> branches, List<AgentTask> running, string why, CancellationToken token)
+        {
+            int completed = branches.Count(b => b.State == AgentTaskStateEnum.Completed);
+            List<string> lines = new List<string> { completed + " of " + fanOut.Branches + " completed; the join (" + JoinText(fanOut) + ") " + (fanOut.State == FanOutStateEnum.Met ? "was met." : fanOut.State == FanOutStateEnum.TimedOut ? "timed out." : "failed.") };
+            foreach (AgentTask branch in branches)
+            {
+                Employee? report = branch.EmployeeId == null ? null : await _Database.Employees.ReadAsync(branch.EmployeeId, token).ConfigureAwait(false);
+                bool cancelled = running.Any(r => r.Id == branch.Id);
+                string outcome = cancelled ? "Canceled: " + why : branch.State + ": " + (branch.ResultText ?? branch.ErrorText ?? "no result was given.");
+                lines.Add("- " + (report?.Name ?? branch.EmployeeId) + " (task " + branch.Id + "): " + outcome);
+            }
+
+            string text = String.Join("\n", lines);
+            return text.Length > MaxResultLength ? text.Substring(0, MaxResultLength) : text;
+        }
+
+        private static string JoinText(AgentTaskFanOut fanOut)
+        {
+            return fanOut.Join == JoinPolicyEnum.Quorum ? "Quorum of " + fanOut.Required : fanOut.Join.ToString();
+        }
+
+        // The one completion notice of a fan-out: every branch's end, told to the run that assigned them.
+        private async Task NotifyFanOutAsync(AgentTaskFanOut fanOut, CancellationToken token)
+        {
+            IManagementTurns? turns = Turns;
+            if (turns == null || String.IsNullOrEmpty(fanOut.CallerEmployeeId)) return;
+            try
+            {
+                EmployeeInboxItem note = new EmployeeInboxItem
+                {
+                    TenantId = fanOut.TenantId ?? Constants.DefaultTenantId,
+                    EmployeeId = fanOut.CallerEmployeeId,
+                    SenderUserId = fanOut.CallerUserId,
+                    LineageId = fanOut.LineageId,
+                    DedupeKey = "fan-out-done:" + fanOut.Id,
+                    Body = "The " + fanOut.Kind.ToString().ToLowerInvariant() + " you assigned to " + fanOut.Branches + " employees (fan-out " + fanOut.Id + ", " + fanOut.Title + ") ended " + fanOut.State + ". "
+                        + (fanOut.ResultText ?? "")
+                };
+                bool told = !String.IsNullOrEmpty(fanOut.CallerConversationId) && await turns.TellAsync(fanOut.CallerConversationId, note, token).ConfigureAwait(false);
+                if (!told)
+                {
+                    Employee? caller = await _Database.Employees.ReadAsync(fanOut.CallerEmployeeId, token).ConfigureAwait(false);
+                    if (caller != null && caller.Status == EmployeeStatusEnum.Active && RunsTurns(caller)) await turns.FileAsync(caller, note, token).ConfigureAwait(false);
+                }
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                _Logging.Warn(_Header + "completion notice of fan-out " + fanOut.Id + " failed: " + ex.Message);
             }
         }
 
@@ -1120,6 +1408,28 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(text)) return null;
             string trimmed = text.Trim();
             return trimmed.Length > MaxResultLength ? trimmed.Substring(0, MaxResultLength) : trimmed;
+        }
+
+        #endregion
+
+        #region Private-Classes
+
+        // One direct report named in an act, or why it cannot take the work.
+        private sealed class Branch
+        {
+            internal Employee? Report { get; }
+
+            internal AssignWorkResult? Refusal { get; }
+
+            internal Branch(Employee report)
+            {
+                Report = report;
+            }
+
+            internal Branch(AssignWorkResult refusal)
+            {
+                Refusal = refusal;
+            }
         }
 
         #endregion

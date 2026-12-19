@@ -14,6 +14,7 @@ namespace Armada.Server.A2A
     using Voltaic.A2A;
     using ArmadaTask = Armada.Core.Models.AgentTask;
     using TaskStatus = Voltaic.A2A.TaskStatus;
+    using Artifact = Voltaic.A2A.Artifact;
 
     /// <summary>
     /// The A2A handler of one employee (AG-4.8, AG-4.10). Every request becomes a task record through
@@ -92,8 +93,12 @@ namespace Armada.Server.A2A
             }
 
             string? conversationId = await EarlierConversationAsync(context, token).ConfigureAwait(false);
+            string taskId = Constants.IdGenerator.GenerateKSortable(Constants.AgentTaskIdPrefix, 24);
+            List<Armada.Core.Models.Artifact> files = await _Services.Files.StoreAsync(caller, context.Message, taskId, position?.LineageId, token).ConfigureAwait(false);
+            text = A2AFileParts.Describe(text, context.Message, files);
             AssignWorkResult result = await _Services.Tasks.SubmitAsync(caller.Auth, new AgentTaskSubmission
             {
+                TaskId = taskId,
                 EmployeeId = employee.Id,
                 CallerKind = caller.Kind,
                 ContextId = context.ContextId,
@@ -106,6 +111,7 @@ namespace Armada.Server.A2A
                 Depth = position?.Depth ?? 1
             }, token).ConfigureAwait(false);
 
+            if (result.Task == null || result.Task.State == AgentTaskStateEnum.Rejected) await _Services.Files.DiscardAsync(caller, files).ConfigureAwait(false);
             ArmadaTask record = result.Task ?? throw Refusal(result);
             if (fromPeer) await _Services.Peers.TaskCreatedAsync(caller, record, token).ConfigureAwait(false);
             A2ATaskBinding binding = new A2ATaskBinding
@@ -195,6 +201,8 @@ namespace Armada.Server.A2A
 
             if (record.State == AgentTaskStateEnum.InputRequired)
             {
+                List<Armada.Core.Models.Artifact> files = await _Services.Files.StoreAsync(caller, context.Message, record.Id, record.LineageId, token).ConfigureAwait(false);
+                text = A2AFileParts.Describe(text, context.Message, files);
                 if (await _Services.Tasks.ContinueAsync(record.Id, text, token).ConfigureAwait(false) == null)
                     throw A2AErrors.Refusal(A2AErrorCode.UnsupportedOperation, "The task cannot take an answer now.", "Conflict");
                 await FollowAsync(context, queue, follower, AgentTaskStateEnum.InputRequired, token).ConfigureAwait(false);
@@ -247,7 +255,9 @@ namespace Armada.Server.A2A
             switch (record.State)
             {
                 case AgentTaskStateEnum.Completed:
-                    if (!String.IsNullOrWhiteSpace(record.ResultText))
+                    List<Part> parts = await _Services.Files.ResultPartsAsync(record, _Services.Database, token).ConfigureAwait(false);
+                    if (!String.IsNullOrWhiteSpace(record.ResultText)) parts.Insert(0, Part.FromText(record.ResultText));
+                    if (parts.Count > 0)
                     {
                         await queue.WriteAsync(new StreamResponse
                         {
@@ -255,7 +265,7 @@ namespace Armada.Server.A2A
                             {
                                 TaskId = context.TaskId,
                                 ContextId = context.ContextId,
-                                Artifact = new Artifact { ArtifactId = "result", Name = "Result", Parts = new List<Part> { Part.FromText(record.ResultText) } },
+                                Artifact = new Artifact { ArtifactId = "result", Name = "Result", Parts = parts },
                                 LastChunk = true
                             }
                         }, token).ConfigureAwait(false);

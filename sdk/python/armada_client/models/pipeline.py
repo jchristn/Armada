@@ -25,6 +25,7 @@ _WIRE_NAMES = camel_names(
     "Stages",
     "IsBuiltIn",
     "Active",
+    "IsComposed",
     "CreatedUtc",
     "LastUpdateUtc",
     "TenantId",
@@ -33,6 +34,8 @@ _WIRE_NAMES = camel_names(
     "JudgeStrength",
     "MaxArchitectSlices",
     "MaxParallelSlices",
+    "ComposedByEmployeeId",
+    "ComposedForVoyageId",
 )
 
 
@@ -46,6 +49,7 @@ class Pipeline:
         stages (list[PipelineStage]):
         is_built_in (bool):
         active (bool):
+        is_composed (bool):
         created_utc (datetime.datetime):
         last_update_utc (datetime.datetime):
         tenant_id (None | str | Unset):
@@ -54,6 +58,8 @@ class Pipeline:
         judge_strength (JudgeStrengthPolicyEnum | None | Unset):
         max_architect_slices (int | None | Unset):
         max_parallel_slices (int | None | Unset):
+        composed_by_employee_id (None | str | Unset):
+        composed_for_voyage_id (None | str | Unset):
     """
 
     id: str
@@ -62,6 +68,7 @@ class Pipeline:
     stages: list[PipelineStage]
     is_built_in: bool
     active: bool
+    is_composed: bool
     created_utc: datetime.datetime
     last_update_utc: datetime.datetime
     tenant_id: None | str | Unset = UNSET
@@ -70,6 +77,8 @@ class Pipeline:
     judge_strength: JudgeStrengthPolicyEnum | None | Unset = UNSET
     max_architect_slices: int | None | Unset = UNSET
     max_parallel_slices: int | None | Unset = UNSET
+    composed_by_employee_id: None | str | Unset = UNSET
+    composed_for_voyage_id: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -87,6 +96,8 @@ class Pipeline:
         is_built_in = self.is_built_in
 
         active = self.active
+
+        is_composed = self.is_composed
 
         created_utc = utc_text(self.created_utc)
 
@@ -130,6 +141,18 @@ class Pipeline:
         else:
             max_parallel_slices = self.max_parallel_slices
 
+        composed_by_employee_id: None | str | Unset
+        if isinstance(self.composed_by_employee_id, Unset):
+            composed_by_employee_id = UNSET
+        else:
+            composed_by_employee_id = self.composed_by_employee_id
+
+        composed_for_voyage_id: None | str | Unset
+        if isinstance(self.composed_for_voyage_id, Unset):
+            composed_for_voyage_id = UNSET
+        else:
+            composed_for_voyage_id = self.composed_for_voyage_id
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -140,6 +163,7 @@ class Pipeline:
                 "Stages": stages,
                 "IsBuiltIn": is_built_in,
                 "Active": active,
+                "IsComposed": is_composed,
                 "CreatedUtc": created_utc,
                 "LastUpdateUtc": last_update_utc,
             }
@@ -156,6 +180,10 @@ class Pipeline:
             field_dict["MaxArchitectSlices"] = max_architect_slices
         if max_parallel_slices is not UNSET:
             field_dict["MaxParallelSlices"] = max_parallel_slices
+        if composed_by_employee_id is not UNSET:
+            field_dict["ComposedByEmployeeId"] = composed_by_employee_id
+        if composed_for_voyage_id is not UNSET:
+            field_dict["ComposedForVoyageId"] = composed_for_voyage_id
 
         return field_dict
 
@@ -180,6 +208,8 @@ class Pipeline:
         is_built_in = d.pop("IsBuiltIn")
 
         active = d.pop("Active")
+
+        is_composed = d.pop("IsComposed")
 
         created_utc = datetime.datetime.fromisoformat(d.pop("CreatedUtc"))
 
@@ -247,6 +277,24 @@ class Pipeline:
 
         max_parallel_slices = _parse_max_parallel_slices(d.pop("MaxParallelSlices", UNSET))
 
+        def _parse_composed_by_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        composed_by_employee_id = _parse_composed_by_employee_id(d.pop("ComposedByEmployeeId", UNSET))
+
+        def _parse_composed_for_voyage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        composed_for_voyage_id = _parse_composed_for_voyage_id(d.pop("ComposedForVoyageId", UNSET))
+
         pipeline = cls(
             id=id,
             scope=scope,
@@ -254,6 +302,7 @@ class Pipeline:
             stages=stages,
             is_built_in=is_built_in,
             active=active,
+            is_composed=is_composed,
             created_utc=created_utc,
             last_update_utc=last_update_utc,
             tenant_id=tenant_id,
@@ -262,6 +311,8 @@ class Pipeline:
             judge_strength=judge_strength,
             max_architect_slices=max_architect_slices,
             max_parallel_slices=max_parallel_slices,
+            composed_by_employee_id=composed_by_employee_id,
+            composed_for_voyage_id=composed_for_voyage_id,
         )
 
         pipeline.additional_properties = d

@@ -69,14 +69,15 @@ namespace Armada.Helm.Infrastructure
         }
 
         /// <summary>
-        /// The text parts of a message or artifact, joined.
+        /// The text parts of a message or artifact, joined, with one line for each file.
         /// </summary>
         /// <param name="parts">Parts, or null.</param>
         /// <returns>Text.</returns>
         public static string TextOf(IEnumerable<Part>? parts)
         {
             if (parts == null) return "";
-            return String.Join("\n", parts.Where(p => !String.IsNullOrEmpty(p.Text)).Select(p => p.Text));
+            return String.Join("\n", parts.Where(p => !String.IsNullOrEmpty(p.Text) || p.Raw != null)
+                .Select(p => p.Raw == null ? p.Text : "[file " + (p.Filename ?? "without a name") + ", " + p.Raw.Length + " bytes]"));
         }
     }
 }

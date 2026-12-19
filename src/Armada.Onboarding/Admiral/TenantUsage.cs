@@ -91,5 +91,15 @@ namespace Armada.Onboarding.Admiral
         /// Output tokens in range.
         /// </summary>
         public long OutputTokensInRange { get; set; } = 0;
+
+        /// <summary>
+        /// Bytes of artifacts stored now.
+        /// </summary>
+        public long ArtifactStorageBytes { get; set; } = 0;
+
+        /// <summary>
+        /// Bytes in scratch workspaces at their last measure.
+        /// </summary>
+        public long ScratchStorageBytes { get; set; } = 0;
     }
 }

@@ -86,5 +86,15 @@ namespace Armada.Server.Mcp
         /// Optional captain target; wins over <see cref="RequestedCaptainId"/>.
         /// </summary>
         public Armada.Core.Models.CaptainTarget? CaptainTarget { get; set; }
+
+        /// <summary>
+        /// Where the work runs: Dock (default), Scratch or None.
+        /// </summary>
+        public Armada.Core.Enums.WorkspaceKindEnum WorkspaceKind { get; set; } = Armada.Core.Enums.WorkspaceKindEnum.Dock;
+
+        /// <summary>
+        /// What a Scratch workspace starts with, or null for an empty directory.
+        /// </summary>
+        public Armada.Core.Models.ScratchWorkspaceRequest? Workspace { get; set; }
     }
 }

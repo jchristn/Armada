@@ -79,6 +79,8 @@ namespace Armada.Harbor
         private readonly WrapPanel _IdLine = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 6 };
         private readonly TextBlock _Activity = new TextBlock { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly TextBlock _Recent = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap, IsVisible = false };
+        private readonly TextBlock _Workspace = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+        private readonly Button _OpenFolder;
         private readonly Button _OpenDashboard;
         private readonly Button _ViewOutput;
         private HarborRunningJobView? _View = null;
@@ -149,6 +151,9 @@ namespace Armada.Harbor
             _CaptainLine.Children.Add(_ConversationLabel);
             _CaptainLine.Children.Add(_Conversation);
 
+            HarborUi.Secondary(_Workspace);
+            ToolTip.SetTip(_Workspace, "Where the job works: a dock of the repository, a scratch workspace, or no files");
+            _IdLine.Children.Add(_Workspace);
             _IdLine.Children.Add(_BranchLabel);
             _IdLine.Children.Add(_Branch);
             _IdLine.Children.Add(_Mission);
@@ -167,7 +172,14 @@ namespace Armada.Harbor
                 if (_View != null) ViewOutput?.Invoke(_View);
             }, "Open this job's log in Status > Logs");
             _ViewOutput.Classes.Add("subtle");
+            _OpenFolder = HarborUi.Button("Open Folder", () =>
+            {
+                if (_View?.Folder != null && !PlatformShell.Open(_View.Folder, out string? error))
+                    _ = HarborDialog.ShowMessageAsync(TopLevel.GetTopLevel(this) as Window, "Could not open the folder", error ?? "Unknown error");
+            }, "Open the folder this job works in");
+            _OpenFolder.Classes.Add("subtle");
             StackPanel actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, HorizontalAlignment = HorizontalAlignment.Right };
+            actions.Children.Add(_OpenFolder);
             actions.Children.Add(_OpenDashboard);
             actions.Children.Add(_ViewOutput);
 
@@ -257,7 +269,9 @@ namespace Armada.Harbor
             _LineageLabel.IsVisible = view.LineageId != null;
             _Lineage.Id = view.LineageId;
             _Lineage.IsVisible = view.LineageId != null;
-            _IdLine.IsVisible = view.Branch != null || view.MissionId != null || showCaptainId || view.LineageId != null;
+            _Workspace.Text = view.Workspace ?? String.Empty;
+            _Workspace.IsVisible = view.Workspace != null;
+            _IdLine.IsVisible = view.Workspace != null || view.Branch != null || view.MissionId != null || showCaptainId || view.LineageId != null;
 
             _Activity.Text = view.Activity ?? String.Empty;
             ToolTip.SetTip(_Activity, view.Activity);
@@ -268,6 +282,7 @@ namespace Armada.Harbor
 
             _OpenDashboard.IsVisible = view.DashboardLink != null;
             _ViewOutput.IsVisible = view.LogPath != null;
+            _OpenFolder.IsVisible = view.Folder != null;
         }
 
         #endregion

@@ -146,6 +146,7 @@ namespace Armada.Core.Services
                 EmployeeId = employee.EmployeeId,
                 Duty = employee.Duty,
                 VesselId = vesselId,
+                WorkspaceKind = request.WorkspaceKind,
                 WindowDays = days,
                 WindowMissions = missionLimit,
                 WindowStartUtc = start,
@@ -181,6 +182,7 @@ namespace Armada.Core.Services
             foreach (StageOutcome outcome in read)
             {
                 if (!MatchesProfile(outcome, profileKey)) continue;
+                if (request.WorkspaceKind.HasValue && outcome.WorkspaceKind != request.WorkspaceKind.Value) continue;
                 string? rule = ExclusionOf(outcome, employee);
                 if (rule != null)
                 {

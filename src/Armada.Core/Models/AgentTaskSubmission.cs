@@ -12,6 +12,11 @@ namespace Armada.Core.Models
         #region Public-Members
 
         /// <summary>
+        /// The id the task is to have (tsk_), when something already refers to it (files that came with the request), or null.
+        /// </summary>
+        public string? TaskId { get; set; } = null;
+
+        /// <summary>
         /// The employee asked (emp_).
         /// </summary>
         public string EmployeeId { get; set; } = String.Empty;

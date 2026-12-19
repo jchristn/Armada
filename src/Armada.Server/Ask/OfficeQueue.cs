@@ -31,7 +31,22 @@ namespace Armada.Server.Ask
         /// <summary>
         /// How often a note or a notice is handed to a turn before Armada gives up on it.
         /// </summary>
-        public const int MaxDeliveries = 3;
+        public const int MaxDeliveries = EmployeeInboxService.MaxDeliveries;
+
+        /// <summary>
+        /// Clock that says when a returned item is due again.
+        /// </summary>
+        public TimeProvider Time
+        {
+            get => _Time;
+            set => _Time = value ?? TimeProvider.System;
+        }
+
+        /// <summary>
+        /// Returns the items of a failed turn for redelivery, or sends them to the manager after their last delivery (AG-5.3).
+        /// Null marks them Failed, as 1.x did.
+        /// </summary>
+        public EmployeeInboxService? Returns { get; set; } = null;
 
         #endregion
 
@@ -42,6 +57,7 @@ namespace Armada.Server.Ask
         private readonly ConversationService _Conversations;
         private readonly LoggingModule _Logging;
         private readonly SemaphoreSlim[] _Gates = Enumerable.Range(0, 64).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
+        private TimeProvider _Time = TimeProvider.System;
 
         #endregion
 
@@ -140,7 +156,8 @@ namespace Armada.Server.Ask
             ArgumentNullException.ThrowIfNull(conversation);
             ArgumentNullException.ThrowIfNull(note);
             if (String.IsNullOrWhiteSpace(note.Body)) throw new ArgumentNullException(nameof(note));
-            note.Kind = InboxItemKindEnum.Note;
+            // A note keeps its kind when it is one a follow-up turn reads: an assignment, a ticket, a finding, an escalation.
+            if (!EmployeeInboxKinds.IsNoteLike(note.Kind)) note.Kind = InboxItemKindEnum.Note;
             note.State = InboxItemStateEnum.Pending;
             note.TenantId = conversation.TenantId ?? Constants.DefaultTenantId;
             note.EmployeeId = conversation.EmployeeId;
@@ -152,7 +169,8 @@ namespace Armada.Server.Ask
         }
 
         /// <summary>
-        /// What waits in a conversation, oldest first, without the items whose message is gone, which are dropped.
+        /// What waits in a conversation, oldest first, without the items whose message is gone, which are dropped, and without
+        /// the items a failed turn returned whose redelivery is not due yet.
         /// </summary>
         /// <param name="conversation">Conversation.</param>
         /// <param name="token">Cancellation token.</param>
@@ -162,8 +180,10 @@ namespace Armada.Server.Ask
         {
             ArgumentNullException.ThrowIfNull(conversation);
             List<EmployeeInboxItem> waiting = new List<EmployeeInboxItem>();
+            DateTime now = _Time.GetUtcNow().UtcDateTime;
             foreach (EmployeeInboxItem item in await _Database.EmployeeInbox.EnumeratePendingAsync(conversation.Id, CollectionLimits.MaxConfigItems, token).ConfigureAwait(false))
             {
+                if (item.RedeliverUtc.HasValue && item.RedeliverUtc.Value > now) continue;
                 if (item.Kind == InboxItemKindEnum.Message && (item.MessageId == null || await _Database.ConversationMessages.ReadAsync(item.TenantId, item.MessageId, token).ConfigureAwait(false) == null))
                 {
                     await _Database.EmployeeInbox.CompleteAsync(item.Id, InboxItemOutcomeEnum.Skipped, token).ConfigureAwait(false);
@@ -177,8 +197,8 @@ namespace Armada.Server.Ask
         }
 
         /// <summary>
-        /// Hand a running turn its items: the one it was started for, and every message and note that waits beside it.
-        /// Hold the queue.
+        /// Hand a running turn its items: the one it was started for, and the messages and notes that wait beside it, urgent
+        /// first and then oldest first, at most <see cref="InboxSection.MaxItems"/>. Hold the queue.
         /// </summary>
         /// <param name="conversation">Conversation.</param>
         /// <param name="turn">The running turn.</param>
@@ -189,15 +209,23 @@ namespace Armada.Server.Ask
         {
             ArgumentNullException.ThrowIfNull(turn);
             List<EmployeeInboxItem> held = new List<EmployeeInboxItem>();
-            foreach (EmployeeInboxItem item in await WaitingAsync(conversation, token).ConfigureAwait(false))
+            List<EmployeeInboxItem> waiting = InboxSection.Order(await WaitingAsync(conversation, token).ConfigureAwait(false));
+            InboxTelemetry.Depth(waiting.Count);
+            DateTime now = _Time.GetUtcNow().UtcDateTime;
+            // The item the turn was started for comes first, whatever the cap.
+            foreach (EmployeeInboxItem item in waiting.Where(i => String.Equals(i.TurnId, turn.Id, StringComparison.Ordinal)).Concat(waiting.Where(i => !String.Equals(i.TurnId, turn.Id, StringComparison.Ordinal))))
             {
                 bool own = String.Equals(item.TurnId, turn.Id, StringComparison.Ordinal);
                 if (!own && (item.TurnId != null || item.Kind == InboxItemKindEnum.CompletionNotice)) continue;
-                if (await _Database.EmployeeInbox.TryDeliverAsync(item.Id, turn.Id, token).ConfigureAwait(false)) held.Add(item);
+                if (!own && held.Count >= InboxSection.MaxItems) break;
+                if (!await _Database.EmployeeInbox.TryDeliverAsync(item.Id, turn.Id, token).ConfigureAwait(false)) continue;
+                item.DeliveryCount++;
+                held.Add(item);
+                InboxTelemetry.Message(item.Kind, item.Urgency, InboxTelemetry.Delivered, now - item.CreatedUtc);
             }
 
             CrashPoints.Hit(CrashPointNames.InboxItemsDelivered);
-            return held;
+            return InboxSection.Order(held);
         }
 
         /// <summary>
@@ -210,7 +238,13 @@ namespace Armada.Server.Ask
         public async Task CompleteAsync(string turnId, InboxItemOutcomeEnum outcome, CancellationToken token = default)
         {
             foreach (EmployeeInboxItem item in await _Database.EmployeeInbox.EnumerateByTurnAsync(turnId, token).ConfigureAwait(false))
-                if (item.State != InboxItemStateEnum.Done) await _Database.EmployeeInbox.CompleteAsync(item.Id, outcome, token).ConfigureAwait(false);
+            {
+                if (item.State == InboxItemStateEnum.Done) continue;
+                // A failed turn returns what it held for redelivery, and after the last delivery sends it to the manager.
+                if (outcome == InboxItemOutcomeEnum.Failed && Returns != null && await Returns.ReturnAfterFailureAsync(item, token).ConfigureAwait(false)) continue;
+                await _Database.EmployeeInbox.CompleteAsync(item.Id, outcome, token).ConfigureAwait(false);
+            }
+
             CrashPoints.Hit(CrashPointNames.InboxItemsDone);
         }
 
@@ -243,7 +277,7 @@ namespace Armada.Server.Ask
                 else if (reply != null) await _Database.EmployeeInbox.CompleteAsync(item.Id, reply.Role == ConversationMessageRoleEnum.Assistant ? InboxItemOutcomeEnum.Answered : InboxItemOutcomeEnum.Failed, token).ConfigureAwait(false);
                 else if (item.Kind == InboxItemKindEnum.Message) interrupted = true;
                 else if (item.DeliveryCount < MaxDeliveries) await _Database.EmployeeInbox.ReleaseAsync(item.Id, token).ConfigureAwait(false);
-                else await _Database.EmployeeInbox.CompleteAsync(item.Id, InboxItemOutcomeEnum.Failed, token).ConfigureAwait(false);
+                else if (Returns == null || !await Returns.ReturnAfterFailureAsync(item, token).ConfigureAwait(false)) await _Database.EmployeeInbox.CompleteAsync(item.Id, InboxItemOutcomeEnum.Failed, token).ConfigureAwait(false);
             }
 
             // The messages stay open until the conversation says that they were cut off.

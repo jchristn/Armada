@@ -231,7 +231,6 @@ namespace Test.Smoke
             "Services.DockService",
             "Services.EntityResolver",
             "Services.EnumerationScope",
-            "Services.EscalationService",
             "Services.EvaluateAutoLand",
             "Services.FleetActionTemplateRenderer",
             "Services.GitAnchorInputs",

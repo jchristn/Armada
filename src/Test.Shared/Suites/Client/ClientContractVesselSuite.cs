@@ -65,6 +65,22 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(400, empty.StatusCode, "empty selection is a 400");
             }));
 
+            cases.Add(Case("scaffold", "A new repository is previewed, created and registered, and a refusal carries its problems", async (c, fx) =>
+            {
+                fx.Settings.Scaffolding.LocalRepositoryRoot = Path.Combine(fx.TempDir, "contract-remotes");
+                Fleet fleet = (await c.Fleets.CreateAsync(new Fleet("scaffold " + ClientContract.Suffix())))!;
+                VesselScaffoldRequest request = new VesselScaffoldRequest { Name = "contract-" + ClientContract.Suffix(), Account = "acme", FleetId = fleet.Id };
+                VesselScaffoldPreview preview = (await c.Vessels.PreviewScaffoldAsync(request))!;
+                AssertEqual(VesselScaffoldOutcomeEnum.Registered, preview.Outcome, preview.Message);
+                VesselScaffoldResult created = (await c.Vessels.ScaffoldAsync(request))!;
+                AssertEqual(preview.RemoteUrl, created.Vessel!.RepoUrl);
+                ArmadaApiException? again = null;
+                try { await c.Vessels.ScaffoldAsync(request); }
+                catch (ArmadaApiException ex) { again = ex; }
+                AssertEqual(400, again?.StatusCode ?? 0);
+                AssertContains("exists already", again!.Message);
+            }));
+
             cases.Add(Case("tree_waits_and_concurrency", "Voyage tree, mission waits, vessel concurrency and concurrency metrics", async (c, fx) =>
             {
                 VesselSetup setup = await LiveServerSetup.CreateVesselAsync(c, "tree");

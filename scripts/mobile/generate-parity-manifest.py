@@ -38,9 +38,13 @@ TAB_PAGE_WORKSTREAMS = {"CliPermissions": "W4.4"}
 
 AREA_WORKSTREAMS = {
     "Agent tasks (2.0.0)": "AG-3.25",
+    "Employee memory (2.0.0)": "AG-5.25",
     "Hiring and employee templates (2.0.0)": "AG-3.25",
     "Agent tasks (2.0.0)": "AG-3.25", "A2A (2.0.0)": "AG-4.29",
     "Peers, remote employees and employee tools (AG-4.25)": "AG-4.29",
+    "Inboxes, desks, reports and notifications (2.0.0)": "AG-5.25",
+    "Standing orders and wakes (2.0.0)": "AG-5.25",
+    "Triggers": "AG-5.25",
     "Battery packs": "W3.2", "Usage": "W3.2",
     "Conversations (docs/ASK_ARMADA_HOME_BASE.md)": "W1.1", "Captain chat": "W1.1", "Executives": "AG-2.40",
     "CLI tool permissions": "W1.2", "Needs-you inbox": "W1.3",
@@ -57,8 +61,8 @@ AREA_WORKSTREAMS = {
     "Model endpoints (embedding/inference)": "W4.2",
     "Request History": "W4.3", "History": "W4.3", "Background jobs": "W4.3",
     "Stage outcomes and failure-cause rules": "W4.3", "Model Probes": "W4.3", "Reliability (1.5.0)": "W4.3",
-    "Server": "W4.4", "Settings": "W4.4", "Users (admin)": "W4.4", "Tenants (admin)": "W4.4", "Credentials (admin)": "W4.4", "Vault (2.0.0)": "W4.4",
-    "Backup / Restore": "W4.4",
+    "Server": "W4.4", "Settings": "W4.4", "Users (admin)": "W4.4", "Tenants (admin)": "W4.4", "Credentials (admin)": "W4.4", "Vault (2.0.0)": "W4.4", "Vault: scopes and networks (2.0.0)": "W4.4", "Tool servers (2.0.0)": "W4.4",
+    "Backup / Restore": "W4.4", "Artifacts (2.0.0)": "W4.4", "Scratch workspaces (2.0.0)": "W4.4",
     "Auth": "W0.4",
 }
 

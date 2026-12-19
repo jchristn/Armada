@@ -150,5 +150,21 @@ namespace Armada.Core.Models
         /// </summary>
         [JsonIgnore]
         public bool TurnSettingsPresent { get; set; } = false;
+
+        /// <summary>
+        /// A new JSON Schema of its input, as JSON text. An empty string removes it; null keeps it.
+        /// </summary>
+        public string? InputSchema { get; set; } = null;
+
+        /// <summary>
+        /// A new JSON Schema of its results, as JSON text. An empty string removes it; null keeps it.
+        /// </summary>
+        public string? ResultSchema { get; set; } = null;
+
+        /// <summary>
+        /// New checks of its results. An empty list removes them; null keeps them.
+        /// </summary>
+        [CollectionBound(StageOutputCheck.MaxPerEmployee, Reason = "EmployeeResultContract refuses more")]
+        public List<StageOutputCheck>? OutputChecks { get; set; } = null;
     }
 }

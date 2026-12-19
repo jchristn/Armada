@@ -33,6 +33,7 @@ namespace Test.Shared.Suites.Services
                 Case("never_recomputed", "A later change of the mission leaves the rows as they were written", TestTags.Positive, KeptAsync),
                 Case("context_rows", "Rows without a mission take the caller of the request, and rows of the Admiral itself say System", TestTags.Positive, ContextAsync),
                 Case("explicit_wins", "What a writer states wins over the mission and the context", TestTags.Positive, ExplicitAsync),
+                Case("employee_and_lineage", "The work of an employee names its revision and the root of its tree, and its lineage says what started it", TestTags.Positive, EmployeeWorkAsync),
                 Case("mission_keeps_its_trigger", "A mission remembers who started it, so its later rows say so", TestTags.Positive, TriggerAsync),
                 new TestCaseDescriptor(SuiteId, "backfill", "Rows from before the upgrade get their mission's employee, the rest are marked, and a second run changes nothing", BackfillAsync, tags: new List<string> { TestTags.Positive, TestTags.Database })
             };
@@ -195,6 +196,21 @@ namespace Test.Shared.Suites.Services
         private static string Text(IAttributedRecord record)
         {
             return String.Join("|", record.EmployeeId, record.RevisionId, record.Duty, record.TriggerKind, record.LoginId);
+        }
+
+        private static async Task EmployeeWorkAsync(EmployeeFixture fixture)
+        {
+            Employee root = await fixture.HireAsync(fixture.AdminA, "Root");
+            Employee below = await fixture.HireAsync(fixture.AdminA, "Below", root);
+            WorkAttribution work = await EmployeeAttribution.OfAsync(fixture.Db, below, EmployeeAttribution.TriggerOf(LineageRootKindEnum.Schedule), "lin_1");
+            AssertEqual(below.Id, work.EmployeeId);
+            AssertEqual(root.Id, work.ExecutiveId);
+            AssertEqual(below.CurrentRevisionId, work.RevisionId);
+            AssertEqual("lin_1", work.LineageId);
+            AssertEqual(WorkTriggerKindEnum.StandingOrder, work.TriggerKind);
+            AssertEqual(WorkTriggerKindEnum.Event, EmployeeAttribution.TriggerOf(LineageRootKindEnum.Trigger));
+            AssertEqual(WorkTriggerKindEnum.RemoteTask, EmployeeAttribution.TriggerOf(LineageRootKindEnum.Peer));
+            AssertEqual(WorkTriggerKindEnum.Person, EmployeeAttribution.TriggerOf(null));
         }
 
         private static TestCaseDescriptor Case(string id, string name, string tag, Func<EmployeeFixture, Task> body)

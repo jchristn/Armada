@@ -30,6 +30,12 @@ namespace Armada.Core.Services
         /// </summary>
         public Func<string, string?>? TerminalLauncher { get; set; } = null;
 
+        /// <summary>
+        /// Which addresses a link check may reach from this host (AG-6.17). The default refuses loopback, private, link-local and
+        /// otherwise internal addresses, because the links come from what an agent wrote.
+        /// </summary>
+        public Voltaic.Core.OutboundAddressPolicy LinkPolicy { get; set; } = new Voltaic.Core.OutboundAddressPolicy();
+
         #endregion
 
         #region Private-Members
@@ -95,6 +101,14 @@ namespace Armada.Core.Services
                         break;
                     case HarborDockOperationEnum.Reclaim:
                         result = await ReclaimAsync(settings, request, token).ConfigureAwait(false);
+                        break;
+                    case HarborDockOperationEnum.ProvisionScratch:
+                    case HarborDockOperationEnum.ReclaimScratch:
+                    case HarborDockOperationEnum.MeasureScratch:
+                        result = HarborScratchDirectories.Handle(settings, request);
+                        break;
+                    case HarborDockOperationEnum.CheckLinks:
+                        result = new HarborDockResult { Success = true, LinkProblems = await LinkResolver.CheckFromHereAsync(request.Links ?? new List<string>(), LinkPolicy, token).ConfigureAwait(false) };
                         break;
                     default:
                         result = new HarborDockResult { Message = "unknown dock operation " + request.Operation };

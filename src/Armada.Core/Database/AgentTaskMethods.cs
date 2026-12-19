@@ -18,7 +18,7 @@ namespace Armada.Core.Database
     /// </summary>
     internal sealed class AgentTaskMethods : IAgentTaskMethods
     {
-        private const string _Columns = "id, tenant_id, kind, state, caller_kind, caller_employee_id, caller_user_id, caller_conversation_id, context_id, title, instructions, vessel_id, voyage_id, mission_id, conversation_id, inbox_item_id, turn_id, parent_task_id, hop, depth, result_text, error_text, request_key, employee_id, revision_id, executive_id, lineage_id, objective_id, duty, trigger_kind, login_id, created_utc, last_update_utc, completed_utc";
+        private const string _Columns = "id, tenant_id, kind, state, caller_kind, caller_employee_id, caller_user_id, caller_conversation_id, context_id, title, instructions, vessel_id, voyage_id, mission_id, conversation_id, inbox_item_id, turn_id, parent_task_id, hop, depth, result_text, error_text, request_key, employee_id, revision_id, executive_id, lineage_id, objective_id, duty, trigger_kind, login_id, created_utc, last_update_utc, completed_utc, fan_out_id";
         private static readonly string _Unfinished = "state IN (" + String.Join(", ", Enum.GetValues<AgentTaskStateEnum>().Where(s => !AgentTaskStates.IsFinal(s)).Select(s => "'" + s + "'")) + ")";
         private readonly BlackBoxSqlDialect _Sql;
 
@@ -33,7 +33,7 @@ namespace Armada.Core.Database
             ArgumentNullException.ThrowIfNull(task);
             await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
             {
-                await _Sql.ExecuteAsync(conn, tx, "INSERT INTO agent_tasks (" + _Columns + ") VALUES (@id, @tenant, @kind, @state, @caller_kind, @caller_employee, @caller_user, @caller_conversation, @context, @title, @instructions, @vessel, @voyage, @mission, @conversation, @inbox, @turn, @parent, @hop, @depth, @result, @error, @request_key, @employee, @revision, @executive, @lineage, @objective, @duty, @trigger, @login, @created, @updated, @completed);", cmd =>
+                await _Sql.ExecuteAsync(conn, tx, "INSERT INTO agent_tasks (" + _Columns + ") VALUES (@id, @tenant, @kind, @state, @caller_kind, @caller_employee, @caller_user, @caller_conversation, @context, @title, @instructions, @vessel, @voyage, @mission, @conversation, @inbox, @turn, @parent, @hop, @depth, @result, @error, @request_key, @employee, @revision, @executive, @lineage, @objective, @duty, @trigger, @login, @created, @updated, @completed, @fan_out);", cmd =>
                 {
                     _Sql.Add(cmd, "@id", task.Id);
                     _Sql.Add(cmd, "@tenant", task.TenantId);
@@ -69,6 +69,7 @@ namespace Armada.Core.Database
                     _Sql.AddDate(cmd, "@created", task.CreatedUtc);
                     _Sql.AddDate(cmd, "@updated", task.LastUpdateUtc);
                     _Sql.AddDate(cmd, "@completed", task.CompletedUtc);
+                    _Sql.Add(cmd, "@fan_out", task.FanOutId);
                 }, token).ConfigureAwait(false);
                 await InsertEventAsync(conn, tx, task, text, token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
@@ -142,6 +143,13 @@ namespace Armada.Core.Database
             foreach (string id in inboxItemIds.Where(i => !String.IsNullOrEmpty(i)).Distinct(StringComparer.Ordinal))
                 found.AddRange(await QueryAsync("inbox_item_id = @item", cmd => _Sql.Add(cmd, "@item", id), "", 10, token).ConfigureAwait(false));
             return found;
+        }
+
+        /// <inheritdoc />
+        public Task<List<AgentTask>> EnumerateByFanOutAsync(string fanOutId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(fanOutId)) return Task.FromResult(new List<AgentTask>());
+            return QueryAsync("fan_out_id = @fan_out", cmd => _Sql.Add(cmd, "@fan_out", fanOutId), " ORDER BY created_utc, id", 100, token);
         }
 
         /// <inheritdoc />
@@ -308,7 +316,8 @@ namespace Armada.Core.Database
                 LoginId = BlackBoxSqlDialect.ReadString(reader["login_id"]),
                 CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? DateTime.MinValue,
                 LastUpdateUtc = _Sql.ReadDate(reader["last_update_utc"]) ?? DateTime.MinValue,
-                CompletedUtc = _Sql.ReadDate(reader["completed_utc"])
+                CompletedUtc = _Sql.ReadDate(reader["completed_utc"]),
+                FanOutId = BlackBoxSqlDialect.ReadString(reader["fan_out_id"])
             };
         }
     }

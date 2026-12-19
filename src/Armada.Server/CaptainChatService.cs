@@ -167,7 +167,7 @@ namespace Armada.Server
 
         #region Private-Methods
 
-        // A conversation is the work of its executive; a chat with one captain has no employee.
+        // A conversation is the work of its employee, started by what opened its lineage; a chat with one captain has no employee.
         private async Task<WorkAttribution> ChatAttributionAsync(CaptainChatTurnOptions options, Captain captain, CancellationToken token)
         {
             Employee? employee = String.IsNullOrEmpty(options.EmployeeId) ? null : await _Database.Employees.ReadAsync(options.EmployeeId, token).ConfigureAwait(false);
@@ -211,7 +211,14 @@ namespace Armada.Server
             ToolCallCollector toolCalls = new ToolCallCollector();
             Action<string> emitChunk = delta => { if (!String.IsNullOrEmpty(delta)) { try { options.OnChunk?.Invoke(delta); } catch { } } };
             Action<string> emitThinking = delta => { if (!String.IsNullOrEmpty(delta)) { try { options.OnThinking?.Invoke(delta); } catch { } } };
-            Action<CaptainToolActivity> emitTool = activity => { toolCalls.Observe(activity); try { options.OnTool?.Invoke(activity); } catch { } };
+            Action<CaptainToolActivity> emitTool = activity =>
+            {
+                toolCalls.Observe(activity);
+                // A tool server's output never passes through Armada, so the harness's report is the only count of its calls.
+                if (activity.Ok.HasValue && Armada.Core.Services.ToolServerTelemetry.IsToolServerTool(activity.Name))
+                    Armada.Core.Services.ToolServerTelemetry.RecordCall(Armada.Core.Services.ToolServerTelemetry.ToolServerSource, activity.Ok.Value);
+                try { options.OnTool?.Invoke(activity); } catch { }
+            };
 
             // The captain's spans and the log lines below belong to the turn that its run token was minted for.
             RunToken? run = String.IsNullOrEmpty(options.McpSessionToken) ? null : await _Database.RunTokens.ReadByHashAsync(CredentialTokens.Hash(options.McpSessionToken), token).ConfigureAwait(false);
@@ -219,7 +226,9 @@ namespace Armada.Server
             Activity? turnSpan = TurnTelemetry.Find(run?.TurnId);
             if (turnSpan != null) Activity.Current = turnSpan;
 
-            string workingDirectory = Path.Combine(Path.GetTempPath(), "armada-chat-" + Guid.NewGuid().ToString("N"));
+            // A turn in a harness session keeps one scratch directory for the session: Claude Code finds a session by the
+            // directory it ran in.
+            string workingDirectory = Path.Combine(Path.GetTempPath(), "armada-chat-" + (Guid.TryParse(options.SessionId, out Guid session) ? session.ToString("N") : Guid.NewGuid().ToString("N")));
             string finalMessageFilePath = Path.Combine(workingDirectory, "reply.txt");
 
             // Where the conversation asked to run: a pinned Harbor (the turn runs there or fails) and a folder on the
@@ -652,7 +661,20 @@ namespace Armada.Server
                 // login in place. A turn with no token (captain chat) is isolated too: it has no Armada tools, and it never
                 // sees the entry the person installed in that CLI.
                 Dictionary<string, string>? environment = null;
-                if (runtime is BaseAgentRuntime localRuntime) localRuntime.McpHost = _McpHost;
+                bool sessionApplied = false;
+                if (runtime is BaseAgentRuntime localRuntime)
+                {
+                    localRuntime.McpHost = _McpHost;
+                    if (remoteRuntime == null && runtime.SupportsResume && !String.IsNullOrEmpty(options.SessionId))
+                    {
+                        localRuntime.SessionId = options.SessionId;
+                        localRuntime.ResumeSession = options.ResumeSession;
+                        sessionApplied = true;
+                    }
+                }
+
+                // A turn that only carries what is new must continue its session; one that cannot is run fresh by the caller.
+                if (options.ResumeSession && !sessionApplied) return new CaptainChatTurnResult { Response = Fail("The harness session cannot be continued here."), SessionUnavailable = true };
                 if (remoteRuntime != null)
                 {
                     // On a Harbor the captain reaches Armada's MCP server at the URL the Admiral advertised in the
@@ -708,6 +730,13 @@ namespace Armada.Server
                         // "armada" server bound to this session's token.
                         if (options.CliPermissionPolicy.HasValue)
                             CliPermissionLaunch.Apply(runtime, options.CliPermissionPolicy.Value, options.PermissionPromptTimeoutSeconds ?? 600);
+
+                        // AG-6.10: an employee's turn gets its tool servers, and its prompt names each as untrusted.
+                        Armada.Core.Models.ToolServerLaunchSet toolServers = await Armada.Core.Services.ToolServerLaunchPlanner.PlanAsync(_Database, options.TenantId, options.EmployeeId,
+                            Armada.Core.Models.ToolServer.AdmiralHost, captain.Runtime, false, token).ConfigureAwait(false);
+                        scopedRuntime.ToolServers = toolServers.Entries;
+                        string toolSection = Armada.Core.Services.ToolServerLaunchPlanner.PromptSection(toolServers.Entries);
+                        if (toolSection.Length > 0) prompt += "\n\n" + toolSection;
                     }
                 }
 

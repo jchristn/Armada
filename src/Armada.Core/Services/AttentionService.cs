@@ -17,6 +17,15 @@ namespace Armada.Core.Services
     /// </summary>
     public sealed class AttentionService
     {
+        #region Public-Members
+
+        /// <summary>
+        /// Called with each row after it is written, or null. The Admiral withdraws the pushes of the answered item (AG-5.12).
+        /// </summary>
+        public Action<AttentionEvent>? OnCommitted { get; set; } = null;
+
+        #endregion
+
         #region Private-Members
 
         private const string _Header = "[AttentionService] ";
@@ -127,6 +136,7 @@ namespace Armada.Core.Services
 
                 DecisionTelemetry.Answered(attention);
                 await _Database.AttentionEvents.CreateAsync(attention).ConfigureAwait(false);
+                OnCommitted?.Invoke(attention);
             }
             catch (Exception ex)
             {
@@ -171,6 +181,16 @@ namespace Armada.Core.Services
                     if (alert == null || alert.Status != ModelAlertStatusEnum.Open) return false;
                     Waited(attention, alert.LastRaisedUtc);
                     attention.EmployeeId = alert.EmployeeId;
+                    return true;
+                case AttentionItemKindEnum.StandingOrder:
+                    // Answered by the order or by the wake that holds it. Pausing or resuming one that nothing holds answers nothing.
+                    Wake? raised = attention.ItemId.StartsWith(Constants.WakeIdPrefix, StringComparison.Ordinal) ? await _Database.Wakes.ReadAsync(attention.ItemId, token).ConfigureAwait(false) : null;
+                    StandingOrder? order = await _Database.StandingOrders.ReadAsync(raised?.StandingOrderId ?? attention.ItemId, token).ConfigureAwait(false);
+                    if (order == null || String.IsNullOrEmpty(order.HeldItemId) || raised != null && raised.Id != order.HeldItemId) return false;
+                    raised ??= await _Database.Wakes.ReadAsync(order.HeldItemId, token).ConfigureAwait(false);
+                    attention.ItemId = order.HeldItemId;
+                    Waited(attention, raised?.EndedUtc ?? order.LastUpdateUtc);
+                    attention.EmployeeId = order.EmployeeId;
                     return true;
                 case AttentionItemKindEnum.Mission:
                     Mission? mission = await _Database.Missions.ReadAsync(attention.ItemId, token).ConfigureAwait(false);

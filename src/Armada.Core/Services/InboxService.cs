@@ -151,6 +151,9 @@ namespace Armada.Core.Services
                     case InboxItemKinds.CliPermission:
                         sections.Add(MemorySection(snoozed, kind, async t => (await PendingCliPermissionsAsync(auth, t).ConfigureAwait(false)).Select(r => CliPermissionItem(auth, r)).ToList()));
                         break;
+                    case InboxItemKinds.WakeAttention:
+                        sections.Add(MemorySection(snoozed, kind, t => WakeAttentionItemsAsync(auth, t)));
+                        break;
                     case InboxItemKinds.BackgroundJobFailed:
                         sections.Add(BackgroundJobSection(auth, snoozed));
                         break;
@@ -522,6 +525,34 @@ namespace Armada.Core.Services
                 ExecutiveId = request.ExecutiveId,
                 ExpiresUtc = request.ExpiresUtc
             }.Say(new ServerMessage(ServerMessages.InboxPermission, "tool", request.ToolName, "summary", Clip(request.SummaryText, 120)), CliPermissionDetail(request));
+        }
+
+        // One item for each order a wake holds, for those who may answer it. Held orders are configuration a tenant has few of,
+        // so they are read together.
+        private async Task<List<InboxItem>> WakeAttentionItemsAsync(AuthContext auth, CancellationToken token)
+        {
+            List<InboxItem> items = new List<InboxItem>();
+            if (!auth.IsAdmin && String.IsNullOrEmpty(auth.TenantId)) return items;
+            EnumerationQuery query = new EnumerationQuery { MaxResults = 1000 };
+            EnumerationResult<StandingOrder> held = await _Database.StandingOrders.EnumeratePageAsync(query, ScopedEnumerationFilter.ForEmployees(auth), new StandingOrderCriteria { HeldOnly = true }, token).ConfigureAwait(false);
+            foreach (StandingOrder order in held.Objects)
+            {
+                Employee? employee = await _Database.Employees.ReadAsync(order.EmployeeId, token).ConfigureAwait(false);
+                if (String.IsNullOrEmpty(order.HeldItemId) || !StandingOrderService.MayAnswer(auth, order, employee)) continue;
+                items.Add(new InboxItem
+                {
+                    Kind = InboxItemKinds.WakeAttention,
+                    Severity = InboxSeverityEnum.Warning,
+                    EntityName = order.Definition.Title,
+                    EntityType = "wake",
+                    EntityId = order.HeldItemId,
+                    ExecutiveId = order.EmployeeId,
+                    Href = WakeDesk.HrefOf(order)
+                }.SayOrQuote(new ServerMessage(ServerMessages.InboxWakeAttention, "employee", employee?.Name ?? order.EmployeeId, "order", order.Definition.Title), order.HeldCondition,
+                    new ServerMessage(ServerMessages.InboxWakeAttentionDetail)));
+            }
+
+            return items;
         }
 
         private async Task<List<Captain>> CaptainsByStateAsync(AuthContext auth, CaptainStateEnum state, CancellationToken token)

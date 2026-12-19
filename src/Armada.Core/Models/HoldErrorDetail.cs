@@ -48,6 +48,7 @@ namespace Armada.Core.Models
             if (ex is FrozenException frozen) return new HoldErrorDetail { FreezeId = frozen.Hold.FreezeId };
             if (ex is OrganizationRefusedException refused) return new HoldErrorDetail { Code = refused.Code };
             if (ex is GuardTrippedException guard) return new HoldErrorDetail { Code = GuardTrippedException.ErrorCode, Guard = guard.Guard, Limit = guard.Limit, Used = guard.Used };
+            if (ex is StandingOrderRefusedException order) return new HoldErrorDetail { Code = order.Code };
             return ex is PersonOnlyException person ? new HoldErrorDetail { Code = person.Code } : null;
         }
     }

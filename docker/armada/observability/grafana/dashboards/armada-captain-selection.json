@@ -325,6 +325,129 @@
         "defaults": {},
         "overrides": []
       }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Work attempts by tier",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "targets": [
+        {
+          "expr": "sum by (tier) (increase(armada_routing_choices_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{tier}}"
+        }
+      ],
+      "description": "Which captain tiers ran work stages. Cheapest first should keep most work on the lower tiers.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "First-pass rate by size band",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "targets": [
+        {
+          "expr": "sum by (size_band) (increase(armada_routing_choices_total{outcome=\"first_pass\"}[6h])) / sum by (size_band) (increase(armada_routing_choices_total[6h]))",
+          "refId": "A",
+          "legendFormat": "{{size_band}}"
+        }
+      ],
+      "description": "Share of work attempts that completed on the first attempt with no failed check, by size of the work. A falling line for a band means its work goes to captains it does not fit.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Plans checked for fit",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 48
+      },
+      "targets": [
+        {
+          "expr": "sum by (result) (increase(armada_plans_fit_total{where!=\"preview\"}[6h]))",
+          "refId": "A",
+          "legendFormat": "{{result}}"
+        }
+      ],
+      "description": "Plans compared with the envelopes of the employees their slices go to, by the worst result. TooLarge and NoCandidate go back to the planner. Previews are left out.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Slices per plan",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 48
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le) (increase(armada_plans_slices_bucket{where!=\"preview\"}[6h])))",
+          "refId": "A",
+          "legendFormat": "median"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (increase(armada_plans_slices_bucket{where!=\"preview\"}[6h])))",
+          "refId": "B",
+          "legendFormat": "p95"
+        }
+      ],
+      "description": "Median and 95th percentile of slices in the plans that were checked. More and smaller slices suit cheaper captains.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      }
     }
   ]
 }

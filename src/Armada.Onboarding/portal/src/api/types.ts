@@ -229,6 +229,9 @@ export interface TenantEntitlements {
   MaxExecutives: number | null;
   MaxConcurrentMissions: number | null;
   RetentionDays: number | null;
+  MaxArtifactStorageBytes?: number | null;
+  MaxScratchStorageBytes?: number | null;
+  MaxToolServers?: number | null;
   LastUpdateUtc?: string | null;
 }
 
@@ -251,6 +254,8 @@ export interface TenantUsage {
   VoyagesInRange: number;
   InputTokensInRange: number;
   OutputTokensInRange: number;
+  ArtifactStorageBytes?: number;
+  ScratchStorageBytes?: number;
 }
 
 export interface Plan {

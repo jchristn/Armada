@@ -81,10 +81,11 @@ namespace Armada.Core.Models
         public bool ReadsPriorStageByReference { get; init; } = false;
 
         /// <summary>
-        /// Workspace kinds the duty accepts.
+        /// Workspace kinds the duty accepts. A duty that runs as a mission takes every kind (AG-6.7); one that runs as a
+        /// turn takes None.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]
-        public IReadOnlyList<WorkspaceKindEnum> WorkspaceKinds { get; init; } = new List<WorkspaceKindEnum> { WorkspaceKindEnum.Dock }.AsReadOnly();
+        public IReadOnlyList<WorkspaceKindEnum> WorkspaceKinds { get; init; } = Enum.GetValues<WorkspaceKindEnum>().ToList().AsReadOnly();
 
         /// <summary>
         /// Whether the duty runs as a mission or as a turn.

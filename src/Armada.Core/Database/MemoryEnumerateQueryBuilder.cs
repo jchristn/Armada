@@ -55,17 +55,36 @@ namespace Armada.Core.Database
                 query.Parameters.Add(new QueryParameter("@tenant_id", tenantId));
             }
 
-            if (!String.IsNullOrEmpty(ownerUserId))
+            conditions.Add(BuildReach(request.Reach ?? MemoryReach.TenantOnly, ownerUserId, viewerUserId, query.Parameters));
+
+            if (request.MemoryScope.HasValue)
             {
-                conditions.Add("m.user_id = @owner_user_id");
-                query.Parameters.Add(new QueryParameter("@owner_user_id", ownerUserId));
+                conditions.Add("m.memory_scope = @memory_scope");
+                query.Parameters.Add(new QueryParameter("@memory_scope", request.MemoryScope.Value.ToString()));
             }
 
-            if (viewerUserId != null)
+            if (!String.IsNullOrWhiteSpace(request.EmployeeId))
             {
-                conditions.Add("(m.scope = @tenant_wide_scope OR m.user_id = @viewer_user_id)");
-                query.Parameters.Add(new QueryParameter("@tenant_wide_scope", ScopeEnum.TenantWide.ToString()));
-                query.Parameters.Add(new QueryParameter("@viewer_user_id", viewerUserId));
+                conditions.Add("m.employee_id = @employee_id");
+                query.Parameters.Add(new QueryParameter("@employee_id", request.EmployeeId!.Trim()));
+            }
+
+            if (request.Pinned.HasValue)
+            {
+                conditions.Add("m.pinned = @pinned");
+                query.Parameters.Add(new QueryParameter("@pinned", request.Pinned.Value ? 1 : 0));
+            }
+
+            if (!String.IsNullOrWhiteSpace(request.Key))
+            {
+                conditions.Add("m.memory_key = @memory_key");
+                query.Parameters.Add(new QueryParameter("@memory_key", request.Key!.Trim()));
+            }
+
+            if (!String.IsNullOrWhiteSpace(request.LineageId))
+            {
+                conditions.Add("m.lineage_id = @lineage_id");
+                query.Parameters.Add(new QueryParameter("@lineage_id", request.LineageId!.Trim()));
             }
 
             if (request.CreatedAfter.HasValue)
@@ -155,6 +174,50 @@ namespace Armada.Core.Database
         #endregion
 
         #region Private-Methods
+
+        private static string BuildReach(MemoryReach reach, string? ownerUserId, string? viewerUserId, List<QueryParameter> parameters)
+        {
+            List<string> parts = new List<string>();
+            if (reach.Tenant)
+            {
+                List<string> tenant = new List<string> { "m.memory_scope = @scope_tenant" };
+                parameters.Add(new QueryParameter("@scope_tenant", MemoryScopeEnum.Tenant.ToString()));
+                if (!String.IsNullOrEmpty(ownerUserId))
+                {
+                    tenant.Add("m.user_id = @owner_user_id");
+                    parameters.Add(new QueryParameter("@owner_user_id", ownerUserId));
+                }
+
+                if (viewerUserId != null)
+                {
+                    tenant.Add("(m.scope = @tenant_wide_scope OR m.user_id = @viewer_user_id)");
+                    parameters.Add(new QueryParameter("@tenant_wide_scope", ScopeEnum.TenantWide.ToString()));
+                    parameters.Add(new QueryParameter("@viewer_user_id", viewerUserId));
+                }
+
+                parts.Add("(" + String.Join(" AND ", tenant) + ")");
+            }
+
+            AddOwners(parts, parameters, MemoryScopeEnum.Employee, reach.Employee);
+            AddOwners(parts, parameters, MemoryScopeEnum.Team, reach.Team);
+            AddOwners(parts, parameters, MemoryScopeEnum.Organization, reach.Organization);
+            return parts.Count == 0 ? "1 = 0" : "(" + String.Join(" OR ", parts) + ")";
+        }
+
+        private static void AddOwners(List<string> parts, List<QueryParameter> parameters, MemoryScopeEnum scope, List<string> owners)
+        {
+            if (owners == null || owners.Count == 0) return;
+            string prefix = "@reach_" + scope.ToString().ToLowerInvariant();
+            List<string> names = new List<string>();
+            for (int i = 0; i < owners.Count; i++)
+            {
+                names.Add(prefix + i);
+                parameters.Add(new QueryParameter(prefix + i, owners[i]));
+            }
+
+            parameters.Add(new QueryParameter(prefix + "_scope", scope.ToString()));
+            parts.Add("(m.memory_scope = " + prefix + "_scope AND m.employee_id IN (" + String.Join(", ", names) + "))");
+        }
 
         private static string BuildOrderBy(MemorySortEnum? sortBy, EnumerationOrderEnum order)
         {

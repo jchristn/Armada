@@ -540,6 +540,22 @@ namespace Armada.Helm.Commands
         }
 
         /// <summary>
+        /// Send a GET request and read the bytes of the response.
+        /// </summary>
+        /// <param name="path">Route path.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The bytes.</returns>
+        protected async Task<byte[]> DownloadAsync(string path, CancellationToken token = default)
+        {
+            await EnsureServerAsync().ConfigureAwait(false);
+            using (HttpResponseMessage response = await GetHttpClient().GetAsync(GetBaseUrl() + path, token).ConfigureAwait(false))
+            {
+                if (!response.IsSuccessStatusCode) throw await FailAsync(response, "GET " + path).ConfigureAwait(false);
+                return await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
         /// Every row of a paged GET list, read page by page, for a command that looks a name up, acts on all rows or counts
         /// them. A command that shows a list reads one page and says how to read the rest.
         /// </summary>

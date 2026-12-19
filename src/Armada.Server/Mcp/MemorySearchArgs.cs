@@ -25,5 +25,20 @@ namespace Armada.Server.Mcp
         /// Optional vessel filter (matches either the association or the provenance vessel).
         /// </summary>
         public string? VesselId { get; set; }
+
+        /// <summary>
+        /// Only memories of this scope: Tenant, Employee, Team or Organization.
+        /// </summary>
+        public string? MemoryScope { get; set; }
+
+        /// <summary>
+        /// For a person: the employee (id or name) whose notes, and what it reads, to search. A run always searches its own.
+        /// </summary>
+        public string? Employee { get; set; }
+
+        /// <summary>
+        /// Only pinned (true) or unpinned (false) notes.
+        /// </summary>
+        public bool? Pinned { get; set; }
     }
 }

@@ -59,7 +59,6 @@
       "maxConcurrent": 0
     }
   ],
-  "escalationRules": [],
   "database": {
     "type": "Sqlite",
     "filename": "armada.db",

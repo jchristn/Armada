@@ -17,6 +17,12 @@ _WIRE_NAMES = camel_names(
     "ImportBatchRetentionDays",
     "CliPermissionRequestRetentionDays",
     "AgentAuditRetentionDays",
+    "InboxItemRetentionDays",
+    "WakeRetentionDays",
+    "TriggerFireRetentionDays",
+    "NotificationDeliveryRetentionDays",
+    "ReportArchiveAfterDays",
+    "ReportDeleteAfterDays",
 )
 
 
@@ -30,6 +36,12 @@ class RetentionSettings:
         import_batch_retention_days (int):
         cli_permission_request_retention_days (int):
         agent_audit_retention_days (int):
+        inbox_item_retention_days (int):
+        wake_retention_days (int):
+        trigger_fire_retention_days (int):
+        notification_delivery_retention_days (int):
+        report_archive_after_days (int):
+        report_delete_after_days (int):
     """
 
     conversation_archive_after_days: int
@@ -38,6 +50,12 @@ class RetentionSettings:
     import_batch_retention_days: int
     cli_permission_request_retention_days: int
     agent_audit_retention_days: int
+    inbox_item_retention_days: int
+    wake_retention_days: int
+    trigger_fire_retention_days: int
+    notification_delivery_retention_days: int
+    report_archive_after_days: int
+    report_delete_after_days: int
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -53,6 +71,18 @@ class RetentionSettings:
 
         agent_audit_retention_days = self.agent_audit_retention_days
 
+        inbox_item_retention_days = self.inbox_item_retention_days
+
+        wake_retention_days = self.wake_retention_days
+
+        trigger_fire_retention_days = self.trigger_fire_retention_days
+
+        notification_delivery_retention_days = self.notification_delivery_retention_days
+
+        report_archive_after_days = self.report_archive_after_days
+
+        report_delete_after_days = self.report_delete_after_days
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -63,6 +93,12 @@ class RetentionSettings:
                 "ImportBatchRetentionDays": import_batch_retention_days,
                 "CliPermissionRequestRetentionDays": cli_permission_request_retention_days,
                 "AgentAuditRetentionDays": agent_audit_retention_days,
+                "InboxItemRetentionDays": inbox_item_retention_days,
+                "WakeRetentionDays": wake_retention_days,
+                "TriggerFireRetentionDays": trigger_fire_retention_days,
+                "NotificationDeliveryRetentionDays": notification_delivery_retention_days,
+                "ReportArchiveAfterDays": report_archive_after_days,
+                "ReportDeleteAfterDays": report_delete_after_days,
             }
         )
 
@@ -83,6 +119,18 @@ class RetentionSettings:
 
         agent_audit_retention_days = d.pop("AgentAuditRetentionDays")
 
+        inbox_item_retention_days = d.pop("InboxItemRetentionDays")
+
+        wake_retention_days = d.pop("WakeRetentionDays")
+
+        trigger_fire_retention_days = d.pop("TriggerFireRetentionDays")
+
+        notification_delivery_retention_days = d.pop("NotificationDeliveryRetentionDays")
+
+        report_archive_after_days = d.pop("ReportArchiveAfterDays")
+
+        report_delete_after_days = d.pop("ReportDeleteAfterDays")
+
         retention_settings = cls(
             conversation_archive_after_days=conversation_archive_after_days,
             conversation_delete_after_days=conversation_delete_after_days,
@@ -90,6 +138,12 @@ class RetentionSettings:
             import_batch_retention_days=import_batch_retention_days,
             cli_permission_request_retention_days=cli_permission_request_retention_days,
             agent_audit_retention_days=agent_audit_retention_days,
+            inbox_item_retention_days=inbox_item_retention_days,
+            wake_retention_days=wake_retention_days,
+            trigger_fire_retention_days=trigger_fire_retention_days,
+            notification_delivery_retention_days=notification_delivery_retention_days,
+            report_archive_after_days=report_archive_after_days,
+            report_delete_after_days=report_delete_after_days,
         )
 
         retention_settings.additional_properties = d

@@ -16,6 +16,11 @@ namespace Armada.Core.Services
         public const string RevealTokens = "Tokens That Reveal";
 
         /// <summary>
+        /// Granted tool servers that do not answer their probe (AG-6.23).
+        /// </summary>
+        public const string ToolServers = "Tool Servers";
+
+        /// <summary>
         /// The address Agent Cards name, against the tunnel's, and whether the Admiral answers there (AG-4.26).
         /// </summary>
         public const string A2AAddress = "A2A Address";
@@ -29,5 +34,15 @@ namespace Armada.Core.Services
         /// Whether every executive has a captain that supports approval gating.
         /// </summary>
         public const string ExecutiveCaptains = "Executive Captains";
+
+        /// <summary>
+        /// Scratch workspaces and tenant scratch storage near their limits (AG-6.8).
+        /// </summary>
+        public const string ScratchStorage = "Scratch Storage";
+
+        /// <summary>
+        /// Triggers without a signing secret, or whose last deliveries were all refused or could not start (AG-5.7).
+        /// </summary>
+        public const string Triggers = "Triggers";
     }
 }

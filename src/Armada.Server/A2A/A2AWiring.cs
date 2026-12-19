@@ -38,7 +38,7 @@ namespace Armada.Server.A2A
                 if (eventType == "proposal.changed") OnProposalChanged(components, payload);
             };
 
-            A2AHost host = new A2AHost(components.Settings, components.Database, components.AgentTasks, components.AgentCards, components.SecretStore, decisions, new PeerA2AAuthenticator(components.Peers, components.Database), authenticate, components.Logging);
+            A2AHost host = new A2AHost(components.Settings, components.Database, components.AgentTasks, components.AgentCards, components.SecretStore, decisions, new PeerA2AAuthenticator(components.Peers, components.Database), authenticate, components.Artifacts, components.Logging);
             host.UsePushPolicy(await components.OutboundPolicy.PolicyForAsync(null).ConfigureAwait(false));
             return host;
         }

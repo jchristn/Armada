@@ -377,5 +377,14 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="captain">Captain assigned to the mission, or null.</param>
         /// <param name="token">Cancellation token.</param>
         Task GenerateClaudeMdAsync(string worktreePath, Mission mission, Vessel vessel, Captain? captain = null, CancellationToken token = default);
+
+        /// <summary>
+        /// Finish a mission without a dock that produced its work but was never settled, as its completion would have
+        /// (AG-6.7): Complete, with the outcome recorded, and nothing landed.
+        /// </summary>
+        /// <param name="mission">The WorkProduced mission.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when it was finished; false for a mission in a dock or one that moved on.</returns>
+        Task<bool> FinishWithoutLandingAsync(Mission mission, CancellationToken token = default);
     }
 }

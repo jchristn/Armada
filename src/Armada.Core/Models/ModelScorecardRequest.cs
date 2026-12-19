@@ -46,6 +46,11 @@ namespace Armada.Core.Models
         public string? VesselId { get; set; } = null;
 
         /// <summary>
+        /// Only stages that worked in this kind of workspace (AG-6.7), or null for every kind.
+        /// </summary>
+        public WorkspaceKindEnum? WorkspaceKind { get; set; } = null;
+
+        /// <summary>
         /// Window length in days (1 to 365), or null for 30.
         /// </summary>
         public int? WindowDays { get; set; } = null;

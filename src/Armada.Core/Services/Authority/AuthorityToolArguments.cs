@@ -34,7 +34,12 @@ namespace Armada.Core.Services.Authority
             { "firstResponseTimeoutMs", RetuneClassEnum.Routing },
             { "stageBudgetMinutes", RetuneClassEnum.Routing },
             { "overrunAction", RetuneClassEnum.Routing },
-            { "turnSettings", RetuneClassEnum.WakeTuning }
+            { "turnSettings", RetuneClassEnum.WakeTuning },
+            { "maxFiles", RetuneClassEnum.Envelope },
+            { "maxSteps", RetuneClassEnum.Envelope },
+            { "maxContextTokens", RetuneClassEnum.Envelope },
+            { "capabilities", RetuneClassEnum.Envelope },
+            { "acceptMeasured", RetuneClassEnum.Envelope }
         };
 
         public string? VesselId { get; set; } = null;
@@ -54,6 +59,8 @@ namespace Armada.Core.Services.Authority
         public CaptainTarget? CaptainTarget { get; set; } = null;
 
         public CaptainTierEnum? Tier { get; set; } = null;
+
+        public WorkspaceKindEnum? WorkspaceKind { get; set; } = null;
 
         public List<CaptainAssignmentOverride>? CaptainAssignments { get; set; } = null;
 
@@ -85,6 +92,11 @@ namespace Armada.Core.Services.Authority
 
         public string? RepoUrl { get; set; } = null;
 
+        // The account and visibility of a repository the call creates (scaffold_vessel).
+        public string? Account { get; set; } = null;
+
+        public string? Visibility { get; set; } = null;
+
         public string? DeploymentId { get; set; } = null;
 
         public string? RequestId { get; set; } = null;
@@ -95,6 +107,8 @@ namespace Armada.Core.Services.Authority
         public string? ItemId { get; set; } = null;
 
         public string? ConversationId { get; set; } = null;
+
+        public string? StandingOrderId { get; set; } = null;
 
         // Whether the call would move an employee, give it another owner or change who sees it. Set to null counts too.
         [JsonIgnore]

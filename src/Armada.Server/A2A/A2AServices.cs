@@ -11,7 +11,7 @@ namespace Armada.Server.A2A
     /// </summary>
     internal sealed class A2AServices
     {
-        internal A2AServices(DatabaseDriver database, AgentTaskService tasks, ArmadaA2ATaskStore store, A2ACallers callers, A2AFollowers followers, ProposalDecisions? decisions, IA2APeerAuthenticator peers, LoggingModule logging)
+        internal A2AServices(DatabaseDriver database, AgentTaskService tasks, ArmadaA2ATaskStore store, A2ACallers callers, A2AFollowers followers, ProposalDecisions? decisions, IA2APeerAuthenticator peers, A2AFileParts files, LoggingModule logging)
         {
             Database = database ?? throw new ArgumentNullException(nameof(database));
             Tasks = tasks ?? throw new ArgumentNullException(nameof(tasks));
@@ -20,6 +20,7 @@ namespace Armada.Server.A2A
             Followers = followers ?? throw new ArgumentNullException(nameof(followers));
             Decisions = decisions;
             Peers = peers ?? throw new ArgumentNullException(nameof(peers));
+            Files = files ?? throw new ArgumentNullException(nameof(files));
             Logging = logging ?? throw new ArgumentNullException(nameof(logging));
         }
 
@@ -34,6 +35,8 @@ namespace Armada.Server.A2A
         internal A2AFollowers Followers { get; }
 
         internal ProposalDecisions? Decisions { get; }
+
+        internal A2AFileParts Files { get; }
 
         internal LoggingModule Logging { get; }
 

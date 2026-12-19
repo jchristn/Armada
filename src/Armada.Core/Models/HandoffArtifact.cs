@@ -187,6 +187,13 @@ namespace Armada.Core.Models
         public int OutputLength { get; set; } = 0;
 
         /// <summary>
+        /// Set while a launch reads the artifact when its output came from outside (a Research or Triage stage), so the
+        /// prompt wraps it as untrusted (AG-6.11). Not stored.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public Armada.Core.Enums.UntrustedSourceEnum? OutputSource { get; set; } = null;
+
+        /// <summary>
         /// Whether <see cref="Output"/> holds the whole stage output.
         /// </summary>
         public bool OutputComplete { get; set; } = true;

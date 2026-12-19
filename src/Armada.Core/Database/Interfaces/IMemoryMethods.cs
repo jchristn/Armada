@@ -20,6 +20,15 @@ namespace Armada.Core.Database.Interfaces
         Task<Memory> UpdateAsync(Memory memory, CancellationToken token = default);
 
         /// <summary>
+        /// Updates an existing memory and replaces its tag rows only when its stored version is still the expected one.
+        /// </summary>
+        /// <param name="memory">Memory with the new values, its Version already the next one.</param>
+        /// <param name="expectedVersion">The version the caller read.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when another writer changed the memory first, or it is gone.</returns>
+        Task<bool> TryUpdateAsync(Memory memory, int expectedVersion, CancellationToken token = default);
+
+        /// <summary>
         /// Reads a memory by its identifier, or null when not found.
         /// </summary>
         Task<Memory?> ReadAsync(string id, CancellationToken token = default);

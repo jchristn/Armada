@@ -415,7 +415,7 @@ namespace Armada.Proxy
                 await SendJsonErrorAsync(
                     ctx,
                     413,
-                    "Proxy relay currently supports request bodies up to " + Constants.DefaultRemoteRelayMaxBodyBytes + " bytes.").ConfigureAwait(false);
+                    "This request of " + requestBytes.Length + " bytes is too large for the remote connection, which passes at most " + Constants.DefaultRemoteRelayMaxBodyBytes + " bytes. Upload a larger file directly to the Admiral.").ConfigureAwait(false);
                 return;
             }
 

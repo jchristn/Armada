@@ -296,6 +296,30 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(gpt.Id, (await testDb.Driver.Missions.ReadAsync(judge.Id).ConfigureAwait(false))!.CaptainId, "The other family judges");
             }));
 
+            // AG-6.4
+            cases.Add(Case("verifier_prefers_another_login_and_model", "With the rule off, a verifier on another login and model than the author is preferred, and one that shares them still runs alone", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                Harness h = await BuildAsync(testDb.Driver).ConfigureAwait(false);
+                Mission judge = await JudgeChainAsync(testDb.Driver, h, null, "qwen3.8:27b", null).ConfigureAwait(false);
+                // The twin is older, so it would win on the plain order.
+                await AddCaptainAsync(testDb.Driver, "twin", "qwen3.8:27b", null, null, DateTime.UtcNow.AddHours(-2)).ConfigureAwait(false);
+                Captain other = await AddCaptainAsync(testDb.Driver, "other", "glm-5", null, null, DateTime.UtcNow.AddHours(-1)).ConfigureAwait(false);
+                AssertTrue(await h.Missions.TryAssignAsync(judge, h.Vessel).ConfigureAwait(false), "Assigned");
+                AssertEqual(other.Id, (await testDb.Driver.Missions.ReadAsync(judge.Id).ConfigureAwait(false))!.CaptainId);
+            }));
+
+            cases.Add(Case("economy_work_needs_a_standard_verifier", "With the rule on, an Economy verifier does not judge Economy work", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                Harness h = await BuildAsync(testDb.Driver).ConfigureAwait(false);
+                Mission judge = await JudgeChainAsync(testDb.Driver, h, JudgeStrengthPolicyEnum.Wait, "qwen3.8:27b", CaptainTierEnum.Economy).ConfigureAwait(false);
+                await AddCaptainAsync(testDb.Driver, "weak", "glm-5", CaptainTierEnum.Economy).ConfigureAwait(false);
+                AssertFalse(await h.Missions.TryAssignAsync(judge, h.Vessel).ConfigureAwait(false), "Economy on Economy waits");
+                await AddCaptainAsync(testDb.Driver, "standard", "gpt-6.1", CaptainTierEnum.Standard).ConfigureAwait(false);
+                AssertTrue(await h.Missions.TryAssignAsync(judge, h.Vessel).ConfigureAwait(false), "Standard judges it");
+            }));
+
             cases.Add(Case("author_exclusion_by_model_identity", "ExcludeReviewAuthorsFromJudge excludes every captain on an author's model, not only the author's captain", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

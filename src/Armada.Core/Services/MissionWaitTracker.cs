@@ -137,7 +137,8 @@ namespace Armada.Core.Services
             ArmadaMetrics.SlotWaitSeconds.Record(Math.Max(0, (timing.AssignedUtc - timing.ReadyUtc).TotalSeconds),
                 new KeyValuePair<string, object?>("gate_last", timing.LastCapacityGate?.ToString() ?? "None"), duty);
             if (timing.QueueStartUtc.HasValue)
-                ArmadaMetrics.QueueSeconds.Record(Math.Max(0, (timing.AssignedUtc - timing.QueueStartUtc.Value).TotalSeconds), duty);
+                ArmadaMetrics.QueueSeconds.Record(Math.Max(0, (timing.AssignedUtc - timing.QueueStartUtc.Value).TotalSeconds), duty,
+                    new KeyValuePair<string, object?>("root", await Armada.Core.Services.Routing.RoutingTelemetry.RootLabelAsync(_Database, mission, token).ConfigureAwait(false)));
         }
 
         /// <summary>Close a mission's open wait because it left Pending.</summary>

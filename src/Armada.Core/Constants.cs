@@ -817,6 +817,26 @@ namespace Armada.Core
         public static readonly string AgentTaskEventIdPrefix = "tke_";
 
         /// <summary>
+        /// ID prefix for fan-outs: several assignments made in one act of assign_work, joined by a policy.
+        /// </summary>
+        public static readonly string AgentTaskFanOutIdPrefix = "tfo_";
+
+        /// <summary>
+        /// ID prefix for vessel scaffolds: a new repository that the Admiral creates, pushes and registers as a vessel.
+        /// </summary>
+        public static readonly string VesselScaffoldIdPrefix = "vsf_";
+
+        /// <summary>
+        /// ID prefix for standing orders (AG-5.5).
+        /// </summary>
+        public static readonly string StandingOrderIdPrefix = "sor_";
+
+        /// <summary>
+        /// ID prefix for wakes, one activation of an employee that no conversation started (AG-5.6).
+        /// </summary>
+        public static readonly string WakeIdPrefix = "wak_";
+
+        /// <summary>
         /// ID prefix for team connections (AG-3.11).
         /// </summary>
         public static readonly string TeamConnectionIdPrefix = "tcn_";
@@ -825,6 +845,11 @@ namespace Armada.Core
         /// ID prefix for secrets in the vault (AG-4.1).
         /// </summary>
         public static readonly string SecretIdPrefix = "sec_";
+
+        /// <summary>
+        /// ID prefix for registered tool servers (AG-6.10).
+        /// </summary>
+        public static readonly string ToolServerIdPrefix = "tls_";
 
         /// <summary>
         /// ID prefix for applies of an organization manifest.
@@ -860,6 +885,41 @@ namespace Armada.Core
         /// ID prefix of one employee or duty a peer may ask for.
         /// </summary>
         public static readonly string PeerScopeIdPrefix = "aps_";
+
+        /// <summary>
+        /// ID prefix for scratch workspaces (AG-6.8).
+        /// </summary>
+        public static readonly string ScratchWorkspaceIdPrefix = "swk_";
+
+        /// <summary>
+        /// ID prefix for artifacts (AG-6.9).
+        /// </summary>
+        public static readonly string ArtifactIdPrefix = "atf_";
+
+        /// <summary>
+        /// ID prefix for reports and briefs (AG-5.10).
+        /// </summary>
+        public static readonly string ReportIdPrefix = "rpt_";
+
+        /// <summary>
+        /// ID prefix for notification endpoints (AG-5.11).
+        /// </summary>
+        public static readonly string NotificationEndpointIdPrefix = "nep_";
+
+        /// <summary>
+        /// ID prefix for deliveries to notification endpoints (AG-5.11).
+        /// </summary>
+        public static readonly string NotificationDeliveryIdPrefix = "ndl_";
+
+        /// <summary>
+        /// ID prefix for triggers: a webhook, an Armada event or a GitHub delivery that starts work (AG-5.7).
+        /// </summary>
+        public static readonly string TriggerIdPrefix = "trg_";
+
+        /// <summary>
+        /// ID prefix for the fires of a trigger: one delivery it received (AG-5.7).
+        /// </summary>
+        public static readonly string TriggerFireIdPrefix = "tfr_";
 
         /// <summary>
         /// Request header that names a creating call, so that a repeat does nothing twice.

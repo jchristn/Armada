@@ -1,6 +1,8 @@
 namespace Armada.Core.Models
 {
+    using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// What <c>assign_work</c> did: the task it made, or why it made none.
@@ -16,6 +18,17 @@ namespace Armada.Core.Models
         /// The task, when one was made.
         /// </summary>
         public AgentTask? Task { get; set; } = null;
+
+        /// <summary>
+        /// The fan-out, when the act named several direct reports.
+        /// </summary>
+        public AgentTaskFanOut? FanOut { get; set; } = null;
+
+        /// <summary>
+        /// Every task the act made: one, or one for each branch of a fan-out.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
+        public List<AgentTask> Tasks { get; set; } = new List<AgentTask>();
 
         /// <summary>
         /// Why nothing was made.

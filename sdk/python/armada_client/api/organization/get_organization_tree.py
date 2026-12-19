@@ -58,7 +58,8 @@ def sync(
 
      One page of the trees the caller may see, by the name of the root, each with everyone below it. A
     page counts trees. An employee whose manager the caller may not see stands at the top of a tree of
-    its own.
+    its own. Health combines the latest report of an employee, when it is at most seven days old, with
+    what Armada measured, and HealthReasons says why.
 
     Args:
         max_results (int | Unset): Most records to return, 1 to 1000 (default 100)
@@ -93,7 +94,8 @@ async def asyncio(
 
      One page of the trees the caller may see, by the name of the root, each with everyone below it. A
     page counts trees. An employee whose manager the caller may not see stands at the top of a tree of
-    its own.
+    its own. Health combines the latest report of an employee, when it is at most seven days old, with
+    what Armada measured, and HealthReasons says why.
 
     Args:
         max_results (int | Unset): Most records to return, 1 to 1000 (default 100)

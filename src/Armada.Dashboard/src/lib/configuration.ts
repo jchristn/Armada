@@ -60,6 +60,7 @@ export const PROMPT_TEMPLATE_PARAMETER_GROUPS: PromptTemplateParameterGroup[] = 
       { name: '{Duty}', description: 'Duty of this mission (for example Build or Judge)' },
       { name: '{VoyageId}', description: 'Parent voyage identifier' },
       { name: '{BranchName}', description: 'Git branch for this mission' },
+      { name: '{WorkspaceKind}', description: 'Where this mission works: Dock, Scratch or None' },
     ],
   },
   {
@@ -91,6 +92,7 @@ export const PROMPT_TEMPLATE_PARAMETER_GROUPS: PromptTemplateParameterGroup[] = 
       { name: '{SelectedPlaybooksMarkdown}', description: 'Rendered content of the selected playbooks' },
       { name: '{WorkerEnvelope}', description: 'Worker eligibility envelope for the mission (empty when none)' },
       { name: '{EmployeeDirectory}', description: 'Colleagues of the mission\'s employee: manager, direct reports and pipeline peers (empty when none)' },
+      { name: '{EmployeeNotes}', description: 'Pinned notes of the mission\'s employee, its team and its organization, sized by prompt variant (empty when none)' },
       { name: '{ExistingClaudeMd}', description: "Contents of repo's existing CLAUDE.md" },
     ],
   },

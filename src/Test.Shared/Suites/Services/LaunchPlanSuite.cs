@@ -188,6 +188,28 @@ namespace Test.Shared.Suites.Services
                 AssertContains("login rlg_launch_plan (ConfigDirectory)", text, "the login");
             }));
 
+            cases.Add(CaseAsync("tool_servers_of_the_employee", "A run is planned with the tool servers granted to its employee, its prompt names them as untrusted, and the run is recorded; a Harbor is not given them yet", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using Scenario scenario = new Scenario(testDb, AgentRuntimeEnum.ClaudeCode);
+                ToolServerService tools = new ToolServerService(testDb.Driver, scenario.Settings, null, null, null);
+                Employee employee = await testDb.Driver.Employees.CreateAsync(new Employee("Scout", "employee.scout") { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
+                ToolServer server = await tools.CreateAsync(Constants.DefaultTenantId, new ToolServerRequest { Name = "docs", Transport = ToolServerTransportEnum.Stdio, Command = "docs-mcp", EffectClass = ToolServerEffectClassEnum.ReadOnly }, null).ConfigureAwait(false);
+                await tools.GrantAsync(employee, server, null).ConfigureAwait(false);
+                scenario.Mission.EmployeeId = employee.Id;
+                await scenario.LaunchAsync(false).ConfigureAwait(false);
+                AssertContains("- docs (ReadOnly)", scenario.Capture.Prompt, "the prompt names it");
+                AgentLaunchPlan plan = await scenario.PlanAsync("Do it.").ConfigureAwait(false);
+                AssertEqual("docs-mcp", plan!.ToolServers.Single().Command, "the plan carries it to the runtime");
+                AssertContains("tool servers: docs (ReadOnly)", File.ReadAllText(scenario.MissionLog), "the log");
+                List<ArmadaEvent> read = await testDb.Driver.Events.EnumerateByTypeAsync(Armada.Core.Services.Untrusted.UntrustedInputRecorder.EventType, 10).ConfigureAwait(false);
+                AssertTrue(read.Count > 0 && read.All(e => e.MissionId == scenario.Mission.Id && e.Payload?.Contains("tool_servers", StringComparison.Ordinal) == true), "recorded as having untrusted input");
+
+                await scenario.LinkHarborAsync().ConfigureAwait(false);
+                await scenario.LaunchAsync(true).ConfigureAwait(false);
+                AssertFalse(scenario.HarborLaunches[0].Prompt!.Contains("- docs (ReadOnly)", StringComparison.Ordinal), "nothing promised that a Harbor run lacks");
+            }));
+
             cases.Add(Case("variable_has_one_owner", "A variable cannot be added to a launch twice", TestTags.Negative, () =>
             {
                 AgentLaunchEnvironment environment = new AgentLaunchEnvironment();

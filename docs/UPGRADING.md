@@ -133,6 +133,7 @@ renames, persona to employee and escalation to tier-up, and the end of page numb
 | MCP `restore` | `POST /api/v1/restore` from a signed-in session | The removal notice |
 | `Voyage.CaptainOverridesJson` | `Voyage.CaptainAssignments` | The field is absent |
 | `Voyage.AutoPush`, `Voyage.AutoCreatePullRequests` | `LandingMode` | The fields are absent. They had no effect since 1.0.1 |
+| Setting `escalationRules` | An Event trigger on the event each rule watched, and a notification endpoint ([below](#escalation-rules-are-event-triggers)) | `armada config set` prints the notice. The key is ignored in `settings.json` |
 | Setting `idleCaptainTimeoutSeconds` | Nothing: it had no effect | `armada config set` prints the notice. The key is ignored in `settings.json` |
 | Setting `requireAuthForShutdown` | Nothing: stopping, restarting, rebuilding and rolling back always need a global admin | The same |
 | Prompt template `agent.launch_prompt` | Nothing: no launch used it | An unedited built-in row is deleted at startup. An edited one is kept as a custom template |
@@ -407,7 +408,8 @@ A captain that may not do a duty is now reported with the code `DutyNotAllowed` 
 
 #### Escalation to a better captain is tier-up
 
-A retry on a more capable captain is now called a tier-up. Escalation rules keep their name.
+A retry on a more capable captain is now called a tier-up. Escalation rules are removed: see
+[below](#escalation-rules-are-event-triggers).
 
 | Removed | What to use |
 |---|---|
@@ -424,6 +426,29 @@ A retry on a more capable captain is now called a tier-up. Escalation rules keep
 On its first start the Admiral writes the new names into `settings.json` and keeps the old file beside it as
 `settings.json.before-2.0-<UTC timestamp>`. Where `settings.json` comes from a template at every start, old keys are read in
 the same way on each start; change the template. Migrations 164 and 165 rename the columns and the stored values.
+
+#### Escalation rules are event triggers
+
+The `escalationRules` setting, which logged or posted to a URL when a captain stalled, a mission ran over, failed or
+exhausted its recovery, or the pool ran out, is removed. The Admiral writes an event for each of those, and an Event
+trigger wakes an employee on it ([TRIGGERS.md](TRIGGERS.md)); a notification endpoint tells a person.
+
+| Rule trigger | Event |
+|---|---|
+| `CaptainStalled` | `captain.stalled` |
+| `MissionOverdue` | `mission.stage_over_budget` |
+| `MissionFailed` | `mission.failed` |
+| `RecoveryExhausted` | `mission.recovery_exhausted` (new) |
+| `PoolExhausted` | `pool.exhausted` and `pool.recovered` (new), once per change, per tenant |
+
+```bash
+armada trigger create --name failures --kind Event --events mission.failed,mission.recovery_exhausted \
+  --target Employee --employee "Site Reliability"
+```
+
+`armada config set escalationRules` prints the removal notice, and the key is ignored in `settings.json`. Migration 239
+creates `triggers` and `trigger_fires`; migration 240 adds `max_standing_orders`, `max_wakes_per_day` and `max_triggers` to
+`tenant_entitlements` (null means no limit).
 
 #### Prompt templates are renamed
 

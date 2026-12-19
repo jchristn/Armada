@@ -10,6 +10,8 @@ class DutyEnum(OpenStrEnum):
     MANAGE = "Manage"
     PLAN = "Plan"
     RECORD = "Record"
+    RESEARCH = "Research"
     REVIEW_USABILITY = "ReviewUsability"
     SPECIFY = "Specify"
     TEST = "Test"
+    TRIAGE = "Triage"

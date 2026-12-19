@@ -255,9 +255,18 @@ namespace Armada.Core.Services.Authority
                     WithoutAsking = active.Count > 0,
                     ItemIds = active.Where(i => i.Id.Length > 0).Select(i => i.Id).ToList(),
                     CaptainsCanAnyway = runsAnything && _OnHost.Contains(kind.Kind),
-                    CanBeGranted = kind.ArrivesWith == null
+                    CanBeGranted = kind.ArrivesWith == null && kind.HeldThrough == null
                 };
-                if (active.Count == 0)
+                if (kind.Kind == AuthorityKindEnum.UseToolServer)
+                {
+                    List<EmployeeToolGrant> servers = await _Database.EmployeeToolGrants.ListByEmployeeAsync(employee.TenantId ?? Constants.DefaultTenantId, employee.Id, token).ConfigureAwait(false);
+                    line.WithoutAsking = servers.Count > 0;
+                    line.ItemIds = servers.Select(s => s.ToolServerId).ToList();
+                    line.Text = servers.Count > 0
+                        ? employee.Name + " uses the tool servers granted to it: " + String.Join(", ", servers.Select(s => s.ToolServerName)) + "."
+                        : employee.Name + " has no tool server. Grant one on the Tool servers page or with armada toolserver grant.";
+                }
+                else if (active.Count == 0)
                 {
                     line.Text = kind.ArrivesWith != null ? "A later version of Armada lets an employee " + kind.Text + "."
                         : line.CaptainsCanAnyway ? "Through Armada, " + employee.Name + " asks before it may " + kind.Text + ". A captain that runs every command without asking can do it on its own computer anyway."
@@ -318,6 +327,7 @@ namespace Armada.Core.Services.Authority
             if (!request.Kind.HasValue || !Enum.IsDefined(request.Kind.Value)) return Invalid("Kind is required: " + String.Join(", ", Enum.GetNames<AuthorityKindEnum>()) + ".");
             AuthorityKindDefinition kind = AuthorityKindCatalog.For(request.Kind.Value);
             if (kind.ArrivesWith != null) return Invalid(kind.Kind + " cannot be granted yet. Nothing in this version uses it.");
+            if (kind.HeldThrough != null) return Invalid(kind.Kind + " is held through " + kind.HeldThrough + ", not as an authority item.");
             if (request.Reason != null && request.Reason.Length > MaxReasonLength) return Invalid("Reason is longer than " + MaxReasonLength + " characters.");
             DateTime? expires = request.ExpiresUtc?.ToUniversalTime();
             if (expires.HasValue && expires.Value <= DateTime.UtcNow) return Invalid("ExpiresUtc has passed.");

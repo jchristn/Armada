@@ -70,6 +70,8 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
   - **Vessels**
     - [get_vessel](#get_vessel)
     - [add_vessel](#add_vessel)
+    - [scaffold_vessel](#scaffold_vessel)
+    - [preview_vessel_scaffold](#preview_vessel_scaffold)
     - [update_vessel](#update_vessel)
     - [update_vessel_context](#update_vessel_context)
     - [delete_vessel](#delete_vessel)
@@ -305,12 +307,19 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
     - [apply_manifest](#employee-tools)
     - [revert_manifest](#employee-tools)
     - [preview_stage_resolution](#employee-tools)
+    - [explain_assignment](#employee-tools)
+    - [compose_pipeline](#employee-tools)
+    - [suggest_pipeline](#employee-tools)
     - [preview_authority](#authority-tools)
     - [revoke_authority](#authority-tools)
     - [whoami](#tools-for-an-executives-run)
     - [grant_authority](#tools-for-an-executives-run)
     - [request_authority](#tools-for-an-executives-run)
     - [act_for_team](#tools-for-an-executives-run)
+  - **Artifacts and Scratch Workspaces**
+    - [put_artifact](#artifact-tools)
+    - [get_artifact](#artifact-tools)
+    - [clean_scratch_workspace](#artifact-tools)
   - [Employee tools](#employee-tools)
   - [Authority tools](#authority-tools)
   - **Pipeline Management**
@@ -588,7 +597,7 @@ handler is registered through the Ask gate, which checks that claim:
   `get_deployment`, `get_dock`, `get_employee`, `get_fleet`, `get_harbor`, `get_harbor_metrics`, `get_memory`, `get_merge_entry`, `get_mission_diff`,
   `get_mission_log`, `get_model_endpoint`, `get_objective`, `get_organization_advice`, `get_organization_tree`, `get_pipeline`, `get_playbook`,
   `get_prompt_template`, `get_release`, `get_runbook`, `get_runbook_execution`, `get_vessel`, `get_workflow_profile`),
-  `preview_stage_resolution`, the
+  `preview_stage_resolution`, `explain_assignment`, `suggest_pipeline`, the
   workflow profile readers (`validate_workflow_profile`, `resolve_workflow_profile`, `preview_workflow_profile`; validate
   saves nothing), and the `list_*` readers
   (`list_objectives`, `list_prompt_templates`,
@@ -1086,6 +1095,7 @@ Purely informational events (completions, normal progress) are deliberately excl
 | `review` | Mission awaiting your review/approval | `Warning`, or `Critical` if the review deadline has passed |
 | `landing_failed` | Mission produced work that could not be merged | `Critical` |
 | `failed` | Mission failed | `Warning` |
+| `wake_attention` | A wake of a standing order found something a person must look at. The order is held until you answer `resume` or `pause`; the item id is the wake | `Warning` |
 | `background_job_failed` | Latest actionable failed attempt of background work; follow `Href` to the related workflow and retry | `Warning` |
 | `selection_blocked` | Pending mission waiting 15 minutes or more for captain selection for an operator-actionable reason; follow `Href` to the mission's Captain selection section | `Warning` |
 | `card_changed` | Remote employee whose changed Agent Card waits for a person to accept it; it takes no work until then | `Warning` |
@@ -1324,6 +1334,11 @@ employee `captainPriorities` and `ladder` matchers (`captainId`, `loginId`), pip
 
 Durable agent memory. The Recorder employee uses these tools to persist and consolidate what a voyage produced; other employees use `search_memory` to recall it. Memories are classified as **Episodic** (what happened), **Semantic** (standalone facts), or **Procedural** (how-to). Working memory is never stored. All memory tools are scoped to the authenticated caller.
 
+Since 2.0.0 the same tools read and write an employee's notes as well (`memoryScope` `Employee`, `Team` or `Organization`;
+see [EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md)). A run writes only its own notes and may leave `employee` out; it searches the
+tenant memories it could read in 1.x plus every note its employee reads. A refusal carries `code` `MemoryNotAllowed`,
+`MemoryPrivateConversation` (`Forbidden`), `MemoryVersionConflict` or `MemoryPinLimit` (`Conflict`).
+
 ### search_memory
 
 Search memories (use before writing, to consolidate against existing ones). Ordered by salience, newest first.
@@ -1332,6 +1347,9 @@ Search memories (use before writing, to consolidate against existing ones). Orde
 - `type` (string) -- `Episodic`, `Semantic`, or `Procedural`
 - `topic` (string) -- exact topic/grouping
 - `vesselId` (string) -- associated or originating vessel
+- `memoryScope` (string) -- `Tenant`, `Employee`, `Team`, or `Organization`
+- `pinned` (boolean) -- only pinned (true) or unpinned (false) notes
+- `employee` (string) -- for a person: the employee (id or name) whose notes, and what it reads, to search; ignored for a run
 - `maxResults` (integer), `skip`, `continuationToken`
 
 Returns a paged `EnumerationResult` of memories.
@@ -1342,17 +1360,28 @@ Read one memory (full content). Args: `memoryId` (required).
 
 ### create_memory
 
-Create a memory, or update it in place when a memory with the same `key` already exists (idempotent consolidation). Args: `content` (required); optional `type` (default `Semantic`), `topic`, `key`, `summary`, `salience` (0.0-1.0, default 0.5), `tags` (at most 256; more is `InvalidArgument` with `code` `CollectionLimitExceeded`), `sourceKind`, `sourceVoyageId`, `sourceMissionId`, `sourceVesselId`, `sourceDetail`, `vesselId`, `scope`.
+Create a memory, or update it in place when a memory with the same `key` already exists (idempotent consolidation). Args: `content` (required); optional `type` (default `Semantic`), `topic`, `key`, `summary`, `salience` (0.0-1.0, default 0.5), `tags` (at most 256; more is `InvalidArgument` with `code` `CollectionLimitExceeded`), `sourceKind`, `sourceVoyageId`, `sourceMissionId`, `sourceVesselId`, `sourceDetail`, `vesselId`, `scope`. For a note: `memoryScope` (`Tenant` when omitted, a 1.x memory;
+`Employee`, `Team` for a manager, `Organization` for the root), `employee` (the owner; a run's own employee when omitted),
+`pinned`, `fromUntrusted`, and `expectedVersion` to replace a keyed note only at the version read.
 
 ### update_memory
 
-Update an existing memory by id; only supplied fields change; increments `version`. Args: `memoryId` (required), then any of `type`, `topic`, `key`, `summary`, `content`, `salience`, `tags`, `vesselId`, `sourceDetail`, `scope`.
+Update an existing memory by id; only supplied fields change; increments `version`. Args: `memoryId` (required), then any of `type`, `topic`, `key`, `summary`, `content`, `salience`, `tags`, `vesselId`, `sourceDetail`, `scope`, `pinned`, `fromUntrusted`, `expectedVersion`. `expectedVersion` is required for a note, and a note that changed since is refused with `MemoryVersionConflict`; for a tenant memory it is checked when given.
 
 ### delete_memory
 
 Delete a memory that has become stale or is no longer relevant. Args: `memoryId` (required).
 
 ---
+
+## Triggers
+
+Added in 2.0.0. `create_trigger`, `update_trigger`, `delete_trigger` and `test_trigger` exist so that an employee can ask
+for a trigger: no authority kind covers one, so an employee's call becomes a proposal that a person approves, and the
+card shows the address, the target and the authority the trigger would carry. A person's own token is refused with
+`PersonOnly`, as on REST. `enumerate` lists `triggers` (filters `employeeId`, `status` `Enabled` or `Disabled`) and
+`trigger_fires` (`triggerId` required, `status` an outcome); a fire's summary and payload are wrapped as outside text. See
+[TRIGGERS.md](TRIGGERS.md).
 
 ## Freezes and Lineages
 
@@ -1396,6 +1425,16 @@ and so does every token for a freeze that a guard placed, since MCP takes no ses
 Takes `lineageId` (required, `lin_` prefix). Returns the lineage with the totals of its root, its missions, the lineages it
 caused, the freeze that holds it and its guard events.
 
+### Standing orders
+
+`create_standing_order`, `update_standing_order`, `pause_standing_order`, `resume_standing_order` and
+`wake_standing_order` set and act on standing orders, with the fields of `POST /api/v1/standing-orders` and a
+`standingOrderId`. An employee's run may set its own orders, and orders of the employees below it with a retune.
+`armada_submit_wake_outcome` is for the turn of a wake only: `outcome` (`Quiet`, `Acted`, `Attention`, `Escalated`,
+`Failed`), `summary`, `condition` (Attention and Escalated), and optionally `wakeId`, `nextWakeMinutes` or `nextWakeUtc`.
+A second outcome, or one from another run, answers `WakeOutcomeRefused`. `enumerate` takes `standing_orders` and `wakes`.
+See [STANDING_ORDERS.md](STANDING_ORDERS.md).
+
 ### assign_work
 
 For the run of an employee only. Assigns work to one of the caller's direct reports and returns the task (`tsk_` prefix).
@@ -1403,7 +1442,11 @@ See [AGENT_TASKS.md](AGENT_TASKS.md).
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `employee` | string | Yes | The direct report, by id or name |
+| `employee` | string | This or `employees` | The direct report, by id or name |
+| `employees` | string[] | This or `employee` | Several direct reports: one task each, joined by `join` |
+| `join` | string | No | `All` (default), `Any` or `Quorum`; only with `employees` |
+| `quorum` | integer | For `Quorum` | How many reports must complete |
+| `timeLimitMinutes` | integer | No | When the fan-out gives up, 1 to 10080; default 1440 |
 | `kind` | string | Yes | `Question`, `Objective`, `Mission` or `Voyage` |
 | `title` | string | No | Short title; defaults to the first line of `instructions` |
 | `instructions` | string | For `Question` and `Mission` | What to do or answer |
@@ -1414,12 +1457,45 @@ See [AGENT_TASKS.md](AGENT_TASKS.md).
 A `Mission` or a `Voyage` is dispatched at once and needs the caller's `Dispatch` authority: without it the answer is
 `Forbidden` with `Code` `AuthorityRequired` and the authority detail. A `Question` or an `Objective` goes to an employee that
 runs turns (the `Manage` duty, or an office). Someone who is not a direct report gets `Code` `NotDirectReport`, and an
-assignment nested deeper than `guards.delegationDepth` gets `GuardTripped`. It takes an `idempotencyKey`.
+assignment nested deeper than `guards.delegationDepth`, or one naming more reports than `guards.fanOutWidth`, gets
+`GuardTripped`. With `employees` the answer is `fanOut` and `tasks`. It takes an `idempotencyKey`.
 
 ### get_agent_task
 
 Takes `taskId` (required, `tsk_` prefix). Returns the task with its history. The list is `enumerate` with
 `entityType: "agent_tasks"`.
+
+### read_incoming
+
+For the run of an employee only. Returns one page of its inbox: open items, urgent first and then oldest, or with `state`
+the `Pending`, `Delivered` or `Done` ones. Takes `employee` (a direct report's inbox, for a manager), `state`, `kind`,
+`urgency`, `maxResults` (1 to 100, default 25) and `skip`. A run's prompt carries at most 50 items; the rest are read here.
+See [REPORTS_AND_BRIEFS.md](REPORTS_AND_BRIEFS.md).
+
+### ack_incoming_item
+
+For the run of an employee only. Takes `itemId` (required, `eib_` prefix) and marks the item `Done` with the outcome
+`Acknowledged`, so no later run is handed it.
+
+### file_report
+
+For the run of an employee only. Files a report and returns it (`rpt_` prefix). Takes `kind` (`Status`, `Incident`,
+`Decision`, `Handoff`, `Brief`), `health`, `audience` (`Manager`, `Chain`, `Owner`), `title` (required), `body`, `metrics`,
+`issues`, `decisions` and `wakeId`. Only a root executive files a `Brief`, which Armada opens with counted figures. It takes
+an `idempotencyKey`.
+
+### get_report
+
+Takes `reportId` (required). Returns the report if the caller may read it. The list is `enumerate` with
+`entityType: "reports"`.
+
+### create_notification_endpoint, update_notification_endpoint, delete_notification_endpoint, test_notification_endpoint
+
+For tenant admins; an executive's call becomes a proposal. `create_notification_endpoint` takes `name`, `url`, `events`,
+`minSeverity`, `credentialSecret` (a vault secret by id or name), `cooldownSeconds` and `active`, and returns the endpoint
+with its signing secret, once. `update_notification_endpoint` takes `endpointId` and the fields that change, and
+`rotateSecret`. `delete_notification_endpoint` and `test_notification_endpoint` take `endpointId`. The list is `enumerate`
+with `entityType: "notification_endpoints"`. See [NOTIFICATIONS.md](NOTIFICATIONS.md).
 
 ---
 
@@ -1446,6 +1522,23 @@ as granted, every hire guard with its limit and count, and the outcome. Changes 
 
 `enumerate` lists `employee_templates` (filters `source`, `duty`, dates), `employee_template_library` and `hire_requests`
 (filters `employeeId`, `status`).
+
+---
+
+## Tool Servers
+
+Added in 2.0.0. The fields and rules are in [TOOL_SERVERS.md](TOOL_SERVERS.md). Each tool needs a tenant admin; a call from an
+employee's run becomes a proposal. `enumerate` lists `tool_servers` (filters `status`, dates).
+
+| Tool | Arguments |
+|---|---|
+| `register_tool_server` | `name`, `transport`, `effectClass` (required), `description`, `command`, `arguments`, `url`, `environment`, `headers`, `allowedTools`, `hosts` |
+| `update_tool_server` | `toolServerId` (id or name) and the fields that change |
+| `remove_tool_server`, `probe_tool_server` | `toolServerId` |
+| `grant_tool_server`, `revoke_tool_server_grant` | `employeeId`, `toolServerId` |
+
+`armada_submit_report` and `armada_submit_triage` submit the result of a `Research` and a `Triage` stage. Only that stage's
+own run can call them; see [DUTIES.md](DUTIES.md#duties-without-code).
 
 ---
 
@@ -1784,9 +1877,11 @@ employee's `ARMADA_MCP_TOOL_SCOPE` includes its submit tool. API endpoint captai
 
 ### armada_submit_plan
 
-The arguments are the plan itself: `contractVersion` (must be 4), `requirements`, `decisions` and `missions`, as in the
+The arguments are the plan itself: `contractVersion` (5, or 4 without the slice fields), `requirements`, `decisions` and `missions`, as in the
 Architect contract's example and field table. `contractVersion`, `missions`, and each mission's `title` and `description`
-are required by the schema; the plan validator checks the rest.
+are required by the schema; the plan validator checks the rest. Contract v5 adds optional fields to a mission: `duty`,
+`employee`, `captainTarget`, `tier`, `estimate` (`files`, `steps`, `contextTokens`) and `verifier`. An error names the slice
+and the field, for example `missions[2].estimate`. See [WORK_BREAKDOWN.md](WORK_BREAKDOWN.md).
 
 ### armada_submit_verdict
 
@@ -3861,6 +3956,31 @@ Register a new vessel (git repository) in a fleet.
 ```
 
 **Response:** The newly created [Vessel](#vessel) object. `repoUrl` is required by the input schema. An unknown or invisible `fleetId` returns `{ "Error": "Fleet not found", "ErrorCode": "NotFound" }`. `LocalPath` is never set by this tool. A taken name returns `{ "Error": "A vessel named '...' already exists.", "ErrorCode": "Conflict", "Code": "DuplicateEntity" }`.
+
+---
+
+### scaffold_vessel
+
+Create a new repository and register it as a vessel. See [NEW_REPOSITORIES.md](NEW_REPOSITORIES.md).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `name` | string | Yes | Repository name |
+| `account` | string | Yes | User or organization that owns it |
+| `fleetId` | string | Yes | Fleet (`flt_` prefix) the vessel joins |
+| `visibility` | string | No | `Private` (default), `Internal` or `Public` |
+| `template` | string | No | Template the Admiral offers; omit to start from nothing |
+| `description` | string | No | One line about the repository |
+| `instructions` | string | No | What a mission writes before the first commit |
+| `defaultBranch` | string | No | Default `main` |
+
+**Response:** a `VesselScaffoldResult`: `outcome` (`Registered`, `Scaffolding` or `Proposed`), `scaffold`, `vessel`,
+`proposalId`, `message`. A refusal is `InvalidArgument` with the problems. It takes an `idempotencyKey`.
+
+### preview_vessel_scaffold
+
+Takes the arguments of `scaffold_vessel` and creates nothing. **Response:** a `VesselScaffoldPreview`: `outcome`,
+`request` with its defaults, `host`, `remoteUrl`, `problems` and `message`.
 
 ---
 
@@ -7039,6 +7159,9 @@ a caller who is no admin changes only its own employees. A mission's captain can
 | `apply_manifest` | `manifest`; optional `reason`, `grantAuthority`, `only` | `ManifestApply` (`mfa_`). A file that does not validate is `InvalidArgument` naming each line. A run applies what its own authority covers and files the rest as one request |
 | `revert_manifest` | `applyId`; optional `reason` | The apply with each step reverted or left, and why. A signed-in person only, so over MCP it is refused with `PersonOnly` |
 | `preview_stage_resolution` | `pipeline`; optional `dispatchingEmployee`, `employeeId`, `duty` | Who would do each stage of the pipeline, and why. Changes nothing |
+| `explain_assignment` | `missionId` | Why this employee runs the mission on this captain: who chose, the reason code, the fit result, the captains passed over and the first-pass rate. Changes nothing |
+| `compose_pipeline` | `stages` (each `employeeName`, `duty` or both); optional `description`, `judgeStrength`, `preview` | Checks a stage list against the [composition policy](PIPELINES.md#composed-pipelines) and stores it for one voyage. A run needs `ChoosePipeline` for any pipeline |
+| `suggest_pipeline` | `title` or `description`; optional `limit` (1 to 50, default 5) | Ranks the pipelines the caller may choose by their record on similar work. Changes nothing |
 
 A write the organization tree does not allow is `Conflict`, or `InvalidArgument` for `ManagerNotFound`, and `Code` holds the
 reason: `ManagerNotFound`, `ManagerRetired`, `Cycle`, `TooDeep`, `SuccessorRequired` or `TooManyReports`.
@@ -7046,6 +7169,21 @@ reason: `ManagerNotFound`, `ManagerRetired`, `Cycle`, `TooDeep`, `SuccessorRequi
 ```json
 { "name": "create_employee", "arguments": { "name": "Payments Builder", "duties": ["Build"], "reason": "First hire for payments" } }
 ```
+
+### Artifact tools
+
+Files that are not commits ([ARTIFACTS.md](ARTIFACTS.md)) and the directories of missions without a repository
+([WORKSPACES.md](WORKSPACES.md)). List both with [enumerate](#enumerate), entity types `artifacts` and `scratch_workspaces`.
+
+| Tool | Arguments | Answer |
+|---|---|---|
+| `put_artifact` | `name`, and `text` or `contentBase64`; optional `mediaType`, `missionId`, `attachTo`, `attachToId`, `retentionDays` | The artifact (`atf_`). A run always stores for its own mission. A credential in the content is `SecretInContent` with the rule; a size limit is `StorageLimitExceeded` |
+| `get_artifact` | `artifactId`; optional `offset`, `maxBytes` | `Artifact`, then `Text` or `ContentBase64`, and `NextOffset` when there is more. Content no person wrote is marked as untrusted |
+| `clean_scratch_workspace` | `scratchWorkspaceId` | The cleaned workspace. Its owner or an administrator; `Conflict` while its mission runs |
+
+Every run may call `put_artifact` and `get_artifact`, within its own mission and lineage. `create_mission` takes
+`workspaceKind` (`Dock`, `Scratch` or `None`) and `workspace` (`template`, `seedArtifactIds`, `persistent`); a Scratch or None
+mission needs no `vesselId`.
 
 ### Tree and retune tools
 
@@ -7063,6 +7201,17 @@ carries no session for: they are on REST, the CLI and the socket only.
 | `stop_trial`, `get_trial` | `trialId`, `reason` | `RetuneTrial` |
 
 A shadow run's own run is refused every writing tool with `Code` `ShadowRun`.
+
+### Envelope and fit tools
+
+What each employee does reliably, and whether a plan's slices fit (2.0.0). The guide is
+[WORK_BREAKDOWN.md](WORK_BREAKDOWN.md); routes and codes are in [REST_API.md](REST_API.md#envelopes-and-the-fit-check).
+
+| Tool | Arguments | Answer |
+|---|---|---|
+| `preview_fit` | `plan` (the arguments of `armada_submit_plan`), `vesselId`, `executive` | `PlanFitReport`. It changes nothing |
+| `set_employee_envelope` | `employeeId`; `duty`, `tier` or `captainTarget` for the scope; `maxFiles`, `maxSteps`, `maxContextTokens`, `capabilities`, or `acceptMeasured`; `reason` | `EmployeeEnvelopeView`. An employee needs `Retune` authority for the class `Envelope` |
+| `set_slice_target` | `planId` (the Plan stage mission), `sliceNumber` from 1, `employee`, `captainTarget`, `tier`, `reason` | `PlanFitReport`. An employee needs `ChooseCaptain` authority that reaches the captains chosen |
 
 ### Authority tools
 

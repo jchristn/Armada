@@ -17,6 +17,7 @@ from .exceptions import (
 )
 from .paging import iterate, iterate_async
 from .socket import ArmadaSocket, SocketEvent
+from .uploads import upload_artifact, upload_artifact_async
 
 __all__ = [
     "CONTRACT_VERSION",
@@ -33,4 +34,6 @@ __all__ = [
     "UnexpectedAnswerError",
     "iterate",
     "iterate_async",
+    "upload_artifact",
+    "upload_artifact_async",
 ]

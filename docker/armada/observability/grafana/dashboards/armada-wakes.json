@@ -1,0 +1,322 @@
+{
+  "title": "Armada Wakes and Triggers",
+  "uid": "armada-wakes",
+  "tags": [
+    "armada",
+    "wakes"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "browser",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "links": [
+    {
+      "title": "Armada Attention and Escalations",
+      "type": "link",
+      "url": "/d/armada-attention"
+    },
+    {
+      "title": "Armada Guards and Freezes",
+      "type": "link",
+      "url": "/d/armada-guards"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Wake lag now",
+      "description": "How late the slowest one in twenty wakes started in the last ten minutes. An alert fires above a minute for ten minutes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(armada_wakes_lag_seconds_bucket[10m])))",
+          "refId": "A",
+          "legendFormat": "p95"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Wakes in the last day",
+      "description": "Wakes of standing orders that ended, by outcome. Mostly Quiet is healthy: the watchers found nothing.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_wakes_total[24h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Deliveries refused in the last day",
+      "description": "Trigger deliveries with a bad signature, too large, over the rate, or to a trigger that is turned off.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_triggers_fires_total{outcome=~\"bad_signature|too_large|rate_limited|disabled\"}[24h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Wakes by outcome",
+      "description": "Wakes that ended per hour. Failed and Unreported pause an order after three in a row.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_wakes_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Wakes by source",
+      "description": "What fired the wakes per hour: the schedule, a person, or a trigger.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 5
+      },
+      "targets": [
+        {
+          "expr": "sum by (source) (increase(armada_wakes_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{source}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Wake lag",
+      "description": "Time from the instant a wake was due to the start of its turn or dispatch. It grows when wakes wait for wakes.maxConcurrent or for a captain.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(armada_wakes_lag_seconds_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(armada_wakes_lag_seconds_bucket[1h])))",
+          "refId": "B",
+          "legendFormat": "p95"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Interval between wakes",
+      "description": "The interval scheduled wakes were planned with. It doubles while wakes end Quiet and goes back to the shortest when something happens.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le,outcome) (rate(armada_wakes_interval_seconds_bucket[6h])))",
+          "refId": "A",
+          "legendFormat": "{{outcome}} p50"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Trigger deliveries",
+      "description": "Deliveries triggers received per hour, by kind and how each was answered.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "targets": [
+        {
+          "expr": "sum by (kind,outcome) (increase(armada_triggers_fires_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{kind}} {{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Inbox items",
+      "description": "Items handed to employees, expired or refused per hour. Wakes, trigger messages, assignments and escalations all arrive here.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "targets": [
+        {
+          "expr": "sum by (kind,outcome) (increase(armada_messages_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{kind}} {{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Time to hand over an inbox item",
+      "description": "Time from filing an item to handing it to a run of the employee.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 29
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le,urgency) (rate(armada_messages_delivery_lag_seconds_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "{{urgency}} p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,urgency) (rate(armada_messages_delivery_lag_seconds_bucket[1h])))",
+          "refId": "B",
+          "legendFormat": "{{urgency}} p95"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Inbox depth and redeliveries",
+      "description": "Items waiting when a run takes its inbox, and items a failed run gave back. A depth that keeps growing is an employee that cannot keep up.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 29
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(armada_inbox_depth_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "waiting p95"
+        },
+        {
+          "expr": "sum(increase(armada_inbox_redeliveries_total[1h]))",
+          "refId": "B",
+          "legendFormat": "redelivered"
+        }
+      ]
+    }
+  ]
+}

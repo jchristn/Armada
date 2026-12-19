@@ -112,9 +112,84 @@ namespace Armada.Core.Services
             return Harbors.SendDockAsync(dock.HarborId!, request, ReclaimTimeoutMs, token);
         }
 
+        /// <summary>
+        /// Ask a Harbor to create a scratch workspace directory under its own docks folder (AG-6.8).
+        /// </summary>
+        /// <param name="harborId">Harbor.</param>
+        /// <param name="scratchId">Scratch workspace id (swk_), the directory's name.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result, or null when the Harbor did not answer in time.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is empty.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the Harbor is not connected or does not host docks.</exception>
+        public Task<HarborDockResult?> ProvisionScratchAsync(string harborId, string scratchId, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
+            if (String.IsNullOrWhiteSpace(scratchId)) throw new ArgumentNullException(nameof(scratchId));
+            return Harbors.SendDockAsync(harborId, ScratchRequest(HarborDockOperationEnum.ProvisionScratch, scratchId, null), ResolveTimeoutMs, token);
+        }
+
+        /// <summary>
+        /// Ask a Harbor to remove, or to measure, a scratch workspace directory it made (AG-6.8, AG-6.28).
+        /// </summary>
+        /// <param name="harborId">Harbor.</param>
+        /// <param name="operation">ReclaimScratch or MeasureScratch.</param>
+        /// <param name="path">The directory the Harbor reported when it made it.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result, or null when the Harbor did not answer in time.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is empty.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the Harbor is not connected or does not host docks.</exception>
+        public Task<HarborDockResult?> ScratchAsync(string harborId, HarborDockOperationEnum operation, string path, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
+            if (String.IsNullOrWhiteSpace(path)) throw new ArgumentNullException(nameof(path));
+            return Harbors.SendDockAsync(harborId, ScratchRequest(operation, null, path), ReclaimTimeoutMs, token);
+        }
+
+        /// <summary>
+        /// Ask links from one of a tenant's connected Harbors (AG-6.17).
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="links">Links.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What is wrong with each link that did not answer, or one line that says why none was asked.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when links is null.</exception>
+        public async Task<List<string>> CheckLinksAsync(string? tenantId, IReadOnlyCollection<string> links, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(links);
+            List<Harbor> candidates = await Harbors.ListCandidatesAsync(tenantId, false, null, token).ConfigureAwait(false);
+            Harbor? chosen = candidates.FirstOrDefault(h => Harbors.Supports(h.Id, HarborProtocol.LinkCheckCapability));
+            if (chosen == null) return new List<string> { _LinksNotAsked + "no connected Harbor can ask them. Connect a Harbor, or update it" };
+            HarborDockRequest request = new HarborDockRequest { RequestId = Guid.NewGuid().ToString("N"), Operation = HarborDockOperationEnum.CheckLinks, VesselName = "link check", Links = links.ToList() };
+            try
+            {
+                HarborDockResult? result = await Harbors.SendDockAsync(chosen.Id, request, ReclaimTimeoutMs, token).ConfigureAwait(false);
+                if (result?.LinkProblems != null) return result.LinkProblems;
+                return new List<string> { _LinksNotAsked + "Harbor " + chosen.Name + (result == null ? " did not answer" : " answered: " + (result.Message ?? "nothing")) };
+            }
+            catch (InvalidOperationException ex)
+            {
+                return new List<string> { _LinksNotAsked + ex.Message };
+            }
+        }
+
         #endregion
 
         #region Private-Methods
+
+        private const string _LinksNotAsked = "the links could not be checked: ";
+
+        private static HarborDockRequest ScratchRequest(HarborDockOperationEnum operation, string? scratchId, string? path)
+        {
+            return new HarborDockRequest
+            {
+                RequestId = Guid.NewGuid().ToString("N"),
+                Operation = operation,
+                VesselId = String.Empty,
+                VesselName = "scratch workspace",
+                DockName = scratchId,
+                WorktreePath = path
+            };
+        }
 
         private static HarborDockRequest NewRequest(HarborDockOperationEnum operation, Vessel vessel)
         {

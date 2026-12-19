@@ -198,6 +198,9 @@ namespace Armada.Core.Services
                 preview.OpenWork.Add(new OpenWorkItem { Kind = "mission", Id = mission.Id, Title = mission.Title, Status = mission.Status.ToString() });
             foreach (EmployeeInboxItem item in await _Database.EmployeeInbox.EnumerateOpenByEmployeeAsync(tenantId, employee.Id, OpenItemLimit, token).ConfigureAwait(false))
                 preview.OpenWork.Add(new OpenWorkItem { Kind = "inbox", Id = item.Id, Title = item.Kind.ToString(), Status = item.State.ToString() });
+            EnumerationResult<StandingOrder> orders = await _Database.StandingOrders.EnumeratePageAsync(new EnumerationQuery { MaxResults = CollectionLimits.MaxLinkedIds }, new ScopedEnumerationFilter { RestrictTenant = true, TenantId = tenantId },
+                new StandingOrderCriteria { EmployeeId = employee.Id }, token).ConfigureAwait(false);
+            preview.StandingOrders = orders.Objects.Select(o => o.Id).ToList();
             foreach (AuthorityItem item in (await _Database.AuthorityItems.EnumerateHeldAsync(tenantId, employee.Id, token).ConfigureAwait(false)).Where(i => i.RevokedUtc == null))
                 preview.Authority.Add(Change(item, employee, "It stops with " + employee.Name + "."));
             return preview;

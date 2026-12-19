@@ -26,6 +26,16 @@ namespace Armada.Core.Services
         public const string SubmitResult = "armada_submit_result";
 
         /// <summary>
+        /// Tool a Research employee submits its report with (AG-6.13).
+        /// </summary>
+        public const string SubmitReport = "armada_submit_report";
+
+        /// <summary>
+        /// Tool a Triage employee submits its decision with (AG-6.13).
+        /// </summary>
+        public const string SubmitTriage = "armada_submit_triage";
+
+        /// <summary>
         /// Environment variable the Admiral sets on a mission launch to name the submit tool the stage must call, so a runtime
         /// knows which native tool to offer without reading the prompt.
         /// </summary>
@@ -61,6 +71,8 @@ namespace Armada.Core.Services
                 case StageSubmissionKindEnum.Plan: return SubmitPlan;
                 case StageSubmissionKindEnum.Verdict: return SubmitVerdict;
                 case StageSubmissionKindEnum.Result: return SubmitResult;
+                case StageSubmissionKindEnum.Report: return SubmitReport;
+                case StageSubmissionKindEnum.Triage: return SubmitTriage;
                 default: throw new ArgumentOutOfRangeException(nameof(kind));
             }
         }
@@ -87,6 +99,8 @@ namespace Armada.Core.Services
             if (String.Equals(toolName, SubmitPlan, StringComparison.Ordinal)) return StageSubmissionKindEnum.Plan;
             if (String.Equals(toolName, SubmitVerdict, StringComparison.Ordinal)) return StageSubmissionKindEnum.Verdict;
             if (String.Equals(toolName, SubmitResult, StringComparison.Ordinal)) return StageSubmissionKindEnum.Result;
+            if (String.Equals(toolName, SubmitReport, StringComparison.Ordinal)) return StageSubmissionKindEnum.Report;
+            if (String.Equals(toolName, SubmitTriage, StringComparison.Ordinal)) return StageSubmissionKindEnum.Triage;
             return null;
         }
 
@@ -107,6 +121,10 @@ namespace Armada.Core.Services
                     return "Submit your Judge verdict, the three review lenses, structured findings and the evidence you checked for this mission. Only the Judge of the mission may call it." + tail;
                 case StageSubmissionKindEnum.Result:
                     return "Submit your stage result (complete, or blocked for a verifier), the report sections your contract lists, structured findings and the evidence you checked. Only the captain of the mission may call it." + tail;
+                case StageSubmissionKindEnum.Report:
+                    return "Submit your Research report: a summary, the full report as body (or bodyArtifactId for an artifact that holds it), every source with its link, and your confidence. Only a Research stage may call it." + tail;
+                case StageSubmissionKindEnum.Triage:
+                    return "Submit your Triage decision for the item: its classification, its priority, the earlier items it repeats, and where it goes (route, close, escalate or defer) with the reason. Only a Triage stage may call it." + tail;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind));
             }

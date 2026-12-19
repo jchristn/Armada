@@ -205,6 +205,7 @@ namespace Armada.Core.Services
             string? employeeTemplateName = await ResolveEmployeeTemplateNameAsync(mission, token).ConfigureAwait(false);
             PromptVariantEnum promptVariant = await ResolvePromptVariantAsync(mission, captain, captainEndpoint, captainProfile, token).ConfigureAwait(false);
             templateParams[EmployeeDirectoryService.PromptParameter] = await RenderDirectorySectionAsync(mission, promptVariant, token).ConfigureAwait(false);
+            templateParams[EmployeeNotesSection.PromptParameter] = await RenderNotesSectionAsync(mission, promptVariant, token).ConfigureAwait(false);
             PromptTemplate? employeeTemplate = await MissionPromptBuilder.ChooseEmployeeTemplateAsync(DutyResolver.Of(mission), mission.EmployeeName, employeeTemplateName, promptVariant, _PromptTemplates, employeeOverride, token).ConfigureAwait(false);
             string? appendedHandoff = DeliverHandoff(templateParams, handoff, employeeTemplate?.Content);
             string employeePrompt = await MissionPromptBuilder.RenderEmployeePromptBodyAsync(DutyResolver.Of(mission), employeeTemplate, templateParams, _PromptTemplates, employeeOverride, token).ConfigureAwait(false);
@@ -214,6 +215,7 @@ namespace Armada.Core.Services
                 : !String.IsNullOrWhiteSpace(employeeTemplateName) ? employeeTemplateName!.Trim() : MissionPromptBuilder.GetEmployeeVariantTemplateName(MissionPromptBuilder.GetEmployeeTemplateName(DutyResolver.Of(mission), mission.EmployeeName), promptVariant);
             employeePrompt = _Context.WorkerEnvelopeService.EnsureWorkerEnvelopeSection(employeePrompt, mission, employeeTemplateLabel, templateParams);
             employeePrompt = EmployeeDirectoryService.EnsurePromptSection(employeePrompt, employeeTemplate?.Content, templateParams[EmployeeDirectoryService.PromptParameter]);
+            employeePrompt = EmployeeNotesSection.EnsurePromptSection(employeePrompt, employeeTemplate?.Content, templateParams[EmployeeNotesSection.PromptParameter]);
             // A template a person edited keeps its text; the rule is added to the prompt that needs it.
             if (UntrustedContent.HasBlock(employeePrompt + templateParams["MissionTitle"] + templateParams["MissionDescription"]) && !UntrustedContent.HasGuidance(employeePrompt))
                 employeePrompt = employeePrompt.TrimEnd() + "\n\n" + UntrustedContent.Guidance + "\n";
@@ -227,6 +229,11 @@ namespace Armada.Core.Services
                 SizeProbeResult? sizeProbe = await _Context.ArchitectSizingService.EnsureProbeAsync(mission, harborHost, worktreePath, token).ConfigureAwait(false);
                 string sizing = ArchitectPlanText.SizingBlock(sizeProbe);
                 if (sizing.Length > 0) sections.Add(new InstructionSection("sizing", "\n" + sizing + "\n"));
+
+                // AG-6.2: who a slice can name, with the envelope each estimate is checked against.
+                Voyage? planVoyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
+                string planEmployees = await PlanEmployeesSection.BuildAsync(_Database, mission.TenantId, planVoyage?.RequestedByEmployeeId ?? mission.RequestedByEmployeeId, promptVariant, token).ConfigureAwait(false);
+                if (planEmployees.Length > 0) sections.Add(new InstructionSection("plan employees", "\n" + planEmployees + "\n"));
             }
 
             // Mission-mode contract: read-only modes (Audit/Research) get a report-shaped brief that forbids
@@ -236,6 +243,20 @@ namespace Armada.Core.Services
             {
                 sections.Add(new InstructionSection("mission mode", missionModeSection + "\n"));
             }
+
+            // AG-6.7: a mission without a dock is told where it works and that nothing lands.
+            string workspaceSection = WorkspaceBrief.Section(mission.WorkspaceKind);
+            // What could not be copied into the workspace (a Harbor gets neither template nor seeds) is named for the agent to fetch.
+            string? workspaceNote = mission.WorkspaceKind == WorkspaceKindEnum.Scratch
+                ? (await _Database.ScratchWorkspaces.ReadByMissionAsync(mission.Id, token).ConfigureAwait(false))?.Note : null;
+            if (!String.IsNullOrWhiteSpace(workspaceNote)) workspaceSection = workspaceSection.TrimEnd() + "\n\nAbout this workspace: " + workspaceNote + ". Fetch an artifact with `get_artifact`.\n";
+            if (workspaceSection.Length > 0) sections.Add(new InstructionSection("workspace", workspaceSection + "\n"));
+
+            // AG-6.9: a later stage receives the artifacts of the stage before it, and those attached to it, by reference.
+            List<string> artifactOwners = new List<string> { mission.Id };
+            if (!String.IsNullOrEmpty(mission.DependsOnMissionId)) artifactOwners.Add(mission.DependsOnMissionId!);
+            string artifactSection = ArtifactBrief.Section(await _Database.Artifacts.EnumerateAttachedToMissionsAsync(artifactOwners, token).ConfigureAwait(false));
+            if (artifactSection.Length > 0) sections.Add(new InstructionSection("artifacts", artifactSection + "\n"));
 
             // RS-8.2: the captain's model profile can cap the files a mission changes; a writing employee is told the limit.
             if (!MissionModeContract.IsReadOnly(mission.Mode))
@@ -251,7 +272,8 @@ namespace Armada.Core.Services
             string? headCommit = null;
             IReadOnlyList<string>? recentPathCommits = null;
             IReadOnlyList<string>? subjectTermsPresent = null;
-            IRepositoryInspector? anchorGit = harborHost != null ? harborHost.Git : _Git;
+            // A scratch workspace has no repository, so there is nothing to anchor to.
+            IRepositoryInspector? anchorGit = mission.WorkspaceKind != WorkspaceKindEnum.Dock ? null : harborHost != null ? harborHost.Git : _Git;
             if (anchorGit != null)
             {
                 try { headCommit = await anchorGit.GetHeadCommitHashAsync(worktreePath, token).ConfigureAwait(false); }
@@ -274,7 +296,7 @@ namespace Armada.Core.Services
                 }
                 catch { subjectTermsPresent = null; }
             }
-            string gitAnchors = GitAnchorsFormatter.Render(headCommit, vessel.DefaultBranch, mission.BranchName, recentPathCommits, subjectTermsPresent);
+            string gitAnchors = mission.WorkspaceKind != WorkspaceKindEnum.Dock ? String.Empty : GitAnchorsFormatter.Render(headCommit, vessel.DefaultBranch, mission.BranchName, recentPathCommits, subjectTermsPresent);
             if (!String.IsNullOrEmpty(gitAnchors))
             {
                 sections.Add(new InstructionSection("git anchors", gitAnchors + "\n",
@@ -318,7 +340,7 @@ namespace Armada.Core.Services
                 promptVoyage = await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
             }
             LandingModeEnum landingMode = EffectiveLanding.For(mission, promptVoyage, vessel, _Settings);
-            bool readOnlyMission = MissionModeContract.IsReadOnly(mission.Mode);
+            bool readOnlyMission = MissionModeContract.IsReadOnly(mission.Mode) || mission.WorkspaceKind != WorkspaceKindEnum.Dock;
             templateParams["MissionCommitInstruction"] = readOnlyMission ? String.Empty : "- Commit all changes to the current branch\n";
             // An undefined landing mode keeps the captain push instruction.
             templateParams["MissionPushInstruction"] = readOnlyMission
@@ -438,6 +460,7 @@ namespace Armada.Core.Services
             string content = composition.Text;
 
             await files.WriteTextAsync(instructionsPath, content, token).ConfigureAwait(false);
+            await UntrustedInputRecorder.RecordAsync(_Database, _Logging, mission, "instructions", UntrustedInputRecorder.SourcesOf(content), token).ConfigureAwait(false);
             await _Context.PromptSizeRecorder.RecordAsync(mission, captain, composition, toolSchemaTokens, token).ConfigureAwait(false);
 
             // Persist a stable copy outside the dock so the dashboard and APIs can still
@@ -783,6 +806,20 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Mark the artifacts whose stage read outside text (Research and Triage), so the prompt wraps their output (AG-6.11).
+        /// </summary>
+        private async Task MarkOutsideOutputAsync(Mission previousStage, HandoffArtifact artifact, List<HandoffArtifact> earlier, CancellationToken token)
+        {
+            foreach (HandoffArtifact item in earlier.Append(artifact))
+            {
+                Mission? stage = String.Equals(item.MissionId, previousStage.Id, StringComparison.Ordinal) ? previousStage : await _Database.Missions.ReadAsync(item.MissionId, token).ConfigureAwait(false);
+                if (stage == null) continue;
+                DutyEnum duty = DutyResolver.Of(stage);
+                if (duty == DutyEnum.Research || duty == DutyEnum.Triage) item.OutputSource = UntrustedSourceEnum.ResearchResult;
+            }
+        }
+
+        /// <summary>
         /// Render the prior stage's stored handoff artifact, followed by the earlier stages of the chain (newest first), for
         /// the captain about to read it: the budget comes from the captain's
         /// served context when known, else <see cref="ArmadaSettings.HandoffBudgetTokens"/>; the pointer to the complete
@@ -797,6 +834,7 @@ namespace Armada.Core.Services
             HandoffArtifactService artifacts = new HandoffArtifactService(_Database, _Logging);
             HandoffArtifact artifact = await artifacts.ReadForLaunchAsync(previousStage, token).ConfigureAwait(false);
             List<HandoffArtifact> earlier = await artifacts.ReadEarlierChainAsync(previousStage, token).ConfigureAwait(false);
+            await MarkOutsideOutputAsync(previousStage, artifact, earlier, token).ConfigureAwait(false);
             IDockFileSystem files = harborHost != null ? harborHost.Files : _Context.LocalFiles;
 
             if (byReference)
@@ -991,6 +1029,20 @@ namespace Armada.Core.Services
             catch (Exception ex)
             {
                 _Logging.Debug(_Header + "could not read workflow profiles for vessel " + vessel.Id + ": " + ex.Message);
+                return String.Empty;
+            }
+        }
+
+        private async Task<string> RenderNotesSectionAsync(Mission mission, PromptVariantEnum variant, CancellationToken token)
+        {
+            try
+            {
+                EmployeeMemoryService memory = new EmployeeMemoryService(_Database, _Settings.Memory, _Logging);
+                return await EmployeeNotesSection.BuildAsync(memory, _Settings.Memory, mission.TenantId, mission.EmployeeId, variant, MemoryTelemetry.OriginMission, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _Logging.Warn(_Header + "pinned notes section for mission " + mission.Id + " left out: " + ex.Message);
                 return String.Empty;
             }
         }

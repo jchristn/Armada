@@ -60,6 +60,41 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(before, (await testDb.Driver.Voyages.EnumerateAsync().ConfigureAwait(false)).Count, "no voyage");
             }));
 
+            cases.Add(CaseAsync("slices_pass_the_fit_check", "Missions with estimates pass the fit check first: one too large creates nothing and names the slice, one that fits is recorded and its verifier does the Judge stage", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                Scope scope = await Scope.CreateAsync(db).ConfigureAwait(false);
+                AuthContext admin = AuthContext.Authenticated(scope.Tenant.Id, scope.Admin.Id, false, true, "Test");
+                await db.Captains.CreateAsync(new Captain("fit captain") { TenantId = scope.Tenant.Id, State = CaptainStateEnum.Working }).ConfigureAwait(false);
+                EmployeeService service = new EmployeeService(db, new OrganizationTreeService(db));
+                Employee builder = (await service.CreateAsync(admin, new Employee("Slice builder", "employee.worker") { Duties = new List<DutyEnum> { DutyEnum.Build } }).ConfigureAwait(false)).Employee!;
+                Employee checker = (await service.CreateAsync(admin, new Employee("Slice checker", "employee.worker") { Duties = new List<DutyEnum> { DutyEnum.Judge } }).ConfigureAwait(false)).Employee!;
+                await new EmployeeEnvelopeService(db).SetAsync(admin, builder.Id, new EmployeeEnvelopeRequest { MaxFiles = 3 }).ConfigureAwait(false);
+                Pipeline pipeline = new Pipeline("Fit pipeline") { TenantId = scope.Tenant.Id, Stages = new List<PipelineStage> { new PipelineStage(1, "Worker"), new PipelineStage(2, "Judge") } };
+                await db.Pipelines.CreateAsync(pipeline).ConfigureAwait(false);
+                int before = (await db.Voyages.EnumerateAsync().ConfigureAwait(false)).Count;
+
+                MissionDescription description = new MissionDescription("Part", "Do it") { Employee = builder.Id, Verifier = checker.Name, Estimate = new SliceEstimate { Files = 9 } };
+                VoyageCreationRequest request = scope.Request(description);
+                request.PipelineId = pipeline.Id;
+                PlanFitReport? report = null;
+                try { await scope.Admiral.CreateVoyageAsync(admin, request).ConfigureAwait(false); }
+                catch (PlanDoesNotFitException ex) { report = ex.Report; AssertContains("missions[1].estimate", ex.Message); }
+                AssertEqual(SliceFitResultEnum.TooLarge, report?.Result, "refused");
+                AssertEqual(before, (await db.Voyages.EnumerateAsync().ConfigureAwait(false)).Count, "nothing created");
+
+                description.Estimate.Files = 2;
+                Voyage voyage = await scope.Admiral.CreateVoyageAsync(admin, request).ConfigureAwait(false);
+                List<Mission> missions = await db.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
+                Mission build = missions.Single(m => m.Duty == DutyEnum.Build);
+                AssertEqual(builder.Id, build.EmployeeId, "the slice's employee builds");
+                AssertEqual(checker.Id, missions.Single(m => m.Duty == DutyEnum.Judge).EmployeeId, "its verifier judges");
+                PlanSlice slice = (await db.PlanSlices.EnumerateByPlanAsync(voyage.Id).ConfigureAwait(false)).Single();
+                AssertEqual(build.Id, slice.MissionId, "recorded with its mission");
+                AssertEqual(SliceChoiceSourceEnum.Person, slice.ChosenBy);
+            }));
+
             cases.Add(CaseAsync("bare_voyage_keeps_settings", "A bare voyage keeps its landing mode and captain overrides from the one create write", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

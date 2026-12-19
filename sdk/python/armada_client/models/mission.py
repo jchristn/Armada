@@ -16,6 +16,7 @@ from ..models.mission_mode_enum import MissionModeEnum
 from ..models.mission_status_enum import MissionStatusEnum
 from ..models.review_deny_action_enum import ReviewDenyActionEnum
 from ..models.stage_overrun_action_enum import StageOverrunActionEnum
+from ..models.workspace_kind_enum import WorkspaceKindEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names, utc_text
 
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
     from ..models.mission_playbook_snapshot import MissionPlaybookSnapshot
     from ..models.mission_wait_interval import MissionWaitInterval
     from ..models.runtime_activity import RuntimeActivity
+    from ..models.scratch_workspace_request import ScratchWorkspaceRequest
     from ..models.selected_playbook import SelectedPlaybook
     from ..models.worker_envelope import WorkerEnvelope
 
@@ -39,6 +41,7 @@ _WIRE_NAMES = camel_names(
     "Title",
     "Status",
     "Mode",
+    "WorkspaceKind",
     "Priority",
     "RedispatchAttempts",
     "OutputRepairAttempts",
@@ -79,6 +82,7 @@ _WIRE_NAMES = camel_names(
     "CaptainTargetSource",
     "AssignedHarborId",
     "Description",
+    "Workspace",
     "StageFirstResponseTimeoutMs",
     "StageBudgetMinutes",
     "StageOverrunAction",
@@ -151,6 +155,7 @@ class Mission:
         title (str):
         status (MissionStatusEnum):
         mode (MissionModeEnum):
+        workspace_kind (WorkspaceKindEnum):
         priority (int):
         redispatch_attempts (int):
         output_repair_attempts (int):
@@ -191,6 +196,7 @@ class Mission:
         captain_target_source (CaptainTargetSourceEnum | None | Unset):
         assigned_harbor_id (None | str | Unset):
         description (None | str | Unset):
+        workspace (None | ScratchWorkspaceRequest | Unset):
         stage_first_response_timeout_ms (int | None | Unset):
         stage_budget_minutes (int | None | Unset):
         stage_overrun_action (None | StageOverrunActionEnum | Unset):
@@ -258,6 +264,7 @@ class Mission:
     title: str
     status: MissionStatusEnum
     mode: MissionModeEnum
+    workspace_kind: WorkspaceKindEnum
     priority: int
     redispatch_attempts: int
     output_repair_attempts: int
@@ -298,6 +305,7 @@ class Mission:
     captain_target_source: CaptainTargetSourceEnum | None | Unset = UNSET
     assigned_harbor_id: None | str | Unset = UNSET
     description: None | str | Unset = UNSET
+    workspace: None | ScratchWorkspaceRequest | Unset = UNSET
     stage_first_response_timeout_ms: int | None | Unset = UNSET
     stage_budget_minutes: int | None | Unset = UNSET
     stage_overrun_action: None | StageOverrunActionEnum | Unset = UNSET
@@ -365,6 +373,7 @@ class Mission:
         from ..models.captain_target import CaptainTarget  # noqa: PLC0415
         from ..models.mission_assignment_blocker import MissionAssignmentBlocker  # noqa: PLC0415
         from ..models.runtime_activity import RuntimeActivity  # noqa: PLC0415
+        from ..models.scratch_workspace_request import ScratchWorkspaceRequest  # noqa: PLC0415
         from ..models.worker_envelope import WorkerEnvelope  # noqa: PLC0415
 
         id = self.id
@@ -374,6 +383,8 @@ class Mission:
         status = self.status.value
 
         mode = self.mode.value
+
+        workspace_kind = self.workspace_kind.value
 
         priority = self.priority
 
@@ -507,6 +518,14 @@ class Mission:
             description = UNSET
         else:
             description = self.description
+
+        workspace: dict[str, Any] | None | Unset
+        if isinstance(self.workspace, Unset):
+            workspace = UNSET
+        elif isinstance(self.workspace, ScratchWorkspaceRequest):
+            workspace = self.workspace.to_dict()
+        else:
+            workspace = self.workspace
 
         stage_first_response_timeout_ms: int | None | Unset
         if isinstance(self.stage_first_response_timeout_ms, Unset):
@@ -945,6 +964,7 @@ class Mission:
                 "Title": title,
                 "Status": status,
                 "Mode": mode,
+                "WorkspaceKind": workspace_kind,
                 "Priority": priority,
                 "RedispatchAttempts": redispatch_attempts,
                 "OutputRepairAttempts": output_repair_attempts,
@@ -997,6 +1017,8 @@ class Mission:
             field_dict["AssignedHarborId"] = assigned_harbor_id
         if description is not UNSET:
             field_dict["Description"] = description
+        if workspace is not UNSET:
+            field_dict["Workspace"] = workspace
         if stage_first_response_timeout_ms is not UNSET:
             field_dict["StageFirstResponseTimeoutMs"] = stage_first_response_timeout_ms
         if stage_budget_minutes is not UNSET:
@@ -1132,6 +1154,7 @@ class Mission:
         from ..models.mission_playbook_snapshot import MissionPlaybookSnapshot  # noqa: PLC0415
         from ..models.mission_wait_interval import MissionWaitInterval  # noqa: PLC0415
         from ..models.runtime_activity import RuntimeActivity  # noqa: PLC0415
+        from ..models.scratch_workspace_request import ScratchWorkspaceRequest  # noqa: PLC0415
         from ..models.selected_playbook import SelectedPlaybook  # noqa: PLC0415
         from ..models.worker_envelope import WorkerEnvelope  # noqa: PLC0415
 
@@ -1143,6 +1166,8 @@ class Mission:
         status = MissionStatusEnum(d.pop("Status"))
 
         mode = MissionModeEnum(d.pop("Mode"))
+
+        workspace_kind = WorkspaceKindEnum(d.pop("WorkspaceKind"))
 
         priority = d.pop("Priority")
 
@@ -1324,6 +1349,23 @@ class Mission:
             return cast(None | str | Unset, data)
 
         description = _parse_description(d.pop("Description", UNSET))
+
+        def _parse_workspace(data: object) -> None | ScratchWorkspaceRequest | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                workspace_type_0 = ScratchWorkspaceRequest.from_dict(data)
+
+                return workspace_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | ScratchWorkspaceRequest | Unset, data)
+
+        workspace = _parse_workspace(d.pop("Workspace", UNSET))
 
         def _parse_stage_first_response_timeout_ms(data: object) -> int | None | Unset:
             if data is None:
@@ -2096,6 +2138,7 @@ class Mission:
             title=title,
             status=status,
             mode=mode,
+            workspace_kind=workspace_kind,
             priority=priority,
             redispatch_attempts=redispatch_attempts,
             output_repair_attempts=output_repair_attempts,
@@ -2136,6 +2179,7 @@ class Mission:
             captain_target_source=captain_target_source,
             assigned_harbor_id=assigned_harbor_id,
             description=description,
+            workspace=workspace,
             stage_first_response_timeout_ms=stage_first_response_timeout_ms,
             stage_budget_minutes=stage_budget_minutes,
             stage_overrun_action=stage_overrun_action,

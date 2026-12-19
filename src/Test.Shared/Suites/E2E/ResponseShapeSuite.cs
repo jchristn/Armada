@@ -37,6 +37,7 @@ namespace Test.Shared.Suites.E2E
         {
             ["GET /openapi.json"] = "OpenAPI document: one entry per registered route, defined in code",
             ["GET /swagger"] = "API document viewer (HTML)",
+            ["GET /api/v1/artifacts/{id}/content"] = "Artifact download (the stored bytes)",
             ["GET /api/v1/backup"] = "Backup archive download (ZIP stream)",
         };
 
@@ -44,7 +45,8 @@ namespace Test.Shared.Suites.E2E
         private static readonly Dictionary<string, int> _CodeFixedResponses = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
             ["GET /api/v1/conversations/actions"] = 10,
-            ["GET /api/v1/doctor"] = 24,
+            ["GET /api/v1/doctor"] = 30,
+            ["GET /api/v1/notification-endpoints/events"] = 32,
         };
 
         // Bare-list responses capped in code (newest first), with their cap. Arrays inside their items are still checked.

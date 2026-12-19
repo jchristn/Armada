@@ -375,7 +375,7 @@ namespace Armada.Server
                 _Components.Offices.OnOfficeChanged?.Invoke(change.EmployeeId);
                 _Components.WebSocketHub?.BroadcastEmployeeChange(change);
             };
-            _Components.Authority = new Armada.Core.Services.Authority.AuthorityService(_Components.Database) { LineagePeople = new Armada.Core.Services.Authority.RecordedLineagePeople(_Components.Database), Usage = new Armada.Core.Services.Authority.RecordedAuthorityUsage(_Components.Database), Settings = _Components.Settings };
+            _Components.Authority = new Armada.Core.Services.Authority.AuthorityService(_Components.Database) { LineagePeople = new Armada.Core.Services.Authority.RecordedLineagePeople(_Components.Database), Usage = new Armada.Core.Services.Authority.RecordedAuthorityUsage(_Components.Database), Settings = _Components.Settings, AuthorityLimit = new Armada.Core.Services.Triggers.TriggerAuthorityLimit(_Components.Database) };
             _Components.Containment = new Armada.Core.Services.Containment.ContainmentService(_Components.Database, _Components.Settings, () => _Components.HarborConnectionManager?.ReadHosts() ?? new List<Armada.Core.Services.Containment.ContainmentHarbor>());
             _Components.AuthorityGrants = new Armada.Core.Services.Authority.AuthorityGrantService(_Components.Database, _Components.Authority) { Containment = _Components.Containment };
             _Components.EmployeeSeeds = new EmployeeSeedService(_Components.Database, _Components.Employees, _Components.Logging);
@@ -384,8 +384,16 @@ namespace Armada.Server
             _Components.TenantPurge = new TenantPurgeService(_Components.Database, _Components.Settings, _Components.Logging) { BlackBoxHooks = _Components.BlackBox.Hooks, Exports = _Components.TenantExports };
             _Components.TenantSweeper = new TenantLifecycleSweeper(_Components.Database, _Components.TenantPurge, _Components.TenantExports, _Components.Logging);
             missionService.BlackBox = _Components.BlackBox.Capture;
+
+            // Artifacts share the black box's redactor and storage targets (AG-6.9); a scratch workspace is seeded from them.
+            _Components.Artifacts = new ArtifactService(_Components.Database, _Components.Settings, _Components.Logging, _Components.BlackBox.Redactor, _Components.BlackBox.Stores)
+            {
+                OnEvent = evt => _Components.WebSocketHub?.BroadcastToTenant(evt.TenantId, evt.EventType, evt.Message, evt)
+            };
+            missionService.ScratchWorkspaces.Artifacts = _Components.Artifacts;
+            missionService.ArtifactLookup = _Components.Artifacts;
+            _Components.ScratchWorkspaces = missionService.ScratchWorkspaces;
             IVoyageService voyageService = new VoyageService(_Components.Logging, _Components.Database);
-            IEscalationService escalationService = new EscalationService(_Components.Logging, _Components.Database, _Components.Settings);
             // R17-3.1: the host services the Admiral asks (process tracking, landing, notifications, login verification,
             // tunnel status). Their targets are built later in startup, so each adapter resolves its target per call.
             AdmiralHosts admiralHosts = new AdmiralHosts
@@ -396,7 +404,7 @@ namespace Armada.Server
                 LoginVerifier = new ServerCaptainLoginVerifier(() => _Components.RuntimeLoginVerification),
                 RemoteTunnel = new ServerRemoteTunnelStatusSource(() => _Components.RemoteTunnel)
             };
-            AdmiralService admiralService = new AdmiralService(_Components.Logging, _Components.Database, _Components.Settings, captainService, missionService, voyageService, dockService, escalationService, admiralHosts);
+            AdmiralService admiralService = new AdmiralService(_Components.Logging, _Components.Database, _Components.Settings, captainService, missionService, voyageService, dockService, admiralHosts);
             admiralService.Transitions = _Components.Transitions;
             // Dispatch returns once a mission is admitted; dock provisioning and launch continue in the background, so neither
             // create requests nor the health check wait on per-repository git work.
@@ -413,6 +421,7 @@ namespace Armada.Server
                 OnHired = hired => _Components.WebSocketHub?.BroadcastToTenant(hired.TenantId, hired.EventType, hired.Message, hired)
             };
             missionService.Lineages.Events = new WebSocketLineageEvents(() => _Components.WebSocketHub);
+            missionService.Lineages.CloseHandler = new LessonRecorder(_Components.Database, _Components.Settings.Memory, _Components.Logging);
             _Components.Lineages = new LineageService(_Components.Database, missionService.Lineages);
             _Components.Freezes = new FreezeService(_Components.Database, _Components.Logging, missionService.Lineages) { DispatchRequested = admiralService.RequestDispatch };
             _Components.Freezes.Register(new FreezableMissions(_Components.Database, captainService, missionService, admiralService.LandingHolds));
@@ -439,6 +448,8 @@ namespace Armada.Server
                 OnRetuned = change => _Components.WebSocketHub?.BroadcastOrganizationChange(change)
             };
             missionService.TrialRouter = _Components.Trials;
+            _Components.PlanFit = missionService.PlanFit;
+            missionService.PlanFit.OnPlanFit = evt => _Components.WebSocketHub?.BroadcastToTenant(evt.TenantId, evt.EventType, evt.Message, evt);
             admiralService.Trials = _Components.Trials;
             // Concurrency limit overruns reach the owning tenant's sockets; one without a tenant reaches only global admins.
             _Components.Admiral = admiralService;
@@ -449,7 +460,6 @@ namespace Armada.Server
             _Components.MissionRecovery = new Armada.Core.Services.MissionRecoveryCoordinator(_Components.Logging, _Components.Database, _Components.Settings);
             _Components.MissionRecovery.Transitions = _Components.Transitions;
             _Components.MissionRecovery.Lineages = missionService.Lineages;
-            _Components.MissionRecovery.Escalation = escalationService;
             _Components.LandingService = new LandingService(_Components.Logging, _Components.Database, _Components.Settings, _Components.Git);
             _Components.LandingService.Transitions = _Components.Transitions;
             _Components.TemplateService = new MessageTemplateService(_Components.Logging, _Components.PromptTemplateService);
@@ -763,6 +773,7 @@ namespace Armada.Server
             missionService.OnWaitingGateChanged = change => _Components.WebSocketHub?.BroadcastToTenant(change.TenantId, "mission.waiting_gate_changed", change);
             missionService.OnGetMissionOutput = _Components.AgentLifecycle.GetAndClearMissionOutput;
             missionService.OnPeekMissionOutput = _Components.AgentLifecycle.PeekMissionOutput;
+            missionService.OutboundPolicy = _Components.OutboundPolicy;
             missionService.OnTakeMissionTelemetry = _Components.AgentLifecycle.TakeMissionTelemetry;
 
             // When RequireHarborForLaunch is set, defer a mission until an eligible Harbor owned by the
@@ -783,6 +794,7 @@ namespace Armada.Server
             if (captainService is CaptainService captainServiceImpl) captainServiceImpl.DockHosts = dockHosts;
             missionService.DockHosts = dockHosts;
             missionService.ResolveDockPlacementAsync = _Components.AgentLifecycle.Placement.ResolveDockPlacementAsync;
+            missionService.ResolveScratchPlacementAsync = _Components.AgentLifecycle.Placement.ResolveScratchPlacementAsync;
             missionService.ResolveUsageDockPlacementAsync = (mission, captain, vessel, host) =>
                 _Components.AgentLifecycle.Placement.ResolveUsageDockPlacementAsync(mission, captain, vessel, host, usageAccounts.HostId, _Components.TokenSource.Token);
             _Components.MissionLanding.DockHosts = dockHosts;
@@ -902,6 +914,7 @@ namespace Armada.Server
             _Components.WebSocketHub.EnableVoyageBlockerEvents(_Components.Database, new VoyageBlockerExplainer(_Components.Database, missionService));
             _Components.MissionLanding.SetWebSocketHub(_Components.WebSocketHub);
             missionService.OnReviewRequested = _Components.WebSocketHub.BroadcastApprovalNeeded;
+            missionService.OnFinishedWithoutLanding = mission => _Components.WebSocketHub.BroadcastMissionChange(mission, mission.Status.ToString());
             missionService.OnCaptainSelectionChanged = _Components.WebSocketHub.BroadcastCaptainSelectionChange;
             _Components.CheckRunService.OnCheckRunChanged = _Components.WebSocketHub.BroadcastCheckRunChange;
             _Components.ObjectiveService.OnObjectiveChanged = _Components.WebSocketHub.BroadcastObjectiveChange;
@@ -1024,6 +1037,10 @@ namespace Armada.Server
             AgentTaskWiring.Apply(_Components, missionService.Lineages);
             RemoteWiring.Apply(_Components, missionService);
             _Components.A2A = await Armada.Server.A2A.A2AWiring.ApplyAsync(_Components, Routes.AuthenticateRequestAsync).ConfigureAwait(false);
+            VesselScaffoldWiring.Apply(_Components);
+            ServerDeskWiring.Apply(_Components);
+            WakeWiring.Apply(_Components, missionService.Lineages);
+            TriggerWiring.Apply(_Components, missionService.Lineages);
 
             Routes.RegisterRoutes();
             Routes.MarkExperimentalRoutes();
@@ -1043,10 +1060,9 @@ namespace Armada.Server
 
             // Watson 7 StartAsync is long-running; Start() binds and returns after
             // scheduling the accept loop.
-            // Endpoint breakers, launch backoff, outage starts and escalation cooldowns from the previous run (RS-3.7).
+            // Endpoint breakers, launch backoff and outage starts from the previous run (RS-3.7).
             await missionService.LoadRecoveryStateAsync(_Components.TokenSource.Token).ConfigureAwait(false);
             await admiralService.LoadRecoveryStateAsync(_Components.TokenSource.Token).ConfigureAwait(false);
-            if (escalationService is EscalationService recoveringEscalation) await recoveringEscalation.LoadRecoveryStateAsync(_Components.TokenSource.Token).ConfigureAwait(false);
 
             int restoredJobs = await _Components.AgentLifecycle.RestoreHarborMissionsAsync(_Components.TokenSource.Token).ConfigureAwait(false);
             _Components.Logging.Info(_Header + "restored ownership of " + restoredJobs + " Harbor mission job(s) before accepting links");

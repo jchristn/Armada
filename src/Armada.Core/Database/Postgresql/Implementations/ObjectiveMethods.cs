@@ -133,6 +133,20 @@ namespace Armada.Core.Database.Postgresql.Implementations
         }
 
         /// <inheritdoc />
+        public async Task<Objective?> ReadBySourceAsync(string tenantId, string sourceProvider, string sourceId, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (String.IsNullOrWhiteSpace(sourceProvider)) throw new ArgumentNullException(nameof(sourceProvider));
+            if (String.IsNullOrWhiteSpace(sourceId)) throw new ArgumentNullException(nameof(sourceId));
+            return await ReadInternalAsync("SELECT * FROM objectives WHERE tenant_id = @tenant_id AND source_provider = @source_provider AND source_id = @source_id ORDER BY created_utc ASC LIMIT 1;", cmd =>
+            {
+                cmd.Parameters.AddWithValue("@tenant_id", tenantId);
+                cmd.Parameters.AddWithValue("@source_provider", sourceProvider);
+                cmd.Parameters.AddWithValue("@source_id", sourceId);
+            }, token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
         public async Task<Objective?> ReadAsync(string tenantId, string userId, string id, CancellationToken token = default)
         {
             if (String.IsNullOrWhiteSpace(tenantId)) throw new ArgumentNullException(nameof(tenantId));

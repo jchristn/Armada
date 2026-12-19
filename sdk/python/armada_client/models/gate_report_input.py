@@ -13,6 +13,7 @@ from ..wire import camel_names, utc_text
 if TYPE_CHECKING:
     from ..models.gate_measure_input import GateMeasureInput
     from ..models.gate_pipeline_result_input import GatePipelineResultInput
+    from ..models.gate_workspace_result_input import GateWorkspaceResultInput
 
 
 T = TypeVar("T", bound="GateReportInput")
@@ -25,6 +26,7 @@ _WIRE_NAMES = camel_names(
     "ArmadaVersion",
     "Packs",
     "Pipelines",
+    "Workspaces",
     "Measures",
     "Passed",
 )
@@ -41,6 +43,7 @@ class GateReportInput:
         armada_version (None | str | Unset):
         packs (list[str] | Unset):
         pipelines (list[GatePipelineResultInput] | Unset):
+        workspaces (list[GateWorkspaceResultInput] | Unset):
         measures (list[GateMeasureInput] | Unset):
         passed (bool | Unset):
     """
@@ -52,6 +55,7 @@ class GateReportInput:
     armada_version: None | str | Unset = UNSET
     packs: list[str] | Unset = UNSET
     pipelines: list[GatePipelineResultInput] | Unset = UNSET
+    workspaces: list[GateWorkspaceResultInput] | Unset = UNSET
     measures: list[GateMeasureInput] | Unset = UNSET
     passed: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -96,6 +100,13 @@ class GateReportInput:
                 pipelines_item = pipelines_item_data.to_dict()
                 pipelines.append(pipelines_item)
 
+        workspaces: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.workspaces, Unset):
+            workspaces = []
+            for workspaces_item_data in self.workspaces:
+                workspaces_item = workspaces_item_data.to_dict()
+                workspaces.append(workspaces_item)
+
         measures: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.measures, Unset):
             measures = []
@@ -122,6 +133,8 @@ class GateReportInput:
             field_dict["Packs"] = packs
         if pipelines is not UNSET:
             field_dict["Pipelines"] = pipelines
+        if workspaces is not UNSET:
+            field_dict["Workspaces"] = workspaces
         if measures is not UNSET:
             field_dict["Measures"] = measures
         if passed is not UNSET:
@@ -133,6 +146,7 @@ class GateReportInput:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.gate_measure_input import GateMeasureInput  # noqa: PLC0415
         from ..models.gate_pipeline_result_input import GatePipelineResultInput  # noqa: PLC0415
+        from ..models.gate_workspace_result_input import GateWorkspaceResultInput  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
 
@@ -196,6 +210,15 @@ class GateReportInput:
 
                 pipelines.append(pipelines_item)
 
+        _workspaces = d.pop("Workspaces", UNSET)
+        workspaces: list[GateWorkspaceResultInput] | Unset = UNSET
+        if _workspaces is not UNSET:
+            workspaces = []
+            for workspaces_item_data in _workspaces:
+                workspaces_item = GateWorkspaceResultInput.from_dict(workspaces_item_data)
+
+                workspaces.append(workspaces_item)
+
         _measures = d.pop("Measures", UNSET)
         measures: list[GateMeasureInput] | Unset = UNSET
         if _measures is not UNSET:
@@ -215,6 +238,7 @@ class GateReportInput:
             armada_version=armada_version,
             packs=packs,
             pipelines=pipelines,
+            workspaces=workspaces,
             measures=measures,
             passed=passed,
         )

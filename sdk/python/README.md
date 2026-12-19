@@ -137,6 +137,24 @@ socket ends with an `AuthenticationError` when the session is over.
 `command` runs an act of the REST API over the same connection, from any thread. The second argument is the type of the
 answer: what the command's route returns. [WEBSOCKET_API.md](../../docs/WEBSOCKET_API.md) lists the commands and events.
 
+## Files
+
+```python
+from pathlib import Path
+
+from armada_client import upload_artifact
+from armada_client.api.artifacts import get_artifacts_by_id_content
+
+Path("notes.md").write_text("# Notes")
+with open("notes.md", "rb") as file:
+    artifact = upload_artifact(client, "notes.md", file)
+print(artifact.id, artifact.size_bytes, "bytes")
+text = get_artifacts_by_id_content.sync(artifact.id, client=client).payload.read()
+```
+
+`upload_artifact` sends the file as a form, and `mission_id` gives it to a mission. `upload_artifact_async` is its asynchronous
+form. [ARTIFACTS.md](../../docs/ARTIFACTS.md) says what is refused.
+
 ## Errors
 
 | Error | When |

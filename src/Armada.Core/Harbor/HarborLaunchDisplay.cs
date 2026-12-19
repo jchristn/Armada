@@ -103,6 +103,11 @@ namespace Armada.Core.Harbor
         /// </summary>
         public string? AskQuestion { get; set; } = null;
 
+        /// <summary>
+        /// Where the job works: Dock, Scratch or None (AG-6.7). Null from an older Admiral, or for a job that is no mission.
+        /// </summary>
+        public string? WorkspaceKind { get; set; } = null;
+
         #endregion
 
         #region Public-Methods
@@ -131,7 +136,8 @@ namespace Armada.Core.Harbor
                 ExecutiveName = ExecutiveName,
                 BranchName = BranchName,
                 ConversationId = ConversationId,
-                AskQuestion = AskQuestion
+                AskQuestion = AskQuestion,
+                WorkspaceKind = WorkspaceKind
             };
         }
 
@@ -157,7 +163,8 @@ namespace Armada.Core.Harbor
                 && String.IsNullOrWhiteSpace(ExecutiveName)
                 && String.IsNullOrWhiteSpace(BranchName)
                 && String.IsNullOrWhiteSpace(ConversationId)
-                && String.IsNullOrWhiteSpace(AskQuestion);
+                && String.IsNullOrWhiteSpace(AskQuestion)
+                && String.IsNullOrWhiteSpace(WorkspaceKind);
         }
 
         #endregion

@@ -212,9 +212,28 @@ namespace Armada.Gate
 
             List<StageOutcome> outcomes = await ReadOutcomesAsync(report.StartedUtc, token).ConfigureAwait(false);
             report.FinishedUtc = DateTime.UtcNow;
+            report.Workspaces = ByWorkspace(outcomes);
             report.Measures = Score(report, outcomes);
             report.Passed = report.Measures.All(m => m.Status != GateMeasureStatusEnum.Fail) && report.Measures.Any(m => m.Status == GateMeasureStatusEnum.Pass);
             return report;
+        }
+
+        /// <summary>
+        /// Count the stage attempts of each workspace kind. Public for tests.
+        /// </summary>
+        /// <param name="outcomes">Stage outcomes recorded during the gate.</param>
+        /// <returns>One result per kind that ran.</returns>
+        /// <exception cref="ArgumentNullException">When <paramref name="outcomes"/> is null.</exception>
+        public static List<GateWorkspaceResult> ByWorkspace(List<StageOutcome> outcomes)
+        {
+            if (outcomes == null) throw new ArgumentNullException(nameof(outcomes));
+            return outcomes.GroupBy(o => o.WorkspaceKind).OrderBy(g => g.Key).Select(g => new GateWorkspaceResult
+            {
+                WorkspaceKind = g.Key,
+                Attempts = g.Count(),
+                Completed = g.Count(o => o.Disposition == StageDispositionEnum.Completed),
+                Failed = g.Count(o => o.Disposition == StageDispositionEnum.Failed)
+            }).ToList();
         }
 
         /// <summary>

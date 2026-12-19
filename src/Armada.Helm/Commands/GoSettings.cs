@@ -59,6 +59,13 @@ namespace Armada.Helm.Commands
         [Description("Landing mode for this voyage: LocalMerge, MergeAndPush, PullRequest, MergeQueue, or None (default: the vessel's, then the global default)")]
         [CommandOption("--landing-mode <MODE>")]
         public string? LandingMode { get; set; }
+
+        /// <summary>
+        /// Where the work runs: dock (a worktree of the vessel, the default), scratch or none.
+        /// </summary>
+        [Description("Where the work runs: dock (default), scratch (a plain directory, no repository) or none (no files). With scratch or none nothing lands and no vessel is needed")]
+        [CommandOption("--workspace <KIND>")]
+        public string? Workspace { get; set; }
         /// <summary>Approve tool prompts and human mission reviews for this run.</summary>
         [Description("Approve all tool prompts and mission reviews for this run (admin only)")]
         [CommandOption("--approve-all")]
