@@ -688,7 +688,7 @@ The header says `x Unreachable` or `o Offline`, or the login screen says "Failed
 
 The conversation shows "This captain is not connected to Armada over MCP, so it can answer but cannot propose actions." The captain can chat, but dispatches and other actions need it to reach the Admiral's MCP endpoint. Common causes:
 
-- The captain's MCP configuration points at a different host or port than the Admiral listens on. When `rest.hostname` names one host or address, the MCP listener only answers requests whose Host matches it (HTTP 404 otherwise): an Admiral bound to `127.0.0.1` rejects `http://localhost:7891/mcp`, and the reverse. Bound to `0.0.0.0`, `*`, or `+`, it accepts any Host; behind a reverse proxy, the proxy must send the bound Host upstream (see [REMOTE_SERVER.md](REMOTE_SERVER.md#3-tls-with-a-reverse-proxy)). Run `armada mcp install` again after changing the hostname or ports, so the client entries match (the Settings Server tab shows the MCP port).
+- The captain's MCP configuration points at a different host or port than the Admiral listens on. When `rest.hostname` names one host or address, the MCP listener only answers requests whose Host matches it (HTTP 404 otherwise); bound to `localhost` or `127.0.0.1`, it answers to both. Bound to `0.0.0.0`, `*`, or `+`, it accepts any Host; behind a reverse proxy, the proxy must send the bound Host upstream (see [REMOTE_SERVER.md](REMOTE_SERVER.md#3-tls-with-a-reverse-proxy)). Run `armada mcp install` again after changing the hostname or ports, so the client entries match (the Settings Server tab shows the MCP port).
 - The captain runs on another machine (a Harbor, a container) that cannot reach the Admiral's MCP port.
 - The connection goes through Armada.Proxy, which does not relay MCP.
 
