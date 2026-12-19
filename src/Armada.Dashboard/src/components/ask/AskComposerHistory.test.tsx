@@ -24,7 +24,6 @@ function renderComposer() {
       onLocalCommand={async () => ({ ok: true })}
       actionBusy={false}
       onOpenImport={() => undefined}
-      noCaptain={false}
       showThinking={false}
       onShowThinkingChange={() => undefined}
       onTextChange={onTextChange}

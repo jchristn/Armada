@@ -31,7 +31,7 @@ export function CaptainMenu({ value, captains, onSelect, onClose }: CaptainMenuP
   const { t } = useLocale();
   const { colors } = useTheme();
   const selectedRef = useRef<View | null>(null);
-  const options = [{ value: '', label: t('No captain (quick actions only)') }, ...captains.map((c) => ({ value: c.id, label: captainLabel(c) }))];
+  const options = [{ value: '', label: t('Any free captain') }, ...captains.map((c) => ({ value: c.id, label: captainLabel(c) }))];
   useHardwareBack(true, onClose);
 
   useEffect(() => { focusElement(selectedRef); }, []);

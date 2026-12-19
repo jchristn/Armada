@@ -724,7 +724,7 @@ namespace Test.Shared.Suites.Tui
                     host.Press("esc");
                     AssertTrue(ReferenceEquals(screen.Scope.Focused, screen.Transcript), "Esc moves focus to the conversation");
                     host.Press("c");
-                    AssertTrue(host.WaitForText("No captain (quick actions only)"), "captain picker opened");
+                    AssertTrue(host.WaitForText("Any free captain"), "captain picker opened");
                 }
             }));
 
@@ -844,7 +844,7 @@ namespace Test.Shared.Suites.Tui
                 {
                     AskController ask = host.Tui.Ask;
                     host.PumpUntil(() => ask.Captains.Count > 0 && ask.DraftCaptainId == "cpt_1");
-                    TuiCase.Contains(host.Screen(), "Ask claude-1 anything about your fleet", "greeting sub text");
+                    TuiCase.Contains(host.Screen(), "Ask anything about your fleet", "greeting sub text");
                     host.Type("hello").Press("enter");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.FullPath == "/conversations/ath_new"), "navigated to the new thread");
                     AssertTrue(fx.Stub.BodiesFor<ConversationCreateRequest>("POST", "/api/v1/conversations").Any(c => c.CaptainId == "cpt_1"), "created with the draft captain");
@@ -915,7 +915,7 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(host.Screen(), "Captain: claude-1 (ClaudeCode) [c]", "in the conversation, c alone");
                     host.Press("c");
                     AssertTrue(host.PumpUntil(() => host.App.Modals.IsActive), "captain picker");
-                    TuiCase.Contains(host.Screen(), "No captain (quick actions only)", "no-captain option");
+                    TuiCase.Contains(host.Screen(), "Any free captain", "no-captain option");
                     TuiCase.Contains(host.Screen(), "Type to filter  Enter Select  Esc Cancel", "the picker's key hints fit its border");
                     host.Press("esc");
                     ask.SetCaptain("cpt_2");

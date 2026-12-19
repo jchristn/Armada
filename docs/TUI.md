@@ -89,7 +89,7 @@ Two shortcuts reach the conversation from anywhere. `Ctrl+J` toggles the convers
 The `c` key only works while the conversation has focus, not while you are typing in the message box. When a conversation opens, the cursor is in the message box at the bottom, so there `c` just types the letter; the header shows the captain with `[Esc c]` while you are typing and `[c]` once the conversation has focus. To change the captain:
 
 1. With the cursor in the message box, press `Esc`. Focus moves up to the conversation (the transcript above the message box).
-2. Press `c`. The captain picker opens; it also lists "No captain (quick actions only)".
+2. Press `c`. The captain picker opens; it also lists "Any free captain".
 3. Pick a captain with the arrow keys (or type to filter) and press `Enter`.
 4. Press `Esc` to go back to the message box.
 

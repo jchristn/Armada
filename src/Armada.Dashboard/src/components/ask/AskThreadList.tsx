@@ -207,7 +207,7 @@ export default function AskThreadList(props: AskThreadListProps) {
         {threads.map((thread) => {
           const working = isThreadWorking(thread, activity);
           const replying = isThreadReplying(thread, activity);
-          const unread = thread.id === selectedId ? 0 : (thread.unreadCount ?? 0);
+          const unread = thread.id === selectedId || sharedList ? 0 : (thread.unreadCount ?? 0);
           const selected = thread.id === selectedId;
           const title = thread.title || t('New conversation');
           return (
@@ -260,7 +260,8 @@ export default function AskThreadList(props: AskThreadListProps) {
                       </span>
                     )}
                     {!working && replying && <span className="ask-thread-working" title={t('The captain is writing a reply in this conversation.')}>{t('Replying...')}</span>}
-                    {thread.shared && !sharedList && <span className="ask-thread-archived-tag" title={t('The people of this office can read it.')}>{t('Shared')}</span>}
+                    {thread.shared && !sharedList && <span className="ask-thread-archived-tag" title={t('The people of this office can read it and write in it.')}>{t('Shared')}</span>}
+                    {sharedList && thread.userName && <span className="ask-thread-archived-tag" title={t('Shared by {{name}}', { name: thread.userName })}>{thread.userName}</span>}
                     {thread.archived && <span className="ask-thread-archived-tag" title={t('Archived: hidden from the list unless Show archived is on. Unarchive it from its menu.')}>{t('Archived')}</span>}
                     <span className="ask-thread-time">
                       {thread.lastMessageUtc ? formatRelativeTime(thread.lastMessageUtc) : ''}

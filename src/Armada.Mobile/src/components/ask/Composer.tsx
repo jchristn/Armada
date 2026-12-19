@@ -38,7 +38,8 @@ export interface ComposerProps {
   actionBusy: boolean;
   onOpenImport: () => void;
   /** No captain is selected: plain messages cannot be sent, commands still work. */
-  noCaptain: boolean;
+  /** The conversation is another person's: only the commands that change nothing of it. */
+  guest?: boolean;
   showThinking: boolean;
   onShowThinkingChange: (value: boolean) => void;
 }
@@ -71,7 +72,7 @@ interface Hint {
  * unknown command shows a hint and keeps the text. Quick actions with input open their form in a sheet.
  */
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(props, ref) {
-  const { quickActions, turnActive, stopping, onStop, onSend, onQuickAction, onLocalCommand, actionBusy, onOpenImport, noCaptain, showThinking, onShowThinkingChange } = props;
+  const { quickActions, turnActive, stopping, onStop, onSend, onQuickAction, onLocalCommand, actionBusy, onOpenImport, guest, showThinking, onShowThinkingChange } = props;
   const { t } = useLocale();
   const { colors } = useTheme();
   const [input, setInput] = useState('');
@@ -88,7 +89,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   useEffect(() => { setButtonHeight(0); setEmptyInputHeight(0); }, [fontScale]);
   const restingHeight = Math.max(MIN_TOUCH, buttonHeight, emptyInputHeight);
 
-  const catalog = useMemo(() => buildCommandCatalog(quickActions), [quickActions]);
+  const catalog = useMemo(() => buildCommandCatalog(quickActions, guest), [quickActions, guest]);
   const matches = useMemo(() => filterCommands(catalog, input), [catalog, input]);
   const menuOpen = !menuDismissed && !openForm && matches.length > 0;
   // Touch has no arrow keys: the first match is highlighted and Return runs it, as on the dashboard.
@@ -156,7 +157,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   }
 
   const trimmed = input.trim();
-  const canSendText = pending.kind === 'text' && !!trimmed && !noCaptain;
+  const canSendText = pending.kind === 'text' && !!trimmed;
   const canSubmit = pending.kind === 'command' || canSendText;
 
   function submit() {
@@ -187,9 +188,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     setButtonHeight((current) => Math.max(current, height));
   }
 
-  const placeholder = noCaptain
-    ? t('Choose a captain to chat, or type / for commands')
-    : t('Message the captain, or type / for commands');
+  const placeholder = t('Message the captain, or type / for commands');
 
   return (
     <View style={[styles.wrap, { borderTopColor: colors.border, backgroundColor: colors.surface }]} testID="ask-composer">

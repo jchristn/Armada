@@ -194,12 +194,14 @@ describe('Ask Armada', () => {
     expect(StyleSheet.flatten(screen.getByTestId('ask-send').props.style).minHeight).toBe(64);
   });
 
-  it('a server without captains says so and links to Captains instead of leaving Send silently disabled', async () => {
+  it('a person without a captain is told so, with a link to Captains, and can still send: the server chooses a captain', async () => {
     api.listCaptains.mockResolvedValue({ objects: [] } as never);
     await renderAsk();
     expect(await screen.findByTestId('ask-no-captains')).toBeTruthy();
-    expect(screen.getByText('This server has no captains, so no executive can answer yet. Quick actions still work.')).toBeTruthy();
+    expect(screen.getByText('You have no captain of your own. If the executive has none to use either, nobody answers. Quick actions still work.')).toBeTruthy();
     expect(screen.queryByTestId('ask-choose-captain')).toBeNull();
+    await act(async () => { await fireEvent.changeText(screen.getByTestId('ask-input'), 'What is going on?'); });
+    expect(screen.getByTestId('ask-send')).toBeEnabled();
   });
 
   it('the composer stays outside the region the banners share, so a short window (landscape with the keyboard) cannot push it off screen', async () => {

@@ -57,11 +57,11 @@ def sync(
 
      Creates a conversation with an executive: EmployeeId, or the built-in executive without one. Only
     the caller reads it unless Shared is true, which lets the owner and the members of the office read
-    it too. VesselId and ObjectiveId say what it is about. The title defaults to "New conversation" and
-    is replaced by the first message. HarborId (a Harbor in the caller's tenant) runs every turn on that
-    Harbor's machine; WorkingDirectory (at most 1024 characters, a leading ~ is that machine's home
-    directory) is the folder the captain runs in. Returns 400 for an unknown executive, vessel,
-    objective, captain or Harbor, or a directory that is too long.
+    it and write in it too. VesselId and ObjectiveId say what it is about. The title defaults to "New
+    conversation" and is replaced by the first message. HarborId (a Harbor in the caller's tenant) runs
+    every turn on that Harbor's machine; WorkingDirectory (at most 1024 characters, a leading ~ is that
+    machine's home directory) is the folder the captain runs in. Returns 400 for an unknown executive,
+    vessel, objective, captain or Harbor, or a directory that is too long.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -90,11 +90,11 @@ async def asyncio(
 
      Creates a conversation with an executive: EmployeeId, or the built-in executive without one. Only
     the caller reads it unless Shared is true, which lets the owner and the members of the office read
-    it too. VesselId and ObjectiveId say what it is about. The title defaults to "New conversation" and
-    is replaced by the first message. HarborId (a Harbor in the caller's tenant) runs every turn on that
-    Harbor's machine; WorkingDirectory (at most 1024 characters, a leading ~ is that machine's home
-    directory) is the folder the captain runs in. Returns 400 for an unknown executive, vessel,
-    objective, captain or Harbor, or a directory that is too long.
+    it and write in it too. VesselId and ObjectiveId say what it is about. The title defaults to "New
+    conversation" and is replaced by the first message. HarborId (a Harbor in the caller's tenant) runs
+    every turn on that Harbor's machine; WorkingDirectory (at most 1024 characters, a leading ~ is that
+    machine's home directory) is the folder the captain runs in. Returns 400 for an unknown executive,
+    vessel, objective, captain or Harbor, or a directory that is too long.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

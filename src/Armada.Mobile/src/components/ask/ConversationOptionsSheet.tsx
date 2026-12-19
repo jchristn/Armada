@@ -51,7 +51,7 @@ export function ConversationOptionsSheet(props: ConversationOptionsProps) {
       <SelectField
         label={t('Captain')}
         value={captainValue}
-        options={[{ value: '', label: t('No captain (quick actions only)') }, ...captains.map((c) => ({ value: c.id, label: captainLabel(c) }))]}
+        options={[{ value: '', label: t('Any free captain') }, ...captains.map((c) => ({ value: c.id, label: captainLabel(c) }))]}
         onChange={(id) => (thread ? onCaptainChange(id || null) : onDraftCaptainChange(id))}
         closeLabel={t('Close')}
         disabled={busy}
@@ -74,7 +74,7 @@ export function ConversationOptionsSheet(props: ConversationOptionsProps) {
           <ListRow title={t('Summarize')} subtitle={t('Post a short summary of this conversation')} icon="document-text-outline" onPress={() => { onClose(); props.onSummarize(thread); }} testID="ask-options-summarize" />
           <ListRow title={t('Rename')} icon="create-outline" onPress={() => { onClose(); onStartRename(); }} testID="ask-options-rename" />
           <ListRow title={thread.pinned ? t('Unpin') : t('Pin')} icon="pin-outline" onPress={() => { onClose(); props.onTogglePin(thread); }} />
-          <ListRow title={thread.shared ? t('Stop sharing') : t('Share with the office')} subtitle={thread.shared ? t('Only you can read this conversation again.') : t('The people of this office can read this conversation. Only you write in it.')} icon="people-outline" onPress={() => { onClose(); props.onToggleShared(thread); }} testID="ask-options-share" />
+          <ListRow title={thread.shared ? t('Stop sharing') : t('Share with the office')} subtitle={thread.shared ? t('Only you can read this conversation again.') : t('The people of this office can read this conversation and write in it. Only you can change it.')} icon="people-outline" onPress={() => { onClose(); props.onToggleShared(thread); }} testID="ask-options-share" />
           <ListRow title={thread.archived ? t('Unarchive') : t('Archive')} icon="archive-outline" onPress={() => { onClose(); props.onToggleArchive(thread); }} />
           <ListRow title={t('Delete')} icon="trash-outline" destructive onPress={() => { onClose(); props.onDelete(thread); }} testID="ask-options-delete" />
         </View>

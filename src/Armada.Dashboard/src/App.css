@@ -8431,6 +8431,7 @@ tr.row-muted td { opacity: 0.72; }
 .ask-msg-system { align-self: center; text-align: center; font-size: 0.8rem; color: var(--text-dim); }
 .ask-msg-proposal, .ask-msg-result { align-self: flex-start; width: min(780px, 100%); }
 .ask-msg-meta { font-size: 0.68rem; color: var(--text-dim); }
+.ask-msg-writer { margin-right: 0.5rem; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .ask-msg-time { font-size: 0.68rem; color: var(--text-dim); white-space: nowrap; }
 .ask-msg-label {
     font-size: 0.66rem;

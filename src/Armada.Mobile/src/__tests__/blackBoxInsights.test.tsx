@@ -366,7 +366,6 @@ describe('Ask /blackbox', () => {
         onLocalCommand={jest.fn(async () => ({ ok: true }))}
         actionBusy={false}
         onOpenImport={jest.fn()}
-        noCaptain={false}
         showThinking={false}
         onShowThinkingChange={jest.fn()}
       />,

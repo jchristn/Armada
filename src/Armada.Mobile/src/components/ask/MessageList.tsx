@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, View, type NativeScrollEvent, type NativeSyntheti
 import type { Proposal, ConversationMessage, TrackedWork, TrackedWorkSnapshot, CliPermissionRequest, CliPermissionResolution } from 'armada-ai-client/types/models';
 import { cliRequestForMessage, proposalForMessage, workCardHosts, type StreamingTurn } from '@dashboard/lib/askConversation';
 import { permissionDeniedExplanation } from '@dashboard/lib/cliPermissions';
+import { messageWriter } from '@dashboard/lib/askThreads';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/typography';
@@ -25,6 +26,8 @@ interface MessageListProps {
   messages: ConversationMessage[];
   proposals: Record<string, Proposal>;
   trackedWork: TrackedWork[];
+  /** The signed-in person, to tell their messages from the others' in a shared conversation. */
+  me?: string | null;
   snapshots: Record<string, TrackedWorkSnapshot>;
   hasMore: boolean;
   loadingOlder: boolean;
@@ -67,7 +70,7 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
   const {
     messages, proposals, trackedWork, snapshots, hasMore, loadingOlder, onLoadOlder, streaming, turnActive, waitingText,
     captainName, captainNames, onProposalDecided, highlightedWorkId, emptyState, turnError,
-    cliPermissions, onCliDecided, cliResolution, queuedMessageIds, waitDetail,
+    me, cliPermissions, onCliDecided, cliResolution, queuedMessageIds, waitDetail,
   } = props;
   const { t } = useLocale();
   const { colors } = useTheme();
@@ -189,6 +192,7 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
         message={message}
         queued={!!queuedMessageIds?.includes(message.id)}
         proposal={proposal}
+        writer={messageWriter(message, me, t)}
         captainName={(message.captainId && captainNames[message.captainId]) || captainName}
         onProposalDecided={onProposalDecided}
         workCard={card}
