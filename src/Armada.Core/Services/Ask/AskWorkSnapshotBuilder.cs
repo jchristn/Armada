@@ -617,12 +617,18 @@ namespace Armada.Core.Services.Ask
             row.MergeQueueStatus = merge?.Status.ToString();
             row.MergeStatus = row.MergeQueueStatus;
 
-            if (mission.Status == MissionStatusEnum.LandingFailed) row.LandingOutcome = "LandingFailed";
-            else if (mission.Status == MissionStatusEnum.PullRequestOpen) row.LandingOutcome = "PullRequestOpen";
-            else if (mission.Status == MissionStatusEnum.Complete && merge != null && merge.Status == MergeStatusEnum.Landed) row.LandingOutcome = "Landed";
-            else if (mission.Status == MissionStatusEnum.Complete && !String.IsNullOrEmpty(mission.PrUrl)) row.LandingOutcome = "PullRequestMerged";
-            else if (mission.Status == MissionStatusEnum.Complete) row.LandingOutcome = "Landed";
+            row.LandingOutcome = LandingOutcome(mission, merge);
             return row;
+        }
+
+        // How the work of a mission landed, or null while nothing did. Work outside a repository has nothing to land.
+        internal static string? LandingOutcome(Mission mission, MergeEntry? merge)
+        {
+            if (mission.WorkspaceKind != WorkspaceKindEnum.Dock) return null;
+            if (mission.Status == MissionStatusEnum.LandingFailed) return "LandingFailed";
+            if (mission.Status == MissionStatusEnum.PullRequestOpen) return "PullRequestOpen";
+            if (mission.Status != MissionStatusEnum.Complete) return null;
+            return merge?.Status != MergeStatusEnum.Landed && !String.IsNullOrEmpty(mission.PrUrl) ? "PullRequestMerged" : "Landed";
         }
 
         /// <summary>

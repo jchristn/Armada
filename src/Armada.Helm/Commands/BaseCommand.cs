@@ -23,8 +23,8 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Base command providing typed API client to the Admiral API.
     /// Talks to the Admiral chosen by --server/--profile, ARMADA_SERVER_URL, the active profile, or the local default
-    /// (see <see cref="AdmiralTargetResolver"/>). Falls back to an embedded in-process Admiral only when the local
-    /// Admiral is the target and is not reachable; never for a remote target.
+    /// (see <see cref="AdmiralTargetResolver"/>). Falls back to an embedded in-process Admiral only when no
+    /// server was named and the local Admiral is not reachable; never in place of a named one.
     /// Auto-initializes settings on first use.
     /// </summary>
     public abstract class BaseCommand<TSettings> : AsyncCommand<TSettings> where TSettings : CommandSettings
@@ -276,17 +276,25 @@ namespace Armada.Helm.Commands
         }
 
         /// <summary>
-        /// Ensure the Admiral is reachable. For the local Admiral, starts the embedded server if needed and ensures a
-        /// default fleet exists. For any other target, only checks reachability: it never starts a local server and
+        /// Ensure the Admiral is reachable. For the local Admiral, ensures a default fleet exists, and starts the embedded
+        /// server if needed when nobody named a server (<see cref="AdmiralTarget.MayStartServer"/>). For any other target, only checks reachability: it never starts a local server and
         /// never creates data implicitly.
         /// </summary>
-        /// <exception cref="AdmiralTargetException">Unreachable, for a remote target that does not answer.</exception>
+        /// <exception cref="AdmiralTargetException">Unreachable, for a named server that does not answer.</exception>
         protected async Task EnsureServerAsync()
         {
             if (_ServerReady) return;
 
             AdmiralTarget target = GetTarget();
             bool healthy = await GetApiClient().HealthCheckAsync().ConfigureAwait(false);
+            if (!healthy && target.IsLocal && !target.MayStartServer)
+            {
+                throw new AdmiralTargetException(
+                    AdmiralTargetErrorEnum.Unreachable,
+                    "Cannot reach " + target.DescribeAdmiral() + ": GET /api/v1/status/health failed. Nothing was started, because this address was given. "
+                    + "Start this machine's Admiral with: armada server start");
+            }
+
             if (!target.IsLocal)
             {
                 if (!healthy)
@@ -306,8 +314,8 @@ namespace Armada.Helm.Commands
                 Notice("[dim]Admiral not running -- starting embedded server...[/]");
                 await EmbeddedServer.StartAsync().ConfigureAwait(false);
 
-                string notice = Path.Combine((_CachedSettings ?? LoadLocalSettings()).DataDirectory, FirstCredentialService.NoticeFileName);
-                if (File.Exists(notice)) Console.Error.WriteLine("armada: the first sign-in of this Admiral is in " + notice + ". Read it, then run: armada login");
+                string? notice = FirstSignInNotice.Read((_CachedSettings ?? LoadLocalSettings()).DataDirectory);
+                if (notice != null) Console.Error.WriteLine("armada: " + notice);
             }
 
             // Mark server as available (whether external or embedded)
@@ -554,6 +562,23 @@ namespace Armada.Helm.Commands
         }
 
         /// <summary>
+        /// The signed-in user when they have no administrator rights, so that a hint names a step they may take.
+        /// </summary>
+        /// <returns>The user, or null for an administrator and when the Admiral does not say.</returns>
+        protected async Task<UserMaster?> ReadMemberAsync()
+        {
+            try
+            {
+                UserMaster? user = (await GetAsync<WhoAmIResult>("/api/v1/whoami").ConfigureAwait(false))?.User;
+                return user == null || user.IsAdmin || user.IsTenantAdmin ? null : user;
+            }
+            catch (Exception ex) when (ex is AdmiralTargetException || ex is HttpRequestException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
         /// Send a GET request and deserialize the response.
         /// </summary>
         protected async Task<T?> GetAsync<T>(string path) where T : class
@@ -789,6 +814,21 @@ namespace Armada.Helm.Commands
             if (Has(wanted, Constants.CaptainIdPrefix))
                 await KeepAsync(names, async () => (await GetAllAsync<Captain>("/api/v1/captains").ConfigureAwait(false)).Objects, (Captain c) => c.Id, c => c.Name).ConfigureAwait(false);
             return names;
+        }
+
+        /// <summary>
+        /// The id of a person named by id or email.
+        /// </summary>
+        /// <param name="user">User id, or an email.</param>
+        /// <returns>The id.</returns>
+        /// <exception cref="ArgumentException">Thrown when nobody, or more than one person, has the email.</exception>
+        protected async Task<string> ReadUserIdAsync(string user)
+        {
+            string wanted = user.Trim();
+            if (wanted.StartsWith(Constants.UserIdPrefix, StringComparison.Ordinal) || !wanted.Contains('@')) return wanted;
+            UserMaster[] found = (await GetAllAsync<UserMaster>("/api/v1/users").ConfigureAwait(false)).Objects.Where(u => String.Equals(u.Email, wanted, StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (found.Length != 1) throw new ArgumentException((found.Length == 0 ? "Nobody has the email " : "More than one person has the email ") + wanted + ". Use the user ID.");
+            return found[0].Id;
         }
 
         /// <summary>
@@ -1039,8 +1079,20 @@ namespace Armada.Helm.Commands
                 return "this needs your password, and armada asks for it on a terminal only: not with --json, and not while its input is a pipe. Run it in a terminal (a secret's value then comes from --from-file or a prompt), or do it signed in to the dashboard.";
             if (String.Equals(code, ActRefusal.PersonOnly, StringComparison.Ordinal))
                 return "only a signed-in person can do this, and no token can. Sign in with: armada login";
-            // A refusal with a code knows its cause better than "ask for the needed role" does.
-            return String.IsNullOrEmpty(code) || String.IsNullOrEmpty(body!.Message) ? null : body.Message + " (" + code + ")";
+            return RefusalCause(code, body?.Message);
+        }
+
+        /// <summary>
+        /// What the Admiral says about a refusal, which knows its cause better than "ask for the needed role" does, or null when it says only that the act is not permitted.
+        /// </summary>
+        /// <param name="code">Code of the refusal, if it has one.</param>
+        /// <param name="message">Message of the refusal.</param>
+        /// <returns>The cause, or null.</returns>
+        internal static string? RefusalCause(string? code, string? message)
+        {
+            if (String.IsNullOrEmpty(message)) return null;
+            if (!String.IsNullOrEmpty(code)) return message + " (" + code + ")";
+            return String.Equals(message, "You do not have permission to perform this action", StringComparison.Ordinal) ? null : message;
         }
 
         /// <summary>

@@ -62,7 +62,7 @@ export function SelectField({
         onPress={() => { Keyboard.dismiss(); setQuery(''); setOpen(true); }}
         style={[styles.box, { borderColor: error ? colors.danger : colors.control, backgroundColor: colors.surface, opacity: disabled ? 0.55 : 1 }]}
       >
-        <AppText style={styles.flex} muted={!current || value === ''} numberOfLines={1}>{display}</AppText>
+        <AppText style={styles.flex} muted={!current || value === ''} numberOfLines={2}>{display}</AppText>
         <Icon name="chevron-down" size={18} color="textMuted" />
       </Pressable>
       {error ? <AppText variant="caption" color="danger" accessibilityRole="alert">{error}</AppText> : null}
@@ -103,7 +103,7 @@ export function SelectField({
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xs, marginBottom: spacing.lg },
-  box: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: radius.md, minHeight: MIN_TOUCH, paddingHorizontal: spacing.md, gap: spacing.sm },
+  box: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: radius.md, minHeight: MIN_TOUCH, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, gap: spacing.sm },
   flex: { flex: 1 },
   option: { flexDirection: 'row', alignItems: 'center', minHeight: MIN_TOUCH, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, gap: spacing.md },
 });

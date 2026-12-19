@@ -24,6 +24,7 @@ _WIRE_NAMES = camel_names(
     "EmployeeId",
     "DueUtc",
     "Source",
+    "IsPrivate",
     "State",
     "Attempt",
     "TriggerKind",
@@ -31,6 +32,9 @@ _WIRE_NAMES = camel_names(
     "LastUpdateUtc",
     "SourceReference",
     "Note",
+    "AskedUtc",
+    "ConversationId",
+    "MissionId",
     "Outcome",
     "Summary",
     "Condition",
@@ -62,6 +66,7 @@ class Wake:
         employee_id (str):
         due_utc (datetime.datetime):
         source (WakeSourceEnum):
+        is_private (bool):
         state (WakeStateEnum):
         attempt (int):
         trigger_kind (WorkTriggerKindEnum):
@@ -69,6 +74,9 @@ class Wake:
         last_update_utc (datetime.datetime):
         source_reference (None | str | Unset):
         note (None | str | Unset):
+        asked_utc (datetime.datetime | None | Unset):
+        conversation_id (None | str | Unset):
+        mission_id (None | str | Unset):
         outcome (None | Unset | WakeOutcomeEnum):
         summary (None | str | Unset):
         condition (None | str | Unset):
@@ -95,6 +103,7 @@ class Wake:
     employee_id: str
     due_utc: datetime.datetime
     source: WakeSourceEnum
+    is_private: bool
     state: WakeStateEnum
     attempt: int
     trigger_kind: WorkTriggerKindEnum
@@ -102,6 +111,9 @@ class Wake:
     last_update_utc: datetime.datetime
     source_reference: None | str | Unset = UNSET
     note: None | str | Unset = UNSET
+    asked_utc: datetime.datetime | None | Unset = UNSET
+    conversation_id: None | str | Unset = UNSET
+    mission_id: None | str | Unset = UNSET
     outcome: None | Unset | WakeOutcomeEnum = UNSET
     summary: None | str | Unset = UNSET
     condition: None | str | Unset = UNSET
@@ -135,6 +147,8 @@ class Wake:
 
         source = self.source.value
 
+        is_private = self.is_private
+
         state = self.state.value
 
         attempt = self.attempt
@@ -156,6 +170,26 @@ class Wake:
             note = UNSET
         else:
             note = self.note
+
+        asked_utc: None | str | Unset
+        if isinstance(self.asked_utc, Unset):
+            asked_utc = UNSET
+        elif isinstance(self.asked_utc, datetime.datetime):
+            asked_utc = utc_text(self.asked_utc)
+        else:
+            asked_utc = self.asked_utc
+
+        conversation_id: None | str | Unset
+        if isinstance(self.conversation_id, Unset):
+            conversation_id = UNSET
+        else:
+            conversation_id = self.conversation_id
+
+        mission_id: None | str | Unset
+        if isinstance(self.mission_id, Unset):
+            mission_id = UNSET
+        else:
+            mission_id = self.mission_id
 
         outcome: None | str | Unset
         if isinstance(self.outcome, Unset):
@@ -285,6 +319,7 @@ class Wake:
                 "EmployeeId": employee_id,
                 "DueUtc": due_utc,
                 "Source": source,
+                "IsPrivate": is_private,
                 "State": state,
                 "Attempt": attempt,
                 "TriggerKind": trigger_kind,
@@ -296,6 +331,12 @@ class Wake:
             field_dict["SourceReference"] = source_reference
         if note is not UNSET:
             field_dict["Note"] = note
+        if asked_utc is not UNSET:
+            field_dict["AskedUtc"] = asked_utc
+        if conversation_id is not UNSET:
+            field_dict["ConversationId"] = conversation_id
+        if mission_id is not UNSET:
+            field_dict["MissionId"] = mission_id
         if outcome is not UNSET:
             field_dict["Outcome"] = outcome
         if summary is not UNSET:
@@ -350,6 +391,8 @@ class Wake:
 
         source = WakeSourceEnum(d.pop("Source"))
 
+        is_private = d.pop("IsPrivate")
+
         state = WakeStateEnum(d.pop("State"))
 
         attempt = d.pop("Attempt")
@@ -377,6 +420,41 @@ class Wake:
             return cast(None | str | Unset, data)
 
         note = _parse_note(d.pop("Note", UNSET))
+
+        def _parse_asked_utc(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                asked_utc_type_0 = datetime.datetime.fromisoformat(data)
+
+                return asked_utc_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        asked_utc = _parse_asked_utc(d.pop("AskedUtc", UNSET))
+
+        def _parse_conversation_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        conversation_id = _parse_conversation_id(d.pop("ConversationId", UNSET))
+
+        def _parse_mission_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        mission_id = _parse_mission_id(d.pop("MissionId", UNSET))
 
         def _parse_outcome(data: object) -> None | Unset | WakeOutcomeEnum:
             if data is None:
@@ -587,6 +665,7 @@ class Wake:
             employee_id=employee_id,
             due_utc=due_utc,
             source=source,
+            is_private=is_private,
             state=state,
             attempt=attempt,
             trigger_kind=trigger_kind,
@@ -594,6 +673,9 @@ class Wake:
             last_update_utc=last_update_utc,
             source_reference=source_reference,
             note=note,
+            asked_utc=asked_utc,
+            conversation_id=conversation_id,
+            mission_id=mission_id,
             outcome=outcome,
             summary=summary,
             condition=condition,

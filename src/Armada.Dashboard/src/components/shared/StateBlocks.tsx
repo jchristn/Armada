@@ -6,7 +6,7 @@ import LoadingIndicator from './LoadingIndicator';
 export function EmptyState({ title, children, actions }: { title: string; children?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="empty-state card" role="status">
-      <h4 className="empty-state-title">{title}</h4>
+      <p className="empty-state-title">{title}</p>
       {children && <div className="empty-state-body text-dim">{children}</div>}
       {actions && <div className="empty-state-actions">{actions}</div>}
     </div>

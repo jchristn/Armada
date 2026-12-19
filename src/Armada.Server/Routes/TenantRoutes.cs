@@ -323,6 +323,7 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = 400;
                     return (object)new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Locale must be one of: " + String.Join(", ", PersonLocale.EnglishNames.Keys) };
                 }
+                if (IsTooWeak(userRequest.Password)) { req.Http.Response.StatusCode = 400; return (object)new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Password must be at least " + PasswordChangeRequest.MinimumLength + " characters and must not be the default password" }; }
                 string? passwordHash = ResolvePasswordHash(userRequest, null, true);
                 if (passwordHash == null)
                 {
@@ -409,6 +410,7 @@ namespace Armada.Server.Routes
                 // a tenant admin take over a global admin that shares its tenant.
                 if (!ctx.IsAdmin && existing.IsAdmin && existing.Id != ctx.UserId) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Only a global admin may modify a global admin account" }; }
                 if (IsBeyondProvisioning(ctx, existing)) return BeyondProvisioning(req);
+                if (IsTooWeak(userRequest.Password)) { req.Http.Response.StatusCode = 400; return (object)new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Password must be at least " + PasswordChangeRequest.MinimumLength + " characters and must not be the default password" }; }
                 UserMaster user = new UserMaster
                 {
                     Id = req.Parameters["id"],
@@ -523,6 +525,12 @@ namespace Armada.Server.Routes
 
             await _database.Users.CreateAsync(user).ConfigureAwait(false);
             return true;
+        }
+
+        private static bool IsTooWeak(string? password)
+        {
+            return !String.IsNullOrWhiteSpace(password)
+                && (password.Length < PasswordChangeRequest.MinimumLength || String.Equals(password, ArmadaConstants.DefaultUserPassword, StringComparison.Ordinal));
         }
 
         private static string? ResolvePasswordHash(UserUpsertRequest request, string? existingHash, bool requirePassword)

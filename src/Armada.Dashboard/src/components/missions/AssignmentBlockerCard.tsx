@@ -4,13 +4,14 @@ import type { MissionAssignmentBlocker } from 'armada-ai-client/types/models';
 import { assignmentAdviceTarget, loginBlockerActions } from '../../lib/assignmentAdvice';
 import { selectionReasonKey } from '../../lib/usageSelection';
 import { assignmentBlockerTitle } from '../../lib/missionActions';
+import { serverWords } from '../../lib/serverWords';
 
 interface AssignmentBlockerCardProps {
   blocker: MissionAssignmentBlocker;
 }
 
 /**
- * Explains why a Pending mission is waiting, from the server-computed assignment blocker: the reason, a summary, when it
+ * Explains why a mission that is Pending or waits for a plan change is waiting, from the server-computed assignment blocker: the reason, a summary, when it
  * clears on its own (a quarantine end), and what each captain or blocking mission is doing, with links to them.
  */
 export default function AssignmentBlockerCard({ blocker }: AssignmentBlockerCardProps) {
@@ -27,9 +28,9 @@ export default function AssignmentBlockerCard({ blocker }: AssignmentBlockerCard
           <h3 title={t('Armada\'s explanation of why no captain has picked up this Pending mission yet. It is recomputed each time the mission is loaded.')}>{t('Why This Mission Is Waiting')}</h3>
           <div className="readiness-panel-meta">{t(title)}</div>
         </div>
-        <span className={`readiness-pill ${blocker.reason === 'AwaitingDispatch' ? 'ready' : 'warning'}`} title={blocker.reason === 'AwaitingDispatch' ? t('Nothing is blocking this mission; it will be assigned on the next dispatch pass.') : t('Something is holding this mission back. The reason and details are shown in this card.')}>{t('Pending')}</span>
+        <span className={`readiness-pill ${blocker.reason === 'AwaitingDispatch' ? 'ready' : 'warning'}`} title={blocker.reason === 'AwaitingDispatch' ? t('Nothing is blocking this mission; it will be assigned on the next dispatch pass.') : t('Something is holding this mission back. The reason and details are shown in this card.')}>{blocker.reason === 'AwaitingAmendment' ? t('Waiting for a plan change') : t('Pending')}</span>
       </div>
-      <p style={{ margin: '0.5rem 0' }}>{blocker.selectionReasonCode ? t(selectionReasonKey(blocker.selectionReasonCode)) : blocker.summary}</p>
+      <p style={{ margin: '0.5rem 0' }}>{blocker.selectionReasonCode ? t(selectionReasonKey(blocker.selectionReasonCode)) : serverWords(t, { key: blocker.summaryKey, params: blocker.summaryParams }, blocker.summary)}</p>
       {/* A login reason has its own fix below (Open Logins); Captain Usage would only be a second, weaker way out. */}
       {blocker.selectionReasonCode && loginActions.length === 0 && <Link className="btn btn-sm" to="/activity?source=usage-overview">{t('Captain Usage')}</Link>}
       {blocker.selectionNextReconsiderUtc && <p className="text-dim">{t('usageSelection.reconsiderAt', { time: formatDateTime(blocker.selectionNextReconsiderUtc) })}</p>}

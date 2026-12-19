@@ -885,6 +885,8 @@ export interface AuthenticateResult {
   token: string | null;
   expiresUtc: string | null;
   passwordChangeRequired?: boolean;
+  /** The first sign-in with the password the Admiral made for itself: it is written nowhere any more. Offer to choose another. */
+  generatedPassword?: boolean;
   /**
    * On a 403 sign-in (2.0.0): the password was right but the account's tenant is suspended or pending deletion.
    * Absent or null otherwise.
@@ -1349,6 +1351,9 @@ export interface MissionAssignmentBlocker {
   advice?: AssignmentBlockerAdvice[];
   reason: MissionAssignmentBlockerReason;
   summary: string;
+  /** Catalog key and values of summary; absent when it is English only. */
+  summaryKey?: string | null;
+  summaryParams?: Record<string, string> | null;
   untilUtc: string | null;
   dependsOnMissionId: string | null;
   /** The first 25 holding missions; blockingMissionCount is the full count. */
@@ -1741,7 +1746,7 @@ export interface VoyageProgress {
 
 /** Why a stage keeps its voyage from finishing (R17-6.1). */
 export type VoyageBlockerReason =
-  | 'WaitingForCapacity' | 'WaitingOnDependency' | 'HeldForReview' | 'WaitingForApproval' | 'AwaitingAnswer' | 'AwaitingAmendment' | 'AwaitingLanding' | 'LandingInProgress' | 'LandingFailed'
+  | 'WaitingForCapacity' | 'Frozen' | 'WaitingOnDependency' | 'HeldForReview' | 'WaitingForApproval' | 'AwaitingAnswer' | 'AwaitingAmendment' | 'AwaitingLanding' | 'LandingInProgress' | 'LandingFailed'
   | 'BackingOff' | 'OverBudget' | 'PausedForPerson' | 'RecoveryPending' | 'NoEligibleCaptain' | 'Unknown';
 
 /** A suggested action for a voyage blocker; each names an existing mission endpoint. */
@@ -2879,7 +2884,7 @@ export interface CheckRunImportRequest {
   completedUtc?: string | null;
 }
 
-export type ReleaseStatus = 'Draft' | 'Candidate' | 'Shipped' | 'Failed' | 'RolledBack';
+export type ReleaseStatus = 'Draft' | 'Candidate' | 'Shipped' | 'Failed' | 'RolledBack' | 'NothingToRelease';
 
 export type EnvironmentKind = 'Development' | 'Test' | 'Staging' | 'Production' | 'CustomerHosted' | 'Custom';
 
@@ -3477,6 +3482,10 @@ export interface UpgradeFinding {
   severity: UpgradeFindingSeverity;
   subject: string;
   message: string;
+  /** Catalog keys of the subject and the message; missing in a report of an older build. */
+  subjectKey?: string | null;
+  messageKey?: string | null;
+  messageParams?: Record<string, string> | null;
   count: number;
 }
 
@@ -4398,6 +4407,8 @@ export interface OrganizationTreeNode {
   /** The worst of its latest report and what Armada measured. */
   health?: ReportHealth;
   healthReasons?: string[];
+  /** When it wakes by itself next and why; null where the tree is read without it. */
+  nextWake?: NextWake | null;
   reports: OrganizationTreeNode[];
 }
 
@@ -5453,6 +5464,8 @@ export interface Conversation {
   id: string;
   tenantId?: string | null;
   userId?: string | null;
+  /** Name of the person who started a shared conversation. */
+  userName?: string | null;
   title: string;
   /** Executive (emp_) the conversation is with. */
   employeeId?: string | null;
@@ -5460,7 +5473,7 @@ export interface Conversation {
   vesselId?: string | null;
   /** Objective the conversation is focused on. */
   objectiveId?: string | null;
-  /** The owner and members of the office may read it; only the person who started it writes in it. */
+  /** The owner and members of the office read it and write in it; only the person who started it changes it. */
   shared?: boolean;
   captainId: string | null;
   summaryText?: string | null;
@@ -5599,6 +5612,22 @@ export interface InboxItemDetail {
   dispute?: Dispute | null;
   /** Name of the peer whose task waits for this answer, or null when no peer does. */
   waitingPeerName?: string | null;
+  /** Who answered it, for an item that no longer waits but can still be read, such as a proposal. */
+  answered?: AlreadyAnsweredDetail | null;
+}
+
+/** Who answered an item first, what and when. It is the data of the 409 (code AlreadyAnswered) that a second answer gets. */
+export interface AlreadyAnsweredDetail {
+  /** AlreadyAnswered, DisputeDecided, or Stale when what the question was based on moved. */
+  code: string;
+  /** With Stale: what moved. */
+  moved?: string | null;
+  /** The answer, such as Approved or the label of the chosen option, or null when it is not kept. */
+  answer?: string | null;
+  answeredByUserId?: string | null;
+  answeredByEmployeeId?: string | null;
+  answeredByName?: string | null;
+  answeredUtc?: string | null;
 }
 
 export interface InboxAnswerRequest {
@@ -5606,6 +5635,8 @@ export interface InboxAnswerRequest {
   reason?: string | null;
   /** The choice some options need, such as the action of a model alert. */
   choice?: string | null;
+  /** The waitingSinceUtc of the item that was read. A review that was asked anew since is refused with the code Stale. */
+  seenUtc?: string | null;
   /** Needed for approve_and_allow, after the standing allow was shown. */
   confirm?: boolean;
   /** When an authority created by approve_and_allow ends. */
@@ -5804,6 +5835,10 @@ export interface ChatMessageSource {
 export interface ConversationMessage {
   id: string;
   conversationId: string;
+  /** Person who wrote it, when the role is User. */
+  userId?: string | null;
+  /** Name of the person who wrote it, in a conversation that other people write in too. */
+  userName?: string | null;
   sequence: number;
   role: ConversationMessageRole | string;
   kind: ConversationMessageKind | string;
@@ -6125,6 +6160,8 @@ export interface ExecutiveTemplate {
   title: string;
   description: string;
   promptTemplateName: string;
+  /** The standing order it brings as a draft. A cron schedule without a time zone takes the tenant's. */
+  standingOrder: StandingOrderDefinition;
 }
 
 /** GET /api/v1/executives/templates. */
@@ -6152,7 +6189,22 @@ export interface ExecutiveCreateRequest {
   /** With RunATeam and Ship: most employees below it. */
   headcountLimit?: number | null;
   authority?: AuthorityGrantRequest[];
+  /** Changes to the standing order of the template. */
+  standingOrder?: StandingOrderRequest | null;
+  /** Start that order now; otherwise it is kept as a draft. */
+  startStandingOrder?: boolean;
   reason?: string | null;
+}
+
+/** Whether an employee can answer the caller now. With SignedOut and NoCaptain a message waits until somebody acts. */
+export interface TurnReadiness {
+  state: 'Ready' | 'Busy' | 'Paused' | 'SignedOut' | 'NoCaptain' | string;
+  captainName?: string | null;
+  untilUtc?: string | null;
+  /** The caller can add a captain or sign one in. */
+  canChange: boolean;
+  /** Administrators who can, at most three. */
+  people: string[];
 }
 
 export interface ExecutiveCaptains {
@@ -7886,6 +7938,8 @@ export interface LineagePerson {
 /** Everything that one piece of work caused. */
 export interface Lineage {
   id: string;
+  /** What was asked, in the words of its first mission, or null when no mission came of it. */
+  title?: string | null;
   tenantId: string | null;
   rootKind: LineageRootKind;
   rootReference: string | null;
@@ -8080,11 +8134,11 @@ export type WakeCatchUp = 'Skip' | 'RunOnce';
 /** Who made a change of a standing order. */
 export type StandingOrderOrigin = 'Person' | 'Employee' | 'Manager' | 'Admiral';
 /** The state of a wake. */
-export type WakeState = 'Claimed' | 'Running' | 'Ended';
+export type WakeState = 'Waiting' | 'Claimed' | 'Running' | 'Ended';
 /** How a wake ended. */
 export type WakeOutcome = 'Quiet' | 'Acted' | 'Attention' | 'Escalated' | 'Failed' | 'Skipped' | 'Unreported';
 /** What started a wake. */
-export type WakeSource = 'Schedule' | 'Manual' | 'Webhook' | 'Event' | 'GitHub';
+export type WakeSource = 'Schedule' | 'Manual' | 'Webhook' | 'Event' | 'GitHub' | 'Once';
 
 /** What a standing order says, as each revision records it. */
 export interface StandingOrderDefinition {
@@ -8149,16 +8203,25 @@ export interface StandingOrderRevision {
   createdUtc: string;
 }
 
-/** One wake of a standing order. */
+/** One wake: of a standing order, or a one-time wake with the source Once. */
 export interface Wake {
   id: string;
   tenantId: string;
+  /** Empty for a one-time wake. */
   standingOrderId: string;
   employeeId: string;
   dueUtc: string;
   source: WakeSource;
   sourceReference: string | null;
   note: string | null;
+  /** When a one-time wake was asked for; null for every other wake. */
+  askedUtc: string | null;
+  /** The conversation a one-time wake was asked for in, where its turn answers. */
+  conversationId: string | null;
+  /** The mission a one-time wake was asked for in. */
+  missionId: string | null;
+  /** The note and the outcome text were left out: it was asked for in another person's conversation. */
+  isPrivate: boolean;
   state: WakeState;
   outcome: WakeOutcome | null;
   summary: string | null;
@@ -8209,6 +8272,31 @@ export interface StandingOrderRequest {
   /** Draft or Active, on create only. */
   state?: StandingOrderState | null;
   reason?: string | null;
+}
+
+/** When an employee wakes by itself next. With no dueUtc and no triggers, nothing wakes it. */
+export interface NextWake {
+  employeeId: string;
+  dueUtc: string | null;
+  /** Schedule for a standing order, Once for a one-time wake. */
+  source: WakeSource | null;
+  standingOrderId: string | null;
+  title: string | null;
+  wakeId: string | null;
+  frozen: boolean;
+  triggers: number;
+  drafts: number;
+  paused: number;
+}
+
+/** A one-time wake of an employee: at a time, or after a delay. */
+export interface ScheduleWakeRequest {
+  employeeId?: string | null;
+  /** What to look at or do then. */
+  note: string;
+  /** Give this or afterMinutes. */
+  atUtc?: string | null;
+  afterMinutes?: number | null;
 }
 
 export interface StandingOrderQuery extends PageParams {
@@ -8956,6 +9044,8 @@ export interface Freeze {
   releasedByUserId: string | null;
   releasedFrom: string | null;
   releaseReason: string | null;
+  /** For a lineage, the title of the first work in it, for the people who may open it. */
+  subjectTitle: string | null;
   /** In a list, on active freezes the caller may look into. */
   heldCount: number | null;
   runningCount: number | null;

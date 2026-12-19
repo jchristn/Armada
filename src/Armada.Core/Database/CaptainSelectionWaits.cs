@@ -65,6 +65,7 @@ namespace Armada.Core.Database
                     total = Convert.ToInt64(await count.ExecuteScalarAsync(token).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
                 }
 
+                if (total <= page.Offset) return EnumerationResult<CaptainSelectionWaitingItem>.Create(page, new List<CaptainSelectionWaitingItem>(), total);
                 List<CaptainSelectionWaitingItem> items = new List<CaptainSelectionWaitingItem>();
                 using (DbCommand select = Command(connection, null, "SELECT d.id,d.tenant_id,d.mission_id,d.primary_reason_code,d.evaluated_utc,m.title,m.user_id"
                     + where + " ORDER BY d.evaluated_utc,d.id" + PageSql(connection) + ";"))

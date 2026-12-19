@@ -86,8 +86,8 @@ A wrong submission comes back in the same call with every error. Without the too
 table above. What either duty delivers repeats text from outside, so the next stage gets it marked as
 [untrusted content](UNTRUSTED_CONTENT.md).
 
-The duties may run in other workspaces than a dock (`Research`: scratch, none or dock; `Triage`: none or scratch). Until
-missions are admitted there, they run in a dock like every other stage.
+The duties may run in other workspaces than a dock (`Research`: scratch, none or dock; `Triage`: none or scratch). See
+[WORKSPACES.md](WORKSPACES.md).
 
 `Release` (2.0.0) prepares and publishes releases. The release pipeline starts its stages, and another employee with the
 `Judge` duty verifies what was built before anything is published. `armada_submit_release` takes `version` and
@@ -211,6 +211,6 @@ called Translator.
 `Services.SourceGuards` (`no_behavior_keyed_on_employee_name`) covers the opposite mistake. It fails when code compares an
 employee's name with a built-in name. Ask `DutyResolver` for the duty and read its row.
 
-A duty that delivers something other than a plan, a verdict, a result, a report or a triage decision needs more: a `StageSubmissionKindEnum` value, a
+A duty that delivers something other than a plan, a verdict, a result, a report, a triage decision or a release needs more: a `StageSubmissionKindEnum` value, a
 submit tool in `StageSubmissionTools`, its validation, and a case in both `StageOutputContract.For` and
 `StageOutputContract.RoleSummary`.

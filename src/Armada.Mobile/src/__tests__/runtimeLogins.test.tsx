@@ -446,6 +446,15 @@ describe('voyage assignments and mission explanations', () => {
     await fireEvent.press(screen.getByText('Open Logins'));
     expect(onOpen).toHaveBeenCalledWith('/captains?tab=logins');
   });
+
+  it('says who holds a mission that waits for a plan change', async () => {
+    await renderScreen(<AssignmentBlockerCard onOpen={jest.fn()} blocker={{
+      reason: 'AwaitingAmendment', summary: 'english', summaryKey: 'Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.',
+      summaryParams: { finding: 'fnd_1', holder: 'Planner Ana', mission: 'msn_plan' }, untilUtc: null, advice: [], blockingMissionIds: ['msn_plan'], captains: [],
+    } as never} />);
+    expect(screen.getByText('Finding fnd_1 says the plan is wrong. Planner Ana is answering it in mission msn_plan.')).toBeTruthy();
+    expect(screen.getByText('Waiting for a plan change')).toBeTruthy();
+  });
 });
 
 describe('login notifications', () => {

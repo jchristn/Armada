@@ -107,21 +107,28 @@ describe('deployment detail', () => {
     await act(async () => { await fireEvent.press(screen.getByTestId('deployment-action-confirm-confirm')); });
     expect(api.approveDeployment).toHaveBeenCalledWith('dpl_1');
     await waitFor(() => expect(screen.getByTestId('deployment-status')).toHaveTextContent('StatusRunning'));
-    expect(screen.getByTestId('deployment-verify')).toBeTruthy();
-    expect(screen.getByTestId('deployment-rollback')).toBeTruthy();
+    expect(screen.queryByTestId('deployment-rollback')).toBeNull();
   });
 
-  it('denies, and verifies or rolls back once decided', async () => {
+  it('denies, and then offers nothing to verify or roll back', async () => {
     api.getDeployment.mockResolvedValue(dep());
     api.denyDeployment.mockResolvedValue(dep({ status: 'Denied' }));
-    api.rollbackDeployment.mockResolvedValue(dep({ status: 'RollingBack' }));
     await renderW4Routes(ROUTES, '/deployments/dpl_1');
     await waitFor(() => expect(screen.getByTestId('deployment-deny')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('deployment-deny'));
     await waitFor(() => expect(screen.getByText('Deny "Deploy to production: Release 2.3" without executing it?')).toBeTruthy());
     await act(async () => { await fireEvent.press(screen.getByTestId('deployment-action-confirm-confirm')); });
     expect(api.denyDeployment).toHaveBeenCalledWith('dpl_1');
-    await waitFor(() => expect(screen.getByTestId('deployment-rollback')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('deployment-status')).toHaveTextContent('StatusDenied'));
+    expect(screen.queryByTestId('deployment-verify')).toBeNull();
+    expect(screen.queryByTestId('deployment-rollback')).toBeNull();
+  });
+
+  it('rolls back a deploy that worked', async () => {
+    api.getDeployment.mockResolvedValue(dep({ status: 'Succeeded' }));
+    api.rollbackDeployment.mockResolvedValue(dep({ status: 'RollingBack' }));
+    await renderW4Routes(ROUTES, '/deployments/dpl_1');
+    await waitFor(() => expect(screen.getByTestId('deployment-verify')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('deployment-rollback'));
     await waitFor(() => expect(screen.getByText('Run rollback for "Release 2.3"?')).toBeTruthy());
     await act(async () => { await fireEvent.press(screen.getByTestId('deployment-action-confirm-confirm')); });

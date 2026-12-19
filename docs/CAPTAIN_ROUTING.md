@@ -8,7 +8,7 @@ Set `captainPriorities` on an employee through REST, MCP, or its configuration e
 
 | Field | Meaning |
 |---|---|
-| `runtime` | Exact Armada runtime: ClaudeCode, Codex, Gemini, Cursor, Mux, OpenCode, Pi, ApiEndpoint, or Custom |
+| `runtime` | Exact Armada runtime: ClaudeCode, Codex, Gemini, Cursor, Mux, OpenCode, Pi, Antigravity, ApiEndpoint, or Custom |
 | `model` | Exact captain model identifier, ignoring case (maximum 1024 characters); no wildcard or substring matching |
 | `endpoint` | For `runtime: Mux`, an exact endpoint name ignoring case. For `runtime: ApiEndpoint`, the exact, case-sensitive managed inference endpoint ID (`mep_...`), matched against `Captain.ModelEndpointId`. Maximum 1024 characters. Other runtimes cannot set this field. |
 | `minimumTier` | Minimum effective Economy, Standard, or Premium tier; explicit captain tier overrides model classification (see Effective tier below) |
@@ -120,8 +120,8 @@ The .NET SDK uses the same contract: set `endpoint.InferenceOptions = new Infere
 The following controls remain future work and are not implied by enabling function tools:
 
 - Remote API captain approval prompts over the scoped MCP transport, with cancel/timeout and reconnect handling. Current behavior safely refuses shell calls when approval cannot be requested.
-- Per-tool approval and argument/path/command policies, tool execution deadlines, maximum tool-result size, and an MCP read-only classification contract. The present allowlist controls names, not argument-level permissions or a filesystem sandbox.
-- Per-endpoint retry/backoff and rate/concurrency/cost budgets. Request timeout exists separately as `timeoutMs`; turn limits are now configurable.
+- Per-tool approval and argument/path/command policies, tool execution deadlines, and an MCP read-only classification contract. The present allowlist controls names, not argument-level permissions or a filesystem sandbox.
+- Per-endpoint retry/backoff and rate and cost budgets. The request timeout is `timeoutMs`, and `maxIterations` and `maxConcurrentMissions` limit turns and missions.
 - Provider-specific reasoning effort, structured output/JSON schemas, native hosted tools, parallel calls and tool-choice settings. These require capability negotiation and PolyPrompt support per provider/model rather than assuming all endpoints support them.
 
 ### Context discovery
@@ -187,11 +187,11 @@ Each resume waits first, starting at `transientResumeDelaySeconds` (5) and doubl
 
 ## Checks and tier-up between stages
 
-A captain of any runtime that finishes a work stage (any employee except Product Manager, Architect, Judge, and Recorder) is checked before the stage moves on: the vessel's workflow-profile `BuildCommand` and unit-test command run in the dock (on its Harbor), within `stageCheckTimeoutMinutes` (default 15). The unit-test command is `UnitTestCommand` (full) unless `[ARMADA:UNIT-TESTS] abbreviated` appears in the mission description or, failing that, in the stage employee's rendered prompt, in which case `AbbreviatedUnitTestCommand` runs (falling back to the full command when unset). `[ARMADA:UNIT-TESTS] full` forces the full suite; the mission description wins over the employee prompt. The chosen scope is recorded as `unitTestScope` on the `StageCheckResult`. Before this release only Mux and API-endpoint stages were checked; set `verifyAllStageRuntimes` to false to restore that. A failure resumes the captain with the command output. A failed, timed-out, or unavailable check does not count as a pass. A check that fails on the stage's base commit as well is reported as a pre-existing failure, not blamed on the captain. Every check is recorded on its mission as a `mission.stage_check` event (list it with `enumerate` on events, filtered by mission) whose payload is the `StageCheckResult`: `status` is `Passed`, `Failed`, `Skipped`, or `CouldNotRun`, and `reason` says why (`RuntimeNotChecked`, `ReviewEmployee`, `VerifierReportedBlocker`, `NoDock`, `NoWorkflowProfile`, `NoCommands`, `NoNewCommit`, `HarborDisconnected`, `TimedOut`, `Error`), with the commands, the failed command and exit code, and any pre-existing failures. Only `Passed` means the stage was verified. Files the check itself produces are reverted, so build output is never committed to the branch. When a stage still cannot finish after its bounded resumes, its work is committed on the branch and one recovery attempt goes to a different eligible captain: the voyage's Architect (else Product Manager), an idle alternative from Worker priorities, the voyage's Judge (including its configured captain before the first review runs), or another eligible worker. Tenant/user visibility, employee restrictions, quarantine, and minimum tier apply. This also works for Worker > Judge pipelines with no planning stage. Recovery waits for its selected captain instead of silently falling back to the failed one. If there is no alternative, or recovery fails, the mission fails.
+A captain of any runtime that finishes a work stage (any employee except Product Manager, Architect, Judge, and Recorder) is checked before the stage moves on: the vessel's workflow-profile `BuildCommand` and unit-test command run in the dock (on its Harbor), within `stageCheckTimeoutMinutes` (default 15). The unit-test command is `UnitTestCommand` (full) unless `[ARMADA:UNIT-TESTS] abbreviated` appears in the mission description or, failing that, in the stage employee's rendered prompt, in which case `AbbreviatedUnitTestCommand` runs (falling back to the full command when unset). `[ARMADA:UNIT-TESTS] full` forces the full suite; the mission description wins over the employee prompt. The chosen scope is recorded as `unitTestScope` on the `StageCheckResult`. Set `verifyAllStageRuntimes` to false to check only Mux and API-endpoint stages. A failure resumes the captain with the command output. A failed, timed-out, or unavailable check does not count as a pass. A check that fails on the stage's base commit as well is reported as a pre-existing failure, not blamed on the captain. Every check is recorded on its mission as a `mission.stage_check` event (list it with `enumerate` on events, filtered by mission) whose payload is the `StageCheckResult`: `status` is `Passed`, `Failed`, `Skipped`, or `CouldNotRun`, and `reason` says why (`RuntimeNotChecked`, `ReviewEmployee`, `VerifierReportedBlocker`, `NoDock`, `NoWorkflowProfile`, `NoCommands`, `NoNewCommit`, `HarborDisconnected`, `TimedOut`, `Error`), with the commands, the failed command and exit code, and any pre-existing failures. Only `Passed` means the stage was verified. Files the check itself produces are reverted, so build output is never committed to the branch. When a stage still cannot finish after its bounded resumes, its work is committed on the branch and one recovery attempt goes to a different eligible captain: the voyage's Architect (else Product Manager), an idle alternative from Worker priorities, the voyage's Judge (including its configured captain before the first review runs), or another eligible worker. Tenant/user visibility, employee restrictions, quarantine, and minimum tier apply. This also works for Worker > Judge pipelines with no planning stage. Recovery waits for its selected captain instead of silently falling back to the failed one. If there is no alternative, or recovery fails, the mission fails.
 
 ### Ladder
 
-An employee's `Ladder` (RS-5.6) lists captain classes, lowest rung first, with the same matcher fields as
+An employee's `Ladder` lists captain classes, lowest rung first, with the same matcher fields as
 `CaptainPriorities`. When a work stage's captain cannot finish (its resumes are spent, or the model profile's
 `TierUpAfterResumes` is reached; an `Unclassified` exit past its resume; two unparsable tool calls in a row; two iteration-limit stops in a row; repeated
 no-op completions; Judge rejections past the rework budget; optionally an open endpoint breaker with
@@ -204,14 +204,14 @@ and Recorder stages, never tier up. Standalone missions tier up too. The rungs a
 stored in order in `employee_ladder_rungs`; the dashboard, mobile and terminal employee editors edit it
 with the same rung controls as the priorities.
 
-The tiered-up captain also gets the previous attempt's memory (RS-5.7) in the mission's tier-up note: the failure
+The tiered-up captain also gets the previous attempt's memory in the mission's tier-up note: the failure
 kind (mission kind, runtime classification and exit code), the black box rule hint for that failure (the strongest
 specific rule the catalog matches; the catch-all rule is left out), the files changed on the branch since the dock
 started (up to 25 named), and the last 2000 characters of the previous output, redacted with the black box redactor.
 Parts that are not known are left out. The previous output is then cleared from the mission so it is not read as the
 tiered-up attempt's output.
 
-Autonomous rescues (RS-5.8) reuse the same selector and memory: from the second rescue of an incident on, the rescue is
+Autonomous rescues reuse the same selector and memory: from the second rescue of an incident on, the rescue is
 pinned to the tier-up choice with the captain of the failed rescue excluded, and every rescue brief carries the last
 failed attempt's failure kind, rule hint and output tail. A rescue keeps the original mission's `CaptainTarget`
 (strict included) and its voyage: a strict target waits for a matching captain, and a tier-up outside a strict
@@ -221,7 +221,7 @@ See [Delivery operations](DELIVERY_OPERATIONS.md).
 
 ### How recovery is chosen
 
-One engine, `RecoveryPolicyEngine` (RS-5.10), decides every recovery from where the failure happened, its kind, the
+One engine, `RecoveryPolicyEngine`, decides every recovery from where the failure happened, its kind, the
 attempts already spent and the captain's recovery policy (its model profile over the global settings). It returns the
 actions to try in order; the caller carries out the first one it can and falls through to the next when it cannot (for
 example, no stronger captain is free). The decisions:
@@ -299,7 +299,7 @@ outside the set.
 
 ## Capability-aware routing (1.5.0)
 
-Four rules use what Armada measures about each model (archive/RELIABILITY_SIMPLICITY_PLAN.md RS-8.4 to RS-8.7).
+Four rules use what Armada measures about each model.
 
 ### Served context is a hard filter
 
@@ -512,7 +512,7 @@ that assigns the mission to the captain: a capped login's row is locked and its 
 again, and a claim that would exceed the limit is refused and held with `LoginConcurrencyLimit`.
 
 A Harbor that cannot run logins is judged only while it is connected. A captain bound to a login (other than a host
-default login) on a connected Harbor without the `runtime-logins` capability (a 1.5.0 Harbor) is held at admission with
+default login) on a connected Harbor without the `runtime-logins` capability is held at admission with
 `HarborLacksRuntimeLogins` and the action "update the Harbor", instead of failing at launch. If the Harbor's
 capabilities are unknown (it is not connected), the captain stays eligible and placement decides; a launch that still
 reaches such a Harbor fails on the Admiral with `RuntimeLoginUnavailable` and the same message, never silently as the
@@ -529,9 +529,9 @@ usage, and off for a captain, and you can change it before you dispatch.
 
 | Surface | Where the picker is | Strict |
 |---|---|---|
-| Dashboard | "Who runs it" on Dispatch, Voyage create and the planning dispatch card; the stage target dialog on a pipeline | Follows the kind; the live preview says whether a strict mission would wait or fall back |
+| Dashboard | "Who runs it" on Dispatch and Voyage create; the stage target dialog on a pipeline | Follows the kind; the live preview says whether a strict mission would wait or fall back |
 | Mobile | "Who runs it" on Dispatch, Voyage create and the conversation dispatch form | Same defaults (the mobile app uses the dashboard's target rules) |
-| TUI | The target selector on Dispatch, Voyage create, Planning, the dispatch form of a conversation and the pipeline stage form | Follows the kind ("Strict: wait for a match instead of running elsewhere") |
+| TUI | The target selector on Dispatch, Voyage create, the dispatch form of a conversation and the pipeline stage form | Follows the kind ("Strict: wait for a match instead of running elsewhere") |
 | VS Code | The captain target fields of the dispatch commands | "Default (on for a login or runtime, off for a captain)", or on or off |
 | Helm CLI | `--captain`, `--login` or `--runtime` with `--strategy` on `mission create`, `voyage create`, `go` and `pipeline stage-target` | `--strict` is the default for `--login` and `--runtime`; pass `--no-strict` for a preference |
 

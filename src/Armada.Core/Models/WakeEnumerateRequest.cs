@@ -4,7 +4,7 @@ namespace Armada.Core.Models
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Paging and filters for the list of wakes. Status is the wake's state (Claimed, Running, Ended).
+    /// Paging and filters for the list of wakes. Status is the wake's state (Waiting, Claimed, Running, Ended).
     /// </summary>
     public class WakeEnumerateRequest : EnumerationQuery
     {

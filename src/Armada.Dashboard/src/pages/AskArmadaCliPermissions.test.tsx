@@ -32,6 +32,7 @@ vi.mock('armada-ai-client', async (importOriginal) => {
     getConversationActions: vi.fn(),
     getCaptainTools: vi.fn(),
     listCaptains: vi.fn(),
+    getExecutiveReadiness: vi.fn(async () => null),
     listVessels: vi.fn(),
     listPipelines: vi.fn(),
     enumerateFleetActions: vi.fn(),
@@ -143,7 +144,7 @@ beforeEach(() => {
 describe('Ask draft from another page', () => {
   it('puts a draft passed in the route state in the message box of a new conversation', async () => {
     renderAt('/executives/emp_1', { draft: 'About vessel "app" (vsl_1):\n\n' });
-    const box = await screen.findByRole('combobox', { name: 'Message' });
+    const box = await screen.findByRole('textbox', { name: 'Message' });
     await waitFor(() => expect(box).toHaveValue('About vessel "app" (vsl_1):\n\n'));
   });
 });

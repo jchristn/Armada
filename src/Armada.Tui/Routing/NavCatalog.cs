@@ -87,7 +87,7 @@ namespace Armada.Tui.Routing
             if (item.To == "/dispatch") return path.StartsWith("/backlog") || path.StartsWith("/objectives") || path.StartsWith("/planning") || path.StartsWith("/plans");
             if (item.To == "/activity") return path.StartsWith("/history") || path.StartsWith("/requests") || path.StartsWith("/events") || path.StartsWith("/jobs") || path.StartsWith("/lineages") || path.StartsWith("/agent-tasks");
             if (item.To == "/delivery") return path.StartsWith("/checks") || path.StartsWith("/environments") || path.StartsWith("/deployments") || path.StartsWith("/releases") || path.StartsWith("/registries") || path.StartsWith("/incidents") || path.StartsWith("/runbooks");
-            if (item.To == "/server") return path.StartsWith("/doctor") || path.StartsWith("/settings") || path.StartsWith("/admin") || path.StartsWith("/storage") || path.StartsWith("/vault") || path.StartsWith("/cli-permissions");
+            if (item.To == "/server") return path.StartsWith("/doctor") || path.StartsWith("/settings") || path.StartsWith("/admin") || path.StartsWith("/storage") || path.StartsWith("/vault") || path.StartsWith("/chat") || path.StartsWith("/cli-permissions");
             return false;
         }
 
@@ -130,7 +130,7 @@ namespace Armada.Tui.Routing
                 new[]
                 {
                     new NavItem("/api-explorer", "API Explorer", "Browse the live OpenAPI document, execute requests, and inspect responses", "A", "x"),
-                    new NavItem("/server", "Settings", "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents and guards as tabs", "S", "s"),
+                    new NavItem("/server", "Settings", "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs", "S", "s"),
                 }));
             return sections.AsReadOnly();
         }

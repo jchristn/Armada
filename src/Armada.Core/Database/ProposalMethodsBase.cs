@@ -309,7 +309,7 @@ namespace Armada.Core.Database
         private async Task<EnumerationResult<Proposal>> ReadPageAsync(PagedQuery query, string where, string direction, Action<DbCommand> bind, CancellationToken token)
         {
             long total = await _Sql.ScalarLongAsync("SELECT COUNT(*)" + where + ";", bind, token).ConfigureAwait(false);
-            List<Proposal> page = await _Sql.QueryAsync("SELECT " + _Columns + where + " ORDER BY created_utc " + direction + ", id " + direction + _Sql.Page(query.Offset, query.Limit) + ";",
+            List<Proposal> page = total <= query.Offset ? new List<Proposal>() : await _Sql.QueryAsync("SELECT " + _Columns + where + " ORDER BY created_utc " + direction + ", id " + direction + _Sql.Page(query.Offset, query.Limit) + ";",
                 bind, reader => FromReader(reader, false), token).ConfigureAwait(false);
             return EnumerationResult<Proposal>.Create(query, page, total);
         }

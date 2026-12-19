@@ -68,7 +68,7 @@ namespace Armada.Tui.Services
         #region Private-Members
 
         private static readonly Regex _IcuPluralStart = new Regex(@"\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*plural\s*,", RegexOptions.Compiled);
-        private static readonly Regex _WordWithUse = new Regex(@"^(\s*[A-Z][a-z]+)\|(?:verb|noun|work)(\s*)$", RegexOptions.Compiled);
+        private static readonly Regex _WordWithUse = new Regex(@"^(\s*[A-Z][a-z]+(?: [A-Z][a-z]+)?)\|(?:verb|noun|work|tab)(\s*)$", RegexOptions.Compiled);
         private volatile I18nCatalog? _Catalog = null;
         private volatile string _Locale = "en";
 

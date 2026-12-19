@@ -54,7 +54,8 @@ def sync(
 
      Rebases the mission branch onto the current target and lands it. Only available for WorkProduced or
     LandingFailed missions. A landing that is held (LandingHeld) because the employee that asked for the
-    work may not land it is allowed by this call.
+    work may not land it is allowed by this call. Work that builds on a mission whose held landing has
+    not happened is refused (409) until that one has landed.
 
     Args:
         id (str): Mission ID (msn_ prefix)
@@ -83,7 +84,8 @@ async def asyncio(
 
      Rebases the mission branch onto the current target and lands it. Only available for WorkProduced or
     LandingFailed missions. A landing that is held (LandingHeld) because the employee that asked for the
-    work may not land it is allowed by this call.
+    work may not land it is allowed by this call. Work that builds on a mission whose held landing has
+    not happened is refused (409) until that one has landed.
 
     Args:
         id (str): Mission ID (msn_ prefix)

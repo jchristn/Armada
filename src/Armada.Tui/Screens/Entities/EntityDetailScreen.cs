@@ -301,6 +301,7 @@ namespace Armada.Tui.Screens.Entities
                 }));
             }
 
+            if (LiveEvents.Any()) Context.Events.Reconnected += OnReconnected;
             Context.Names.Changed += OnNames;
             if (IsCreateMode) OnCreateMode();
             else Reload();
@@ -310,6 +311,7 @@ namespace Armada.Tui.Screens.Entities
         public override void OnDeactivated()
         {
             Context.Names.Changed -= OnNames;
+            Context.Events.Reconnected -= OnReconnected;
             foreach (IDisposable sub in _Subscriptions) sub.Dispose();
             _Subscriptions.Clear();
         }
@@ -561,6 +563,11 @@ namespace Armada.Tui.Screens.Entities
         #endregion
 
         #region Private-Methods
+
+        private void OnReconnected(object? sender, EventArgs args)
+        {
+            if (!IsCreateMode) Reload();
+        }
 
         // Rows hold their text, so names that arrive after the record are written by reading it again.
         private void OnNames()

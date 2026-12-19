@@ -656,7 +656,7 @@ namespace Armada.Core.Services
             string tenantId = String.IsNullOrEmpty(caller.TenantId) ? Constants.DefaultTenantId : caller.TenantId;
             Employee? employee = await EmployeeScopeLookup.ReadAsync(_Database, tenantId, request.Employee.Trim(), caller.IsAdmin || caller.IsTenantAdmin ? null : caller.UserId, token).ConfigureAwait(false);
             if (employee == null) return Refuse(EmployeeWriteStatusEnum.NotFound, "Employee not found: " + request.Employee.Trim() + ".");
-            if (String.IsNullOrWhiteSpace(request.Text)) return Refuse(EmployeeWriteStatusEnum.Invalid, "text is required: what you ask " + employee.Name + ".");
+            if (String.IsNullOrWhiteSpace(request.Text)) return Refuse(EmployeeWriteStatusEnum.Invalid, "text is required: your question or request for " + employee.Name + ".");
             if (employee.Status != EmployeeStatusEnum.Active) return Refuse(EmployeeWriteStatusEnum.Invalid, employee.Name + " is " + employee.Status.ToString().ToLowerInvariant() + " and takes no new work.");
             bool remote = employee.RuntimeKind == EmployeeRuntimeKindEnum.Remote;
             if (remote)

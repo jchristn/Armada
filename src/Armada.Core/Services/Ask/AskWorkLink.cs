@@ -30,6 +30,12 @@ namespace Armada.Core.Services.Ask
         /// </summary>
         public bool RefreshOnly { get; set; } = false;
 
+        /// <summary>
+        /// True when the action sets work going again that may have ended before (a restart, a merge): the item is followed
+        /// until it ends once more, and that end is reported too.
+        /// </summary>
+        public bool Reopens { get; set; } = false;
+
         #endregion
 
         #region Private-Members

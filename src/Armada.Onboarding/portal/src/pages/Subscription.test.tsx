@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { Subscription } from './Subscription';
 import { StaffAccount } from './staff/StaffAccount';
 import { mockFetch, renderPage, userSession } from '../test/utils';
@@ -33,6 +33,22 @@ describe('Usage against entitlements', () => {
     renderPage(<Subscription />, { session: { session: userSession } });
     await screen.findByText('Usage and limits');
     expect(rowOf('Wakes, last 30 days')).toBe('Not known (limit 200 a day)');
+  });
+
+  it('names both ways out of cancelling, and the free plan beside it', async () => {
+    const plan = { Description: null, Currency: 'usd', Public: true, Entitlements: null };
+    mockFetch({
+      'GET /subscription': { body: { ...subscription, PlanName: 'Team', CurrentPeriodEndUtc: '2027-01-18T00:00:00Z' } },
+      'GET /plans': { body: [{ ...plan, Name: 'Free', DisplayName: 'Free', MonthlyPriceCents: 0 }, { ...plan, Name: 'Team', DisplayName: 'Team', MonthlyPriceCents: 4900 }] },
+    });
+    renderPage(<Subscription />, { session: { session: { ...userSession, IsTenantAdmin: true } } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel subscription' }));
+    const dialog = screen.getByRole('alertdialog');
+    expect([...dialog.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Keep subscription', 'Cancel subscription']);
+    expect(dialog).toHaveTextContent('switch to the free plan below');
+    fireEvent.click(screen.getByRole('button', { name: 'Keep subscription' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to Free' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('This plan costs nothing.');
   });
 
   it('shows staff the same of an account', async () => {

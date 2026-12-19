@@ -94,6 +94,11 @@ namespace Armada.Core.Models
         public string? ReleaseReason { get; set; } = null;
 
         /// <summary>
+        /// For a lineage, the title of the first work in it, for the people who may open it. It is read with the freeze and not stored.
+        /// </summary>
+        public string? SubjectTitle { get; set; } = null;
+
+        /// <summary>
         /// Pieces of work it keeps from starting or landing, filled in by the list and null otherwise.
         /// </summary>
         public int? HeldCount { get; set; } = null;

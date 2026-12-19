@@ -3,7 +3,7 @@ import { orderWord } from '@dashboard/lib/executiveRecords';
 import { scheduleText, WAKE_OUTCOME_NAME } from '@dashboard/lib/standingOrders';
 import { ResourceRow } from '../../components/resource/ResourceRow';
 import { useLocale } from '../../i18n/LocaleContext';
-import { canPause, canResume, type OrderActions } from './useOrderActions';
+import { canPause, canResume, resumeLabel, type OrderActions } from './useOrderActions';
 
 /** One standing order in a list: who holds it, when it wakes next, and how its last wake ended. Swipe to pause or resume it. */
 export function OrderRow({ order, actions, showEmployee = true, selected, onPress }: {
@@ -26,7 +26,7 @@ export function OrderRow({ order, actions, showEmployee = true, selected, onPres
       onPress={onPress}
       actions={[
         ...(canPause(order) ? [{ key: 'pause', label: t('Pause'), icon: 'pause-outline' as const, onPress: () => actions.pause(order) }] : []),
-        ...(canResume(order) ? [{ key: 'resume', label: t('Resume the order'), icon: 'play-outline' as const, onPress: () => actions.resume(order) }] : []),
+        ...(canResume(order) ? [{ key: 'resume', label: t(resumeLabel(order)), icon: 'play-outline' as const, onPress: () => actions.resume(order) }] : []),
       ]}
       testID={`order-${order.id}`}
     />

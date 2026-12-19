@@ -202,6 +202,7 @@ namespace Armada.Core.Services
             WakeTelemetry.Ended(wake);
             // The wake is over, so its order has to hear of it: one that does not stays due at an instant that was used.
             StandingOrder? order = await ApplyAsync(wake, CancellationToken.None).ConfigureAwait(false);
+            if (wake.IsOnce && expected != WakeStateEnum.Waiting) await TellOfOnceAsync(wake).ConfigureAwait(false);
             Changed(wake, order);
             return true;
         }
@@ -407,6 +408,21 @@ namespace Armada.Core.Services
             }
             else order.NextDueUtc = StandingOrderSchedule.NextAfter(order, _Settings.Wakes, now, Sample()) ?? now.AddMinutes(max);
             return null;
+        }
+
+        // No order stands behind a one-time wake, so nothing is held and it does not come again. The person it was for hears when
+        // it needs them, and also when it did not do what it was asked for.
+        private async Task TellOfOnceAsync(Wake wake)
+        {
+            if (!WakeBackoff.Holds(wake.Outcome!.Value) && wake.Outcome != WakeOutcomeEnum.Failed && wake.Outcome != WakeOutcomeEnum.Skipped) return;
+            try
+            {
+                await _Desk.RaiseAttentionAsync(OneTimeWakeOrder.Of(wake), wake, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "could not tell anyone of one-time wake " + wake.Id + ": " + ex.Message);
+            }
         }
 
         // The login of the captain that ran the wake, for its attribution.

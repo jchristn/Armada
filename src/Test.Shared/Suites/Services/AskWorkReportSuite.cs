@@ -70,6 +70,17 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("outcome_report_outside_a_repository", "Research outside a repository gives its report, and nothing of it lands", TestTags.Positive, () =>
+            {
+                StageSubmissionEnvelope report = new StageSubmissionEnvelope { Kind = StageSubmissionKindEnum.Report, Report = new StageReportSubmission { Summary = "The free plan allows 60 requests a minute.", Body = "The limits page says so.", Sources = new List<StageReportSource> { new StageReportSource { Title = "Limits", Url = "https://example.com/limits" } }, Confidence = "high" } };
+                Mission mission = new Mission("Read the limit") { Status = MissionStatusEnum.Complete, Duty = DutyEnum.Research, WorkspaceKind = WorkspaceKindEnum.Scratch, AgentOutput = "Submitted." + Armada.Core.Services.StageSubmissionText.Block(report, "sbm_1") };
+                AssertEqual("The free plan allows 60 requests a minute.\n\nThe limits page says so.", AskWorkResultBuilder.FinalMessage(mission));
+                AssertEqual(null, AskWorkSnapshotBuilder.LandingOutcome(mission, null));
+                mission.WorkspaceKind = WorkspaceKindEnum.Dock;
+                AssertEqual("Landed", AskWorkSnapshotBuilder.LandingOutcome(mission, null));
+                return Task.CompletedTask;
+            }));
+
             cases.Add(Case("outcome_failed_mission", "The outcome of failed work lists the failed mission first with its failure reason", TestTags.Negative, () =>
             {
                 TrackedWorkSnapshot snapshot = VoyageSnapshot(TrackedWorkStateEnum.Failed,
@@ -167,8 +178,12 @@ namespace Test.Shared.Suites.Services
                 AskFinishedVoyage v = await CreateFinishedVoyageAsync(h, thread, captain).ConfigureAwait(false);
 
                 TrackedWorkSnapshot snapshot = await h.Threads.Snapshots.BuildAsync(v.Work).ConfigureAwait(false);
+                string leftOut = "Reporter left 1 file(s) out of its commit: test/new.test.js. They are not on the branch.";
+                await db.Events.CreateAsync(new ArmadaEvent(StageCheckRunner.ChangesSetAsideEvent, leftOut) { TenantId = Constants.DefaultTenantId, MissionId = snapshot.Missions.Single().Id }).ConfigureAwait(false);
                 AskWorkResult result = await h.Tracker.Results.BuildAsync(v.Work, snapshot).ConfigureAwait(false);
                 AskWorkMissionResult row = result.Missions.Single();
+                AssertContains("  - " + leftOut, AskWorkOutcomeFormatter.FormatOutcome(snapshot, result), "a person reads what is not on the branch");
+                AssertContains("  " + leftOut, AskWorkOutcomeFormatter.FormatReportContext(snapshot, result), "and so does the one who reports");
                 AssertEqual("DocConverter", row.VesselName);
                 AssertEqual("All 412 tests passed.", row.FinalMessage, "the captain's final message");
                 AssertEqual(185000L, row.DurationMs, "mission runtime");

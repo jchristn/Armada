@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { useLocale } from '../context/LocaleContext';
 import type { FirstAnswer } from '../lib/useFirstAnswer';
 import { SETUP_TOOLTIPS } from '../lib/setupWizard';
@@ -10,6 +10,8 @@ interface FirstAnswerPanelProps {
   question: string;
   onQuestionChange: (question: string) => void;
   answer: FirstAnswer;
+  /** Why no agent can answer yet, in place of the general advice. */
+  note: ReactNode;
   /** A vessel and a captain are chosen. */
   ready: boolean;
   onAsk: (event?: FormEvent) => void;
@@ -20,7 +22,7 @@ interface FirstAnswerPanelProps {
 }
 
 /** The last step of the setup wizard: ask the built-in executive about the vessel, wait, and read its answer. */
-export default function FirstAnswerPanel({ executive, vesselName, question, onQuestionChange, answer, ready, onAsk, onChooseCaptain, onOpenConversation, onOpenVessel, onFinish }: FirstAnswerPanelProps) {
+export default function FirstAnswerPanel({ executive, vesselName, question, onQuestionChange, answer, note, ready, onAsk, onChooseCaptain, onOpenConversation, onOpenVessel, onFinish }: FirstAnswerPanelProps) {
   const { t } = useLocale();
   const { state } = answer;
   const running = state === 'asking' || state === 'waiting';
@@ -47,6 +49,8 @@ export default function FirstAnswerPanel({ executive, vesselName, question, onQu
         <textarea id="wizard-question" rows={4} title={t(SETUP_TOOLTIPS.question)} value={question} readOnly={running} onChange={(event) => onQuestionChange(event.target.value)} />
       </div>
 
+      {note}
+
       <div aria-live="polite">
         {running && (
           <div className="wizard-result wizard-result-info" role="status">
@@ -57,7 +61,7 @@ export default function FirstAnswerPanel({ executive, vesselName, question, onQu
                 : t('{{executive}} is reading the repository. The first answer can take a minute or two.', { executive }))}
           </div>
         )}
-        {state === 'failed' && (
+        {state === 'failed' && !note && (
           <div className="wizard-result wizard-result-error" role="alert">
             <strong>{t('No answer this time.')}</strong>{' '}
             {answer.error && <span>{answer.error} </span>}

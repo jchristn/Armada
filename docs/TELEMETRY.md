@@ -1,8 +1,7 @@
 # Telemetry and Observability
 
 Armada can export OpenTelemetry metrics and logs to a Prometheus / Loki / Grafana stack.
-Telemetry is **disabled by default** -- a fresh install ships no telemetry surface until an operator
-opts in.
+Telemetry is **disabled by default**: a fresh install exports nothing until an operator opts in.
 
 ## How it works
 
@@ -389,6 +388,7 @@ The alert `ArmadaA2AAuthenticationFailures` fires when more than 20 credentials 
 a peer with an old credential, or someone guessing. The "Armada A2A" dashboard shows these series and those of the A2A
 server. Many `rate_limited`
 outcomes mean a peer's rates or the tenant's `MaxPeerTasksPerHour` are too low for what it sends.
+
 ### Inboxes and notifications
 
 Added in 2.0.0. Labels hold kinds and outcomes, never an employee or an endpoint.
@@ -489,7 +489,7 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_sessions_turns_total`, `armada_sessions_prompt_chars` | counter, histogram | `outcome`, `runtime` | Conversation turns and their prompt length. `outcome` is `resumed` (continued the last turn's session), `fresh`, or `fell_back` (could not continue it and ran fresh) |
 | `armada_triggers_fires_total` | counter | `kind`, `outcome` | Deliveries triggers received. `kind` is `webhook`, `event` or `github`; `outcome` is `accepted`, `bad_signature`, `replayed`, `too_large`, `rate_limited`, `disabled` or `ignored` ([TRIGGERS.md](TRIGGERS.md)) |
 
-The gauges are counted by the health check, at most once a minute. "Armada Attention and Escalations" and "Armada Guards and
+The gauges are counted by the health check, at most once a minute. "Armada Attention and Escalations", "Armada Guards and
 Freezes" and "Armada Organization" show these series, "Armada Agent Traffic" those of consults, messages and findings, and
 "Armada A2A" those of A2A.
 
@@ -609,26 +609,26 @@ Open Grafana at http://127.0.0.1:3001 -> Dashboards -> Armada -> "Armada Usage".
 
 Config files live under `docker/armada/observability/`:
 
-- `prometheus.yml` -- scrape config
-- `prometheus-rules.yml` -- alert rules
-- `alertmanager.yml` -- receivers of the optional Alertmanager
-- `loki-config.yaml` -- single-binary Loki config
-- `grafana/provisioning/` -- datasource and dashboard providers
-- `grafana/dashboards/armada-reliability.json` -- the reliability dashboard
-- `grafana/dashboards/armada-pipeline-reliability.json` -- pipeline reliability per model and duty: completion rate, failure kinds, runtime failure kinds, repairs, tier-ups, dispatch latency and attempt duration (filter by model and duty)
-- `grafana/dashboards/armada-fleet-operations.json` -- fleet actions, vessel health, and vessel import
-- `grafana/dashboards/armada-usage.json` -- usage capture operations
-- `grafana/dashboards/armada-captain-selection.json` -- captain selection, admission and reservations
-- `grafana/dashboards/armada-concurrency.json` -- slot wait, waits by gate, slot utilization, admission locks and limit violations
-- `grafana/dashboards/armada-wakes.json` -- wakes by outcome and source, wake lag and interval, trigger deliveries, inbox items
-- `grafana/dashboards/armada-organization.json` -- headcount, depth and span, hires, retunes, trials, assignments, directory lookups and the guard trips of hiring and retuning
-- `grafana/dashboards/armada-attention.json` -- what waits for a person, answers and decisions with the time they took, elevations and reveals, and turns
-- `grafana/dashboards/armada-guards.json` -- guard trips, freezes and the time to release them, and lineages
-- `grafana/dashboards/armada-agent-traffic.json` -- consults, messages, findings, disputes, fan-outs and memory
-- `grafana/dashboards/armada-a2a.json` -- A2A requests, cards, tasks in and out, refused credentials, push notifications and chains stopped at the hop limit
-- `grafana/dashboards/armada-publishing.json` -- keys close to their expiry, releases and their stages, refused publishes, publish intents and what became of stopped pushes, answers of registries, secrets handed to runs, and outward posts
-- `grafana/dashboards/armada-storage.json` -- file bytes, database allocation and storage collections
-- `grafana/dashboards/armada-runtime-logins.json` -- logins by runtime and status, signed-out or expired logins, verifications by result, login cooldowns, and selections by strategy and by target kind
+- `prometheus.yml`: scrape config
+- `prometheus-rules.yml`: alert rules
+- `alertmanager.yml`: receivers of the optional Alertmanager
+- `loki-config.yaml`: single-binary Loki config
+- `grafana/provisioning/`: datasource and dashboard providers
+- `grafana/dashboards/armada-reliability.json`: the reliability dashboard
+- `grafana/dashboards/armada-pipeline-reliability.json`: pipeline reliability per model and duty: completion rate, failure kinds, runtime failure kinds, repairs, tier-ups, dispatch latency and attempt duration (filter by model and duty)
+- `grafana/dashboards/armada-fleet-operations.json`: fleet actions, vessel health, and vessel import
+- `grafana/dashboards/armada-usage.json`: usage capture operations
+- `grafana/dashboards/armada-captain-selection.json`: captain selection, admission and reservations
+- `grafana/dashboards/armada-concurrency.json`: slot wait, waits by gate, slot utilization, admission locks and limit violations
+- `grafana/dashboards/armada-wakes.json`: wakes by outcome and source, wake lag and interval, trigger deliveries, inbox items
+- `grafana/dashboards/armada-organization.json`: headcount, depth and span, hires, retunes, trials, assignments, directory lookups and the guard trips of hiring and retuning
+- `grafana/dashboards/armada-attention.json`: what waits for a person, answers and decisions with the time they took, elevations and reveals, and turns
+- `grafana/dashboards/armada-guards.json`: guard trips, freezes and the time to release them, and lineages
+- `grafana/dashboards/armada-agent-traffic.json`: consults, messages, findings, disputes, fan-outs and memory
+- `grafana/dashboards/armada-a2a.json`: A2A requests, cards, tasks in and out, refused credentials, push notifications and chains stopped at the hop limit
+- `grafana/dashboards/armada-publishing.json`: keys close to their expiry, releases and their stages, refused publishes, publish intents and what became of stopped pushes, answers of registries, secrets handed to runs, and outward posts
+- `grafana/dashboards/armada-storage.json`: file bytes, database allocation and storage collections
+- `grafana/dashboards/armada-runtime-logins.json`: logins by runtime and status, signed-out or expired logins, verifications by result, login cooldowns, and selections by strategy and by target kind
 
 ## Local (non-Docker) use
 
@@ -658,7 +658,7 @@ request. A host needs its own configured exporter to deliver its provider spans.
 Telemetry listener/export failures cannot fail capture or dispatch. The server
 also subscribes to Watson's activity source; no duplicate HTTP counters are added.
 
-The bundled compose files now send OTLP to `otel-collector:4317`. The collector
+The bundled compose files send OTLP to `otel-collector:4317`. The collector
 exports metrics on its private `9465` endpoint for Prometheus, traces to Tempo,
 and background logs through Loki's OTLP endpoint. Direct Admiral Prometheus/Loki
 exports are disabled in the bundled settings to avoid duplicate series and logs.

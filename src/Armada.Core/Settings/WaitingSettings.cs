@@ -19,6 +19,7 @@ namespace Armada.Core.Settings
 
         /// <summary>
         /// Minutes after which the manager of a waiting mission's employee is told that it waits, 0 to 43200. 0 tells nobody.
+        /// Needs You names a repository whose merges wait for a remote that cannot be reached after the same time.
         /// </summary>
         public int ManagerNoticeMinutes
         {

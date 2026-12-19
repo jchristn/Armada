@@ -14,7 +14,7 @@ scripts. Each OS can only build its own native formats, so build on all three OS
 
 ## Supported install paths
 
-Armada ships these install paths and no others (decision D1 in `archive/V1_READINESS.md`):
+Armada ships these install paths and no others:
 
 | Platform | Deliverable | Channel in `publisher.json` |
 |----------|-------------|-----------------------------|

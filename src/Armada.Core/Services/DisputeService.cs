@@ -187,8 +187,7 @@ namespace Armada.Core.Services
                     throw new UnauthorizedAccessException("You can read this dispute but not decide it. Its executive's owner, the approvers of the office and the tenant admins can.");
             }
 
-            if (dispute.State == DisputeStateEnum.Decided) throw new DisputeDecidedException(dispute);
-            if (dispute.State != DisputeStateEnum.Open) throw Moved(dispute.Id);
+            if (dispute.State != DisputeStateEnum.Open) throw await MovedAsync(caller, dispute.Id, token).ConfigureAwait(false);
             await _Freezes.RequireDeciderOpenAsync(caller, dispute.TenantId, dispute.LineageId, token).ConfigureAwait(false);
             if (request.Decision == null || !Enum.IsDefined(request.Decision.Value)) throw new ArgumentException("decision must be one of " + String.Join(", ", Enum.GetNames<DisputeDecisionEnum>()) + ".");
             if (String.IsNullOrWhiteSpace(request.Reason)) throw new ArgumentException("reason is required. Both employees read it.");
@@ -214,7 +213,7 @@ namespace Armada.Core.Services
             dispute.DecidedByUserId = run ? null : caller.UserId;
             dispute.DecidedUtc = _UtcNow();
             if (!run) dispute.Level = EscalationLevelEnum.Person;
-            if (!await _Database.Disputes.TryUpdateAsync(dispute, from, token).ConfigureAwait(false)) throw Moved(dispute.Id);
+            if (!await _Database.Disputes.TryUpdateAsync(dispute, from, token).ConfigureAwait(false)) throw await MovedAsync(caller, dispute.Id, token).ConfigureAwait(false);
             EscalationTelemetry.CountDispute(dispute.Decision.Value.ToString());
             _Logging.Info(_Header + "dispute over " + dispute.Id + " decided: " + dispute.Decision);
             Changed(dispute);
@@ -412,6 +411,16 @@ namespace Armada.Core.Services
         private static string? Clip(string? text, int max)
         {
             return text == null || text.Length <= max ? text : text.Substring(0, max);
+        }
+
+        // A run reads the decision and its reason, because both bind it. A person reads who was faster.
+        private async Task<InvalidOperationException> MovedAsync(AuthContext caller, string id, CancellationToken token)
+        {
+            AlreadyAnsweredDetail? given = await new GivenAnswerReader(_Database).ReadAsync(caller.TenantId, id, token).ConfigureAwait(false);
+            if (given == null) return Moved(id);
+            if (CallerKinds.IsRun(caller)) return new DisputeDecidedException((await _Database.Disputes.ReadAsync(id, token).ConfigureAwait(false))!);
+            given.Code = DisputeDecidedException.ErrorCode;
+            return new AlreadyAnsweredException(given, caller.UserId);
         }
 
         private static InvalidOperationException Moved(string id)

@@ -203,9 +203,10 @@ namespace Armada.Helm
             HelpRow("report", "Reports employees file");
             HelpRow("brief", "What an executive reports to its owner");
             HelpRow("order", "Standing orders: what an employee looks after, and when it wakes");
-            HelpRow("wake", "The wakes of standing orders");
+            HelpRow("wake", "Wakes of standing orders, and one-time wakes (schedule, cancel)");
             HelpRow("trigger", "What starts work on a webhook, an event or a GitHub delivery");
             HelpRow("notify", "Addresses Armada posts events to");
+            HelpRow("chat connection | link | person | post | manifest", "Slack and Microsoft Teams: connect them, link channels and your own account");
 
             HelpHeading("Publishing and secrets");
             HelpRow("release start <vessel> --dry-run", "What a release would publish, and what is missing");
@@ -1073,11 +1074,16 @@ namespace Armada.Helm
             });
             config.AddBranch("wake", wake =>
             {
-                wake.SetDescription("The wakes of standing orders");
+                wake.SetDescription("Wakes of standing orders, and one-time wakes");
                 wake.AddCommand<WakeListCommand>("list")
                     .WithDescription("List wakes");
                 wake.AddCommand<WakeListCommand>("show")
                     .WithDescription("Show a wake");
+                wake.AddCommand<WakeScheduleCommand>("schedule")
+                    .WithDescription("Wake an employee once, at a time or after a delay")
+                    .WithExample("wake", "schedule", "Watcher", "\"Check that the deploy is healthy\"", "--after", "2h");
+                wake.AddCommand<WakeCancelCommand>("cancel")
+                    .WithDescription("Cancel a one-time wake that still waits");
             });
             config.AddBranch("consult", consult =>
             {
@@ -1227,6 +1233,8 @@ namespace Armada.Helm
                     .WithDescription("Stop the Admiral server");
                 server.AddCommand<ServerRestartCommand>("restart")
                     .WithDescription("Restart the Admiral server");
+                server.AddCommand<ServerResetAdminCommand>("reset-admin")
+                    .WithDescription("Give an administrator who lost the password a one-time sign-in code, on the Admiral's computer");
             });
 
             config.AddBranch("config", cfg =>
@@ -1244,6 +1252,8 @@ namespace Armada.Helm
                 .WithDescription("Sign in to the Admiral and keep the session for later commands");
             config.AddCommand<LogoutCommand>("logout")
                 .WithDescription("Sign out and forget the stored session");
+            config.AddCommand<PasswordCommand>("password")
+                .WithDescription("Change your password (ends your other sessions)");
             config.AddCommand<WhoamiCommand>("whoami")
                 .WithDescription("Show who you are signed in as");
             config.AddBranch("token", tokens =>
@@ -1375,6 +1385,49 @@ namespace Armada.Helm
                 briefs.AddCommand<BriefShowCommand>("show")
                     .WithDescription("Show a brief, the newest when no id is given");
             });
+            config.AddBranch("chat", chat =>
+            {
+                chat.SetDescription("Slack and Microsoft Teams: talk to executives there, and follow what employees do");
+                chat.AddBranch("connection", connections =>
+                {
+                    connections.SetDescription("The Slack workspaces and Teams bots Armada is connected to");
+                    connections.AddCommand<ChatConnectionListCommand>("list").WithDescription("List connections and how they stand");
+                    connections.AddCommand<ChatConnectionShowCommand>("show").WithDescription("Show a connection: how it stands, and what helps");
+                    connections.AddCommand<ChatConnectionAddCommand>("add").WithDescription("Connect Slack or Teams; its tokens are typed without echo or read from files")
+                        .WithExample("chat", "connection", "add", "acme", "--provider", "Slack")
+                        .WithExample("chat", "connection", "add", "contoso", "--provider", "Teams", "--tenant-id", "<id>", "--app-id", "<id>", "--client-secret-file", "./secret.txt");
+                    connections.AddCommand<ChatConnectionUpdateCommand>("update").WithDescription("Change a connection, turn it on or off, or replace its credentials");
+                    connections.AddCommand<ChatConnectionRemoveCommand>("remove").WithDescription("Remove a connection, its links and its linked accounts; conversations stay");
+                });
+                chat.AddCommand<ChatManifestCommand>("manifest").WithDescription("Print or save what creates the app at Slack, or the app package of Teams")
+                    .WithExample("chat", "manifest", "Slack")
+                    .WithExample("chat", "manifest", "Teams", "--connection", "contoso", "--output", "armada-teams.zip");
+                chat.AddBranch("link", links =>
+                {
+                    links.SetDescription("The channels Armada works in, and what each is for");
+                    links.AddCommand<ChatLinkListCommand>("list").WithDescription("List linked channels");
+                    links.AddCommand<ChatLinkShowCommand>("show").WithDescription("Show a linked channel");
+                    links.AddCommand<ChatLinkAddCommand>("add").WithDescription("Link a channel to an executive, a team, a piece of work or Needs You")
+                        .WithExample("chat", "link", "add", "acme", "https://acme.slack.com/archives/C0123456789", "--kind", "Office", "--employee", "Ava")
+                        .WithExample("chat", "link", "add", "acme", "direct", "--kind", "NeedsYou");
+                    links.AddCommand<ChatLinkUpdateCommand>("update").WithDescription("Change a linked channel, or turn it on or off");
+                    links.AddCommand<ChatLinkRemoveCommand>("remove").WithDescription("Remove the link of a channel; conversations stay");
+                    links.AddCommand<ChatLinkTestCommand>("test").WithDescription("Post a short test and say whether it arrived");
+                });
+                chat.AddBranch("person", people =>
+                {
+                    people.SetDescription("Which chat account acts as which person");
+                    people.AddCommand<ChatPersonListCommand>("list").WithDescription("List your linked accounts; an administrator sees all");
+                    people.AddCommand<ChatPersonLinkCommand>("link").WithDescription("Link your own account: prints a code that you send to the app");
+                    people.AddCommand<ChatPersonUnlinkCommand>("unlink").WithDescription("Unlink an account; it counts as a stranger at once");
+                });
+                chat.AddBranch("post", posts =>
+                {
+                    posts.SetDescription("What Armada posted");
+                    posts.AddCommand<ChatPostListCommand>("list").WithDescription("List posts, and why one waits or was not delivered");
+                });
+            });
+
             config.AddBranch("notify", notify =>
             {
                 notify.SetDescription("Notification endpoints: addresses Armada posts signed JSON events to");

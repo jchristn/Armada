@@ -6,7 +6,7 @@ This document is the contract both sides implement. It is versioned by `HarborPr
 (currently `2.0`). Both ends compare it when a Harbor connects and link only when the major numbers match (see
 [Protocol version](#protocol-version)).
 
-> **Experimental.** The Harbor link (split mode) is experimental for Armada 1.0 and excluded from the compatibility
+> **Experimental.** The Harbor link (split mode) is experimental and excluded from the compatibility
 > promise in [COMPATIBILITY.md](COMPATIBILITY.md). The protocol version above guards Harbor/Admiral pairing.
 
 ## Transport and framing
@@ -196,8 +196,8 @@ reported window on the endpoint only from a Harbor that advertised the capabilit
 `contextLength`. All four fields are optional and additive; a Harbor that predates them ignores them and runs without a
 window.
 
-The `launch` fields after `mcpSessionToken` were added for interactive launches (captain chat, conversation turns,
-planning, refinement). They are additive and optional: each defaults to `false`, a Harbor that predates them ignores
+The `launch` fields after `mcpSessionToken` were added for interactive launches (captain chat and conversation
+turns). They are additive and optional: each defaults to `false`, a Harbor that predates them ignores
 them, and the Admiral never sends anything a Harbor did not ask for, so the protocol version stays `1.0`. `jobKind`,
 `missionId`, and `captainId` came later on the same terms: optional strings (absent from an older Admiral) that only
 label the job on the Harbor.
@@ -253,7 +253,7 @@ the mission log as a `> ` line. `exited.timeToFirstTokenMs` counts the first act
 streams its work reports when it started answering, not when it printed its final reply.
 
 A Harbor reports stdout lines on the `Stdout` stream and stderr lines on the `Stderr` stream (a Harbor that predates the
-split reports both as `Stdout`). The Admiral's mission lifecycle reads both; chat and planning read only `Stdout`.
+split reports both as `Stdout`). The Admiral's mission lifecycle reads both; chat and conversation turns read only `Stdout`.
 
 `host` (2.0.0, optional) is `{ machineId, account, privileged, inContainer }`: a hash of the computer's id, the account the
 Harbor runs under, whether it has administrator rights, and whether it runs in a container. The Admiral keeps it while the link
@@ -261,8 +261,8 @@ is open and works out the [containment level](CONTAINMENT.md) from it. An Admira
 
 `capabilities` is a list of `{ name, available, detail }` objects. A `handshake.maxConcurrentJobs` that is omitted or
 not positive means the Harbor advertises no capacity: a new registration gets `harbor.defaultMaxJobsPerHarbor` and an
-existing one keeps its capacity. The Admiral does not watch heartbeat timing for liveness: a Harbor is marked
-disconnected when its link closes. `kill.gracefulTimeoutMs` defaults to 10000. A
+existing one keeps its capacity. A Harbor is marked disconnected when its link closes, and the Admiral closes a link
+that stays silent too long (see [Reconnection](#reconnection)). `kill.gracefulTimeoutMs` defaults to 10000. A
 Harbor that cannot launch (for example a build without a job runner, a CLI that is not installed on the Harbor host, or
 a working directory that does not exist there) answers with `error { jobId, message }`; the Admiral fails that launch at
 once with the Harbor's message instead of waiting for `started`. Since 1.6.0 an `error` may also carry an optional

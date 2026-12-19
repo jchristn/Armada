@@ -73,7 +73,7 @@ namespace Armada.Tui.Screens.Organization
         {
             try
             {
-                _Order = await Context.Client.StandingOrders.GetAsync(entity.StandingOrderId, token).ConfigureAwait(false);
+                if (!entity.IsOnce) _Order = await Context.Client.StandingOrders.GetAsync(entity.StandingOrderId, token).ConfigureAwait(false);
                 if (FromTrigger(entity) && !String.IsNullOrEmpty(entity.SourceReference)) _TriggerName = (await Context.Client.Triggers.GetAsync(entity.SourceReference, token).ConfigureAwait(false))?.Name;
             }
             catch (ArmadaApiException)
@@ -92,7 +92,9 @@ namespace Armada.Tui.Screens.Organization
         /// <inheritdoc />
         protected override void BuildActions()
         {
-            AddAction("order", "Standing order", () => Context.Navigate(TabLinks.StandingOrder(Entity!.StandingOrderId)), () => Entity != null, "o");
+            AddAction("order", "Standing order", () => Context.Navigate(TabLinks.StandingOrder(Entity!.StandingOrderId)), () => Entity != null && !Entity.IsOnce, "o");
+            AddAction("cancel-wake", "Cancel the wake", () => new OneTimeWakeDialogs(Context).Cancel(Entity!, Reload), () => Entity?.State == WakeStateEnum.Waiting, "x");
+            AddAction("conversation", "Open the conversation", () => Context.Navigate("/conversations/" + Uri.EscapeDataString(Entity!.ConversationId!)), () => !String.IsNullOrEmpty(Entity?.ConversationId), "c");
             AddAction("answer", "Answer in Needs You", () => Context.Navigate(TabLinks.DecisionsPath), () => Entity != null && Entity.Id == _Order?.Order.HeldByWakeId, "a");
             AddAction("lineage", "Open Lineage", () => Context.Navigate("/lineages/" + Uri.EscapeDataString(Entity!.LineageId!)), () => !String.IsNullOrEmpty(Entity?.LineageId), "l");
             AddJsonAction();
@@ -101,34 +103,48 @@ namespace Armada.Tui.Screens.Organization
         /// <inheritdoc />
         protected override string HeaderTitle(Wake entity)
         {
-            return _Order?.Order.Definition.Title ?? entity.Id;
+            return _Order?.Order.Definition.Title ?? (entity.IsOnce ? T("One-time wake") : entity.Id);
         }
 
         /// <inheritdoc />
         protected override IEnumerable<string> HeaderStatuses(Wake entity)
         {
-            return new[] { WakeText.Outcome(entity.Outcome) };
+            return new[] { OneTimeWakeText.Outcome(entity) };
         }
 
         /// <inheritdoc />
         protected override void Populate(Wake wake)
         {
             Overview.Reset();
-            Overview.Row("Found", T(WakeText.Outcome(wake.Outcome)), t => WakeText.Status(wake.Outcome).Length == 0 ? t.Text : StatusBadge.Style(WakeText.Status(wake.Outcome), t));
-            Overview.Row("", T(WakeText.Meaning(wake.Outcome)), t => t.Muted);
-            Overview.Row("What it said", EntityUi.Dash(wake.Summary));
+            if (Waits(wake))
+            {
+                Overview.Row("Status", T("It waits for its time."));
+            }
+            else
+            {
+                Overview.Row("Found", T(OneTimeWakeText.Outcome(wake)), t => WakeText.Status(wake.Outcome).Length == 0 ? t.Text : StatusBadge.Style(WakeText.Status(wake.Outcome), t));
+                // What an outcome does to the next wake is said of an order only: a one-time wake has none.
+                if (!wake.IsOnce) Overview.Row("", T(WakeText.Meaning(wake.Outcome)), t => t.Muted);
+                Overview.Row("What it said", EntityUi.Dash(wake.Summary));
+            }
+
             if (!String.IsNullOrEmpty(wake.Condition)) Overview.Row("What it needs", wake.Condition, t => t.Warning);
-            Overview.Section("Why it woke");
+            Overview.Section(wake.IsOnce && wake.StartedUtc == null ? "Why it wakes" : "Why it woke");
             Reason(wake);
             if (wake.IntervalMinutes.HasValue) Overview.Row("It had waited", WakeText.Length(Context.Loc, wake.IntervalMinutes.Value));
-            if (!String.IsNullOrEmpty(wake.Note)) Overview.Row("It was told", wake.Note);
-            Overview.Row("Due", EntityUi.Date(Context, wake.DueUtc));
-            Overview.Row("Started", EntityUi.Date(Context, wake.StartedUtc));
-            Overview.Row("Ended", EntityUi.Date(Context, wake.EndedUtc));
+            if (wake.IsPrivate || !String.IsNullOrEmpty(wake.Note)) Overview.Row(wake.IsOnce ? "What for" : "It was told", OneTimeWakeText.Note(Context.Loc, wake));
+            if (wake.AskedUtc.HasValue) Overview.Row("Asked on", EntityUi.Date(Context, wake.AskedUtc));
+            Overview.Row(Waits(wake) ? "Wakes at" : "Due", EntityUi.Date(Context, wake.DueUtc));
+            if (!Waits(wake))
+            {
+                Overview.Row("Started", EntityUi.Date(Context, wake.StartedUtc));
+                Overview.Row("Ended", EntityUi.Date(Context, wake.EndedUtc));
+            }
+
             if (wake.Attempt > 1) Overview.Row("Attempts", Context.Loc.FormatNumber(wake.Attempt));
             if (wake.RequestedNextUtc.HasValue) Overview.Row("It asked to look again", EntityUi.Date(Context, wake.RequestedNextUtc));
             Overview.Section("What it belongs to");
-            Overview.Link("Standing order", _Order?.Order.Definition.Title ?? wake.StandingOrderId, () => Context.Navigate(TabLinks.StandingOrder(wake.StandingOrderId)));
+            if (!wake.IsOnce) Overview.Link("Standing order", _Order?.Order.Definition.Title ?? wake.StandingOrderId, () => Context.Navigate(TabLinks.StandingOrder(wake.StandingOrderId)));
             Overview.Link("Employee", _Order?.EmployeeName ?? Context.Names.Employee(wake.EmployeeId) ?? wake.EmployeeId, () => Context.Navigate("/employees/" + Uri.EscapeDataString(wake.EmployeeId)));
             if (!String.IsNullOrEmpty(wake.VoyageId)) Overview.Link("Voyage", wake.VoyageId, () => Context.Navigate("/voyages/" + Uri.EscapeDataString(wake.VoyageId)));
             if (!String.IsNullOrEmpty(wake.LineageId)) Overview.Link("Lineage", wake.LineageId, () => Context.Navigate("/lineages/" + Uri.EscapeDataString(wake.LineageId)));
@@ -138,6 +154,11 @@ namespace Armada.Tui.Screens.Organization
         #endregion
 
         #region Private-Methods
+
+        private static bool Waits(Wake wake)
+        {
+            return wake.State == WakeStateEnum.Waiting;
+        }
 
         private static bool FromTrigger(Wake wake)
         {
@@ -150,7 +171,7 @@ namespace Armada.Tui.Screens.Organization
             string? reference = wake.SourceReference;
             if (String.IsNullOrEmpty(reference)) return;
             if (FromTrigger(wake)) Overview.Link("Trigger", _TriggerName ?? reference, () => Context.Navigate(TabLinks.Trigger(reference)));
-            else if (wake.Source == WakeSourceEnum.Manual) Overview.Row("Woken by", reference.StartsWith(Armada.Core.Constants.EmployeeIdPrefix, StringComparison.Ordinal) ? Context.Names.Employee(reference) : Context.Names.Person(reference));
+            else if (wake.Source == WakeSourceEnum.Manual || wake.IsOnce) Overview.Row(wake.IsOnce ? "Who asked" : "Woken by", reference.StartsWith(Armada.Core.Constants.EmployeeIdPrefix, StringComparison.Ordinal) ? Context.Names.Employee(reference) : Context.Names.Person(reference));
         }
 
         #endregion

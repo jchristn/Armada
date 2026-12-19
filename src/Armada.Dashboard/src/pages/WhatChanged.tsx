@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/shared/State
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { cliPermissionsHref } from '../lib/navTargets';
-import { approvalAnswer, CONNECT_COMMAND, findingGroups, HARBORS_PATH, reportLists, SIGN_IN_COMMAND, WHAT_MOVED } from '../lib/whatChanged';
+import { approvalAnswer, CONNECT_COMMAND, findingGroups, findingMessage, findingSubject, HARBORS_PATH, reportLists, SIGN_IN_COMMAND, WHAT_MOVED } from '../lib/whatChanged';
 
 /** What the last upgrade changed for this person: what moved, how to sign in, which Harbors to update, and the stored report. */
 /**
@@ -94,8 +94,8 @@ export default function WhatChanged() {
           <ul className="what-changed-list">
             {group.findings.map((finding, index) => (
               <li key={`${finding.kind}-${finding.subject}-${index}`}>
-                <strong>{finding.subject}</strong>
-                <span>{finding.message}</span>
+                <strong>{findingSubject(t, finding)}</strong>
+                <span>{findingMessage(t, finding)}</span>
                 {approvalAnswer(finding) === 'rules' && <Link to={cliPermissionsHref({ section: 'rules' })}>{t('Open the rules for commands')}</Link>}
               </li>
             ))}

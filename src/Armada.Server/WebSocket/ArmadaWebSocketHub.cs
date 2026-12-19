@@ -78,6 +78,15 @@ namespace Armada.Server.WebSocket
 
         #endregion
 
+        #region Internal-Members
+
+        /// <summary>
+        /// How long a client may stay behind before its socket is closed.
+        /// </summary>
+        internal TimeSpan MaximumClientWait { get; set; } = WebSocketClientOutputQueue.DefaultMaximumWait;
+
+        #endregion
+
         #region Private-Members
 
         private string _Header = "[WebSocketHub] ";
@@ -90,7 +99,6 @@ namespace Armada.Server.WebSocket
         private ArmadaSettings? _Settings;
         private PushNotificationService? _Push = null;
         private VoyageBlockerWatch? _VoyageBlockers = null;
-        private const int _OutboundFrameCapacity = 64;
         private ConcurrentDictionary<Guid, WebSocketClientState> _Clients = new ConcurrentDictionary<Guid, WebSocketClientState>();
         private ConcurrentDictionary<Guid, WebSocketClientOutputQueue> _OutputQueues = new ConcurrentDictionary<Guid, WebSocketClientOutputQueue>();
         private ConditionalWeakTable<HttpContextBase, WebSocketUpgradeIdentity> _UpgradeIdentities = new ConditionalWeakTable<HttpContextBase, WebSocketUpgradeIdentity>();
@@ -245,7 +253,7 @@ namespace Armada.Server.WebSocket
         {
             if (String.IsNullOrEmpty(eventType)) throw new ArgumentNullException(nameof(eventType));
             object payload = BuildPayload(eventType, message, data);
-            Deliver(payload, client => IsTenantRecipient(client, tenantId));
+            Deliver(payload, WebSocketEventRecords.KeyOf(eventType, data), client => IsTenantRecipient(client, tenantId));
         }
 
         /// <summary>
@@ -261,7 +269,7 @@ namespace Armada.Server.WebSocket
             if (String.IsNullOrEmpty(eventType)) throw new ArgumentNullException(nameof(eventType));
             if (String.IsNullOrEmpty(tenantId) || String.IsNullOrEmpty(userId)) return;
             object payload = BuildPayload(eventType, null, data);
-            Deliver(payload, client => IsUserRecipient(client, tenantId, userId));
+            Deliver(payload, WebSocketEventRecords.KeyOf(eventType, data), client => IsUserRecipient(client, tenantId, userId));
         }
 
         /// <summary>
@@ -617,6 +625,16 @@ namespace Armada.Server.WebSocket
         }
 
         /// <summary>
+        /// Broadcast that a record of the settings and delivery pages changed, to its tenant. It names the record and nothing of it.
+        /// </summary>
+        /// <param name="change">The change.</param>
+        public void BroadcastRecordChange(RecordChange change)
+        {
+            if (change == null) return;
+            BroadcastToTenant(change.TenantId, change.EventType, new { id = change.Id, employeeId = change.EmployeeId });
+        }
+
+        /// <summary>
         /// Broadcast a guard that tripped (<c>guard.tripped</c>) to its tenant. The reason stays in the stored event.
         /// </summary>
         /// <param name="trip">The trip.</param>
@@ -883,7 +901,7 @@ namespace Armada.Server.WebSocket
         {
             if (String.IsNullOrEmpty(eventType)) throw new ArgumentNullException(nameof(eventType));
             object payload = BuildPayload(eventType, null, data);
-            Deliver(payload, client => IsRecordRecipient(client, tenantId, userId));
+            Deliver(payload, WebSocketEventRecords.KeyOf(eventType, data), client => IsRecordRecipient(client, tenantId, userId));
         }
 
         private void FeedPush(Action<PushNotificationService> feed)
@@ -1054,7 +1072,7 @@ namespace Armada.Server.WebSocket
             catch (Exception ex) { _Logging.Warn(_Header + "entity change observer error: " + ex.Message); }
         }
 
-        private void Deliver(object payload, Func<WebSocketClientState, bool> filter)
+        private void Deliver(object payload, string? recordKey, Func<WebSocketClientState, bool> filter)
         {
             try
             {
@@ -1071,7 +1089,7 @@ namespace Armada.Server.WebSocket
                     }
 
                     if (!filter(client)) continue;
-                    EnqueueFrame(client, json);
+                    EnqueueFrame(client, json, recordKey);
                 }
             }
             catch (Exception ex)
@@ -1088,15 +1106,15 @@ namespace Armada.Server.WebSocket
                     client.Session.Id,
                     client,
                     error == null
-                        ? "Outbound queue full; reconnect and refresh state"
-                        : "WebSocket send failed; reconnect and refresh state"),
-                _OutboundFrameCapacity));
+                        ? "the client stayed behind; it reconnects and reads its state again"
+                        : "WebSocket send failed (" + error.Message + "); it reconnects and reads its state again"),
+                maximumWait: MaximumClientWait));
         }
 
-        private void EnqueueFrame(WebSocketClientState client, string frame)
+        private void EnqueueFrame(WebSocketClientState client, string frame, string? recordKey = null)
         {
             WebSocketClientOutputQueue queue = OutputFor(client);
-            queue.TryEnqueue(frame);
+            queue.TryEnqueue(frame, recordKey);
         }
 
         private void DropClient(Guid clientId, WebSocketClientState client, string reason)

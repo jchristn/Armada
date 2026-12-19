@@ -13,6 +13,7 @@ const Users = lazy(() => import('./admin/Users'));
 const Credentials = lazy(() => import('./admin/Credentials'));
 const Vault = lazy(() => import('./Vault'));
 const A2ASettings = lazy(() => import('./A2ASettings'));
+const ChatSettings = lazy(() => import('./ChatSettings'));
 const Guards = lazy(() => import('./Guards'));
 const NotificationSettings = lazy(() => import('./NotificationSettings'));
 const WhatChanged = lazy(() => import('./WhatChanged'));
@@ -24,7 +25,7 @@ function panel(node: ReactNode): ReactNode {
 /**
  * Settings hub. System-level administration belongs together: server settings,
  * Storage, CLI Tool Permissions, one-screen Diagnostics (formerly Doctor), and
- * the tenant and user admin surfaces, Access (sign-ins and tokens), Vault (secrets), Outside Agents (A2A) and Guards (freezes, limits, what they stopped, budgets) as tabs. The admin tabs are
+ * the tenant and user admin surfaces, Access (sign-ins and tokens), Vault (secrets), Outside Agents (A2A), Chat (Slack and Teams) and Guards (freezes, limits, what they stopped, budgets) as tabs. The admin tabs are
  * role-gated (client-side UI only; the backend still enforces authorization).
  * What Changed is there only on a server that was upgraded.
  * /storage and /cli-permissions redirect to their tabs.
@@ -60,6 +61,7 @@ export default function ServerHub() {
     { key: 'access', label: 'Access', tooltip: 'Sign-ins and the tokens that people, agents and computers use to call the REST API and MCP server.', render: () => panel(<Credentials />) },
     { key: 'vault', label: 'Vault', tooltip: 'Passwords, tokens and keys that Armada keeps encrypted, and who can read them.', render: () => panel(<Vault />) },
     { key: 'a2a', label: 'Outside Agents', tooltip: 'How agents outside Armada reach your employees, the keys that sign their cards, and private networks.', hidden: !admin, render: () => panel(<A2ASettings />) },
+    { key: 'chat', label: 'Chat', tooltip: 'Slack and Microsoft Teams: talk to executives there, follow work, and link your own account.', render: () => panel(<ChatSettings />) },
     { key: 'guards', label: 'Guards', tooltip: 'What is frozen, the limits that stop work, what they stopped, and budgets.', render: () => panel(<Guards />) },
     { key: 'notifications', label: 'Notifications', tooltip: 'What is pushed to your phone and when, and the addresses that Armada tells what happens.', render: () => panel(<NotificationSettings />) },
     { key: 'what-changed', label: 'What Changed', tooltip: 'What the last update changed, and what you may want to do about it.', hidden: !upgraded && params.get('tab') !== 'what-changed', render: () => panel(<WhatChanged />) },

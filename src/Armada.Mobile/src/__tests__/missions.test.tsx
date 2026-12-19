@@ -56,8 +56,8 @@ beforeEach(() => {
 
 describe('mission helpers', () => {
   it('builds server filters, user labels, form validity, and tab keys', () => {
-    expect(missionServerFilters('', '')).toEqual({});
-    expect(missionServerFilters('Failed', 'usr_1')).toEqual({ status: 'Failed', userId: 'usr_1' });
+    expect(missionServerFilters('', '', '')).toEqual({});
+    expect(missionServerFilters(' login ', 'Failed', 'usr_1')).toEqual({ search: 'login', status: 'Failed', userId: 'usr_1' });
     expect(userScopeLabel({ firstName: 'Ann', lastName: 'Lee', email: 'a@x' })).toBe('Ann Lee (a@x)');
     expect(userScopeLabel({ firstName: '', lastName: '', email: 'a@x' })).toBe('a@x');
     const values = { title: 'T', description: '', vesselId: '', priority: 100, mode: 'Implementation' as const };
@@ -83,10 +83,11 @@ describe('Missions list', () => {
     await waitFor(() => expect(screen.getByTestId('missions-list-count')).toHaveTextContent('Showing 26 of 26'));
     expect(api.listMissionSummaries).toHaveBeenLastCalledWith({ maxResults: 25, continuationToken: 'page_2', filters: {} });
 
+    // The server searches every page, so a mission that is not loaded yet is found too.
     await fireEvent.changeText(screen.getByTestId('missions-search'), 'login');
-    expect(screen.getByTestId('mission-row-msn_1')).toBeTruthy();
-    expect(screen.queryByTestId('mission-row-msn_2')).toBeNull();
+    await waitFor(() => expect(api.listMissionSummaries).toHaveBeenLastCalledWith({ maxResults: 25, filters: { search: 'login' } }));
     await fireEvent.changeText(screen.getByTestId('missions-search'), '');
+    await waitFor(() => expect(api.listMissionSummaries).toHaveBeenLastCalledWith({ maxResults: 25, filters: {} }));
 
     await fireEvent.press(screen.getByTestId('missions-filters'));
     await fireEvent.press(screen.getByTestId('missions-filter-status'));
@@ -307,7 +308,7 @@ describe('Mission detail', () => {
   });
 
   it('resolves a review gate with each verdict', async () => {
-    api.getMission.mockResolvedValue(mission({ status: 'Review', requiresReview: true }));
+    api.getMission.mockResolvedValue(mission({ status: 'Review', requiresReview: true, reviewRequestedUtc: '2026-12-19T10:00:00Z' }));
     api.approveMissionReview.mockResolvedValue({} as never);
     api.denyMissionReview.mockResolvedValue({} as never);
     await renderScreen(<MissionDetail id="msn_1" />);
@@ -315,11 +316,11 @@ describe('Mission detail', () => {
     expect(screen.getByTestId('mission-review-conditional')).toBeDisabled();
     await fireEvent.changeText(screen.getByTestId('mission-review-comment'), 'Tighten the tests');
     await fireEvent.press(screen.getByTestId('mission-review-morework'));
-    await waitFor(() => expect(api.denyMissionReview).toHaveBeenCalledWith('msn_1', { comment: 'Tighten the tests', action: 'RetryStage' }));
+    await waitFor(() => expect(api.denyMissionReview).toHaveBeenCalledWith('msn_1', { comment: 'Tighten the tests', action: 'RetryStage', seenReviewUtc: '2026-12-19T10:00:00Z' }));
 
     await fireEvent.press(screen.getByTestId('mission-action-review'));
     await fireEvent.press(screen.getByTestId('mission-review-approve'));
-    await waitFor(() => expect(api.approveMissionReview).toHaveBeenCalledWith('msn_1', { comment: undefined }));
+    await waitFor(() => expect(api.approveMissionReview).toHaveBeenCalledWith('msn_1', { comment: undefined, seenReviewUtc: '2026-12-19T10:00:00Z' }));
   });
 
   it('opens the diff, log, and instructions tabs', async () => {

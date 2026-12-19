@@ -159,6 +159,7 @@ namespace Test.Shared.Suites.Database
             AttributionBackfillSchema.Definition,
             TraceAndOrgAlertsSchema.Definition,
             SessionCostSchema.Definition,
+            OneTimeWakesSchema.Definition,
             ChatConnectionsSchema.Definition,
             ChatLinksSchema.Definition,
             ChatPeopleSchema.Definition,

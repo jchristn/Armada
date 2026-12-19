@@ -177,7 +177,7 @@ describe('questions, disputes and freezes in Needs You (AG-7.26)', () => {
     api.getInbox.mockResolvedValue([ESCALATION, DISPUTE]);
     await show('/inbox?item=fnd_1');
     await waitFor(() => expect(screen.getByTestId('inbox-named')).toHaveTextContent(/A timeout is missing/));
-    expect(screen.getByText('Waiting for your answer (1)')).toBeTruthy();
+    expect(screen.getByText('Waiting for your approval (1)')).toBeTruthy();
     expect(screen.getAllByTestId('feedback-dispute-fnd_1')).toHaveLength(1);
   });
 

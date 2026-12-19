@@ -4,7 +4,7 @@ import { enumerateFreezes } from 'armada-ai-client';
 import type { Freeze } from 'armada-ai-client/types/models';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
-import { canRelease, FREEZE_EVENT_PREFIX, FREEZE_SCOPE_TEXT, FREEZES_PATH, freezeSubjectHref } from '../../lib/freezes';
+import { canRelease, FREEZE_EVENT_PREFIX, FREEZE_SCOPE_TEXT, FREEZES_PATH, freezeSubjectHref, widestFreeze } from '../../lib/freezes';
 import { INBOX_POLL_INTERVAL_MS } from '../../lib/inboxSummary';
 import { useEmployeeName } from '../../lib/useEmployeeNames';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
@@ -21,7 +21,7 @@ export default function FreezeBanner() {
   // A failed read keeps what was known: the banner must not disappear while work is still held.
   const load = useCallback(async () => {
     try {
-      const page = await enumerateFreezes({ status: 'Active', maxResults: 1 });
+      const page = await enumerateFreezes({ status: 'Active', maxResults: 25 });
       setFreezes(page.objects);
       setTotal(page.totalRecords);
     } catch { /* the next event or poll reads it again */ }
@@ -33,7 +33,7 @@ export default function FreezeBanner() {
   }, [load]);
   useLiveRefresh([FREEZE_EVENT_PREFIX], () => { void load(); });
 
-  const only = total === 1 ? freezes[0] : undefined;
+  const only = widestFreeze(freezes);
   const employee = useEmployeeName(only?.scope === 'Employee' || only?.scope === 'Subtree' ? only.scopeId : null);
   if (freezes.length === 0) return null;
   const href = only ? freezeSubjectHref(only) : null;
@@ -43,7 +43,7 @@ export default function FreezeBanner() {
       <span className="freeze-banner-text">
         <strong>{t('Work is frozen.')}</strong>{' '}
         {only
-          ? <>{t(FREEZE_SCOPE_TEXT[only.scope])}{href && <> (<Link to={href} title={t('See what is held back.')}>{employee ?? t('Open|verb')}</Link>)</>}: {only.reason}</>
+          ? <>{t(FREEZE_SCOPE_TEXT[only.scope])}{href && <> (<Link to={href} title={t('See what is held back.')}>{employee ?? only.subjectTitle ?? t('Open|verb')}</Link>)</>}: {only.reason}{total > 1 && ` ${t('{{count}} freezes hold work back.', { count: total })}`}</>
           : t('{{count}} freezes hold work back.', { count: total })}
       </span>
       <Link className="btn btn-sm" to={FREEZES_PATH} title={t('See what waits, who froze it and why.')}>{t('See freezes')}</Link>

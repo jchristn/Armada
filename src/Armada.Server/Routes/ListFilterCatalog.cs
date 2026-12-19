@@ -104,7 +104,7 @@ namespace Armada.Server.Routes
                 Post("/vessel-health/enumerate", typeof(VesselHealthEnumerateRequest), "*").PostReads(ListPostQuerystringEnum.Nothing),
                 Pair("/captains", query, With(_Owner, _Dates, "status", "loginId", "maxConcurrency")).Statuses<CaptainStateEnum>(),
                 Pair("/captains/{id}/tools", typeof(CaptainToolsQuery), "*"),
-                Pair("/docks", query, With(_Owner, _Dates, "vesselId", "captainId")),
+                Pair("/docks", query, With(_Owner, _Dates, "search", "vesselId", "captainId")),
                 Pair("/workspace/vessels/{vesselId}/active-missions", query),
                 Get("/workspace/vessels/{vesselId}/tree", query, "?path"),
                 Get("/workspace/vessels/{vesselId}/search", query, "?q"),
@@ -134,10 +134,10 @@ namespace Armada.Server.Routes
                 Pair("/captain-selection-decisions/{id}/candidates", typeof(CaptainSelectionHistoryQuery), "?tenantId"),
                 Get("/captain-selection-decisions/{id}", typeof(PagedQuery), "?tenantId"),
                 Post("/missions/{id}/captain-selection/preview", typeof(PagedQuery), "?tenantId").PostReads(ListPostQuerystringEnum.Filters),
-                Pair("/voyages", query, With(_Owner, _Dates, "status")).Statuses<VoyageStatusEnum>(),
-                Post("/voyages/progress/enumerate", query, With(_Dates, "status", "?includeBlockers")).Statuses<VoyageStatusEnum>(),
-                Pair("/merge-queue", query, With(_Owner, _Dates, "status", "vesselId", "missionId")).Statuses<MergeStatusEnum>(),
-                Pair("/events", query, With(_Owner, _Dates, "@eventType", "type=eventType", "captainId", "missionId", "vesselId", "voyageId", "limit=maxResults")),
+                Pair("/voyages", query, With(_Owner, _Dates, "search", "status")).Statuses<VoyageStatusEnum>(),
+                Post("/voyages/progress/enumerate", query, With(_Dates, "search", "status", "?includeBlockers")).Statuses<VoyageStatusEnum>(),
+                Pair("/merge-queue", query, With(_Owner, _Dates, "search", "status", "vesselId", "missionId")).Statuses<MergeStatusEnum>(),
+                Pair("/events", query, With(_Owner, _Dates, "search", "@eventType", "type=eventType", "captainId", "missionId", "vesselId", "voyageId", "limit=maxResults")),
 
                 // Employees, executives, conversations and authority
                 Post("/employees/enumerate", typeof(EmployeeEnumerateRequest), With(new string[] { "*", "status" }, _Dates)),
@@ -155,7 +155,7 @@ namespace Armada.Server.Routes
                 Post("/conversations/{id}/work/enumerate", query, "status", "order"),
                 Post("/conversations/{id}/work/{workId}/missions/enumerate", query, "order"),
                 Post("/conversations/{id}/work/{workId}/targets/enumerate", query),
-                Post("/inbox/enumerate", query),
+                Post("/inbox/enumerate", query, "status").Statuses<InboxStatusEnum>(),
                 Post("/lineages/enumerate", typeof(LineageEnumerateRequest), With(new string[] { "*", "status" }, _Dates)),
                 Pair("/lineages/{id}/timeline", query),
                 Post("/consults/enumerate", typeof(ConsultEnumerateRequest), With(new string[] { "*", "lineageId", "status" }, _Dates)),
@@ -190,8 +190,8 @@ namespace Armada.Server.Routes
                 Post("/hire-requests/enumerate", typeof(HireRequestEnumerateRequest), "*", "order"),
                 Post("/a2a/peers/enumerate", typeof(A2APeerEnumerateRequest), With(new string[] { "*", "state" }, _Dates)),
                 Post("/audit/agents/enumerate", typeof(AgentActQuery), "*"),
-                Pair("/memories", typeof(MemoryEnumerateRequest), With(new string[] { "*", "-memoryScope", "-employeeId", "-pinned", "vesselId", "voyageId", "missionId" }, _Owner, _Dates)),
-                Pair("/employees/{id}/memory", typeof(EmployeeMemoryEnumerateRequest), With(new string[] { "*", "-employeeId", "-scope", "vesselId" }, _Dates)),
+                Pair("/memories", typeof(MemoryEnumerateRequest), With(new string[] { "*", "-memoryScope", "-employeeId", "-pinned", "search", "vesselId", "voyageId", "missionId" }, _Owner, _Dates)),
+                Pair("/employees/{id}/memory", typeof(EmployeeMemoryEnumerateRequest), With(new string[] { "*", "-employeeId", "-scope", "search", "vesselId" }, _Dates)),
 
                 // Configuration
                 Pair("/pipelines", query, _Dates),
@@ -261,7 +261,7 @@ namespace Armada.Server.Routes
 
         private static string[] Missions()
         {
-            return With(_Owner, _Dates, "status", "vesselId", "captainId", "voyageId", "missionId", "employee", "parentMissionId", "rootsOnly", "waitingGate");
+            return With(_Owner, _Dates, "search", "status", "vesselId", "captainId", "voyageId", "missionId", "employee", "parentMissionId", "rootsOnly", "waitingGate");
         }
 
         private static string[] BlackBoxEntries()

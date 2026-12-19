@@ -7,6 +7,7 @@ namespace Armada.Core.Database
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// The data step of migration 210 (2.0.0). In 1.x the API key acted as system@armada in the tenant ten_system, so the
@@ -128,9 +129,9 @@ namespace Armada.Core.Database
 
                 findings.Add(table == "users"
                     ? new UpgradeFinding(UpgradeFindingKindEnum.SystemTenantMoved, UpgradeFindingSeverityEnum.Warning, "users",
-                        left + " user(s) of " + Constants.SystemTenantId + " stay there, because the tenant default has a user with the same email. They cannot sign in to 2.0: give each person one account in default.", left)
+                        new ServerMessage(UpgradeMessages.UsersStay, "count", left.ToString(System.Globalization.CultureInfo.InvariantCulture), "tenant", Constants.SystemTenantId), left)
                     : new UpgradeFinding(UpgradeFindingKindEnum.SystemTenantMoved, UpgradeFindingSeverityEnum.Warning, table,
-                        left + " row(s) of " + table + " stay in " + Constants.SystemTenantId + ", because the tenant default has rows with the same key. Nothing was merged.", left));
+                        new ServerMessage(UpgradeMessages.RowsStay, "count", left.ToString(System.Globalization.CultureInfo.InvariantCulture), "table", table, "tenant", Constants.SystemTenantId), left));
             }
 
             if (mismatches.Count > 0) throw new SchemaVerificationException(Name, mismatches);

@@ -171,6 +171,26 @@ namespace Test.Shared.Suites.Database
                 AssertTrue(maxPageRead <= 4, "sources are read with the requested page size, never in full");
             }));
 
+            cases.Add(CaseAsync("sectioned_paging_reads_a_section_once", "Sectioned paging asks each source once for a page, for its rows and its count together", TestTags.Positive, async () =>
+            {
+                int[] reads = new int[4];
+                PageFetchDelegate<int> Source(int index, int rows) => (page, token) =>
+                {
+                    reads[index]++;
+                    return Task.FromResult(EnumerationResult<int>.Page(page, Enumerable.Range(index * 100, rows).ToList()));
+                };
+                List<PagedSection<int>> sections = new List<PagedSection<int>>
+                {
+                    new PagedSection<int>("before", Source(0, 3)), new PagedSection<int>("none", Source(1, 0)), new PagedSection<int>("crossed", Source(2, 4)), new PagedSection<int>("after", Source(3, 6))
+                };
+                EnumerationResult<int> result = await SectionedPaging.PageAsync(new EnumerationQuery { Skip = 2, MaxResults = 4 }, sections);
+                AssertEqual("2,200,201,202", String.Join(",", result.Objects), "rows");
+                AssertEqual(13L, result.TotalRecords, "total");
+                AssertEqual("1,1,1,1", String.Join(",", reads), "reads of each section");
+                EnumerationResult<int> small = await SectionedPaging.PageAsync(new EnumerationQuery { MaxResults = 5 }, new List<PagedSection<int>> { new PagedSection<int>("small pages", Source(3, 6), 2) });
+                AssertEqual("300,301,302,303,304", String.Join(",", small.Objects), "a source with small pages is read on");
+            }));
+
             cases.Add(CaseAsync("voyage_progress_pages_active_voyages", "Voyage progress pages active voyages in the database (InProgress first, then Open), with counts, status filter, and tenant scope", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())

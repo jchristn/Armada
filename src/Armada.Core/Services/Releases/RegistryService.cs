@@ -93,12 +93,13 @@ namespace Armada.Core.Services.Releases
             if (await _Database.Registries.ReadByNameAsync(registry.TenantId, registry.Name, token).ConfigureAwait(false) != null) throw new ArgumentException("A registry named " + registry.Name + " exists already.", nameof(registry));
             await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, registry.TenantId, TenantLimitKindEnum.Registries, token).ConfigureAwait(false);
             await _Database.Registries.CreateAsync(registry, token).ConfigureAwait(false);
+            _Database.Changes.Raise(new RecordChange(RecordChange.RegistryChanged, registry.TenantId, registry.Id));
             _Logging.Info(_Header + "added registry " + registry.Id + " (" + registry.Name + ", " + registry.Kind + ") in tenant " + registry.TenantId);
             return await FillAsync(registry, token).ConfigureAwait(false);
         }
 
         /// <summary>
-        /// Replace a registry. Its kind and its address stay while a release has a claim on a version there.
+        /// Replace a registry. Its kind and its addresses stay while a release has a claim on a version there.
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="id">Registry.</param>
@@ -115,10 +116,10 @@ namespace Armada.Core.Services.Releases
             changed.Id = stored.Id;
             changed.TenantId = stored.TenantId;
             changed.CreatedUtc = stored.CreatedUtc;
-            if (changed.Kind != stored.Kind || !String.Equals(changed.Url, stored.Url, StringComparison.Ordinal))
+            if (changed.Kind != stored.Kind || !String.Equals(changed.Url, stored.Url, StringComparison.Ordinal) || !String.Equals(changed.PublishUrl?.Trim() ?? String.Empty, stored.PublishUrl?.Trim() ?? String.Empty, StringComparison.Ordinal))
             {
                 ReleaseRun? open = await OpenReleaseAsync(stored, token).ConfigureAwait(false);
-                if (open != null) throw new InvalidOperationException("Release " + open.ReleaseId + " publishes to " + stored.Name + " now, so its kind and address cannot change.");
+                if (open != null) throw new InvalidOperationException("Release " + open.ReleaseId + " publishes to " + stored.Name + " now, so its kind and its addresses cannot change.");
             }
 
             if (changed.Kind != stored.Kind) throw new ArgumentException("The kind of a registry does not change. Add another registry.", nameof(changed));
@@ -132,6 +133,7 @@ namespace Armada.Core.Services.Releases
             PackageRegistry? named = await _Database.Registries.ReadByNameAsync(changed.TenantId, changed.Name, token).ConfigureAwait(false);
             if (named != null && named.Id != changed.Id) throw new ArgumentException("A registry named " + changed.Name + " exists already.", nameof(changed));
             await _Database.Registries.UpdateAsync(changed, token).ConfigureAwait(false);
+            _Database.Changes.Raise(new RecordChange(RecordChange.RegistryChanged, changed.TenantId, changed.Id));
             return await FillAsync(changed, token).ConfigureAwait(false);
         }
 
@@ -150,7 +152,9 @@ namespace Armada.Core.Services.Releases
             if (stored == null) return false;
             ReleaseRun? open = await OpenReleaseAsync(stored, token).ConfigureAwait(false);
             if (open != null) throw new InvalidOperationException("Release " + open.ReleaseId + " publishes to " + stored.Name + " now. Cancel it first.");
-            return await _Database.Registries.DeleteAsync(stored.TenantId, id, token).ConfigureAwait(false);
+            bool deleted = await _Database.Registries.DeleteAsync(stored.TenantId, id, token).ConfigureAwait(false);
+            if (deleted) _Database.Changes.Raise(new RecordChange(RecordChange.RegistryChanged, stored.TenantId, id));
+            return deleted;
         }
 
         /// <summary>
@@ -244,6 +248,7 @@ namespace Armada.Core.Services.Releases
             }
 
             await _Database.Registries.SetKeyStateAsync(registry.Id, good ? RegistryKeyStateEnum.Good : RegistryKeyStateEnum.Suspect, good ? null : reason, token).ConfigureAwait(false);
+            _Database.Changes.Raise(new RecordChange(RecordChange.RegistryChanged, registry.TenantId, registry.Id));
         }
 
         /// <summary>

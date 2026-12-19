@@ -993,6 +993,12 @@
         "icon": "$(clock)"
       },
       {
+        "command": "armada.inbox.aside",
+        "title": "%command.armada.inbox.aside%",
+        "category": "Armada",
+        "icon": "$(history)"
+      },
+      {
         "command": "armada.tab.open",
         "title": "%command.armada.tab.open%",
         "category": "Armada",
@@ -1318,6 +1324,26 @@
         "category": "Armada"
       },
       {
+        "command": "armada.wake.schedule",
+        "title": "%command.armada.wake.schedule%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.wake.waiting",
+        "title": "%command.armada.wake.waiting%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.wake.cancel",
+        "title": "%command.armada.wake.cancel%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.wake.next",
+        "title": "%command.armada.wake.next%",
+        "category": "Armada"
+      },
+      {
         "command": "armada.releases.refresh",
         "title": "%command.armada.releases.refresh%",
         "category": "Armada",
@@ -1441,6 +1467,12 @@
       {
         "command": "armada.employee.talk",
         "title": "%command.armada.employee.talk%",
+        "category": "Armada",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "armada.chat.accounts",
+        "title": "%command.armada.chat.accounts%",
         "category": "Armada",
         "icon": "$(comment-discussion)"
       },
@@ -2053,6 +2085,22 @@
           "when": "false"
         },
         {
+          "command": "armada.wake.schedule",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.wake.waiting",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.wake.cancel",
+          "when": "false"
+        },
+        {
+          "command": "armada.wake.next",
+          "when": "armada.connected"
+        },
+        {
           "command": "armada.releases.refresh",
           "when": "armada.connected"
         },
@@ -2146,6 +2194,10 @@
         },
         {
           "command": "armada.employee.talk",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.chat.accounts",
           "when": "armada.connected"
         },
         {
@@ -2500,6 +2552,11 @@
           "command": "armada.ops.refresh",
           "when": "view == armadaNeedsYou && armada.connected",
           "group": "navigation@1"
+        },
+        {
+          "command": "armada.inbox.aside",
+          "when": "view == armadaNeedsYou && armada.connected",
+          "group": "navigation@2"
         },
         {
           "command": "armada.ops.refresh",
@@ -3047,6 +3104,16 @@
           "command": "armada.employee.send",
           "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.active\\b/",
           "group": "1_open@3"
+        },
+        {
+          "command": "armada.wake.next",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.active\\b/",
+          "group": "2_wake@1"
+        },
+        {
+          "command": "armada.wake.schedule",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.active\\b/",
+          "group": "2_wake@2"
         },
         {
           "command": "armada.employee.hire",

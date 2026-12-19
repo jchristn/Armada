@@ -54,6 +54,15 @@ namespace Armada.Core.Settings
         /// </summary>
         public bool Enabled { get; set; } = true;
 
+        /// <summary>
+        /// The most one-time wakes that may wait for one employee: 1 to 100, 10 by default.
+        /// </summary>
+        public int MaxWaitingPerEmployee
+        {
+            get => _MaxWaitingPerEmployee;
+            set => _MaxWaitingPerEmployee = Math.Clamp(value, 1, 100);
+        }
+
         #endregion
 
         #region Private-Members
@@ -61,6 +70,7 @@ namespace Armada.Core.Settings
         private int _MinIntervalMinutes = 15;
         private int _MaxIntervalHours = 24;
         private int _MaxConcurrent = 4;
+        private int _MaxWaitingPerEmployee = 10;
 
         #endregion
     }

@@ -11,7 +11,7 @@ function Side({ role, position, names }: { role: string; position: DisputePositi
   return (
     <section className="dispute-side" aria-label={role}>
       <span className="dispute-side-role">{role}</span>
-      <h4><Actor employeeId={position.employeeId} names={names} empty={t('A person')} /></h4>
+      <h3><Actor employeeId={position.employeeId} names={names} empty={t('A person')} /></h3>
       <p className="feedback-text">{position.text || t('Gave no reason.')}</p>
       {position.evidence && <details className="ask-confirm-details"><summary>{t('What it points to')}</summary><pre className="feedback-text is-code">{position.evidence}</pre></details>}
     </section>

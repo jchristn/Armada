@@ -154,7 +154,7 @@ namespace Armada.Core.Services
             }
 
             int round = rounds + 1;
-            string baseTitle = worker.Title.Replace(" [Worker]", "", StringComparison.Ordinal);
+            string baseTitle = worker.Title.Replace(" [" + (worker.EmployeeName ?? LegacyPersonaDuties.Worker) + "]", "", StringComparison.Ordinal);
             if (baseTitle.StartsWith(_ReworkTitlePrefix, StringComparison.Ordinal))
             {
                 int colon = baseTitle.IndexOf(": ", StringComparison.Ordinal);

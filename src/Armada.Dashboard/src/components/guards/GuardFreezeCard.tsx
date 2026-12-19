@@ -65,7 +65,7 @@ export default function GuardFreezeCard({ item, highlighted, onChanged }: { item
   }
 
   const facts: ApprovalFact[] = [];
-  if (detail) facts.push({ key: 'what', label: t('What is frozen'), value: <>{t(FREEZE_SCOPE_TEXT[detail.freeze.scope])}{subject && <> · <Link to={subject}>{employeeName(detail.freeze.scopeId) ?? t('Open it')}</Link></>}</> });
+  if (detail) facts.push({ key: 'what', label: t('What is frozen'), value: <>{t(FREEZE_SCOPE_TEXT[detail.freeze.scope])}{subject && <> · <Link to={subject}>{employeeName(detail.freeze.scopeId) ?? detail.freeze.subjectTitle ?? t('Open it')}</Link></>}</> });
   else if (subject) facts.push({ key: 'what', label: t('What is frozen'), value: <Link to={subject}>{t('Everything this piece of work caused')}</Link> });
   if (detail) facts.push({ key: 'held', label: t('What waits'), value: detail.work.heldCount + detail.work.runningCount === 0 ? t('Nothing yet. New work has to wait.') : t('{{held}} waiting, {{running}} running', { held: detail.work.heldCount, running: detail.work.runningCount }) });
   if (guard) facts.push({ key: 'why', label: t('What the limit is for'), value: <>{t(GUARD_HELP_TEXT[guard])} <Link to={GUARD_LIMITS_PATH}>{t('See all limits')}</Link></> });

@@ -159,7 +159,7 @@ export default function ObjectiveDetail() {
   const location = useLocation();
   const navigate = useNavigate();
   const { isAdmin, isTenantAdmin } = useAuth();
-  const { subscribe } = useWebSocket();
+  const { subscribe, reconnectCount } = useWebSocket();
   const { t, formatDateTime, formatRelativeTime } = useLocale();
   const deletion = useDeleteProgress();
   const { pushToast } = useNotifications();
@@ -470,6 +470,15 @@ export default function ObjectiveDetail() {
 
     return unsubscribe;
   }, [objective?.id, subscribe]);
+
+  // Changes made while the socket was down sent their events to nobody: read the item again once it is back.
+  const firstReconnectCount = useRef(reconnectCount);
+  useEffect(() => {
+    if (createMode || !id || reconnectCount === firstReconnectCount.current) return undefined;
+    let mounted = true;
+    getObjective(id).then((next) => { if (mounted) acceptLiveObjectiveRef.current(next); }).catch(() => undefined);
+    return () => { mounted = false; };
+  }, [createMode, id, reconnectCount]);
 
   async function handleSave() {
     if (!canManage) return;

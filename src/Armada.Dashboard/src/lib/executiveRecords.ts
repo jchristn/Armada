@@ -1,6 +1,6 @@
 import type { DeliveryMode, ReportAudience, ReportHealth, ReportMetric, StandingOrder, Wake, WakeOutcome } from 'armada-ai-client/types/models';
 import type { BadgeTone } from './badgeTypes';
-import { CRON_REPEAT_TEXT, WAKE_OUTCOME_NAME, WAKE_SOURCE_TEXT } from './standingOrders';
+import { CRON_REPEAT_TEXT, WAKE_OUTCOME_NAME, WAKE_SOURCE_TEXT, wasCancelled } from './standingOrders';
 import { DELIVERY_KIND_TEXT, DELIVERY_MODE_TEXT, DELIVERY_TIERS } from './deliveryPreferences';
 import { COUNTED_METRIC_TEXT, REPORT_HEALTH_TEXT, REPORT_KIND_TEXT } from './reports';
 
@@ -38,7 +38,8 @@ const ORDER_HELD: RecordWord = { text: 'Waits for an answer', tone: 'warning' };
 const ORDER_TONE: Record<StandingOrder['state'], BadgeTone> = { Active: 'success', Paused: 'skipped', Draft: 'skipped', Frozen: 'warning' };
 
 /** Where a wake stands: how it ended, or that it runs or waits. */
-export function wakeWord(wake: Pick<Wake, 'state' | 'outcome'>): RecordWord {
+export function wakeWord(wake: Pick<Wake, 'state' | 'outcome' | 'source' | 'startedUtc' | 'endedUtc' | 'dueUtc'>): RecordWord {
+  if (wasCancelled(wake)) return { text: 'Cancelled', tone: 'skipped' };
   if (wake.outcome) return { text: WAKE_OUTCOME_NAME[wake.outcome] ?? wake.outcome, tone: OUTCOME_TONE[wake.outcome] ?? 'skipped' };
   return wake.state === 'Running' ? WAKE_RUNNING : WAKE_WAITING;
 }
@@ -73,8 +74,9 @@ export function foldQuiet(wakes: readonly Wake[], least = QUIET_RUN): WakeRun[] 
   return out;
 }
 
-/** A figure with its unit ("12", "3.5 h"). `format` writes the number the way the reader's language does. */
+/** A figure with its unit ("12", "3.5 h", "86%"). `format` writes the number the way the reader's language does. */
 export function metricValue(metric: Pick<ReportMetric, 'value' | 'unit'>, format: (value: number) => string = String): string {
+  if (metric.unit === '%') return `${format(metric.value)}%`;
   return metric.unit ? `${format(metric.value)} ${metric.unit}` : format(metric.value);
 }
 

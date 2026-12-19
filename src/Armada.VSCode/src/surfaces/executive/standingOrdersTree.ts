@@ -12,7 +12,7 @@ import { scheduleText, WAKE_OUTCOME_NAME, WAKE_SOURCE_TEXT } from '@dashboard/li
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { quietLine, say } from './executivePages';
-import { escapeMarkdown, relative, RecordTree, toneIcon, type MessageRow, type RecordTreeText } from './recordTree';
+import { escapeMarkdown, relative, RecordTree, speak, toneIcon, type MessageRow, type RecordTreeText } from './recordTree';
 
 /** View id (package.json contributes.views.armada). */
 export const STANDING_ORDERS_VIEW_ID = 'armadaStandingOrders';
@@ -62,7 +62,7 @@ export function wakeItem(wake: Wake): vscode.TreeItem {
   item.tooltip = [wake.condition, wake.summary, [t(WAKE_SOURCE_TEXT[wake.source] ?? wake.source), wake.note].filter(Boolean).join(': ')].filter(Boolean).join('\n\n');
   item.command = { command: 'armada.wake.open', title: t('Open|verb'), arguments: [wake.id] };
   item.contextValue = 'armadaWake';
-  return item;
+  return speak(item);
 }
 
 /** The Standing Orders tree. */
@@ -167,10 +167,11 @@ export function registerStandingOrders(tree: StandingOrdersTreeProvider, hooks: 
     register('armada.order.resume', async (arg) => {
       const order = await resolveOrder(arg, tree, t('Resume which standing order?'), (o) => o.state === 'Paused' || o.state === 'Draft' || o.isHeld);
       if (!order) return;
-      const why = await reason(`${t('Resume the order')}: ${order.definition.title}`, t('The order goes back to its schedule.'));
+      const draft = order.state === 'Draft';
+      const why = await reason(`${draft ? t('Start the order') : t('Resume the order')}: ${order.definition.title}`, draft ? t('It starts to wake by itself.') : t('The order goes back to its schedule.'));
       if (why === undefined) return;
       await resumeStandingOrder(order.id, why.trim() || null);
-      await changed(order, t('The standing order is back on its schedule.'));
+      await changed(order, draft ? t('The standing order is on.') : t('The standing order is back on its schedule.'));
     }),
     register('armada.order.wake', async (arg) => {
       const order = await resolveOrder(arg, tree, t('Wake which standing order now?'), (o) => o.state === 'Active' && !o.isHeld);

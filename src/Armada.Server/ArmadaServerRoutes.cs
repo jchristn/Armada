@@ -42,6 +42,18 @@ namespace Armada.Server
     {
         #region Private-Members
 
+        /// <summary>
+        /// What a signed-in caller without the rights of a route is told: who may do it. The start of the sentence stays as clients know it.
+        /// </summary>
+        /// <param name="level">The level the route requires.</param>
+        /// <returns>The message.</returns>
+        internal static string MissingRightsMessage(PermissionLevel level)
+        {
+            string who = level == PermissionLevel.AdminOnly ? "an administrator of this server"
+                : level == PermissionLevel.TenantAdmin ? "an administrator of your tenant" : "";
+            return "You do not have permission to perform this action" + (who.Length == 0 ? "" : ". It takes " + who + ".");
+        }
+
         private readonly string _Header = "[ArmadaServerRoutes] ";
         private readonly ArmadaServer _Server;
         private readonly ArmadaServerComponents _Components;
@@ -362,7 +374,8 @@ namespace Armada.Server
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Executives and the people in their offices
-            new ExecutiveRoutes(_Components.Employees, _Components.Offices, new ExecutiveCreationService(_Components.Database, _Components.Employees, _Components.AuthorityGrants), ArmadaServer.JsonOptions)
+            new ExecutiveRoutes(_Components.Employees, _Components.Offices, new ExecutiveCreationService(_Components.Database, _Components.Employees, _Components.AuthorityGrants) { Orders = _Components.StandingOrders },
+                new TurnReadinessReader(_Components.Database, _Components.Settings, () => _Components.LoginRoutingFacts), ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Lineages and freezes
@@ -564,7 +577,7 @@ namespace Armada.Server
                 ApiErrorResponse denied = new ApiErrorResponse
                 {
                     Error = auth.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized,
-                    Message = !accepted ? "A " + auth.CredentialKind + " credential is not accepted on this route" : auth.IsAuthenticated ? "You do not have permission to perform this action" : AuthRoutes.UnauthenticatedMessage(ctx)
+                    Message = !accepted ? "A " + auth.CredentialKind + " credential is not accepted on this route" : auth.IsAuthenticated ? MissingRightsMessage(requirement.Level) : AuthRoutes.UnauthenticatedMessage(ctx)
                 };
                 await ctx.Response.Send(_Components.App.Serializer.SerializeJson(denied, false)).ConfigureAwait(false);
                 return;

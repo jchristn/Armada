@@ -96,7 +96,7 @@ thirty days. Switch between **Outline** and **Chart**. Click a name to open that
 employee. Or press the arrow keys to select one and **M** to see what a move would change; cancel it.
 
 **Export** writes the organization as a file; **Apply a manifest** reads one and shows the difference first. The files of
-this one and of twelve others are in [examples/organizations](../examples/organizations).
+this one and of thirteen others are in [examples/organizations](../examples/organizations).
 
 Elsewhere: `armada org tree`, and `armada org advice` for what could be better.
 
@@ -122,7 +122,17 @@ Open **Issues and pull requests** of the VP of Product. It says when the VP wake
 wakes, where nothing had to be done, are the dots under **Recent wakes**. Click **Wake now**: a wake starts and ends after a few
 seconds.
 
-Elsewhere: `armada order list`. The terminal UI and the phone can pause, resume and wake.
+**One-time wakes**, beside Orders, lists what wakes an employee only once. About five minutes after the first start the VP
+looks at issue 7 again, because it was asked to in the conversation **Is anybody on issue 7?**, and answers there. Click
+**+ One-time wake** to set one yourself, and cancel it while it waits. In any conversation with the VP,
+`Look at issue 7 again in 2 minutes.` does the same.
+
+The **Org Chart** says when each employee wakes next. Most are woken by nothing: they work when somebody gives them work. At
+**Executives > New**, choose a template to see the standing order it brings, and tick the box to start it.
+Left off, the order is a draft on the executive's **Standing Orders** tab: open it and click **Start**.
+
+Elsewhere: `armada order list`, `armada wake list`, `armada employee show "VP of Product"`. The terminal UI and the phone can
+pause, resume and wake, and set and cancel a one-time wake.
 
 ### 8. Something outside starts work: Organization > Standing Orders > Triggers
 
@@ -139,7 +149,8 @@ how close it is to its limits, three findings of the reviewers and the question 
 was wrong, the answer and the check.
 
 Elsewhere: `armada lineage list` and `armada finding list`. On the phone the findings open inside the lineage. In VS Code,
-findings about the open folder are in the **Problems** panel.
+findings about the open folder are in the **Problems** panel: open `~/armada-review/data/git/checkouts/checkout-api` for the
+one in dispute.
 
 ### 10. A release: Delivery > Releases
 
@@ -218,7 +229,14 @@ requests and the values are not theirs, and they cannot release a freeze.
 ### 20. In the terminal
 
 Run `armada tui`. `Ctrl+K` goes anywhere, `?` explains the keys of a screen, and `Ctrl+Q` leaves. Answer something in Needs
-You and see it change in the browser at the same moment.
+You and see it change in the browser at the same moment. Some answers, the first one for example, ask for the password.
+
+## After the tour: have an app built
+
+This needs real models, so it spends tokens, and the stand-ins cannot do it. Start over with
+`scripts/common/reset-review.sh --real-captains`, run `~/armada-review/armada login`, apply
+[Product development](../examples/organizations/product-development/README.md#apply-it) with the commands of its page, and tell
+the **To-do VP**: `Build the to-do app that REQUEST.md describes.`
 
 ## When something is wrong
 

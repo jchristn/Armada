@@ -111,6 +111,7 @@ namespace Armada.Core.Services
                 .FirstOrDefault(f => f.Scope == freeze.Scope && f.ScopeId == freeze.ScopeId && f.TenantId == freeze.TenantId && f.PlacedBy != FreezePlacerEnum.Guard && (f.Cancel || !freeze.Cancel));
             freeze = existing ?? await _Lineages.Freezes.PlaceAsync(freeze, token).ConfigureAwait(false);
             FreezeDetail detail = new FreezeDetail { Freeze = freeze };
+            await NameAsync(caller, freeze, token).ConfigureAwait(false);
             if (freeze.Cancel) detail.Failures = await CancelRunningAsync(freeze, token).ConfigureAwait(false);
             detail.Work = Summarize(await ListAsync(freeze, token).ConfigureAwait(false));
             return detail;
@@ -171,6 +172,7 @@ namespace Armada.Core.Services
 
             bool released = await _Lineages.Freezes.ReleaseAsync(freeze, caller.UserId, from, request.Reason, token).ConfigureAwait(false);
             if (released && request.Limit.HasValue) await _Lineages.Guard.ExtendAsync(freeze, request.Limit.Value, caller.UserId, token).ConfigureAwait(false);
+            else if (released && !close) await _Lineages.Guard.AllowAsMuchAgainAsync(freeze, caller.UserId, token).ConfigureAwait(false);
             await closer.CloseAsync(closing, caller.UserId, token).ConfigureAwait(false);
             if (released) DispatchRequested?.Invoke();
             return await _Database.Freezes.ReadAsync(freeze.Id, token).ConfigureAwait(false) ?? freeze;
@@ -208,6 +210,7 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(query);
             ScopedEnumerationFilter filter = caller.IsAdmin ? new ScopedEnumerationFilter() : ScopedEnumerationFilter.ForTenant(caller.TenantId);
             EnumerationResult<Freeze> page = await _Database.Freezes.EnumeratePageAsync(query, filter, criteria, token).ConfigureAwait(false);
+            foreach (Freeze freeze in page.Objects) await NameAsync(caller, freeze, token).ConfigureAwait(false);
             foreach (Freeze freeze in page.Objects.Where(f => f.State == FreezeStateEnum.Active && (caller.IsAdmin || f.Scope != FreezeScopeEnum.Server)))
             {
                 List<FreezableWorkItem> work = await ListAsync(freeze, token).ConfigureAwait(false);
@@ -226,6 +229,23 @@ namespace Armada.Core.Services
         public async Task EnforceAsync(CancellationToken token = default)
         {
             foreach (Freeze freeze in (await _Database.Freezes.EnumerateActiveAsync(null, token).ConfigureAwait(false)).Where(f => f.Cancel)) await CancelRunningAsync(freeze, token).ConfigureAwait(false);
+        }
+
+        // A lineage has no name of its own: the first thing it was asked to do tells two frozen ones apart. Only for those who may
+        // open the lineage, since a title can say what somebody else works on.
+        private async Task NameAsync(AuthContext caller, Freeze freeze, CancellationToken token)
+        {
+            if (freeze.Scope != FreezeScopeEnum.Lineage || String.IsNullOrEmpty(freeze.ScopeId)) return;
+            if (!caller.IsAdmin && !caller.IsTenantAdmin)
+            {
+                Lineage? lineage = await _Database.Lineages.ReadAsync(freeze.ScopeId, token).ConfigureAwait(false);
+                if (lineage == null || !lineage.People.Any(p => p.UserId == caller.UserId)) return;
+            }
+
+            LineageMission? first = (await _Database.Lineages.EnumerateMissionsAsync(freeze.ScopeId, 1, token).ConfigureAwait(false)).FirstOrDefault();
+            if (first == null) return;
+            Voyage? voyage = first.VoyageId == null ? null : await _Database.Voyages.ReadAsync(first.VoyageId, token).ConfigureAwait(false);
+            freeze.SubjectTitle = voyage?.Title ?? first.Title;
         }
 
         private async Task CheckDecisionAsync(Freeze freeze, FreezeReleaseRequest request, CancellationToken token)

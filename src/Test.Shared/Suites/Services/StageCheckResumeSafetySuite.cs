@@ -427,15 +427,16 @@ namespace Test.Shared.Suites.Services
                     Mission mission = await db.Missions.CreateAsync(new Mission("unverified orphan") { CaptainId = captain.Id, Status = MissionStatusEnum.InProgress, StartedUtc = DateTime.UtcNow, ProcessId = processId, Mode = MissionModeEnum.Research }).ConfigureAwait(false);
                     await RecoverOrphanAsync(admiral, mission).ConfigureAwait(false);
                     Mission after = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
-                    AssertEqual(processId == Int32.MaxValue ? MissionStatusEnum.WorkProduced : MissionStatusEnum.InProgress, after.Status, "an unconfirmed exit cannot complete");
+                    AssertEqual(processId == Int32.MaxValue ? MissionStatusEnum.Pending : MissionStatusEnum.InProgress, after.Status, "an unconfirmed exit cannot complete");
                     AssertNull(after.CompletedUtc, "not completed");
                     AssertNull(after.CommitHash, "no landing evidence");
-                    if (processId == Int32.MaxValue) AssertContains("not verified", after.FailureReason!);
-                    if (processId == Int32.MaxValue) AssertEqual(MissionFailureKindEnum.Infra, after.FailureKind, "an unverified orphan exit records a kind");
+                    if (processId == Int32.MaxValue) AssertEqual(1, after.ProcessExitRecoveries, "the stage starts again and its allowance says so");
                     Mission stale = after;
                     if (processId == Int32.MaxValue)
                     {
                         after.Status = MissionStatusEnum.InProgress;
+                        after.CaptainId = captain.Id;
+                        after.StartedUtc = DateTime.UtcNow;
                         after.ProcessId = 1234;
                         await db.Missions.UpdateAsync(after).ConfigureAwait(false);
                         stale = JsonSerializer.Deserialize<Mission>(JsonSerializer.Serialize(after))!;
@@ -445,6 +446,38 @@ namespace Test.Shared.Suites.Services
                     }
                 }
             }));
+
+            cases.Add(Case("orphaned_work_is_not_handed_on_unverified", async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                LoggingModule logging = new LoggingModule();
+                logging.Settings.EnableConsole = false;
+                ArmadaSettings settings = new ArmadaSettings();
+                StubGitService git = new StubGitService();
+                DockService docks = new DockService(logging, db, settings, git);
+                CaptainService captains = new CaptainService(logging, db, settings, git, docks);
+                MissionService missions = new MissionService(logging, db, settings, docks, captains);
+                AdmiralService admiral = new AdmiralService(logging, db, settings, captains, missions, new VoyageService(logging, db), docks,
+                    hosts: new AdmiralHosts { Processes = new TestAgentProcessMonitor { Tracked = _ => false } });
+                Captain captain = await CaptainAssignmentFixture.CreateAsync(db, new Captain("moved on")).ConfigureAwait(false);
+                foreach (bool allowanceLeft in new[] { true, false })
+                {
+                    Voyage voyage = await db.Voyages.CreateAsync(new Voyage("orphan") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+                    Mission build = await db.Missions.CreateAsync(new Mission("build") { VoyageId = voyage.Id, Duty = DutyEnum.Build, CaptainId = captain.Id, BranchName = "armada/orphan", Status = MissionStatusEnum.InProgress, StartedUtc = DateTime.UtcNow, ProcessId = Int32.MaxValue, ProcessExitRecoveries = allowanceLeft ? 0 : 100 }).ConfigureAwait(false);
+                    Mission judge = await db.Missions.CreateAsync(new Mission("judge") { VoyageId = voyage.Id, Duty = DutyEnum.Judge, DependsOnMissionId = build.Id, Status = MissionStatusEnum.Pending }).ConfigureAwait(false);
+
+                    await RecoverOrphanAsync(admiral, build).ConfigureAwait(false);
+                    await missions.RecoverDanglingHandoffsAsync().ConfigureAwait(false);
+
+                    Mission next = (await db.Missions.ReadAsync(judge.Id).ConfigureAwait(false))!;
+                    AssertNull(next.BranchName, "work that no check has seen never reaches the next stage");
+                    Mission after = (await db.Missions.ReadAsync(build.Id).ConfigureAwait(false))!;
+                    AssertEqual(allowanceLeft ? MissionStatusEnum.Pending : MissionStatusEnum.Failed, after.Status);
+                    if (!allowanceLeft) AssertContains("used up", after.FailureReason ?? "", "the reason says why it stopped");
+                }
+            }));
+
             return new TestSuiteDescriptor(SuiteId, "Stage-check resume safety", cases);
         }
 

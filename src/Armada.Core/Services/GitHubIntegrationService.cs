@@ -327,8 +327,6 @@ namespace Armada.Core.Services
 
             Vessel vessel = await ReadAccessibleVesselAsync(auth, release.VesselId, token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Release vessel not found or not accessible.");
-            string tokenValue = await ResolveTokenAsync(vessel, token).ConfigureAwait(false);
-
             // The distinct pull requests come from the release's links (bounded by MaxLinkedIds), not from GitHub.
             List<GitHubPullRequestReference> references = new List<GitHubPullRequestReference>();
             Dictionary<string, string> missionIdByKey = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -351,6 +349,9 @@ namespace Armada.Core.Services
                 .OrderByDescending(item => item.Number)
                 .ThenBy(item => item.Owner + "/" + item.Repository, StringComparer.OrdinalIgnoreCase)
                 .ToList();
+
+            // A release without pull requests asks GitHub nothing, so it needs no token.
+            string tokenValue = ordered.Count == 0 ? "" : await ResolveTokenAsync(vessel, token).ConfigureAwait(false);
 
             query.BindTo(release.Id);
             List<GitHubPullRequestDetail> details = new List<GitHubPullRequestDetail>();

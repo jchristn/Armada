@@ -7,6 +7,7 @@ namespace Armada.Core.Database
     using Armada.Core.Database.BlackBox;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// The conversations whose auto-approve was on, and what the upgrade tells their owners (AG-2.14). The switch is not
@@ -60,10 +61,9 @@ namespace Armada.Core.Database
 
         private void Add(string id, string? tenantId, string? userId, string title)
         {
-            const string text = "Auto-approve was on. It is gone, so the executive now asks before it acts. To let it act without asking again, grant it an authority: "
-                + "Dispatch on any vessel reaches what dispatching under auto-approve did, and a narrower grant is safer.";
-            Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.AutoApprove, UpgradeFindingSeverityEnum.Warning, "conversation " + title, text));
-            Notices.Add(new ArmadaEvent(ActInsideLimitsStep.NoticeEvent, "Conversation \"" + title + "\": " + text) { TenantId = tenantId, UserId = userId, EntityType = "conversation", EntityId = id });
+            ServerMessage text = new ServerMessage(UpgradeMessages.ConversationApproved);
+            Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.AutoApprove, UpgradeFindingSeverityEnum.Warning, new ServerMessage(UpgradeMessages.SubjectConversation, "name", title), text));
+            Notices.Add(new ArmadaEvent(ActInsideLimitsStep.NoticeEvent, "Conversation \"" + title + "\": " + text.Text) { TenantId = tenantId, UserId = userId, EntityType = "conversation", EntityId = id });
         }
     }
 }

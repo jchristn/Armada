@@ -8,6 +8,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Security;
+    using Armada.Core.Services.Localization;
     using Armada.Core.Services;
 
     /// <summary>
@@ -71,15 +72,15 @@ namespace Armada.Core.Database
             if (kept.Count > 0)
             {
                 report.Counts.Add(new UpgradeCount("tokens hashed", kept.Count));
-                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.TokensInBackup, UpgradeFindingSeverityEnum.Warning, "credentials",
-                    "The backup taken before the upgrade holds these tokens in the clear, and they still work. Replace them with: armada token rotate --issued-before-upgrade", kept.Count));
+                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.TokensInBackup, UpgradeFindingSeverityEnum.Warning, new ServerMessage(UpgradeMessages.SubjectCredentials),
+                    new ServerMessage(UpgradeMessages.TokensInBackup), kept.Count));
             }
 
             if (stored.Count > kept.Count)
             {
                 report.Counts.Add(new UpgradeCount("default tokens retired", stored.Count - kept.Count));
                 report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.DefaultCredentialRetired, UpgradeFindingSeverityEnum.Warning, Constants.DefaultBearerToken,
-                    "The bearer token \"default\" no longer works. Create a personal token for each script that used it: armada token create", stored.Count - kept.Count));
+                    new ServerMessage(UpgradeMessages.DefaultTokenRetired, "token", Constants.DefaultBearerToken), stored.Count - kept.Count));
             }
         }
 
@@ -100,7 +101,7 @@ namespace Armada.Core.Database
             if (disabled == 0) return;
             report.Counts.Add(new UpgradeCount("default passwords disabled", disabled));
             report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.DefaultCredentialRetired, UpgradeFindingSeverityEnum.Warning, Constants.DefaultUserEmail,
-                "The default password no longer works. The Admiral shows a one-time sign-in code when it starts.", disabled));
+                new ServerMessage(UpgradeMessages.DefaultPasswordRetired), disabled));
         }
 
         private static bool IsWellKnown(StoredClearToken row)

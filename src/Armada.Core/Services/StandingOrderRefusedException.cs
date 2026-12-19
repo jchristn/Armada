@@ -26,14 +26,24 @@ namespace Armada.Core.Services
         public const string WakeOutcomeRefused = "WakeOutcomeRefused";
 
         /// <summary>
+        /// A one-time wake whose time is in the past or too far away.
+        /// </summary>
+        public const string WakeTimeOutOfBounds = "WakeTimeOutOfBounds";
+
+        /// <summary>
+        /// An employee that has as many one-time wakes waiting as it may.
+        /// </summary>
+        public const string WakeLimitReached = "WakeLimitReached";
+
+        /// <summary>
         /// The code.
         /// </summary>
         public string Code { get; }
 
         /// <summary>
-        /// Whether the refusal is about the state of the wake rather than the request (409 rather than 400).
+        /// Whether the refusal is about the state of the wake or the employee rather than the request (409 rather than 400).
         /// </summary>
-        public bool IsConflict => Code == WakeOutcomeRefused;
+        public bool IsConflict => Code == WakeOutcomeRefused || Code == WakeLimitReached;
 
         #endregion
 

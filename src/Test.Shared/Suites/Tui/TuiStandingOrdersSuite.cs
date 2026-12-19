@@ -162,6 +162,50 @@ namespace Test.Shared.Suites.Tui
                 AssertTrue(host.PumpUntil(() => host.Tui.Shell.Screen is WakeScreen), "opens");
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "one_time_wake", "A person reads what wakes an employee, sets a one-time wake with the keyboard, and cancels one that waits", () =>
+            {
+                StubHttpHandler stub = TuiStandingFixtures.Server();
+                Wake waiting = TuiStandingFixtures.Waiting(DateTime.UtcNow.AddHours(2));
+                stub.Json("POST", "/api/v1/wakes", ArmadaJson.Serialize(waiting));
+                stub.Json("GET", "/api/v1/wakes/wak_once", ArmadaJson.Serialize(waiting));
+                stub.Json("POST", "/api/v1/wakes/wak_once/cancel", ArmadaJson.Serialize(waiting));
+                stub.Page("/api/v1/wakes/enumerate", TuiStandingFixtures.List(waiting));
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/employees/emp_ada");
+                AssertTrue(host.WaitForText("Nothing wakes it"), "what wakes it\n" + host.Screen());
+                TuiCase.Contains(host.Screen(), "1 standing order is a draft", "what could");
+                host.Press("W");
+                FormModal form = TuiOutsideFixtures.Form(host);
+                host.Press("ctrl+s");
+                AssertTrue(host.PumpUntil(() => form.Error == "Write what it should look at or do then."), "a note: " + form.Error);
+                TuiOutsideFixtures.Field<TextAreaField>(form, "What it should look at or do").Value = "Check release 4.";
+                TuiOutsideFixtures.Field<InputField>(form, "Wake it after").Value = "soon";
+                host.Press("ctrl+s");
+                AssertTrue(host.PumpUntil(() => form.Error == "Enter a time such as 30m, 2h or 1d."), "a time: " + form.Error);
+                TuiOutsideFixtures.Field<InputField>(form, "Wake it after").Value = "2h";
+                host.Press("ctrl+s");
+                TuiEntityFixtures.WaitFor(host, () => stub.CountFor("POST", "/api/v1/wakes") == 1, "set");
+                ScheduleWakeRequest sent = stub.LastBody<ScheduleWakeRequest>("POST", "/api/v1/wakes");
+                AssertEqual("emp_ada 120 Check release 4.", sent.EmployeeId + " " + sent.AfterMinutes + " " + sent.Note, "sent");
+
+                host.Tui.Context.Navigate("/organization?tab=orders&view=wakes");
+                AssertTrue(host.WaitForText("Check release 4."), "listed\n" + host.Screen());
+                TuiCase.Contains(host.Screen(), "Waiting", "its state");
+                host.Tui.Context.Navigate("/wakes/wak_once");
+                AssertTrue(host.WaitForText("It waits for its time."), "page\n" + host.Screen());
+                TuiCase.Contains(host.Screen(), "Check release 4.", "note");
+                host.Press("x");
+                AssertTrue(host.WaitForText("Cancel this wake?"), "asks first\n" + host.Screen());
+                host.Press("y");
+                TuiEntityFixtures.WaitFor(host, () => stub.CountFor("POST", "/api/v1/wakes/wak_once/cancel") == 1, "cancelled");
+                AssertEqual(0, stub.CountFor("GET", "/api/v1/standing-orders/"), "no order is asked for");
+                waiting.State = WakeStateEnum.Ended;
+                waiting.Outcome = WakeOutcomeEnum.Skipped;
+                waiting.EndedUtc = waiting.DueUtc.AddHours(-1);
+                AssertEqual("Cancelled", OneTimeWakeText.Outcome(waiting), "ended before its time");
+                waiting.EndedUtc = waiting.DueUtc.AddSeconds(5);
+                AssertEqual(WakeText.Outcome(WakeOutcomeEnum.Skipped), OneTimeWakeText.Outcome(waiting), "passed over at its time");
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "revisions", "The revisions show what changed in the order", () =>
             {
                 using TuiTestHost host = TuiEntityFixtures.Open(TuiStandingFixtures.Server(), "/standing-orders/sor_1?tab=revisions");

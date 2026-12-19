@@ -24,6 +24,7 @@ namespace Armada.Core.Services
         #region Private-Members
 
         private readonly HashSet<string> _Fetched = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> _Unreachable = new Dictionary<string, string>(StringComparer.Ordinal);
 
         #endregion
 
@@ -51,6 +52,31 @@ namespace Armada.Core.Services
             if (host == null) throw new ArgumentNullException(nameof(host));
             _Fetched.Add(Key(host));
             Fetches++;
+        }
+
+        /// <summary>
+        /// Remember that the remote of the host's repository cannot be reached, so this pass does not ask it again.
+        /// </summary>
+        /// <param name="host">Host.</param>
+        /// <param name="reason">What git said.</param>
+        /// <exception cref="ArgumentNullException">Thrown when host is null.</exception>
+        public void MarkUnreachable(MergeQueueHost host, string reason)
+        {
+            if (host == null) throw new ArgumentNullException(nameof(host));
+            _Fetched.Remove(Key(host));
+            _Unreachable[Key(host)] = reason;
+        }
+
+        /// <summary>
+        /// What git said when the remote could not be reached in this pass, or null.
+        /// </summary>
+        /// <param name="host">Host.</param>
+        /// <returns>The reason, or null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when host is null.</exception>
+        public string? UnreachableReason(MergeQueueHost host)
+        {
+            if (host == null) throw new ArgumentNullException(nameof(host));
+            return _Unreachable.TryGetValue(Key(host), out string? reason) ? reason : null;
         }
 
         /// <summary>

@@ -91,7 +91,9 @@ namespace Armada.Core.BlackBox
             // Evaluation work (the battery) isolates its tasks itself: one task per pack at a time on a fixture reset for
             // it. Chaining a task after the previous task's stage deadlocked it, because a fixture vessel never lands, so
             // that stage stays WorkProduced and the dependency never completes.
-            if (vessel.SerializeOverlappingMissions && !mission.IsEvaluation && String.IsNullOrWhiteSpace(mission.DependsOnMissionId) && preview.SuggestedDependsOnMissionId != null)
+            // A dependency replaces the wait for the parent mission, so a mission with a parent is not chained: it would start
+            // before its parent. It keeps the warning.
+            if (vessel.SerializeOverlappingMissions && !mission.IsEvaluation && String.IsNullOrEmpty(mission.ParentMissionId) && String.IsNullOrWhiteSpace(mission.DependsOnMissionId) && preview.SuggestedDependsOnMissionId != null)
             {
                 mission.DependsOnMissionId = preview.SuggestedDependsOnMissionId;
                 advice.SerializedAfterMissionId = preview.SuggestedDependsOnMissionId;
@@ -108,7 +110,7 @@ namespace Armada.Core.BlackBox
             ArgumentNullException.ThrowIfNull(mission);
             ArgumentNullException.ThrowIfNull(vessel);
             ArgumentNullException.ThrowIfNull(excludedIds);
-            if (!vessel.SerializeOverlappingMissions || mission.IsEvaluation) return null;
+            if (!vessel.SerializeOverlappingMissions || mission.IsEvaluation || !String.IsNullOrEmpty(mission.ParentMissionId)) return null;
             VesselOverlapContext context = await _Analyzer.LoadAsync(vessel, mission.Id, token).ConfigureAwait(false);
             context.ActiveMissions.RemoveAll(a => excludedIds.Contains(a.Mission.Id) || a.Mission.CreatedUtc > mission.CreatedUtc
                 || (a.Mission.CreatedUtc == mission.CreatedUtc && String.CompareOrdinal(a.Mission.Id, mission.Id) >= 0));

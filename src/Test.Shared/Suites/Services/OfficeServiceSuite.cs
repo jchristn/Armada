@@ -29,7 +29,7 @@ namespace Test.Shared.Suites.Services
             {
                 Case("built_in_office_is_for_everyone", "Anyone in the tenant talks to the built-in executive, which has no owner, and existing conversations are with it", TestTags.Positive, BuiltInAsync),
                 Case("private_is_private", "Two people of one office do not read each other's conversations, and an admin does not either", TestTags.Negative, PrivateAsync),
-                Case("shared_is_read_only_for_others", "A shared conversation is read and written by the owner and the members, changed by the person who started it, and closed again at once", TestTags.Positive, SharedAsync),
+                Case("shared_is_read_only_for_others", "A shared conversation is read and written by the owner and the members, with the name of each, changed by the person who started it, and closed again at once", TestTags.Positive, SharedAsync),
                 Case("owned_office_takes_members", "An owned office takes messages from its owner, members and admins only, also after a member leaves", TestTags.Negative, OwnedAsync),
                 Case("members_rules", "Only the owner or an admin changes members, of their own tenant, and a removed user leaves every office", TestTags.Negative, MembersAsync),
                 Case("notices_without_an_owner", "A notice for an executive without an owner goes to the active admins of the tenant", TestTags.Positive, NoticesAsync),
@@ -96,6 +96,9 @@ namespace Test.Shared.Suites.Services
             AssertNull(await h.Threads.GetConversationDetailAsync(outside, shared.Id).ConfigureAwait(false), "an admin who is not in the office reads nothing");
             AssertEqual(404, (await h.Turns.SendMessageAsync(outside, shared.Id, new ConversationMessageSendRequest { Content = "hi" }).ConfigureAwait(false)).StatusCode, "and writes nothing");
             AssertEqual(0, h.EventsFor(outside.UserId!, "conversation.message").Count, "and is told nothing");
+            List<ConversationMessage> said = (await h.Threads.EnumerateMessagesAsync(one, shared.Id, null).ConfigureAwait(false))!.Messages.Where(m => m.Role == ConversationMessageRoleEnum.User).ToList();
+            AssertTrue(said.Count == 3 && said.All(m => m.UserName != null && m.UserId != null) && said.Select(m => m.UserName).Distinct().Count() == 3, "each message names who wrote it");
+            AssertNotNull((await h.Threads.GetConversationDetailAsync(two, shared.Id).ConfigureAwait(false))!.Conversation.UserName, "a member is told who shares it");
             AssertTrue(await AskTestHarness.WaitUntilAsync(async () => h.Turns.ActiveTurnId(shared.Id) == null && await h.PendingAsync(shared.Id).ConfigureAwait(false) == 0).ConfigureAwait(false), "everyone is answered");
 
             AssertFalse((await h.Threads.UpdateConversationAsync(one, shared.Id, new ConversationUpdateRequest { Shared = false }).ConfigureAwait(false))!.Shared, "closed");

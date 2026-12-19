@@ -16,6 +16,7 @@ _WIRE_NAMES = camel_names(
     "Option",
     "Reason",
     "Choice",
+    "SeenUtc",
     "Confirm",
     "ExpiresUtc",
 )
@@ -28,6 +29,7 @@ class InboxAnswerRequest:
         option (str | Unset):
         reason (None | str | Unset):
         choice (None | str | Unset):
+        seen_utc (datetime.datetime | None | Unset):
         confirm (bool | Unset):
         expires_utc (datetime.datetime | None | Unset):
     """
@@ -35,6 +37,7 @@ class InboxAnswerRequest:
     option: str | Unset = UNSET
     reason: None | str | Unset = UNSET
     choice: None | str | Unset = UNSET
+    seen_utc: datetime.datetime | None | Unset = UNSET
     confirm: bool | Unset = UNSET
     expires_utc: datetime.datetime | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -53,6 +56,14 @@ class InboxAnswerRequest:
             choice = UNSET
         else:
             choice = self.choice
+
+        seen_utc: None | str | Unset
+        if isinstance(self.seen_utc, Unset):
+            seen_utc = UNSET
+        elif isinstance(self.seen_utc, datetime.datetime):
+            seen_utc = utc_text(self.seen_utc)
+        else:
+            seen_utc = self.seen_utc
 
         confirm = self.confirm
 
@@ -73,6 +84,8 @@ class InboxAnswerRequest:
             field_dict["Reason"] = reason
         if choice is not UNSET:
             field_dict["Choice"] = choice
+        if seen_utc is not UNSET:
+            field_dict["SeenUtc"] = seen_utc
         if confirm is not UNSET:
             field_dict["Confirm"] = confirm
         if expires_utc is not UNSET:
@@ -103,6 +116,23 @@ class InboxAnswerRequest:
 
         choice = _parse_choice(d.pop("Choice", UNSET))
 
+        def _parse_seen_utc(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                seen_utc_type_0 = datetime.datetime.fromisoformat(data)
+
+                return seen_utc_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        seen_utc = _parse_seen_utc(d.pop("SeenUtc", UNSET))
+
         confirm = d.pop("Confirm", UNSET)
 
         def _parse_expires_utc(data: object) -> datetime.datetime | None | Unset:
@@ -126,6 +156,7 @@ class InboxAnswerRequest:
             option=option,
             reason=reason,
             choice=choice,
+            seen_utc=seen_utc,
             confirm=confirm,
             expires_utc=expires_utc,
         )

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>To-do</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/page.js"></script>
+</head>
+<body>
+  <h1>To-do</h1>
+  <p id="message" role="alert"></p>
+
+  <form id="sign-in" hidden>
+    <label>Email <input id="email" type="email" autocomplete="username" required></label>
+    <label>Password <input id="password" type="password" autocomplete="current-password" minlength="8" required></label>
+    <button>Sign in</button>
+    <button id="sign-up" type="button">Create an account</button>
+  </form>
+
+  <main id="home" hidden>
+    <header>
+      <span id="who"></span>
+      <button id="sign-out">Sign out</button>
+    </header>
+    <form id="add">
+      <label>New to-do <input id="text" maxlength="500" autocomplete="off" required></label>
+      <button>Add</button>
+    </form>
+    <ul id="todos"></ul>
+    <p id="empty" hidden>Nothing to do.</p>
+  </main>
+</body>
+</html>

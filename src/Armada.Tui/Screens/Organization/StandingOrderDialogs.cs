@@ -95,7 +95,7 @@ namespace Armada.Tui.Screens.Organization
                 fields.Option(nameof(WakeCatchUpEnum.Skip), "Wait for the next time"),
                 fields.Option(nameof(WakeCatchUpEnum.RunOnce), "Look once, right away")
             });
-            ToggleField? start = order != null ? null : fields.Toggle("Start it now", true, "Off keeps it as a draft that does not wake");
+            ToggleField? start = order != null ? null : fields.Toggle("Turn it on", true, "It first wakes when its schedule says. Off keeps it as a draft that does not wake");
             InputField? reason = order == null ? null : fields.Line("Reason (optional)", "");
 
             void Follow()
@@ -265,6 +265,16 @@ namespace Armada.Tui.Screens.Organization
             }
         }
 
+        /// <summary>
+        /// The time zone of this computer, as an IANA name.
+        /// </summary>
+        /// <returns>Time zone.</returns>
+        internal static string LocalZone()
+        {
+            string id = TimeZoneInfo.Local.Id;
+            return TimeZoneInfo.TryConvertWindowsIdToIanaId(id, out string? iana) ? iana : id;
+        }
+
         #endregion
 
         #region Private-Methods
@@ -301,12 +311,6 @@ namespace Armada.Tui.Screens.Organization
         private static string? Text(string value, StandingOrder? order)
         {
             return order == null && String.IsNullOrWhiteSpace(value) ? null : value.Trim();
-        }
-
-        private static string LocalZone()
-        {
-            string id = TimeZoneInfo.Local.Id;
-            return TimeZoneInfo.TryConvertWindowsIdToIanaId(id, out string? iana) ? iana : id;
         }
 
         #endregion

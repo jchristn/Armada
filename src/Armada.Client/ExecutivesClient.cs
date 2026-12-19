@@ -48,6 +48,20 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// GET /api/v1/executives/{id}/readiness: whether a captain can answer the caller now, and who can change it when not.
+        /// </summary>
+        /// <param name="id">Employee id.</param>
+        /// <param name="captainId">The captain the conversation names, or null for any.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The readiness.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getExecutiveReadiness")]
+        public Task<TurnReadiness?> GetReadinessAsync(string id, string? captainId = null, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<TurnReadiness>(Item(id) + "/readiness" + (String.IsNullOrEmpty(captainId) ? "" : "?captainId=" + ArmadaQueryString.Escape(captainId)), null, token);
+        }
+
+        /// <summary>
         /// GET /api/v1/executives/templates: what an executive can be created from.
         /// </summary>
         /// <param name="token">Cancellation token.</param>

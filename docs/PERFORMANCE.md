@@ -242,33 +242,105 @@ scripts/common/perf-baseline.sh --runs 30 -- --captains 0 --selection-decisions 
 starting an agent. `--postgresql "Host=...;Port=...;Username=...;Password=...;Database=..."` seeds an empty PostgreSQL database
 instead of SQLite.
 
-One short run per provider, 30 requests each, with 200 vessels and 2,000 missions, on an 18-core Mac that was busy with other
-work (load average 26 to 38 for SQLite, 20 for PostgreSQL 17 in Docker). The SQLite run came before the fixes below and the
-PostgreSQL run after them. These are advisory numbers.
+With `--live` the script also runs `scripts/common/perf-live.py`, which measures WebSocket fan-out and the Insights rollup. The
+missions then belong to employees, and each finished one has an outcome and token usage, spread over 25 days.
 
-| What | SQLite p50 / p95 (ms) | PostgreSQL p50 / p95 (ms) |
+Short runs of 2026-12-19 after the fixes below, 30 requests each, with 200 vessels and 2,000 missions, on an 18-core Mac that was
+busy with other work. PostgreSQL 17 ran in Docker. The load average stands next to each figure, and the figures are advisory.
+
+| What | SQLite p50 / p95 (ms) | Load | PostgreSQL p50 / p95 (ms) | Load |
+|---|---:|---:|---:|---:|
+| Organization tree, 50 executives | 20.6 / 31.9 | 41 | 48.7 / 90.4 | 29 to 48 |
+| One executive's tree | 2.1 / 4.4 | 41 | 29.6 / 44.8 | 29 to 48 |
+| Directory, by duty | 2.5 / 3.6 | 41 | 24.1 / 38.7 | 29 to 48 |
+| Conversations, first page | 1.8 / 3.0 | 41 | 5.6 / 8.4 | 29 to 48 |
+| Needs You | 7.5 / 8.4 | 21 | 26.0 / 33.3 | 30 |
+| Wake lag: 200 standing orders due at one instant, mean / longest | 1,649 / 1,713 | 21 | 3,922 / 4,650 | 16 to 30 |
+
+Wake lag is the time from the due instant to the stored claim. The scheduler sleeps up to five seconds between passes, so the
+first claim comes at a random point of that sleep. The 200 claims themselves took 0.4 seconds on SQLite and 3.2 on PostgreSQL.
+
+While the Admiral works through other things at the same time, Needs You is slower: 14.7 / 60.7 ms on SQLite in the first half
+minute after a start, when it tells 300 conversations about finished work.
+
+### WebSocket fan-out
+
+One event of 960 bytes, `objective.changed`, 20 times, from the moment the Admiral wrote it to the moment each socket had read it.
+All sockets were in one Python process, whose own reading is part of the number. Every event arrived.
+
+| Sockets | SQLite, load 39: one socket p50 / p95 (ms) | Last socket, longest | PostgreSQL, load 35: one socket p50 / p95 (ms) | Last socket, longest |
+|---:|---:|---:|---:|---:|
+| 10 | 0.5 / 0.6 | 1.0 | 0.6 / 1.1 | 1.6 |
+| 100 | 1.0 / 1.2 | 1.3 | 1.0 / 1.3 | 2.0 |
+| 500 | 3.3 / 4.1 | 4.5 | 5.5 / 13.3 | 30.0 |
+
+Events wait for a socket that reads slowly, and only the newest state of a record is kept
+([When a client falls behind](WEBSOCKET_API.md#when-a-client-falls-behind)). In the first ten seconds after the start of a seeded
+Admiral about 1,000 events a second go to every socket. 500 sockets, read by five processes, took about 7,400 events each. None was
+closed, each had all 3,413 messages, and all ended with the same state of the 300 conversations (load 11 to 38, longest delay 0.1 s).
+
+Before, a socket with 64 unread events was closed. With one process that read all 500 sockets, and so fell behind, that closed all
+500. Now 178 to 357 of them were closed in the same test, none by the Admiral's own limits: macOS, which held both ends of the
+connections, ran out of memory for them.
+
+### Insights rollup
+
+| What | SQLite, load 39 | PostgreSQL, load 35 |
 |---|---:|---:|
-| Organization tree, 50 executives | 13.4 / 23.5 | 13.0 / 21.5 |
-| One executive's tree | 3.8 / 4.9 | 9.8 / 13.0 |
-| Directory search (`find_employees`) | 10.6 / 164 | 9.0 / 12.1 |
-| Needs You | 7.3 / 76.5 | 27.9 / 31.3 |
-| Wake lag: 200 standing orders due at one instant, mean / longest | 589 / 650 | 5,608 / 6,442 |
+| First pass after the start, 31 days | 0.9 s | 4.4 s |
+| 30 days again, median of three | 1.0 s | 4.8 s |
+| The present day, which is what most passes every ten minutes count | 50 ms | 112 ms |
 
-Wake lag is the time from the due instant to the stored claim. The scheduler sleeps up to five seconds between passes, so most
-of the PostgreSQL number is that sleep; the 200 claims themselves took 1.8 seconds there and 0.2 on SQLite.
+The 30 days hold about 27,000 rows. Most of the time goes into writing them, in batches. At a load of 45 the same SQLite figures
+were 1.6 to 1.9 s, 1.5 to 2.7 s, and 52 to 137 ms.
 
-Four reads grew with the data and were fixed on the way:
+### Dispatch
+
+`benchmarks/run-start-latency.sh`, ten captains, 30 missions, and with `--postgresql-port` on PostgreSQL. The baseline of 1.8.0 was on SQLite.
+
+| | Created to admitted, p50 / p95 (ms) | Created to agent started, p50 / p95 (ms) | Load |
+|---|---:|---:|---:|
+| SQLite, 1.8.0 | 7 / 148 | 1,391 / 2,341 | not recorded |
+| SQLite | 8.8 / 202 | 1,509 / 2,474 | 21 to 33 |
+| PostgreSQL | 129 / 482 | 1,573 / 2,779 | 16 to 40 |
+| PostgreSQL, busier machine | 506 / 977 | 3,551 / 5,226 | 25 to 65 |
+
+Admission takes many small queries, each under a tenth of a millisecond in the database. On PostgreSQL each is also a round trip
+to the server, here into a container.
+
+An assignment now takes half the statements (see below), 41 instead of 90. Four runs each on PostgreSQL, taken in turn at loads of 8 to 36, gave
+medians of 154, 177, 221 and 588 ms before and 29, 158, 218 and 285 ms after. The runs differ more than the change does, so this shows no
+shorter wait for certain.
+
+`benchmarks/run-dispatch-queries.sh` counts statements on PostgreSQL 16 while 50 missions wait for one busy captain. A pass of the
+dispatcher with the health check around it came every ten seconds and took 80 statements, none of them once per waiting mission.
+In the minute the Admiral ran 1,051 statements, against 475 in 1.8.0. Six passes make 480 of them; the rest belong to the loops of wakes,
+triggers, leases and other background work. The load was 59 to 65, which does not change a count.
+
+### What was fixed
+
+Reads that grew with the data, or were made more than once:
 
 - The tree queries read the reports of each employee through an index of the tenant alone on SQLite, so each step read the
   whole tenant. They now use the index of tenant and manager (0.69 ms to 0.01 ms for a team of ten among 500).
 - The list of conversations counted the tracked work of each conversation with a query of its own. One grouped query does it:
   8 queries for a page of 50 instead of 57.
-- Needs You read what a person had put off once for each of its 23 kinds. It now reads only the kinds that have any: 49 queries
-  instead of 71.
+- Needs You read what a person had put off once for each of its 23 kinds. It now reads only the kinds that have any.
+- Needs You looked for a later attempt of each failed background job by reading the jobs again. With 2,000 jobs that was over 90% of its
+  time. One sort does it, and Needs You took 16 ms instead of 35 on SQLite.
+- Needs You asked each kind for its count and then again for its rows, and read rows where the count was zero. A kind is
+  now read once, and an empty one costs a count. The names of the employees on a page took four queries for each employee and now take one
+  for all. A page of 25 items from 25 employees costs 37 statements, where it took about 136 before the names were read together.
 - A pass of the wake scheduler read eight rows for each waiting wake while the tenant's limit of running wakes was reached. It
   now stops at the first.
 
-Still open: Needs You costs two queries for each of its kinds, and a full organization tree is 400 KB.
+- A mission that is created is assigned at once, outside a pass of the dispatcher, and that assignment read every captain, the
+  running turns and each captain's model profile again for every check. It now reads them once, the profiles in one query. Under the capacity lock it
+  still reads the captains and counts anew before it claims. From the insert of a mission to its claim PostgreSQL ran 41
+  statements (median of 25 missions, ten captains) where it ran 90.
+
+Still open: the missions of a captain are read about 12 times on the way of each mission of the latency benchmark, after its
+admission. A full organization tree is 400 KB.
 
 ## Not egregious yet, worth doing
 

@@ -27,7 +27,7 @@ export function ResourceRow({ title, subtitle, badge, meta, onPress, actions = [
   const accessory: ReactNode = badge || meta ? (
     <View style={styles.accessory}>
       {badge ? <StatusBadge label={badge.label} tone={badge.tone} /> : null}
-      {meta ? <AppText variant="caption" muted numberOfLines={1}>{meta}</AppText> : null}
+      {meta ? <AppText variant="caption" muted numberOfLines={3} style={styles.meta}>{meta}</AppText> : null}
     </View>
   ) : null;
   const row = <ListRow title={title} subtitle={subtitle} accessory={accessory} onPress={onPress} selected={selected} testID={testID} accessibilityValue={[badge?.label, meta]} />;
@@ -39,6 +39,8 @@ export interface ConfirmRequest {
   title: string;
   message: string;
   confirmLabel: string;
+  /** The way out, when Cancel would read like the act itself. */
+  cancelLabel?: string;
   danger?: boolean;
   /** The dashboard's typed delete (requireDeleteConfirm): pass 'delete'; the confirm button waits for the word. */
   typed?: 'delete';
@@ -58,7 +60,7 @@ export function useConfirm(testID = 'confirm'): { confirm: (request: ConfirmRequ
       title={request?.title ?? ''}
       message={request?.message ?? ''}
       confirmLabel={request?.confirmLabel ?? t('Confirm')}
-      cancelLabel={t('Cancel')}
+      cancelLabel={request?.cancelLabel ?? t('Cancel')}
       danger={request?.danger}
       typedConfirmation={request?.typed}
       typedLabel={request?.typed ? t('Type `delete` into the confirmation box to continue.') : undefined}
@@ -76,4 +78,5 @@ export function useConfirm(testID = 'confirm'): { confirm: (request: ConfirmRequ
 
 const styles = StyleSheet.create({
   accessory: { alignItems: 'flex-end', gap: spacing.xs, maxWidth: 160, flexShrink: 1 },
+  meta: { textAlign: 'right' },
 });

@@ -144,7 +144,7 @@ export function Signup() {
               {codeState.status === 'checking' && 'Checking the code...'}
               {codeState.status === 'valid' && <span className="text-good">Code accepted{codeState.planName ? `: ${codeState.planName} plan` : ''}.</span>}
               {codeState.status === 'invalid' && <span className="text-bad">{codeState.message}</span>}
-              {codeState.status === 'idle' && 'Sign-ups need a code from Armada right now.'}
+              {codeState.status === 'idle' && <>Sign-ups need a code from Armada right now.{config.SupportEmail && <> To ask for one, write to <a href={`mailto:${config.SupportEmail}`}>{config.SupportEmail}</a>.</>}</>}
             </p>
           </div>
         )}

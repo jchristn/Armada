@@ -5,7 +5,8 @@ import { SNOOZE_CHOICES } from '../../lib/approvals';
 import DialogShell from '../shared/DialogShell';
 
 interface SnoozeButtonProps {
-  itemId: string;
+  /** One item, or several that are put aside together. */
+  itemId: string | string[];
   describedBy?: string;
   disabled?: boolean;
   /** The request left the list until `untilUtc`. */
@@ -24,10 +25,11 @@ export default function SnoozeButton({ itemId, describedBy, disabled, onSnoozed 
     setBusy(true);
     setError('');
     try {
-      const snoozed = await snoozeInboxItem(itemId, minutes);
-      setUntil(snoozed.untilUtc);
+      let last = '';
+      for (const id of Array.isArray(itemId) ? itemId : [itemId]) last = (await snoozeInboxItem(id, minutes)).untilUtc;
+      setUntil(last);
       setOpen(false);
-      onSnoozed?.(snoozed.untilUtc);
+      onSnoozed?.(last);
     } catch (err: unknown) {
       setError(apiErrorMessage(err, t('The answer was not saved. Try again.')));
     } finally {

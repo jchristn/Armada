@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { MemberContext } from '../context/MemberContext';
+import MemberNote from './shared/MemberNote';
 import FreezeBanner from './freezes/FreezeBanner';
 import LoadingIndicator from './shared/LoadingIndicator';
 import LoadingValue from './shared/LoadingValue';
@@ -101,10 +103,14 @@ export default function Layout() {
         const hasVessel = (vesselResult.objects || []).length > 0;
         const hasCaptain = (captainResult.objects || []).length > 0;
 
+        // A member sees only what is their own, so an empty list says nothing about the organization, which an
+        // administrator set up. A member who wants the wizard opens it from the Dashboard page.
+        const offerSetup = isTenantAdmin;
+
         // A completely empty deployment (e.g. a fresh install or after factory-reset) always shows the
         // wizard, even if this browser previously finished setup against another deployment. Clear that
         // stale flag so it does not permanently suppress the wizard on the fresh deployment.
-        if (!hasFleet && !hasVessel && !hasCaptain) {
+        if (offerSetup && !hasFleet && !hasVessel && !hasCaptain) {
           clearSetupComplete();
           setShowWizard(true);
           return;
@@ -112,7 +118,7 @@ export default function Layout() {
 
         // Otherwise honor the per-browser "completed" flag; if not set, prompt only while something is
         // still missing.
-        const show = !isSetupComplete() && (!hasFleet || !hasVessel || !hasCaptain);
+        const show = offerSetup && !isSetupComplete() && (!hasFleet || !hasVessel || !hasCaptain);
         setShowWizard(show);
         if (show) return;
 
@@ -121,7 +127,7 @@ export default function Layout() {
         if (mounted && changed?.show) navigate(WHAT_CHANGED_PATH);
       } catch {
         if (mounted) {
-          setShowWizard(true);
+          setShowWizard(isTenantAdmin);
         }
       }
     }
@@ -288,7 +294,7 @@ export default function Layout() {
               (e.target as HTMLImageElement).style.display = 'none';
             }}
           />
-          <h1 className="sidebar-label" title={t('Armada: multi-agent orchestration for coding agents.')}>Armada</h1>
+          <span className="sidebar-label" title={t('Armada: multi-agent orchestration for coding agents.')}>Armada</span>
         </div>
 
         <nav className="sidebar-nav">
@@ -397,7 +403,7 @@ export default function Layout() {
                 {isAdmin && <span className="auth-badge auth-badge-admin" title={t('You are a system administrator: you can manage every tenant, user, credential and server setting.')}>{t('Global Admin')}</span>}
                 {!isAdmin && isTenantAdmin && <span className="auth-badge auth-badge-tenant-admin" title={t('You administer this tenant: you can manage its users and credentials, but not other tenants or server settings.')}>{t('Tenant Admin')}</span>}
                 <span className="auth-badge auth-badge-tenant" title={t('Tenant: {{tenant}}. Everything you see and create belongs to this tenant.', { tenant: user.tenant?.name ?? '' })}>{user.tenant?.name}</span>
-                <span className="auth-badge auth-badge-user" title={t('Signed in as {{email}}.', { email: user.user?.email ?? '' })}>{user.user?.email}</span>
+                <Link className="auth-badge auth-badge-user" to="/server?tab=access" title={t('Signed in as {{email}}. Open your password, sessions and tokens.', { email: user.user?.email ?? '' })}>{user.user?.email}</Link>
               </>
             )}
 
@@ -430,14 +436,19 @@ export default function Layout() {
 
           <FreezeBanner />
           <main className="main" id="main-content" tabIndex={-1}>
+            {/* Here and not in the sidebar, which is hidden on a narrow window. */}
+            <h1 className="sr-only">Armada</h1>
+            <MemberContext.Provider value={!!user && !isAdmin && !isTenantAdmin}>
             <DashboardBreadcrumbProvider>
               <div className="view">
                 <DashboardBreadcrumbs />
+                <MemberNote path={location.pathname} />
                 <Suspense fallback={<LoadingIndicator fullHeight label={t('Loading page...')} />}>
                   <Outlet />
                 </Suspense>
               </div>
             </DashboardBreadcrumbProvider>
+            </MemberContext.Provider>
           </main>
         </div>
       </div>

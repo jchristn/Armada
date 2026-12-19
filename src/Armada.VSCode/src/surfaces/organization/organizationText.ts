@@ -79,6 +79,8 @@ export const TREE_TEXT = keys({
 
 /** The employee pages, forms and actions. */
 export const EMPLOYEE_TEXT = keys({
+  wakesNext: 'When it wakes',
+  wakeOnce: 'Wake it once',
   dutyExplanation: DUTY_EXPLANATION,
   duty: 'Duty',
   dutyHint: 'The kind of work it may be given. Add more duties when you edit the employee.',

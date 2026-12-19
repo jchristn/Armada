@@ -23,6 +23,7 @@ _WIRE_NAMES = camel_names(
     "Order",
     "CreatedAfter",
     "CreatedBefore",
+    "Search",
     "UpdatedAfter",
     "UpdatedBefore",
     "Status",
@@ -58,6 +59,7 @@ class BlackBoxFingerprintEnumerateRequest:
         order (EnumerationOrderEnum | Unset):
         created_after (datetime.datetime | None | Unset):
         created_before (datetime.datetime | None | Unset):
+        search (None | str | Unset):
         updated_after (datetime.datetime | None | Unset):
         updated_before (datetime.datetime | None | Unset):
         status (None | str | Unset):
@@ -88,6 +90,7 @@ class BlackBoxFingerprintEnumerateRequest:
     order: EnumerationOrderEnum | Unset = UNSET
     created_after: datetime.datetime | None | Unset = UNSET
     created_before: datetime.datetime | None | Unset = UNSET
+    search: None | str | Unset = UNSET
     updated_after: datetime.datetime | None | Unset = UNSET
     updated_before: datetime.datetime | None | Unset = UNSET
     status: None | str | Unset = UNSET
@@ -154,6 +157,12 @@ class BlackBoxFingerprintEnumerateRequest:
             created_before = utc_text(self.created_before)
         else:
             created_before = self.created_before
+
+        search: None | str | Unset
+        if isinstance(self.search, Unset):
+            search = UNSET
+        else:
+            search = self.search
 
         updated_after: None | str | Unset
         if isinstance(self.updated_after, Unset):
@@ -308,6 +317,8 @@ class BlackBoxFingerprintEnumerateRequest:
             field_dict["CreatedAfter"] = created_after
         if created_before is not UNSET:
             field_dict["CreatedBefore"] = created_before
+        if search is not UNSET:
+            field_dict["Search"] = search
         if updated_after is not UNSET:
             field_dict["UpdatedAfter"] = updated_after
         if updated_before is not UNSET:
@@ -442,6 +453,15 @@ class BlackBoxFingerprintEnumerateRequest:
             return cast(datetime.datetime | None | Unset, data)
 
         created_before = _parse_created_before(d.pop("CreatedBefore", UNSET))
+
+        def _parse_search(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        search = _parse_search(d.pop("Search", UNSET))
 
         def _parse_updated_after(data: object) -> datetime.datetime | None | Unset:
             if data is None:
@@ -672,6 +692,7 @@ class BlackBoxFingerprintEnumerateRequest:
             order=order,
             created_after=created_after,
             created_before=created_before,
+            search=search,
             updated_after=updated_after,
             updated_before=updated_before,
             status=status,

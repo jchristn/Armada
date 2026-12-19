@@ -8,6 +8,7 @@ namespace Armada.Core.Database
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// The employees of ten_system whose name the tenant default has already (part of <see cref="SystemTenantMoveStep"/>).
@@ -134,8 +135,8 @@ namespace Armada.Core.Database
         /// <returns>The finding.</returns>
         internal static UpgradeFinding Removed(string name)
         {
-            return new UpgradeFinding(UpgradeFindingKindEnum.SystemTenantMoved, UpgradeFindingSeverityEnum.Info, "employee " + name,
-                "The copy of the built-in employee " + name + " that the 1.x API key worked with was removed: nothing used it, and the tenant default has its own " + name + ".");
+            return new UpgradeFinding(UpgradeFindingKindEnum.SystemTenantMoved, UpgradeFindingSeverityEnum.Info, new ServerMessage(UpgradeMessages.SubjectEmployee, "name", name),
+                new ServerMessage(UpgradeMessages.CopyRemoved, "name", name));
         }
 
         /// <summary>
@@ -147,11 +148,8 @@ namespace Armada.Core.Database
         /// <returns>The finding.</returns>
         internal static UpgradeFinding RenamedTo(string name, string renamed, bool builtIn)
         {
-            string why = builtIn
-                ? "It is a copy of a built-in employee that work of the 1.x API key used, so it keeps that work and is no longer built in."
-                : "The tenant default has an employee of that name.";
-            return new UpgradeFinding(UpgradeFindingKindEnum.SystemTenantMoved, UpgradeFindingSeverityEnum.Warning, "employee " + name,
-                "The employee " + name + " of the 1.x API key is now " + renamed + " in the tenant default. " + why + " Rename or retire it if you do not need it.");
+            return new UpgradeFinding(UpgradeFindingKindEnum.SystemTenantMoved, UpgradeFindingSeverityEnum.Warning, new ServerMessage(UpgradeMessages.SubjectEmployee, "name", name),
+                new ServerMessage(builtIn ? UpgradeMessages.CopyRenamed : UpgradeMessages.EmployeeRenamed, "name", name, "renamed", renamed));
         }
 
         /// <summary>

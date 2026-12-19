@@ -10,8 +10,15 @@ describe('Meter', () => {
   });
 
   it('says that nothing limits a plan without an entitlement', () => {
-    render(<Meter label="Artifact storage" used={undefined} limit={null} unit="bytes" />);
+    render(<Meter label="Artifact storage" used={0} limit={null} unit="bytes" />);
     expect(screen.getByText('0 B used, no limit')).toBeTruthy();
+  });
+
+  it('does not show a number it was not given as zero', () => {
+    const { container } = render(<><Meter label="Users" used={null} limit={10} /><Meter label="Secrets" used={undefined} limit={null} /></>);
+    expect(screen.getByText('Not known, limit 10')).toBeTruthy();
+    expect(screen.getByText('Not known, no limit')).toBeTruthy();
+    expect(container.querySelector('meter')).toBeNull();
   });
 
   it('keeps counts as numbers', () => {

@@ -147,6 +147,23 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(UsageSelectionReasonCodes.UsageIdentityUnknown, on.Candidates.Single(c => c.Candidate.CaptainId == hostDefault.Id).ReasonCode, "with capture on an uncaptured host default captain keeps the generic reason");
             });
 
+            Add(cases, "login_refresh_reads_for_a_custom_captain", "The refresh of a login counts for a captain on it whose own custom capture is off", async token =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                await SeedTenantAsync(db).ConfigureAwait(false);
+                FakeRuntimeLoginReader reader = new FakeRuntimeLoginReader();
+                RuntimeLogin login = await CreateLoginAsync(db, reader, "custom@example.com").ConfigureAwait(false);
+                Captain captain = await db.Driver.Captains.CreateAsync(new Captain("claude-custom") { TenantId = TenantId, Runtime = AgentRuntimeEnum.ClaudeCode, Model = "opus", MaxConcurrency = 1, LoginId = login.Id,
+                    UsageCaptureEnabled = false, UsageCaptureMode = UsageCaptureModeEnum.Custom, UsageCaptureCommand = "{\"command\":\"usage\"}" }, token).ConfigureAwait(false);
+                await CaptureAsync(db, reader, login.Id, new List<string> { captain.Id }, 38, 20, token).ConfigureAwait(false);
+
+                UsageSelectionEvaluation evaluation = await EvaluateAsync(db, new[] { captain }, token).ConfigureAwait(false);
+                AssertTrue(evaluation.Candidates.Single().Band != UsageSelectionBandEnum.Unknown, "its usage is known: " + evaluation.ReasonCode);
+                UsageSelectionAccountEvidence account = (await db.Driver.CaptainSelections.ReadAccountEvidenceAsync(TenantId, new List<string> { captain.Id }, token).ConfigureAwait(false)).Single();
+                AssertTrue(UsageAccountResolver.IsCapturedFor(TenantId, account, captain.UsageCaptureMode, captain.UsageCaptureCommand, captain.LoginId, out string? custom), "a reservation can be settled by it");
+                AssertNull(custom, "and its windows are those of the login");
+            });
+
             return new TestSuiteDescriptor(SuiteId, "Usage snapshots are attributed to the login they were captured under", cases);
         }
 

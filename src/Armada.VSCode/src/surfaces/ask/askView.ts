@@ -2,7 +2,7 @@
  * Executives as a chat view in the Armada sidebar (modeled on Mux's ChatViewProvider): choose the executive to talk
  * to, see its reply stream in with tool calls, answer what it asks for approval (approve, deny with a reason, approve
  * and allow from now on, snooze) and the CLI tools it asks to run, stop a turn, start a new conversation or reopen an
- * earlier one. A conversation someone shared with you opens read-only. The conversation state is the dashboard's own
+ * earlier one. A conversation someone shared with you can be written in, and only that person changes it. The conversation state is the dashboard's own
  * (@dashboard/lib/askConversation reducer) fed by the same REST calls and live ask.* events, so the chat behaves
  * exactly like the dashboard's Ask page. The webview only renders; it has no network access.
  */
@@ -19,6 +19,7 @@ import {
   enumerateExecutives,
   getConversationActions,
   getExecutive,
+  getExecutiveReadiness,
   getTrackedWork,
   listCaptains,
   listHarbors,
@@ -37,12 +38,13 @@ import { ConversationReducerAction, conversationReducer, ConversationState, init
 import { parseAskEvent } from '@dashboard/lib/askEvents';
 import { loadAskThreadView, withToolCalls } from '@dashboard/lib/askPaging';
 import { parseCliPermissionEvent } from '@dashboard/lib/cliPermissions';
-import type { ConversationMessage, ConversationAction, Conversation, Captain, CliPermissionPolicy, Employee, Harbor, WebSocketMessage } from 'armada-ai-client/types/models';
+import type { ConversationMessage, ConversationAction, Conversation, Captain, CliPermissionPolicy, Employee, Harbor, TurnReadiness, WebSocketMessage } from 'armada-ai-client/types/models';
 import { ConnectionManager } from '../../connection/connectionManager';
 import { discoverHarbor } from '../../connection/endpoints';
 import { describeError } from '../../transport/errors';
 import { ArmadaEventBus } from '../../transport/eventBus';
 import { activeLocale, t, tf } from '../../i18n';
+import { READINESS_POLL_MS, readinessNote, type ReadinessNote } from '@dashboard/lib/turnReadiness';
 import { formatAge } from '../../util/format';
 import { nativeCommandForRoute } from '../blackbox/entryView';
 import { escapeHtml } from '../ops/detailHtml';
@@ -94,6 +96,13 @@ export interface AskViewDeps {
   globalState: vscode.Memento;
 }
 
+/** One read of whether the executive can answer. */
+interface ReadinessRead {
+  key: string;
+  asked: number;
+  found: TurnReadiness | null;
+}
+
 /** The chat with an executive. */
 export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
   private readonly _Deps: AskViewDeps;
@@ -115,6 +124,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
   private _RenderTimer: ReturnType<typeof setTimeout> | undefined;
   private _Loaded = false;
   private _Executive: Employee | null = null;
+  private _Readiness: ReadinessRead | null = null;
   private _Prefill: string | undefined;
 
   /**
@@ -124,6 +134,10 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     if (!deps) throw new Error('deps is required');
     this._Deps = deps;
     this._Subscriptions.push(deps.bus.subscribe((event) => this.onSocket(event as unknown as WebSocketMessage)));
+    // While the socket is down, and once after it returns, read what its events would have said.
+    this._Subscriptions.push(deps.bus.onPoll(() => {
+      if (this._State.conversationId && deps.connection.connected) void this.read(this._State.conversationId).catch(() => undefined);
+    }));
     this._Subscriptions.push(deps.connection.onDidChange((state) => {
       if (state.phase === 'connected' && this._Hosts.size && !this._Loaded) void this.restore();
       if (state.phase !== 'connecting') this.render();
@@ -488,6 +502,10 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
   private async load(conversationId: string): Promise<void> {
     this._Error = null;
     this.dispatch({ type: 'reset', conversationId });
+    await this.read(conversationId);
+  }
+
+  private async read(conversationId: string): Promise<void> {
     const [detail, page] = await Promise.all([
       loadAskThreadView(conversationId),
       enumerateConversationMessages(conversationId, { maxResults: MESSAGE_PAGE_SIZE }).then(async (p) => ({ ...p, messages: await withToolCalls(conversationId, p?.messages ?? []) })),
@@ -621,15 +639,39 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     const userId = this._Deps.connection.state.identity?.userId ?? null;
     const speaker = executive?.name ?? 'Armada';
     const context = { speaker, userId, employeeName: (id: string | null | undefined) => (id && id === executive?.id ? executive.name : null) };
-    const readOnly = !!(thread?.userId && userId && thread.userId !== userId);
+    const guest = !!(thread?.userId && userId && thread.userId !== userId);
+    const note = this.readiness(speaker);
     const chat = {
       executive: executive ? { name: executive.name, label: tf('Executive: {{name}}. Change executive', { name: executiveText(executive) }), frozen: executiveFrozen(executive) } : null,
-      readOnly,
+      guest: guest ? tf('{{name}} shared this conversation with you. You can both write in it, and only {{name}} can change it.', { name: thread?.userName || thread?.userId || '' }) : null,
+      note: this._State.waitDetail ? null : note?.text ?? null,
       words: chatWords(speaker),
       locale: activeLocale(),
     };
-    const message = { type: 'state', view: buildChatView(this._State, this._Deps.connection.connected, this._Error, context), controls: { ...controls, ...chat } };
+    const message = { type: 'state', view: buildChatView(note && this._State.waitDetail ? { ...this._State, waitDetail: note.text } : this._State, this._Deps.connection.connected, this._Error, context), controls: { ...controls, ...chat } };
     for (const host of this._Hosts) void host.postMessage(message);
+  }
+
+  /** Why nobody can answer the next message, or not yet. Asked when the conversation changes, and again while nobody can. */
+  private readiness(speaker: string): ReadinessNote | null {
+    const thread = this._State.thread;
+    const employeeId = thread?.employeeId ?? this._Executive?.id;
+    if (!employeeId || !this._Deps.connection.connected) return null;
+    const captainId = thread ? thread.captainId : this.draftCaptainId();
+    const key = [employeeId, captainId ?? '', this._State.waitDetail ?? ''].join(' ');
+    const last = this._Readiness;
+    const waiting = !!last?.found && last.found.state !== 'Ready';
+    if (last?.key !== key || (waiting && Date.now() - last.asked > READINESS_POLL_MS)) {
+      const asked: ReadinessRead = { key, asked: Date.now(), found: last?.key === key ? last.found : null };
+      this._Readiness = asked;
+      getExecutiveReadiness(employeeId, captainId).then((found) => {
+        asked.found = found;
+        if (this._Readiness !== asked) return;
+        this.render();
+        if (found && found.state !== 'Ready') setTimeout(() => this.render(), READINESS_POLL_MS + 1000);
+      }, () => undefined);
+    }
+    return readinessNote((text, params) => (params ? tf(text, params) : t(text)), this._Readiness?.found, speaker, (utc) => new Date(utc).toLocaleString(activeLocale()));
   }
 
   private draftCaptainId(): string | undefined {
@@ -784,11 +826,14 @@ export function chatHtml(nonce: string, inEditor: boolean): string {
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Armada</title>
 <style>
 html, body { height: 100%; margin: 0; padding: 0; }
-body { font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); color: var(--vscode-foreground); display: flex; flex-direction: column; }
+body { font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); color: var(--vscode-foreground); }
+main { height: 100%; display: flex; flex-direction: column; }
+#messages:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
 header { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-bottom: 1px solid var(--vscode-sideBarSectionHeader-border, var(--vscode-panel-border)); }
-header .title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--vscode-descriptionForeground); }
+header .title { flex: 1; margin: 0; font-size: 1em; font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--vscode-descriptionForeground); }
 .exec { font: inherit; font-weight: 600; color: var(--vscode-foreground); background: none; border: 1px solid transparent; border-radius: 4px; padding: 2px 6px; cursor: pointer; max-width: 50%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .exec:hover { background: var(--vscode-toolbar-hoverBackground); }
 .badge { font-size: 0.8em; padding: 0 6px; border-radius: 8px; color: var(--vscode-statusBarItem-warningForeground, var(--vscode-foreground)); background: var(--vscode-statusBarItem-warningBackground, var(--vscode-inputValidation-warningBackground)); }
@@ -798,6 +843,7 @@ header .title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: e
 .icon { background: none; border: none; color: var(--vscode-icon-foreground); cursor: pointer; padding: 3px 6px; border-radius: 4px; font: inherit; }
 .icon:hover { background: var(--vscode-toolbar-hoverBackground); }
 .icon:focus-visible, button:focus-visible, textarea:focus { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+.controls[hidden] { display: none; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 5px 8px; border-bottom: 1px solid var(--vscode-sideBarSectionHeader-border, var(--vscode-panel-border)); font-size: 0.9em; color: var(--vscode-descriptionForeground); }
 .controls label { display: inline-flex; align-items: center; gap: 5px; }
 .controls select { max-width: 220px; color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, var(--vscode-panel-border)); border-radius: 2px; padding: 1px 4px; font: inherit; }
@@ -856,13 +902,14 @@ textarea { resize: none; border: none; background: transparent; color: var(--vsc
 </style>
 </head>
 <body>
+<main>
 <header>
   <button class="exec" id="executive" aria-haspopup="listbox">Armada</button>
   <span class="badge" id="frozen" data-w="frozen" hidden></span>
-  <span class="title" id="title"></span>
+  <h1 class="title" id="title"></h1>
   <button class="icon" id="desk" data-w-title="desk" hidden>&#9432;</button>
   ${inEditor ? '' : '<button class="icon" id="openInEditor" data-w-title="openInEditor">⧉</button>'}
-  <button class="icon" id="quick" data-w-title="quick">⚡</button>
+  <button class="icon" id="quick" data-w-title="quick">⚡&#xFE0E;</button>
   <button class="icon" id="history" data-w-title="history">⟲</button>
   <button class="icon" id="new" data-w-title="newConversation">＋</button>
 </header>
@@ -875,15 +922,17 @@ textarea { resize: none; border: none; background: transparent; color: var(--vsc
   <label data-w-hint="runOnHint"><span data-w="runOn"></span> <select id="runon"></select></label>
   <span class="folder" data-w-hint="folderHint"><span class="label" data-w="folder"></span> <code id="folder"></code> <button class="link" id="chooseFolder" data-w="chooseFolder"></button> <button class="link" id="clearFolder" data-w="clearFolder"></button></span>
 </div>
-<div id="messages" role="log" aria-live="polite"></div>
+<div id="messages" role="log" aria-live="polite" tabindex="0"></div>
 <div class="error" id="error" role="alert" hidden></div>
 <footer>
-  <div class="readonly" id="readonly" data-w="readOnly" hidden></div>
+  <div class="readonly" id="guest" hidden></div>
+  <div class="readonly" id="readiness" role="status" hidden></div>
   <div class="composer" id="composer">
     <textarea id="input" rows="1" data-w-label="message" data-w-placeholder="placeholder"></textarea>
     <div class="row"><span class="hint" id="hint" data-w="hint"></span><span><button class="btn secondary" id="stop" data-w="stop" hidden></button> <button class="btn" id="send" data-w="send"></button></span></div>
   </div>
 </footer>
+</main>
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();
 const $ = (id) => document.getElementById(id);
@@ -921,9 +970,9 @@ function answerButton(c, answer, label, secondary) {
 }
 function card(c) {
   if (!c) return '';
-  const readOnly = !!(controls && controls.readOnly);
+  const guest = !!(controls && controls.guest);
   let actions = '';
-  if (c.pending && !readOnly) {
+  if (c.pending && !guest) {
     actions = c.kind === 'cli'
       ? answerButton(c, 'approve', w('allowOnce'), false) + answerButton(c, 'deny', w('deny'), true)
       : answerButton(c, 'approve', w('approve'), false) + answerButton(c, 'deny', w('deny'), true) + answerButton(c, 'allow', w('allow'), true) + answerButton(c, 'snooze', w('snooze'), true);
@@ -954,8 +1003,8 @@ function render() {
   } else {
     if (view.hasMore) html += '<button class="btn secondary older" id="older">' + esc(w('older')) + '</button>';
     for (const m of view.messages) {
-      const who = m.role === 'user' ? w('mine') : m.role === 'system' ? 'Armada' : view.speaker;
-      html += '<div class="msg ' + m.role + ' kind-' + esc(m.kind) + '"><div class="meta">' + esc(who) + (m.time ? ' · ' + esc(m.time) : '') + esc(m.local ? ' · ' + w('sending') : m.queued ? ' · ' + w('queued') : '') + '</div>' + chips(m.tools) + (m.html ? '<div class="body">' + m.html + '</div>' : '') + card(m.card) + (m.metrics ? '<div class="metrics" title="' + esc(m.metricsDetail) + '">' + esc(m.metrics) + '</div>' : '') + '</div>';
+      const who = m.role === 'user' ? m.writer || w('mine') : m.role === 'system' ? 'Armada' : view.speaker;
+      html += '<div class="msg ' + m.role + ' kind-' + esc(m.kind) + '"><div class="meta">' + esc(who) + (m.source ? ' · ' + esc(m.source) : '') + (m.time ? ' · ' + esc(m.time) : '') + esc(m.local ? ' · ' + w('sending') : m.queued ? ' · ' + w('queued') : '') + '</div>' + chips(m.tools) + (m.html ? '<div class="body">' + m.html + '</div>' : '') + card(m.card) + (m.metrics ? '<div class="metrics" title="' + esc(m.metricsDetail) + '">' + esc(m.metrics) + '</div>' : '') + '</div>';
     }
     if (view.streaming) {
       html += '<div class="msg assistant"><div class="meta">' + esc(view.speaker) + '</div>' + (view.streaming.thinking && !view.streaming.html ? '<div class="thinking">' + esc(view.streaming.thinking) + '</div>' : '') + chips(view.streaming.tools) + (view.streaming.html ? '<div class="body">' + view.streaming.html + '</div>' : '') + '</div>';
@@ -1030,8 +1079,11 @@ function renderControls(c) {
   exec.title = c.executive ? c.executive.label : '';
   $('frozen').hidden = !(c.executive && c.executive.frozen);
   $('desk').hidden = !c.executive;
-  $('readonly').hidden = !c.readOnly;
-  $('composer').hidden = !!c.readOnly;
+  $('guest').hidden = !c.guest;
+  $('guest').textContent = c.guest || '';
+  if ($('readiness').textContent !== (c.note || '')) $('readiness').textContent = c.note || '';
+  $('readiness').hidden = !c.note;
+  for (const group of document.querySelectorAll('.controls')) group.hidden = !!c.guest;
   const options = '<option value="">' + esc(w('noCaptain')) + '</option>' + c.captains.map((x) => '<option value="' + esc(x.id) + '">' + esc(x.label) + '</option>').join('');
   if (options !== captainOptions) { $('captain').innerHTML = options; captainOptions = options; }
   $('captain').value = c.captainId || '';

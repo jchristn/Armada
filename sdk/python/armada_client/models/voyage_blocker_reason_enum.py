@@ -6,6 +6,7 @@ class VoyageBlockerReasonEnum(OpenStrEnum):
     AWAITING_ANSWER = "AwaitingAnswer"
     AWAITING_LANDING = "AwaitingLanding"
     BACKING_OFF = "BackingOff"
+    FROZEN = "Frozen"
     HELD_FOR_REVIEW = "HeldForReview"
     LANDING_FAILED = "LandingFailed"
     LANDING_IN_PROGRESS = "LandingInProgress"

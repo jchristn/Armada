@@ -324,7 +324,13 @@ namespace Armada.Harbor
 
         private void ReloadFromFile()
         {
-            HarborAppSettings fromFile = HarborAppSettings.Load();
+            HarborAppSettings? fromFile = HarborAppSettings.TryLoadFile(HarborAppSettings.DefaultPath(), out string? readError);
+            if (fromFile == null)
+            {
+                SetMessage("The settings file could not be read; nothing was applied: " + readError, true);
+                return;
+            }
+
             fromFile.HarborId = String.IsNullOrWhiteSpace(fromFile.HarborId) ? _Session.Settings.HarborId : fromFile.HarborId;
             if (!_Session.ApplySettings(fromFile, out List<string> errors))
             {
@@ -338,7 +344,7 @@ namespace Armada.Harbor
 
         private void OpenFile()
         {
-            _Session.Settings.Save();
+            SettingsFileStore.WriteIfMissing(HarborAppSettings.DefaultPath(), _Session.Settings.Save);
             if (!PlatformShell.OpenInTextEditor(HarborAppSettings.DefaultPath(), out string? error))
                 SetMessage("Could not open the file: " + error, true);
             else
@@ -347,7 +353,7 @@ namespace Armada.Harbor
 
         private void RevealFile()
         {
-            _Session.Settings.Save();
+            SettingsFileStore.WriteIfMissing(HarborAppSettings.DefaultPath(), _Session.Settings.Save);
             if (!PlatformShell.Reveal(HarborAppSettings.DefaultPath(), out string? error))
                 SetMessage("Could not show the file: " + error, true);
         }

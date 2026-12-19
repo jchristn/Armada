@@ -115,6 +115,8 @@ whole organization when it holds `ReadAcross` ([AUTHORITY.md](AUTHORITY.md)). A 
 
 A job counts each finished day into `employee_daily_rollups` and `org_daily_rollups`, and each closed lineage into
 `lineage_summaries`. It runs every ten minutes, and counting a day again replaces its rows, so it can run as often as you like.
+A day that was only partly counted, because the Admiral stopped on it, is counted again after the next start, however long the
+stop was, as long as its rows are still kept.
 The chain of managers is stored with each day: after a reorganization, last week's work stays with last week's manager.
 
 `armada insights status` and `armada doctor` say how far behind it is. An administrator counts days again with

@@ -4,7 +4,7 @@ namespace Armada.Tui.Screens
     using Armada.Tui.Screens.Publishing;
 
     /// <summary>
-    /// Registers the Vault sections and the registries with the screen factory.
+    /// Registers the Vault sections, the registries and chat with the screen factory.
     /// </summary>
     public static class PublishingScreens
     {
@@ -17,6 +17,8 @@ namespace Armada.Tui.Screens
         {
             ArgumentNullException.ThrowIfNull(screens);
             screens.Register("VaultSectionsScreen", (m, c) => new VaultSectionsScreen(m, c));
+            screens.Register("ChatConnectionsScreen", (m, c) => new ChatSetup.ChatConnectionsScreen(m, c));
+            screens.Register("ChatConnectionScreen", (m, c) => new ChatSetup.ChatConnectionScreen(m, c));
             screens.Register("RegistriesScreen", (m, c) => new RegistriesScreen(m, c));
             screens.Register("RegistryScreen", (m, c) => new RegistryScreen(m, c));
         }

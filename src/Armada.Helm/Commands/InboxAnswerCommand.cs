@@ -50,6 +50,7 @@ namespace Armada.Helm.Commands
                 Option = wanted,
                 Reason = settings.Reason,
                 Choice = settings.Choice,
+                SeenUtc = settings.Seen?.ToUniversalTime(),
                 Confirm = confirmed,
                 ExpiresUtc = settings.Days.HasValue ? DateTime.UtcNow.AddDays(settings.Days.Value) : null
             };

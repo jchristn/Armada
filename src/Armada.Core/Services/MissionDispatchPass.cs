@@ -59,6 +59,15 @@ namespace Armada.Core.Services
             return new DispatchPassScope(_Service, outer);
         }
 
+        // An assignment outside a pass (a mission just created, or approved) reads shared state once as well. Its generation
+        // is behind from the start, so the check under the capacity lock always reads the captains and counts again.
+        internal IDisposable? BeginAssignment()
+        {
+            if (_Pass.Value != null) return null;
+            _Pass.Value = new DispatchPassCache { Generation = -1 };
+            return new DispatchPassScope(_Service, null);
+        }
+
         internal void PassStateChanged() => _Pass.Value?.AfterStateChange();
 
         internal void NoteClaimAttempt() => Interlocked.Increment(ref _ClaimGeneration);
@@ -178,8 +187,24 @@ namespace Armada.Core.Services
         {
             Dictionary<string, int> turns = await _Database.Turns.CountRunningByCaptainAsync(token).ConfigureAwait(false);
             foreach (Captain captain in captains) captain.ActiveTurnCount = turns.TryGetValue(captain.Id, out int running) ? running : 0;
-            await CaptainProfileTiers.ApplyAsync(captains, id => PassProfileAsync(id, token)).ConfigureAwait(false);
+            await ReadProfilesAsync(captains, token).ConfigureAwait(false);
             return captains;
+        }
+
+        // The profiles of every captain in one read; a pass keeps them.
+        private async Task ReadProfilesAsync(List<Captain> captains, CancellationToken token)
+        {
+            DispatchPassCache? pass = _Pass.Value;
+            Dictionary<string, ModelProfile?> known = pass?.Profiles ?? new Dictionary<string, ModelProfile?>(StringComparer.Ordinal);
+            List<string> missing = captains.Select(c => c.ModelProfileId).OfType<string>().Where(id => id.Length > 0 && !known.ContainsKey(id)).Distinct(StringComparer.Ordinal).ToList();
+            if (missing.Count > 0)
+            {
+                Dictionary<string, ModelProfile> read = await _Database.ModelProfiles.ReadManyAsync(missing, token).ConfigureAwait(false);
+                foreach (string id in missing) known[id] = read.TryGetValue(id, out ModelProfile? profile) ? profile : null;
+                if (pass != null) pass.Reads++;
+            }
+
+            await CaptainProfileTiers.ApplyAsync(captains, id => Task.FromResult(known.TryGetValue(id, out ModelProfile? profile) ? profile : null)).ConfigureAwait(false);
         }
 
         private async Task<int> PassExecutionSlotsAsync(CancellationToken token)

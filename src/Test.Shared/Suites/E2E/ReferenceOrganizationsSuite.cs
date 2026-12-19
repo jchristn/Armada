@@ -18,7 +18,11 @@ namespace Test.Shared.Suites.E2E
         /// <inheritdoc />
         public TestSuiteDescriptor Build()
         {
-            return new TestSuiteDescriptor(SuiteId, "Reference organizations on the scripted captain", OrganizationLibrary.Names().Select(Case).ToList());
+            string? missing = TodoApp.SkipReason();
+            List<TestCaseDescriptor> cases = OrganizationLibrary.Names().Select(Case).ToList();
+            cases.Add(new TestCaseDescriptor(SuiteId, "todo_app_works", "The app that " + TodoApp.Organization + " builds passes its own tests after each piece, starts, and keeps the lists of two people apart",
+                TodoApp.CheckAsync, tags: new[] { TestTags.Positive, TestTags.EndToEnd }, skip: missing != null, skipReason: missing));
+            return new TestSuiteDescriptor(SuiteId, "Reference organizations on the scripted captain", cases);
         }
 
         private static TestCaseDescriptor Case(string name)
@@ -27,6 +31,7 @@ namespace Test.Shared.Suites.E2E
             {
                 using ScenarioRunner runner = await ScenarioRunner.StartAsync(name).ConfigureAwait(false);
                 await runner.PlayAsync().ConfigureAwait(false);
+                if (name == TodoApp.Organization) TodoApp.AssertFinished(runner.Clone("todo-app"));
             }, tags: new[] { TestTags.Positive, TestTags.EndToEnd });
         }
     }

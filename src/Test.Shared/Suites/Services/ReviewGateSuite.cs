@@ -140,8 +140,14 @@ namespace Test.Shared.Suites.Services
                     beforeApprove.FailureReason = "stale failure";
                     await testDb.Driver.Missions.UpdateAsync(beforeApprove).ConfigureAwait(false);
 
+                    // The person read an earlier result: the stage was sent back and ran again since.
+                    OrganizationRefusedException moved = await ContactFixture.RefusedAsync<OrganizationRefusedException>(() => scenario.Missions.ApproveReviewAsync(scenario.WorkerMission.Id, "usr_reviewer", seenReviewUtc: beforeApprove.ReviewRequestedUtc!.Value.AddMinutes(-5))).ConfigureAwait(false);
+                    AssertEqual("Stale", moved.Code);
+                    await AssertThrowsAsync<OrganizationRefusedException>(() => scenario.Missions.DenyReviewAsync(scenario.WorkerMission.Id, "usr_reviewer", seenReviewUtc: beforeApprove.ReviewRequestedUtc!.Value.AddMinutes(-5))).ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.Review, (await testDb.Driver.Missions.ReadAsync(scenario.WorkerMission.Id).ConfigureAwait(false))!.Status, "nothing was applied");
+
                     long wakesBefore = scenario.Admiral.DispatchWakeRequests;
-                    await scenario.Missions.ApproveReviewAsync(scenario.WorkerMission.Id, "usr_reviewer", "Looks good").ConfigureAwait(false);
+                    await scenario.Missions.ApproveReviewAsync(scenario.WorkerMission.Id, "usr_reviewer", "Looks good", seenReviewUtc: beforeApprove.ReviewRequestedUtc).ConfigureAwait(false);
                     AssertTrue(scenario.Admiral.DispatchWakeRequests > wakesBefore, "approval wakes the dispatcher");
                     await scenario.Admiral.DispatchOnceAsync().ConfigureAwait(false);
 

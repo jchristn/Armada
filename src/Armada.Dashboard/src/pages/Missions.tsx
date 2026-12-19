@@ -13,11 +13,13 @@ import { listAll, pageAt, pageCount } from 'armada-ai-client/paging';
 import { DutySelect, EmployeeSelect } from '../components/employees/EmployeeSelect';
 import { DUTY_EXPLANATION } from '../lib/duties';
 import { listWorkingEmployees } from '../lib/employees';
+import { listFilters } from '../lib/listFilters';
 import { reconcileServerPage, useListRequestGuard } from '../lib/serverPage';
 import type { Mission, MissionSummary, Vessel, Captain, Voyage, MissionMode, Duty, Employee } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import LoadingIndicator from '../components/shared/LoadingIndicator';
 import LoadingValue from '../components/shared/LoadingValue';
+import AdminOnly from '../components/shared/AdminOnly';
 import ActionMenu from '../components/shared/ActionMenu';
 import StatusBadge from '../components/shared/StatusBadge';
 import EvaluationBadge from '../components/shared/EvaluationBadge';
@@ -28,10 +30,11 @@ import { useAutoRefresh } from '../lib/useAutoRefresh';
 import DiffViewer from '../components/shared/DiffViewer';
 import LogViewer from '../components/shared/LogViewer';
 import ErrorModal from '../components/shared/ErrorModal';
+import ListSearch from '../components/shared/ListSearch';
 import UserScopeFilter from '../components/shared/UserScopeFilter';
 import CopyButton from '../components/shared/CopyButton';
 import { useLocale } from '../context/LocaleContext';
-import { MISSION_LIST_STATUSES, canRetryLanding, matchesMissionColumnFilters } from '../lib/missionActions';
+import { MISSION_LIST_STATUSES, canRetryLanding } from '../lib/missionActions';
 import { canRestartFromHome } from '../lib/dashboardStatus';
 import { usePersistedPageSize } from '../lib/usePersistedPageSize';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
@@ -67,6 +70,7 @@ export default function Missions() {
 
   // Server-side status filter
   const [statusFilter, setStatusFilter] = useState('');
+  const [search, setSearch] = useState('');
   const [userScope, setUserScope] = useState('');
 
   // Modal
@@ -96,9 +100,6 @@ export default function Missions() {
   const [sortField, setSortField] = useState<SortField>('createdUtc');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
 
-  // Column filters
-  const [colFilters, setColFilters] = useState({ title: '', status: '', branch: '' });
-
   // Lookups
   const vesselMap = useMemo(() => {
     const m = new Map<string, string>();
@@ -123,9 +124,7 @@ export default function Missions() {
     const request = beginListRequest();
     try {
       setLoading(true);
-      const filters: Record<string, string> = {};
-      if (statusFilter) filters.status = statusFilter;
-      if (userScope) filters.userId = userScope;
+      const filters = listFilters({ search, status: statusFilter, userId: userScope });
       const result = await listMissionSummaries({ ...pageAt(pageNumber, pageSize), filters });
       if (!request.isCurrent()) return;
       const decision = reconcileServerPage(pageNumber, pageCount(result.totalRecords, pageSize));
@@ -142,7 +141,7 @@ export default function Missions() {
     } finally {
       if (request.isCurrent()) setLoading(false);
     }
-  }, [beginListRequest, pageNumber, pageSize, statusFilter, userScope, t]);
+  }, [beginListRequest, pageNumber, pageSize, search, statusFilter, userScope, t]);
 
   useEffect(() => {
     listAll(listVessels).then(r => setVessels(r.objects || [])).catch(() => {}).finally(() => setLookupsLoaded(l => ({ ...l, vessels: true })));
@@ -154,13 +153,9 @@ export default function Missions() {
   useEffect(() => { load(); }, [load]);
   const { seconds: refreshSeconds, setSeconds: setRefreshSeconds } = useAutoRefresh('missions', load);
 
-  // Client-side column filter + sort
-  const filtered = useMemo(() => {
-    return missions.filter(m => matchesMissionColumnFilters(m, colFilters));
-  }, [missions, colFilters]);
-
+  // Sorts the page shown
   const sorted = useMemo(() => {
-    const arr = [...filtered];
+    const arr = [...missions];
     arr.sort((a, b) => {
       let va: string | number = '';
       let vb: string | number = '';
@@ -179,7 +174,7 @@ export default function Missions() {
       return 0;
     });
     return arr;
-  }, [filtered, sortField, sortDir]);
+  }, [missions, sortField, sortDir]);
 
   function handleSort(field: SortField) {
     if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -359,13 +354,10 @@ export default function Missions() {
     {
       key: 'title', label: t('Title'), required: true, sortKey: 'title', headerTitle: t('Short name of the mission, written by whoever created it. Click to sort.'),
       cellClassName: 'cell-title', cellTitle: (m) => m.title,
-      filter: <input type="text" className="col-filter" aria-label={t('Filter by title')} title={t('Show only missions on this page whose title contains this text. Not case sensitive.')} value={colFilters.title} onChange={e => setColFilters(f => ({ ...f, title: e.target.value }))} placeholder={t('Search...')} />,
       render: (m) => <><strong className="line-clamp-2">{m.title}</strong>{m.isEvaluation && <EvaluationBadge isEvaluation />}</>,
     },
     {
       key: 'status', label: t('Status'), sortKey: 'status', headerTitle: t('Lifecycle state: Pending waits for a captain, InProgress is running, WorkProduced awaits landing, then Complete, Failed or Cancelled. Click to sort.'), cellClassName: 'cell-nowrap',
-      clearFilter: () => setColFilters(f => ({ ...f, status: '' })),
-      filter: <input type="text" className="col-filter" aria-label={t('Filter by status')} title={t('Show only missions on this page whose status contains this text, for example Failed.')} value={colFilters.status} onChange={e => setColFilters(f => ({ ...f, status: e.target.value }))} placeholder={t('Search...')} />,
       render: (m) => {
         const waited = slotWaitSeconds(m.readyUtc, m.assignedUtc);
         return <>
@@ -399,8 +391,6 @@ export default function Missions() {
     },
     {
       key: 'branch', label: t('Branch'), headerTitle: t('Git branch that holds the mission\'s commits. Its work lands from this branch by merge, pull request or push.'), cellClassName: 'mono text-dim table-url-cell', cellTitle: (m) => m.branchName || '',
-      clearFilter: () => setColFilters(f => ({ ...f, branch: '' })),
-      filter: <input type="text" className="col-filter" aria-label={t('Filter by branch')} title={t('Show only missions on this page whose branch name contains this text.')} value={colFilters.branch} onChange={e => setColFilters(f => ({ ...f, branch: e.target.value }))} placeholder={t('Search...')} />,
       render: (m) => m.branchName ? (
         <span className="id-display">
           <span className="url-value">{m.branchName}</span>
@@ -432,18 +422,18 @@ export default function Missions() {
       key: 'actions', label: t('Actions'), headerTitle: t('Open, restart, retry landing, view the diff or log, change status, cancel or purge a mission.'), fixed: true, interactive: true, className: 'text-right',
       render: (m) => (
         <ActionMenu id={`mission-${m.id}`} items={[
-          { label: 'Duplicate|verb', title: 'Edit a fresh standalone mission with the same instructions. Execution state and dependencies are reset.', onClick: () => void openDuplicate(m) },
+          { label: 'Duplicate|verb', adminOnly: true, title: 'Edit a fresh standalone mission with the same instructions. Execution state and dependencies are reset.', onClick: () => void openDuplicate(m) },
           { label: 'View Detail', title: 'Open the mission page with its description, captain activity, diff and log.', onClick: () => navigate(`/missions/${m.id}`) },
-          { label: 'Edit', title: 'Open the mission page, where Edit changes its title, description and priority.', onClick: () => navigate(`/missions/${m.id}`) },
+          { label: 'Edit', adminOnly: true, title: 'Open the mission page, where Edit changes its title, description and priority.', onClick: () => navigate(`/missions/${m.id}`) },
           ...(m.status === 'Pending' ? [{ label: 'Start', title: 'Start this Pending mission now. A free captain takes it at once; if none is free it stays Pending until one is.', onClick: () => handleRestart(m) }]
-            : canRestartFromHome(m.status) ? [{ label: 'Restart', title: 'Reset a Failed or Cancelled mission to Pending so it is dispatched again. Clears its captain, branch, pull request and timing.', onClick: () => handleRestart(m) }] : []),
-          ...(canRetryLanding(m.status) ? [{ label: 'Retry Landing', title: 'Rebase the mission branch onto the current target branch and try to merge, push or open the pull request again.', onClick: () => handleRetryLanding(m) }] : []),
+            : canRestartFromHome(m.status) ? [{ label: 'Restart', adminOnly: true, title: 'Reset a Failed or Cancelled mission to Pending so it is dispatched again. Clears its captain, branch, pull request and timing.', onClick: () => handleRestart(m) }] : []),
+          ...(canRetryLanding(m.status) ? [{ label: 'Retry Landing', adminOnly: true, title: 'Rebase the mission branch onto the current target branch and try to merge, push or open the pull request again.', onClick: () => handleRetryLanding(m) }] : []),
           { label: 'View Diff', title: 'Show the code changes the mission made, from its live worktree or the snapshot saved at completion.', onClick: () => handleViewDiff(m.id) },
           { label: 'View Log', title: 'Show the last lines of the captain\'s output for this mission.', onClick: () => handleViewLog(m.id, `${t('Log')}: ${m.title}`) },
-          { label: 'Transition Status', title: 'Move the mission to another status by hand, such as InProgress to Failed. Only valid moves are accepted. Use it to correct a stuck mission.', onClick: () => { setTransitionModal({ missionId: m.id, currentStatus: m.status }); setTransitionTarget(''); } },
+          { label: 'Transition Status', adminOnly: true, title: 'Move the mission to another status by hand, such as InProgress to Failed. Only valid moves are accepted. Use it to correct a stuck mission.', onClick: () => { setTransitionModal({ missionId: m.id, currentStatus: m.status }); setTransitionTarget(''); } },
           { label: 'View JSON', title: 'Show the raw mission record as the API returns it.', onClick: () => setJsonData({ open: true, title: `${t('Mission')}: ${m.title}`, data: m }) },
-          { label: 'Cancel', danger: true, title: 'Mark the mission Cancelled. The record is kept and can be restarted later; use Purge to delete it.', onClick: () => handleDelete(m.id, m.title) },
-          { label: 'Purge (permanent)', danger: true, title: 'Permanently delete the mission and clean up its resources. This cannot be undone.', onClick: () => handlePurge(m.id, m.title) },
+          { label: 'Cancel', adminOnly: true, danger: true, title: 'Mark the mission Cancelled. The record is kept and can be restarted later; use Purge to delete it.', onClick: () => handleDelete(m.id, m.title) },
+          { label: 'Purge (permanent)', adminOnly: true, danger: true, title: 'Permanently delete the mission and clean up its resources. This cannot be undone.', onClick: () => handlePurge(m.id, m.title) },
         ]} />
       ),
     },
@@ -456,6 +446,7 @@ export default function Missions() {
         subtitle={t('Individual work units assigned to captains')}
         actions={(
           <div className="missions-toolbar">
+            <ListSearch placeholder={t('Title, branch or ID')} onSearch={(text) => { setSearch(text); setPageNumber(1); }} />
             <select aria-label={t('Filter by status')} className="filter-select" value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPageNumber(1); }} title={t('Show only missions in this status. Filters on the server across every page.')}>
               <option value="">{t('All Statuses')}</option>
               {MISSION_STATUSES.map(s => <option key={s} value={s}>{t(s)}</option>)}
@@ -466,7 +457,9 @@ export default function Missions() {
                 {t('Delete Selected')} ({selected.length})
               </button>
             )}
-            <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create a single mission by hand. It waits in Pending until an idle captain for its vessel picks it up.')}>+ {t('Mission')}</button>
+            <AdminOnly>
+              <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create a single mission by hand. It waits in Pending until an idle captain for its vessel picks it up.')}>+ {t('Mission')}</button>
+            </AdminOnly>
           </div>
         )}
       />
@@ -566,6 +559,7 @@ export default function Missions() {
         onRefresh={load}
         refreshTitle="Reload the mission list from the server now."
         selection={{
+          adminOnly: true,
           isSelected: (m) => selected.includes(m.id),
           onToggle: (m) => toggleSelect(m.id),
           allSelected,
@@ -574,7 +568,7 @@ export default function Missions() {
           rowLabel: () => t('Select this mission for Delete Selected.'),
         }}
         emptyMessage={t('No missions match the current filters.')}
-        placeholder={missions.length > 0 ? undefined : loading
+        placeholder={missions.length > 0 || search || statusFilter ? undefined : loading
           ? <LoadingIndicator fullHeight label={t('Loading missions...')} />
           : <p className="text-dim">{t('No missions found.')}</p>}
       />

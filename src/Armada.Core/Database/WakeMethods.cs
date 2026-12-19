@@ -16,7 +16,10 @@ namespace Armada.Core.Database
     /// </summary>
     internal sealed class WakeMethods : IWakeMethods
     {
-        private const string _Columns = "id, tenant_id, standing_order_id, employee_id, due_utc, source, source_reference, request_note, state, outcome, summary, condition_text, requested_next_utc, attempt, claimed_by, inbox_item_id, turn_id, voyage_id, requested_by_user_id, interval_minutes, revision_id, executive_id, lineage_id, objective_id, duty, trigger_kind, login_id, created_utc, started_utc, ended_utc, last_update_utc";
+        private const string _Columns = "id, tenant_id, standing_order_id, employee_id, due_utc, source, source_reference, request_note, state, outcome, summary, condition_text, requested_next_utc, attempt, claimed_by, inbox_item_id, turn_id, voyage_id, requested_by_user_id, interval_minutes, revision_id, executive_id, lineage_id, objective_id, duty, trigger_kind, login_id, created_utc, started_utc, ended_utc, last_update_utc, asked_utc, conversation_id, asked_mission_id";
+        private const string _Values = "@id, @tenant, @order, @employee, @due, @source, @source_reference, @request_note, @state, @outcome, @summary, @condition, @requested_next, "
+            + "@attempt, @claimed_by, @inbox, @turn, @voyage, @requested_by, @interval, @revision, @executive, @lineage, @objective, @duty, @trigger, @login, @created, @started, @ended, @updated, @asked, @conversation, @asked_mission";
+        private const string _Waiting = "state = 'Waiting'";
         internal static readonly string Open = "state IN ('" + WakeStateEnum.Claimed + "', '" + WakeStateEnum.Running + "')";
         private readonly BlackBoxSqlDialect _Sql;
 
@@ -32,8 +35,7 @@ namespace Armada.Core.Database
             int inserted = 0;
             await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
             {
-                inserted = await _Sql.ExecuteAsync(conn, tx, "INSERT INTO wakes (" + _Columns + ") VALUES (@id, @tenant, @order, @employee, @due, @source, @source_reference, @request_note, @state, @outcome, @summary, @condition, @requested_next, "
-                    + "@attempt, @claimed_by, @inbox, @turn, @voyage, @requested_by, @interval, @revision, @executive, @lineage, @objective, @duty, @trigger, @login, @created, @started, @ended, @updated) "
+                inserted = await _Sql.ExecuteAsync(conn, tx, "INSERT INTO wakes (" + _Columns + ") VALUES (" + _Values + ") "
                     + "ON CONFLICT (standing_order_id, due_utc) DO NOTHING;", cmd => Bind(cmd, wake), token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
             return inserted == 1;
@@ -96,7 +98,7 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public Task<long> CountStartedSinceAsync(string employeeId, DateTime sinceUtc, CancellationToken token = default)
         {
-            return _Sql.ScalarLongAsync("SELECT COUNT(*) FROM wakes WHERE employee_id = @employee AND created_utc >= @since AND (outcome IS NULL OR outcome <> @skipped);", cmd =>
+            return _Sql.ScalarLongAsync("SELECT COUNT(*) FROM wakes WHERE employee_id = @employee AND created_utc >= @since AND state <> 'Waiting' AND (outcome IS NULL OR outcome <> @skipped);", cmd =>
             {
                 _Sql.Add(cmd, "@employee", employeeId);
                 _Sql.AddDate(cmd, "@since", sinceUtc);
@@ -107,7 +109,7 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public Task<long> CountTenantStartedSinceAsync(string tenantId, DateTime sinceUtc, CancellationToken token = default)
         {
-            return _Sql.ScalarLongAsync("SELECT COUNT(*) FROM wakes WHERE tenant_id = @tenant AND created_utc >= @since AND (outcome IS NULL OR outcome <> @skipped);", cmd =>
+            return _Sql.ScalarLongAsync("SELECT COUNT(*) FROM wakes WHERE tenant_id = @tenant AND created_utc >= @since AND state <> 'Waiting' AND (outcome IS NULL OR outcome <> @skipped);", cmd =>
             {
                 _Sql.Add(cmd, "@tenant", tenantId);
                 _Sql.AddDate(cmd, "@since", sinceUtc);
@@ -178,12 +180,13 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public async Task<int> DeleteEndedBeforeAsync(DateTime beforeUtc, int keepPerOrder, int limit, CancellationToken token = default)
         {
+            // A one-time wake stands under its own id, so nothing reads it as the latest of an order and none is kept.
             // Which wakes are kept is decided here and not row by row after: a page of kept ones would be read again for ever.
             int deleted = 0;
             await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
             {
-                deleted = await _Sql.ExecuteAsync(conn, tx, "DELETE FROM wakes WHERE id IN (SELECT id FROM (SELECT id, created_utc, ROW_NUMBER() OVER (PARTITION BY standing_order_id ORDER BY created_utc DESC, id DESC) AS place FROM wakes WHERE state = @ended) ranked "
-                    + "WHERE place > @keep AND created_utc < @before ORDER BY created_utc, id" + _Sql.Page(0, Math.Max(1, limit)) + ");", cmd =>
+                deleted = await _Sql.ExecuteAsync(conn, tx, "DELETE FROM wakes WHERE id IN (SELECT id FROM (SELECT id, standing_order_id, created_utc, ROW_NUMBER() OVER (PARTITION BY standing_order_id ORDER BY created_utc DESC, id DESC) AS place FROM wakes WHERE state = @ended) ranked "
+                    + "WHERE (place > @keep OR standing_order_id = id) AND created_utc < @before ORDER BY created_utc, id" + _Sql.Page(0, Math.Max(1, limit)) + ");", cmd =>
                 {
                     _Sql.Add(cmd, "@keep", keepPerOrder);
                     _Sql.Add(cmd, "@ended", WakeStateEnum.Ended.ToString());
@@ -193,11 +196,121 @@ namespace Armada.Core.Database
             return deleted;
         }
 
+        /// <inheritdoc />
+        public async Task<bool> TryAddWaitingAsync(Wake wake, int maxWaiting, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(wake);
+            int inserted = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
+            {
+                // Two asks at the same moment take turns, so that both cannot take the last place.
+                await WakeRunLimit.LockAsync(_Sql, conn, tx, wake.TenantId, token).ConfigureAwait(false);
+                long waiting = await _Sql.ScalarLongAsync(conn, tx, "SELECT COUNT(*) FROM wakes WHERE employee_id = @employee AND " + _Waiting + ";", cmd => _Sql.Add(cmd, "@employee", wake.EmployeeId), token).ConfigureAwait(false);
+                if (waiting >= maxWaiting) return;
+                inserted = await _Sql.ExecuteAsync(conn, tx, "INSERT INTO wakes (" + _Columns + ") VALUES (" + _Values + ");", cmd => Bind(cmd, wake), token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return inserted == 1;
+        }
+
+        /// <inheritdoc />
+        public Task<List<Wake>> EnumerateWaitingDueAsync(DateTime nowUtc, Wake? after, int limit, CancellationToken token = default)
+        {
+            string later = after == null ? "" : " AND (due_utc > @after_due OR (due_utc = @after_due AND id > @after_id))";
+            return QueryAsync(_Waiting + " AND due_utc <= @now" + later, cmd =>
+            {
+                _Sql.AddDate(cmd, "@now", nowUtc);
+                if (after == null) return;
+                _Sql.AddDate(cmd, "@after_due", after.DueUtc);
+                _Sql.Add(cmd, "@after_id", after.Id);
+            }, " ORDER BY due_utc, id", limit, token);
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> TryClaimWaitingAsync(Wake wake, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(wake);
+            int changed = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
+            {
+                changed = await _Sql.ExecuteAsync(conn, tx, "UPDATE wakes SET state = 'Claimed', claimed_by = @claimed_by, summary = NULL, revision_id = @revision, executive_id = @executive, created_utc = @created, last_update_utc = @created "
+                    + "WHERE id = @id AND " + _Waiting + ";", cmd =>
+                    {
+                        _Sql.Add(cmd, "@id", wake.Id);
+                        _Sql.Add(cmd, "@claimed_by", wake.ClaimedBy);
+                        _Sql.Add(cmd, "@revision", wake.RevisionId);
+                        _Sql.Add(cmd, "@executive", wake.ExecutiveId);
+                        _Sql.AddDate(cmd, "@created", wake.CreatedUtc);
+                    }, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return changed == 1;
+        }
+
+        /// <inheritdoc />
+        public async Task<List<NextWake>> EnumerateNextAsync(string tenantId, string? employeeId = null, CancellationToken token = default)
+        {
+            string one = String.IsNullOrEmpty(employeeId) ? "" : " AND employee_id = @employee";
+            void Named(DbCommand cmd)
+            {
+                _Sql.Add(cmd, "@tenant", tenantId);
+                if (one.Length > 0) _Sql.Add(cmd, "@employee", employeeId);
+            }
+
+            Dictionary<string, NextWake> found = new Dictionary<string, NextWake>(StringComparer.Ordinal);
+            NextWake Of(DbDataReader reader)
+            {
+                string id = BlackBoxSqlDialect.ReadString(reader["employee_id"]) ?? "";
+                if (!found.TryGetValue(id, out NextWake? next)) found[id] = next = new NextWake { EmployeeId = id };
+                return next;
+            }
+
+            await _Sql.QueryAsync("SELECT employee_id, id, title, next_due_utc FROM (SELECT employee_id, id, title, next_due_utc, ROW_NUMBER() OVER (PARTITION BY employee_id ORDER BY next_due_utc, id) AS place FROM standing_orders "
+                + "WHERE tenant_id = @tenant AND state IN ('Active', 'Frozen') AND next_due_utc IS NOT NULL" + one + ") ranked WHERE place = 1;", Named, reader =>
+            {
+                NextWake next = Of(reader);
+                next.DueUtc = _Sql.ReadDate(reader["next_due_utc"]);
+                next.Source = WakeSourceEnum.Schedule;
+                next.StandingOrderId = BlackBoxSqlDialect.ReadString(reader["id"]);
+                next.Title = BlackBoxSqlDialect.ReadString(reader["title"]);
+                return next;
+            }, token).ConfigureAwait(false);
+            await _Sql.QueryAsync("SELECT employee_id, id, due_utc FROM (SELECT employee_id, id, due_utc, ROW_NUMBER() OVER (PARTITION BY employee_id ORDER BY due_utc, id) AS place FROM wakes "
+                + "WHERE tenant_id = @tenant AND " + _Waiting + one + ") ranked WHERE place = 1;", Named, reader =>
+            {
+                NextWake next = Of(reader);
+                DateTime? due = _Sql.ReadDate(reader["due_utc"]);
+                if (next.DueUtc.HasValue && next.DueUtc <= due) return next;
+                next.DueUtc = due;
+                next.Source = WakeSourceEnum.Once;
+                next.StandingOrderId = null;
+                next.Title = null;
+                next.WakeId = BlackBoxSqlDialect.ReadString(reader["id"]);
+                return next;
+            }, token).ConfigureAwait(false);
+            await _Sql.QueryAsync("SELECT employee_id, state, COUNT(*) AS orders FROM standing_orders WHERE tenant_id = @tenant AND state IN ('Draft', 'Paused')" + one + " GROUP BY employee_id, state;", Named, reader =>
+            {
+                NextWake next = Of(reader);
+                int count = (int)BlackBoxSqlDialect.ReadLong(reader["orders"], 0);
+                if (BlackBoxSqlDialect.ReadString(reader["state"]) == nameof(StandingOrderStateEnum.Draft)) next.Drafts = count;
+                else next.Paused = count;
+                return next;
+            }, token).ConfigureAwait(false);
+            // A trigger on an order that is a draft or paused wakes nobody.
+            await _Sql.QueryAsync("SELECT employee_id, COUNT(*) AS triggers FROM triggers WHERE tenant_id = @tenant AND enabled = 1 AND target_kind <> 'Pipeline'" + one
+                + " AND (standing_order_id IS NULL OR standing_order_id IN (SELECT id FROM standing_orders WHERE state IN ('Active', 'Frozen'))) GROUP BY employee_id;", Named, reader =>
+            {
+                NextWake next = Of(reader);
+                next.Triggers = (int)BlackBoxSqlDialect.ReadLong(reader["triggers"], 0);
+                return next;
+            }, token).ConfigureAwait(false);
+            return found.Values.ToList();
+        }
+
         private void Bind(DbCommand cmd, Wake wake)
         {
             _Sql.Add(cmd, "@id", wake.Id);
             _Sql.Add(cmd, "@tenant", wake.TenantId);
-            _Sql.Add(cmd, "@order", wake.StandingOrderId);
+            // A one-time wake has no order and stands under its own id, so the unique order and due instant holds for it too.
+            _Sql.Add(cmd, "@order", wake.IsOnce ? wake.Id : wake.StandingOrderId);
             _Sql.Add(cmd, "@employee", wake.EmployeeId);
             _Sql.AddDate(cmd, "@due", wake.DueUtc);
             _Sql.Add(cmd, "@source", wake.Source.ToString());
@@ -226,6 +339,9 @@ namespace Armada.Core.Database
             _Sql.AddDate(cmd, "@started", wake.StartedUtc);
             _Sql.AddDate(cmd, "@ended", wake.EndedUtc);
             _Sql.AddDate(cmd, "@updated", wake.LastUpdateUtc);
+            _Sql.AddDate(cmd, "@asked", wake.AskedUtc);
+            _Sql.Add(cmd, "@conversation", wake.ConversationId);
+            _Sql.Add(cmd, "@asked_mission", wake.MissionId);
         }
 
         private Task<List<Wake>> QueryAsync(string where, Action<DbCommand>? bind, string orderBy, int limit, CancellationToken token)
@@ -235,7 +351,7 @@ namespace Armada.Core.Database
 
         private Wake Map(DbDataReader reader)
         {
-            return new Wake
+            Wake wake = new Wake
             {
                 Id = BlackBoxSqlDialect.ReadString(reader["id"])!,
                 TenantId = BlackBoxSqlDialect.ReadString(reader["tenant_id"]) ?? Constants.DefaultTenantId,
@@ -267,8 +383,13 @@ namespace Armada.Core.Database
                 CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? DateTime.MinValue,
                 StartedUtc = _Sql.ReadDate(reader["started_utc"]),
                 EndedUtc = _Sql.ReadDate(reader["ended_utc"]),
-                LastUpdateUtc = _Sql.ReadDate(reader["last_update_utc"]) ?? DateTime.MinValue
+                LastUpdateUtc = _Sql.ReadDate(reader["last_update_utc"]) ?? DateTime.MinValue,
+                AskedUtc = _Sql.ReadDate(reader["asked_utc"]),
+                ConversationId = BlackBoxSqlDialect.ReadString(reader["conversation_id"]),
+                MissionId = BlackBoxSqlDialect.ReadString(reader["asked_mission_id"])
             };
+            if (wake.IsOnce) wake.StandingOrderId = String.Empty;
+            return wake;
         }
     }
 }

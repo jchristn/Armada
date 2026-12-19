@@ -289,10 +289,11 @@ namespace Armada.Tui
         /// <param name="onConfirm">Action.</param>
         /// <param name="confirmLabel">English confirm label.</param>
         /// <param name="requiredText">Word to type (typed-delete variant), or null.</param>
+        /// <param name="cancelLabel">English label of the way out, when Cancel would read like the act itself.</param>
         /// <returns>The dialog.</returns>
-        public ConfirmDialog Confirm(string title, string message, Action onConfirm, string confirmLabel = "Confirm", string? requiredText = null)
+        public ConfirmDialog Confirm(string title, string message, Action onConfirm, string confirmLabel = "Confirm", string? requiredText = null, string cancelLabel = "Cancel")
         {
-            ConfirmDialog dialog = new ConfirmDialog(title, message, confirmLabel, "Cancel", requiredText, Loc, Theme.Current);
+            ConfirmDialog dialog = new ConfirmDialog(title, message, confirmLabel, cancelLabel, requiredText, Loc, Theme.Current);
             dialog.Destructive = requiredText != null;
             Modals.Show(dialog, result =>
             {

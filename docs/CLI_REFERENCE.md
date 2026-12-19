@@ -39,6 +39,7 @@ takes them says so. A list without them prints every record.
 | [`brief`](#armada-brief) | Briefs: what a root executive reports to its owner |
 | [`budget`](#armada-budget) | Limit what work uses; nothing is limited until you set one |
 | [`captain`](#armada-captain) | Manage captains (agents) |
+| [`chat`](#armada-chat) | Slack and Microsoft Teams: talk to executives there, and follow what employees do |
 | [`config`](#armada-config) | Manage configuration |
 | [`consult`](#armada-consult) | Questions employees ask each other |
 | [`deps`](#armada-deps) | Show what the vessels of a fleet use from each other |
@@ -69,6 +70,7 @@ takes them says so. A list without them prints every record.
 | [`notify`](#armada-notify) | Notification endpoints: addresses Armada posts signed JSON events to |
 | [`order`](#armada-order) | Standing orders: what an employee looks after, and when it wakes |
 | [`org`](#armada-org) | The organization: who reports to whom, and the connections between teams |
+| [`password`](#armada-password) | Change your password (ends your other sessions) |
 | [`pipeline`](#armada-pipeline) | Pipelines: who runs each stage |
 | [`plan`](#armada-plan) | Plans: check a draft before it is dispatched |
 | [`playbook`](#armada-playbook) | Manage reusable markdown playbooks |
@@ -93,7 +95,7 @@ takes them says so. A list without them prints every record.
 | [`usage`](#armada-usage) | Show tokens and their API-equivalent cost |
 | [`vessel`](#armada-vessel) | Manage vessels (repositories) |
 | [`voyage`](#armada-voyage) | Manage voyages (batches of missions) |
-| [`wake`](#armada-wake) | The wakes of standing orders |
+| [`wake`](#armada-wake) | Wakes of standing orders, and one-time wakes |
 | [`watch`](#armada-watch) | Live-updating status dashboard |
 | [`whoami`](#armada-whoami) | Show who you are signed in as |
 
@@ -1328,6 +1330,279 @@ armada captain update <captain> [options]
 | `-r, --runtime <RUNTIME>` | Updated runtime (claude, codex, gemini, cursor, mux, opencode, pi, api, custom; unknown values are rejected) |
 | `--stage-budget <MINUTES>` | Minutes a stage may run across relaunches (1 to 1440), or inherit to clear |
 
+## armada chat
+
+Slack and Microsoft Teams: talk to executives there, and follow what employees do
+
+### armada chat connection
+
+The Slack workspaces and Teams bots Armada is connected to
+
+#### armada chat connection add
+
+Connect Slack or Teams; its tokens are typed without echo or read from files
+
+```
+armada chat connection add <NAME> [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `NAME` | Name of the connection |
+| `--app-id <ID>` | Teams: application (client) ID of the app registration |
+| `--app-token-file <PATH>` | Slack: read the app-level token (xapp-) from this file. Without it the token is asked for without echo |
+| `--bot-token-file <PATH>` | Slack: read the bot token (xoxb-) from this file. Without it the token is asked for without echo |
+| `--client-secret-file <PATH>` | Teams: read the client secret from this file. Without it the secret is asked for without echo |
+| `--delivery <WAY>` | Teams: Https (recommended) or Socket, a preview of Microsoft for new bots that needs no public address |
+| `--provider <SERVICE>` | Slack or Teams |
+| `--secret-expires <DATE>` | Teams: the day the client secret ends, as Microsoft Entra shows it. Armada warns before that day |
+| `--tenant-id <ID>` | Teams: directory (tenant) ID of the app registration |
+
+```bash
+armada chat connection add acme --provider Slack
+armada chat connection add contoso --provider Teams --tenant-id <id> --app-id <id> --client-secret-file ./secret.txt
+```
+
+#### armada chat connection list
+
+List connections and how they stand
+
+```
+armada chat connection list
+```
+
+#### armada chat connection remove
+
+Remove a connection, its links and its linked accounts; conversations stay
+
+```
+armada chat connection remove <CONNECTION> [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `CONNECTION` | Connection: its name or ID (chc_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
+
+#### armada chat connection show
+
+Show a connection: how it stands, and what helps
+
+```
+armada chat connection show <CONNECTION>
+```
+
+| Argument or option | What it does |
+|---|---|
+| `CONNECTION` | Connection: its name or ID (chc_ prefix) |
+
+#### armada chat connection update
+
+Change a connection, turn it on or off, or replace its credentials
+
+```
+armada chat connection update <CONNECTION> [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `CONNECTION` | Connection: its name or ID (chc_ prefix) |
+| `--app-id <ID>` | Teams: application (client) ID of the app registration |
+| `--app-token-file <PATH>` | Slack: read the app-level token (xapp-) from this file. Without it the token is asked for without echo |
+| `--bot-token-file <PATH>` | Slack: read the bot token (xoxb-) from this file. Without it the token is asked for without echo |
+| `--client-secret-file <PATH>` | Teams: read the client secret from this file. Without it the secret is asked for without echo |
+| `--delivery <WAY>` | Teams: Https (recommended) or Socket, a preview of Microsoft for new bots that needs no public address |
+| `--enabled` | Whether Armada reads and posts there (true or false) |
+| `--name <NAME>` | New name |
+| `--replace-credentials` | Ask for new tokens, or the new client secret, without echo |
+| `--secret-expires <DATE>` | Teams: the day the client secret ends, as Microsoft Entra shows it. Armada warns before that day |
+| `--tenant-id <ID>` | Teams: directory (tenant) ID of the app registration |
+
+### armada chat link
+
+The channels Armada works in, and what each is for
+
+#### armada chat link add
+
+Link a channel to an executive, a team, a piece of work or Needs You
+
+```
+armada chat link add <CONNECTION> <CHANNEL> [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `CONNECTION` | Connection: its name or ID (chc_ prefix) |
+| `CHANNEL` | The channel's link as the chat copies it, its ID, or 'direct' for direct messages to the app |
+| `--employee <EMPLOYEE>` | Employee: the executive of an Office, or the head of the team of a TeamFeed |
+| `--kind <KIND>` | What it is for: Office (talk to an executive), TeamFeed, Lineage or NeedsYou |
+| `--lineage <ID>` | Lineage to follow (lin_ prefix) |
+| `--listen <WHICH>` | Mentions (only messages that mention the app, the default) or Everything |
+| `--outside-people` | Whether people from outside the organization read the channel (true or false) |
+| `--person <PERSON>` | Only this person may write there: an email or user ID; repeat for more. 'everybody' lets everyone who linked an account write |
+| `--show <HOW>` | Summaries (the first lines, the default) or Full |
+
+```bash
+armada chat link add acme https://acme.slack.com/archives/C0123456789 --kind Office --employee Ava
+armada chat link add acme direct --kind NeedsYou
+```
+
+#### armada chat link list
+
+List linked channels
+
+```
+armada chat link list [options]
+```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
+| Argument or option | What it does |
+|---|---|
+| `--connection <CONNECTION>` | Only the channels of this connection: its name or ID |
+| `--employee <EMPLOYEE>` | Only the channels tied to this employee: its name or ID |
+
+#### armada chat link remove
+
+Remove the link of a channel; conversations stay
+
+```
+armada chat link remove <LINK> [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `LINK` | Link: its ID (chl_ prefix) or the name of its channel |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
+
+#### armada chat link show
+
+Show a linked channel
+
+```
+armada chat link show <LINK>
+```
+
+| Argument or option | What it does |
+|---|---|
+| `LINK` | Link: its ID (chl_ prefix) or the name of its channel |
+
+#### armada chat link test
+
+Post a short test and say whether it arrived
+
+```
+armada chat link test <LINK>
+```
+
+| Argument or option | What it does |
+|---|---|
+| `LINK` | Link: its ID (chl_ prefix) or the name of its channel |
+
+#### armada chat link update
+
+Change a linked channel, or turn it on or off
+
+```
+armada chat link update <LINK> [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `LINK` | Link: its ID (chl_ prefix) or the name of its channel |
+| `--employee <EMPLOYEE>` | Employee: the executive of an Office, or the head of the team of a TeamFeed |
+| `--enabled` | Whether Armada reads and posts there (true or false) |
+| `--lineage <ID>` | Lineage to follow (lin_ prefix) |
+| `--listen <WHICH>` | Mentions (only messages that mention the app, the default) or Everything |
+| `--outside-people` | Whether people from outside the organization read the channel (true or false) |
+| `--person <PERSON>` | Only this person may write there: an email or user ID; repeat for more. 'everybody' lets everyone who linked an account write |
+| `--show <HOW>` | Summaries (the first lines, the default) or Full |
+
+### armada chat manifest
+
+Print or save what creates the app at Slack, or the app package of Teams
+
+```
+armada chat manifest <SERVICE> [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `SERVICE` | Slack or Teams |
+| `--address <URL>` | Teams: the public https address of this Admiral, when the server does not know it |
+| `--app-id <ID>` | Teams, before there is a connection: application (client) ID of the app registration |
+| `--connection <CONNECTION>` | Teams: the connection the app is for, by name or ID. Then the messaging endpoint is complete |
+| `-f, --force` | Replace the file when it exists |
+| `--name <NAME>` | What the app is called there (default Armada) |
+| `-o, --output <PATH>` | Save it: the manifest, or for a path that ends in .zip the app package of Teams |
+
+```bash
+armada chat manifest Slack
+armada chat manifest Teams --connection contoso --output armada-teams.zip
+```
+
+### armada chat person
+
+Which chat account acts as which person
+
+#### armada chat person link
+
+Link your own account: prints a code that you send to the app
+
+```
+armada chat person link <CONNECTION>
+```
+
+| Argument or option | What it does |
+|---|---|
+| `CONNECTION` | Connection: its name or ID (chc_ prefix) |
+
+#### armada chat person list
+
+List your linked accounts; an administrator sees all
+
+```
+armada chat person list [options]
+```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
+| Argument or option | What it does |
+|---|---|
+| `--connection <CONNECTION>` | Only the accounts of this connection: its name or ID |
+
+#### armada chat person unlink
+
+Unlink an account; it counts as a stranger at once
+
+```
+armada chat person unlink <ACCOUNT> [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `ACCOUNT` | Linked account: its ID (chp_ prefix) or its name in the chat |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
+
+### armada chat post
+
+What Armada posted
+
+#### armada chat post list
+
+List posts, and why one waits or was not delivered
+
+```
+armada chat post list [options]
+```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
+| Argument or option | What it does |
+|---|---|
+| `--connection <CONNECTION>` | Only the posts of this connection: its name or ID |
+| `--state <STATE>` | Waiting, Sending, Sent or Undelivered |
+
 ## armada config
 
 Manage configuration
@@ -2288,6 +2563,7 @@ armada executive create <NAME> [options]
 | `--reason <TEXT>` | Why, kept with the executive |
 | `--ship-by <WAY>` | With --start ship: pull-request (default) or merge |
 | `--start <NAME>` | Starting point: ask-first (default, no authority), dispatch, run-a-team or ship |
+| `--start-order` | Start the standing order of the template at once (default: it is kept as a draft) |
 | `--template <ID>` | Template to start from, such as VpOfProduct (default: blank) |
 | `--title <TITLE>` | Job title |
 | `--vessel <VESSEL>` | Vessel it may work on, by id or name (repeatable) |
@@ -2749,6 +3025,7 @@ armada inbox [options]
 | Argument or option | What it does |
 |---|---|
 | `--critical` | Show only critical items |
+| `--snoozed` | Show what you put aside with 'armada inbox snooze' instead. Bring one back with: armada inbox snooze &lt;id> --minutes 0 |
 
 ### armada inbox answer
 
@@ -2765,6 +3042,7 @@ armada inbox answer <id> <option> [options]
 | `--choice <VALUE>` | What to choose, for an option that needs one (the action of a model alert, or the new limit of a frozen lineage) |
 | `--days <DAYS>` | With approve_and_allow: days the standing permission holds (default: until it is taken back) |
 | `--reason <TEXT>` | Why. The employee that asked reads it |
+| `--seen <UTC>` | The waitingSinceUtc of the item as you read it (armada inbox --json). A review that was asked anew since is refused |
 | `-y, --yes` | With approve_and_allow: you have read what it grants. Without it armada shows that and asks |
 
 ```bash
@@ -3946,6 +4224,14 @@ armada org tree
 armada org tree "Ask Armada" --json
 ```
 
+## armada password
+
+Change your password (ends your other sessions)
+
+```
+armada password
+```
+
 ## armada pipeline
 
 Pipelines: who runs each stage
@@ -4821,7 +5107,7 @@ armada secret grant <SECRET> [options]
 | `--preview` | Say what it would do and grant nothing |
 | `--registry <VALUE>` | Registry it may publish to (repeatable; required for a registry key) |
 | `--tool-server <VALUE>` | Tool server of that employee that receives it instead, by name or id |
-| `--variable <VALUE>` | Variable that holds the value, or the path of its file with --file |
+| `--variable <VALUE>` | Variable that holds the value, or the path of its file with --file (default: the name of the secret in capitals) |
 | `--vessel <VALUE>` | Vessel it may be used on, by name or id, or * for every vessel (repeatable) |
 | `--workflow-profile <VALUE>` | Workflow profile (wfp_ prefix) whose checks receive it when a person starts them |
 
@@ -4936,6 +5222,20 @@ armada secret uses [options]
 ## armada server
 
 Manage the Admiral server
+
+### armada server reset-admin
+
+Give an administrator who lost the password a one-time sign-in code, on the Admiral's computer
+
+```
+armada server reset-admin [options]
+```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
+| Argument or option | What it does |
+|---|---|
+| `--email <EMAIL>` | The administrator's email (default: the first administrator, or the only one) |
 
 ### armada server restart
 
@@ -5833,7 +6133,21 @@ armada voyage why vyg_abc123
 
 ## armada wake
 
-The wakes of standing orders
+Wakes of standing orders, and one-time wakes
+
+### armada wake cancel
+
+Cancel a one-time wake that still waits
+
+```
+armada wake cancel <wake>
+```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
+| Argument or option | What it does |
+|---|---|
+| `wake` | The one-time wake (wak_...) |
 
 ### armada wake list
 
@@ -5851,7 +6165,28 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `--employee <ID>` | Only the wakes of this employee (ID) |
 | `--order <ID>` | Only the wakes of this standing order (ID) |
 | `--outcome <OUTCOME>` | Quiet, Acted, Attention, Escalated, Failed, Skipped or Unreported |
-| `--status <STATE>` | Claimed, Running or Ended (default: all) |
+| `--status <STATE>` | Waiting (one-time wakes), Claimed, Running or Ended (default: all) |
+
+### armada wake schedule
+
+Wake an employee once, at a time or after a delay
+
+```
+armada wake schedule <employee> <note> [options]
+```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
+| Argument or option | What it does |
+|---|---|
+| `employee` | The employee to wake (ID or name) |
+| `note` | What to look at or do then |
+| `--after <DURATION>` | How long from now, for example 30m, 2h or 3d |
+| `--at <TIME>` | The time, for example "2027-01-04 09:00"; this computer's time unless it has an offset |
+
+```bash
+armada wake schedule Watcher "Check that the deploy is healthy" --after 2h
+```
 
 ### armada wake show
 
@@ -5869,7 +6204,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `--employee <ID>` | Only the wakes of this employee (ID) |
 | `--order <ID>` | Only the wakes of this standing order (ID) |
 | `--outcome <OUTCOME>` | Quiet, Acted, Attention, Escalated, Failed, Skipped or Unreported |
-| `--status <STATE>` | Claimed, Running or Ended (default: all) |
+| `--status <STATE>` | Waiting (one-time wakes), Claimed, Running or Ended (default: all) |
 
 ## armada watch
 

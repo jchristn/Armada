@@ -31,6 +31,36 @@ namespace Test.Shared.Suites.Database
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
+            cases.Add(CaseAsync("search_matches_text_in_either_case", "A search finds missions, mission summaries, voyages, docks, events and merge entries by text in either case, counts matches only, and takes wildcards as text", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    DatabaseDriver db = testDb.Driver;
+                    Vessel vessel = await db.Vessels.CreateAsync(new Vessel("Search", "https://example.invalid/search.git"));
+                    foreach (string name in new[] { "Alpha 50%_x", "Beta", "alpha 50%_y" })
+                    {
+                        await db.Missions.CreateAsync(new Mission(name) { VesselId = vessel.Id });
+                        await db.Voyages.CreateAsync(new Voyage(name));
+                        await db.Docks.CreateAsync(new Dock(vessel.Id) { BranchName = name, WorktreePath = "/tmp/" + vessel.Id });
+                        await db.Events.CreateAsync(new ArmadaEvent("mission.created", name));
+                        await db.MergeEntries.CreateAsync(new MergeEntry(name));
+                    }
+
+                    foreach (string text in new[] { "ALPHA 50%_", "ALPHA%" })
+                    {
+                        EnumerationQuery query = new EnumerationQuery { Search = text, MaxResults = 1 };
+                        long expected = text.EndsWith("_", StringComparison.Ordinal) ? 2 : 0;
+                        string totals = (await db.Missions.EnumerateAsync(query)).TotalRecords
+                            + " " + (await db.Missions.EnumerateSummariesAsync(query)).TotalRecords
+                            + " " + (await db.Voyages.EnumerateAsync(query)).TotalRecords
+                            + " " + (await db.Docks.EnumerateAsync(query)).TotalRecords
+                            + " " + (await db.Events.EnumerateAsync(query)).TotalRecords
+                            + " " + (await db.MergeEntries.EnumerateAsync(query)).TotalRecords;
+                        AssertEqual(String.Join(" ", Enumerable.Repeat(expected, 6)), totals, text);
+                    }
+                }
+            }));
+
             // Fleet Enumeration Tests
 
             cases.Add(CaseAsync("fleet_enumerate_pagination_returns_correct_pages", "Fleet enumerate pagination returns correct pages", TestTags.Positive, async () =>

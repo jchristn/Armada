@@ -277,8 +277,9 @@ namespace Armada.Tui.Screens.Operations
         /// <param name="title">Title.</param>
         /// <param name="comment">Existing review comment, or null.</param>
         /// <param name="after">Runs after a decision succeeds.</param>
+        /// <param name="seenReviewUtc">When the review on the screen was asked for, or null.</param>
         /// <returns>The dialog.</returns>
-        public ReviewDecisionModal ResolveReview(string id, string title, string? comment, Action? after)
+        public ReviewDecisionModal ResolveReview(string id, string title, string? comment, Action? after, DateTime? seenReviewUtc = null)
         {
             TuiContext ctx = _Screen.Context;
             ReviewDecisionModal modal = new ReviewDecisionModal(title, ReviewVerdictEnum.Approve, comment, ctx.Loc, ctx.Theme.Current);
@@ -291,7 +292,7 @@ namespace Armada.Tui.Screens.Operations
                         ctx.Approvals.Remove(ApprovalKindEnum.MissionReview, id);
                         ctx.Status.NudgeInbox();
                         after?.Invoke();
-                    });
+                    }, seenReviewUtc);
                 }
             });
             return modal;

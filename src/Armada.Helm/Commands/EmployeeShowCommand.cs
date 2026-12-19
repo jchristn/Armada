@@ -34,6 +34,7 @@ namespace Armada.Helm.Commands
 
             EmployeeRendering.Write(employee, await EmployeeLoginAccountsAsync(employee).ConfigureAwait(false),
                 await ReadNamesAsync(new[] { employee.ParentEmployeeId, employee.CreatedByEmployeeId, employee.CreatedByUserId }).ConfigureAwait(false));
+            await WriteNextWakeAsync(employee).ConfigureAwait(false);
             EmployeeTrackRecordReport? record = await GetAsync<EmployeeTrackRecordReport>("/api/v1/employees/" + employee.Id + "/track-record").ConfigureAwait(false);
             if (record != null) TrackRecordRendering.Write(employee, record, await ReadNamesAsync(record.Detection.Select(d => d.CaptainId)).ConfigureAwait(false));
             return 0;

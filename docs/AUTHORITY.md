@@ -62,6 +62,10 @@ Landing is checked when work is dispatched, because a voyage lands by the landin
 dispatch is not covered by `Land` for that mode, or by `OpenPullRequest` when the mode opens a pull request, still gets its
 voyage, with landing held: the missions stop at finished work, and a proposal to land goes to the approvers.
 
+When one mission builds on another (`parentKey`) and both wait for that answer, each lands with its own change, the parent
+first. Approving the child before the parent has landed is refused (409) with the name of the parent, and its proposal stays
+open. Denying the parent cancels everything that builds on it and closes those proposals.
+
 ## Granting and taking back
 
 ```bash

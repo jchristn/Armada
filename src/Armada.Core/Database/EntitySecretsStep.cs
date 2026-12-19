@@ -7,6 +7,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Security;
+    using Armada.Core.Services.Localization;
     using Armada.Core.Services;
 
     /// <summary>
@@ -48,8 +49,8 @@ namespace Armada.Core.Database
             if (moved == 0) return;
             UpgradeReportDetail report = new UpgradeReportDetail();
             report.Counts.Add(new UpgradeCount("keys moved into the vault", moved));
-            report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.TokensInBackup, UpgradeFindingSeverityEnum.Warning, "endpoint keys and vessel tokens",
-                "The backup taken before the upgrade holds these keys in the clear, and they still work. Delete the backup when you no longer need it, or replace the keys where they were issued.", moved));
+            report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.TokensInBackup, UpgradeFindingSeverityEnum.Warning, new ServerMessage(UpgradeMessages.SubjectEntityKeys),
+                new ServerMessage(UpgradeMessages.KeysInBackup), moved));
             await UpgradeReportRows.RecordAsync(context, report, token).ConfigureAwait(false);
         }
 

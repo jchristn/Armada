@@ -111,6 +111,8 @@ namespace Test.Shared.Suites.Services
                 HashSet<string> series = new HashSet<string>(StringComparer.Ordinal);
                 RuntimeLoginTelemetry.Publish(new RuntimeLogin[0]);
                 CaptainSelectionTelemetry.Decision(UsageSelectionModeEnum.Observe, "Admitted", "Dispatch");
+                // The instruments of a class exist once the class is used, and the name of the meter is a constant.
+                AssertEqual("armada.runtime_login.renewals", ArmadaMetrics.RuntimeLoginRenewals.Name, "renewals");
                 using (MeterListener listener = new MeterListener())
                 {
                     listener.InstrumentPublished = (instrument, current) =>

@@ -135,6 +135,22 @@
     },
     {
       "kind": "route",
+      "key": "/chat/connections/:id",
+      "status": "implemented",
+      "tui": "ChatConnectionScreen",
+      "workstream": "AG-16.17",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/chat/connections/new",
+      "status": "implemented",
+      "tui": "ChatConnectionsScreen",
+      "workstream": "AG-16.17",
+      "notes": "Opens the list, whose Connect dialog asks the same"
+    },
+    {
+      "kind": "route",
       "key": "/checks/:id",
       "status": "implemented",
       "tui": "CheckRunScreen",
@@ -1327,6 +1343,14 @@
     },
     {
       "kind": "tab",
+      "key": "ServerHub:chat",
+      "status": "implemented",
+      "tui": "ChatConnectionsScreen",
+      "workstream": "AG-16.17",
+      "notes": "Chat"
+    },
+    {
+      "kind": "tab",
       "key": "ServerHub:cli-permissions",
       "status": "implemented",
       "tui": "CliPermissionsScreen",
@@ -1716,6 +1740,14 @@
       "tui": "ArmadaClient.Voyages.CancelAsync",
       "workstream": "W0.2",
       "notes": "Voyages"
+    },
+    {
+      "kind": "api",
+      "key": "cancelWake",
+      "status": "implemented",
+      "tui": "OneTimeWakeDialogs",
+      "workstream": "AG-16.11",
+      "notes": ""
     },
     {
       "kind": "api",
@@ -4063,6 +4095,14 @@
     },
     {
       "kind": "api",
+      "key": "getExecutiveReadiness",
+      "status": "implemented",
+      "tui": "ArmadaClient.Executives.GetReadinessAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "getFailureCauseRule",
       "status": "implemented",
       "tui": "ArmadaClient.StageOutcomes.GetFailureCauseRuleAsync",
@@ -4519,6 +4559,14 @@
     },
     {
       "kind": "api",
+      "key": "getNextWake",
+      "status": "implemented",
+      "tui": "EmployeeScreen",
+      "workstream": "AG-16.12",
+      "notes": ""
+    },
+    {
+      "kind": "api",
       "key": "getNotificationEndpoint",
       "status": "implemented",
       "tui": "ArmadaClient.NotificationEndpoints.GetAsync",
@@ -4860,6 +4908,14 @@
       "tui": "ArmadaClient.Skills.GetAsync",
       "workstream": "W0.2",
       "notes": "Skills directory"
+    },
+    {
+      "kind": "api",
+      "key": "getSnoozedInbox",
+      "status": "implemented",
+      "tui": "ArmadaClient.Inbox.GetSnoozedAsync",
+      "workstream": "W0.2",
+      "notes": "Needs-you inbox"
     },
     {
       "kind": "api",
@@ -6943,6 +6999,14 @@
     },
     {
       "kind": "api",
+      "key": "scheduleWake",
+      "status": "implemented",
+      "tui": "OneTimeWakeDialogs",
+      "workstream": "AG-16.11",
+      "notes": ""
+    },
+    {
+      "kind": "api",
       "key": "searchBlackBox",
       "status": "implemented",
       "tui": "ArmadaClient.BlackBox.SearchAsync",
@@ -7297,7 +7361,7 @@
       "kind": "api",
       "key": "unlinkChatPerson",
       "status": "implemented",
-      "tui": "ArmadaClient.Chat.UnlinkPersonAsync",
+      "tui": "ArmadaClient.Chat.UnlinkAccountAsync",
       "workstream": "W0.2",
       "notes": "Chat: Slack and Microsoft Teams"
     },

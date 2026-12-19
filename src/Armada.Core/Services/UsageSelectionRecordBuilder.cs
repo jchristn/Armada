@@ -95,7 +95,7 @@ namespace Armada.Core.Services
                     UsageWindow window = item.Window;
                     bool applicable = item.ScopeApplies && item.WindowIdentityConfirmed
                         && (String.IsNullOrWhiteSpace(window.Model) || String.Equals(window.Model.Trim(), input.Model?.Trim(), StringComparison.OrdinalIgnoreCase));
-                    string key = UsageBudgetIdentity.WindowKey(window, captain.UsageCaptureMode == UsageCaptureModeEnum.Custom ? source?.ConfigurationRevision : null);
+                    string key = UsageBudgetIdentity.WindowKey(window, UsageSelectionEvidenceBuilder.CustomRevision(captain, source, snapshot.CaptureEnabled));
                     records.Windows.Add(new CaptainSelectionWindowRecord
                     {
                         TenantId = mission.TenantId!, UserId = captain.UserId, DecisionId = decision.Id, CandidateId = candidate.Id,

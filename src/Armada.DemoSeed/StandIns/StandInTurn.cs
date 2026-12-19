@@ -1,6 +1,7 @@
 namespace Armada.DemoSeed.StandIns
 {
     using System;
+    using System.Globalization;
     using System.Text.Json.Nodes;
     using System.Text.RegularExpressions;
     using System.Threading.Tasks;
@@ -16,6 +17,12 @@ namespace Armada.DemoSeed.StandIns
         private static readonly Regex _Work = new Regex(@"^(please )?(fix|build|change|add|make|write|implement|repair)\b", RegexOptions.Compiled);
 
         private static readonly Regex _Update = new Regex(@"^\s*Rewrite this status update .*?\nUpdate: (.+?)(?:\nWork: |$)", RegexOptions.Compiled | RegexOptions.Singleline);
+
+        private static readonly Regex _Ended = new Regex(@"^The [a-z]+ you assigned to (.+?) \(task .+?\) ended [A-Za-z]+[:.]?(.*)", RegexOptions.Compiled | RegexOptions.Singleline);
+
+        private static readonly Regex _Later = new Regex(@"\bagain in (\d{1,4}|a|an) (minute|hour|day)s?\b", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+        private static readonly Regex _Note = new Regex(@"asked for once on .+?(?:Your note to yourself|The person who asked for it says):\n(.+?)\n\nDo what it says now", RegexOptions.Compiled | RegexOptions.Singleline);
 
         private readonly string _Prompt;
         private readonly StandInTools _Tools;
@@ -50,8 +57,10 @@ namespace Armada.DemoSeed.StandIns
 
             if (_Prompt.Contains("\nArmada: Work this conversation started has finished", StringComparison.Ordinal))
             {
-                bool failed = _Prompt.LastIndexOf(": Failed (status", StringComparison.Ordinal) > _Prompt.LastIndexOf("has finished. Results:", StringComparison.Ordinal);
-                _Voice.Say(failed ? "It stopped before it was done. What happened is in the update above, and the failed mission is in Needs You." : "That work is done and landed. The update above says what changed and how long each part took.");
+                string results = _Prompt.Substring(Math.Max(0, _Prompt.LastIndexOf("has finished. Results:", StringComparison.Ordinal)));
+                if (results.Contains(": Failed (status", StringComparison.Ordinal)) _Voice.Say("It stopped before it was done. What happened is in the update above, and the failed mission is in Needs You.");
+                else if (results.Contains(": work produced", StringComparison.Ordinal)) _Voice.Say("The work is done and passed its checks. It lands when you approve it, here or in Needs You.");
+                else _Voice.Say("That work is done and landed. The update above says what changed and how long each part took.");
                 return;
             }
 
@@ -62,6 +71,13 @@ namespace Armada.DemoSeed.StandIns
 
         private async Task WakeAsync()
         {
+            if (_Note.IsMatch(_Prompt))
+            {
+                await _Tools.CallAsync("armada_submit_wake_outcome", new { outcome = "Quiet", summary = "Looked again: nobody has started on it, and nothing else changed." }).ConfigureAwait(false);
+                _Voice.Say("I looked again, as you asked: nobody has started on it, and nothing else changed. To have the team work on it, say **Fix issue 7 properly.**");
+                return;
+            }
+
             Match issue = _Issue.Match(_Prompt);
             if (_Prompt.Contains("Weekly brief", StringComparison.Ordinal) && !issue.Success)
             {
@@ -108,6 +124,20 @@ namespace Armada.DemoSeed.StandIns
                 return;
             }
 
+            Match later = _Later.Match(asked);
+            if (later.Success)
+            {
+                await LookLaterAsync(request, later).ConfigureAwait(false);
+                return;
+            }
+
+            Match ended = _Ended.Match(request);
+            if (ended.Success)
+            {
+                _Voice.Say(ended.Groups[1].Value + " answers: " + ended.Groups[2].Value.Trim());
+                return;
+            }
+
             if (asked.Contains("issue 7", StringComparison.Ordinal) || asked.Contains("cart is empty", StringComparison.Ordinal))
             {
                 await DispatchAsync("Empty cart", "The app closes when the cart is empty", "Opening the checkout with an empty cart closes the app. It should say that the cart is empty.", "FullPipeline", vp).ConfigureAwait(false);
@@ -143,7 +173,7 @@ namespace Armada.DemoSeed.StandIns
             }
             else
             {
-                _Voice.Say("I am a stand-in for a model, so I understand only a few requests. Nothing I do costs tokens. Try one of these:\n\n- **Fix issue 7 properly.** The whole team works on it, and you decide whether it lands.\n- **Change the title of the page.** A small change with one review.\n- **Hire somebody for accessibility.** I have no authority for that, so you get a proposal.\n- **Have the small things done.** I hand work to a director, who hands it on.\n- **Remember that briefs are for Fridays.** I keep a note.\n\nTo talk to a real model, start the review environment with `--real-captains`.");
+                _Voice.Say("I am a stand-in for a model, so I understand only a few requests. Nothing I do costs tokens. Try one of these:\n\n- **Fix issue 7 properly.** The whole team works on it, and you decide whether it lands.\n- **Change the title of the page.** A small change with one review.\n- **Hire somebody for accessibility.** I have no authority for that, so you get a proposal.\n- **Have the small things done.** I hand work to a director, who hands it on.\n- **Look at issue 7 again in 2 minutes.** I wake by myself and tell you here.\n- **Remember that briefs are for Fridays.** I keep a note.\n\nTo talk to a real model, start the review environment with `--real-captains`.");
             }
         }
 
@@ -170,12 +200,24 @@ namespace Armada.DemoSeed.StandIns
             throw new InvalidOperationException("The repository " + name + " was not found in: " + answer);
         }
 
-        // The last thing somebody said, without what Armada adds after it.
+        // The last thing somebody said, a person or Armada for an employee, without what Armada adds after it. What was said
+        // before it is answered already: to take that for the request again would hand out the same work without end.
+        private async Task LookLaterAsync(string request, Match later)
+        {
+            int count = Int32.TryParse(later.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int given) ? given : 1;
+            string unit = later.Groups[2].Value;
+            McpToolCallResult set = await _Tools.CallAsync("schedule_wake", new { note = request, afterMinutes = count * (unit == "day" ? 1440 : unit == "hour" ? 60 : 1) }).ConfigureAwait(false);
+            string answer = McpToolClient.RenderResultText(set);
+            _Voice.Say(answer.Contains("wak_", StringComparison.Ordinal) ? "I look at it again in " + count + " " + unit + (count == 1 ? "" : "s") + " and tell you here what I find." : "I could not set that: " + answer);
+        }
+
         private string Request()
         {
-            int at = _Prompt.LastIndexOf("\nUser: ", StringComparison.Ordinal);
+            int user = _Prompt.LastIndexOf("\nUser: ", StringComparison.Ordinal);
+            int armada = _Prompt.LastIndexOf("\nArmada: ", StringComparison.Ordinal);
+            int at = Math.Max(user, armada);
             if (at < 0) return _Prompt;
-            string text = _Prompt.Substring(at + 7);
+            string text = _Prompt.Substring(_Prompt.IndexOf(": ", at, StringComparison.Ordinal) + 2);
             int end = text.IndexOf("\n## ", StringComparison.Ordinal);
             text = (end < 0 ? text : text.Substring(0, end)).Trim();
             return text.Length == 0 ? "?" : text;

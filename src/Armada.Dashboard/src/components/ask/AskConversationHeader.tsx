@@ -22,7 +22,7 @@ interface AskConversationHeaderProps {
   /** Let the owner and the members of the office read it, or stop that. */
   onToggleShared: () => void;
   /** Somebody else's conversation: its name and nothing to change. */
-  readOnly?: boolean;
+  guest?: boolean;
   onDelete: () => void;
   onOpenList: () => void;
   busy: boolean;
@@ -43,7 +43,7 @@ interface AskConversationHeaderProps {
  * and an overflow menu. On narrow screens a button opens the conversation list drawer.
  */
 export default function AskConversationHeader(props: AskConversationHeaderProps) {
-  const { thread, captains, draftCaptainId, onDraftCaptainChange, onRename, onCaptainChange, onSummarize, onTogglePin, onToggleArchive, onToggleShared, readOnly, onDelete, onOpenList, busy, onCliPolicyChange, canBypassCli, harbors, onRunOnChange, onWorkingDirectoryChange } = props;
+  const { thread, captains, draftCaptainId, onDraftCaptainChange, onRename, onCaptainChange, onSummarize, onTogglePin, onToggleArchive, onToggleShared, guest, onDelete, onOpenList, busy, onCliPolicyChange, canBypassCli, harbors, onRunOnChange, onWorkingDirectoryChange } = props;
   const [folder, setFolder] = useState(thread?.workingDirectory ?? '');
   useEffect(() => { setFolder(thread?.workingDirectory ?? ''); }, [thread?.id, thread?.workingDirectory]);
   const { t } = useLocale();
@@ -68,7 +68,7 @@ export default function AskConversationHeader(props: AskConversationHeaderProps)
     thread.archived ? { label: 'Unarchive', onClick: onToggleArchive } : { label: 'Archive', onClick: onToggleArchive },
     thread.shared
       ? { label: 'Stop sharing', title: 'Only you can read this conversation again.', onClick: onToggleShared }
-      : { label: 'Share with the office', title: 'The people of this office can read this conversation. Only you write in it.', onClick: onToggleShared },
+      : { label: 'Share with the office', title: 'The people of this office can read this conversation and write in it. Only you can change it.', onClick: onToggleShared },
     { label: 'Delete', onClick: onDelete, danger: true },
   ] : [];
 
@@ -94,7 +94,7 @@ export default function AskConversationHeader(props: AskConversationHeaderProps)
           </form>
         ) : (
           <h2 className="ask-conv-title">
-            {thread && readOnly ? thread.title : thread ? (
+            {thread && guest ? thread.title : thread ? (
               <button
                 type="button"
                 className="ask-conv-title-btn"
@@ -109,18 +109,18 @@ export default function AskConversationHeader(props: AskConversationHeaderProps)
         )}
       </div>
 
-      {!readOnly && <div className="ask-conv-controls">
-        <label className="ask-captain-field" title={t('The captain (AI agent) that answers in this conversation. Changing it applies to the next message; no captain means only quick actions work. Locked while a reply is running.')}>
+      {!guest && <div className="ask-conv-controls">
+        <label className="ask-captain-field" title={t('The captain (AI agent) that answers in this conversation. Changing it applies to the next message. With any free captain, the executive takes one it may use. Locked while a reply is running.')}>
           <span className="text-dim">{t('Captain')}</span>
           <select
             id={CAPTAIN_SELECT_ID}
             value={captainValue}
             disabled={busy}
-            title={t('The captain (AI agent) that answers in this conversation. Changing it applies to the next message; no captain means only quick actions work. Locked while a reply is running.')}
+            title={t('The captain (AI agent) that answers in this conversation. Changing it applies to the next message. With any free captain, the executive takes one it may use. Locked while a reply is running.')}
             onChange={(e) => (thread ? onCaptainChange(e.target.value || null) : onDraftCaptainChange(e.target.value))}
             aria-label={t('Captain')}
           >
-            <option value="">{t('No captain (quick actions only)')}</option>
+            <option value="">{t('Any free captain')}</option>
             {captains.map((c) => <option key={c.id} value={c.id}>{c.name}{c.model || c.runtime ? ` (${c.model || c.runtime})` : ''}</option>)}
           </select>
         </label>

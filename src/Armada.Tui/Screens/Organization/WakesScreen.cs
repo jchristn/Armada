@@ -76,8 +76,8 @@ namespace Armada.Tui.Screens.Organization
             Filters.Add("Employee", EmployeeFilter, 16);
             AddFixed(Filters, w => Filters.HeightFor(w));
             WakeColumns.Add(Grid, context);
-            Grid.AddColumn(new GridColumn<Wake>("order", "Standing order", w => _Titles.TryGetValue(w.StandingOrderId, out string? title) ? title : w.StandingOrderId) { Weight = 3, MinWidth = 14, Style = (w, t) => t.Link });
-            Grid.AddColumn(new GridColumn<Wake>("employee", "Employee", w => context.Names.Employee(w.EmployeeId) ?? "-") { Weight = 2, MinWidth = 12, DefaultVisible = false });
+            Grid.AddColumn(new GridColumn<Wake>("order", "Standing order", w => w.IsOnce ? "-" : _Titles.TryGetValue(w.StandingOrderId, out string? title) ? title : w.StandingOrderId) { Weight = 3, MinWidth = 14, Style = (w, t) => t.Link });
+            Grid.AddColumn(new GridColumn<Wake>("employee", "Employee", w => context.Names.Employee(w.EmployeeId) ?? "-") { Weight = 2, MinWidth = 12 });
             Grid.EmptyText = "Nobody woke yet. An employee wakes by itself once it has a standing order.";
             Grid.MultiSelect = false;
             Grid.Loader = LoadAsync;
@@ -127,9 +127,10 @@ namespace Armada.Tui.Screens.Organization
         {
             List<ActionMenuItem> items = new List<ActionMenuItem>
             {
-                new ActionMenuItem("Open|verb", () => OnActivate(row), "Enter"),
-                new ActionMenuItem("Open the standing order", () => Context.Navigate(TabLinks.StandingOrder(row.StandingOrderId)))
+                new ActionMenuItem("Open|verb", () => OnActivate(row), "Enter")
             };
+            if (!row.IsOnce) items.Add(new ActionMenuItem("Open the standing order", () => Context.Navigate(TabLinks.StandingOrder(row.StandingOrderId))));
+            if (row.State == WakeStateEnum.Waiting) items.Add(new ActionMenuItem("Cancel the wake", () => new OneTimeWakeDialogs(Context).Cancel(row, Refresh)));
             items.AddRange(base.RowMenu(row));
             return items;
         }
@@ -163,7 +164,7 @@ namespace Armada.Tui.Screens.Organization
             request.StandingOrderId = _OrderId;
             EnumerationResult<Wake>? page = await Context.Client.Wakes.EnumerateAsync(request, token).ConfigureAwait(false);
             if (page == null) return new GridPage<Wake>();
-            if (!_TitlesRead || page.Objects.Exists(w => !_Titles.ContainsKey(w.StandingOrderId)))
+            if (!_TitlesRead || page.Objects.Exists(w => !w.IsOnce && !_Titles.ContainsKey(w.StandingOrderId)))
             {
                 _Titles = await StandingOrderLookups.TitlesAsync(Context.Client, token).ConfigureAwait(false);
                 _TitlesRead = true;

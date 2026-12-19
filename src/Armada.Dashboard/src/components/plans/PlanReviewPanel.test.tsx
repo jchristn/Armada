@@ -68,10 +68,10 @@ describe('PlanReviewPanel', () => {
     expect(screen.queryByRole('button', { name: /Change who does/ })).not.toBeInTheDocument();
   });
 
-  it('says that there is no plan yet, and offers a retry after an error', async () => {
+  it('says that no plan was accepted and what to do, and offers a retry after an error', async () => {
     api.getPlanFit.mockRejectedValueOnce(new ApiError('No plan', 409, null));
     const { unmount } = show();
-    expect(await screen.findByText(/There is no plan yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/This stage handed in no plan that Armada could accept/)).toBeInTheDocument();
     unmount();
     api.getPlanFit.mockRejectedValueOnce(new Error('down'));
     show();

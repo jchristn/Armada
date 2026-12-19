@@ -78,7 +78,7 @@ namespace Armada.Helm.Infrastructure
         }
 
         /// <summary>
-        /// Load the settings the embedded server runs with, through <see cref="ArmadaSettings.LoadAsync"/> so the
+        /// Load the settings the embedded server runs with, through <see cref="ArmadaSettings.LoadAndUpgradeAsync"/> so the
         /// camelCase keys in settings.json (admiralPort, mcpPort, rest.hostname, ...) are honored. A case-sensitive
         /// read used to drop them, so the embedded server bound the default ports and saved the defaults back over the
         /// user's settings.
@@ -87,7 +87,7 @@ namespace Armada.Helm.Infrastructure
         /// <returns>Settings (defaults when the file does not exist).</returns>
         public static Task<ArmadaSettings> LoadSettingsAsync(string settingsPath)
         {
-            return ArmadaSettings.LoadAsync(settingsPath);
+            return ArmadaSettings.LoadAndUpgradeAsync(settingsPath);
         }
 
         /// <summary>

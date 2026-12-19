@@ -255,6 +255,16 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(voyage.OverlapWarnings!.Count >= 2, "both voyage missions overlap the unrelated mission or each other");
                 List<Mission> voyageMissions = await t.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
                 AssertTrue(voyageMissions.Any(m => m.DependsOnMissionId != null), "a voyage mission is chained");
+
+                Voyage tree = await admiral.DispatchVoyageAsync("Tree", "t", vessel.Id, new List<MissionDescription>
+                {
+                    new MissionDescription("Server", "Touch only src/a.cs") { Key = "server" },
+                    new MissionDescription("Page", "Draw the page") { Key = "page", ParentKey = "server" },
+                    new MissionDescription("Tests", "Touch only src/a.cs") { ParentKey = "page" }
+                }).ConfigureAwait(false);
+                Mission tests = (await t.Driver.Missions.EnumerateByVoyageAsync(tree.Id).ConfigureAwait(false)).Single(m => m.Title == "Tests");
+                AssertNull(tests.DependsOnMissionId, "a mission that waits for its parent is not chained after its grandparent");
+                AssertTrue(tree.OverlapWarnings!.Any(x => x.MissionId == tests.Id), "it is still warned");
             }));
 
             cases.Add(Case("nothing_waits_for_a_failed_voyage", "Work that a failed or cancelled voyage left unlanded warns nobody and holds nobody; in an open voyage it does", TestTags.Positive, async () =>
@@ -279,6 +289,20 @@ namespace Test.Shared.Suites.Services
                     AssertNull(next.DependsOnMissionId, end.ToString());
                     await t.Driver.Missions.DeleteAsync(next.Id).ConfigureAwait(false);
                 }
+
+                voyage.Status = VoyageStatusEnum.Complete;
+                voyage.LandingMode = LandingModeEnum.None;
+                await t.Driver.Voyages.UpdateAsync(voyage).ConfigureAwait(false);
+                AssertNull((await bb.Insights.Analyzer.PreviewAsync(vessel, "Next", "Touch only src/a.cs", null, null).ConfigureAwait(false)).SuggestedDependsOnMissionId, "a complete voyage with landing mode None lands nothing");
+                Mission chained = NewMission(vessel, "Chained before", "Touch only src/a.cs");
+                chained.DependsOnMissionId = left.Id;
+                chained = await t.Driver.Missions.CreateAsync(chained).ConfigureAwait(false);
+                await EndedDependencyRelease.RecordChainAsync(t.Driver, chained, CancellationToken.None).ConfigureAwait(false);
+                MergeEntry merge = await t.Driver.MergeEntries.CreateAsync(new MergeEntry { TenantId = left.TenantId, MissionId = left.Id, VesselId = vessel.Id, BranchName = "armada/left", TargetBranch = "main", Status = MergeStatusEnum.Queued }).ConfigureAwait(false);
+                AssertEqual(0, await admiral.EndedDependencies.SweepAsync().ConfigureAwait(false), "a merge that somebody asked for still lands it");
+                merge.Status = MergeStatusEnum.Cancelled;
+                await t.Driver.MergeEntries.UpdateAsync(merge).ConfigureAwait(false);
+                AssertEqual(1, await admiral.EndedDependencies.SweepAsync().ConfigureAwait(false), "and without one the work that waits starts");
             }));
 
             cases.Add(Case("a_later_ending_releases_what_waits", "When a voyage fails or is cancelled after work was chained to it, the health check of a restarted Admiral releases the chained work in order", TestTags.Positive, async () =>

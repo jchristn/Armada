@@ -7,6 +7,7 @@ import { formatTurnDuration as formatDuration, toolCallsToEvents } from '../../l
 import { askTurnStatistics } from '../../lib/chatMetrics';
 import ChatMetricsInfo from '../shared/ChatMetricsInfo';
 import CopyButton from '../shared/CopyButton';
+import ChatSourceMark from '../chat/ChatSourceMark';
 import CommandApproval from '../approvals/CommandApproval';
 import ProposalApproval from '../approvals/ProposalApproval';
 
@@ -29,6 +30,8 @@ interface AskMessageViewProps {
   onCliDecided?: (request: CliPermissionRequest) => void;
   /** Explanation under tool calls the CLI refused for lack of permission (already localized). */
   permissionDeniedNote?: string;
+  /** Who wrote a message of a person, when several people write here. */
+  writer?: string | null;
   /** A message of a person that waits for the next answer. */
   queued?: boolean;
 }
@@ -38,9 +41,10 @@ interface AskMessageViewProps {
  * confirm cards, action results, milestone updates, work reports (a captain reply with a Report tag), summaries, and
  * errors.
  */
-export default function AskMessageView({ message, proposal, captainName, speakerName, onProposalDecided, workCard, onShowWork, cliRequest, onCliDecided, permissionDeniedNote, queued }: AskMessageViewProps) {
+export default function AskMessageView({ message, proposal, captainName, speakerName, onProposalDecided, workCard, onShowWork, cliRequest, onCliDecided, permissionDeniedNote, queued, writer }: AskMessageViewProps) {
   const { t, formatRelativeTime, formatDateTime } = useLocale();
   const kind = String(message.kind || 'Text');
+  const source = message.chatSource;
   const role = String(message.role || 'Assistant');
   const text = message.contentText ?? '';
   // Icon-only copy of a response's raw text (the shared button flashes a green check and falls back off https).
@@ -168,7 +172,7 @@ export default function AskMessageView({ message, proposal, captainName, speaker
         <div className="ask-bubble ask-bubble-user">
           <div className="ask-bubble-text">{text}</div>
         </div>
-        <div className="ask-msg-meta">{when}{queued && <span title={t('Waiting in the queue. The next answer reads it.')}> {t('Queued')}</span>}</div>
+        <div className="ask-msg-meta">{writer && <span className="ask-msg-writer">{writer}</span>}{source && <ChatSourceMark source={source} />}{when}{queued && <span title={t('Waiting in the queue. The next answer reads it.')}> {t('Queued')}</span>}</div>
         {workCard}
       </article>
     );

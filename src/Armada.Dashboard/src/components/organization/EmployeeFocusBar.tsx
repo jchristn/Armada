@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import type { Employee, Freeze, OrganizationAdvice } from 'armada-ai-client/types/models';
+import type { Employee, Freeze, NextWake, OrganizationAdvice } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { FREEZES_PATH } from '../../lib/freezes';
+import NextWakeLine from '../orders/NextWakeLine';
 
 interface EmployeeFocusBarProps {
   employee: Employee;
@@ -9,19 +10,21 @@ interface EmployeeFocusBarProps {
   provenance: string;
   advice: readonly OrganizationAdvice[];
   freeze?: Freeze;
+  nextWake?: NextWake | null;
   onMove: () => void;
   onHire: () => void;
   onRetire: () => void;
 }
 
 /** The employee chosen in the outline: where it came from, what the advice about it says in full, and what can be done. */
-export default function EmployeeFocusBar({ employee, provenance, advice, freeze, onMove, onHire, onRetire }: EmployeeFocusBarProps) {
+export default function EmployeeFocusBar({ employee, provenance, advice, freeze, nextWake, onMove, onHire, onRetire }: EmployeeFocusBarProps) {
   const { t } = useLocale();
   const retired = employee.status === 'Retired';
   return (
     <section className="org-chart-focus" aria-label={t('About {{name}}', { name: employee.name })}>
       <div className="org-chart-focus-text">
         <p><strong data-i18n-skip="true">{employee.name}</strong>: {provenance}</p>
+        {!retired && nextWake && <p><NextWakeLine next={nextWake} /></p>}
         {freeze && <p>{t('Frozen')}: {freeze.reason} <Link to={FREEZES_PATH}>{t('See freezes')}</Link></p>}
         {advice.map((entry, index) => <p key={`${entry.kind}-${index}`} className="text-dim">{`${entry.message} ${entry.suggestion}`.trim()}</p>)}
       </div>

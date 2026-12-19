@@ -223,6 +223,31 @@ describe('approvals center', () => {
     await waitFor(() => expect(screen.getByText('You are all caught up.')).toBeTruthy());
   });
 
+  it('lists what was put aside and brings it back', async () => {
+    api.getInbox.mockResolvedValue([]);
+    api.getSnoozedInbox.mockResolvedValueOnce([{ ...LANDING_ITEM, id: 'msn_2' }]);
+    await renderApprovals();
+    await act(async () => { await fireEvent.press(await screen.findByText('Put aside (1)')); });
+    expect(screen.getByText(/Landing failed: Fix login/)).toBeTruthy();
+    await act(async () => { await fireEvent.press(screen.getByTestId('bring-back-msn_2')); });
+    expect(api.snoozeInboxItem).toHaveBeenCalledWith('msn_2', 0);
+    await waitFor(() => expect(screen.queryByTestId('inbox-aside')).toBeNull());
+  });
+
+  it('offers every option an item declares: a closed pull request also cancels its mission, after a question', async () => {
+    api.getInbox.mockResolvedValue([{ ...LANDING_ITEM, id: 'msn_2', entityName: 'Fix login', options: ['retry_landing', 'cancel'] }]);
+    api.answerInboxItem.mockResolvedValue({} as never);
+    await renderApprovals('/inbox');
+    await waitFor(() => expect(screen.getByTestId('intervention-cancel-msn_2')).toBeTruthy());
+    expect(screen.getByTestId('intervention-run-msn_2')).toBeTruthy();
+    expect(screen.queryByTestId('intervention-retry_landing-msn_2')).toBeNull();
+    await act(async () => { await fireEvent.press(screen.getByTestId('intervention-cancel-msn_2')); });
+    expect(screen.getByText(/Cancel mission "Fix login"\?/)).toBeTruthy();
+    expect(screen.getByText('Keep it')).toBeTruthy();
+    await act(async () => { await fireEvent.press(screen.getByTestId('intervention-confirm-confirm')); });
+    await waitFor(() => expect(api.answerInboxItem).toHaveBeenCalledWith('msn_2', { option: 'cancel' }));
+  });
+
   it('answers a wake that holds a standing order after saying what the answer does', async () => {
     api.getInbox.mockResolvedValue([item({ kind: 'wake_attention', tier: 'Decision', id: 'wak_1', entityId: 'wak_1', title: 'Director needs you' })]);
     api.answerInboxItem.mockResolvedValue({} as never);
@@ -237,28 +262,28 @@ describe('approvals center', () => {
   it('groups requests, problems and notices with counts, and filters by what an item wants', async () => {
     api.getInbox.mockResolvedValue([LANDING_ITEM, REVIEW_ITEM, DEPLOY_ITEM, STALLED_ITEM, item({ kind: 'voyage_finished', tier: 'Notice', entityId: 'vyg_1', title: 'Voyage finished' })]);
     await renderApprovals('/inbox');
-    await waitFor(() => expect(screen.getByText('Waiting for your answer (2)')).toBeTruthy());
-    expect(screen.getByText('Problems to fix (2)')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Waiting for your approval (2)')).toBeTruthy());
+    expect(screen.getByText('Needs intervention (2)')).toBeTruthy();
     expect(screen.getByText('Good to know (1)')).toBeTruthy();
     expect(screen.getByText('Deploy to production: Release 2.3')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('inbox-show-problems'));
-    expect(screen.queryByText(/Waiting for your answer/)).toBeNull();
-    expect(screen.getByText('Problems to fix (2)')).toBeTruthy();
+    expect(screen.queryByText(/Waiting for your approval/)).toBeNull();
+    expect(screen.getByText('Needs intervention (2)')).toBeTruthy();
   });
 
   it('the old /approvals address opens Needs You with only the requests', async () => {
     api.getInbox.mockResolvedValue([LANDING_ITEM, REVIEW_ITEM]);
     const { getPathname } = await renderApprovals('/approvals');
     await waitFor(() => expect(getPathname()).toBe('/inbox'));
-    await waitFor(() => expect(screen.getByText('Waiting for your answer (1)')).toBeTruthy());
-    expect(screen.queryByText(/Problems to fix/)).toBeNull();
+    await waitFor(() => expect(screen.getByText('Waiting for your approval (1)')).toBeTruthy());
+    expect(screen.queryByText(/Needs intervention/)).toBeNull();
   });
 
   it('filters by the executive that asks', async () => {
     api.getInbox.mockResolvedValue([{ ...ASK_ITEM, id: 'prp_1', executiveId: 'emp_1' }, { ...CLI_ITEM, id: 'cpr_1', executiveId: 'emp_2' }]);
     api.getInboxItem.mockRejectedValue(new client.ApiError('gone', 404, null));
     await renderApprovals('/inbox?executive=emp_2');
-    await waitFor(() => expect(screen.getByText('Waiting for your answer (1)')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Waiting for your approval (1)')).toBeTruthy());
     expect(screen.getByTestId('cli-allow-cpr_1')).toBeTruthy();
   });
 

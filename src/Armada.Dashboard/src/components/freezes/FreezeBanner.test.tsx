@@ -33,7 +33,7 @@ describe('FreezeBanner', () => {
   it('shows nothing while nothing is frozen', async () => {
     api.enumerateFreezes.mockResolvedValue({ objects: [], totalRecords: 0 });
     const { container } = open();
-    await waitFor(() => expect(api.enumerateFreezes).toHaveBeenCalledWith({ status: 'Active', maxResults: 1 }));
+    await waitFor(() => expect(api.enumerateFreezes).toHaveBeenCalledWith({ status: 'Active', maxResults: 25 }));
     expect(container).toBeEmptyDOMElement();
   });
 
@@ -50,10 +50,18 @@ describe('FreezeBanner', () => {
     await waitFor(() => expect(api.releaseFreeze).toHaveBeenCalledWith('frz_1', 'Done'));
   });
 
-  it('counts several freezes and offers no release to a tenant admin for a server freeze', async () => {
-    api.enumerateFreezes.mockResolvedValue({ objects: [freeze('Server', null)], totalRecords: 3 });
+  it('names the freeze of everything among several, and offers a tenant admin no release of a server freeze', async () => {
+    api.enumerateFreezes.mockResolvedValue({ objects: [{ ...freeze('Lineage', 'lin_1'), id: 'frz_2' }, freeze('Server', null)], totalRecords: 2 });
     open();
-    expect(await screen.findByText('3 freezes hold work back.')).toBeInTheDocument();
+    expect(await screen.findByText(/All work on this server.*2 freezes hold work back\./)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Release Freeze' })).not.toBeInTheDocument();
+  });
+
+  it('says what a release of work that a limit stopped allows, and where to give it another limit', async () => {
+    api.enumerateFreezes.mockResolvedValue({ objects: [{ ...freeze('Lineage', 'lin_1'), placedBy: 'Guard', guard: 'LineageWork', subjectTitle: 'Empty cart' }], totalRecords: 1 });
+    open();
+    expect(await screen.findByRole('link', { name: 'Empty cart' })).toHaveAttribute('href', '/lineages/lin_1');
+    await userEvent.click(screen.getByRole('button', { name: 'Release Freeze' }));
+    expect(within(screen.getByRole('dialog')).getByRole('link', { name: 'Open Needs You' })).toHaveAttribute('href', '/inbox');
   });
 });

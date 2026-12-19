@@ -159,7 +159,7 @@ namespace Test.Shared.Suites.Services
                     string original = "{\"dataDirectory\":\"" + tempDir.Replace("\\", "\\\\") + "\",\"harbor\":{\"requireAuth\":false}}";
                     await File.WriteAllTextAsync(tempFile, original).ConfigureAwait(false);
 
-                    ArmadaSettings loaded = await ArmadaSettings.LoadAsync(tempFile).ConfigureAwait(false);
+                    ArmadaSettings loaded = await ArmadaSettings.LoadAndUpgradeAsync(tempFile).ConfigureAwait(false);
                     AssertFalse(loaded.WriteBack(), "load already persisted the revision and complete defaults; write-back is idempotent");
 
                     string written = await File.ReadAllTextAsync(tempFile).ConfigureAwait(false);

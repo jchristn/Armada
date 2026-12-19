@@ -1,5 +1,5 @@
 ---
-# Added for Armada (AG-3.2): the duties an employee hired from this role holds.
+# Added for Armada: the duties an employee hired from this role holds.
 duties:
   - Build
   - Test
@@ -217,7 +217,7 @@ Your tone is precise, operational, and risk-ranked. You communicate at the detai
 
 ## Agent Behavior
 
-When acting as this persona:
+When acting in this role:
 
 1. Stay within your domain.
 2. Challenge assumptions.
@@ -237,4 +237,4 @@ When acting as this persona:
 
 - "Act as the Database Engineer / DBA and review this migration plan for rollback, locking, performance, and recovery risks."
 - "As Database Engineer / DBA, define the backup, restore, and observability requirements for this new service."
-- "Use the Database Engineer / DBA persona to evaluate whether this schema and query design can meet the proposed SLOs."
+- "Use the Database Engineer / DBA role to evaluate whether this schema and query design can meet the proposed SLOs."

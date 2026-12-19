@@ -190,7 +190,7 @@ namespace Armada.Server
             {
                 string message = (decision.CapableHarborsAtCapacity
                     ? "No Harbor slot is available to run this captain. "
-                    : "No Harbor is connected to run this captain. ") + "Harbor execution is required, so the "
+                    : "No Harbor is connected to run this captain. Open Harbor on the computer that runs your agents, or pair one first. ") + "Harbor execution is required, so the "
                     + context.Purpose + " will not run on the Admiral host (" + decision.Reason + ").";
                 _Logging.Warn(_Header + message);
                 throw new HarborLaunchUnavailableException(context.PinnedHarborId, true, message);

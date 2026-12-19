@@ -10,8 +10,9 @@ namespace Armada.DemoSeed.Organization
     using Armada.Core.Models;
 
     /// <summary>
-    /// Lets the running Admiral do the last part of the story itself, with the stand-ins: a release that waits for its version, and a
-    /// hire that waits for an answer. Both are real work of this Admiral, so answering them continues them.
+    /// Lets the running Admiral do the last part of the story itself, with the stand-ins: a release that waits for its version, a
+    /// hire that waits for an answer, and an executive that looks at something again a few minutes later. All are real work of this
+    /// Admiral, so answering them continues them.
     /// </summary>
     public sealed class LiveStory
     {
@@ -30,15 +31,15 @@ namespace Armada.DemoSeed.Organization
         }
 
         /// <summary>
-        /// Make a token for the command line and the terminal UI of the review, so that nobody signs in there.
+        /// Sign in for the command line and the terminal UI of the review. A session, because only a signed-in person may
+        /// answer what waits in Needs You; no token can.
         /// </summary>
-        /// <returns>The token.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when the Admiral gives none.</exception>
-        public async Task<string> CreateTokenAsync()
+        /// <returns>The session.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when the sign-in is refused.</exception>
+        public async Task<string> CreateSessionAsync()
         {
-            using ArmadaClient person = await SignInAsync().ConfigureAwait(false);
-            Credential? token = await person.Credentials.CreateAsync(new Credential { Name = "Command line of the review" }).ConfigureAwait(false);
-            return token?.BearerToken ?? throw new InvalidOperationException("The Admiral gave no token.");
+            using ArmadaClient door = new ArmadaClient(new ArmadaClientOptions(_BaseUrl));
+            return await OpenSessionAsync(door, CredentialClientEnum.Cli).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -66,13 +67,24 @@ namespace Armada.DemoSeed.Organization
             }
 
             if (run.State != ReleaseRunStateEnum.WaitingForPerson) throw new InvalidOperationException("The release of the design kit is " + run.State + ": " + run.Message);
+
+            // Last, so that whoever opens the dashboard now still sees it wait.
+            Conversation later = (await person.Conversations.CreateAsync(new ConversationCreateRequest { EmployeeId = executive.Id, Title = "Is anybody on issue 7?" }).ConfigureAwait(false))!;
+            await person.Conversations.SendMessageAsync(later.Id, "Please look at issue 7 again in 5 minutes and tell me whether anybody works on it.").ConfigureAwait(false);
         }
 
         private async Task<ArmadaClient> SignInAsync()
         {
             using ArmadaClient door = new ArmadaClient(new ArmadaClientOptions(_BaseUrl));
-            AuthenticateResult? session = await door.Auth.AuthenticateAsync(new AuthenticateRequest { TenantId = Constants.DefaultTenantId, Email = Constants.DefaultUserEmail, Password = _Password }).ConfigureAwait(false);
-            return new ArmadaClient(new ArmadaClientOptions(_BaseUrl) { BearerToken = session?.Token ?? throw new InvalidOperationException("The sign-in was refused."), AskPassword = _ => Task.FromResult<string?>(_Password) });
+            return new ArmadaClient(new ArmadaClientOptions(_BaseUrl) { BearerToken = await OpenSessionAsync(door, null).ConfigureAwait(false), AskPassword = _ => Task.FromResult<string?>(_Password) });
+        }
+
+        private async Task<string> OpenSessionAsync(ArmadaClient door, CredentialClientEnum? client)
+        {
+            AuthenticateRequest request = new AuthenticateRequest { TenantId = Constants.DefaultTenantId, Email = Constants.DefaultUserEmail, Password = _Password };
+            if (client.HasValue) request.Client = client.Value;
+            AuthenticateResult? session = await door.Auth.AuthenticateAsync(request).ConfigureAwait(false);
+            return session?.Token ?? throw new InvalidOperationException("The sign-in was refused.");
         }
     }
 }

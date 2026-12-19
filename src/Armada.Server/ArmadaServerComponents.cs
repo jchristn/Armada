@@ -632,6 +632,11 @@ namespace Armada.Server
         /// <summary>The server's mission service.</summary>
         internal IMissionService MissionService { get; set; } = null!;
 
+        /// <summary>
+        /// What routing reads about runtime logins.
+        /// </summary>
+        internal IRuntimeLoginRoutingFacts LoginRoutingFacts { get; set; } = NoRuntimeLoginRoutingFacts.Instance;
+
         /// <summary>The fit check of plans and the envelope service (AG-6.1, AG-6.3), the mission service's own.</summary>
         internal PlanFitService PlanFit { get; set; } = null!;
 

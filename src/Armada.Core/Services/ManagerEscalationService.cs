@@ -246,7 +246,7 @@ namespace Armada.Core.Services
             escalation.AnsweredUtc = _UtcNow();
             if (!run) escalation.Level = EscalationLevelEnum.Person;
             EscalationStep step = new EscalationStep { Step = EscalationStepEnum.Answered, ByEmployeeId = escalation.AnsweredByEmployeeId, ByUserId = escalation.AnsweredByUserId, ToEmployeeId = escalation.EmployeeId, Text = AnswerOf(escalation), CreatedUtc = escalation.AnsweredUtc.Value };
-            if (!await _Database.Escalations.TryUpdateAsync(escalation, holder, step, token).ConfigureAwait(false)) throw Moved(escalation.Id);
+            if (!await _Database.Escalations.TryUpdateAsync(escalation, holder, step, token).ConfigureAwait(false)) throw await MovedAsync(caller, escalation.Id, token).ConfigureAwait(false);
             EscalationTelemetry.Count(escalation.Blocking, escalation.Level, EscalationStepEnum.Answered);
             await TraceAsync(escalation, token).ConfigureAwait(false);
             EscalationTelemetry.Answered(escalation.Blocking, escalation.Level, escalation.AnsweredUtc.Value - escalation.CreatedUtc);
@@ -721,7 +721,7 @@ namespace Armada.Core.Services
                     throw new UnauthorizedAccessException("You can read this escalation but not answer it. Its executive's owner, the approvers of the office and the tenant admins can.");
             }
 
-            if (escalation.State != EscalationStateEnum.Open) throw Moved(escalation.Id);
+            if (escalation.State != EscalationStateEnum.Open) throw await MovedAsync(caller, escalation.Id, token).ConfigureAwait(false);
             await _Freezes.RequireDeciderOpenAsync(caller, escalation.TenantId, escalation.LineageId, token).ConfigureAwait(false);
             return escalation;
         }
@@ -730,6 +730,13 @@ namespace Armada.Core.Services
         {
             try { OnChanged?.Invoke(EscalationChange.Of(escalation)); }
             catch (Exception ex) { _Logging.Debug(_Header + "change event of " + escalation.Id + " failed: " + ex.Message); }
+        }
+
+        // A second answer is told who answered first, so that a person on a slower device knows what became of it.
+        private async Task<InvalidOperationException> MovedAsync(AuthContext caller, string id, CancellationToken token)
+        {
+            AlreadyAnsweredDetail? given = await new GivenAnswerReader(_Database).ReadAsync(caller.TenantId, id, token).ConfigureAwait(false);
+            return given == null ? Moved(id) : new AlreadyAnsweredException(given, caller.UserId);
         }
 
         private static InvalidOperationException Moved(string id)
