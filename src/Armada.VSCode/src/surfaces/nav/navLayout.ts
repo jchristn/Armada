@@ -53,7 +53,7 @@ export function dashboardHubs(): NavHub[] {
     },
     {
       key: 'missions', label: 'Missions', icon: 'tasklist', section: 'Operations', route: '/missions', tooltip: 'Work units, plus Voyages, the Merge Queue, and the Black Box of failures',
-      pages: tabs('/missions', 'tab', [['missions', 'Missions', 'tasklist'], ['voyages', 'Voyages', 'rocket'], ['merge-queue', 'Merge Queue', 'git-merge'], ['blackbox', 'Black Box', 'debug-alt', 'Failure records: where, how and why each mission or voyage failed, and how to recover'], ['feedback', 'Feedback', 'feedback', 'What reviewers found, what employees argued over, and the questions that went up']]),
+      pages: tabs('/missions', 'tab', [['missions', 'Missions', 'tasklist'], ['voyages', 'Voyages', 'rocket'], ['merge-queue', 'Merge Queue', 'git-merge'], ['feedback', 'Feedback', 'feedback', 'What reviewers found, what employees argued over, and the questions that went up'], ['blackbox', 'Black Box', 'debug-alt', 'Failure records: where, how and why each mission or voyage failed, and how to recover']]),
     },
     {
       key: 'activity', label: 'Activity', icon: 'pulse', section: 'Operations', route: '/activity', tooltip: 'Everything that happened, API requests, events, signals, token and captain usage, concurrency',
