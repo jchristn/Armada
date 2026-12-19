@@ -14,6 +14,7 @@ import { getOpenAskThread } from '../ask/openThread';
 import { approvalKey, newApprovalItems } from '../approvals/approvalToasts';
 import { useDecisionLedger, type DecisionLedger } from '../approvals/useDecisionLedger';
 import { useAuth } from '../auth/AuthContext';
+import { errorMessage } from '../data/errors';
 import { useLocale } from '../i18n/LocaleContext';
 import { useSocket } from '../socket/SocketContext';
 import { useNotifications } from './NotificationContext';
@@ -22,6 +23,8 @@ export interface ApprovalsState extends InboxCountState, Omit<DecisionLedger, 'n
   refresh: () => Promise<void>;
   /** False until the items were read once since sign-in, so an empty list is not mistaken for an empty inbox. */
   loaded: boolean;
+  /** Why the last read failed, or null. The items are then the ones of the last read that worked. */
+  error: string | null;
 }
 
 const ApprovalsContext = createContext<ApprovalsState | null>(null);
@@ -39,6 +42,10 @@ export function ApprovalsProvider({ children, enabled }: { children: ReactNode; 
   const { user } = useAuth();
   const [items, setItems] = useState<InboxItem[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const sessionRef = useRef(0);
+  const readRef = useRef(0);
+  const shownReadRef = useRef(0);
   const lastLoadRef = useRef(0);
   const seenRef = useRef<Map<string, InboxItem> | null>(null);
   const tRef = useRef(t);
@@ -56,8 +63,13 @@ export function ApprovalsProvider({ children, enabled }: { children: ReactNode; 
   });
   const { noteGone } = ledger;
 
-  const load = useCallback((): Promise<void> => getInbox()
-    .then((result) => {
+  const load = useCallback((): Promise<void> => {
+    const session = sessionRef.current;
+    const read = ++readRef.current;
+    return getInbox().then((result) => {
+      // Another server's inbox, or a read that a newer one has passed.
+      if (session !== sessionRef.current || read < shownReadRef.current) return;
+      shownReadRef.current = read;
       lastLoadRef.current = Date.now();
       const list = Array.isArray(result) ? result : [];
       const before = seenRef.current;
@@ -71,14 +83,25 @@ export function ApprovalsProvider({ children, enabled }: { children: ReactNode; 
       if (before) noteGone([...before.values()].filter((item) => !now.has(approvalKey(item))));
       setItems(list);
       setLoaded(true);
-    })
-    .catch(() => {
-      // Best-effort: a failed poll leaves the last known count in place.
-    }), [noteGone]);
+      setError(null);
+    }).catch((err: unknown) => {
+      // The last known count stays; the screen says that it is old.
+      if (session === sessionRef.current && read > shownReadRef.current) setError(errorMessage(err, tRef.current('Request failed.')));
+    });
+  }, [noteGone]);
   useEffect(() => { loadRef.current = load; }, [load]);
 
   useEffect(() => {
-    if (!enabled) { seenRef.current = null; return undefined; }
+    if (!enabled) {
+      // Signed out, or on the way to another server: its items are not the next one's.
+      sessionRef.current += 1;
+      seenRef.current = null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- ending the session clears what it read
+      setItems([]);
+      setLoaded(false);
+      setError(null);
+      return undefined;
+    }
     void load();
     const timer = setInterval(() => {
       if (AppState.currentState === 'active') void load();
@@ -96,8 +119,8 @@ export function ApprovalsProvider({ children, enabled }: { children: ReactNode; 
   // Signed out: nothing is counted (the last session's items are not shown).
   const { decisions, decisionFor, decide, retryDecision, dismissDecision, noteHidden } = ledger;
   const value = useMemo<ApprovalsState>(() => ({
-    ...summarizeInbox(enabled ? items : []), loaded: enabled && loaded, refresh: load, decisions, decisionFor, decide, retryDecision, dismissDecision, noteHidden,
-  }), [enabled, items, loaded, load, decisions, decisionFor, decide, retryDecision, dismissDecision, noteHidden]);
+    ...summarizeInbox(enabled ? items : []), loaded: enabled && loaded, error: enabled ? error : null, refresh: load, decisions, decisionFor, decide, retryDecision, dismissDecision, noteHidden,
+  }), [enabled, items, loaded, error, load, decisions, decisionFor, decide, retryDecision, dismissDecision, noteHidden]);
   return <ApprovalsContext.Provider value={value}>{children}</ApprovalsContext.Provider>;
 }
 

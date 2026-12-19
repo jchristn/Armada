@@ -197,6 +197,26 @@ describe('approvals center', () => {
     Object.defineProperty(AppState, 'currentState', { get: () => 'active', configurable: true });
   });
 
+  it('says that the inbox loads, then that it could not be read, and Retry reads it', async () => {
+    let fail: (reason: Error) => void = () => undefined;
+    api.getInbox.mockReturnValue(new Promise((_resolve, reject) => { fail = reject; }) as never);
+    await renderApprovals();
+    expect(screen.getByText('Loading...')).toBeTruthy();
+    expect(screen.queryByText('You are all caught up.')).toBeNull();
+    await act(async () => { fail(new Error('No route to host')); });
+    await waitFor(() => expect(screen.getByText('Failed to load inbox.')).toBeTruthy());
+    expect(screen.getByText('No route to host')).toBeTruthy();
+    expect(screen.queryByText('You are all caught up.')).toBeNull();
+    api.getInbox.mockResolvedValue([LANDING_ITEM]);
+    await act(async () => { await fireEvent.press(screen.getByText('Retry')); });
+    await waitFor(() => expect(screen.getByText(/Landing failed: Fix login/)).toBeTruthy());
+    // A later read that fails keeps the list and says that it is old.
+    api.getInbox.mockRejectedValue(new Error('No route to host'));
+    await act(async () => { sockets[0].message({ type: 'proposal.changed', data: {} }); });
+    await waitFor(() => expect(screen.getByTestId('inbox-stale-retry')).toBeTruthy());
+    expect(screen.getByText(/Landing failed: Fix login/)).toBeTruthy();
+  });
+
   it('is all caught up when nothing waits', async () => {
     api.getInbox.mockResolvedValue([]);
     await renderApprovals();

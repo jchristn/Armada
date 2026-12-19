@@ -262,19 +262,23 @@ export function AskProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(handle);
   }, [search]);
 
+  const listReadRef = useRef(0);
   const loadThreads = useCallback(async (continuationToken: string | null) => {
+    const read = ++listReadRef.current;
     setListLoading(true);
     setListError(null);
     try {
       const result = await enumerateConversations({ employeeId: executiveRef.current?.id, maxResults: THREAD_PAGE_SIZE, continuationToken, search: filterRef.current.search, includeArchived: filterRef.current.includeArchived, ...(filterRef.current.shared ? { sharedWithMe: true } : {}) });
+      // A newer read (another search, another executive) has taken over.
+      if (read !== listReadRef.current) return;
       const openId = openRef.current;
       const incoming = (result?.objects || []).map((th) => (th.id === openId ? { ...th, unreadCount: 0 } : th));
       setThreads((prev) => (!continuationToken ? incoming : sortThreads([...prev.filter((p) => !incoming.some((i) => i.id === p.id)), ...incoming])));
       setListToken(result?.continuationToken ?? null);
     } catch (err: unknown) {
-      setListError(errorText(err, tRef.current('Failed to load conversations.')));
+      if (read === listReadRef.current) setListError(errorText(err, tRef.current('Failed to load conversations.')));
     } finally {
-      setListLoading(false);
+      if (read === listReadRef.current) setListLoading(false);
     }
   }, []);
 

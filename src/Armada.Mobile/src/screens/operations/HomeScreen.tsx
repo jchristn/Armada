@@ -138,7 +138,19 @@ export function HomeScreen() {
     { key: 'json', label: t('View JSON'), icon: 'code-slash-outline', onPress: () => setJson({ title: `${t('Mission')}: ${m.title}`, data: m }) },
     ...(canRestartFromHome(m.status) ? [{
       key: 'restart', label: t('Restart'), icon: 'refresh' as const,
-      onPress: () => { void restartMission(m.id).then(() => query.reload()).catch(() => undefined); },
+      onPress: () => confirm({
+        title: t('Restart Mission'),
+        message: t('Restart mission "{{title}}"? This will reset the mission to Pending status.', { title: m.title }),
+        confirmLabel: t('Restart'),
+        onConfirm: async () => {
+          try {
+            await restartMission(m.id);
+            void query.reload();
+          } catch (err: unknown) {
+            pushToast('error', err instanceof Error && err.message ? err.message : t('Restart failed.'));
+          }
+        },
+      }),
     }] : []),
     {
       key: 'delete', label: t('Delete'), icon: 'trash-outline', danger: true,

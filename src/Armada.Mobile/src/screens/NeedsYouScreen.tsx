@@ -10,7 +10,7 @@ import { useNames } from '../approvals/names';
 import { DecisionStatus } from '../components/approvals/DecisionStatus';
 import { AttentionCard } from '../components/insights/AttentionCard';
 import { NeedsYouCard } from '../components/approvals/NeedsYouCard';
-import { AppText, Button, EmptyState, IconButton, SegmentedControl } from '../components/ui';
+import { AppText, Banner, Button, EmptyState, ErrorState, IconButton, LoadingState, SegmentedControl } from '../components/ui';
 import { SelectField } from '../components/ui/SelectSheet';
 import { useLegacyServer } from '../contract/legacy/server';
 import { useLocale } from '../i18n/LocaleContext';
@@ -66,7 +66,7 @@ export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null,
   const { colors } = useTheme();
   const router = useRouter();
   const legacy = useLegacyServer();
-  const { items, refresh, decisions, dismissDecision } = useApprovals();
+  const { items, loaded, error, refresh, decisions, dismissDecision } = useApprovals();
   const { subscribe } = useSocket();
   const { notifications, markRead, markAllRead, pushToast } = useNotifications();
   const [refreshing, setRefreshing] = useState(false);
@@ -179,7 +179,17 @@ export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null,
             </View>
           ) : null}
 
-          {shown.length === 0 ? (
+          {error && loaded ? (
+            <View testID="inbox-stale">
+              <Banner tone="warning" title={t('Needs You could not be read. This is the last known list.')} message={error} />
+              <Button label={t('Retry')} variant="secondary" onPress={() => void refresh()} testID="inbox-stale-retry" />
+            </View>
+          ) : null}
+          {!loaded ? (
+            error
+              ? <ErrorState title={t('Failed to load inbox.')} message={error} retryLabel={t('Retry')} onRetry={() => void refresh()} />
+              : <LoadingState label={t('Loading...')} />
+          ) : shown.length === 0 && !(error && items.length === 0) ? (
             items.length === 0
               ? <EmptyState icon="checkmark-done-outline" title={t('You are all caught up.')} message={t('Nothing needs your attention right now.')} />
               : <EmptyState icon="funnel-outline" title={t('Nothing matches this filter.')} actionLabel={t('Show all')} onAction={() => { setShow('all'); setExecutiveId(''); }} />

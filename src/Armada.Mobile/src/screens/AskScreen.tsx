@@ -402,7 +402,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
         turnActive={conv.turnActive}
         stopping={conversation.stopping}
         onStop={conversation.stop}
-        onSend={(text) => { messageListRef.current?.scrollToBottom(); void conversation.send(text); }}
+        onSend={(text) => { messageListRef.current?.scrollToBottom(); return conversation.send(text); }}
         onQuickAction={async (action, args) => {
           const ok = await conversation.runQuickAction(action, args);
           if (ok) messageListRef.current?.scrollToBottom();

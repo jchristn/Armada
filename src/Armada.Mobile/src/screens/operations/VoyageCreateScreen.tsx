@@ -18,6 +18,8 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Banner, Button, FormActions, IconButton, Screen, Section, TextField } from '../../components/ui';
 import { SelectField } from '../../components/ui/SelectField';
+import { usePickerData } from '../../data/usePickerData';
+import { PickerLoadError } from '../../components/app/PickerLoadError';
 import { useLocale } from '../../i18n/LocaleContext';
 import { loadEmployees } from '../../resource/employees';
 import { useNotifications } from '../../notifications/NotificationContext';
@@ -56,11 +58,14 @@ export function VoyageCreateScreen() {
   const [voyageTarget, setVoyageTarget] = useState<CaptainTargetDraft>(() => emptyTargetDraft());
   const [targetTried, setTargetTried] = useState(false);
 
+  const pickers = usePickerData(() => [
+    listAll(listVessels).then((r) => setVessels(sortByName(r?.objects))),
+    listAll(listPipelines).then((r) => setPipelines(r?.objects ?? [])),
+    loadEmployees().then(setEmployees),
+  ], t('Request failed.'));
+  // Only the hint under the landing mode uses this, and not everyone may read the settings.
   useEffect(() => {
     let mounted = true;
-    listAll(listVessels).then((r) => { if (mounted) setVessels(sortByName(r?.objects)); }).catch(() => undefined);
-    listAll(listPipelines).then((r) => { if (mounted) setPipelines(r?.objects ?? []); }).catch(() => undefined);
-    loadEmployees().then((r) => { if (mounted) setEmployees(r); }).catch(() => undefined);
     getSettings().then((s) => { if (mounted) setGlobalLanding(globalLandingModeFrom(s)); }).catch(() => undefined);
     return () => { mounted = false; };
   }, []);
@@ -112,6 +117,7 @@ export function VoyageCreateScreen() {
     >
       <Stack.Screen options={{ title: t('Create Voyage') }} />
       {error ? <Banner tone="danger" title={error} testID="voyage-create-error" /> : null}
+      <PickerLoadError data={pickers} />
 
       <Section title={t('Voyage Details')}>
         <View style={styles.body}>

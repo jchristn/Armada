@@ -1,6 +1,6 @@
-# Signed in, with the captain from 07: Planning (the Dispatch hub's Planning tab: the session list and the start sheet with the captain and vessel
-# pickers; no session is started, which would launch a real agent), then the backlog: create an item through the
-# form, see its page, and find it in the list.
+# Signed in, with the captain from 07: the old planning address opens the executives (planning happens in a
+# conversation since 2.0.0), then the backlog: create an item through the form, see its page with the buttons that plan
+# and refine it in a conversation (neither is pressed, which would launch a real agent), and find it in the list.
 appId: ${APP_ID}
 name: 08-build-planning
 ---
@@ -12,23 +12,12 @@ name: 08-build-planning
 - runFlow:
     file: common/open-link.yaml
     env:
-      LINK: "armada://dispatch?tab=planning"
+      LINK: "armada://planning"
 - extendedWaitUntil:
     visible:
-      id: "planning-list"
+      id: "ask-screen"
     timeout: 15000
 - takeScreenshot: planning
-- tapOn:
-    id: "planning-new"
-- extendedWaitUntil:
-    visible:
-      id: "planning-start-captain"
-    timeout: 10000
-- assertVisible:
-    id: "planning-start-vessel"
-- takeScreenshot: planning-start
-- tapOn:
-    id: "planning-new-close"
 # Backlog: a new item through the form.
 - runFlow:
     file: common/open-link.yaml
@@ -63,11 +52,13 @@ name: 08-build-planning
 - takeScreenshot: objective-detail
 - scrollUntilVisible:
     element:
-      id: "objective-refine-captain"
+      id: "objective-refine"
     direction: DOWN
     speed: 80
     timeout: 60000
-- takeScreenshot: objective-refinement
+- assertVisible:
+    id: "objective-plan-this"
+- takeScreenshot: objective-conversations
 - runFlow:
     file: common/open-link.yaml
     env:

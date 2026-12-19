@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { createFleetAction, listPipelines, updateFleetAction } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
@@ -10,6 +10,8 @@ import { SwitchField } from '../../build/fields';
 import { errorMessage } from '../../build/useLiveResource';
 import { AppText, Banner, BottomSheet, Button, SegmentedControl, TextField } from '../../components/ui';
 import { SelectField, type SelectOption } from '../../components/ui/SelectSheet';
+import { usePickerData } from '../../data/usePickerData';
+import { PickerLoadError } from '../../components/app/PickerLoadError';
 import { useLocale } from '../../i18n/LocaleContext';
 import { loadEmployees } from '../../resource/employees';
 import { TemplateVariableHelp } from './common';
@@ -45,12 +47,10 @@ function ActionForm({ mode, source, defaultTimeoutSeconds, onClose, onSaved }: F
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    listAll(listPipelines).then((r) => { if (!cancelled) setPipelines(r?.objects ?? []); }).catch(() => undefined);
-    loadEmployees().then((r) => { if (!cancelled) setEmployees(r); }).catch(() => undefined);
-    return () => { cancelled = true; };
-  }, []);
+  const pickers = usePickerData(() => [
+    listAll(listPipelines).then((r) => setPipelines(r?.objects ?? [])),
+    loadEmployees().then(setEmployees),
+  ], t('Request failed.'));
 
   const errors = validateActionForm(form);
   const bodyText = form.kind === 'Command' ? form.commandText : form.promptTemplate;
@@ -86,6 +86,7 @@ function ActionForm({ mode, source, defaultTimeoutSeconds, onClose, onSaved }: F
 
   return (
     <View>
+      <PickerLoadError data={pickers} />
       {serverError ? <Banner tone="danger" title={serverError} testID="fleet-action-form-error" /> : null}
       {submitted && Object.keys(errors).length > 0 ? <Banner tone="danger" title={t('Fix the highlighted fields before saving.')} /> : null}
       {mode === 'edit' && source?.isBuiltIn ? <Banner tone="info" title={t('This is a built-in action. Your edits are kept; it is never re-seeded over your changes.')} /> : null}

@@ -754,6 +754,8 @@ interface RequestOptions {
   rawText?: boolean;
   /** External abort signal; when it fires the in-flight request is cancelled (used by chat Stop). */
   signal?: AbortSignal;
+  /** The key of a creating call that the caller sends again after a failure; by default every call has its own. */
+  idempotencyKey?: string;
   /** Non-2xx statuses whose JSON body is returned like a success instead of throwing (e.g. 409 with a payload). */
   acceptStatuses?: number[];
 }
@@ -814,7 +816,7 @@ async function requestOnce<T>(method: string, path: string, body?: unknown, opts
     let res: Response;
     if (mayCreate(method, sent.path)) {
       // A connection that broke may have delivered the call. With its key the second one does nothing twice.
-      headers['Idempotency-Key'] = newIdempotencyKey();
+      headers['Idempotency-Key'] = opts?.idempotencyKey ?? newIdempotencyKey();
       res = await fetchOrNetworkError(url, init).catch(err => {
         if (!(err instanceof NetworkError)) throw err;
         return fetchOrNetworkError(url, init);
@@ -2621,8 +2623,9 @@ export const enumerateConversationMessages = (id: string, query?: PageParams & {
   });
 
 /** Persist a user message (202). A turn answers it in the background, or it waits in the queue while another turn runs. */
-export const sendConversationMessage = (id: string, content: string, showThinking?: boolean) =>
-  post<ConversationMessageSendResult>(`${conversationPath(id)}/messages`, { Content: content, ShowThinking: !!showThinking });
+/** Send a message. Give the same `idempotencyKey` when a message is sent again after a failure, so it arrives once. */
+export const sendConversationMessage = (id: string, content: string, showThinking?: boolean, idempotencyKey?: string) =>
+  post<ConversationMessageSendResult>(`${conversationPath(id)}/messages`, { Content: content, ShowThinking: !!showThinking }, idempotencyKey ? { idempotencyKey } : undefined);
 
 export const cancelTurn = (id: string) => post<void>(`${conversationPath(id)}/cancel`, {});
 export const summarizeConversation = (id: string) => post<void>(`${conversationPath(id)}/summarize`, {});

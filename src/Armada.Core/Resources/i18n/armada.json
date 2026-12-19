@@ -18859,7 +18859,10 @@
         "Press F to open all {{count}}.": "Pulsa F para abrir los {{count}}.",
         "Press F to open it.": "Pulsa F para abrirlo.",
         "Press F to open them.": "Pulsa F para abrirlos.",
-        "Findings ({{count}})": "Hallazgos ({{count}})"
+        "Findings ({{count}})": "Hallazgos ({{count}})",
+        "This captain can answer but cannot propose actions.": "Este capitán puede responder, pero no puede proponer acciones.",
+        "Some choices could not be loaded.": "No se pudieron cargar algunas opciones.",
+        "Needs You could not be read. This is the last known list.": "No se pudo leer Requiere tu atención. Esta es la última lista conocida."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -37191,7 +37194,10 @@
         "Press F to open all {{count}}.": "按 F 打开全部 {{count}} 个。",
         "Press F to open it.": "按 F 打开。",
         "Press F to open them.": "按 F 打开它们。",
-        "Findings ({{count}})": "发现 ({{count}})"
+        "Findings ({{count}})": "发现 ({{count}})",
+        "This captain can answer but cannot propose actions.": "此队长可以回答问题,但无法提出操作。",
+        "Some choices could not be loaded.": "部分选项无法加载。",
+        "Needs You could not be read. This is the last known list.": "无法读取待你处理。这是最后已知的列表。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -55494,7 +55500,10 @@
         "Press F to open all {{count}}.": "按 F 開啟全部 {{count}} 個。",
         "Press F to open it.": "按 F 開啟。",
         "Press F to open them.": "按 F 開啟它們。",
-        "Findings ({{count}})": "發現 ({{count}})"
+        "Findings ({{count}})": "發現 ({{count}})",
+        "This captain can answer but cannot propose actions.": "此隊長可以回答，但無法提出操作。",
+        "Some choices could not be loaded.": "部分選項無法載入。",
+        "Needs You could not be read. This is the last known list.": "無法讀取待你處理。這是最後已知的清單。"
       },
       "sections": {}
     },
@@ -73778,7 +73787,10 @@
         "Press F to open all {{count}}.": "撳 F 開晒 {{count}} 個。",
         "Press F to open it.": "撳 F 打開。",
         "Press F to open them.": "撳 F 打開佢哋。",
-        "Findings ({{count}})": "發現 ({{count}})"
+        "Findings ({{count}})": "發現 ({{count}})",
+        "This captain can answer but cannot propose actions.": "呢位隊長可以回答，但係提出唔到操作。",
+        "Some choices could not be loaded.": "有啲選項載入唔到。",
+        "Needs You could not be read. This is the last known list.": "讀取唔到等你處理。呢個係最後已知嘅清單。"
       },
       "sections": {}
     },
@@ -92069,7 +92081,10 @@
         "Press F to open all {{count}}.": "F で {{count}} 件すべてを開きます。",
         "Press F to open it.": "F で開きます。",
         "Press F to open them.": "F で一覧を開きます。",
-        "Findings ({{count}})": "検出結果 ({{count}})"
+        "Findings ({{count}})": "検出結果 ({{count}})",
+        "This captain can answer but cannot propose actions.": "このキャプテンは回答できますが、アクションを提案できません。",
+        "Some choices could not be loaded.": "一部の選択肢を読み込めませんでした。",
+        "Needs You could not be read. This is the last known list.": "要対応を読み込めませんでした。これは最後に取得した一覧です。"
       },
       "sections": {}
     },
@@ -110357,7 +110372,10 @@
         "Press F to open all {{count}}.": "Drücken Sie F, um alle {{count}} zu öffnen.",
         "Press F to open it.": "Drücken Sie F, um es zu öffnen.",
         "Press F to open them.": "Drücken Sie F, um sie zu öffnen.",
-        "Findings ({{count}})": "Befunde ({{count}})"
+        "Findings ({{count}})": "Befunde ({{count}})",
+        "This captain can answer but cannot propose actions.": "Dieser Captain kann antworten, aber keine Aktionen vorschlagen.",
+        "Some choices could not be loaded.": "Einige Auswahlmöglichkeiten konnten nicht geladen werden.",
+        "Needs You could not be read. This is the last known list.": "Braucht Sie konnte nicht gelesen werden. Dies ist die zuletzt bekannte Liste."
       },
       "sections": {}
     },
@@ -128643,7 +128661,10 @@
         "Press F to open all {{count}}.": "Appuyez sur F pour ouvrir les {{count}}.",
         "Press F to open it.": "Appuyez sur F pour l'ouvrir.",
         "Press F to open them.": "Appuyez sur F pour les ouvrir.",
-        "Findings ({{count}})": "Constats ({{count}})"
+        "Findings ({{count}})": "Constats ({{count}})",
+        "This captain can answer but cannot propose actions.": "Ce capitaine peut répondre, mais ne peut pas proposer d'actions.",
+        "Some choices could not be loaded.": "Certains choix n'ont pas pu être chargés.",
+        "Needs You could not be read. This is the last known list.": "À votre attention n'a pas pu être lu. Voici la dernière liste connue."
       },
       "sections": {}
     },
@@ -146929,7 +146950,10 @@
         "Press F to open all {{count}}.": "Premi F per aprirli tutti ({{count}}).",
         "Press F to open it.": "Premi F per aprirlo.",
         "Press F to open them.": "Premi F per aprirli.",
-        "Findings ({{count}})": "Risultati ({{count}})"
+        "Findings ({{count}})": "Risultati ({{count}})",
+        "This captain can answer but cannot propose actions.": "Questo capitano può rispondere, ma non può proporre azioni.",
+        "Some choices could not be loaded.": "Non è stato possibile caricare alcune opzioni.",
+        "Needs You could not be read. This is the last known list.": "Impossibile leggere Richiede la tua attenzione. Questo è l'ultimo elenco noto."
       },
       "sections": {}
     }
