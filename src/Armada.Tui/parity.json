@@ -1447,6 +1447,14 @@
     },
     {
       "kind": "api",
+      "key": "createAgentTask",
+      "status": "implemented",
+      "tui": "ArmadaClient.AgentTasks.CreateAsync",
+      "workstream": "W0.2",
+      "notes": "Agent tasks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createBatteryPack",
       "status": "implemented",
       "tui": "ArmadaClient.Battery.CreatePackAsync",

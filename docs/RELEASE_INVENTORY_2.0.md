@@ -66,7 +66,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | The organization: retunes, locks, trials and shadow runs | `docs/RETUNING.md` | AG-3.6, AG-3.7 |
 | Work breakdown: slices, envelopes and the fit check | `docs/WORK_BREAKDOWN.md` | AG-6.30 |
 | The organization: hiring and employee templates, with the 31 role templates | `docs/HIRING.md`, `examples/employee-templates/` | AG-3.1, AG-3.2 |
-| Peers, remote employees and employees as MCP tools | `docs/REMOTE_EMPLOYEES.md` | AG-4.12, AG-4.13, AG-4.14, AG-4.15 |
+| Peers, remote employees and employees as MCP tools | `docs/PEERS.md`, `docs/REMOTE_EMPLOYEES.md` | AG-4.12, AG-4.13, AG-4.14, AG-4.15, AG-4.33 |
 | New repositories | `docs/NEW_REPOSITORIES.md` | AG-6.16 |
 | Harness guides | `docs/ANTIGRAVITY_AS_ORCHESTRATOR.md`, `docs/CLAUDE_CODE_AS_ORCHESTRATOR.md`, `docs/CODEX_AS_ORCHESTRATOR.md`, `docs/CURSOR_AS_ORCHESTRATOR.md` and 12 more | AG-2.9, AG-12.7 |
 | Upgrading and compatibility | `docs/COMPATIBILITY.md`, `docs/UPGRADING.md` | AG-12.5 |

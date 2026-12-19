@@ -21,6 +21,7 @@ namespace Armada.Core.Settings
         private GuardLimitSettings _Headcount = new GuardLimitSettings(50);
         private GuardLimitSettings _HireRate = new GuardLimitSettings(10);
         private GuardLimitSettings _FanOutWidth = new GuardLimitSettings(8);
+        private GuardLimitSettings _HopLimit = new GuardLimitSettings(8);
 
         /// <summary>
         /// Turns and missions under one root.
@@ -139,6 +140,15 @@ namespace Armada.Core.Settings
         {
             get => _Headcount;
             set => _Headcount = value ?? new GuardLimitSettings(50);
+        }
+
+        /// <summary>
+        /// Hands from agent to agent in one causal chain, counted from its root, across Admirals too.
+        /// </summary>
+        public GuardLimitSettings HopLimit
+        {
+            get => _HopLimit;
+            set => _HopLimit = value ?? new GuardLimitSettings(8);
         }
 
         /// <summary>

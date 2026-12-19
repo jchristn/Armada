@@ -1,7 +1,9 @@
 namespace Test.Shared.Suites.E2E
 {
     using System;
+    using System.Collections.Concurrent;
     using System.Collections.Generic;
+    using System.Diagnostics;
     using System.IO;
     using System.Linq;
     using System.Net.Http;
@@ -40,7 +42,7 @@ namespace Test.Shared.Suites.E2E
                 Case("a_scope_is_suspended_when_its_setter_loses_the_role", "A scope whose admin was demoted stops until another admin sets it again", TestTags.Negative, SuspendedAsync),
                 Case("an_unreadable_value_is_not_revealable", "A value under another master key answers NotRevealable with where it lives", TestTags.Negative, NotRevealableAsync),
                 Case("admins_are_told_without_the_value", "secret.revealed reaches the tenant's admins, without the value, and nobody else", TestTags.Negative, EventAsync),
-                Case("the_value_is_kept_nowhere", "After writing and revealing over REST and the socket no file of the Admiral holds the value", TestTags.Negative, TraceAsync),
+                Case("the_value_is_kept_nowhere", "After writing and revealing over REST and the socket no file of the Admiral and no span holds the value", TestTags.Negative, TraceAsync),
                 Case("no_relay_and_no_reveal_tool", "The relay refuses every write and reveal; MCP lists secrets without values and has no tool that reveals", TestTags.Negative, RelayAsync),
                 Case("hosted_operator_reveals_no_customer_secret", "On a hosted Admiral a global admin cannot reveal another tenant's secret", TestTags.Negative, HostedAsync),
                 Case("tenant_admins_set_allowed_networks", "Allowed outbound networks are addresses or ranges, set by a tenant admin", TestTags.Negative, NetworksAsync)
@@ -212,6 +214,14 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task TraceAsync(CancellationToken ct)
         {
+            ConcurrentQueue<string> spans = new ConcurrentQueue<string>();
+            using ActivityListener listener = new ActivityListener
+            {
+                ShouldListenTo = source => true,
+                Sample = (ref ActivityCreationOptions<ActivityContext> options) => ActivitySamplingResult.AllDataAndRecorded,
+                ActivityStopped = span => spans.Enqueue(span.DisplayName + " " + span.StatusDescription + " " + String.Join(" ", span.TagObjects.Concat(span.Events.SelectMany(e => e.Tags)).Select(t => t.Key + "=" + t.Value)))
+            };
+            ActivitySource.AddActivityListener(listener);
             using InProcessArmadaServer server = await StartAsync(settings => settings.RequestHistoryEnabled = true).ConfigureAwait(false);
             using HttpClient client = Anonymous(server);
             Secret secret = await CreateAsync(server, client, "traced").ConfigureAwait(false);
@@ -249,6 +259,9 @@ namespace Test.Shared.Suites.E2E
             }
 
             AssertTrue(searched > 1, "files were searched");
+            AssertFalse(spans.IsEmpty, "spans were recorded");
+            foreach (string value in new[] { Value, replacement, socketValue })
+                AssertFalse(spans.Any(s => s.Contains(value, StringComparison.Ordinal)), value + " is in no span");
         }
 
         private static async Task RelayAsync(CancellationToken ct)

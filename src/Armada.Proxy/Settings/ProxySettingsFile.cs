@@ -97,6 +97,27 @@ namespace Armada.Proxy.Settings
         public int? RequestTimeoutSeconds { get; set; } = null;
 
         /// <summary>
+        /// See <see cref="ProxySettings.A2ARelay"/>.
+        /// </summary>
+        [JsonConverter(typeof(StrictBooleanJsonConverter))]
+        public bool? A2ARelay { get; set; } = null;
+
+        /// <summary>
+        /// See <see cref="ProxySettings.A2ARequestsPerMinute"/>.
+        /// </summary>
+        public int? A2ARequestsPerMinute { get; set; } = null;
+
+        /// <summary>
+        /// See <see cref="ProxySettings.A2AOpenRequestsPerCaller"/>.
+        /// </summary>
+        public int? A2AOpenRequestsPerCaller { get; set; } = null;
+
+        /// <summary>
+        /// See <see cref="ProxySettings.A2ATimeoutSeconds"/>.
+        /// </summary>
+        public int? A2ATimeoutSeconds { get; set; } = null;
+
+        /// <summary>
         /// See <see cref="ProxySettings.MaxRecentEvents"/>.
         /// </summary>
         public int? MaxRecentEvents { get; set; } = null;

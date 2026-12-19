@@ -113,11 +113,31 @@ namespace Test.Shared.Suites.Tui
                 TuiCase.Contains(host.Screen(), TuiOutsideFixtures.RemoteAddress, "address");
                 TuiCase.Contains(host.Screen(), "Takes work", "state");
                 EmployeeScreen screen = TuiEntityFixtures.Screen<EmployeeScreen>(host);
-                AssertFalse(screen.VisibleActions().Contains("accept-card"), "nothing to accept");
-                AssertFalse(screen.VisibleActions().Contains("accept-remote"), "accepted before");
+                AssertFalse(screen.VisibleActions().Contains("Accept the changed card"), "nothing to accept");
+                AssertFalse(screen.VisibleActions().Contains("Accept into the organization"), "accepted before");
                 AssertTrue(screen.RunAction("fetch-card"), "read again");
                 TuiEntityFixtures.WaitFor(host, () => stub.CountFor("POST", "/api/v1/remote-employees/emp_remote/refresh") == 1, "read");
                 AssertTrue(TuiToasts.WaitForSuccess(host, "The card is unchanged."), "said");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "send_a_task", "A task is written, sent to the remote employee and opened; an empty one and a refused one stay in the form", () =>
+            {
+                StubHttpHandler stub = TuiOutsideFixtures.Server();
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/employees/emp_remote", 80, 24);
+                EmployeeScreen screen = TuiEntityFixtures.Screen<EmployeeScreen>(host);
+                TuiEntityFixtures.WaitFor(host, () => screen.VisibleActions().Contains("Send a task"), "offered");
+                FormModal form = new RemoteEmployeeDialogs(host.Tui.Context).SendTask(TuiOutsideFixtures.Remote());
+                AssertTrue(host.WaitForText("Send a task to Partner Reviewer"), "title\n" + host.Screen());
+                TuiCase.Contains(TuiOutsideFixtures.Flat(host), "leaves Armada", "says where the text goes");
+                form.RunSubmit();
+                TuiEntityFixtures.WaitFor(host, () => form.Error == "Write what it should do.", "empty");
+                TuiOutsideFixtures.Field<TextAreaField>(form, "What should it do or answer?").Value = "Is it ready?";
+                form.RunSubmit();
+                TuiEntityFixtures.WaitFor(host, () => stub.CountFor("POST", "/api/v1/agent-tasks") == 1, "sent");
+                AgentTaskCreateRequest sent = stub.LastBody<AgentTaskCreateRequest>("POST", "/api/v1/agent-tasks");
+                AssertEqual("emp_remote", sent.Employee);
+                AssertEqual("Is it ready?", sent.Text);
+                TuiEntityFixtures.WaitFor(host, () => stub.CountFor("GET", "/api/v1/agent-tasks/tsk_1") > 0, "the task opens");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "changed_card_accepted_after_reading", "A changed card lists what changed and is accepted only after yes", () =>
@@ -168,7 +188,7 @@ namespace Test.Shared.Suites.Tui
                 stub.Json("GET", "/api/v1/remote-employees/emp_remote", "{\"Error\":\"Busy\",\"Message\":\"The record is busy.\"}", HttpStatusCode.InternalServerError);
                 using TuiTestHost host = TuiEntityFixtures.Open(stub, "/employees/emp_remote", 160, 60);
                 AssertTrue(host.WaitForText("The record is busy."), "why\n" + host.Screen());
-                AssertFalse(TuiEntityFixtures.Screen<EmployeeScreen>(host).VisibleActions().Contains("fetch-card"), "no act on what is unknown");
+                AssertFalse(TuiEntityFixtures.Screen<EmployeeScreen>(host).VisibleActions().Contains("Read its card again"), "no act on what is unknown");
             }, TestTags.Negative));
 
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI remote employees", cases: cases);

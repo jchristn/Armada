@@ -7173,7 +7173,7 @@ export type FreezeScope = 'Employee' | 'Subtree' | 'Lineage' | 'Tenant' | 'Serve
 export type FreezeState = 'Active' | 'Released';
 export type FreezePlacer = 'Person' | 'Manager' | 'Guard';
 export type FreezableWorkKind = 'Mission' | 'Turn' | 'CheckRun' | 'FleetActionRun' | 'BatteryRun';
-export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate' | 'FanOutWidth';
+export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate' | 'FanOutWidth' | 'HopLimit';
 
 /** A person that a lineage runs for. */
 export interface LineagePerson {
@@ -7379,6 +7379,16 @@ export interface A2AMessageRequest {
   contextId?: string | null;
   /** Ask for work in this vessel instead of an answer. */
   vesselId?: string | null;
+  title?: string | null;
+}
+
+/** What a person asks one employee. */
+export interface AgentTaskCreateRequest {
+  /** The employee, by id or name. */
+  employee: string;
+  /** What to do or answer. */
+  text: string;
+  /** Null takes the first line of the text. */
   title?: string | null;
 }
 

@@ -1,0 +1,9 @@
+version: 1
+name: Armada A2A peer fixture
+slug: a2a-peer
+protocol: http
+interceptRequests: true
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true

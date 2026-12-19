@@ -53,6 +53,14 @@ namespace Armada.Core.Database.Interfaces
         Task<List<RemoteAgent>> EnumerateAsync(string tenantId, CancellationToken token = default);
 
         /// <summary>
+        /// The remote agents whose changed Agent Card waits for a person, the latest change first.
+        /// </summary>
+        /// <param name="tenantId">Tenant, or null for every tenant.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The agents.</returns>
+        Task<List<RemoteAgent>> EnumerateChangedCardsAsync(string? tenantId, CancellationToken token = default);
+
+        /// <summary>
         /// Agents whose card is due for a fetch or whose announcement has lapsed.
         /// </summary>
         /// <param name="nowUtc">Now.</param>
@@ -70,6 +78,16 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>A task.</returns>
         Task SetRemoteTaskAsync(string taskId, string? remoteTaskId, string? remoteContextId, CancellationToken token = default);
+
+        /// <summary>
+        /// The context a peer named when it opened a lineage, or null when no peer did. Armada hands the work of that lineage
+        /// on under the same context, so the agent that started the chain recognizes it when it comes back.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="lineageId">Lineage id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The context id, or null.</returns>
+        Task<string?> FindPeerContextAsync(string tenantId, string lineageId, CancellationToken token = default);
 
         /// <summary>
         /// The agent task Armada sent under a context, or null.

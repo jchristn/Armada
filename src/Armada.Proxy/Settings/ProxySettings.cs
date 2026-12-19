@@ -188,6 +188,51 @@ namespace Armada.Proxy.Settings
         }
 
         /// <summary>
+        /// Whether other agents may reach the Agent Cards and agents of connected Admirals through this proxy, at
+        /// /instances/{instanceId}/a2a/... . They need no proxy session; the Admiral checks their credential. Default true.
+        /// </summary>
+        public bool A2ARelay { get; set; } = true;
+
+        /// <summary>
+        /// Most A2A requests relayed for one caller address in a minute. Default 120. Range 1 to 100000.
+        /// </summary>
+        public int A2ARequestsPerMinute
+        {
+            get => _A2ARequestsPerMinute;
+            set
+            {
+                if (value < 1 || value > 100000) throw new ArgumentOutOfRangeException(nameof(A2ARequestsPerMinute), "Must be in range [1, 100000]");
+                _A2ARequestsPerMinute = value;
+            }
+        }
+
+        /// <summary>
+        /// Most A2A requests and streams of one caller address open at once. Default 16. Range 1 to 1000.
+        /// </summary>
+        public int A2AOpenRequestsPerCaller
+        {
+            get => _A2AOpenRequestsPerCaller;
+            set
+            {
+                if (value < 1 || value > 1000) throw new ArgumentOutOfRangeException(nameof(A2AOpenRequestsPerCaller), "Must be in range [1, 1000]");
+                _A2AOpenRequestsPerCaller = value;
+            }
+        }
+
+        /// <summary>
+        /// Seconds an A2A request waits for the start of its answer. A stream may then last as long as its task. Default 120. Range 5 to 3600.
+        /// </summary>
+        public int A2ATimeoutSeconds
+        {
+            get => _A2ATimeoutSeconds;
+            set
+            {
+                if (value < 5 || value > 3600) throw new ArgumentOutOfRangeException(nameof(A2ATimeoutSeconds), "Must be in range [5, 3600]");
+                _A2ATimeoutSeconds = value;
+            }
+        }
+
+        /// <summary>
         /// Maximum retained recent events per instance.
         /// </summary>
         public int MaxRecentEvents
@@ -327,6 +372,9 @@ namespace Armada.Proxy.Settings
         private int _MaxRecentEvents = 50;
         private string? _Password = Constants.DefaultRemoteTunnelPassword;
         private int _LoginMaxFailures = 10;
+        private int _A2ARequestsPerMinute = 120;
+        private int _A2AOpenRequestsPerCaller = 16;
+        private int _A2ATimeoutSeconds = 120;
         private int _LoginFailureWindowSeconds = 900;
         private int _LoginLockoutSeconds = 900;
 
@@ -374,6 +422,10 @@ namespace Armada.Proxy.Settings
             if (section.AllowDefaultPassword.HasValue) AllowDefaultPassword = section.AllowDefaultPassword.Value;
             if (section.TrustForwardedHeaders.HasValue) TrustForwardedHeaders = section.TrustForwardedHeaders.Value;
             if (section.SecureCookie.HasValue) SecureCookie = section.SecureCookie.Value;
+            if (section.A2ARelay.HasValue) A2ARelay = section.A2ARelay.Value;
+            if (section.A2ARequestsPerMinute.HasValue) A2ARequestsPerMinute = section.A2ARequestsPerMinute.Value;
+            if (section.A2AOpenRequestsPerCaller.HasValue) A2AOpenRequestsPerCaller = section.A2AOpenRequestsPerCaller.Value;
+            if (section.A2ATimeoutSeconds.HasValue) A2ATimeoutSeconds = section.A2ATimeoutSeconds.Value;
             if (section.LoginMaxFailures.HasValue) LoginMaxFailures = section.LoginMaxFailures.Value;
             if (section.LoginFailureWindowSeconds.HasValue) LoginFailureWindowSeconds = section.LoginFailureWindowSeconds.Value;
             if (section.LoginLockoutSeconds.HasValue) LoginLockoutSeconds = section.LoginLockoutSeconds.Value;

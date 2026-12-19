@@ -126,7 +126,7 @@ namespace Test.Shared.Suites.E2E
             rig.BeforePublish = run => { stages++; return Task.CompletedTask; };
             string release = await rig.ReleaseAsync().ConfigureAwait(false);
             ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
-            AssertTrue(ended.State == ReleaseRunStateEnum.Stopped || ended.State == ReleaseRunStateEnum.Blocked, ended.State + " " + ended.Message);
+            AssertEqual(ReleaseRunStateEnum.WaitingForPerson, ended.State, ended.Message);
             AssertEqual(rig.Server.Settings.Publishing.MaxPublishAttempts, stages, "each start is counted");
             AssertEqual("", String.Join(", ", rig.Host.Taken));
             rig.Idle = false;

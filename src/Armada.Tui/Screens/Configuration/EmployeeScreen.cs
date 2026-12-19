@@ -164,6 +164,7 @@ namespace Armada.Tui.Screens.Configuration
         {
             // What a person comes for first; the open tab puts its own acts before the ones every tab has.
             AddAction("edit", "Edit", () => { if (Entity != null) EmployeeForms.OpenDetailForm(Context, Entity, _Templates, _Captains, Reload); }, () => Entity != null && CanEditEmployee(), "e");
+            AddAction("send-task", "Send a task", () => new RemoteEmployeeDialogs(Context).SendTask(Entity!), () => OnOverview() && Entity?.RuntimeKind == EmployeeRuntimeKindEnum.Remote && Entity.Status == EmployeeStatusEnum.Active && _Remote?.Agent.State == RemoteAgentStateEnum.Available, "s");
             AddAction("accept-remote", "Accept into the organization", () => new RemoteEmployeeDialogs(Context).Hire(_Remote!, Reload), () => OnOverview() && CanEditEmployee() && _Remote?.Agent.State == RemoteAgentStateEnum.Draft, "a");
             AddAction("accept-card", "Accept the changed card", () => new RemoteEmployeeDialogs(Context).AcceptCard(_Remote!, Reload), () => OnOverview() && CanEditEmployee() && _Remote?.Agent.State == RemoteAgentStateEnum.CardChanged, "a");
             AddAction("fetch-card", "Read its card again", () => new RemoteEmployeeDialogs(Context).Fetch(Entity!.Id, Reload), () => OnOverview() && CanEditEmployee() && _Remote?.Agent.Protocol == RemoteProtocolEnum.A2A, "f");

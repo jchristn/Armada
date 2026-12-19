@@ -58,6 +58,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | PUT | `/api/v1/account/password` | Authenticated | `PasswordChangeRequest` | 200 `WhoAmIResult`, 400 |  |
 | DELETE | `/api/v1/account/session` | Authenticated |  | 200 `SuccessResult`, 400 |  |
 | POST | `/api/v1/activity/synthetic` | AdminOnly | `SyntheticActivityRequest` | 200 `SyntheticActivityResult`, 400 |  |
+| POST | `/api/v1/agent-tasks` | Authenticated | `AgentTaskCreateRequest` | 201 `AgentTask`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/agent-tasks/enumerate` | Authenticated | `AgentTaskEnumerateRequest` (optional) | 200 `EnumerationResult<AgentTask>`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
 | GET | `/api/v1/agent-tasks/{id}` | Authenticated |  | 200 `AgentTaskDetail`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
 | POST | `/api/v1/agent-tasks/{id}/cancel` | Authenticated |  | 200 `AgentTask`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
@@ -1757,6 +1758,9 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `guards.hireRate` | object |  |  |
 | `guards.hireRate.enabled` | bool | `true` |  |
 | `guards.hireRate.limit` | int | `10` |  |
+| `guards.hopLimit` | object |  |  |
+| `guards.hopLimit.enabled` | bool | `true` |  |
+| `guards.hopLimit.limit` | int | `8` |  |
 | `guards.lineageAge` | object |  |  |
 | `guards.lineageAge.enabled` | bool | `true` |  |
 | `guards.lineageAge.limit` | int | `7` |  |

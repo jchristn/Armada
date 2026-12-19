@@ -486,6 +486,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Lineages and freezes", "close_lineage", "POST", "/lineages/{id}/close"));
 
             // Agent tasks
+            list.Add(Call("Agent tasks", "create_agent_task", "POST", "/agent-tasks"));
             list.Add(Call("Agent tasks", "get_agent_task", "GET", "/agent-tasks/{id}"));
             list.Add(Call("Agent tasks", "cancel_agent_task", "POST", "/agent-tasks/{id}/cancel"));
 

@@ -460,7 +460,8 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/lineages/enumerate", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/lineages/{id}", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
 
-            // AgentTaskRoutes: AgentTaskService decides who may see a task.
+            // AgentTaskRoutes: AgentTaskService decides who may see a task, and whom a person may ask.
+            Add("POST", "/api/v1/agent-tasks", "AgentTask", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/agent-tasks/enumerate", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/agent-tasks/{id}", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/agent-tasks/{id}/cancel", "AgentTask", ResourceOperationEnum.Update, PermissionLevel.Authenticated);

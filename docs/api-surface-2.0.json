@@ -266,6 +266,27 @@
     },
     {
       "method": "POST",
+      "route": "/api/v1/agent-tasks",
+      "auth": "Authenticated",
+      "resource": "AgentTask:Create",
+      "requestType": "AgentTaskCreateRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "AgentTask",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Agent tasks"
+      ],
+      "summary": "Ask an employee",
+      "experimental": false
+    },
+    {
+      "method": "POST",
       "route": "/api/v1/agent-tasks/enumerate",
       "auth": "Authenticated",
       "resource": "AgentTask:Read",
@@ -26397,6 +26418,7 @@
       "close_lineage",
       "compose_pipeline",
       "connect_teams",
+      "create_agent_task",
       "create_battery_pack",
       "create_captain",
       "create_cli_permission_rule",
@@ -27032,6 +27054,7 @@
       "close_lineage": "POST /api/v1/lineages/{id}/close",
       "compose_pipeline": "POST /api/v1/pipelines/compose",
       "connect_teams": "POST /api/v1/team-connections",
+      "create_agent_task": "POST /api/v1/agent-tasks",
       "create_battery_pack": "POST /api/v1/battery/packs",
       "create_captain": "POST /api/v1/captains",
       "create_cli_permission_rule": "POST /api/v1/cli-permissions/rules",
@@ -37459,7 +37482,7 @@
     },
     {
       "command": "employee say",
-      "description": "Say something to an employee; --vessel gives a new conversation a vessel to read",
+      "description": "Say something to an employee; --vessel gives a new conversation a vessel to read, and a remote employee gets it as a task",
       "parameters": [
         {
           "kind": "argument",
@@ -52730,6 +52753,24 @@
       "key": "guards.hireRate.limit",
       "type": "int",
       "default": "10",
+      "experimental": false
+    },
+    {
+      "key": "guards.hopLimit",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.hopLimit.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.hopLimit.limit",
+      "type": "int",
+      "default": "8",
       "experimental": false
     },
     {

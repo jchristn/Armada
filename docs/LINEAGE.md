@@ -37,8 +37,8 @@ may add missions only to voyages of its own lineage, and it cannot move a missio
 
 A lineage that an agent caused, rather than a person, records the lineage that caused it (`CausedByLineageId`) and the
 root of the chain (`RootLineageId`). Guards count on the root, so a chain stays one chain however many lineages it opens.
-The root kinds `Schedule`, `Trigger` and `Peer` belong to standing orders, triggers and agent-to-agent work, which later
-parts of 2.0 add. Today every root is `Person` or `Objective`.
+A task from a peer opens a lineage whose root kind is `Peer` ([PEERS.md](PEERS.md)). The root kinds `Schedule` and `Trigger`
+belong to standing orders and triggers, which later parts of 2.0 add. Every other root is `Person` or `Objective`.
 
 ## Reading a lineage
 

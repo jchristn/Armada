@@ -313,6 +313,15 @@ describe('the employee page', () => {
     await waitFor(() => expect(h.getPathname()).toBe('/conversations/cnv_7'));
   });
 
+  it('a remote employee holds no conversation: the summary says where to send it a task', async () => {
+    const outside = employee({ id: 'emp_9', name: 'Partner', isBuiltIn: false, runtimeKind: 'Remote' });
+    api.enumerateEmployees.mockResolvedValue(page([outside]) as never);
+    api.getEmployee.mockResolvedValue(outside);
+    await renderW4Routes(ROUTES, '/employees/emp_9');
+    await waitFor(() => expect(screen.getByTestId('employee-summary-remote')).toHaveTextContent(/An agent outside Armada does its work/));
+    expect(screen.queryByTestId('employee-talk')).toBeNull();
+  });
+
   it('a built-in employee is built into Armada, and one a person added says so', async () => {
     api.enumerateEmployees.mockResolvedValue(page([employee()]) as never);
     api.getEmployee.mockResolvedValue(employee());

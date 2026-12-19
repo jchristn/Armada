@@ -77,6 +77,7 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/employees/{id}/authority");
             Stores("POST /api/v1/employees/{id}/retune");
             Stores("POST /api/v1/employees/{id}/trials");
+            Stores("POST /api/v1/agent-tasks");
             Stores("POST /api/v1/agent-tasks/{id}/cancel");
             Stores("POST /api/v1/a2a/signing-keys/rotate");
             Stores("POST /api/v1/runtime-logins");

@@ -1,4 +1,4 @@
-import type { A2ASigningKey, AgentTask, AgentTaskDetail, AgentTaskQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery } from '../types/models.ts';
+import type { A2ASigningKey, AgentTask, AgentTaskCreateRequest, AgentTaskDetail, AgentTaskQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
 import type { FleetDependency, FleetDependencyScanResult, HostToolchain, OutwardPost, OutwardPostRequest, Propagation, PropagationOpenRequest, ReleaseAudit, ReleaseWorkflow, RemoteProtection } from '../types/models.ts';
@@ -3703,6 +3703,12 @@ export const releaseFreeze = (id: string, reason?: string | null) =>
 /** One page of the tasks the caller may see, newest first. Assigning work is an employee's act, through the MCP tool assign_work. */
 export const enumerateAgentTasks = (query: AgentTaskQuery = {}, opts?: RequestOptions) =>
   post<EnumerationResult<AgentTask>>('/api/v1/agent-tasks/enumerate', query, opts);
+/**
+ * Ask an employee as a person. It is how a person sends work to a remote employee: the task comes back at once, and its
+ * result arrives when the agent answers (read it with getAgentTask, or follow `task.changed`). 409 RemoteUnavailable when
+ * the agent takes no work now.
+ */
+export const createAgentTask = (body: AgentTaskCreateRequest) => post<AgentTask>('/api/v1/agent-tasks', body);
 /** A task with its history. */
 export const getAgentTask = (id: string, opts?: RequestOptions) => get<AgentTaskDetail>(`/api/v1/agent-tasks/${encodeURIComponent(id)}`, opts);
 

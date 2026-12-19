@@ -9,6 +9,7 @@ namespace Armada.Tui.Screens.Activity
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Untrusted;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Entities;
     using Armada.Tui.Screens.Kit;
@@ -133,7 +134,12 @@ namespace Armada.Tui.Screens.Activity
             Overview.Row("Kind", T(task.Kind.ToString()));
             if (task.Duty.HasValue) Overview.Row("Duty", Organization.DutyText.Name(task.Duty.Value, T));
             if (!String.IsNullOrEmpty(task.Instructions)) Overview.Markdown("What is asked", task.Instructions);
-            if (!String.IsNullOrEmpty(task.ResultText)) Overview.Markdown("Answer", task.ResultText);
+            if (!String.IsNullOrEmpty(task.ResultText))
+            {
+                if (UntrustedContent.HasBlock(task.ResultText)) Overview.Row("", T("An agent outside Armada wrote this. Check it before you act on it."), t => t.Warning);
+                Overview.Markdown("Answer", UntrustedContent.Unwrap(task.ResultText)!);
+            }
+
             if (!String.IsNullOrEmpty(task.ErrorText)) Overview.Row("Why it ended", task.ErrorText, t => t.Error);
             List<AgentTaskEvent> artifacts = detail.Events.Where(e => e.Kind == AgentTaskEventKindEnum.Artifact).ToList();
             if (artifacts.Count > 0) Overview.Section("Artifacts");

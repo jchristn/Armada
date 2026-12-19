@@ -20,6 +20,9 @@ commands in the right working directory. Because the Harbor dials out to the Adm
 way around, the link works from behind NAT and from a container-published port without the Admiral ever
 reaching into the host.
 
+A2A needs nothing from a Harbor. An exposed employee's work runs as any other job does, on a Harbor or not, and a remote
+employee's work is sent by the Admiral and runs on no Harbor ([REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md)).
+
 ## Local mode vs Split mode
 
 Today Armada runs in Local mode by default, and Local mode is fully functional. The Admiral and the agent

@@ -43,6 +43,7 @@ namespace Armada.Server.A2A
             ArgumentNullException.ThrowIfNull(eventQueue);
             A2ACaller caller = _Services.Callers.Of(context.Call) ?? throw A2AErrors.Refusal(A2AErrorCode.InvalidRequest, "Authentication required.", "NotAuthorized");
             A2ATelemetry.Request("SendMessage");
+            if (!String.IsNullOrEmpty(context.TaskId)) A2ATrace.Remember(context.TaskId);
 
             try
             {
@@ -72,7 +73,23 @@ namespace Armada.Server.A2A
                 PeerAdmission admission = await _Services.Peers.AdmitAsync(caller, employee, token).ConfigureAwait(false);
                 if (!admission.Allowed)
                     throw A2AErrors.Refusal(A2AErrorCode.InvalidRequest, admission.Message ?? "This peer may not send a task now.", admission.Code ?? "Forbidden");
-                position = await _Services.Peers.PlaceAsync(caller, employee, options.Hop, context.ContextId, context.Message.ReferenceTaskIds, token).ConfigureAwait(false);
+                List<string> references = new List<string>(context.Message.ReferenceTaskIds ?? new List<string>());
+                if (!String.IsNullOrEmpty(options.Chain?.LineageId)) references.Add(options.Chain.LineageId);
+                try
+                {
+                    position = await _Services.Peers.PlaceAsync(caller, employee, options.Chain?.Hop ?? options.Hop, context.ContextId, references, token).ConfigureAwait(false);
+                }
+                catch (GuardTrippedException ex)
+                {
+                    A2ATelemetry.Task("rejected");
+                    throw A2AErrors.Refusal(A2AErrorCode.InvalidRequest, ex.Message, "GuardTripped");
+                }
+                catch (FrozenException)
+                {
+                    // The reason of a freeze is the organization's own; a peer is not told it.
+                    A2ATelemetry.Task("rejected");
+                    throw A2AErrors.Refusal(A2AErrorCode.InvalidRequest, employee.Name + " is frozen and takes no requests.", "Frozen");
+                }
             }
 
             string? conversationId = await EarlierConversationAsync(context, token).ConfigureAwait(false);
@@ -89,7 +106,7 @@ namespace Armada.Server.A2A
                 Text = text,
                 Title = options.Title,
                 VesselId = options.VesselId,
-                Hop = position != null ? Math.Max(0, position.Hop - 1) : Math.Max(0, options.Hop ?? 0),
+                Hop = position != null ? Math.Max(0, position.Hop - 1) : Math.Max(0, options.Chain?.Hop ?? options.Hop ?? 0),
                 LineageId = position?.LineageId,
                 Depth = position?.Depth ?? 1
             }, token).ConfigureAwait(false);
@@ -335,7 +352,7 @@ namespace Armada.Server.A2A
             }
             catch (JsonException)
             {
-                throw A2AErrors.Refusal(A2AErrorCode.InvalidParams, "The message metadata is not what Armada reads: vesselId and title are strings, hop is a number.", "InvalidArgument");
+                throw A2AErrors.Refusal(A2AErrorCode.InvalidParams, "The message metadata is not what Armada reads: vesselId and title are strings, hop is a number, armada.dev is an object.", "InvalidArgument");
             }
         }
 

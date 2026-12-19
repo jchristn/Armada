@@ -80,6 +80,31 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Refuse a hand from one agent to another that goes past the hop limit, counted from the root of the chain.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="employeeId">The employee that hands the work on, or that would take it from a peer.</param>
+        /// <param name="lineageId">The lineage, or null.</param>
+        /// <param name="hop">Hop the work would have.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="GuardTrippedException">The hop is over the limit.</exception>
+        public async Task CheckHopAsync(string? tenantId, string? employeeId, string? lineageId, int hop, CancellationToken token = default)
+        {
+            GuardLimitSettings guard = _Settings.Guards.HopLimit;
+            if (!guard.Enabled || hop <= guard.Limit) return;
+            Lineage? lineage = String.IsNullOrEmpty(lineageId) ? null : await _Database.Lineages.ReadAsync(lineageId, token).ConfigureAwait(false);
+            GuardEvent trip = new GuardEvent
+            {
+                TenantId = tenantId, Guard = GuardEnum.HopLimit, Action = GuardDecisionTable.For(GuardEnum.HopLimit).Action, LineageId = lineageId, RootLineageId = lineage?.RootLineageId, EmployeeId = employeeId,
+                Limit = guard.Limit, Used = hop, CreatedUtc = _UtcNow(),
+                Detail = "This would be hand " + hop + " from agent to agent since the request that started the work and the limit is " + guard.Limit + ". Finish with what you know, and say what is missing in your answer."
+            };
+            await WriteAsync(trip, token).ConfigureAwait(false);
+            throw new GuardTrippedException(trip);
+        }
+
+        /// <summary>
         /// Refuse an assignment nested deeper than the delegation depth allows. Every refusal is a trip: each is one act an
         /// employee tried, and a person reads them in the lineage.
         /// </summary>

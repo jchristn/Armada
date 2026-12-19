@@ -20,6 +20,8 @@ namespace Armada.Core
         /// <summary>
         /// Routes (segments after /api/v1) refused for every method.
         /// </summary>
+        private static readonly string[] _PeerRegistration = new string[] { "a2a", "peers" };
+
         private static readonly List<string[]> _BlockedRoutes = new List<string[]>
         {
             new string[] { "status", "shutdown" },
@@ -86,6 +88,10 @@ namespace Armada.Core
             // A list is also read with POST <resource>/enumerate.
             isRead = isRead || (String.Equals(verb, "POST", StringComparison.Ordinal) && route.Count > 1 && String.Equals(route[route.Count - 1], "enumerate", StringComparison.OrdinalIgnoreCase));
             bool isLoginPost = String.Equals(verb, "POST", StringComparison.Ordinal) && Matches(_AllowedLoginPostRoutes, route);
+            // Registering a peer answers with its credential, which is shown once and belongs in no relayed answer (AG-4.31).
+            if (String.Equals(verb, "POST", StringComparison.Ordinal) && RouteEquals(route, _PeerRegistration))
+                return RelayedRouteDecision.Refuse(403, "Registering a peer is blocked by proxy policy for remote access, because the answer holds its credential.");
+
             if (!isRead && !isLoginPost && _ReadOnlyAdministrativeResources.Contains(route[0]))
                 return RelayedRouteDecision.Refuse(403, "This administrative Armada route is blocked by proxy policy for remote access.");
 

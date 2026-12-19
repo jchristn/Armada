@@ -49,6 +49,10 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "GET agent-tasks/{id}",
                 "POST agent-tasks/{id}/cancel"
             } },
+            { "The employee it asks must run turns or be an agent outside Armada, and the tour has neither. Client.ContractPeers and Services.RemoteEmployees ask one.", new string[]
+            {
+                "POST agent-tasks"
+            } },
             { "It fetches an Agent Card from an agent outside Armada, or is called by a peer with its credential. Services.RemoteEmployees calls them against an in-process stand-in agent.", new string[]
             {
                 "GET remote-employees/{id}",

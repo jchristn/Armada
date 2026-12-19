@@ -73,16 +73,29 @@ export function eventIsCaller(event: Pick<AgentTaskEvent, 'payload'>): boolean {
   return payloadOf(event).role === 'ROLE_USER';
 }
 
-/** A result of a task with its name. */
-export interface TaskArtifact { id: string; name: string | null; text: string }
+/** A result of a task with its name; `outside` when an agent outside Armada wrote it. */
+export interface TaskArtifact { id: string; name: string | null; text: string; outside: boolean }
+
+/** The marks Armada puts around text from outside, for the models that read it. A person gets the text and a sentence instead. */
+const OUTSIDE_MARK = /\[UNTRUSTED [0-9a-f]{12}(?: \| [^\]\n]*)?\][ \n]?|[ \n]?\[\/UNTRUSTED [0-9a-f]{12}\]/g;
+
+/** A text without the marks around its outside parts. */
+export function withoutOutsideMarks(text: string): string {
+  return text.replace(OUTSIDE_MARK, '');
+}
+
+function artifactOf(id: string, name: string | null, marked: string): TaskArtifact {
+  const text = withoutOutsideMarks(marked);
+  return { id, name, text, outside: text !== marked };
+}
 
 /** The results of a task: each artifact of its history, or the result text when the history keeps none. */
 export function taskArtifacts(task: Pick<AgentTask, 'id' | 'resultText'>, events: readonly AgentTaskEvent[]): TaskArtifact[] {
   const found: TaskArtifact[] = [];
   for (const event of events) {
     if (event.kind !== 'Artifact') continue;
-    found.push({ id: event.id, name: payloadOf(event).name ?? null, text: eventText(event) ?? event.payload ?? '' });
+    found.push(artifactOf(event.id, payloadOf(event).name ?? null, eventText(event) ?? event.payload ?? ''));
   }
-  if (found.length === 0 && task.resultText) found.push({ id: task.id, name: null, text: task.resultText });
+  if (found.length === 0 && task.resultText) found.push(artifactOf(task.id, null, task.resultText));
   return found;
 }

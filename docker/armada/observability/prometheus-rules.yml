@@ -11,3 +11,13 @@ groups:
         annotations:
           summary: "A lineage has been frozen for more than an hour"
           description: "The oldest freeze on a lineage has held for {{ $value | humanizeDuration }}. Nothing of that lineage starts until a person releases the freeze, or closes the lineage. See the Armada Guards dashboard and the active freezes in Armada."
+  - name: armada-a2a
+    rules:
+      - alert: ArmadaA2AAuthenticationFailures
+        expr: sum by (service) (increase(armada_a2a_auth_failures_total[15m])) > 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Many A2A requests carry a credential Armada refuses"
+          description: "{{ $value | humanize }} requests in 15 minutes came with a wrong, suspended or removed credential. Either a peer still uses an old one, or somebody is guessing. See the Armada A2A dashboard, and the peers and their last use in Armada."

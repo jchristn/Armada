@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from .agent_runtime_enum import AgentRuntimeEnum
     from .agent_task import AgentTask
     from .agent_task_caller_kind_enum import AgentTaskCallerKindEnum
+    from .agent_task_create_request import AgentTaskCreateRequest
     from .agent_task_detail import AgentTaskDetail
     from .agent_task_enumerate_request import AgentTaskEnumerateRequest
     from .agent_task_event import AgentTaskEvent
@@ -1681,6 +1682,7 @@ _MODULES = {
     "AgentRuntimeEnum": ".agent_runtime_enum",
     "AgentTask": ".agent_task",
     "AgentTaskCallerKindEnum": ".agent_task_caller_kind_enum",
+    "AgentTaskCreateRequest": ".agent_task_create_request",
     "AgentTaskDetail": ".agent_task_detail",
     "AgentTaskEnumerateRequest": ".agent_task_enumerate_request",
     "AgentTaskEvent": ".agent_task_event",
@@ -3316,6 +3318,7 @@ __all__ = (
     "AgentRuntimeEnum",
     "AgentTask",
     "AgentTaskCallerKindEnum",
+    "AgentTaskCreateRequest",
     "AgentTaskDetail",
     "AgentTaskEnumerateRequest",
     "AgentTaskEvent",

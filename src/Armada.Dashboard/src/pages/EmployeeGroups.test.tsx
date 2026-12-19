@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgentCardDetail, AuthorityItem, Employee, RetuneTrial } from 'armada-ai-client/types/models';
 import {
-  createConversation, enumerateAuthority, enumerateTrials, getAgentCard, getEmployee, getEmployeeSkills, listSkills, previewAuthority, setEmployeeSkills, stopTrial, updateAgentCard,
+  ApiError, createAgentTask, createConversation, enumerateAuthority, enumerateTrials, getAgentCard, getEmployee, getEmployeeSkills, listSkills, previewAuthority, setEmployeeSkills, stopTrial, updateAgentCard,
 } from 'armada-ai-client';
 import EmployeeDetail from './EmployeeDetail';
 import { translateTemplate } from '../i18n/runtime';
@@ -16,7 +16,7 @@ vi.mock('armada-ai-client', async (importOriginal) => {
     getEmployee: vi.fn(), getEmployeeDuties: vi.fn(async () => ({ employeeId: 'emp_ann', duties: [] })), enumerateEmployees: vi.fn(empty), listCaptains: vi.fn(empty), listUsers: vi.fn(empty),
     listFleets: vi.fn(empty), listVessels: vi.fn(empty), getPromptTemplate: vi.fn(async () => ({ name: 'employee.worker', content: 'Do it.', category: 'Employee', isBuiltIn: true })), enumerateEmployeeRevisions: vi.fn(empty),
     getAgentCard: vi.fn(), updateAgentCard: vi.fn(), getEmployeeSkills: vi.fn(), setEmployeeSkills: vi.fn(), listSkills: vi.fn(), enumerateTrials: vi.fn(), stopTrial: vi.fn(),
-    enumerateAuthority: vi.fn(), previewAuthority: vi.fn(), createConversation: vi.fn(), enumerateAgentActs: vi.fn(empty),
+    enumerateAuthority: vi.fn(), previewAuthority: vi.fn(), createAgentTask: vi.fn(), createConversation: vi.fn(), enumerateAgentActs: vi.fn(empty),
   };
 });
 
@@ -159,5 +159,25 @@ describe('Employee page groups', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Talk' }));
     await waitFor(() => expect(createConversation).toHaveBeenCalledWith({ employeeId: 'emp_ann', title: 'Talk with Ann' }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/conversations/cnv_9'));
+  });
+
+  it('A remote employee gets a task in place of a conversation; a refusal keeps what was written', async () => {
+    vi.mocked(getEmployee).mockResolvedValue({ ...ann, runtimeKind: 'Remote' } as never);
+    vi.mocked(createAgentTask).mockRejectedValueOnce(new ApiError('Ann is a remote employee whose agent takes no work now (CardChanged).', 409, null)).mockResolvedValue({ id: 'tsk_4' } as never);
+    renderAt('/employees/emp_ann');
+    fireEvent.click(await screen.findByRole('button', { name: 'Send a task' }));
+    expect(screen.queryByRole('button', { name: 'Talk' })).toBeNull();
+    const dialog = await screen.findByRole('dialog', { name: 'Send a task to Ann' });
+    const send = within(dialog).getByRole('button', { name: 'Send' });
+    expect(send).toBeDisabled();
+    const box = within(dialog).getByRole('textbox', { name: 'What should it do or answer?' });
+    expect(box).toHaveAccessibleDescription(/leaves Armada and goes to the agent behind Ann/);
+    fireEvent.change(box, { target: { value: ' Is it ready? ' } });
+    fireEvent.click(send);
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('takes no work now');
+    expect(box).toHaveValue(' Is it ready? ');
+    fireEvent.click(send);
+    await waitFor(() => expect(createAgentTask).toHaveBeenLastCalledWith({ employee: 'emp_ann', text: 'Is it ready?' }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/agent-tasks/tsk_4'));
   });
 });

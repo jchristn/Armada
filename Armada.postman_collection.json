@@ -647,6 +647,22 @@
         {
             "key": "releaseApprovalId",
             "value": ""
+        },
+        {
+            "key": "peerId",
+            "value": ""
+        },
+        {
+            "key": "peerCredential",
+            "value": ""
+        },
+        {
+            "key": "remoteEmployeeId",
+            "value": ""
+        },
+        {
+            "key": "remoteAgentUrl",
+            "value": "http://127.0.0.1:4919"
         }
     ],
     "item": [
@@ -14080,6 +14096,46 @@
                     ]
                 },
                 {
+                    "name": "Create Agent Task",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Employee\": \"Outside Reviewer\",\n  \"Text\": \"Is the retry change safe?\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/agent-tasks",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "agent-tasks"
+                            ]
+                        },
+                        "description": "Sends an employee a question. A remote employee's agent gets the text and nothing else; an employee of this Admiral answers with a turn. 409 RemoteUnavailable when the agent takes no work now."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (pm.response.code === 201 && body.Id) pm.collectionVariables.set('agentTaskId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
                     "name": "Get Agent Task",
                     "request": {
                         "method": "GET",
@@ -27456,6 +27512,471 @@
                             ]
                         },
                         "description": "The task's webhooks (tokens are never returned)."
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "Peers and remote employees",
+            "description": "Who may send tasks to this Admiral, which outside agents are hired, and which employees are offered as MCP tools (docs/PEERS.md, docs/REMOTE_EMPLOYEES.md). postman/mocks/a2a-peer is an agent to hire without another system.",
+            "item": [
+                {
+                    "name": "Register a Peer",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/a2a/peers",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "a2a",
+                                "peers"
+                            ]
+                        },
+                        "description": "Let another agent system send tasks to exposed employees. A person's act. Employees and Duties are its scope; with neither it reaches no one. The credential is in this answer only.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"partner\",\n  \"Description\": \"The partner team's agents\",\n  \"Duties\": [\n    \"Judge\"\n  ],\n  \"TasksPerHour\": 20\n}"
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Peer && body.Peer.Id) pm.collectionVariables.set('peerId', body.Peer.Id);",
+                                    "if (body.Credential) pm.collectionVariables.set('peerCredential', body.Credential);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Enumerate Peers",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/a2a/peers/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "a2a",
+                                "peers",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of peers, without credentials.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 25\n}"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Peer",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/a2a/peers/{{peerId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "a2a",
+                                "peers",
+                                "{{peerId}}"
+                            ]
+                        },
+                        "description": "One peer with its scope, its rates and when it last called."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Update Peer",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/a2a/peers/{{peerId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "a2a",
+                                "peers",
+                                "{{peerId}}"
+                            ]
+                        },
+                        "description": "Change a peer's scope, rates or state (Active or Suspended). A field left out is kept. A person's act.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"TasksPerHour\": 10,\n  \"Reason\": \"Fewer reviews this month\"\n}"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "SendMessage as the Peer",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/a2a/{{tenantId}}/{{a2aHandle}}/message:send",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "a2a",
+                                "{{tenantId}}",
+                                "{{a2aHandle}}",
+                                "message:send"
+                            ]
+                        },
+                        "description": "A task from the peer, with the credential Register a Peer answered. The employee must be exposed and in the peer's scope.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"message\": {\n    \"role\": \"ROLE_USER\",\n    \"messageId\": \"{{$guid}}\",\n    \"parts\": [\n      {\n        \"text\": \"Is the retry change safe?\"\n      }\n    ]\n  }\n}"
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{peerCredential}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Remove Peer",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/a2a/peers/{{peerId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "a2a",
+                                "peers",
+                                "{{peerId}}"
+                            ]
+                        },
+                        "description": "The peer's credential stops working at once and its secret is deleted."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Add a Remote Employee",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/remote-employees",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "remote-employees"
+                            ]
+                        },
+                        "description": "Hire an agent outside Armada. With the mock peer of postman/mocks/a2a-peer, remoteAgentUrl is its address, and 127.0.0.1 must be in the tenant's allowed networks.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"Outside Reviewer\",\n  \"Protocol\": \"A2A\",\n  \"Endpoint\": \"{{remoteAgentUrl}}\",\n  \"Duties\": [\n    \"Judge\"\n  ],\n  \"ParentEmployeeId\": \"{{managerEmployeeId}}\",\n  \"Reason\": \"Second opinions\"\n}"
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Employee && body.Employee.Id) pm.collectionVariables.set('remoteEmployeeId', body.Employee.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Remote Employee",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/remote-employees/{{remoteEmployeeId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "remote-employees",
+                                "{{remoteEmployeeId}}"
+                            ]
+                        },
+                        "description": "The remote employee, the card Armada uses, and a changed card with what changed."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Refresh the Card",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/remote-employees/{{remoteEmployeeId}}/refresh",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "remote-employees",
+                                "{{remoteEmployeeId}}",
+                                "refresh"
+                            ]
+                        },
+                        "description": "Fetch the Agent Card now. A changed one is kept aside and the employee takes no work until it is accepted.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Accept the Changed Card",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/remote-employees/{{remoteEmployeeId}}/accept-card",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "remote-employees",
+                                "{{remoteEmployeeId}}",
+                                "accept-card"
+                            ]
+                        },
+                        "description": "Use the changed card. A person's act; 409 when no change waits.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Announce an Agent (as the Peer)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/remote-employees/announcements",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "remote-employees",
+                                "announcements"
+                            ]
+                        },
+                        "description": "A peer announces one of its agents for a time. It becomes a draft that takes no work until it is hired.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"CardUrl\": \"{{remoteAgentUrl}}\",\n  \"LifetimeSeconds\": 3600,\n  \"Duties\": [\n    \"Judge\"\n  ]\n}"
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{peerCredential}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Hire an Announced Agent",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/remote-employees/{{remoteEmployeeId}}/hire",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "remote-employees",
+                                "{{remoteEmployeeId}}",
+                                "hire"
+                            ]
+                        },
+                        "description": "Put an announced agent under a manager.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"ParentEmployeeId\": \"{{managerEmployeeId}}\",\n  \"Duties\": [\n    \"Judge\"\n  ],\n  \"Reason\": \"The partner offers it\"\n}"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Employee Tool",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/mcp-tool",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "mcp-tool"
+                            ]
+                        },
+                        "description": "How the employee is offered as a tool on the Admiral's MCP server; 404 when it is not."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Offer an Employee as a Tool",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/mcp-tool",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "mcp-tool"
+                            ]
+                        },
+                        "description": "Offer the employee as a tool to a person's own Claude Code or Codex session.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"ToolName\": \"ask_reviewer\",\n  \"Description\": \"Ask the reviewer about a change\"\n}"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Stop Offering an Employee as a Tool",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/mcp-tool",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "mcp-tool"
+                            ]
+                        },
+                        "description": "Take the tool away."
                     },
                     "response": []
                 }

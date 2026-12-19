@@ -121,17 +121,18 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task WithdrawAsync(ReleaseRig rig)
         {
-            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            PackageRegistry registry = await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
             string release = await rig.ReleaseAsync().ConfigureAwait(false);
             ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
             AssertEqual("Completed", ended.State.ToString(), Story(rig, ended));
+            RegistryProbeRequest published = new RegistryProbeRequest { Package = "release-rig", Version = "1.1.0" };
             ReleaseApproval card = (await rig.Admin.Releases.WithdrawAsync(release, new ReleaseWithdrawRequest { Reason = "It does not start." }).ConfigureAwait(false))!;
             AssertEqual("Withdrawal Open", card.Kind + " " + card.State);
             for (int i = 0; i < 3; i++) await rig.Server.Server!.Components.Releases!.SweepAsync().ConfigureAwait(false);
-            AssertTrue((await rig.IntentsAsync(release).ConfigureAwait(false)).All(i => i.WithdrawnUtc == null), "nothing is withdrawn before a person said so");
-            await rig.Admin.ReleaseApprovals.ApproveAsync(card.Id).ConfigureAwait(false);
-            ended = await rig.UntilAsync(release, r => r.Stage == ReleaseStageEnum.Withdraw && r.State != ReleaseRunStateEnum.Running || rig.IntentsAsync(release).Result.All(i => i.WithdrawnUtc != null)).ConfigureAwait(false);
-            AssertTrue((await rig.IntentsAsync(release).ConfigureAwait(false)).All(i => i.WithdrawnUtc != null), Story(rig, ended));
+            AssertEqual("Present", (await rig.Admin.Registries.ProbeAsync(registry.Id, published).ConfigureAwait(false))!.State.ToString(), "nothing is withdrawn before a person said so");
+            card = (await rig.Admin.ReleaseApprovals.ApproveAsync(card.Id).ConfigureAwait(false))!;
+            AssertEqual("Approved", card.State.ToString());
+            AssertEqual("Withdrawn", (await rig.Admin.Registries.ProbeAsync(registry.Id, published).ConfigureAwait(false))!.State.ToString(), (await rig.ReadAsync(release).ConfigureAwait(false)).Message);
             AssertEqual(1, rig.Host.Count("npm release-rig"));
         }
 

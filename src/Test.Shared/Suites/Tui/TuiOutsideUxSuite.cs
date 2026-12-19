@@ -179,7 +179,8 @@ namespace Test.Shared.Suites.Tui
                 {
                     foreach (string phrase in Spoken())
                     {
-                        if (!locale.Value.Phrases.TryGetValue(phrase, out string? text) && !locale.Value.Terms.TryGetValue(phrase, out text) || text == null) missing.Add(locale.Key + ": " + phrase);
+                        string? text = locale.Value.Phrases?.GetValueOrDefault(phrase) ?? locale.Value.Terms?.GetValueOrDefault(phrase);
+                        if (text == null) missing.Add(locale.Key + ": " + phrase);
                         else if (String.IsNullOrWhiteSpace(text)) missing.Add(locale.Key + " (empty): " + phrase);
                         else if (Placeholders(phrase) != Placeholders(text)) missing.Add(locale.Key + " (placeholders): " + phrase);
                     }

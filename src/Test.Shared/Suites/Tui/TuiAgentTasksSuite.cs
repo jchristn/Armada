@@ -48,7 +48,7 @@ namespace Test.Shared.Suites.Tui
                 AssertTrue(host.WaitForText("Say which one costs less."), "instructions\n" + host.Screen());
                 foreach (string shown in new[] { "Working", "Cost table", "lin_1", "vyg_1", "msn_1" }) TuiCase.Contains(host.Screen(), shown, shown);
                 AgentTaskScreen screen = TuiEntityFixtures.Screen<AgentTaskScreen>(host);
-                AssertFalse(screen.VisibleActions().Contains("decide"), "nothing waits for a person");
+                AssertFalse(screen.VisibleActions().Contains("Open Needs You"), "nothing waits for a person");
                 screen.ShowPanel("history");
                 host.Pump();
                 AssertEqual("tev_1,tev_2,tev_3", String.Join(",", screen.Steps.Rows.Select(r => r.Id)), "oldest first");
@@ -84,7 +84,7 @@ namespace Test.Shared.Suites.Tui
                 using (TuiTestHost host = TuiEntityFixtures.Open(stub, "/agent-tasks/tsk_1"))
                 {
                     AssertTrue(host.WaitForText("Completed"), "ended\n" + host.Screen());
-                    AssertFalse(TuiEntityFixtures.Screen<AgentTaskScreen>(host).VisibleActions().Contains("cancel"), "nothing to cancel");
+                    AssertFalse(TuiEntityFixtures.Screen<AgentTaskScreen>(host).VisibleActions().Contains("Cancel Task"), "nothing to cancel");
                 }
             }));
 

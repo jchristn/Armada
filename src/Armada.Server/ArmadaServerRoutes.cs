@@ -113,6 +113,7 @@ namespace Armada.Server
                 Containment = _Components.Containment,
                 ToolServers = _Components.ToolServers,
                 Toolchains = _Components.Publishing?.Toolchains,
+                A2AAddress = new A2AAddressDoctor(new A2APublishedReader(_Components.Database, _Components.Settings, _Components.RemoteTunnel)),
                 UsageSelectionConfiguration = _Components.UsageSelectionConfiguration,
                 SettingsSecrets = _Components.SettingsSecrets,
                 RuntimeLoginsChanged = settings => Armada.Runtimes.Logins.RuntimeLoginHost.Configure(settings, _Components.Settings.DataDirectory),
