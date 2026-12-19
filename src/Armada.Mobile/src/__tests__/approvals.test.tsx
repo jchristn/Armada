@@ -223,6 +223,20 @@ describe('approvals center', () => {
     await waitFor(() => expect(screen.getByText('You are all caught up.')).toBeTruthy());
   });
 
+  it('offers every option an item declares: a closed pull request also cancels its mission, after a question', async () => {
+    api.getInbox.mockResolvedValue([{ ...LANDING_ITEM, id: 'msn_2', entityName: 'Fix login', options: ['retry_landing', 'cancel'] }]);
+    api.answerInboxItem.mockResolvedValue({} as never);
+    await renderApprovals('/inbox');
+    await waitFor(() => expect(screen.getByTestId('intervention-cancel-msn_2')).toBeTruthy());
+    expect(screen.getByTestId('intervention-run-msn_2')).toBeTruthy();
+    expect(screen.queryByTestId('intervention-retry_landing-msn_2')).toBeNull();
+    await act(async () => { await fireEvent.press(screen.getByTestId('intervention-cancel-msn_2')); });
+    expect(screen.getByText(/Cancel mission "Fix login"\?/)).toBeTruthy();
+    expect(screen.getByText('Keep it')).toBeTruthy();
+    await act(async () => { await fireEvent.press(screen.getByTestId('intervention-confirm-confirm')); });
+    await waitFor(() => expect(api.answerInboxItem).toHaveBeenCalledWith('msn_2', { option: 'cancel' }));
+  });
+
   it('answers a wake that holds a standing order after saying what the answer does', async () => {
     api.getInbox.mockResolvedValue([item({ kind: 'wake_attention', tier: 'Decision', id: 'wak_1', entityId: 'wak_1', title: 'Director needs you' })]);
     api.answerInboxItem.mockResolvedValue({} as never);

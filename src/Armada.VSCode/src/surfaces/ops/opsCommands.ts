@@ -6,7 +6,6 @@
 
 import * as vscode from 'vscode';
 import {
-  answerInboxItem,
   applyModelAlertAction,
   ignoreModelAlert,
   approveMissionReview,
@@ -46,6 +45,7 @@ import { FormField, showForm } from './formPanel';
 import { openArmadaDocument } from './opsDocuments';
 import { OpsStore } from './opsStore';
 import { OpsNode } from './opsTrees';
+import { answerOption } from './inboxOptions';
 import { inboxDetail, inboxTitle } from './inboxWords';
 
 /** Host dependencies. */
@@ -240,20 +240,12 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
       void store.refresh('inbox');
       return;
     }
-    if (item.kind === 'wake_attention' && item.id) {
-      const answer = await vscode.window.showQuickPick([
-        { label: `$(debug-continue) ${t('Resume the order')}`, detail: t('The order goes back to its schedule.'), value: 'resume' },
-        { label: `$(debug-pause) ${t('Pause the order')}`, detail: t('The order stops waking until someone resumes it.'), value: 'pause' },
-        { label: `$(watch) ${t('See the standing order')}`, detail: t('What it is asked to do, and its latest wakes.'), value: 'open' },
-      ], { title: inboxTitle(item), placeHolder: inboxDetail(item) });
-      if (!answer) return;
-      if (answer.value === 'open') {
-        await vscode.commands.executeCommand('armada.order.open', decodeURIComponent((item.href ?? '').split('/').pop() ?? ''));
-        return;
-      }
-      await answerInboxItem(item.id, { option: answer.value });
-      void vscode.window.showInformationMessage(t('Answered "{{title}}".').replace('{{title}}', inboxTitle(item)));
-      void store.refresh('inbox');
+    // Every option the item declares, beside its page: a failed landing, a failed mission, a wake that holds its order.
+    const answered = await answerOption(item);
+    if (answered === 'answered') void store.refresh('inbox');
+    if (answered === 'answered' || answered === 'dismissed') return;
+    if (item.kind === INBOX_KINDS.wakeAttention) {
+      await vscode.commands.executeCommand('armada.order.open', decodeURIComponent((item.href ?? '').split('/').pop() ?? ''));
       return;
     }
     // A release's version or withdrawal: the changes and the packages beside the code, and the answer on the same page.
