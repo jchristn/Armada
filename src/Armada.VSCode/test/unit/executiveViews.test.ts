@@ -52,7 +52,7 @@ describe('briefs and reports view', () => {
     assert.ok(html.indexOf('green') < html.indexOf('In numbers'), 'what the author says comes before the figures');
     assert.ok(html.includes('armada.page.open" data-args="[&quot;/inbox?tier=Notice&quot;]"'));
     assert.ok(html.includes('armada.openUrl" data-args="[&quot;https://ci.example.com/coverage&quot;]"'));
-    assert.ok(html.includes('1,204') && html.includes('81.5 %') && html.includes('Counted by Armada') && html.includes('Reported by Ada'));
+    assert.ok(html.includes('1,204') && html.includes('81.5%') && html.includes('Counted by Armada') && html.includes('Reported by Ada'));
     assert.ok(!html.includes('/no-such-page'), 'a source that is no page is no link');
     assert.ok(html.includes('armada.wake.open'), 'a brief says which wake wrote it');
   });

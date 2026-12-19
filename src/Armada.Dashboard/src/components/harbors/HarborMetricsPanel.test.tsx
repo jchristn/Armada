@@ -134,12 +134,12 @@ describe('HarborMetricsPanel', () => {
     vi.mocked(getHarborMetrics).mockResolvedValue(busyMetrics());
     renderPanel();
     const table = await screen.findByRole('table', { name: 'Launch speed per runtime' });
-    const row = within(table).getByText('ClaudeCode').closest('tr')!;
+    const row = within(table).getByText('Claude Code').closest('tr')!;
     expect(within(row).getByText('1.2s')).toBeInTheDocument();
     expect(within(row).getByText('4.8s')).toBeInTheDocument();
     expect(within(row).getByText('1m 35s')).toBeInTheDocument();
     expect(within(row).getByText('1h 5m')).toBeInTheDocument();
-    expect(within(row).getByRole('img', { name: 'First output trend for ClaudeCode' })).toBeInTheDocument();
+    expect(within(row).getByRole('img', { name: 'First output trend for Claude Code' })).toBeInTheDocument();
   });
 
   it('labels the server aggregates as Other and says when the link timeline is coalesced', async () => {
