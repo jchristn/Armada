@@ -806,20 +806,6 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Mark the artifacts whose stage read outside text (Research and Triage), so the prompt wraps their output (AG-6.11).
-        /// </summary>
-        private async Task MarkOutsideOutputAsync(Mission previousStage, HandoffArtifact artifact, List<HandoffArtifact> earlier, CancellationToken token)
-        {
-            foreach (HandoffArtifact item in earlier.Append(artifact))
-            {
-                Mission? stage = String.Equals(item.MissionId, previousStage.Id, StringComparison.Ordinal) ? previousStage : await _Database.Missions.ReadAsync(item.MissionId, token).ConfigureAwait(false);
-                if (stage == null) continue;
-                DutyEnum duty = DutyResolver.Of(stage);
-                if (duty == DutyEnum.Research || duty == DutyEnum.Triage) item.OutputSource = UntrustedSourceEnum.ResearchResult;
-            }
-        }
-
-        /// <summary>
         /// Render the prior stage's stored handoff artifact, followed by the earlier stages of the chain (newest first), for
         /// the captain about to read it: the budget comes from the captain's
         /// served context when known, else <see cref="ArmadaSettings.HandoffBudgetTokens"/>; the pointer to the complete
@@ -834,7 +820,7 @@ namespace Armada.Core.Services
             HandoffArtifactService artifacts = new HandoffArtifactService(_Database, _Logging);
             HandoffArtifact artifact = await artifacts.ReadForLaunchAsync(previousStage, token).ConfigureAwait(false);
             List<HandoffArtifact> earlier = await artifacts.ReadEarlierChainAsync(previousStage, token).ConfigureAwait(false);
-            await MarkOutsideOutputAsync(previousStage, artifact, earlier, token).ConfigureAwait(false);
+            await artifacts.MarkOutsideOutputAsync(previousStage, artifact, earlier, token).ConfigureAwait(false);
             IDockFileSystem files = harborHost != null ? harborHost.Files : _Context.LocalFiles;
 
             if (byReference)
