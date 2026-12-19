@@ -313,6 +313,14 @@
     },
     {
       "kind": "route",
+      "key": "/insights",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/lineages/:id",
       "status": "implemented",
       "surface": "view:armadaNav",

@@ -65,6 +65,25 @@ While anything is frozen a banner stands above every page, with the way to the F
 lineage opens at `/lineages/{id}` with the trail `Dashboard > Activity > Lineages > {id}`. The Credentials tab of
 Settings is Access (`/server?tab=access`); `?tab=credentials` still opens it.
 
+## Insights
+
+Insights (`/insights`, under Activity) says how the organization does and what it takes from a person. Its tabs are Overview,
+Attention, Organization, People, Feedback, Guards, Wakes, A2A, Publishing and Capacity (`?tab=`). Feedback, Guards, Wakes, A2A
+and Publishing stay hidden until they have data; an address that names one opens it anyway. The range and the filters are in the
+address too, so a link opens the same numbers. [INSIGHTS.md](INSIGHTS.md#in-the-dashboard) describes the page.
+
+The same numbers stand where the work is:
+
+- **Home** has cards for attention this week against last week and for how work passes its first review, with who needs a look.
+  Frozen work and keys that expire in the next 90 days get a card only when there are any.
+- **A lineage** (`/lineages/{id}`) starts with how it ended, who worked on it, what landed and what it cost, and then draws who
+  worked when: a bar for each mission and answer, a mark for a limit and for what a person did, and a number where the work was
+  handed over. The findings, the limits and the list of every step follow, and Trace opens its trace where one is configured.
+- **Token Usage** (`/activity?source=tokens`) adds tokens by employee and by team, counted in whole days. It says which of the
+  page's filters they do not know.
+- **A revision of an employee** (the History group) compares the work before and after it and says whether it helped. Compare
+  with picks an earlier revision.
+
 ## Standing orders, triggers, reports and notifications
 
 Standing Orders is a tab of Organization, for everybody's orders, and of each executive's office

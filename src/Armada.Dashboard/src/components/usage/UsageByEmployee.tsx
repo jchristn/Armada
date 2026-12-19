@@ -26,7 +26,7 @@ export default function UsageByEmployee({ range, captainId, narrowed, turn }: { 
   const read = useInsights('Cost', query, turn);
   const period = read.report?.period;
   return (
-    <section aria-label={t('Tokens by employee')}>
+    <div>
       {period && <p className="text-dim insight-period">{t('Employees are counted by whole days: {{from}} to {{to}}.', { from: day(period.from), to: day(period.to) })}{narrowed && <> {t('The model and Harbor filters do not change these two.')}</>}</p>}
       <div className="insight-grid">
         {(['tokensByEmployee', 'tokensByTeam'] as const).map((chart) => (
@@ -43,6 +43,6 @@ export default function UsageByEmployee({ range, captainId, narrowed, turn }: { 
           </ChartCard>
         ))}
       </div>
-    </section>
+    </div>
   );
 }

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Activity from './Activity';
+vi.mock('../components/usage/UsageByEmployee', () => ({ default: () => null }));
 vi.mock('./History', () => ({ default: () => <div>History</div> }));
 vi.mock('./RequestHistory', () => ({ default: () => null }));
 vi.mock('./Events', () => ({ default: () => null }));
