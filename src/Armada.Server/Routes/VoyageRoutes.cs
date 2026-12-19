@@ -300,7 +300,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<VoyageCancelResult>("The cancelled voyage with counts"))
                 .WithTag("Voyages")
                 .WithSummary("Cancel a voyage")
-                .WithDescription("Cancels a voyage and its Pending, Assigned, and Blocked missions. Returns the voyage with CancelledMissions and NotCancelledMissions counts (and FirstNotCancelledReason); which missions remain is read through the missions enumeration filtered by voyageId and status.")
+                .WithDescription("Cancels a voyage and its Pending, Assigned, and Blocked missions. Returns the voyage with CancelledMissions and NotCancelledMissions counts (and FirstNotCancelledReason), and names the missions that go on (ContinuingMissions, Continuing); which missions remain is read through the missions enumeration filtered by voyageId and status.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Voyage ID (vyg_ prefix)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 

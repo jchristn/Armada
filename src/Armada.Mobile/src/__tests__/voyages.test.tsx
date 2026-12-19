@@ -99,7 +99,7 @@ describe('VoyagesList', () => {
   });
 
   it('cancels from the row menu after confirming, and bulk-cancels a long-press selection', async () => {
-    api.cancelVoyage.mockResolvedValue({ voyage: voyage('vyg_1', 'G', { status: 'Cancelled' }), cancelledMissions: 0, notCancelledMissions: 0, firstNotCancelledReason: null });
+    api.cancelVoyage.mockResolvedValue({ voyage: voyage('vyg_1', 'G', { status: 'Cancelled' }), cancelledMissions: 0, notCancelledMissions: 0, firstNotCancelledReason: null, continuingMissions: 0, continuing: [] });
     await renderScreen(<VoyagesList onSelect={jest.fn()} />);
     await screen.findByText('Gateway hardening');
     await fireEvent.press(screen.getByTestId('voyage-row-menu-vyg_1'));
@@ -292,7 +292,7 @@ describe('VoyageDetail', () => {
 
   it('cancels, retries failed missions, and deletes after confirming', async () => {
     serveVoyage(voyage('vyg_1', 'G'), [mission('msn_2', 'Failed', { title: 'Broken', priority: 5 })]);
-    api.cancelVoyage.mockResolvedValue({ voyage: voyage('vyg_1', 'G', { status: 'Cancelled' }), cancelledMissions: 0, notCancelledMissions: 0, firstNotCancelledReason: null });
+    api.cancelVoyage.mockResolvedValue({ voyage: voyage('vyg_1', 'G', { status: 'Cancelled' }), cancelledMissions: 0, notCancelledMissions: 0, firstNotCancelledReason: null, continuingMissions: 0, continuing: [] });
     api.createMission.mockResolvedValue({} as Mission);
     const { socket } = await renderScreen(<VoyageDetail id="vyg_1" />);
     await screen.findByTestId('voyage-detail-title');
