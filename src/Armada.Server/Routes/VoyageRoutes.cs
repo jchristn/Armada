@@ -263,7 +263,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Voyages")
                 .WithSummary("Why a voyage is not finished")
-                .WithDescription("Every blocker of the voyage (VoyageBlockerReport, R17-6.3), computed from current state: one per unfinished stage that is not simply running, with its reason (WaitingForCapacity, WaitingOnDependency, HeldForReview, AwaitingLanding, LandingInProgress, LandingFailed, BackingOff, OverBudget, PausedForPerson, RecoveryPending, NoEligibleCaptain, Unknown), since when, an estimate when computable, a sentence, and suggested actions (each an existing mission endpoint). The stage holding the voyage longest comes first; stages that only wait on another stage come after. A finished voyage has none. Read only.")
+                .WithDescription("Every blocker of the voyage (VoyageBlockerReport), computed from current state: one per unfinished stage that is not simply running, with its reason (WaitingForCapacity, WaitingOnDependency, HeldForReview, AwaitingLanding, LandingInProgress, LandingFailed, BackingOff, OverBudget, PausedForPerson, RecoveryPending, NoEligibleCaptain, Unknown), since when, an estimate when computable, a sentence, and suggested actions (each an existing mission endpoint). The stage holding the voyage longest comes first; stages that only wait on another stage come after. A finished voyage has none. Read only.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Voyage ID (vyg_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<VoyageBlockerReport>("The voyage's blockers"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));

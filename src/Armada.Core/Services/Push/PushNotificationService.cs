@@ -479,6 +479,7 @@ namespace Armada.Core.Services.Push
             List<PushDevice> devices = await _Database.PushDevices.EnumerateAsync(deviceQuery, token).ConfigureAwait(false);
             if (devices.Count == 0) return 0;
 
+            if (occurrence.Kind == PushNotificationKinds.Failed && await IsHeldByDisputeAsync(occurrence, token).ConfigureAwait(false)) return 0;
             List<PushRecipient> recipients = await ResolveRecipientsAsync(occurrence, token).ConfigureAwait(false);
             List<PushMessage> messages = new List<PushMessage>();
             List<PushDevice> targets = new List<PushDevice>();
@@ -1024,7 +1025,7 @@ namespace Armada.Core.Services.Push
 
         /// <summary>
         /// Occurrence for a release that was published, failed or stopped. Null while it moves, while its version waits for an
-        /// answer (that is its own push), when a person cancelled it, and for a dry run. Says nothing of the reason.
+        /// answer (that is its own push), when a person cancelled it, when there was nothing to release, and for a dry run. Says nothing of the reason.
         /// </summary>
         /// <param name="run">The release.</param>
         /// <param name="vesselName">Name of the vessel.</param>
@@ -1036,7 +1037,8 @@ namespace Armada.Core.Services.Push
             bool published = run.State == ReleaseRunStateEnum.Completed;
             bool failed = run.State == ReleaseRunStateEnum.Failed;
             bool stopped = run.State == ReleaseRunStateEnum.WaitingForPerson && (run.Stage != ReleaseStageEnum.ApproveVersion || run.BlockedCondition != null);
-            if (run.DryRun || !published && !failed && !stopped) return null;
+            bool nothing = published && run.Stage == ReleaseStageEnum.Prepare;
+            if (run.DryRun || nothing || !published && !failed && !stopped) return null;
             PushOccurrence occurrence = new PushOccurrence
             {
                 Category = PushCategoryEnum.ReleaseResult, Kind = published ? PushNotificationKinds.ReleasePublished : PushNotificationKinds.ReleaseFailed,
@@ -1341,6 +1343,14 @@ namespace Armada.Core.Services.Push
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
             }
+        }
+
+        // A review that stopped over an open dispute goes on when it is decided. The dispute has its own push.
+        private async Task<bool> IsHeldByDisputeAsync(PushOccurrence occurrence, CancellationToken token)
+        {
+            Mission? mission = String.IsNullOrEmpty(occurrence.EntityId) ? null : await _Database.Missions.ReadAsync(occurrence.EntityId, token).ConfigureAwait(false);
+            if (mission?.FailureKind != MissionFailureKindEnum.JudgeRejected || String.IsNullOrEmpty(mission.VoyageId)) return false;
+            return (await new StoppedReviewReader(_Database).ReadAsync(ScopedEnumerationFilter.ForTenant(mission.TenantId), mission.VoyageId, token).ConfigureAwait(false)).ContainsValue(mission.Id);
         }
 
         private async Task RunReceiptLoopAsync(CancellationToken token)

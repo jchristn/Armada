@@ -180,12 +180,12 @@ export function SignInScreen() {
     }
   }
 
-  function signInErrorText(err: unknown): string {
+  function signInErrorText(err: unknown, refused?: string): string {
     return err instanceof ApiError && err.status === 429
       ? t('Too many failed sign-in attempts. Wait a few minutes and try again.')
       : isConnectionError(err)
         ? t('Could not reach the server. Check the address, the port, and your connection.')
-        : t('Authentication failed.');
+        : refused ?? t('The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.');
   }
 
   async function submitPassword() {
@@ -231,7 +231,7 @@ export function SignInScreen() {
       if (!result.success || !result.token) throw new PasswordRejectedError('Authentication failed.');
       await login(result.token, { method: 'password', elevation });
     } catch (err) {
-      setError(isPasswordRejected(err) ? t('The code is not right, was used already, or has expired.') : signInErrorText(err));
+      setError(signInErrorText(err, t('The code is not right, was used already, or has expired.')));
     } finally {
       setCode('');
       setBusy(false);

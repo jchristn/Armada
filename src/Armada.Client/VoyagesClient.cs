@@ -74,8 +74,8 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// Dashboard <c>getVoyageBlockers</c>: GET `/api/v1/voyages/${id}/blockers`. Why the voyage is not finished
-        /// (R17-6.3): every blocker, the stage holding the voyage longest first; a finished voyage has none.
+        /// Dashboard <c>getVoyageBlockers</c>: GET `/api/v1/voyages/${id}/blockers`. Why the voyage is not finished:
+        /// every blocker, the stage holding the voyage longest first; a finished voyage has none.
         /// </summary>
         /// <param name="id">Voyage identifier.</param>
         /// <param name="token">Cancellation token.</param>

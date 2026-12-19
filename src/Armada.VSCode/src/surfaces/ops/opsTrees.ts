@@ -19,7 +19,7 @@ const LOGIN_TOOLTIP = {
   signedOut: loginKey('This runtime login is signed out. Sign in again on its host, then choose Verify on the login (Captains, Logins).'),
 };
 import { captainLook, elapsed, humanize, inboxLook, mergeLook, missionLook, StatusLook, voyageLook } from './presentation';
-import { BLOCKER_REASON_LABEL } from '@dashboard/lib/voyageBlockers';
+import { BLOCKER_REASON_LABEL, blockerSummary } from '@dashboard/lib/voyageBlockers';
 import { inboxDetail, inboxTitle } from './inboxWords';
 import { REQUEST_TEXT } from '../organization/organizationText';
 import { FEEDBACK_KIND_TEXT, isFeedbackKind, type FeedbackKind } from '@dashboard/lib/feedbackWords';
@@ -406,7 +406,7 @@ export function voyageBlockerLines(progress: VoyageProgress): string[] {
   const report = progress.blockers;
   if (!report || report.finished || report.blockers.length === 0) return [];
   const main = report.blockers[0];
-  const lines = [`**${escapeMd(t(BLOCKER_REASON_LABEL[main.reason] ?? 'Unknown'))}:** ${escapeMd(main.summary)}`];
+  const lines = [`**${escapeMd(t(BLOCKER_REASON_LABEL[main.reason] ?? 'Unknown'))}:** ${escapeMd(blockerSummary(t, main))}`];
   if (report.blockerCount > 1) lines.push(`${tf('{count, plural, one {# more blocker} other {# more blockers}}', { count: report.blockerCount - 1 })} (\`armada voyage why ${progress.voyage.id}\`)`);
   return lines;
 }

@@ -1571,6 +1571,9 @@ export interface VoyageBlocker {
   estimatedClearUtc: string | null;
   /** One sentence in English. */
   summary: string;
+  /** Catalog key of summary, and the values of its placeholders. */
+  summaryKey?: string | null;
+  summaryParams?: Record<string, string> | null;
   actions: VoyageBlockerAction[];
 }
 
@@ -1580,6 +1583,9 @@ export interface VoyageBlockerReport {
   voyageStatus: string;
   finished: boolean;
   summary: string;
+  /** Catalog key of summary, and the values of its placeholders. */
+  summaryKey?: string | null;
+  summaryParams?: Record<string, string> | null;
   mainReason: VoyageBlockerReason | null;
   runningMissions: number;
   blockers: VoyageBlocker[];
@@ -1595,6 +1601,9 @@ export interface VoyageBlockersChange {
   mainMissionId: string | null;
   blockerCount: number;
   summary: string;
+  /** Catalog key of summary, and the values of its placeholders. */
+  summaryKey?: string | null;
+  summaryParams?: Record<string, string> | null;
   computedUtc: string;
 }
 

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { WebSocketMessage } from 'armada-ai-client/types/models';
-import type { Severity } from '@dashboard/lib/notificationSeverity';
+import { raisesToast, type Severity } from '@dashboard/lib/notificationSeverity';
 import {
   MAX_NOTIFICATIONS,
   TOAST_TIMEOUT_MS,
@@ -199,6 +199,7 @@ export function NotificationProvider({ children, scope = 'local', schedule = (fn
     lastSeenRef.current.set(key, seen);
     const notification = buildEntityNotification(entry, tRef.current, newNotificationId(), new Date().toISOString());
     updateItems((prev) => prependNotification(prev, notification));
+    if (!raisesToast(entry.kind, entry.status, entry.verificationStatus)) return;
     pushToast(notification.severity, notification.message, notificationHref(notification));
   }), [subscribe, pushToast, updateItems]);
 

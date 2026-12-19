@@ -57,7 +57,7 @@ namespace Armada.Core.Models
         public int VesselCount { get; set; } = 0;
 
         /// <summary>
-        /// Why the voyage is not finished (R17-6.3), present only when the caller asked for it (includeBlockers).
+        /// Why the voyage is not finished, present only when the caller asked for it (includeBlockers).
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public VoyageBlockerReport? Blockers { get; set; } = null;

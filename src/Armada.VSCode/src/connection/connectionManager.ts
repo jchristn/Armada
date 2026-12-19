@@ -547,7 +547,7 @@ export class ConnectionManager implements vscode.Disposable {
     }
     const password = await vscode.window.showInputBox({ title: `Armada: ${tf('Sign in to {{baseUrl}} (2/2)', { baseUrl: endpoint.baseUrl })}`, prompt: tf('Password for {{email}}', { email: email.trim() }), password: true, ignoreFocusOut: true });
     if (password === undefined) return false;
-    return this.openSession(endpoint, { email: email.trim(), password, tenantId }, tf('session for {{email}}', { email: email.trim() }), `Armada: ${t('The email or password is not right.')}`);
+    return this.openSession(endpoint, { email: email.trim(), password, tenantId }, tf('session for {{email}}', { email: email.trim() }), `Armada: ${t('The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.')}`);
   }
 
   private async fail(target: ConnectionTarget | undefined, failure: Failure, versions: { serverVersion?: string | null; contractVersion?: string | null } = {}): Promise<Failure> {

@@ -10,6 +10,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Localization;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using SyslogLogging;
@@ -110,9 +111,13 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("landing_failed", "A LandingFailed stage offers Retry landing and Restart stage", TestTags.Negative, async h =>
             {
                 Mission failed = await AddMissionAsync(h, "Conflicted", MissionStatusEnum.LandingFailed, m => m.FailureReason = "Merge conflict in src/a.cs.").ConfigureAwait(false);
-                VoyageBlocker blocker = Only(await ExplainAsync(h).ConfigureAwait(false), failed.Id);
+                VoyageBlockerReport report = await ExplainAsync(h).ConfigureAwait(false);
+                VoyageBlocker blocker = Only(report, failed.Id);
                 AssertEqual(VoyageBlockerReasonEnum.LandingFailed, blocker.Reason);
                 AssertEqual("Stage \"Conflicted\" could not land: Merge conflict in src/a.cs.", blocker.Summary);
+                AssertEqual(ServerMessages.StageLandingFailedWhy, blocker.SummaryKey);
+                AssertEqual(blocker.Summary, ServerMessage.Fill(blocker.SummaryKey!, blocker.SummaryParams!), "a client words it from the key and the values");
+                AssertEqual(blocker.SummaryKey, report.SummaryKey);
                 AssertEqual(VoyageBlockerActionEnum.RetryLanding, blocker.Actions[0].Kind);
                 AssertEqual(VoyageBlockerActionEnum.RestartStage, blocker.Actions[1].Kind);
             }));

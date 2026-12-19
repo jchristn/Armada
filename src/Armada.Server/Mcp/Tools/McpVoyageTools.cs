@@ -211,7 +211,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "get_voyage_blockers",
-                "Why a voyage is not finished (VoyageBlockerReport, R17-6.3): one blocker per unfinished stage that is not simply running, with its Reason (WaitingForCapacity, WaitingOnDependency, HeldForReview, AwaitingLanding, LandingInProgress, LandingFailed, BackingOff, OverBudget, PausedForPerson, RecoveryPending, NoEligibleCaptain, Unknown), MissionId, SinceUtc, EstimatedClearUtc when computable, Summary (one sentence) and Actions (each an existing mission endpoint: retry landing, approve the review, restart with a longer budget or a chosen captain). The stage holding the voyage longest comes first; stages that only wait on another stage come after. A finished voyage has none. Read only.",
+                "Why a voyage is not finished (VoyageBlockerReport): one blocker per unfinished stage that is not simply running, with its Reason (WaitingForCapacity, WaitingOnDependency, HeldForReview, AwaitingLanding, LandingInProgress, LandingFailed, BackingOff, OverBudget, PausedForPerson, RecoveryPending, NoEligibleCaptain, Unknown), MissionId, SinceUtc, EstimatedClearUtc when computable, Summary (one sentence) and Actions (each an existing mission endpoint: retry landing, approve the review, restart with a longer budget or a chosen captain). The stage holding the voyage longest comes first; stages that only wait on another stage come after. A finished voyage has none. Read only.",
                 new
                 {
                     type = "object",
