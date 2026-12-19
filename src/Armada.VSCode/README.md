@@ -14,10 +14,10 @@ sidebar. The extension is being built out to full parity with the dashboard, the
 
 ## The Armada view container
 
-The Armada icon in the activity bar opens eight views: **Needs You** (what waits for you), **Executives** (the chat),
-**Conversations** (its conversation list), **Briefs and Reports**, **Standing Orders**, **Organization** (your employees, each under its manager), **Missions**
+The Armada icon in the activity bar opens nine views: **Needs You** (what waits for you), **Executives** (the chat),
+**Conversations** (its conversation list), **Briefs and Reports**, **Standing Orders**, **Releases**, **Organization** (your employees, each under its manager), **Missions**
 and **Manage** (everything else, in one tree laid out like the dashboard's navigation). Briefs and Reports, Standing Orders,
-Organization and Missions are collapsed at first. They
+Releases, Organization and Missions are collapsed at first. They
 update live from the Admiral's event stream. A status bar item shows the active mission count and how many requests
 wait for your answer (click it to open Needs You, or Missions when nothing waits), and a second one, on a warning
 background, appears while work is frozen (click it for the freezes and who can release them).
@@ -63,6 +63,12 @@ background, appears while work is frozen (click it for the freezes and who can r
   with **Pause** and **Resume** inline (each takes an optional reason) and **Wake Now** in its menu. It opens to its latest
   wakes, where three or more quiet ones in a row are one line; click a wake for why it started and what came of it. A new
   order is written on the dashboard's page, which opens from Manage. A wake that needs you is also in Needs You.
+- **Releases**: newest first; each opens to its steps (from the plan to the repositories that use the package) and to its
+  packages with what the registry says about each. Click one for its page: why it stopped, its links, the GitHub workflow
+  that runs it and the dependents, with **Try Again**, **Go On Anyway**, **Stop** and **Withdraw** where they apply. A
+  release that asks for its version is also in Needs You: its page shows the proposed number and the alternatives, what
+  changed, where the packages go and what cannot be undone. **Approve** lets you pick or type the number and asks once
+  more. Registries and keys are set up on the dashboard's pages in Manage; this extension's own pages never hold a key.
 - **Organization**: every employee under the manager it reports to, with its title and its duties. A duty is a kind of
   work an employee may be given: Plan, Specify, Build, Test, Lint, Review Usability, Judge, Record or General; hover for
   what each one means. Hover for who hired it and since when, and for the organization's advice about it (an idle
@@ -365,7 +371,7 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | Armada: Pause Standing Order..., Resume Standing Order... | Stop an order from waking, or put it back on its schedule |
 | Armada: Wake Standing Order Now... | One wake now; the schedule stays |
 | Armada: Open Artifact... | A file that a mission or an employee stored, in an editor tab |
-| Armada: Refresh Briefs and Reports, Refresh Standing Orders | Read the list again |
+| Armada: Refresh Briefs and Reports, Refresh Standing Orders, Refresh Releases | Read the list again |
 | Armada: Refresh Organization | Read the organization again |
 | Armada: Process Merge Queue | Land everything queued |
 | Armada: Refresh | Reload the Armada views |

@@ -463,6 +463,14 @@
     },
     {
       "kind": "route",
+      "key": "/registries/:id",
+      "status": "planned",
+      "tui": "",
+      "workstream": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/releases/:id",
       "status": "implemented",
       "tui": "ReleaseScreen",
@@ -972,6 +980,14 @@
       "tui": "IncidentsScreen",
       "workstream": "W5.4",
       "notes": "Incidents tab at /delivery?tab=incidents"
+    },
+    {
+      "kind": "tab",
+      "key": "DeliveryHub:registries",
+      "status": "planned",
+      "tui": "/delivery?tab=registries",
+      "workstream": "",
+      "notes": "Registries"
     },
     {
       "kind": "tab",

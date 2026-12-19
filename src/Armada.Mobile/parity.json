@@ -489,6 +489,14 @@
     },
     {
       "kind": "route",
+      "key": "/registries/:id",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-8.31",
+      "notes": "A registry holds a key and is set up at a desk; the phone names the registries a release goes to and says when a key ends."
+    },
+    {
+      "kind": "route",
       "key": "/releases/:id",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/releases/[id].tsx",
@@ -961,6 +969,14 @@
     },
     {
       "kind": "tab",
+      "key": "DeliveryHub:registries",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-8.31",
+      "notes": "Registries hold a key and are set up and checked at a desk; the phone names the registries a release goes to and says when a key ends"
+    },
+    {
+      "kind": "tab",
       "key": "DeliveryHub:releases",
       "status": "implemented",
       "mobile": "/delivery?tab=releases",
@@ -1218,10 +1234,10 @@
     {
       "kind": "api",
       "key": "abandonPublishIntent",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Giving up a claim is safe only after the registry was looked at, so it is done at a desk"
     },
     {
       "kind": "api",
@@ -1338,10 +1354,10 @@
     {
       "kind": "api",
       "key": "approveObjectiveVersion",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "A version that a person approves for a backlog item, over the REST API and the SDKs; a release asks for its version in Needs You"
     },
     {
       "kind": "api",
@@ -1354,8 +1370,8 @@
     {
       "kind": "api",
       "key": "approveRelease",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/components/approvals/ReleaseApprovalCard.tsx",
       "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
@@ -1466,8 +1482,8 @@
     {
       "kind": "api",
       "key": "cancelRelease",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/delivery/ReleaseProgress.tsx",
       "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
@@ -1826,10 +1842,10 @@
     {
       "kind": "api",
       "key": "createRegistry",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Registries hold a key and are set up and checked at a desk; the phone names the registries a release goes to and says when a key ends"
     },
     {
       "kind": "api",
@@ -1866,10 +1882,10 @@
     {
       "kind": "api",
       "key": "createSecretReference",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault (2.0.0)"
+      "workstream": "AG-8.31",
+      "notes": "A secret is never entered on a phone, and neither is where one is kept (AG-8.31)"
     },
     {
       "kind": "api",
@@ -2210,10 +2226,10 @@
     {
       "kind": "api",
       "key": "deleteRegistry",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Registries hold a key and are set up and checked at a desk; the phone names the registries a release goes to and says when a key ends"
     },
     {
       "kind": "api",
@@ -2930,18 +2946,18 @@
     {
       "kind": "api",
       "key": "enumerateSecretGrants",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault: scopes and networks (2.0.0)"
+      "workstream": "AG-8.31",
+      "notes": "Who may use a secret is granted and taken back at a desk, where the containment level is shown; the phone lists secrets by name only"
     },
     {
       "kind": "api",
       "key": "enumerateSecretUses",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault: scopes and networks (2.0.0)"
+      "workstream": "AG-8.31",
+      "notes": "Who may use a secret is granted and taken back at a desk, where the containment level is shown; the phone lists secrets by name only"
     },
     {
       "kind": "api",
@@ -3906,10 +3922,10 @@
     {
       "kind": "api",
       "key": "getOutwardPost",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "What employees wrote where outsiders read is reviewed at a desk (AG-8.31)"
     },
     {
       "kind": "api",
@@ -3962,10 +3978,10 @@
     {
       "kind": "api",
       "key": "getPropagation",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "One record by id, for scripts and agents; the release page reads the list"
     },
     {
       "kind": "api",
@@ -3978,10 +3994,10 @@
     {
       "kind": "api",
       "key": "getPublishIntent",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "One record by id, for scripts and agents; the release page reads the list"
     },
     {
       "kind": "api",
@@ -3994,10 +4010,10 @@
     {
       "kind": "api",
       "key": "getRegistry",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Registries hold a key and are set up and checked at a desk; the phone names the registries a release goes to and says when a key ends"
     },
     {
       "kind": "api",
@@ -4010,18 +4026,18 @@
     {
       "kind": "api",
       "key": "getReleaseApproval",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/components/approvals/ReleaseApprovalCard.tsx",
       "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getReleaseAudit",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "The full record of a finished release is read at a desk; the phone shows its steps and packages"
     },
     {
       "kind": "api",
@@ -4034,16 +4050,16 @@
     {
       "kind": "api",
       "key": "getReleaseRun",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/delivery/ReleaseProgress.tsx",
       "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getReleaseWorkflow",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/delivery/ReleaseProgress.tsx",
       "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
@@ -4178,10 +4194,10 @@
     {
       "kind": "api",
       "key": "getSecretGrant",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault: scopes and networks (2.0.0)"
+      "workstream": "AG-8.31",
+      "notes": "Who may use a secret is granted and taken back at a desk, where the containment level is shown; the phone lists secrets by name only"
     },
     {
       "kind": "api",
@@ -4466,18 +4482,18 @@
     {
       "kind": "api",
       "key": "getVesselReleaseSettings",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "A release is started and set up at a desk, where its plan is read first; the phone follows it, answers it, stops it and withdraws it"
     },
     {
       "kind": "api",
       "key": "getVesselRemoteProtection",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "A release is started and set up at a desk, where its plan is read first; the phone follows it, answers it, stops it and withdraws it"
     },
     {
       "kind": "api",
@@ -4602,10 +4618,10 @@
     {
       "kind": "api",
       "key": "grantSecret",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault: scopes and networks (2.0.0)"
+      "workstream": "AG-8.31",
+      "notes": "Who may use a secret is granted and taken back at a desk, where the containment level is shown; the phone lists secrets by name only"
     },
     {
       "kind": "api",
@@ -4922,10 +4938,10 @@
     {
       "kind": "api",
       "key": "listFleetDependencies",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Dependents and their updates are started at a desk; the phone shows them on the release page (listPropagations)"
     },
     {
       "kind": "api",
@@ -5074,10 +5090,10 @@
     {
       "kind": "api",
       "key": "listObjectiveVersions",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "A version that a person approves for a backlog item, over the REST API and the SDKs; a release asks for its version in Needs You"
     },
     {
       "kind": "api",
@@ -5090,10 +5106,10 @@
     {
       "kind": "api",
       "key": "listOutwardPosts",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "What employees wrote where outsiders read is reviewed at a desk (AG-8.31)"
     },
     {
       "kind": "api",
@@ -5130,34 +5146,34 @@
     {
       "kind": "api",
       "key": "listPropagations",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/delivery/ReleaseProgress.tsx",
       "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
       "key": "listPublishIntents",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/delivery/ReleaseProgress.tsx",
       "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
       "key": "listRegistries",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/components/approvals/ReleaseApprovalCard.tsx",
       "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
       "key": "listReleaseApprovals",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Approvals come to the phone in Needs You, one by one; there is no separate list"
     },
     {
       "kind": "api",
@@ -5234,18 +5250,18 @@
     {
       "kind": "api",
       "key": "listSecretGrants",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault: scopes and networks (2.0.0)"
+      "workstream": "AG-8.31",
+      "notes": "Who may use a secret is granted and taken back at a desk, where the containment level is shown; the phone lists secrets by name only"
     },
     {
       "kind": "api",
       "key": "listSecretUses",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault: scopes and networks (2.0.0)"
+      "workstream": "AG-8.31",
+      "notes": "Who may use a secret is granted and taken back at a desk, where the containment level is shown; the phone lists secrets by name only"
     },
     {
       "kind": "api",
@@ -5306,10 +5322,10 @@
     {
       "kind": "api",
       "key": "listToolchains",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Registries hold a key and are set up and checked at a desk; the phone names the registries a release goes to and says when a key ends"
     },
     {
       "kind": "api",
@@ -5522,10 +5538,10 @@
     {
       "kind": "api",
       "key": "openDependentUpdates",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Dependents and their updates are started at a desk; the phone shows them on the release page (listPropagations)"
     },
     {
       "kind": "api",
@@ -5562,10 +5578,10 @@
     {
       "kind": "api",
       "key": "postOutward",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Writes where outsiders read, as a tool of an employee (post_outward); a person answers on GitHub itself"
     },
     {
       "kind": "api",
@@ -5666,10 +5682,10 @@
     {
       "kind": "api",
       "key": "previewRelease",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "A release is started and set up at a desk, where its plan is read first; the phone follows it, answers it, stops it and withdraws it"
     },
     {
       "kind": "api",
@@ -5690,10 +5706,10 @@
     {
       "kind": "api",
       "key": "previewSecretGrant",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault: scopes and networks (2.0.0)"
+      "workstream": "AG-8.31",
+      "notes": "Who may use a secret is granted and taken back at a desk, where the containment level is shown; the phone lists secrets by name only"
     },
     {
       "kind": "api",
@@ -5722,10 +5738,10 @@
     {
       "kind": "api",
       "key": "probeRegistry",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Registries hold a key and are set up and checked at a desk; the phone names the registries a release goes to and says when a key ends"
     },
     {
       "kind": "api",
@@ -5738,10 +5754,10 @@
     {
       "kind": "api",
       "key": "probeToolchains",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Registries hold a key and are set up and checked at a desk; the phone names the registries a release goes to and says when a key ends"
     },
     {
       "kind": "api",
@@ -5762,10 +5778,10 @@
     {
       "kind": "api",
       "key": "proposeReleaseVersion",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Called by the employee that prepares a release (propose_release_version); a person picks any number when they approve"
     },
     {
       "kind": "api",
@@ -5906,8 +5922,8 @@
     {
       "kind": "api",
       "key": "rejectRelease",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/components/approvals/ReleaseApprovalCard.tsx",
       "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
@@ -6090,8 +6106,8 @@
     {
       "kind": "api",
       "key": "retryRelease",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/delivery/ReleaseProgress.tsx",
       "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
@@ -6138,18 +6154,18 @@
     {
       "kind": "api",
       "key": "revokeObjectiveVersion",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "A version that a person approves for a backlog item, over the REST API and the SDKs; a release asks for its version in Needs You"
     },
     {
       "kind": "api",
       "key": "revokeSecretGrant",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault: scopes and networks (2.0.0)"
+      "workstream": "AG-8.31",
+      "notes": "Who may use a secret is granted and taken back at a desk, where the containment level is shown; the phone lists secrets by name only"
     },
     {
       "kind": "api",
@@ -6210,10 +6226,10 @@
     {
       "kind": "api",
       "key": "rotateMasterKey",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
-      "workstream": "W4.4",
-      "notes": "Vault (2.0.0)"
+      "workstream": "AG-8.31",
+      "notes": "The master key is replaced on the Admiral's own computer, with the CLI (armada secret rotate-key); never from a phone"
     },
     {
       "kind": "api",
@@ -6298,10 +6314,10 @@
     {
       "kind": "api",
       "key": "scanFleetDependencies",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Dependents and their updates are started at a desk; the phone shows them on the release page (listPropagations)"
     },
     {
       "kind": "api",
@@ -6450,8 +6466,8 @@
     {
       "kind": "api",
       "key": "settlePropagation",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/delivery/ReleaseProgress.tsx",
       "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },
@@ -6474,18 +6490,18 @@
     {
       "kind": "api",
       "key": "startRelease",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "A release is started and set up at a desk, where its plan is read first; the phone follows it, answers it, stops it and withdraws it"
     },
     {
       "kind": "api",
       "key": "startReleaseWorkflow",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Called by Armada and by employees (start_release_workflow) once a version is approved; the release page shows the run"
     },
     {
       "kind": "api",
@@ -6850,10 +6866,10 @@
     {
       "kind": "api",
       "key": "updateRegistry",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Registries hold a key and are set up and checked at a desk; the phone names the registries a release goes to and says when a key ends"
     },
     {
       "kind": "api",
@@ -6970,10 +6986,10 @@
     {
       "kind": "api",
       "key": "updateVesselReleaseSettings",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
+      "notes": "A release is started and set up at a desk, where its plan is read first; the phone follows it, answers it, stops it and withdraws it"
     },
     {
       "kind": "api",
@@ -7074,8 +7090,8 @@
     {
       "kind": "api",
       "key": "withdrawRelease",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/screens/delivery/ReleaseProgress.tsx",
       "workstream": "AG-8.31",
       "notes": "Publishing (2.0.0)"
     },

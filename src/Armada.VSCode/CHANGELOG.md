@@ -12,6 +12,8 @@
   opens the list behind it.
 - **Standing Orders view**: what employees look after by themselves, with the next wake, the latest wakes and why each
   started. Pause, resume and wake an order; a wake item in Needs You opens its order.
+- **Releases view**: every release with its steps and packages, updated live; its page says why it stopped, and repeats, stops
+  or withdraws it. A release that waits for its version is answered from Needs You, with the number you pick or type.
 - **A mission says who does it and why**: the employee and the reason it has the work, the captain and who chose it, and the
   captains passed over. The mission of a plan lists its slices with who does each, its size, whether it fits and why.
 - **Artifacts in editor tabs**: the files a mission stored are listed on its page and open as Markdown, text, JSON, CSV or

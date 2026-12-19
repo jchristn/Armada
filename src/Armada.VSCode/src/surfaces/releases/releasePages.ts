@@ -120,7 +120,7 @@ export function releaseApprovalPage(approval: ReleaseApproval, registries: reado
   const version = (withdrawal ? approval.currentVersion : approval.proposedVersion) ?? '';
   const actions: DetailAction[] = waits
     ? [
-        { label: withdrawal ? 'Withdraw' : 'Approve...', command: 'armada.release.approve', args: [approval.id], primary: true },
+        { label: withdrawal ? 'Withdraw' : 'Approve', command: 'armada.release.approve', args: [approval.id], primary: true },
         { label: 'Deny', command: 'armada.release.reject', args: [approval.id] },
       ]
     : [];

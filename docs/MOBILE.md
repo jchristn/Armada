@@ -323,6 +323,12 @@ app never acts on one that does not name a device it registered, but it can stil
 belongs to one user at a time: when another account registers the same phone, the previous registration is deleted
 and the new one gets a new device id.
 
+A release that waits for its version is decided from its card in Needs You: the proposed number and the alternatives (or one
+you type), what changed, where the packages go, and what cannot be undone. Approving always asks for a fresh biometric
+check (the password when the device has none enrolled), and never works from the notification itself. The release page shows
+every step and package, why a release stopped, and lets an administrator try again, go on, stop or ask for a withdrawal.
+Keys are never typed or shown on a phone; registries, grants and release settings are on the dashboard.
+
 Three categories belong to publishing: `ReleaseApproval` when a version or a withdrawal waits for a person, `ReleaseResult` when
 a release is published, fails or stops until a person acts, and `KeyExpiry` when a registry key has three days left, expired or
 was refused. A dry run sends nothing. None of them can be answered from the lock screen.

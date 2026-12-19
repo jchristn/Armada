@@ -1999,7 +1999,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `publishing.requestSeconds` | int | `60` |  |
 | `publishing.settleMinutes` | int | `15` |  |
 | `push` | object |  |  |
-| `push.categories` | array<enum PushCategoryEnum (Proposal\|CliPermission\|MissionReview\|DeploymentApproval\|MissionFailed\|LandingFailed\|CaptainStalled\|VoyageFinished\|ModelAlert\|MissionTieredUp\|RecoveryExhausted\|RuntimeLogin\|ReleaseApproval\|KeyExpiry\|Brief\|WakeAttention)> | `["Proposal","CliPermission","MissionReview","DeploymentApproval","MissionFail...` |  |
+| `push.categories` | array<enum PushCategoryEnum (Proposal\|CliPermission\|MissionReview\|DeploymentApproval\|MissionFailed\|LandingFailed\|CaptainStalled\|VoyageFinished\|ModelAlert\|MissionTieredUp\|RecoveryExhausted\|RuntimeLogin\|ReleaseApproval\|KeyExpiry\|ReleaseResult\|Brief\|WakeAttention)> | `["Proposal","CliPermission","MissionReview","DeploymentApproval","MissionFail...` |  |
 | `push.dedupeWindowSeconds` | int | `300` |  |
 | `push.enabled` | bool | `true` |  |
 | `push.expoAccessTokenSecret` | string | `null` |  |
