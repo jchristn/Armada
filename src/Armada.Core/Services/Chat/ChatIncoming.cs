@@ -29,11 +29,6 @@ namespace Armada.Core.Services.Chat
         public string MessageId { get; set; } = String.Empty;
 
         /// <summary>
-        /// Which change of the message it is, for an edit.
-        /// </summary>
-        public string? Version { get; set; } = null;
-
-        /// <summary>
         /// Whether it is a direct message to the app.
         /// </summary>
         public bool IsDirect { get; set; } = false;

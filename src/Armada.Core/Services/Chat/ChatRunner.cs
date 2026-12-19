@@ -158,7 +158,7 @@ namespace Armada.Core.Services.Chat
             foreach (ChatConnection other in await _Host.Database.ChatConnections.EnumerateEnabledAsync(token).ConfigureAwait(false))
             {
                 if (other.Id == Connection.Id) break;
-                if (other.Provider == Connection.Provider && other.AppId != null && other.AppId == Connection.AppId && other.WorkspaceId == Connection.WorkspaceId)
+                if (other.Provider == Connection.Provider && other.BotUserId != null && other.BotUserId == Connection.BotUserId && other.WorkspaceId == Connection.WorkspaceId)
                     throw new ChatConnectorException("app_in_use", "Another chat connection of this Admiral uses the same app in the same workspace. Create an app of its own for this one, or delete the other connection.", true);
             }
         }
