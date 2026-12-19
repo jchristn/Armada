@@ -3,6 +3,7 @@ namespace Armada.Core.Services.Chat
     using System;
     using Armada.Core.Enums;
     using Armada.Core.Services.Chat.Slack;
+    using Armada.Core.Services.Chat.Teams;
     using Armada.Core.Services.Interfaces;
     using SyslogLogging;
 
@@ -33,6 +34,7 @@ namespace Armada.Core.Services.Chat
             switch (context.Connection.Provider)
             {
                 case ChatProviderEnum.Slack: return new SlackConnector(context, _Policy, _Logging);
+                case ChatProviderEnum.Teams: return new TeamsConnector(context, _Policy, _Logging);
                 default: throw new ChatConnectorException("unsupported", "This Admiral does not know the chat service " + context.Connection.Provider + ".", true);
             }
         }

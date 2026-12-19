@@ -206,12 +206,17 @@ namespace Armada.Core.Services.Chat
             string? app = connection.AppSecretId == null ? null : await _Secrets.UseAsync(connection.TenantId, connection.AppSecretId, token).ConfigureAwait(false);
             if (String.IsNullOrEmpty(secret) || (connection.Provider == ChatProviderEnum.Slack && String.IsNullOrEmpty(app)))
                 throw new ChatConnectorException("no_credentials", "The vault does not hold the credentials of this connection, or they cannot be opened. Enter them again.", true);
-            return new ChatConnectorContext { Connection = connection, Secret = secret, AppSecret = app ?? String.Empty };
+            return new ChatConnectorContext { Connection = connection, Secret = secret, AppSecret = app ?? String.Empty, ServiceUrl = cancel => ReadServiceUrlAsync(connection.Id, cancel) };
         }
 
         #endregion
 
         #region Private-Methods
+
+        private async Task<string?> ReadServiceUrlAsync(string id, CancellationToken token)
+        {
+            return (await _Database.ChatConnections.ReadAsync(id, token).ConfigureAwait(false))?.ServiceUrl;
+        }
 
         private static void Apply(ChatConnection connection, ChatConnectionRequest request)
         {

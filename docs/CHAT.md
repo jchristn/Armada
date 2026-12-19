@@ -57,3 +57,43 @@ Armada needs five of its methods. The Teams SDK hosts its own ASP.NET Core appli
 documents the HTTP protocol in full, and it is one token request, three calls and one check of a signature. Every call of these
 clients passes Armada's [outbound address policy](VAULT.md#outbound-addresses), which a vendor's client would not do. Teams' socket mode
 runs over SignalR, for which Microsoft names its client `Microsoft.AspNetCore.SignalR.Client`: that is the one package added.
+
+## Connecting a service
+
+A connection is one Slack workspace or one Teams bot. Its tokens go into the vault of the organization and are never shown
+again. `State` and `LastError` say whether it works, and what to do when it does not.
+
+### Slack
+
+1. Create an app for the workspace and turn on **Socket Mode**. Make an app-level token with `connections:write`
+   (`AppToken`, `xapp-`).
+2. Give the bot `chat:write`, `app_mentions:read`, `channels:history`, `groups:history` and `im:history`. With `channels:read`
+   and `groups:read` Armada shows the names of channels and warns about people from outside; with `chat:write.customize` a post
+   carries its employee's name. Without it, the name stands in the text.
+3. Subscribe the bot to `app_mention`, `message.channels`, `message.groups` and `message.im`, install the app, and copy the bot
+   token (`BotToken`, `xoxb-`).
+4. Create the connection, and invite the app into each channel it is to work in.
+
+The Admiral opens the connection, so it needs no public address. When Slack announces that it closes a socket, the next one is
+open before the old one ends.
+
+### Teams over HTTPS
+
+1. Register an app in Microsoft Entra ID and a bot for it. The connection needs the tenant id (`WorkspaceId`), the app id
+   (`AppId`) and a client secret (`ClientSecret`), which runs out on the date Microsoft shows.
+2. Create the connection, and enter its `InboundPath` after the public address of the Admiral as the bot's messaging endpoint.
+3. Install the app in the teams and for the people that use it.
+
+Every call is checked before anything of it is used: the signature (RS256, with a key that Microsoft publishes and endorses for
+Teams), the issuer, the bot, the time, the service address, the tenant and the recipient. The check cannot be turned off.
+
+### Teams over a socket (Preview)
+
+For an Admiral without a public address, set `Delivery` to `Socket` and choose **Socket mode** for the bot in the Teams Developer
+Portal. This is a public preview of Microsoft: it works only for newly created bots, not for bots of the Teams Store, Microsoft
+recommends HTTPS for production, and it can change. Armada opens one socket in each of the regions `amer`, `emea` and `apac`. When
+Microsoft raises the version of the protocol, the connection stops and says so.
+
+### Addresses
+
+Both services are reached under the outbound address policy of the organization ([outbound addresses](OUTBOUND_ADDRESSES.md)).

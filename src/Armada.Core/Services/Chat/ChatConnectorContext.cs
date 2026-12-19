@@ -1,6 +1,8 @@
 namespace Armada.Core.Services.Chat
 {
     using System;
+    using System.Threading;
+    using System.Threading.Tasks;
     using Armada.Core.Models;
 
     /// <summary>
@@ -22,5 +24,10 @@ namespace Armada.Core.Services.Chat
         /// The app-level token (Slack), or empty.
         /// </summary>
         public string AppSecret { get; set; } = String.Empty;
+
+        /// <summary>
+        /// Teams: reads where its messages go now, as the last checked activity said, or null.
+        /// </summary>
+        public Func<CancellationToken, Task<string?>>? ServiceUrl { get; set; } = null;
     }
 }
