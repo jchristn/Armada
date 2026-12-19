@@ -56,7 +56,7 @@ export default function PlanReviewPanel({ mission, captains }: PlanReviewPanelPr
     setChanging(null);
     setReport(next);
     const after = next.slices.find((slice) => slice.slice === changed.slice);
-    pushToast(after && (after.result === 'TooLarge' || after.result === 'NoCandidate') ? 'warning' : 'success', t('Slice {{slice}} is changed. Fit: {{fit}}.', { slice: changed.slice, fit: t(fitWord(after?.result).text) }));
+    pushToast(!next.fits ? 'warning' : 'success', t('Slice {{slice}} is changed. Fit: {{fit}}.', { slice: changed.slice, fit: t(fitWord(after?.result).text) }));
   }
 
   return (
