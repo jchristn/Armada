@@ -20,7 +20,10 @@ These facts were read in the vendors' own documentation on 2026-12-19. Nothing h
 | Text should stay under 4,000 characters. Longer text may be split, and text over 40,000 is cut. An update of more than 4,000 is refused | [chat.postMessage](https://docs.slack.dev/reference/methods/chat.postMessage/), [chat.update](https://docs.slack.dev/reference/methods/chat.update/) |
 | A post may carry another name and picture with the scope `chat:write.customize`. Where that makes a message look like a person's, Slack wants that person's permission, a user action behind it and a clear notice before | [chat.postMessage](https://docs.slack.dev/reference/methods/chat.postMessage/), [the scope](https://docs.slack.dev/reference/scopes/chat.write.customize/) |
 | A mention arrives as `app_mention` (`app_mentions:read`), and not in direct messages. Every message of a public channel arrives as `message` with the scope `channels:history` | [app_mention](https://docs.slack.dev/reference/events/app_mention/), [message.channels](https://docs.slack.dev/reference/events/message.channels/) |
-| A button press arrives as an interaction, has to be acknowledged within 3 seconds, and names the person and the message | [Interactions](https://docs.slack.dev/interactivity/handling-user-interaction/) |
+| A button press arrives as an interaction, has to be acknowledged within 3 seconds, and names the person and the message. Over Socket Mode it is an envelope of type `interactive` with a `block_actions` payload. A button holds 75 characters and a value of 2,000; one that opens an address sends a payload too | [Interactions](https://docs.slack.dev/interactivity/handling-user-interaction/), [block_actions](https://docs.slack.dev/reference/interaction-payloads/block_actions-payload/), [Button](https://docs.slack.dev/reference/block-kit/block-elements/button-element) |
+| A message names its writer only by id. `users.info` gives the name, with the scope `users:read` | [users.info](https://docs.slack.dev/reference/methods/users.info) |
+| `conversations.info` says whether the app is in a channel and whether another organization shares it | [conversations.info](https://docs.slack.dev/reference/methods/conversations.info/), [Conversation](https://docs.slack.dev/reference/objects/conversation-object/) |
+| An app is made from a manifest | [App manifest](https://docs.slack.dev/reference/app-manifest/), [Using one](https://docs.slack.dev/app-manifests/configuring-apps-with-app-manifests/) |
 
 Armada uses another name only for its employees, marked as agents, and never the name of a person.
 
@@ -36,7 +39,7 @@ Armada uses another name only for its employees, marked as agents, and never the
 | **Bots do not hear each other.** Teams does not deliver what another bot wrote, even with those permissions | [Receive all messages](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/enable-receive-all-chat-messages) |
 | A first message needs the app installed in that team or for that person. It goes to the `serviceUrl` of an earlier activity, or to Microsoft's global address | [Proactive messages](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/conversations/send-proactive-messages) |
 | A reply in a thread is posted to `replyChains/{root message id}` of the channel. The incoming activity names the root in `channelData.replyChain.id`. Microsoft marks threading as a preview | [Threads](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/conversations/agent-chat-threads) |
-| A button is an Adaptive Card action (`Action.Execute`) and arrives as the invoke `adaptiveCard/action` | [Universal Actions](https://learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/universal-actions-for-adaptive-cards/work-with-universal-actions-for-adaptive-cards) |
+| A button of an Adaptive Card is an `Action.Submit`, which arrives as a message with a `value`, or an `Action.Execute`, which arrives as the invoke `adaptiveCard/action` and wants its answer in the same call. Armada uses the first, so that a click is stored before it is handled | [Card actions](https://learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/cards-actions), [Universal Actions](https://learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/universal-actions-for-adaptive-cards/work-with-universal-actions-for-adaptive-cards) |
 | In one conversation a bot may send 7 messages in a second, 60 in 30 seconds and 1,800 in an hour, and 50 requests a second in a tenant. 429, 412, 502 and 504 are tried again | [Rate limits](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/rate-limit) |
 | A message should stay under 80 KB | [Formatting](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/format-your-bot-messages) |
 | A bot cannot post in a private channel | [Channel conversations](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/conversations/channel-and-group-conversations) |
@@ -53,7 +56,7 @@ Armada uses another name only for its employees, marked as agents, and never the
 ### Libraries
 
 Armada talks to both with small clients of its own over `HttpClient` and `ClientWebSocket`. Slack publishes no .NET library, and
-Armada needs five of its methods. The Teams SDK hosts its own ASP.NET Core application, and Armada's server is Watson; Microsoft
+Armada needs only a few of its methods. The Teams SDK hosts its own ASP.NET Core application, and Armada's server is Watson; Microsoft
 documents the HTTP protocol in full, and it is one token request, three calls and one check of a signature. Every call of these
 clients passes Armada's [outbound address policy](VAULT.md#outbound-addresses), which a vendor's client would not do. Teams' socket mode
 runs over SignalR, for which Microsoft names its client `Microsoft.AspNetCore.SignalR.Client`: that is the one package added.
@@ -178,11 +181,48 @@ back by themselves and need no grant.
 | It needs a grant | `UseChat` for the link (`chl_`) or for every channel of a connection (`chc_`), with `RatePerHour` if you want a limit. Without it the post waits as a proposal, and an admin who approves it lets it out under the employee's name |
 | Outsiders read it | A link with `HasOutsidePeople` needs `PostOutward` for the channel and no `UseChat` covers it. A run that has read text from outside then asks a person, unless the grant allows it |
 | It calls people | `mention` names up to five users by id or email, each with a linked account. A name or `@channel` in the text notifies nobody |
+| It speaks to colleagues | `to` names employees. They get it as an ordinary message, along the lines of [the organization](CONSULTS_AND_MESSAGES.md), and their answers come to the thread |
 | Nothing secret leaves | The text is cleaned of the secrets delivered to the run and of anything that looks like one, before it is stored |
 | A thread | `replyTo` names an earlier post (`cho_`) |
 
 What a linked person answers in the thread of such a post starts a conversation with the executive of that channel, which is given the
 post as well. The guards of the channel hold here too: 120 posts an hour, and 20 without a person between them in one thread.
+
+## Watching a team or a piece of work
+
+Link a channel with the kind `TeamFeed` (an employee and its whole team) or `Lineage` (one piece of work) to see what employees say
+to each other: messages, consults, assignments, findings and escalations, each with its answer in the same thread. A feed shows only
+what happens after the link was made. A linked person who writes there sends an ordinary message to the employees named with `@` and
+their handle, or else to those who take part in that thread. A channel that people from outside the organization read cannot be a feed.
+
+## Deciding in chat
+
+Link a channel, or the direct messages, with the kind `NeedsYou`. Each item that waits is posted as a card that says who asks and what
+waits. The card changes when the item does, and when somebody answers it, in any client, it says what became of it.
+
+- A channel shows what the admin that linked it sees, to everybody who reads the channel. In direct messages each linked person sees only
+  what waits for them, after they wrote to the app once.
+- Only what starts to wait after the link is posted, at most five new cards for a channel in 15 seconds. Notices get no card.
+- The setting `Show` decides how much a card says. With summaries it has no details, and secrets are removed in both cases.
+- A channel that people from outside the organization read cannot have it.
+
+**Nobody can answer from chat at first.** A card has a button that opens Armada, if `A2A.PublicBaseUrl` is set. An admin may name the
+kinds that can be answered there in the link's `AnswerKinds`:
+
+| Kind | Answers with a button |
+|---|---|
+| `review` | Deny |
+| `deployment_approval` | Deny |
+| `proposal` | Deny |
+| `cli_permission` | Deny |
+| `landing_failed` | Retry landing, Cancel the work |
+| `failed` | Restart |
+| `wake_attention` | Resume, Pause |
+
+Every approval stays with a signed-in person, as do the answers that need proof, a confirmation or words. Those are given in Armada.
+
+**When a click counts.** It counts once, for a linked account that the link lets write, with the rights that person has in Armada when they
+click. A click on a card that changed meanwhile does nothing, and the thread says why. Text is never an answer, whatever it says.
 
 ## Who can read it
 

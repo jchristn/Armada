@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
@@ -67,6 +68,15 @@ namespace Test.Shared.Suites.Services
             foreach (InboxKind kind in InboxKindCatalog.All)
                 AssertTrue(InboxKindCatalog.ForChat(kind).All(o => !o.PersonOnly && !o.NeedsElevation), kind.Name);
             AssertEqual("cli_permission,deployment_approval,failed,landing_failed,proposal,review,wake_attention", String.Join(",", InboxKindCatalog.All.Where(k => InboxKindCatalog.ForChat(k).Count > 0).Select(k => k.Name).OrderBy(n => n, StringComparer.Ordinal)), "docs/CHAT.md and the clients list these");
+            string models = File.ReadAllText(Path.Combine(DashboardSource.RepoRoot(), "sdk/typescript/src/types/models.ts"));
+            string guide = File.ReadAllText(Path.Combine(DashboardSource.RepoRoot(), "docs/CHAT.md"));
+            string listed = models.Split('\n').Single(l => l.StartsWith("export const CHAT_ANSWER_KINDS", StringComparison.Ordinal));
+            foreach (InboxKind kind in InboxKindCatalog.All)
+            {
+                AssertEqual(InboxKindCatalog.ForChat(kind).Count > 0, listed.Contains("'" + kind.Name + "'", StringComparison.Ordinal), "CHAT_ANSWER_KINDS: " + kind.Name);
+                AssertEqual(InboxKindCatalog.ForChat(kind).Count > 0, guide.Contains("\n| `" + kind.Name + "` | ", StringComparison.Ordinal), "docs/CHAT.md: " + kind.Name);
+            }
+
             link = await rig.Chat.Links.UpdateAsync(rig.Chat.Fx.Admin, link.Id, new ChatLinkRequest { AnswerKinds = new List<string> { InboxItemKinds.Failed } });
             AssertEqual(InboxItemKinds.Failed, (await rig.Chat.Db.ChatLinks.ReadAsync(link.TenantId, link.Id))!.AnswerKinds.Single());
             await rig.TickAsync();
