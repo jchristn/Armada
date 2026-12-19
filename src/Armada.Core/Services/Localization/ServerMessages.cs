@@ -634,6 +634,18 @@ namespace Armada.Core.Services.Localization
         /// <summary>Authority limit.</summary>
         public const string AuthorityRate = "At most {{count}} posts an hour on each channel.";
 
+        /// <summary>Authority limit of writing in chat channels.</summary>
+        public const string AuthorityChannels = "In {{names}}.";
+
+        /// <summary>Authority limit of writing in chat channels.</summary>
+        public const string AuthorityConnections = "In every linked channel of {{names}}.";
+
+        /// <summary>Authority limit of writing in chat channels.</summary>
+        public const string AuthorityAnyChannel = "In every linked channel.";
+
+        /// <summary>Authority limit of writing in chat channels, without one of its own.</summary>
+        public const string AuthorityChatPace = "As often as the limits of a channel allow.";
+
         /// <summary>Authority limit.</summary>
         public const string AuthorityAfterUntrusted = "Also after it has read text from strangers, with no person reading the post first.";
 

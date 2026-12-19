@@ -43,16 +43,13 @@ def sync(
 ) -> ChatLink:
     """Link a chat channel
 
-     A tenant admin's act from a signed-in session. ChannelId is the provider's id, or direct for direct
-    messages to the app. Kind is Office (what people write is said to Employee, an executive), TeamFeed
-    (the team below Employee), Lineage (LineageId) or NeedsYou. Posters is LinkedPeople, or NamedPeople
-    with UserIds. Listen is Mentions or Everything: with Mentions only what mentions the app counts;
-    with Everything an Office also hears the other messages, which wait and wake Employee once per
-    channel after 10 seconds of quiet or 60 seconds at most, while only a mention or a reply in its own
-    thread is said to it. Show is Summaries or Full. OutsidersMayWake, for an Office, lets people who
-    have not linked an account wake Employee; it reads what they write as information, never as an
-    order. HasOutsidePeople warns that people from outside read the channel; it is set by itself when
-    the provider says so. AnswerKinds, for NeedsYou, names the inbox kinds that linked people may answer
+     A tenant admin's act from a signed-in session. ChannelId is the provider's id, the link that the
+    service copies for the channel, the #name of a Slack channel, or direct for direct messages to the
+    app; the link stores the id. Kind is Office (what people write is said to Employee, an executive),
+    TeamFeed (the team below Employee), Lineage (LineageId) or NeedsYou. Posters is LinkedPeople, or
+    NamedPeople with UserIds. Listen is Mentions or Everything, and Show is Summaries or Full.
+    HasOutsidePeople warns that people from outside read the channel; it is set by itself when the
+    provider says so. AnswerKinds, for NeedsYou, names the inbox kinds that linked people may answer
     with a button: review, landing_failed, deployment_approval, proposal, cli_permission,
     wake_attention, failed. None at first.
 
@@ -76,16 +73,13 @@ async def asyncio(
 ) -> ChatLink:
     """Link a chat channel
 
-     A tenant admin's act from a signed-in session. ChannelId is the provider's id, or direct for direct
-    messages to the app. Kind is Office (what people write is said to Employee, an executive), TeamFeed
-    (the team below Employee), Lineage (LineageId) or NeedsYou. Posters is LinkedPeople, or NamedPeople
-    with UserIds. Listen is Mentions or Everything: with Mentions only what mentions the app counts;
-    with Everything an Office also hears the other messages, which wait and wake Employee once per
-    channel after 10 seconds of quiet or 60 seconds at most, while only a mention or a reply in its own
-    thread is said to it. Show is Summaries or Full. OutsidersMayWake, for an Office, lets people who
-    have not linked an account wake Employee; it reads what they write as information, never as an
-    order. HasOutsidePeople warns that people from outside read the channel; it is set by itself when
-    the provider says so. AnswerKinds, for NeedsYou, names the inbox kinds that linked people may answer
+     A tenant admin's act from a signed-in session. ChannelId is the provider's id, the link that the
+    service copies for the channel, the #name of a Slack channel, or direct for direct messages to the
+    app; the link stores the id. Kind is Office (what people write is said to Employee, an executive),
+    TeamFeed (the team below Employee), Lineage (LineageId) or NeedsYou. Posters is LinkedPeople, or
+    NamedPeople with UserIds. Listen is Mentions or Everything, and Show is Summaries or Full.
+    HasOutsidePeople warns that people from outside read the channel; it is set by itself when the
+    provider says so. AnswerKinds, for NeedsYou, names the inbox kinds that linked people may answer
     with a button: review, landing_failed, deployment_approval, proposal, cli_permission,
     wake_attention, failed. None at first.
 

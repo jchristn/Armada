@@ -86,7 +86,7 @@ namespace Armada.Tui.Screens.Organization
             SelectField<string> vessel = fields.Choose("Vessel", now.VesselId, new[] { fields.Option("", "None") }.Concat(Vessels(choices)));
             TextAreaField labels = fields.Area("Labels that set a kind or priority (optional)", TriggerText.Labels(now.LabelMappings), 2, "One a line, such as: urgent = Bug, P0");
             MultiSelectField<string> may = fields.ChooseMany("What may the work do without asking?", now.AuthorityKinds.Select(k => k.ToString()),
-                PermissionText.Given.Select(k => fields.Option(k.ToString(), PermissionText.Name(k), PermissionText.Detail(k))), "Only permissions the employee already has.");
+                PermissionText.Grantable.Select(k => fields.Option(k.ToString(), PermissionText.Name(k), PermissionText.Detail(k))), "Only permissions the employee already has.");
             may.Placeholder = "Nothing";
             InputField rate = fields.Line("Deliveries a minute", now.RatePerMinute.ToString(CultureInfo.InvariantCulture));
 

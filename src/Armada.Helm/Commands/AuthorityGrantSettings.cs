@@ -11,14 +11,14 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Kind of authority.
         /// </summary>
-        [Description("Kind of authority, for example Dispatch, Land, OpenPullRequest, Hire or ActForTeam")]
+        [Description("Kind of authority, for example Dispatch, Land, OpenPullRequest, Hire, ActForTeam or UseChat (write first in a chat channel)")]
         [CommandArgument(1, "<kind>")]
         public string Kind { get; set; } = string.Empty;
 
         /// <summary>
         /// Scopes it is narrowed to.
         /// </summary>
-        [Description("Where or over what it holds, as Kind=value: Vessel=my-app, Fleet=core, Captain=c1, Pipeline=Reviewed. Vessel=* means everywhere. Repeat it")]
+        [Description("Where or over what it holds, as Kind=value: Vessel=my-app, Fleet=core, Captain=c1, Pipeline=Reviewed. Vessel=* means everywhere. For UseChat: \"Channel=#builds\", or Channel=acme for every linked channel of the connection acme. Repeat it")]
         [CommandOption("--scope <KIND=VALUE>")]
         public string[]? Scopes { get; set; }
 
@@ -79,9 +79,9 @@ namespace Armada.Helm.Commands
         public bool AfterUntrusted { get; set; } = false;
 
         /// <summary>
-        /// Most posts to one channel in an hour (PostOutward).
+        /// Most posts to one channel in an hour (PostOutward and UseChat).
         /// </summary>
-        [Description("PostOutward only: most posts an hour on each channel")]
+        [Description("PostOutward and UseChat: most posts an hour on each channel")]
         [CommandOption("--rate")]
         public int? Rate { get; set; } = null;
 

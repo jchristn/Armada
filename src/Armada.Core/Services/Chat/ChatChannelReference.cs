@@ -6,7 +6,8 @@ namespace Armada.Core.Services.Chat
     using Armada.Core.Models;
 
     /// <summary>
-    /// Reads which channel a person means: they paste its id, or the link that Slack or Teams copies for it.
+    /// Reads which channel a person means: they paste its id, or the link that Slack or Teams copies for it, or
+    /// write the name of a Slack channel, which comes back as <c>#name</c> and has to be looked up.
     /// </summary>
     internal static class ChatChannelReference
     {
@@ -14,7 +15,14 @@ namespace Armada.Core.Services.Chat
         {
             string text = (given ?? String.Empty).Trim();
             if (String.Equals(text, ChatLink.Direct, StringComparison.OrdinalIgnoreCase)) return ChatLink.Direct;
-            if (text.StartsWith('#')) throw new ArgumentException("A name is not enough: give the link to the channel, or its id.", nameof(given));
+            if (text.StartsWith('#'))
+            {
+                string name = text.Substring(1).Trim();
+                if (provider != ChatProviderEnum.Slack) throw new ArgumentException("Teams cannot look a channel up by its name. In Teams, open the channel's menu, choose Copy link, and give that link.", nameof(given));
+                if (name.Length == 0 || name.Any(Char.IsWhiteSpace)) throw new ArgumentException("This is no name of a Slack channel. Give the name as Slack shows it, such as #builds, or the channel's link.", nameof(given));
+                return "#" + name.ToLowerInvariant();
+            }
+
             if (!Uri.TryCreate(text, UriKind.Absolute, out Uri? url) || (url.Scheme != "https" && url.Scheme != "http")) return text;
             string[] parts = url.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(Uri.UnescapeDataString).ToArray();
             if (provider == ChatProviderEnum.Slack)

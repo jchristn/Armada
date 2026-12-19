@@ -223,10 +223,14 @@ namespace Test.Shared.Suites.Services
             AssertEqual("C2,False,True,False,private,False,not_in_channel", await CheckAsync(" C2 "));
             AssertEqual("C3,False,True,True,old,False,archived", await CheckAsync("C3"));
             AssertEqual("C9,False,False,,,,not_found", await CheckAsync("C9"));
+            rig.Service.Channels["#builds"] = rig.Service.Channels["C1"];
+            AssertEqual("C1,True,True,True,builds,True,", await CheckAsync(" #Builds "), "by name");
+            await AssertThrowsAsync<ArgumentException>(() => CheckAsync("#nowhere"), "a name that the app does not see");
+            await AssertThrowsAsync<ArgumentException>(() => CheckAsync("#builds", off.Id), "nobody to ask");
             AssertEqual("direct,True,,,,,", await CheckAsync("direct"));
             AssertEqual("C1,False,,,,,off", await CheckAsync("C1", off.Id));
             AssertEqual(0L, (await rig.Links.EnumerateAsync(rig.Fx.Admin, new ChatLinkEnumerateRequest())).TotalRecords);
-            ChatLink link = await rig.OfficeAsync(connection, "https://example.slack.com/archives/C1");
+            ChatLink link = await rig.OfficeAsync(connection, "#builds");
             AssertEqual("C1,builds", link.ChannelId + "," + link.ChannelName);
             AssertEqual("C1,False,True,True,builds,True,linked", await CheckAsync("C1"));
             await AssertThrowsAsync<ArgumentException>(() => CheckAsync("https://example.com/archives/C1"), "another site");

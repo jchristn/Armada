@@ -58,6 +58,36 @@ namespace Armada.Tui.Screens.ChatSetup
         #region Public-Methods
 
         /// <summary>
+        /// The channels an employee can be allowed to write in first, and each connection as a whole. A channel that people from outside
+        /// read is left out, because that permission does not count there.
+        /// </summary>
+        /// <param name="context">Services.</param>
+        /// <returns>Options, whose value is a link or a connection.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="context"/> is null.</exception>
+        public static async Task<List<SelectOption<string>>> SpeakableAsync(TuiContext context)
+        {
+            ArgumentNullException.ThrowIfNull(context);
+            List<ChatConnection> connections = await ConnectionsAsync(context).ConfigureAwait(false);
+            List<ChatLink> links = (await LinksAsync(context).ConfigureAwait(false)).Where(l => l.ChannelId != ChatLink.Direct && !l.HasOutsidePeople).ToList();
+            return links.Select(l => new SelectOption<string>(l.Id, ChatWords.Channel(context.Loc, l.ChannelId, l.ChannelName) + " (" + (connections.FirstOrDefault(c => c.Id == l.ConnectionId)?.Name ?? l.ConnectionId) + ")"))
+                .Concat(connections.Where(c => links.Any(l => l.ConnectionId == c.Id)).Select(c => new SelectOption<string>(c.Id, context.Loc.T("Every linked channel of {{name}}", LocalizationArgs.Of("name", c.Name))))).ToList();
+        }
+
+        /// <summary>
+        /// The names of the channels and connections that a permission can be for, by id.
+        /// </summary>
+        /// <param name="context">Services.</param>
+        /// <returns>Names.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="context"/> is null.</exception>
+        public static async Task<List<KeyValuePair<string, string>>> ScopeNamesAsync(TuiContext context)
+        {
+            ArgumentNullException.ThrowIfNull(context);
+            List<ChatConnection> connections = await ConnectionsAsync(context).ConfigureAwait(false);
+            return (await LinksAsync(context).ConfigureAwait(false)).Select(l => new KeyValuePair<string, string>(l.Id, ChatWords.Channel(context.Loc, l.ChannelId, l.ChannelName)))
+                .Concat(connections.Select(c => new KeyValuePair<string, string>(c.Id, c.Name))).ToList();
+        }
+
+        /// <summary>
         /// Whether the signed-in person may set chat up.
         /// </summary>
         /// <param name="context">TUI services.</param>
@@ -266,7 +296,7 @@ namespace Armada.Tui.Screens.ChatSetup
             if (kind != null) kind.ValueChanged += (s, e) => Follow();
             posters.ValueChanged += (s, e) => Follow();
             string? warned = null;
-            FormModal modal = fields.Dialog(link == null ? "Link a channel" : "Edit the linked channel", link == null ? "Link it" : "Save", connection.Name + (link == null ? "\n" + _Context.Loc.T(connection.Provider == ChatProviderEnum.Slack ? "In Slack: right-click the channel, Copy, Copy link. Invite the app to the channel first." : "In Teams: More options on the channel, Get link to channel. The app has to be installed in its team.") : ", " + ChatWords.Channel(_Context.Loc, now.ChannelId, now.ChannelName)));
+            FormModal modal = fields.Dialog(link == null ? "Link a channel" : "Edit the linked channel", link == null ? "Link it" : "Save", connection.Name + (link == null ? "\n" + _Context.Loc.T(connection.Provider == ChatProviderEnum.Slack ? "In Slack: right-click the channel, Copy, Copy link. Its name works too, such as #builds. Invite the app to the channel first." : "In Teams: More options on the channel, Get link to channel. The app has to be installed in its team.") : ", " + ChatWords.Channel(_Context.Loc, now.ChannelId, now.ChannelName)));
             modal.SubmitAsync = async () =>
             {
                 ChatLinkRequest request = new ChatLinkRequest
@@ -289,7 +319,7 @@ namespace Armada.Tui.Screens.ChatSetup
                     return null;
                 }
 
-                if (String.IsNullOrWhiteSpace(channel!.Value)) return "Paste the link of a channel.";
+                if (String.IsNullOrWhiteSpace(channel!.Value)) return connection.Provider == ChatProviderEnum.Slack ? "Paste the link of a channel, or write its name." : "Paste the link of a channel.";
                 ChatChannelCheck? check = await _Context.Client.Chat.CheckChannelAsync(connection.Id, channel.Value.Trim()).ConfigureAwait(false);
                 if (check?.LinkId != null) return check.Message;
                 // What is in the way is said once; a person who knows better submits again.
@@ -433,6 +463,16 @@ namespace Armada.Tui.Screens.ChatSetup
         #endregion
 
         #region Private-Methods
+
+        private static async Task<List<ChatConnection>> ConnectionsAsync(TuiContext context)
+        {
+            return (await ArmadaPaging.ReadAllAsync(new ChatConnectionEnumerateRequest(), (q, ct) => context.Client.Chat.EnumerateConnectionsAsync(q, ct), 20, default).ConfigureAwait(false)).ToList();
+        }
+
+        private static async Task<List<ChatLink>> LinksAsync(TuiContext context)
+        {
+            return (await ArmadaPaging.ReadAllAsync(new ChatLinkEnumerateRequest(), (q, ct) => context.Client.Chat.EnumerateLinksAsync(q, ct), 20, default).ConfigureAwait(false)).ToList();
+        }
 
         private static InputField Masked(InputField field)
         {

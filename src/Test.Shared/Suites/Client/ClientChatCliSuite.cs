@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Client
     using System.IO;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Chat;
@@ -31,6 +32,7 @@ namespace Test.Shared.Suites.Client
                 Case("credentials", "Tokens come from files; none is an argument or is printed, and a swapped or missing one changes nothing", CredentialsAsync),
                 Case("link", "A channel is linked from its copied link; what is in the way is said; a test that did not arrive fails", LinkAsync),
                 Case("account", "A person gets a code for their own account and unlinks it by name", AccountAsync),
+                Case("grant", "Writing first in a channel is given by the channel's name, says where and how often, and where it does not count", GrantAsync),
                 Case("manifest", "The manifest is printed and the Teams package saved; an existing file is kept", ManifestAsync)
             });
         }
@@ -114,9 +116,30 @@ namespace Test.Shared.Suites.Client
             AssertEqual(1, stub.CountFor("DELETE", "/api/v1/chat/people/" + TuiChatFixtures.Person), "unlinked");
         }
 
+        private static async Task GrantAsync()
+        {
+            StubHttpHandler stub = TuiChatFixtures.Server();
+            string path = "/api/v1/employees/emp_reviewer/authority";
+            stub.Json("GET", "/api/v1/employees/emp_reviewer", ArmadaJson.Serialize(new Employee("Reviewer", "Review.") { Id = "emp_reviewer" }));
+            stub.Json("POST", path, ArmadaJson.Serialize(new AuthorityItem { Id = "aut_1", EmployeeId = "emp_reviewer", Kind = AuthorityKindEnum.UseChat, RatePerHour = 3, Scopes = new List<AuthorityScope> { new AuthorityScope(AuthorityScopeKindEnum.Channel, TuiChatFixtures.Office), new AuthorityScope(AuthorityScopeKindEnum.Channel, TuiChatFixtures.Teams) } }));
+            using HelmStubServer server = new HelmStubServer(stub);
+            string shown = (await server.FitsAsync("chat-grant", "authority", "grant", "emp_reviewer", "UseChat", "--scope", "Channel=#Builds", "--scope", "Channel=contoso-partners", "--rate", "3").ConfigureAwait(false)).Replace("\n", " ").Replace("  ", " ");
+            AssertContains("may now write first, without asking, in #builds, every linked channel of contoso-partners: at most", shown);
+            AssertContains("at most 3 posts an hour", shown);
+            AssertContains("People from outside read #builds", shown);
+            AuthorityGrantRequest sent = stub.LastBody<AuthorityGrantRequest>("POST", path);
+            AssertEqual(TuiChatFixtures.Office + "," + TuiChatFixtures.Teams, String.Join(",", sent.Scopes.Select(s => s.Value)), "ids of what was named");
+            HelmCliRun refused = await server.RunAsync("chat-grant-nowhere", "authority", "grant", "emp_reviewer", "UseChat", "--scope", "Channel=#nowhere").ConfigureAwait(false);
+            AssertTrue(refused.ExitCode != 0, "no such channel");
+            AssertContains("armada chat link list", (refused.StandardError + refused.Output).Replace("\n", " "));
+            refused = await server.RunAsync("chat-grant-nothing", "authority", "grant", "emp_reviewer", "UseChat").ConfigureAwait(false);
+            AssertContains("Say in which channel", refused.StandardError + refused.Output);
+        }
+
         private static async Task ManifestAsync()
         {
-            AssertThrows<ArgumentException>(() => ChatChannelReference.Read(ChatProviderEnum.Slack, "#builds"));
+            AssertEqual("#builds", ChatChannelReference.Read(ChatProviderEnum.Slack, " #Builds "), "the server looks a name up");
+            AssertThrows<ArgumentException>(() => ChatChannelReference.Read(ChatProviderEnum.Teams, "#builds"));
             using HelmStubServer server = new HelmStubServer(TuiChatFixtures.Server());
             HelmCliRun printed = await server.RunAsync("chat-manifest", "chat", "manifest", "slack").ConfigureAwait(false);
             AssertEqual(0, printed.ExitCode, printed.StandardError + printed.Output);

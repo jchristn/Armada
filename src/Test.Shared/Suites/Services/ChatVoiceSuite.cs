@@ -116,9 +116,13 @@ namespace Test.Shared.Suites.Services
             rig.Service.Channels["C2"] = new ChatChannel { Id = "C2", Name = "builds" };
             rig.Links.FindChannel = (c, id, token) => rig.Service.FindChannelAsync(id, token);
             ChatLink direct = await rig.OfficeAsync(connection, ChatLink.Direct);
-            await rig.OfficeAsync(connection);
+            ChatLink builds = await rig.OfficeAsync(connection);
             Task<ChatPost> Say(string channel, params string[] mention) => voice.SpeakAsync(rig.Fx.Admin, new ChatSpeakRequest { Channel = channel, Text = "x", Mention = mention.ToList() });
             AssertEqual("C1", (await Say("#Builds")).ChannelId, "by name");
+            AuthorityPreview preview = (await rig.Fx.Grants.PreviewAsync(rig.Fx.Grantor, rig.Fx.Vp.Id, new AuthorityPreviewRequest { Drafts = new List<AuthorityGrantRequest> { Grant(AuthorityKindEnum.UseChat, builds.Id, 3), Grant(AuthorityKindEnum.UseChat, connection.Id, null) } })).Value!;
+            AuthorityPreviewLine line = preview.Lines.Single(l => l.Kind == AuthorityKindEnum.UseChat);
+            AssertContains("without asking in #builds, with at most 3 posts an hour on each channel; and in every channel of " + connection.Name, line.Text);
+            AssertEqual("In #builds. At most 3 posts an hour on each channel.|In every linked channel of " + connection.Name + ". As often as the limits of a channel allow.", String.Join("|", line.Grants.Select(g => String.Join(" ", g.Limits.Select(l => l.Text)))));
             await rig.OfficeAsync(connection, "C2");
             await AssertThrowsAsync<ArgumentException>(() => Say("builds"), "a name of two");
             await AssertThrowsAsync<ArgumentException>(() => Say(direct.Id), "direct messages");

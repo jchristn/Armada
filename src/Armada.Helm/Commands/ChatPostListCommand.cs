@@ -41,7 +41,7 @@ namespace Armada.Helm.Commands
             {
                 string state = ChatWords.Post(post.State, post.ErrorCode, out StatusSeverityEnum severity);
                 string channel = post.LinkId != null && channels.TryGetValue(post.LinkId, out string? known) ? known : ChatWords.Channel(OrganizationWords.English, post.ChannelId, null);
-                table.AddRow(ListNotes.Named(ListNotes.When(post.CreatedUtc), post.Id), Markup.Escape(channel), ChatRendering.Colored(state, severity) + (String.IsNullOrEmpty(post.Error) || post.State == ChatPostStateEnum.Sent ? "" : "\n" + Markup.Escape(post.Error)), Markup.Escape(ListNotes.Line(post.Text)));
+                table.AddRow(ListNotes.Named(ListNotes.When(post.CreatedUtc), post.Id), Markup.Escape(channel), ChatRendering.Colored(state, severity) + (String.IsNullOrEmpty(post.Error) || post.State == ChatPostStateEnum.Sent ? "" : "\n" + Markup.Escape(post.Error)), (String.IsNullOrEmpty(post.AuthorName) ? "" : "[bold]" + Markup.Escape(post.AuthorName) + ":[/] ") + Markup.Escape(ListNotes.Line(post.Text.Replace("**", "", StringComparison.Ordinal))));
             }
 
             AnsiConsole.Write(table);

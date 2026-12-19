@@ -17,7 +17,7 @@ namespace Armada.Core.Models
         public string? ConnectionId { get; set; } = null;
 
         /// <summary>
-        /// The channel by the provider's id, or "direct" for direct messages; required on create.
+        /// The channel by the provider's id, the link that the service copies for it, the #name of a Slack channel, or "direct" for direct messages; required on create. The link stores the id.
         /// </summary>
         public string? ChannelId { get; set; } = null;
 

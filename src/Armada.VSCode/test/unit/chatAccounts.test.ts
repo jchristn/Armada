@@ -14,12 +14,17 @@ describe('Slack and Teams', () => {
   it('lists each connection with its state, and setup only for an admin', () => {
     const picks = connectionPicks([connection], false);
     assert.deepStrictEqual(picks.map((p) => [p.label, p.description, p.detail]), [['acme', 'Slack · Needs you to act', 'Slack refused the token.']]);
+    const limited = { ...connection, state: 'Connected', lastError: null, lastErrorCode: null, missingPermissions: [{ permission: 'users:read', effect: 'People appear by their id.' }] } as ChatConnection;
+    assert.strictEqual(connectionPicks([limited], true)[0].detail, 'The app was not allowed everything.');
+    assert.deepStrictEqual(accountPicks(limited, [mine], true).map((p) => [p.label, p.detail])[0], ['$(warning) users:read', 'People appear by their id.']);
     assert.deepStrictEqual(connectionPicks([], true).map((p) => p.act), ['setup']);
   });
 
   it('offers a code without an account, and unlinking with one', () => {
-    assert.deepStrictEqual(accountPicks(connection, [], false).map((p) => p.act), ['code']);
-    assert.deepStrictEqual(accountPicks(connection, [mine], true).map((p) => p.act), ['unlink', 'dashboard']);
+    assert.deepStrictEqual(accountPicks({ ...connection, state: 'Connected' } as ChatConnection, [], false).map((p) => p.act), ['code']);
+    assert.deepStrictEqual(accountPicks(connection, [], false), []);
+    assert.deepStrictEqual(accountPicks(connection, [mine], true).map((p) => p.act), ['dashboard', 'unlink']);
+    assert.deepStrictEqual(accountPicks(connection, [mine], false, [{ id: 'chl_1', channel: '#builds', purpose: 'Follow the team of Ava' }]).map((p) => [p.label, p.description, p.act]).slice(0, 2), [['Channels', '', 'heading'], ['#builds', 'Follow the team of Ava', 'dashboard']]);
   });
 
   it('opens the dashboard for the setup', async () => {

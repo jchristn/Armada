@@ -47,9 +47,9 @@ namespace Armada.Core.Services.Chat
         /// <summary>
         /// Look up a channel.
         /// </summary>
-        /// <param name="channelId">The provider's id of the channel.</param>
+        /// <param name="channelId">The provider's id of the channel, or <c>#name</c> where the provider looks names up (Slack).</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>The channel; null when the provider knows none of that id.</returns>
+        /// <returns>The channel; null when the provider shows the app none of that id or name.</returns>
         /// <exception cref="ChatConnectorException">Thrown when the provider does not say, for example because the app may not ask.</exception>
         Task<ChatChannel?> FindChannelAsync(string channelId, CancellationToken token = default);
 

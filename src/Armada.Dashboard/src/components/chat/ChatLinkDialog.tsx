@@ -64,7 +64,7 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
     setCheck(null);
     if (!channelId) return undefined;
     let active = true;
-    const ask = () => checkChatChannel(connectionId, channelId).then((answer) => { if (active) setCheck(answer); }).catch(() => undefined);
+    const ask = () => checkChatChannel(connectionId, channelId).then((answer) => { if (active) setCheck(answer); }).catch((err: unknown) => { if (active && channelId.startsWith('#')) setCheck({ ready: false, message: apiErrorMessage(err, t('The channel could not be checked.')) } as ChatChannelCheck); });
     const timer = setTimeout(() => void ask(), CHECK_DELAY_MS);
     return () => { active = false; clearTimeout(timer); };
   }, [channelId, connectionId, asked]);
@@ -112,11 +112,11 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
               {!startsFeed && <label className="checkbox-row"><input type="radio" name="chat-where" checked={!form.direct} onChange={() => change({ direct: false })} disabled={busy} /> <span>{t('A channel')}</span></label>}
               {!form.direct && (
                 <div className="form-field chat-field">
-                  <label htmlFor="chat-channel">{t('Link of the channel')}</label>
+                  <label htmlFor="chat-channel">{provider === 'Slack' ? t('Name or link of the channel') : t('Link of the channel')}</label>
                   <input id="chat-channel" aria-describedby="chat-channel-help" type="text" value={form.channel} onChange={(event) => change({ channel: event.target.value })} disabled={busy || !provider} spellCheck={false} aria-invalid={!!channelProblem}
-                    placeholder={provider === 'Teams' ? 'https://teams.microsoft.com/l/channel/...' : 'https://acme.slack.com/archives/C0123ABCD'} />
+                    placeholder={provider === 'Teams' ? 'https://teams.microsoft.com/l/channel/...' : '#builds'} />
                   <span id="chat-channel-help" className={channelProblem ? 'chat-field-problem' : 'text-dim'} role="status">{channelProblem ? t(channelProblem)
-                    : provider === 'Teams' ? t('In Teams: More options on the channel, Get link to channel. The app has to be installed in its team.') : t('In Slack: right-click the channel, Copy, Copy link. Invite the app to the channel first.')}</span>
+                    : provider === 'Teams' ? t('In Teams: More options on the channel, Get link to channel. The app has to be installed in its team.') : t('In Slack: right-click the channel, Copy, Copy link. Its name works too, such as #builds. Invite the app to the channel first.')}</span>
                   <div role="status">
                     {check && <p className={check.ready ? 'text-dim' : 'alert alert-warning'}>{check.name && <><strong>#{check.name}</strong> </>}{t(check.message)} {!check.ready && <button type="button" className="btn btn-sm" onClick={() => setAsked((count) => count + 1)}>{t('Check again')}</button>}</p>}
                     {strangers && <p className="alert alert-warning">{t('People from outside read this channel, and employees would talk in front of them. Choose a channel that only your own people read.')}</p>}

@@ -1,5 +1,5 @@
-import type { ChatConnection, ChatMessageSource, ChatPerson } from 'armada-ai-client/types/models';
-import { chatNeedsPerson, chatSourceText, chatStateBadge } from './chat';
+import type { ChatConnection, ChatLink, ChatMessageSource, ChatPerson } from 'armada-ai-client/types/models';
+import { chatChannelName, chatNeedsPerson, chatPurposeText, chatSourceText, chatStateBadge } from './chat';
 import type { Translate } from './deploymentApprovalLabel';
 
 // What the phone and VS Code say of chat: how a connection stands, the person's own account, and where a message came from.
@@ -35,4 +35,15 @@ export function chatWarnings(connection: ChatConnection, t: Translate, formatDat
 export function chatSourceLine(source: ChatMessageSource, t: Translate): string {
   const after = source.deletedUtc ? t('deleted there since') : source.editedUtc ? t('changed there since') : '';
   return [chatSourceText(source, t), after].filter(Boolean).join(' · ');
+}
+
+export interface ChatChannelLine { id: string; channel: string; purpose: string }
+
+/** The linked channels of a connection and what each is for: where to talk to whom, and where to follow what. */
+export function chatChannelLines(links: readonly ChatLink[], connectionId: string, employeeName: (id: string) => string, t: Translate): ChatChannelLine[] {
+  return links.filter((link) => link.connectionId === connectionId && link.enabled).map((link) => {
+    const purpose = chatPurposeText(link.kind, link.employeeId ? employeeName(link.employeeId) : link.lineageId ?? '-', t);
+    // The dashboard has these words inside a sentence; here they start one.
+    return { id: link.id, channel: chatChannelName(link, t), purpose: purpose.charAt(0).toLocaleUpperCase() + purpose.slice(1) };
+  });
 }
