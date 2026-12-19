@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Tui
     using System.Linq;
     using System.Net;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
     using Armada.Tui.Screens;
     using Armada.Tui.Screens.Operations;
     using Armada.Tui.Services;
@@ -50,7 +51,7 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(host.Screen(), "\"MissionCountsByStatus\"", "status json (voyage with its mission counts)");
                     host.Press("esc");
                     host.Press("x");
-                    TuiCase.Contains(host.Screen(), "Cancel voyage \"Greeting rollout\"? All pending missions will be", "cancel text");
+                    TuiCase.Contains(host.Screen(), "Cancel voyage \"Greeting rollout\"? Missions that wait", "cancel text");
                     host.Press("y");
                     AssertTrue(host.PumpUntil(() => stub.CountFor("DELETE", "/api/v1/voyages/vyg_g") == 1), "cancel call");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Severity == NotificationSeverityEnum.Warning && t.Text.Contains("Voyage \"Greeting rollout\" cancelled."))), "cancel toast");
@@ -68,6 +69,16 @@ namespace Test.Shared.Suites.Tui
                     host.Press("n");
                     AssertEqual("/voyages/create", host.Tui.Context.Router.Current!.Path, "new voyage");
                 }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "cancel_names_what_goes_on", "After a cancel the missions that go on are named, in the words of the dashboard", () =>
+            {
+                using TuiTestHost host = TuiEntityFixtures.Open(Stub(), "/missions?tab=voyages");
+                LocalizationService loc = host.Tui.Context.Loc;
+                AssertNull(VoyageRemainderText.Of(loc, new VoyageCancelResult { CancelledMissions = 3 }), "everything stopped");
+                string text = VoyageRemainderText.Of(loc, new VoyageCancelResult { ContinuingMissions = 3, Continuing = new List<ContinuingMission> { new ContinuingMission { Id = "msn_1", Title = "Wire the gate" }, new ContinuingMission { Id = "msn_2" } }, NotCancelledMissions = 1, FirstNotCancelledReason = "It is landing." })!;
+                AssertStartsWith("3 missions go on", text);
+                foreach (string part in new[] { "\n- Wire the gate\n- msn_2\nAnd one more.", "One waiting mission could not be cancelled. Try again. It is landing." }) AssertContains(part, text);
             }));
 
             cases.Add(TuiCase.Sync(Suite, "detail", "Voyage detail shows configuration, progress, assignments, missions; retries failed; deletes", () =>

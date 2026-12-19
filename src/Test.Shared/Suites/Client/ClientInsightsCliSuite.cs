@@ -27,6 +27,7 @@ namespace Test.Shared.Suites.Client
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Insights in the CLI at 80 columns", cases: new List<TestCaseDescriptor>
             {
                 Case("views", "Every view fits, with whole values, words for codes and names for ids", ViewsAsync),
+                Case("json_has_every_row", "--json reads the export with every row, and the limit that was asked for otherwise", JsonAsync),
                 Case("usage", "Cost by employee, team and lineage fits", UsageAsync),
                 Case("effect_and_status", "The effect of a revision sets before and after under each other, and the rollup status fits", EffectAsync)
             });
@@ -47,10 +48,26 @@ namespace Test.Shared.Suites.Client
                     AssertContains("better than 52 of 98", shown, "beside the range before");
                 }
 
-                if (view == "attention") AssertContains("Command permissions", shown, "words for a code");
+                if (view == "attention")
+                {
+                    AssertContains("Command permissions", shown, "words for a code");
+                    AssertFalse(shown.Contains("Hours are those of", StringComparison.Ordinal), "168 hours are not listed");
+                }
+
                 if (view == "a2a") AssertContains("From other teams: Completed", shown, "direction and state");
                 if (view == "capacity") AssertContains("5-hour window", shown, "window in words");
             }
+        }
+
+        private static async Task JsonAsync()
+        {
+            StubHttpHandler stub = Server();
+            stub.Json("GET", "/api/v1/insights/people/export", ArmadaJson.Serialize(TuiInsightsFixtures.Report(InsightViewEnum.People)));
+            using HelmStubServer server = new HelmStubServer(stub);
+            await server.RunAsync("insights-json", "insights", "people", "--json").ConfigureAwait(false);
+            AssertContains("format=json", stub.Last("GET", "/api/v1/insights/people/export").Query);
+            await server.RunAsync("insights-json", "insights", "people", "--json", "--limit", "5").ConfigureAwait(false);
+            AssertContains("limit=5", stub.Last("GET", "/api/v1/insights/people").Query);
         }
 
         private static async Task UsageAsync()

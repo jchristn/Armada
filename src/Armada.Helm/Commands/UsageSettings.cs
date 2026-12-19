@@ -16,9 +16,9 @@ namespace Armada.Helm.Commands
         public string? By { get; set; }
 
         /// <summary>
-        /// Rows, 1 to 500 (default 20).
+        /// Rows, 1 to 500 (default 20; every row with --json).
         /// </summary>
-        [Description("Rows, 1 to 500 (default 20)")]
+        [Description("Rows, 1 to 500 (default 20; every row with --json)")]
         [CommandOption("--limit <N>")]
         public int? Limit { get; set; }
 

@@ -90,7 +90,13 @@ namespace Armada.Core.Services.Insights
             report.Values = await request.Now.ValuesAsync(headline).ConfigureAwait(false);
             Dictionary<string, InsightValue> before = await request.Before.ValuesAsync(headline).ConfigureAwait(false);
             if (view == InsightViewEnum.Attention) await AddBacklogAsync(caller, report, token).ConfigureAwait(false);
-            foreach (string id in headline) report.Comparisons.Add(InsightNumbers.Compare(InsightCatalog.Get(id).Definition, before[id], report.Values[id]));
+            int daysBefore = InsightDays.Range(request.Before.From, request.Before.To).Count();
+            foreach (string id in headline)
+            {
+                InsightDefinition definition = InsightCatalog.Get(id).Definition;
+                report.Comparisons.Add(InsightNumbers.Compare(definition, InsightNumbers.WholeOnly(definition, before[id], request.Before.Rolled.Count, daysBefore), report.Values[id]));
+            }
+
             if (view == InsightViewEnum.A2a) report.Values[InsightCatalog.RemoteAuthFailures] = InsightNumbers.Unavailable(InsightCatalog.Get(InsightCatalog.RemoteAuthFailures).Definition, "Armada keeps no row of a refused request. See the A2A dashboard in Grafana.");
 
             List<InsightTableSpec> tables = views.Tables(view);

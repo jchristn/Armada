@@ -70,7 +70,7 @@ namespace Armada.Core.Services.Insights
 
         internal static InsightValue FromDurations(InsightDefinition definition, InsightDurations? measured)
         {
-            if (measured == null || measured.Count == 0) return Unavailable(definition, "Nothing in this range has this time.");
+            if (measured == null || measured.Count == 0) return Unavailable(definition, "Nothing to measure in this range.");
             return new InsightValue
             {
                 DefinitionId = definition.Id, Unit = definition.Unit, Numerator = measured.Count, Value = measured.MedianMs, P90 = measured.P90Ms,
@@ -130,13 +130,32 @@ namespace Armada.Core.Services.Insights
             return comparison;
         }
 
+        /// <summary>
+        /// Two units at most, without a second one that is zero.
+        /// </summary>
         internal static string Duration(double milliseconds)
         {
             TimeSpan span = TimeSpan.FromMilliseconds(milliseconds);
-            if (span.TotalDays >= 1) return Number((long)span.TotalDays) + " d " + span.Hours.ToString(CultureInfo.InvariantCulture) + " h";
-            if (span.TotalHours >= 1) return span.Hours.ToString(CultureInfo.InvariantCulture) + " h " + span.Minutes.ToString(CultureInfo.InvariantCulture) + " min";
-            if (span.TotalMinutes >= 1) return span.Minutes.ToString(CultureInfo.InvariantCulture) + " min " + span.Seconds.ToString(CultureInfo.InvariantCulture) + " s";
-            return span.TotalSeconds.ToString(span.TotalSeconds < 10 ? "0.0" : "0", CultureInfo.InvariantCulture) + " s";
+            if (span.TotalDays >= 1) return Units((long)span.TotalDays, "d", span.Hours, "h");
+            if (span.TotalHours >= 1) return Units(span.Hours, "h", span.Minutes, "min");
+            if (span.TotalMinutes >= 1) return Units(span.Minutes, "min", span.Seconds, "s");
+            if (milliseconds > 0 && milliseconds < 100) return Math.Ceiling(milliseconds).ToString("0", CultureInfo.InvariantCulture) + " ms";
+            return span.TotalSeconds.ToString(span.TotalSeconds < 10 ? "0.#" : "0", CultureInfo.InvariantCulture) + " s";
+        }
+
+        /// <summary>
+        /// The value of the range before, when only a part of that range was counted. A sum over fewer days is no sum of the range.
+        /// A rate, a median and a headcount stand for themselves.
+        /// </summary>
+        internal static InsightValue WholeOnly(InsightDefinition definition, InsightValue before, int counted, int days)
+        {
+            if (before.Unavailable || counted >= days || definition.Kind != InsightKindEnum.Count || definition.Id == InsightCatalog.Employees) return before;
+            return Unavailable(definition, "Only " + counted.ToString(CultureInfo.InvariantCulture) + " of the " + days.ToString(CultureInfo.InvariantCulture) + " days before were counted, so there is nothing to compare with.");
+        }
+
+        private static string Units(long first, string firstUnit, int second, string secondUnit)
+        {
+            return Number(first) + " " + firstUnit + (second == 0 ? "" : " " + second.ToString(CultureInfo.InvariantCulture) + " " + secondUnit);
         }
 
         // Byar's approximation of the exact 95% Poisson interval of a count.

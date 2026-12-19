@@ -37,7 +37,15 @@ namespace Armada.Helm.Rendering
             if (headline) Headline(report, names);
             Dictionary<string, string> rows = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (InsightRow row in report.Tables.SelectMany(t => t.Rows).Where(r => !String.IsNullOrEmpty(r.Name))) rows[row.Key] = row.Name!;
-            foreach (InsightTable table in report.Tables) Write(table, rows);
+            // 168 hours of a week and every part of every day are pictures, not lists to read. --table prints one of them.
+            List<string> left = new List<string>();
+            foreach (InsightTable table in report.Tables)
+            {
+                if (headline && table.Rows.Count > 0 && (table.Id == "heatmap" || table.Rows.All(r => r.Group != null && r.Bucket == r.Key))) left.Add(table.Id);
+                else Write(table, rows);
+            }
+
+            if (left.Count > 0) AnsiConsole.MarkupLine("\n[dim]Not shown, one row per day and part: " + Markup.Escape(String.Join(", ", left)) + ". Read one with --table.[/]");
             foreach (string note in report.Notes) AnsiConsole.MarkupLine("[dim]" + Markup.Escape(InsightWords.Note(note)) + "[/]");
         }
 

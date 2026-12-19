@@ -33,6 +33,8 @@ namespace Test.Shared.Suites.Services
                 Pure("withheld_below_five", "A rate over fewer than five is withheld and its counts stay", TestTags.Negative, Withheld),
                 Pure("unavailable_is_not_zero", "A value with no source has a reason and no number, and a count of zero is zero", TestTags.Negative, Unavailable),
                 Pure("overlap_rule", "Two values differ only when their intervals do not overlap", TestTags.Negative, Overlap),
+                Pure("durations", "A time has two units at most, no second one that is zero, and nothing is 0 s", TestTags.Positive, Durations),
+                Pure("part_of_the_range_before", "A count over a range before that was only partly counted is not compared; a rate is", TestTags.Negative, PartOfTheRangeBefore),
                 Pure("definitions", "Every value says what it divides, and the document has the definitions word for word", TestTags.Positive, Definitions),
                 Pure("csv", "An exported row keeps its interval and its reason, and no name runs as a formula", TestTags.Negative, Csv),
                 Case("digest", "The digest goes out once on Monday morning where the tenant lives, only to a tenant that takes it", TestTags.Positive, DigestAsync),
@@ -93,6 +95,27 @@ namespace Test.Shared.Suites.Services
             InsightComparison unknown = InsightNumbers.Compare(rate, InsightNumbers.Unavailable(rate, "No rollup."), Rate(80, 100));
             AssertEqual(InsightVerdictEnum.Unavailable, unknown.Verdict);
             AssertContains("No rollup.", unknown.Text);
+        }
+
+        private static void Durations()
+        {
+            foreach (KeyValuePair<double, string> one in new Dictionary<double, string>
+            {
+                [0] = "0 s", [40] = "40 ms", [1500] = "1.5 s", [9960] = "10 s", [45000] = "45 s", [1800000] = "30 min", [90000] = "1 min 30 s", [3600000] = "1 h", [4620000] = "1 h 17 min",
+                [518400000] = "6 d", [527400000] = "6 d 2 h"
+            }) AssertEqual(one.Value, InsightNumbers.Duration(one.Key));
+        }
+
+        private static void PartOfTheRangeBefore()
+        {
+            InsightDefinition acts = Definition(InsightCatalog.AttentionActs);
+            InsightValue eleven = InsightNumbers.WholeOnly(acts, InsightNumbers.Compute(acts, 37, null), 11, 30);
+            AssertTrue(eleven.Unavailable && eleven.Value == null, "37 acts of 11 days are no acts of 30 days");
+            AssertEqual("Only 11 of the 30 days before were counted, so there is nothing to compare with.", eleven.UnavailableReason);
+            AssertEqual(InsightVerdictEnum.Unavailable, InsightNumbers.Compare(acts, eleven, InsightNumbers.Compute(acts, 108, null)).Verdict);
+            AssertEqual("37", InsightNumbers.WholeOnly(acts, InsightNumbers.Compute(acts, 37, null), 30, 30).Text, "every day counted");
+            AssertFalse(InsightNumbers.WholeOnly(Definition(InsightCatalog.FirstPassRate), Rate(37, 63), 11, 30).Unavailable, "a rate has its own denominator");
+            AssertFalse(InsightNumbers.WholeOnly(Definition(InsightCatalog.Employees), InsightNumbers.Compute(Definition(InsightCatalog.Employees), 18, null), 11, 30).Unavailable, "a headcount is no sum of days");
         }
 
         private static void Definitions()

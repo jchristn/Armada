@@ -72,9 +72,9 @@ namespace Armada.Helm.Commands
         public string? Vessel { get; set; }
 
         /// <summary>
-        /// Rows per table, 1 to 500 (default 20).
+        /// Rows per table, 1 to 500 (default 20; every row with --json).
         /// </summary>
-        [Description("Rows per table, 1 to 500 (default 20)")]
+        [Description("Rows per table, 1 to 500 (default 20; every row with --json)")]
         [CommandOption("--limit <N>")]
         public int? Limit { get; set; }
 

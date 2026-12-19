@@ -30,6 +30,7 @@ import { useLiveRefresh } from '../../data/useLiveRefresh';
 import { useNameLookups } from '../../data/useNameLookups';
 import { useQuery } from '../../data/useQuery';
 import { useLocale } from '../../i18n/LocaleContext';
+import { voyageRemainder } from './voyageRemainder';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { spacing } from '../../theme/typography';
@@ -146,13 +147,13 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
 
   const handleCancel = () => confirm({
     title: t('Cancel Voyage'),
-    message: t('Cancel this voyage? All pending missions will be cancelled.'),
+    message: t('Cancel this voyage? Missions that wait are cancelled. Missions that already run go on.'),
     confirmLabel: t('Cancel Voyage'),
     danger: true,
     onConfirm: async () => {
       try {
-        await cancelVoyage(voyage.id);
-        pushToast('warning', t('Voyage "{{title}}" cancelled.', { title: voyage.title || voyage.id }));
+        const left = voyageRemainder(t, await cancelVoyage(voyage.id));
+        pushToast('warning', [t('Voyage "{{title}}" cancelled.', { title: voyage.title || voyage.id }), left].filter(Boolean).join('\n'));
         void query.reload();
       } catch (e) {
         setError(t('Cancel failed: {{message}}', { message: message(e) }));

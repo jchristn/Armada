@@ -14,7 +14,7 @@ import { renderScreen } from '../test/screen';
 const mockInbox: { items: InboxItem[]; loaded: boolean } = { items: [], loaded: true };
 const mockShare = jest.fn(async (..._args: unknown[]) => undefined);
 jest.mock('armada-ai-client', () => {
-  const names = ['getInsightsAttention', 'getInsightsOrganization', 'getInsightsPeople', 'getInsightsDefinitions', 'getInsightsCapacity', 'getInsightsCost', 'exportInsights', 'getLineageSummary'];
+  const names = ['getInsightsAttention', 'getInsightsOrganization', 'getInsightsPeople', 'getInsightsDefinitions', 'getInsightsCapacity', 'getInsightsCost', 'exportInsightsJson', 'exportInsights', 'getLineageSummary'];
   return { ...require('../test/operationsClient').operationsClientMockFactory(), ...Object.fromEntries(names.map((name) => [name, jest.fn()])) };
 });
 jest.mock('expo-router', () => require('../test/routerMock').routerMockFactory());
@@ -123,6 +123,10 @@ describe('capacity, usage by employee and a lineage (AG-9.16)', () => {
     await press('usage-employee-share');
     expect(api.exportInsights).toHaveBeenCalledWith('Cost', expect.objectContaining({ range: '30d', table: 'by_employee' }));
     expect(mockShare).toHaveBeenCalledWith(expect.stringMatching(/^armada-usage-by-employee-.*\.csv$/), 'view,table\n', 'text/csv');
+    api.exportInsightsJson.mockResolvedValue(insightsReport('Cost', {}));
+    await press('usage-employee-share-json');
+    expect(api.exportInsightsJson).toHaveBeenCalledWith('Cost', expect.objectContaining({ range: '30d', table: 'by_employee' }));
+    expect(mockShare).toHaveBeenLastCalledWith(expect.stringMatching(/\.json$/), expect.stringContaining('"view": "Cost"'), 'application/json');
   });
 
   it('counts an open lineage so far, and tells how a closed one ended', async () => {

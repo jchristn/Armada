@@ -9862,6 +9862,7 @@ tr.is-wanted-row > td { background: color-mix(in srgb, var(--accent) 12%, transp
 .insight-tile-value { font-size: 1.45rem; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
 .insight-tile-none { font-size: 1rem; line-height: 1.9; color: var(--text-dim); }
 .insight-tile-full, .insight-tile-before { font-size: 0.78rem; color: var(--text-dim); overflow-wrap: anywhere; }
+.insight-tile-before strong { display: block; }
 .insight-verdict-better strong { color: var(--green); }
 .insight-verdict-worse strong { color: var(--red); }
 .insight-answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }

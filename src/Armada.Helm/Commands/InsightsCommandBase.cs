@@ -23,12 +23,13 @@ namespace Armada.Helm.Commands
         /// <param name="view">Path of the view.</param>
         /// <param name="settings">Settings.</param>
         /// <param name="filters">Query values by name; null and empty ones are left out.</param>
+        /// <param name="limit">Rows per table, or null for the first 20, and for every row as JSON.</param>
         /// <param name="csv">File for the CSV, or null.</param>
         /// <param name="headline">Whether to print the headline values.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Exit code.</returns>
         /// <exception cref="ArgumentNullException">Thrown when settings or filters is null.</exception>
-        protected async Task<int> ShowAsync(string view, T settings, Dictionary<string, string?> filters, string? csv, bool headline, CancellationToken token)
+        protected async Task<int> ShowAsync(string view, T settings, Dictionary<string, string?> filters, int? limit, string? csv, bool headline, CancellationToken token)
         {
             ArgumentNullException.ThrowIfNull(settings);
             ArgumentNullException.ThrowIfNull(filters);
@@ -38,7 +39,11 @@ namespace Armada.Helm.Commands
             List<string> parts = new List<string>();
             foreach (KeyValuePair<string, string?> filter in filters)
                 if (!String.IsNullOrWhiteSpace(filter.Value)) parts.Add(filter.Key + "=" + Uri.EscapeDataString(filter.Value.Trim()));
-            string query = parts.Count == 0 ? "" : "?" + String.Join("&", parts);
+            // A program that reads the JSON gets every row, as the file does; a terminal gets the first ones.
+            bool whole = IsJsonMode(settings) && !limit.HasValue;
+            if (!whole) parts.Add("limit=" + (limit ?? 20).ToString(CultureInfo.InvariantCulture));
+            else if (csv == null) parts.Add("format=json");
+            string query = "?" + String.Join("&", parts);
             if (csv != null)
             {
                 if (File.Exists(csv))
@@ -53,7 +58,7 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            InsightsReport? report = await GetAsync<InsightsReport>("/api/v1/insights/" + view + query).ConfigureAwait(false);
+            InsightsReport? report = await GetAsync<InsightsReport>("/api/v1/insights/" + view + (whole ? "/export" : "") + query).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {
                 WriteJson(report);
