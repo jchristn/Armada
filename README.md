@@ -764,7 +764,7 @@ The app is not yet in the App Store or Google Play; install a build from whoever
 
 ## Activity and Monitoring
 
-Mission history on the dashboard shows completed and failed work over time. Activity gathers the cross-entity timeline, API requests, events, and model usage. Background task outcomes appear in Events; failures also emit error signals and the latest actionable failure appears in Needs You. Harbor Charts show jobs, concurrency, launch speed, link health, and tokens for one host.
+Mission history on the dashboard shows completed and failed work over time. Activity gathers the cross-entity timeline, API requests, events, and model usage. Background task outcomes appear in Events, and the latest actionable failure appears in Needs You. Harbor Charts show jobs, concurrency, launch speed, link health, and tokens for one host.
 
 Token calendars supplement the existing monitoring charts in dashboard/mobile Activity → Token Usage and Harbor Charts. The TUI Token Usage tab shows daily activity; `u` opens the navigable calendar. See [token heatmaps and screenshot data](archive/TOKEN_USAGE_HEATMAP.md).
 
