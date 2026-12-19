@@ -52,6 +52,11 @@ namespace Armada.Core.Models
         public string? ReasonArgument { get; init; } = null;
 
         /// <summary>
+        /// Argument that takes when the question was asked that the person read, or null when the tool knows itself.
+        /// </summary>
+        public string? SeenArgument { get; init; } = null;
+
+        /// <summary>
         /// Argument of the tool that says which answer it is, or null.
         /// </summary>
         [JsonIgnore]

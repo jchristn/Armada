@@ -115,6 +115,7 @@ async function confirmAllow(itemId: string): Promise<'yes' | 'no' | 'gone'> {
 /** Who answered first, what and when, or null when the Admiral does not say. */
 function answeredFirst(err: unknown): string | null {
   const given = answeredDetail(err);
+  if (given?.code === 'Stale') return answeredElsewhereText(translate, given, null);
   return given ? `${answeredElsewhereText(translate, given, null)} (${new Date(given.answeredUtc!).toLocaleString()})` : null;
 }
 

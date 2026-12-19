@@ -55,6 +55,17 @@ describe('Needs You approvals (F15)', () => {
     vi.mocked(getInboxItem).mockReset();
   });
 
+  it('says what moved when a card left because its question went out of date', async () => {
+    vi.mocked(getInbox).mockResolvedValueOnce([{ ...item('stalled_captain', 'Land "Fix login"?', '/inbox'), id: 'aap_1', entityId: 'aap_1' }]).mockResolvedValue([]);
+    const { ApiError } = await import('armada-ai-client');
+    vi.mocked(getInboxItem).mockRejectedValue(Object.assign(new ApiError('Out of date.', 409, null), { status: 409, data: { code: 'Stale', moved: 'The mission has run again since you were asked.', answeredUtc: '2026-12-19T16:39:00Z' } }));
+    render(<MemoryRouter initialEntries={['/inbox']}><Inbox /></MemoryRouter>);
+    await screen.findByText('Land "Fix login"?');
+    act(() => { handlers.forEach((h) => h({ type: 'escalation.changed', data: {} } as WebSocketMessage)); });
+    expect(await screen.findByTestId('elsewhere-aap_1')).toHaveTextContent('Out of date, so nothing was applied. The mission has run again since you were asked.');
+    vi.mocked(getInboxItem).mockReset();
+  });
+
   it('lists pending Ask proposals and deployment approvals under Waiting for your approval, with links', async () => {
     vi.mocked(getInboxItem).mockResolvedValue({ item: {} as InboxItem, proposal: { id: 'proposal_1', conversationId: 'ath_1', toolName: 'dispatch', summaryText: 'Dispatch voyage Fix login to vessel gateway', status: 'Pending', source: 'Captain' }, waitingPeerName: 'Partner Co' } as never);
     vi.mocked(getInbox).mockResolvedValue([

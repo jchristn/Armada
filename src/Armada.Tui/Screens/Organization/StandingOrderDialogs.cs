@@ -95,7 +95,7 @@ namespace Armada.Tui.Screens.Organization
                 fields.Option(nameof(WakeCatchUpEnum.Skip), "Wait for the next time"),
                 fields.Option(nameof(WakeCatchUpEnum.RunOnce), "Look once, right away")
             });
-            ToggleField? start = order != null ? null : fields.Toggle("Start it now", true, "Off keeps it as a draft that does not wake");
+            ToggleField? start = order != null ? null : fields.Toggle("Turn it on", true, "It first wakes when its schedule says. Off keeps it as a draft that does not wake");
             InputField? reason = order == null ? null : fields.Line("Reason (optional)", "");
 
             void Follow()

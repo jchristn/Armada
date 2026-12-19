@@ -927,7 +927,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `apply_manifest` | Authenticated | `grantAuthority: boolean`, `idempotencyKey: string`, `manifest*: string`, `only: array<string>`, `reason: string` |  |
 | `apply_model_alert_action` | Authenticated | `action*: string`, `days: integer`, `id*: string` |  |
 | `approve_deployment` | TenantAdmin | `comment: string`, `deploymentId*: string`, `idempotencyKey: string` |  |
-| `approve_mission_review` | TenantAdmin | `comment: string`, `conditional: boolean`, `missionId*: string` |  |
+| `approve_mission_review` | TenantAdmin | `comment: string`, `conditional: boolean`, `missionId*: string`, `seenReviewUtc: string` |  |
 | `approve_proposal` | Authenticated | `conversationId: string`, `idempotencyKey: string`, `proposalId*: string`, `reason: string` |  |
 | `armada_amend_plan` | Authenticated | `changes*: array<object>`, `findingId*: string`, `idempotencyKey: string`, `reason*: string` |  |
 | `armada_submit_plan` | Authenticated | `contractVersion*: integer\|null`, `decisions: array<string>`, `missions*: array<object>`, `requirements: array<string>` |  |
@@ -1018,7 +1018,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `delete_workflow_profile` | TenantAdmin | `id*: string` |  |
 | `delete_workflow_profiles` | TenantAdmin | `ids*: array<string>` |  |
 | `deny_deployment` | TenantAdmin | `comment: string`, `deploymentId*: string`, `idempotencyKey: string` |  |
-| `deny_mission_review` | TenantAdmin | `action: string`, `comment: string`, `missionId*: string` |  |
+| `deny_mission_review` | TenantAdmin | `action: string`, `comment: string`, `missionId*: string`, `seenReviewUtc: string` |  |
 | `diff_blackbox_entries` | Authenticated | `entryId*: string`, `otherEntryId*: string` |  |
 | `disconnect_teams` | Authenticated | `teamConnectionId*: string` |  |
 | `discover_runtime_logins` | TenantAdmin | `harborId: string`, `idempotencyKey: string` |  |
@@ -1594,7 +1594,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada guard show` |  | `--employee`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada health` |  | `--continuation-token`, `--evaluate\|-e`, `--fleet\|-f`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status\|-s`, `--token`, `--verbose` |
 | `armada inbox` |  | `--critical`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada inbox answer` | `<id>*` `<option>*` | `--choice`, `--days`, `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada inbox answer` | `<id>*` `<option>*` | `--choice`, `--days`, `--json`, `--profile`, `--reason`, `--seen`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada inbox snooze` | `<id>*` | `--json`, `--minutes`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada insights a2a` |  | `--bucket`, `--captain`, `--csv`, `--duty`, `--employee`, `--executive`, `--from`, `--json`, `--limit`, `--login`, `--profile`, `--range`, `--server`, `--subtree`, `--table`, `--to`, `--token`, `--verbose`, `--vessel` |
 | `armada insights attention` |  | `--bucket`, `--captain`, `--csv`, `--duty`, `--employee`, `--executive`, `--from`, `--json`, `--limit`, `--login`, `--profile`, `--range`, `--server`, `--subtree`, `--table`, `--to`, `--token`, `--verbose`, `--vessel` |

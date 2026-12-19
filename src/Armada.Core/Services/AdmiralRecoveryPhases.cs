@@ -101,7 +101,7 @@ namespace Armada.Core.Services
                             if (options.TimeoutDecision == ApprovalTimeoutDecisionEnum.Approve)
                                 await _Missions.ApproveReviewAsync(mission.Id, null, comment, token: token).ConfigureAwait(false);
                             else
-                                await _Missions.DenyReviewAsync(mission.Id, null, comment, ReviewDenyActionEnum.FailPipeline, token).ConfigureAwait(false);
+                                await _Missions.DenyReviewAsync(mission.Id, null, comment, ReviewDenyActionEnum.FailPipeline, token: token).ConfigureAwait(false);
                         }
                         catch (InvalidOperationException) { /* A concurrent reviewer already resolved it. */ }
                         continue;

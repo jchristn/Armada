@@ -177,7 +177,7 @@ namespace Armada.Tui.Screens.Operations
             Reference.Ensure("vessels", "captains");
             Reference.Changed += (s, n) => Invalidate();
 
-            Action("resolve-review", "Resolve Review", () => Ops.ResolveReview(MissionId, Mission!.Title, Mission.ReviewComment, Load), "R", () => CanResolveReview, true);
+            Action("resolve-review", "Resolve Review", () => Ops.ResolveReview(MissionId, Mission!.Title, Mission.ReviewComment, Load, Mission.ReviewRequestedUtc), "R", () => CanResolveReview, true);
             Action("review-plan", "Review Plan", () => Context.Navigate(TabLinks.Plan(MissionId)), "s", () => Mission != null && DutyResolver.OfOrBuild(Mission) == DutyEnum.Plan, true);
             Action("artifacts", "Artifacts", Work.OpenArtifacts, "a", () => Work.ArtifactCount > 0, true);
             Action("findings", "Findings", () => Work.OpenFindings(Mission), "F", () => Work.FindingCount > 0, true);

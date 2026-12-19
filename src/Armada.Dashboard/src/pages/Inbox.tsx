@@ -354,7 +354,7 @@ export default function Inbox() {
             <section aria-label={t('Waiting for your approval')} style={{ marginBottom: '1rem' }}>
               <h2 tabIndex={-1} data-inbox-heading style={{ fontSize: '1rem', margin: '0 0 0.5rem' }} title={t('Requests that cannot continue until you approve or deny them, such as review gates, deployments and captain tool permissions.')}>{t('Waiting for your approval')} ({approvals.length})</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                {cards.length > 0 && <PendingApprovals items={cards} onChanged={(item) => { void acted([item]); }} />}
+                {cards.length > 0 && <PendingApprovals items={cards} onChanged={(item) => { void acted([item]); }} onMoved={() => { void load(); }} />}
                 {renderList(approvals.filter((item) => !isCardItem(item)), renderDecision, true)}
               </div>
             </section>

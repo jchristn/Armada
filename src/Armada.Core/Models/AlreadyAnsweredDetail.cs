@@ -14,9 +14,19 @@ namespace Armada.Core.Models
         public const string ErrorCode = "AlreadyAnswered";
 
         /// <summary>
+        /// The code when what the question was based on moved, so that it waits no longer.
+        /// </summary>
+        public const string StaleCode = "Stale";
+
+        /// <summary>
         /// Refusal code: AlreadyAnswered, or DisputeDecided for a dispute decided over its own route.
         /// </summary>
         public string Code { get; set; } = ErrorCode;
+
+        /// <summary>
+        /// With the code Stale: what moved since the question was asked, so that nobody's answer counts. Otherwise null.
+        /// </summary>
+        public string? Moved { get; set; } = null;
 
         /// <summary>
         /// The answer, such as Approved or the label of the chosen option. Null when the record does not keep it.
@@ -50,6 +60,7 @@ namespace Armada.Core.Models
         /// <returns>The sentence.</returns>
         public string ToMessage(string? callerUserId)
         {
+            if (Code == StaleCode) return "This question is out of date. " + (Moved ?? "What it was based on has moved.") + " Nothing was applied.";
             bool own = AnsweredByUserId != null && String.Equals(AnsweredByUserId, callerUserId, StringComparison.Ordinal);
             string who = own ? "You" : AnsweredByName ?? "Somebody else";
             string when = AnsweredUtc == null ? String.Empty : " on " + AnsweredUtc.Value.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC";

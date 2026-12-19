@@ -225,6 +225,11 @@ namespace Test.Shared.Suites.E2E
             run = await rig.UntilAsync(run.ReleaseId, r => r.State == ReleaseRunStateEnum.WaitingForPerson && r.ApprovalId != null && r.ApprovalId != first).ConfigureAwait(false);
             AssertEqual("Stale", (await rig.Admin.ReleaseApprovals.GetAsync(first).ConfigureAwait(false))!.State.ToString(), refused);
             AssertEqual("2.0.0", run.ProposedVersion, "the new change breaks callers");
+            AssertContains("Asked again, because more changes landed", (await rig.Admin.ReleaseApprovals.GetAsync(run.ApprovalId!).ConfigureAwait(false))!.Reason ?? "", "the new card says why it is there");
+            string gone = "";
+            try { await rig.Admin.Inbox.GetItemAsync(first).ConfigureAwait(false); }
+            catch (ArmadaApiException e) { gone = e.StatusCode + " " + e.Message; }
+            AssertContains("More changes landed since it was asked. Nothing was applied.", gone, "who reads the old card hears what moved");
             AssertEqual("", String.Join(", ", rig.Host.Taken));
         }
 

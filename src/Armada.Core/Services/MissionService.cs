@@ -611,16 +611,16 @@ namespace Armada.Core.Services
             => _Context.MissionWaitCoordinator.GetAdmissionResult(missionId);
 
         /// <inheritdoc />
-        public Task<Mission> ApproveReviewAsync(string missionId, string? reviewedByUserId, string? comment = null, bool conditional = false, CancellationToken token = default)
-            => _Context.MissionReviewService.ApproveReviewAsync(missionId, reviewedByUserId, comment, conditional, token);
+        public Task<Mission> ApproveReviewAsync(string missionId, string? reviewedByUserId, string? comment = null, bool conditional = false, DateTime? seenReviewUtc = null, CancellationToken token = default)
+            => _Context.MissionReviewService.ApproveReviewAsync(missionId, reviewedByUserId, comment, conditional, seenReviewUtc, token);
 
         /// <inheritdoc />
         public Task<Mission> RestartAsync(Mission mission, string? title = null, string? description = null, CancellationToken token = default)
             => _Context.MissionReviewService.RestartAsync(mission, title, description, token);
 
         /// <inheritdoc />
-        public Task<Mission> DenyReviewAsync(string missionId, string? reviewedByUserId, string? comment = null, ReviewDenyActionEnum? actionOverride = null, CancellationToken token = default)
-            => _Context.MissionReviewService.DenyReviewAsync(missionId, reviewedByUserId, comment, actionOverride, token);
+        public Task<Mission> DenyReviewAsync(string missionId, string? reviewedByUserId, string? comment = null, ReviewDenyActionEnum? actionOverride = null, DateTime? seenReviewUtc = null, CancellationToken token = default)
+            => _Context.MissionReviewService.DenyReviewAsync(missionId, reviewedByUserId, comment, actionOverride, seenReviewUtc, token);
 
         /// <inheritdoc />
         public Task RegenerateInstructionsAsync(Mission mission, Captain captain, Dock dock, CancellationToken token = default)

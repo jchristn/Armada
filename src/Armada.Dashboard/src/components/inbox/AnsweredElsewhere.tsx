@@ -12,7 +12,7 @@ export default function AnsweredElsewhere({ items, onDismiss }: { items: Elsewhe
   const { user } = useAuth();
   return (
     <section aria-label={t('Answered elsewhere')} aria-live="polite" style={{ marginBottom: items.length > 0 ? '1rem' : 0 }}>
-      {items.length > 0 && <h2 style={{ fontSize: '1rem', margin: '0 0 0.5rem' }}>{t('Answered elsewhere')} ({items.length})</h2>}
+      {items.length > 0 && <h2 style={{ fontSize: '1rem', margin: '0 0 0.5rem' }}>{items.every(({ answer }) => answer.code === 'Stale') ? t('Out of date') : t('Answered elsewhere')} ({items.length})</h2>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
         {items.map(({ id, item, answer }) => {
           const record = inboxRecordHref({ entityId: item.entityId ?? id });

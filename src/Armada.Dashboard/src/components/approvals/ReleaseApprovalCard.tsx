@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { ApiError, apiErrorMessage, approveRelease, getReleaseApproval, getReleaseRun, rejectRelease } from 'armada-ai-client';
 import type { ReleaseApproval, ReleaseRun } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
+import { useNotifications } from '../../context/NotificationContext';
+import { isOutOfDate } from '../../lib/answeredElsewhere';
 import { REGISTRY_WITHDRAWAL_TEXT } from '../../lib/registries';
 import { alternativeText, APPROVAL_STATE_BADGE, approvalParts, releaseHref, VERSION_BUMP_TEXT, versionError } from '../../lib/releases';
 import { useEmployeeName } from '../../lib/useEmployeeNames';
@@ -23,14 +25,17 @@ interface ReleaseApprovalCardProps {
   /** Link to the release, where the card stands outside its page. */
   showRelease?: boolean;
   onAnswered?: () => void;
+  /** More landed, so the question was asked again and this card is out of date. Without it, onAnswered is called. */
+  onMoved?: () => void;
   onSnoozed?: () => void;
 }
 
 const OWN = 'own';
 
 /** A person picks the number of a release, or decides about taking one back. It says what cannot be undone beside the answer. */
-export default function ReleaseApprovalCard({ approvalId, vesselName, showRelease, onAnswered, onSnoozed }: ReleaseApprovalCardProps) {
+export default function ReleaseApprovalCard({ approvalId, vesselName, showRelease, onAnswered, onMoved, onSnoozed }: ReleaseApprovalCardProps) {
   const { t, formatDateTime } = useLocale();
+  const { pushToast } = useNotifications();
   const id = useId();
   const userName = useUserNames();
   const registries = useRegistries();
@@ -85,7 +90,13 @@ export default function ReleaseApprovalCard({ approvalId, vesselName, showReleas
     } catch (err: unknown) {
       setError(apiErrorMessage(err, t('The answer was not saved. Try again.')));
       // More landed, or somebody else was faster: show how it stands now. The new question has its own card.
-      if (err instanceof ApiError && err.status === 409) { setRejecting(false); void read(); onAnswered?.(); }
+      if (err instanceof ApiError && err.status === 409) {
+        setRejecting(false);
+        void read();
+        // This card can give way to the new one at once, so the words stand apart from it.
+        if (isOutOfDate(err)) { pushToast('warning', t('More changes landed, so this question is out of date. Nothing was released. Read the new question.')); (onMoved ?? onAnswered)?.(); }
+        else onAnswered?.();
+      }
     } finally {
       setBusy(false);
     }
@@ -133,7 +144,7 @@ export default function ReleaseApprovalCard({ approvalId, vesselName, showReleas
       )}
       {asksVersion && (
         <details className="ask-confirm-details" open={open && (parts.breaking.length > 0 || changes.length <= 12)}>
-          <summary>{t('{count, plural, one {# change since the last release} other {# changes since the last release}}', { count: changes.length + parts.unlisted })}{parts.breaking.length > 0 && ` (${t('{count, plural, one {# breaks callers} other {# break callers}}', { count: parts.breaking.length })})`}</summary>
+          <summary>{t(approval.currentVersion ? '{count, plural, one {# change since the last release} other {# changes since the last release}}' : '{count, plural, one {# change in this first release} other {# changes in this first release}}', { count: changes.length + parts.unlisted })}{parts.breaking.length > 0 && ` (${t('{count, plural, one {# breaks callers} other {# break callers}}', { count: parts.breaking.length })})`}</summary>
           <ReleaseChanges changes={changes} unlisted={parts.unlisted} />
         </details>
       )}

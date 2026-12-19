@@ -15,14 +15,14 @@ export function isCardItem(item: InboxItem): boolean {
 }
 
 /** The open requests of employees, one card each. Each proposal card reads its own request, so a long list opens in steps. */
-export default function PendingApprovals({ items, onChanged }: { items: InboxItem[]; onChanged: (item: InboxItem) => void }) {
+export default function PendingApprovals({ items, onChanged, onMoved }: { items: InboxItem[]; onChanged: (item: InboxItem) => void; onMoved?: () => void }) {
   const { t } = useLocale();
   const [limit, setLimit] = useState(STEP);
   return (
     <div className="cli-perm-list">
       {items.slice(0, limit).map((item, index) => (item.kind === CLI_PERMISSION_KIND && item.cliPermission
         ? <CommandApproval key={inboxItemKey(item, index)} request={item.cliPermission} showThread onDecided={() => onChanged(item)} onSnoozed={() => onChanged(item)} />
-        : item.kind === INBOX_KINDS.releaseApproval ? <ReleaseApprovalCard key={inboxItemKey(item, index)} approvalId={item.entityId!} vesselName={item.entityName} showRelease onAnswered={() => onChanged(item)} onSnoozed={() => onChanged(item)} />
+        : item.kind === INBOX_KINDS.releaseApproval ? <ReleaseApprovalCard key={inboxItemKey(item, index)} approvalId={item.entityId!} vesselName={item.entityName} showRelease onAnswered={() => onChanged(item)} onMoved={onMoved} onSnoozed={() => onChanged(item)} />
           : <ProposalApproval key={inboxItemKey(item, index)} proposalId={item.entityId!} title={inboxItemTitle(t, item)} showThread onDecided={() => onChanged(item)} onSnoozed={() => onChanged(item)} />))}
       {items.length > limit && (
         <button type="button" className="btn btn-sm" onClick={() => setLimit(limit + STEP)}>{t('Show more ({{count}} left)', { count: items.length - limit })}</button>
