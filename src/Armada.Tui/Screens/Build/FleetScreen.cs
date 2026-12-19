@@ -87,6 +87,10 @@ namespace Armada.Tui.Screens.Build
             Overview.Builder = BuildOverview;
             AddPanel("overview", "Overview", Overview);
             AddPanel("vessels", "Vessels", VesselGrid);
+            Publishing.FleetDependenciesPanel uses = new Publishing.FleetDependenciesPanel(context, FleetId);
+            AddPanel("dependencies", "Dependencies", uses.Grid);
+            PanelAction("dependencies", "scan", "Read the package files", uses.Scan, "s");
+            uses.Grid.Reload();
             Load();
         }
 

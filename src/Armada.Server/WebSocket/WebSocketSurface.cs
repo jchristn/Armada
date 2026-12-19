@@ -187,10 +187,16 @@ namespace Armada.Server.WebSocket
             events.Add(new WebSocketEventDescriptor("plan.fit", "tenant", true, "ArmadaEvent", null, false));
             events.Add(new WebSocketEventDescriptor("lineage.changed", "tenant", false, null, new[] { "id", "rootLineageId", "state" }, false));
             events.Add(new WebSocketEventDescriptor("task.changed", "tenant", false, null, new[] { "id", "kind", "state", "employeeId", "callerEmployeeId", "lineageId" }, false));
+            events.Add(new WebSocketEventDescriptor("consult.changed", "tenant", false, null, new[] { "id", "state", "askerEmployeeId", "employeeId", "lineageId" }, false));
+            events.Add(new WebSocketEventDescriptor("message.sent", "tenant", false, null, new[] { "id", "messageThreadId", "senderEmployeeId", "urgency", "lineageId" }, false));
+            events.Add(new WebSocketEventDescriptor("escalation.changed", "tenant", false, null, new[] { "id", "state", "level", "holderEmployeeId", "lineageId", "missionId" }, false));
+            events.Add(new WebSocketEventDescriptor("dispute.changed", "tenant", false, null, new[] { "id", "state", "level", "holderEmployeeId", "lineageId", "missionId" }, false));
+            events.Add(new WebSocketEventDescriptor("finding.changed", "tenant", false, null, new[] { "id", "state", "subjectKind", "severity", "disposition", "authorEmployeeId", "addresseeEmployeeId", "lineageId", "voyageId", "missionId" }, false));
             events.Add(new WebSocketEventDescriptor("peer.changed", "tenant", false, null, new[] { "id", "change", "peerState", "agentState" }, false));
             events.Add(new WebSocketEventDescriptor("wake.changed", "tenant", false, null, new[] { "id", "standingOrderId", "employeeId", "state", "outcome", "orderState" }, false));
             events.Add(new WebSocketEventDescriptor("trigger.fired", "tenant", false, null, new[] { "id", "triggerId", "kind", "outcome", "result", "startedKind", "startedId", "lineageId" }, false));
             events.Add(new WebSocketEventDescriptor("freeze.changed", "tenant", false, null, new[] { "id", "scope", "scopeId", "state" }, false));
+            events.Add(new WebSocketEventDescriptor("guard.tripped", "tenant", false, null, new[] { "id", "guard", "action", "lineageId", "employeeId", "freezeId", "limit", "used" }, false));
             events.Add(new WebSocketEventDescriptor("employee.retuned", "tenant", false, null, new[] { "employeeId", "revisionId", "origin", "classes", "effect", "trialId", "changedUtc" }, false));
             events.Add(new WebSocketEventDescriptor("trial.changed", "tenant", false, null, new[] { "trialId", "employeeId", "revisionId", "state", "outcome", "changedUtc" }, false));
             events.Add(new WebSocketEventDescriptor("report.filed", "tenant", false, null, new[] { "id", "employeeId", "kind", "health", "audience" }, false));
@@ -200,6 +206,9 @@ namespace Armada.Server.WebSocket
             events.Add(new WebSocketEventDescriptor("release.progress", "tenant", true, null, new[] { "id", "entityType", "message", "vesselId", "employeeId", "missionId", "lineageId" }, false));
             events.Add(new WebSocketEventDescriptor("release.intent", "tenant", true, null, new[] { "id", "entityType", "message", "vesselId", "employeeId", "missionId", "lineageId" }, false));
             events.Add(new WebSocketEventDescriptor("secret.revealed", "tenant", false, null, new[] { "revealId", "secretId", "revealedByUserId", "tokenId", "scopedByUserId", "reason", "createdUtc" }, false));
+            events.Add(new WebSocketEventDescriptor("secret.granted", "tenant", false, null, new[] { "grantId", "secretId", "employeeId", "workflowProfileId", "toolServerId", "message", "createdUtc" }, false));
+            events.Add(new WebSocketEventDescriptor("secret.grant_revoked", "tenant", false, null, new[] { "grantId", "secretId", "employeeId", "workflowProfileId", "toolServerId", "message", "createdUtc" }, false));
+            events.Add(new WebSocketEventDescriptor("secret.withheld", "tenant", false, null, new[] { "grantId", "secretId", "missionId", "reason", "message", "createdUtc" }, false));
             events.Add(new WebSocketEventDescriptor("secret.expiring", "tenant", false, null, new[] { "secretId", "stage", "message", "createdUtc" }, false));
             events.Add(new WebSocketEventDescriptor("account.changed_from_outside", "tenant", false, "ArmadaEvent", null, false));
             events.Add(new WebSocketEventDescriptor("login.renewal_failed", "tenant", false, "ArmadaEvent", null, false));
@@ -240,8 +249,7 @@ namespace Armada.Server.WebSocket
                 "mission.batch_deleted", "mission.completed", "mission.deleted", "mission.landing_failed", "mission.manual_complete_no_dock",
                 "mission.pull_request_open", "mission.restarted", "mission.review_approved", "mission.review_denied",
                 "mission.work_produced",
-                "mission.stage_tiered_up_for_time", "mission.stage_over_budget", "mission.stage_rerouted", "mission.waiting_for_approval", "mission.approval_answered",
-                "signal.batch_deleted",
+                "mission.stage_tiered_up_for_time", "mission.stage_over_budget", "mission.stage_rerouted", "mission.waiting_for_approval", "mission.awaiting_answer", "mission.awaiting_amendment", "mission.answer_received", "mission.amendment_received", "mission.waiting_long", "mission.approval_answered",
                 "vessel.batch_deleted",
                 "voyage.batch_deleted", "voyage.deleted"
             };

@@ -85,5 +85,15 @@ namespace Armada.Core.Models
         /// What was written over the Agent Card before the apply, for RestoreCard.
         /// </summary>
         public AgentCardOverrides? Card { get; set; } = null;
+
+        /// <summary>
+        /// The standing order as it was before the apply.
+        /// </summary>
+        public StandingOrderDefinition? StandingOrder { get; set; } = null;
+
+        /// <summary>
+        /// The envelope as it was before the apply; without limits when there was none.
+        /// </summary>
+        public ManifestEnvelope? Envelope { get; set; } = null;
     }
 }

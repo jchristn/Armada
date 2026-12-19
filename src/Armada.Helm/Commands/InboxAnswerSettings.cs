@@ -32,7 +32,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// What to choose, for an option that needs one.
         /// </summary>
-        [Description("What to choose, for an option that needs one (the action of a model alert)")]
+        [Description("What to choose, for an option that needs one (the action of a model alert, or the new limit of a frozen lineage)")]
         [CommandOption("--choice <VALUE>")]
         public string? Choice { get; set; }
 

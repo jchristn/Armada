@@ -1,0 +1,20 @@
+diff --git a/ledger/transport.py b/ledger/transport.py
+--- a/ledger/transport.py
++++ b/ledger/transport.py
+@@ -14,3 +14,16 @@
+ def send(client, payment):
+     """Send one payment once."""
+     return client.post("/payments", payment)
++
++
++def send_with_retry(client, payment, attempts=3):
++    """Send one payment, and try again when the bank did not answer. Raises the last TransientError."""
++    if attempts < 1:
++        raise ValueError("attempts starts at 1")
++    for attempt in range(attempts):
++        try:
++            return send(client, payment)
++        except TransientError:
++            if attempt == attempts - 1:
++                raise
++            time.sleep(0.5 * 2 ** attempt)

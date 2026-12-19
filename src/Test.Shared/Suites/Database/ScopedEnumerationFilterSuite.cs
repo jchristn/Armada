@@ -109,7 +109,7 @@ namespace Test.Shared.Suites.Database
                 }
             }));
 
-            cases.Add(CaseAsync("dock_signal_merge_filters_apply_in_every_scope", "Docks (vessel, captain), signals (recipient, type, unread) and merge entries (status, vessel, mission) filter in every scope", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("dock_merge_filters_apply_in_every_scope", "Docks (vessel, captain) and merge entries (status, vessel, mission) filter in every scope", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
@@ -134,26 +134,6 @@ namespace Test.Shared.Suites.Database
                     {
                         await ExpectSingleAsync("docks", d1.Id, owner, query,
                             q => db.Docks.EnumerateAsync(q), (t, q) => db.Docks.EnumerateAsync(t, q), (t, u, q) => db.Docks.EnumerateAsync(t, u, q), d => d.Id).ConfigureAwait(false);
-                    }
-
-                    Signal s1 = new Signal(SignalTypeEnum.Nudge, "a");
-                    Stamp(s1, owner);
-                    s1.ToCaptainId = c1.Id;
-                    s1 = await db.Signals.CreateAsync(s1).ConfigureAwait(false);
-                    Signal s2 = new Signal(SignalTypeEnum.Mail, "b");
-                    Stamp(s2, owner);
-                    s2.ToCaptainId = c2.Id;
-                    s2.Read = true;
-                    await db.Signals.CreateAsync(s2).ConfigureAwait(false);
-                    foreach (EnumerationQuery query in new[]
-                    {
-                        new EnumerationQuery { ToCaptainId = c1.Id },
-                        new EnumerationQuery { SignalType = SignalTypeEnum.Nudge.ToString() },
-                        new EnumerationQuery { UnreadOnly = true }
-                    })
-                    {
-                        await ExpectSingleAsync("signals", s1.Id, owner, query,
-                            q => db.Signals.EnumerateAsync(q), (t, q) => db.Signals.EnumerateAsync(t, q), (t, u, q) => db.Signals.EnumerateAsync(t, u, q), s => s.Id).ConfigureAwait(false);
                     }
 
                     Mission m1 = new Mission("merge-a", "a");
@@ -230,9 +210,6 @@ namespace Test.Shared.Suites.Database
             if (query.CaptainId != null) parts.Add("captainId");
             if (query.VoyageId != null) parts.Add("voyageId");
             if (query.MissionId != null) parts.Add("missionId");
-            if (query.SignalType != null) parts.Add("signalType=" + query.SignalType);
-            if (query.ToCaptainId != null) parts.Add("toCaptainId");
-            if (query.UnreadOnly == true) parts.Add("unreadOnly");
             return String.Join(",", parts);
         }
 
@@ -253,7 +230,6 @@ namespace Test.Shared.Suites.Database
 
         private static void Stamp(Dock d, TestOwnerIdentity owner) { d.TenantId = owner.TenantId; d.UserId = owner.UserId; }
 
-        private static void Stamp(Signal s, TestOwnerIdentity owner) { s.TenantId = owner.TenantId; s.UserId = owner.UserId; }
 
         private static void Stamp(MergeEntry e, TestOwnerIdentity owner) { e.TenantId = owner.TenantId; e.UserId = owner.UserId; }
 

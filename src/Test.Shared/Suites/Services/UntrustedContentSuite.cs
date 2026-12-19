@@ -376,6 +376,37 @@ namespace Test.Shared.Suites.Services
                     HandoffArtifact artifact = new HandoffArtifact { MissionId = "msn_x", Output = _Hostile, OutputLength = _Hostile.Length, OutputSource = UntrustedSourceEnum.ResearchResult };
                     return Task.FromResult(HandoffRenderer.RenderWithBudget(artifact, null, 4000).Evidence + "\n" + HandoffRenderer.RenderFullDocument(artifact));
                 },
+                ["message.inbox"] = async () =>
+                {
+                    using ContactFixture fx = await ContactFixture.CreateAsync(false).ConfigureAwait(false);
+                    await fx.Messages.SendAsync(fx.Fx.RunOf(fx.Fx.Director), new MessageSendRequest { To = new List<string> { "Builder" }, Subject = _Title, Body = _Hostile }).ConfigureAwait(false);
+                    return fx.Turns.Filed.Single().Body!;
+                },
+                ["consult.question"] = async () =>
+                {
+                    using ContactFixture fx = await ContactFixture.CreateAsync().ConfigureAwait(false);
+                    await fx.Consults.AskAsync(fx.Fx.RunOf(fx.Fx.Director), new ConsultRequest { Employee = "Builder", Question = _Title + "\n" + _Hostile }).ConfigureAwait(false);
+                    string prompt = fx.Runner.Calls.Single().Prompt;
+                    AssertContains(UntrustedContent.Guidance, prompt);
+                    return prompt;
+                },
+                ["consult.ticket"] = async () =>
+                {
+                    using ContactFixture fx = await ContactFixture.CreateAsync().ConfigureAwait(false);
+                    fx.Runner.Reply = _Title + "\n" + _Hostile;
+                    fx.Runner.Gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    fx.Consults.Wait = _ => TimeSpan.FromMilliseconds(20);
+                    Conversation thread = await fx.Db.Conversations.CreateAsync(new Conversation { TenantId = EmployeeFixture.TenantA, UserId = fx.Fx.Admin.UserId, EmployeeId = fx.Fx.Director.Id, Title = "Work" }).ConfigureAwait(false);
+                    AuthContext run = fx.Fx.RunOf(fx.Fx.Director);
+                    run.ConversationId = thread.Id;
+                    string id = (await fx.Consults.AskAsync(run, new ConsultRequest { Employee = "Builder", Question = "Well?" }).ConfigureAwait(false)).Consult.Id;
+                    fx.Runner.Gate.SetResult(true);
+                    await fx.WaitForEndAsync(id).ConfigureAwait(false);
+                    DateTime until = DateTime.UtcNow.AddSeconds(20);
+                    while (fx.Turns.Filed.Count == 0 && DateTime.UtcNow < until) await Task.Delay(20).ConfigureAwait(false);
+                    return fx.Turns.Filed.Single().Body!;
+                },
+                ["mcp.contacts"] = McpContactsAsync,
                 ["mcp.results"] = McpResultsAsync,
                 ["mcp.artifact"] = () => Task.FromResult(((ArtifactText)McpUntrustedOutput.Guard(new ArtifactText { Artifact = new Artifact { Name = "notes.md" }, Text = _Hostile })).Text ?? String.Empty),
                 ["a2a.request_files"] = () => Task.FromResult(Armada.Server.A2A.A2AFileParts.Describe("Read it.",
@@ -455,6 +486,37 @@ namespace Test.Shared.Suites.Services
             return manifest;
         }
 
+        private static string GuardEach(List<object> results)
+        {
+            List<string> answers = new List<string>();
+            foreach (object result in results)
+            {
+                string json = JsonSerializer.Serialize(McpUntrustedOutput.Guard(result), new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+                string text = json.Replace("\\n", "\n", StringComparison.Ordinal);
+                AssertTrue(UntrustedContent.HasBlock(text), result.GetType() + " is wrapped: " + text);
+                AssertNoPayloadOutside(text, result.GetType().ToString());
+                answers.Add(text);
+            }
+
+            return String.Join("\n", answers);
+        }
+
+        private static Task<string> McpContactsAsync()
+        {
+            string text = _Title + "\n" + _Hostile;
+            return Task.FromResult(GuardEach(new List<object>
+            {
+                new Consult { QuestionText = text },
+                new Consult { QuestionText = "Well?", AnswerText = text },
+                new ConsultAnswer { Consult = new Consult { QuestionText = "Well?", AnswerText = text } },
+                new EnumerationResult<Consult> { Objects = new List<Consult> { new Consult { QuestionText = text, AnswerText = text } } },
+                new AgentMessage { BodyText = text },
+                new AgentMessage { Subject = _Title + " " + _Hostile.Replace("\n", " ", StringComparison.Ordinal), BodyText = "Hello" },
+                new EnumerationResult<AgentMessage> { Objects = new List<AgentMessage> { new AgentMessage { BodyText = text } } },
+                new EnumerationResult<MessageThread> { Objects = new List<MessageThread> { new MessageThread { Subject = _Title } } }
+            }));
+        }
+
         // Each type is sent alone, so that one unwrapped field cannot hide behind another.
         private static Task<string> McpResultsAsync()
         {
@@ -475,20 +537,11 @@ namespace Test.Shared.Suites.Services
                 new BlackBoxSectionResult { Record = Record() },
                 Record()
             };
-            List<string> answers = new List<string>();
-            foreach (object result in results)
-            {
-                string json = JsonSerializer.Serialize(McpUntrustedOutput.Guard(result), new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
-                string text = json.Replace("\\n", "\n", StringComparison.Ordinal);
-                AssertTrue(UntrustedContent.HasBlock(text), result.GetType() + " is wrapped: " + text);
-                AssertNoPayloadOutside(text, result.GetType().ToString());
-                answers.Add(text);
-            }
-
+            string guarded = GuardEach(results);
             CheckRun original = new CheckRun { Output = _Hostile };
             McpUntrustedOutput.Guard(original);
             AssertEqual(_Hostile, original.Output, "the service's own object is not changed");
-            return Task.FromResult(String.Join("\n", answers));
+            return Task.FromResult(guarded);
         }
 
         private static async Task<string> McpLogAsync(string tool)

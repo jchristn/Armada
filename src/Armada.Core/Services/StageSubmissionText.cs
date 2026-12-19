@@ -280,7 +280,7 @@ namespace Armada.Core.Services
             Section(text, JudgeContract.LensSourceFidelity, verdict.SourceFidelity);
             RenderFindings(verdict.Findings, text);
             bool blocking = verdict.Verdict == "FAIL" || verdict.Verdict == "NEEDS_REVISION";
-            if (blocking) RenderAffectedCase(verdict.Findings, text);
+            if (blocking) RenderAffectedCase(verdict.Findings, verdict.Verifications, text);
             if (!String.IsNullOrWhiteSpace(verdict.SpecConflict)) Section(text, JudgeContract.SpecConflictSection, verdict.SpecConflict!);
             RenderEvidence(verdict.Evidence, text);
             text.Append("## Verdict\n");
@@ -293,7 +293,7 @@ namespace Armada.Core.Services
             foreach (StageReportSection section in result.Sections) Section(text, section.Heading.Trim(), section.Body);
             RenderFindings(result.Findings, text);
             bool blocked = String.Equals(result.Status, StageResultSubmission.StatusBlocked, StringComparison.Ordinal);
-            if (blocked) RenderAffectedCase(result.Findings, text);
+            if (blocked) RenderAffectedCase(result.Findings, result.Verifications, text);
             RenderEvidence(result.Evidence, text);
             if (blocked)
             {
@@ -326,9 +326,12 @@ namespace Armada.Core.Services
             text.Append('\n');
         }
 
-        private static void RenderAffectedCase(List<StageFinding> findings, StringBuilder text)
+        private static void RenderAffectedCase(List<StageFinding> findings, List<StageVerification>? verifications, StringBuilder text)
         {
             StageFinding? first = findings?.FirstOrDefault(f => String.Equals(f.Severity, StageFinding.SeverityBlocking, StringComparison.Ordinal));
+            // A review may block on nothing but an earlier finding whose answer does not hold.
+            StageVerification? reopened = first != null ? null : verifications?.FirstOrDefault(v => String.Equals(v?.Result, nameof(FindingVerificationEnum.Reopened), StringComparison.Ordinal) && !String.IsNullOrWhiteSpace(v!.Evidence));
+            if (reopened != null) first = new StageFinding { Severity = StageFinding.SeverityBlocking, Scenario = "Finding " + reopened.FindingId + " is not fixed. " + reopened.Evidence };
             if (first == null) return;
             text.Append("## ").Append(JudgeContract.AffectedCaseSection).Append('\n');
             if (!String.IsNullOrWhiteSpace(first.File)) text.Append(JudgeContract.AffectedCaseFileField).Append(": ").Append(FileReference(first)).Append('\n');

@@ -21,8 +21,8 @@ export const PERMISSION_TEXT: Record<AuthorityKind, PermissionText> = {
   CreateVessel: { name: 'Add repositories', detail: 'Register a repository from any account as a vessel, so that work can start on it.' },
   ActForTeam: { name: 'Decide what its team asks for', detail: 'Take on requests of employees below it, within what you let it pass on.' },
   ReadAcross: { name: 'Read about other teams', detail: 'See the work and the records of employees outside its own team.' },
-  Publish: { name: 'Publish releases', detail: '' },
-  PostOutward: { name: 'Post where outsiders read', detail: '' },
+  Publish: { name: 'Publish releases', detail: 'Push approved versions to the registries you choose. A person still approves every version.' },
+  PostOutward: { name: 'Post where outsiders read', detail: 'Comment on GitHub issues, pull requests and discussions, and write release notes, in the places you choose.' },
   UseToolServer: { name: 'Use outside tools', detail: '' },
   ConsultOutside: { name: 'Work with employees of other organizations', detail: '' },
   SetStandingOrders: { name: 'Set its own standing orders', detail: '' },
@@ -32,6 +32,13 @@ export const PERMISSION_TEXT: Record<AuthorityKind, PermissionText> = {
 export const PERMISSIONS: readonly AuthorityKind[] = [
   'Dispatch', 'ChoosePipeline', 'ChooseCaptain', 'Hire', 'Retune', 'Retire', 'OpenPullRequest', 'Land', 'CreateVessel', 'ActForTeam', 'ReadAcross',
 ];
+
+/** The same and the kinds that need a named registry or place, which the form of one permission asks for. */
+export const GIVEN_PERMISSIONS: readonly AuthorityKind[] = [...PERMISSIONS, 'Publish', 'PostOutward'];
+
+export function isGivenPermission(kind: string | null | undefined): kind is AuthorityKind {
+  return GIVEN_PERMISSIONS.includes(kind as AuthorityKind);
+}
 
 export interface StartingPointText extends PermissionText {
   key: ExecutiveStartingPoint;

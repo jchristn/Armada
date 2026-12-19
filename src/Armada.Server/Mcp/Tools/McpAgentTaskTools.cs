@@ -50,7 +50,7 @@ namespace Armada.Server.Mcp.Tools
                         join = new { type = "string", @enum = Enum.GetNames<JoinPolicyEnum>(), description = "How a fan-out joins: All (default), Any, or Quorum" },
                         quorum = new { type = "integer", description = "Assignments that must complete for a Quorum join, 1 to the number of employees" },
                         timeLimitMinutes = new { type = "integer", description = "Minutes a fan-out waits for its join before it cancels what is still running; default 1440, at most 10080" },
-                        kind = new { type = "string", @enum = Enum.GetNames<AgentTaskKindEnum>(), description = "What you assign" },
+                        kind = new { type = "string", @enum = AgentTaskService.AssignableKinds, description = "What you assign" },
                         title = new { type = "string", description = "Short title. Defaults to the first line of the instructions" },
                         instructions = new { type = "string", description = "What to do or answer" },
                         objectiveId = new { type = "string", description = "Objective (obj_ prefix); required for an Objective" },

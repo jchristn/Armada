@@ -2,12 +2,13 @@ import { useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { dismissInboxNotices } from 'armada-ai-client';
 import type { InboxItem, WebSocketMessage } from 'armada-ai-client/types/models';
 import { CLI_PERMISSION_EVENT_PREFIX } from '@dashboard/lib/cliPermissions';
 import { inboxItemKey, isApprovalKind } from '@dashboard/lib/inboxKinds';
 import { useNames } from '../approvals/names';
-import { ApprovalCard, InterventionCard } from '../components/approvals/ApprovalCard';
 import { DecisionStatus } from '../components/approvals/DecisionStatus';
+import { NeedsYouCard } from '../components/approvals/NeedsYouCard';
 import { AppText, Button, EmptyState, IconButton, SegmentedControl } from '../components/ui';
 import { SelectField } from '../components/ui/SelectSheet';
 import { useLocale } from '../i18n/LocaleContext';
@@ -19,6 +20,9 @@ import { radius, spacing } from '../theme/typography';
 
 /** Recent unread alerts listed under the inbox (the dashboard's Needs You page shows eight). */
 const RECENT_ALERTS = 8;
+
+/** Events of questions, disputes and freezes, whose cards appear and leave at once. */
+const FEEDBACK_EVENTS = ['escalation.', 'dispute.', 'freeze.'];
 
 /** Items drawn at once; the list grows as the person asks for more. */
 const PAGE_SIZE = 20;
@@ -52,15 +56,16 @@ export function tierOf(item: Pick<InboxItem, 'tier' | 'kind'>): Tier {
  * Needs You (the dashboard's /inbox): everything that waits for an answer or a fix from this person, with the answers
  * given in place, and what became of each answer given on this device. Requests come first, then problems, then
  * notices; they can be narrowed to one of these and to one executive. Unread alerts follow. Live: the list reloads on
- * socket activity (immediately for requests) and on pull to refresh.
+ * socket activity (immediately for requests) and on pull to refresh. The item a notification names comes first, alone, so
+ * it can be answered without looking for it.
  */
-export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null }: { initialShow?: InboxShow; initialExecutiveId?: string | null }) {
+export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null, itemId = null }: { initialShow?: InboxShow; initialExecutiveId?: string | null; itemId?: string | null }) {
   const { t, formatRelativeTime } = useLocale();
   const { colors } = useTheme();
   const router = useRouter();
   const { items, refresh, decisions, dismissDecision } = useApprovals();
   const { subscribe } = useSocket();
-  const { notifications, markRead, markAllRead } = useNotifications();
+  const { notifications, markRead, markAllRead, pushToast } = useNotifications();
   const [refreshing, setRefreshing] = useState(false);
   const [show, setShow] = useState<InboxShow>(initialShow);
   const [executiveId, setExecutiveId] = useState(initialExecutiveId ?? '');
@@ -80,16 +85,36 @@ export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null 
     const matching = items.filter((item) => (show === 'all' || tierOf(item) === SHOWN_TIER[show]) && (!executiveId || item.executiveId === executiveId));
     return TIERS.flatMap(({ tier }) => matching.filter((item) => tierOf(item) === tier));
   }, [items, show, executiveId]);
-  const page = shown.slice(0, visible);
+  const named = itemId ? items.find((item) => (item.id ?? item.entityId) === itemId) ?? null : null;
+  const rest = named ? shown.filter((item) => item !== named) : shown;
+  const page = rest.slice(0, visible);
   const unreadAlerts = useMemo(() => notifications.filter((n) => !n.read).slice(0, RECENT_ALERTS), [notifications]);
 
   // A request or a held wake appears or is answered elsewhere: reload so its card appears or disappears now.
   useEffect(() => subscribe((msg: WebSocketMessage) => {
     if (typeof msg.type !== 'string') return;
-    if (msg.type.startsWith(CLI_PERMISSION_EVENT_PREFIX) || msg.type === 'proposal.changed' || msg.type.startsWith('wake.')) void refresh();
+    if (msg.type.startsWith(CLI_PERMISSION_EVENT_PREFIX) || msg.type === 'proposal.changed' || msg.type === 'release.approval' || msg.type.startsWith('wake.') || FEEDBACK_EVENTS.some((prefix) => (msg.type as string).startsWith(prefix))) void refresh();
   }), [subscribe, refresh]);
 
+  // A notification names an item that the last poll may not have: read again before saying that it is gone.
+  const [readFor, setReadFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!itemId) return undefined;
+    let mounted = true;
+    void refresh().then(() => { if (mounted) setReadFor(itemId); });
+    return () => { mounted = false; };
+  }, [itemId, refresh]);
+
   const onChanged = () => { void refresh(); };
+
+  async function dismissNotices(rows: InboxItem[]) {
+    try {
+      await dismissInboxNotices({ ids: rows.map((item) => item.id).filter((id): id is string => !!id) });
+      await refresh();
+    } catch (err: unknown) {
+      pushToast('error', err instanceof Error && err.message ? err.message : t('Action failed.'));
+    }
+  }
 
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.fill, { backgroundColor: colors.background }]} testID="inbox">
@@ -100,6 +125,13 @@ export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null 
       >
         <View style={styles.column}>
           <AppText muted style={styles.subtitle}>{t('Everything across the fleet that is waiting on a decision or intervention from you.')}</AppText>
+          {itemId && (named || readFor === itemId) ? (
+            <View testID="inbox-named">
+              {named
+                ? <NeedsYouCard key={itemId} item={named} onChanged={onChanged} />
+                : decisions.some((decision) => decision.itemId === itemId) ? null : <AppText style={styles.subtitle} accessibilityLiveRegion="polite">{t('What the notification was about no longer waits for an answer.')}</AppText>}
+            </View>
+          ) : null}
           <View style={styles.filters}>
             <SegmentedControl<InboxShow>
               label={t('Show')}
@@ -153,14 +185,13 @@ export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null 
             if (rows.length === 0) return null;
             return (
               <View key={tier} accessibilityLabel={t(title)} testID={testID}>
-                <AppText variant="subheading" muted accessibilityRole="header" style={styles.sectionTitle}>{`${t(title)} (${shown.filter((item) => tierOf(item) === tier).length})`}</AppText>
-                {rows.map((item, i) => (isApprovalKind(item.kind)
-                  ? <ApprovalCard key={inboxItemKey(item, i)} item={item} onChanged={onChanged} />
-                  : <InterventionCard key={inboxItemKey(item, i)} item={item} onChanged={onChanged} />))}
+                <AppText variant="subheading" muted accessibilityRole="header" style={styles.sectionTitle}>{`${t(title)} (${rest.filter((item) => tierOf(item) === tier).length})`}</AppText>
+                {rows.map((item, i) => <NeedsYouCard key={inboxItemKey(item, i)} item={item} onChanged={onChanged} />)}
+                {tier === 'Notice' && rows.some((item) => item.id) ? <Button label={t('Dismiss these notices')} variant="ghost" onPress={() => void dismissNotices(rows)} testID="inbox-dismiss-notices" /> : null}
               </View>
             );
           })}
-          {shown.length > page.length ? <Button label={t('Load more')} variant="ghost" onPress={() => setVisible((n) => n + PAGE_SIZE)} testID="inbox-more" /> : null}
+          {rest.length > page.length ? <Button label={t('Load more')} variant="ghost" onPress={() => setVisible((n) => n + PAGE_SIZE)} testID="inbox-more" /> : null}
 
           {unreadAlerts.length > 0 ? (
             <View testID="approvals-alerts">

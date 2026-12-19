@@ -6,6 +6,7 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.freeze_release_action_enum import FreezeReleaseActionEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names
 
@@ -13,6 +14,8 @@ T = TypeVar("T", bound="FreezeReleaseRequest")
 
 _WIRE_NAMES = camel_names(
     "Reason",
+    "Action",
+    "Limit",
 )
 
 
@@ -21,9 +24,13 @@ class FreezeReleaseRequest:
     """
     Attributes:
         reason (None | str | Unset):
+        action (FreezeReleaseActionEnum | Unset):
+        limit (int | None | Unset):
     """
 
     reason: None | str | Unset = UNSET
+    action: FreezeReleaseActionEnum | Unset = UNSET
+    limit: int | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -33,11 +40,25 @@ class FreezeReleaseRequest:
         else:
             reason = self.reason
 
+        action: str | Unset = UNSET
+        if not isinstance(self.action, Unset):
+            action = self.action.value
+
+        limit: int | None | Unset
+        if isinstance(self.limit, Unset):
+            limit = UNSET
+        else:
+            limit = self.limit
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
         if reason is not UNSET:
             field_dict["Reason"] = reason
+        if action is not UNSET:
+            field_dict["Action"] = action
+        if limit is not UNSET:
+            field_dict["Limit"] = limit
 
         return field_dict
 
@@ -54,8 +75,26 @@ class FreezeReleaseRequest:
 
         reason = _parse_reason(d.pop("Reason", UNSET))
 
+        _action = d.pop("Action", UNSET)
+        action: FreezeReleaseActionEnum | Unset
+        if isinstance(_action, Unset):
+            action = UNSET
+        else:
+            action = FreezeReleaseActionEnum(_action)
+
+        def _parse_limit(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        limit = _parse_limit(d.pop("Limit", UNSET))
+
         freeze_release_request = cls(
             reason=reason,
+            action=action,
+            limit=limit,
         )
 
         freeze_release_request.additional_properties = d

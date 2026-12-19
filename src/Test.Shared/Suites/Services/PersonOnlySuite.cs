@@ -30,7 +30,7 @@ namespace Test.Shared.Suites.Services
         private static readonly string[] _Bodies =
         {
             "{}", "{\"Decision\":\"AllowOnce\"}", "{\"Decision\":\"AllowForConversation\"}", "{\"Decision\":\"AllowAndRemember\"}", "{\"Policy\":\"Bypass\"}", "{\"CliPermissionPolicy\":\"Bypass\"}", "{\"OwnerUserId\":\"usr_x\"}",
-            "{\"Version\":\"2.0.0\"}", "{\"Action\":\"Allow\"}", "{\"Option\":\"approve\"}", "{\"Option\":\"approve_and_allow\"}", "{\"Option\":\"allow_once\"}", "{\"Option\":\"allow_for_conversation\"}", "{\"Option\":\"allow_and_remember\"}", "{\"Permissions\":{}}", "{\"RemoteControl\":{}}", "{\"StartingPoint\":\"Dispatch\"}", "{\"GrantAuthority\":true}", "{\"State\":\"Shipped\"}"
+            "{\"Version\":\"2.0.0\"}", "{\"Action\":\"Allow\"}", "{\"Option\":\"approve\"}", "{\"Option\":\"approve_and_allow\"}", "{\"Option\":\"allow_once\"}", "{\"Option\":\"allow_for_conversation\"}", "{\"Option\":\"allow_and_remember\"}", "{\"Option\":\"release\"}", "{\"Option\":\"raise_limit\"}", "{\"Option\":\"close_lineage\"}", "{\"Permissions\":{}}", "{\"RemoteControl\":{}}", "{\"StartingPoint\":\"Dispatch\"}", "{\"GrantAuthority\":true}", "{\"Option\":\"uphold\"}", "{\"Option\":\"release\"}", "{\"State\":\"Shipped\"}", "{\"Verification\":{}}"
         };
 
         // What can produce a session, a password or a credential. A route, tool or command that changes one of these, or whose
@@ -76,7 +76,7 @@ namespace Test.Shared.Suites.Services
                 Pure("arguments_pick_the_persons_part", "An operation that serves both kinds of act is a person's only for the arguments that make it so", TestTags.Positive, ArgumentsPick),
                 Pure("inbox_kinds", "Every inbox kind has a row in InboxKindCatalog", TestTags.Negative, InboxKinds),
                 Pure("inbox_options", "The options of InboxKindCatalog and the table say the same about who may give an answer, and an undeclared answer is a person's alone", TestTags.Negative, InboxOptions),
-                Pure("guard_rows", "Releasing a guard's freeze is refused in FreezeService, and the guard acts that no surface performs yet name the item that brings them", TestTags.Negative, GuardRows),
+                Pure("guard_rows", "Releasing a guard's freeze is refused in FreezeService, and every route that writes a guard is a person's", TestTags.Negative, GuardRows),
                 Pure("settings_sent_back", "A settings update that sends the stored sign-in and permission groups back is no act of a person", TestTags.Positive, SettingsSentBack),
                 Pure("caller_kinds", "The kind of a caller follows the kind of its credential", TestTags.Positive, KindsOfCallers),
                 Case("every_operation_refuses_every_token", "No token, run, conversation or unknown caller reaches a person's act", TestTags.Negative, EveryOperationRefusesAsync),
@@ -106,19 +106,21 @@ namespace Test.Shared.Suites.Services
         private static void GuardRows()
         {
             Dictionary<string, PersonOnlyAct> guards = PersonOnlyActs.Rows.Where(a => a.Area == PersonOnlyAreaEnum.Guards).ToDictionary(a => a.Name);
-            AssertEqual("ChangeGuards,ExtendLineage,ReleaseGuardFreeze", String.Join(",", guards.Keys.OrderBy(k => k, StringComparer.Ordinal)));
-            AssertEqual("FreezeService.ReleaseAsync", guards["ReleaseGuardFreeze"].CheckedIn, "the release is checked where the freeze is read");
-            AssertNull(guards["ReleaseGuardFreeze"].ArrivesWith, "it exists");
-            AssertEqual("AG-7.10", guards["ChangeGuards"].ArrivesWith);
-            AssertEqual("AG-7.12", guards["ExtendLineage"].ArrivesWith);
+            AssertEqual("ChangeBudget,ChangeGuards,ExtendLineage,ReleaseGuardFreeze", String.Join(",", guards.Keys.OrderBy(k => k, StringComparer.Ordinal)));
+            AssertEqual("FreezeService.SettleAsync", guards["ReleaseGuardFreeze"].CheckedIn, "the release is checked where the freeze is read");
+            AssertEqual("FreezeService.SettleAsync", guards["ExtendLineage"].CheckedIn, "and so are a higher limit and a close");
+            AssertEqual("DELETE /api/v1/guards/{setting},PUT /api/v1/guards", String.Join(",", guards["ChangeGuards"].Operations.Select(o => o.Name).OrderBy(n => n, StringComparer.Ordinal)));
+            foreach (PersonOnlyAct act in guards.Values) AssertNull(act.ArrivesWith, act.Name + " exists");
+            AssertEqual("DELETE /api/v1/budgets/{id},POST /api/v1/budgets", String.Join(",", guards["ChangeBudget"].Operations.Select(o => o.Name).OrderBy(n => n, StringComparer.Ordinal)), "both ways to change a budget");
 
-            // Guard settings live in settings.json only. When a settings update can carry them, ChangeGuards needs its operation.
+            // Guards are written by their own routes. When a settings update can carry them, ChangeGuards needs its operation.
             AssertFalse(typeof(SettingsUpdateRequest).GetProperties().Any(p => p.PropertyType == typeof(GuardSettings) || p.Name.StartsWith("Guard", StringComparison.Ordinal) || p.Name.StartsWith("Budgets", StringComparison.Ordinal)),
                 "PUT /api/v1/settings writes no guard or budget setting");
-            AssertFalse(RouteAuthorizationRegistry.GetDeclaredRoutes().Any(r => !r.StartsWith("GET ", StringComparison.Ordinal) && (r.Contains("/guards", StringComparison.Ordinal) || r.Contains("/budgets", StringComparison.Ordinal) || r.Contains("/extend", StringComparison.Ordinal))),
-                "no route writes guards or budgets or extends a lineage");
-            AssertFalse(McpToolAuthorizationRegistry.GetDeclaredTools().Any(t => t.Contains("guard", StringComparison.Ordinal) || t.Contains("budget", StringComparison.Ordinal) || t.Contains("extend", StringComparison.Ordinal)),
-                "no tool does either");
+            List<string> writes = RouteAuthorizationRegistry.GetDeclaredRoutes().Where(r => !r.StartsWith("GET ", StringComparison.Ordinal) && !r.EndsWith("/enumerate", StringComparison.Ordinal)
+                && (r.Contains("/guards", StringComparison.Ordinal) || r.Contains("/budgets", StringComparison.Ordinal) || r.Contains("/extend", StringComparison.Ordinal))).ToList();
+            foreach (string route in writes) AssertTrue(guards.Values.Any(a => a.Operations.Any(o => o.Name == route)), route + " is a person's");
+            AssertEqual("explain_guard", String.Join(",", McpToolAuthorizationRegistry.GetDeclaredTools().Where(t => t.Contains("guard", StringComparison.Ordinal) || t.Contains("budget", StringComparison.Ordinal) || t.Contains("extend", StringComparison.Ordinal))),
+                "no tool changes either");
         }
 
         private static void RegistriesReadTheTable()

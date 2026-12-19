@@ -4762,7 +4762,7 @@ triage pass done entirely through tools) and can start a repository that does no
   of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on
   both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test
   corrected and rerun.
-- [ ] **AG-6.10** Tool servers. `tool_servers` (`tls_`): a name, a transport (a stdio command or a streamable HTTP
+- [x] **AG-6.10** Tool servers. `tool_servers` (`tls_`): a name, a transport (a stdio command or a streamable HTTP
   URL, checked by the outbound address policy), environment and headers given as secret references (resolved from
   Phase 8 on, when AG-8.4 makes a tool server a grantee, so until then a server that needs a secret can be
   registered and not yet launched), the tools allowed, where it may run (the Admiral, named Harbors), and an effect
@@ -4771,7 +4771,8 @@ triage pass done entirely through tools) and can start a repository that does no
   shows the command or address, the host and the effect class. At launch the runtime adapter writes the granted
   servers into that run's MCP configuration, for each harness AG-0.17 found able to take one per run, and removes
   them afterward. The existing probe behind `CaptainToolServerSummary` reports health. A shadow run is refused every
-  server whose class is Writes or Outward. Evidence:
+  server whose class is Writes or Outward. Evidence: `Services.ToolServers`. No real harness was run with a granted
+  server. Joined run of 2026-12-18: 175 of 175 affected cases.
 - [x] **AG-6.11** Untrusted content, the parts that arrive here. The wrapper of AG-2.28 gains this iteration's
   sources: a page fetched by an Armada tool, an artifact no person wrote, a Research result. A run that has been
   given wrapped content is recorded as having read untrusted input, which later rules use (AG-8.18). A mission that
@@ -4825,10 +4826,11 @@ triage pass done entirely through tools) and can start a repository that does no
   Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and
   one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join
   with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
-- [ ] **AG-6.17** Hosted mode. Scratch workspaces, tool servers and the checks that follow a link run on the
+- [x] **AG-6.17** Hosted mode. Scratch workspaces, tool servers and the checks that follow a link run on the
   tenant's Harbor and never on the Admiral. Entitlements gain artifact storage, scratch workspace storage and
   `MaxToolServers`, null meaning unlimited, and artifact uploads count against the tenant's storage as black box
-  captures do. Buildable now (AG-0.20). Evidence:
+  captures do. Buildable now (AG-0.20). Evidence: `Services.ToolServers`, `Services.ScratchWorkspaces`,
+  `Services.HostedTenancy`. Joined run of 2026-12-18: 175 of 175 affected cases.
 - [x] **AG-6.18** Removals in this iteration. The removal table assigns none: slice fields, envelopes and workspace
   kinds are added beside what exists, and `Vessel.WorkerEnvelope` stays by the kept table. Confirm that at the end
   of the iteration, and add a row to the table and a line to the Decisions log if something turned out to be
@@ -4901,11 +4903,13 @@ triage pass done entirely through tools) and can start a repository that does no
 - [x] **AG-6.27** VS Code. Artifacts open in an editor tab, and the mission tab shows its assignment and the reason.
   Parity. Evidence: `v2-mob6`: parity 987 entries, none planned; 319 of 319 on the merged tree. No VS Code window
   was opened.
-- [ ] **AG-6.28** Harbor, Proxy, Onboarding. A Harbor creates and cleans scratch workspaces under its own root,
+- [x] **AG-6.28** Harbor, Proxy, Onboarding. A Harbor creates and cleans scratch workspaces under its own root,
   writes granted tool servers into a run's MCP configuration (and from Phase 8 resolves their secret references
   locally), and reports workspace disk use. The Harbor app's job list shows the workspace kind and offers "open
   folder" for a scratch workspace. The Proxy passes artifact uploads within its body limit and says so when a file
   is too large. The onboarding portal shows storage used against the tenant's entitlement. Evidence:
+  `Services.ToolServers`, `Services.ScratchWorkspaces`. The start scripts for Windows were not run. Joined run of
+  2026-12-18: 175 of 175 affected cases.
 - [x] **AG-6.29** Telemetry. `armada.plans.fit.total` by result and `armada.plans.slices`,
   `armada.routing.choices.total` by who chose, `armada.artifacts.*`, `armada.tools.calls.total` where the harness
   reports them, `armada.workspaces.created.total`, and queue wait by lineage root. The existing Captain Selection
@@ -4965,28 +4969,31 @@ mission. When nobody in the tree can settle something, one question with options
 guard that keeps this graph from running forever is complete in this iteration and attacked by a test organization
 built to defeat it.
 
-- [ ] **AG-7.1** Findings as records. `findings` (`fnd_`): lineage, author, addressee (whoever produced the
+- [x] **AG-7.1** Findings as records. `findings` (`fnd_`): lineage, author, addressee (whoever produced the
   subject), subject kind (Change, Plan, Specification, Instructions, Report, Release), subject reference (a mission,
   a slice, an artifact, a file and line), severity (the existing `blocking` and `non_blocking`), scenario, required
   fix, evidence and state. `finding_events` hold the history. The findings in an `armada_submit_verdict` become rows
   addressed to the employee whose work was judged. `HandoffArtifact` moves to schema version 2 and refers to
   findings by id, and stored version 1 artifacts stay readable. The telemetry label `target` takes its values from
-  the subject kind. Evidence:
-- [ ] **AG-7.2** Dispositions and verification. A rework mission's result must dispose of every open finding
+  the subject kind. Evidence: `Services.Findings`, `E2E.Findings`, `Database.FindingsUpgrade`. Joined run of
+  2026-12-18 in the plan's log.
+- [x] **AG-7.2** Dispositions and verification. A rework mission's result must dispose of every open finding
   addressed to it: Fixed (with the commit), Rejected (with a reason), Deferred (with the backlog objective it
   created) or Duplicate (of which). A result that leaves one unanswered fails the output contract and gets one
   repair attempt. The author's next round marks each Fixed finding Verified or Reopened with evidence. The addressee
   may defer a non-blocking finding alone. Deferring or rejecting a blocking one stands only if the author agrees,
   and otherwise it is a dispute. A finding is upheld when its addressee fixed or deferred it, or when a dispute over
   it was decided for its author, and that word is used wherever 1.8.0 would say accepted. Evidence:
-- [ ] **AG-7.3** Findings against plans, specifications and instructions. `file_finding` lets any employee in a
+  `Services.Dispositions`, `E2E.FeedbackLoop`. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.3** Findings against plans, specifications and instructions. `file_finding` lets any employee in a
   lineage raise a finding about a plan slice, a specification, a report or the instructions it was given. The
   addressee is the subject's author: the planner, the specifier, or for instructions the manager that last revised
   the employee, where it becomes evidence for a retune. A blocking finding against a slice holds the slices that
   depend on it (wait reason `AwaitingAmendment`) and gives the planner an amendment run, which changes slices that
   have not started (`armada_amend_plan`) or rejects the finding. A `SPEC_CONFLICT` verdict files a finding against
   the specification in the same way. A plan may be amended twice before the matter escalates. Evidence:
-- [ ] **AG-7.4** Consults. `consults` (`cns_`): asker, answerer, question, references, lineage, state, answer.
+  `Services.PlanAmendment`, `E2E.Findings`. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.4** Consults. `consults` (`cns_`): asker, answerer, question, references, lineage, state, answer.
   `consult_employee` starts a read-only turn for the answerer under its own definition and memory, limited to ten
   minutes. The turn launches with the command policy `Refuse` and the harness's own read-only mode, whatever the
   answerer's policy says (the launch AG-3.7 built), and an employee on a runtime that cannot enforce both takes no
@@ -4994,21 +5001,24 @@ built to defeat it.
   harness, and a slower answer arrives as a ticket in its inbox that `get_consult` can read. Lines decide who may be
   asked. The consult stack, consult time and send rate guards apply. A consult is a task (AG-3.4), so it appears
   beside assignments and A2A requests, a consult to a remote employee is an A2A task, and the cost is attributed to
-  the asker's lineage. Evidence:
-- [ ] **AG-7.5** Messages and lines. `message_threads` and `agent_messages`: a sender (an employee or a person),
+  the asker's lineage. Evidence: `Services.Consults`, `E2E.ConsultReadOnly`. Joined run of 2026-12-18 in the plan's
+  log.
+- [x] **AG-7.5** Messages and lines. `message_threads` and `agent_messages`: a sender (an employee or a person),
   recipients, a subject, a body, an urgency and a lineage. `send_message` delivers to inboxes, and an urgent message
   wakes its recipient, subject to the wake rate guard. A message is refused, in this order, when the scope is
   frozen, when no line exists (manager and direct report, an open shared lineage, a team connection, or a reply in a
   thread the sender is already part of), at the hop limit, at the thread size, and at the send rate. People can
-  message any employee they can see. Evidence:
-- [ ] **AG-7.6** Disputes. A finding that is rejected and then reopened, or a blocking finding deferred over its
+  message any employee they can see. Evidence: `Services.Consults`, `E2E.WakeStory`. An urgent message wakes its
+  recipient. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.6** Disputes. A finding that is rejected and then reopened, or a blocking finding deferred over its
   author's objection, becomes a dispute and goes to the two employees' lowest common manager, computed from the
   tree. For shared built-in employees that is the executive that dispatched the lineage. The manager's turn receives
   both positions with their evidence and must choose: uphold the finding, overrule it, amend the plan or the
   specification, or escalate. The decision is recorded on the finding and binds both. Raising the same finding again
   is refused (`DisputeDecided`). With no executive in the lineage, the dispute is a Needs You item that shows both
-  positions. Evidence:
-- [ ] **AG-7.7** Escalations. `escalations` (`esc_`): who raised it, the lineage, a question, up to six options with
+  positions. Evidence: `Services.Disputes`. The default office has an executive, so a dispute in a fresh install
+  goes to it and not to a person. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.7** Escalations. `escalations` (`esc_`): who raised it, the lineage, a question, up to six options with
   a recommendation, a severity, whether the raiser's work waits, a state and the answer. `escalate` puts it in the
   manager's inbox and wakes the manager. The manager answers inside its own authority (`answer_escalation`) or
   passes it up. At the root it becomes a Needs You item with a push notification, and its question and options are
@@ -5017,15 +5027,16 @@ built to defeat it.
   open, and one raised again after an answer goes back to the same manager once and skips a level the second time,
   which is the re-escalation guard. A mission whose escalation is blocking ends its run and waits (`AwaitingAnswer`,
   AG-7.8). It relaunches with the answer in its inbox, and the relaunch does not spend a rework round. A person is
-  never timed out and never answered for. Evidence:
-- [ ] **AG-7.8** Waiting states. A mission whose run has ended can be waiting for an amended plan
+  never timed out and never answered for. Evidence: `Services.Escalations`, `E2E.Escalations`. Joined run of
+  2026-12-18 in the plan's log.
+- [x] **AG-7.8** Waiting states. A mission whose run has ended can be waiting for an amended plan
   (`AwaitingAmendment`), for an answer to an escalation (`AwaitingAnswer`), for an approval or a command decision
   (from Phase 2), or for a freeze to lift. Each is a mission status with checked transitions, rows in
   `RecoveryDecisionTable` for a restart or a lost dock while it waits, and a time after which its manager is told. A
   waiting mission holds no seat. Its dock is kept for a set time, after which the work is committed to its branch
   and the dock is reclaimed, and a relaunch rebuilds the dock from the branch. `Services.WaitingStates` walks every
-  transition. Evidence:
-- [ ] **AG-7.9** Needs You kinds and tiers. The inbox gains `escalation`, `dispute`, `guard_freeze`,
+  transition. Evidence: `Services.WaitingStates`. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.9** Needs You kinds and tiers. The inbox gains `escalation`, `dispute`, `guard_freeze`,
   `lineage_renewal` and `budget_warning` beside the kinds earlier iterations added (`proposal`, `authority_request`,
   `hire_request`, `retune_request`, `card_change`, `wake_attention`) and those Phase 8 adds. `InboxKindCatalog`
   (AG-2.21) covers every kind that exists by this phase. Phase 8 adds `release_approval` and `key_expiry`, and
@@ -5036,29 +5047,34 @@ built to defeat it.
   questions on its card: who is asking, what they recommend, what the options are, what waits until it is answered,
   and which lineage it belongs to. Items of one kind from one lineage collapse into a group, notices can be
   dismissed together, an item can be snoozed, and each one writes an attention event (AG-2.26). Evidence:
-- [ ] **AG-7.10** `LoopGuard` complete. Every row of the table in [Guards and freezes](#guards-and-freezes) exists
+  `Services.Inbox`, `Services.InboxKinds`. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.10** `LoopGuard` complete. Every row of the table in [Guards and freezes](#guards-and-freezes) exists
   in the decision table that AG-2.19 started, with a stable name, which `GuardTripped` carries in its `guard` field.
   Settings live under `guards.*` per tenant, an executive's subtree may be stricter and never looser, and only a
   person writes them. `GET /api/v1/guards/effective` and `explain_guard` say which limit applies to an employee and
   how much of it a lineage has used. `Services.GuardCoverage` fails when a guard lacks a table row, a test, a
-  metric, a name or a line in the docs. Evidence:
-- [ ] **AG-7.11** No progress and ping-pong. Each review round gets a fingerprint from its normalized findings and
+  metric, a name or a line in the docs. Evidence: `Services.LoopGuard`, `Services.LoopGuardDecisionTable`,
+  `Services.GuardCoverage`. The inbound peer guard also has concurrent and daily limits. Joined run of 2026-12-18 in
+  the plan's log.
+- [x] **AG-7.11** No progress and ping-pong. Each review round gets a fingerprint from its normalized findings and
   the hash of its diff, and two equal fingerprints in a row stop the rounds and escalate. Each pair of employees has
   a counter per subject that a state change resets (a finding changing state, a commit, an accepted answer), and six
   exchanges without one freeze the thread and escalate. Both employees can produce those changes, so only a new
   state resets the counter: a finding returning to a state it has held, or a commit whose tree matches an earlier
   one, resets nothing. Thread size and the lineage work ceiling bound whatever is left. Evidence:
-- [ ] **AG-7.12** Guard actions and release. A trip writes a `guard_events` row with the chain of acts that led to
+  `Services.LoopGuard`, `E2E.Guards`. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.12** Guard actions and release. A trip writes a `guard_events` row with the chain of acts that led to
   it, takes the action its row names (refuse, escalate, or freeze what tripped it, which for a lineage is everything
   under its root), and for a freeze files a `guard_freeze` item with three answers: release, release with a higher
   limit for this lineage only, or close the lineage and cancel its work. Nothing a guard freezes is released without
-  a person. Evidence:
-- [ ] **AG-7.13** Lessons and retrospectives. When a lineage closes, a retrospective is computed from records: the
+  a person. Evidence: `E2E.Guards`, `Services.GuardPolicy`. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.13** Lessons and retrospectives. When a lineage closes, a retrospective is computed from records: the
   findings by disposition, rounds, disputes, escalations, guard trips, attention spent and elapsed time. A finding
   that was upheld becomes a lesson in its addressee's memory, and one that was rejected and stayed rejected becomes
   a lesson in its author's. The retrospective goes to the manager as a completion notice and is valid evidence for a
-  retune. Evidence:
-- [ ] **AG-7.14** The adversarial organization. `E2E.AdversarialOrganization` runs scripted captains that behave as
+  retune. Evidence: `Services.LineageRetrospectives`, `E2E.BudgetsAndRetrospectives`. Joined run of 2026-12-18 in
+  the plan's log.
+- [x] **AG-7.14** The adversarial organization. `E2E.AdversarialOrganization` runs scripted captains that behave as
   badly as the design allows: two that always reply to each other, a Judge that never passes, an employee that
   always escalates, three that consult in a ring, one that hires without stopping, one that flips a definition back
   and forth, one that asks for the soonest wake every time and sends urgent messages, one whose every assignment
@@ -5067,95 +5083,116 @@ built to defeat it.
   reopens a frozen lineage as a new objective, one that raises a decided dispute again, one that tries to escalate
   downward and one that tries to approve its own proposal. Each scenario must stop inside its bound, leave a guard
   event, file a Needs You item where its row says so, and launch nothing afterward. The suite runs in CI and is the
-  test behind R4. Phase 8 adds the chain through a propagation (AG-8.36). Evidence:
+  test behind R4. Phase 8 adds the chain through a propagation (AG-8.36). Evidence: `E2E.AdversarialOrganization`,
+  19 of 19 on 2026-12-18, the scenarios that needed Phases 5 and 6 included. It exposed two defects, both fixed: a
+  turn that a trigger or an urgent message started began again at hop 0. Run on SQLite, not on PostgreSQL.
 - [ ] **AG-7.15** Do the reviewers catch defects. A seeded-defect battery, built on the model evaluation harness:
   changes with known defects mixed with clean ones, run against each verifying employee on each captain it uses.
   Detection rate and false positive rate enter the track record with their intervals. The Judge strength rule can
   read them: `verification.minDetectionRate` names, for each tier, a rate below which a verifier is not accepted as
   the last word on that tier. The setting ships unset, because Joel asked for no threshold he did not set (D15), so
   the rates are measured and shown and nothing is refused on them until a person sets one. Evidence:
-- [ ] **AG-7.16** Budgets, for those who want them. `budgets`: a scope (employee, subtree, lineage, tenant), a
+- [x] **AG-7.16** Budgets, for those who want them. `budgets`: a scope (employee, subtree, lineage, tenant), a
   measure (tokens, API-equivalent cost, share of a login's allowance), a period and an action (Warn or Freeze). None
   exists after installation or upgrade, no screen suggests a figure, and every other guard works without one. Warn
   files a Needs You item. Freeze stops the scope until a person releases it. Cost for a subscription login is an
   estimate and is labelled as one wherever a budget shows it. A budget is a row of `LoopGuard` like any other guard,
-  and the only one with no default. Evidence:
-- [ ] **AG-7.17** Hosted mode. Consult turns run on the tenant's Harbor. Messages and consults count in the tenant's
+  and the only one with no default. Evidence: `Services.Budgets` (none by default), `E2E.BudgetsAndRetrospectives`.
+  Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.17** Hosted mode. Consult turns run on the tenant's Harbor. Messages and consults count in the tenant's
   employee rate bucket (AG-2.23), a tenant's guard settings may be stricter than the operator's and never looser,
   and entitlements gain retention days for findings and messages. Buildable now (AG-0.20). Evidence:
-- [ ] **AG-7.18** Removals in this iteration. The `Resolved` flag on handoff findings goes with schema version 2
+  `Services.Consults`, `Services.GuardPolicy`, `Services.HostedTenancy`. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.18** Removals in this iteration. The `Resolved` flag on handoff findings goes with schema version 2
   (AG-7.1). Sending a signal goes: the `send_signal` tool, route and WebSocket command, the Send Signal dialogs, and
   the types Mail, Nudge and Heartbeat, none of which is delivered to a captain today. Messages replace them. The
   four system types become events. Job failures and mission outcomes already have one. A captain's progress lines,
   the assignment made at launch and the recovery attempts are written as signals only, so each gains an event first.
   The recent signals on the status answer, which four clients show, become recent events, and the tenant export
   drops its signals file. After that, the Signals routes, tab, client and `list_signals` command go as well
-  (AG-0.24). Evidence:
+  (AG-0.24). Evidence: `E2E.RetiredSurface`. Joined run of 2026-12-18 in the plan's log.
 
 ### Iteration 7 surfaces
 
-- [ ] **AG-7.19** REST and WebSocket. `/api/v1/findings` (enumerate, read, dispose, verify, reopen);
+- [x] **AG-7.19** REST and WebSocket. `/api/v1/findings` (enumerate, read, dispose, verify, reopen);
   `/api/v1/consults`; `/api/v1/messages` and `/message-threads`; `/api/v1/disputes` (read, decide);
-  `/api/v1/escalations` (read, answer, pass up); `/api/v1/guards` (settings, effective, events);
-  `/api/v1/budgets`; `/api/v1/lineages/{id}/retrospective`. Events `finding.changed`, `escalation.changed`,
-  `dispute.changed` and `guard.tripped`. Evidence:
-- [ ] **AG-7.20** WebSocket commands. A command for every route of AG-7.19, by the rule of AG-1.21: findings through
+  `/api/v1/escalations` (read, answer, pass up); `/api/v1/guards` (settings, effective, events); `/api/v1/budgets`;
+  `/api/v1/lineages/{id}/retrospective`. Events `finding.changed`, `escalation.changed`, `dispute.changed` and
+  `guard.tripped`. Evidence: `E2E.OpenApi`, `E2E.ListFilters`. The lineage filter in the querystring, which seven
+  lists ignored, was fixed on the join. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.20** WebSocket commands. A command for every route of AG-7.19, by the rule of AG-1.21: findings through
   their whole life, consults, messages and threads, disputes, escalations, guard settings and events, budgets and
   the retrospective. `send_signal` and `list_signals` leave with their notices (AG-7.18). `E2E.WebSocketParity`
-  covers the iteration, and `docs/WEBSOCKET_API.md` gains its commands beside the events of AG-7.19. Evidence:
-- [ ] **AG-7.21** MCP. For employees: `file_finding`, `dispose_finding`, `verify_finding`, `armada_amend_plan`,
+  covers the iteration, and `docs/WEBSOCKET_API.md` gains its commands beside the events of AG-7.19. Evidence: The
+  WebSocket suites of the end-to-end tests. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.21** MCP. For employees: `file_finding`, `dispose_finding`, `verify_finding`, `armada_amend_plan`,
   `consult_employee`, `get_consult`, `send_message`, `escalate`, `answer_escalation`, `decide_dispute`,
   `explain_guard`. Changing a guard or a budget and releasing a guard's freeze are a person's acts and have no tool.
   `unfreeze` refuses a guard's freeze with `PersonOnly`. The `enumerate` types `findings`, `consults`,
   `message_threads`, `escalations`, `disputes`, `guard_events` and `budgets`. Every guard refusal is `GuardTripped`
-  with the guard's name and how much of the limit is used. Evidence:
-- [ ] **AG-7.22** SDKs, Postman, surface file. `FindingsClient`, `ConsultsClient`, `MessagesClient`,
+  with the guard's name and how much of the limit is used. Evidence: The MCP suites of the end-to-end tests. Joined
+  run of 2026-12-18 in the plan's log.
+- [x] **AG-7.22** SDKs, Postman, surface file. `FindingsClient`, `ConsultsClient`, `MessagesClient`,
   `EscalationsClient`, `DisputesClient`, `GuardsClient`, `BudgetsClient`; Postman folders with a finding carried
   through its whole life; surface file regenerated. The TypeScript package gains the same clients, and the Python
-  package is regenerated with tests for them. Evidence:
-- [ ] **AG-7.23** CLI. `armada finding list|show|dispose|verify`, `armada consult list|show`,
-  `armada message send|thread`, `armada escalation list|answer`, `armada dispute list|decide`,
-  `armada guard show|set|events|explain`, `armada budget list|set|clear`, and `armada lineage retro <id>`.
-  `armada doctor` lists every guard that is turned off and every budget in force. Evidence:
-- [ ] **AG-7.24** TUI. A Feedback screen (findings, disputes, escalations, with filters), a thread viewer, the guard
+  package is regenerated with tests for them. Evidence: `Client.ContractGovernance`, `Client.Coverage`; 399
+  TypeScript and 283 Python cases. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.23** CLI. `armada finding list|show|dispose|verify`, `armada consult list|show`, `armada message
+  send|thread`, `armada escalation list|answer`, `armada dispute list|decide`, `armada guard
+  show|set|events|explain`, `armada budget list|set|clear`, and `armada lineage retro <id>`. `armada doctor` lists
+  every guard that is turned off and every budget in force. Evidence: `Client.ContractGovernance`,
+  `Services.HelmFeedback`. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.24** TUI. A Feedback screen (findings, disputes, escalations, with filters), a thread viewer, the guard
   table with effective values and the trip log, escalation and dispute answers from the Needs You screen, and the
-  same two labelled ways to reach an employee, Talk and Leave A Message. Parity. Evidence:
-- [ ] **AG-7.25** Dashboard. A Feedback tab under Missions lists findings, consults, disputes and escalations with
+  same two labelled ways to reach an employee, Talk and Leave A Message. Parity. Evidence: `Tui.Feedback`,
+  `Tui.FeedbackUx`, `Tui.Parity`. Frames were read in English and German, not on a live Admiral. Joined run of
+  2026-12-18 in the plan's log.
+- [x] **AG-7.25** Dashboard. A Feedback tab under Missions lists findings, consults, disputes and escalations with
   their states. Findings on the mission, voyage and lineage pages show author, addressee, disposition and
   verification in one row each. The Lineage page gains the graph of hands (who handed what to whom) with the guard
   counters drawn on it ("hop 5 of 8"). A dispute view puts both positions side by side with the manager's decision.
   Needs You cards for the five kinds AG-7.9 adds, each in its tier. Settings > Guards holds the table, the effective
   values for any employee and the trip log. Budgets appear there as an empty list with no suggested values. The
   employee page offers Leave A Message beside Talk, each with a line saying when it is read: a message at the
-  employee's next run, a conversation while the person waits. Evidence:
-- [ ] **AG-7.26** Mobile. An escalation is a card with its options as buttons and the recommendation marked. A
+  employee's next run, a conversation while the person waits. Evidence: 2,581 affected Vitest cases on the join, and
+  a seeded Admiral in five languages at three widths. No screen reader was used, and the cards for a lineage renewal
+  and a used budget were tested only in code. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.26** Mobile. An escalation is a card with its options as buttons and the recommendation marked. A
   dispute card shows both positions and takes a decision. A guard freeze card shows what tripped, in one sentence,
   with release and close. Push kinds for each. Lineage renewals and budget warnings use the standard card of their
   tier. The employee summary offers Talk and Leave A Message with the same explanation as the dashboard. Locales and
-  parity. Evidence:
-- [ ] **AG-7.27** VS Code. Findings addressed to the missions of the open workspace appear as diagnostics on their
-  file and line, with their state. Escalations and disputes in the Needs You view. Parity. Evidence:
-- [ ] **AG-7.28** Harbor, Proxy, Onboarding. A consult turn that runs on a Harbor is a job of its own kind. The
-  Harbor app shows a frozen lineage's jobs as held. Proxy and onboarding: not applicable beyond passing the
-  routes. Evidence:
-- [ ] **AG-7.29** Telemetry. `armada.findings.*` (raised, by disposition, verified, reopened), `armada.consults.*`,
+  parity. Evidence: 1,131 affected Jest cases on the join. No device, simulator or delivered push was used. Joined
+  run of 2026-12-18 in the plan's log.
+- [x] **AG-7.27** VS Code. Findings addressed to the missions of the open workspace appear as diagnostics on their
+  file and line, with their state. Escalations and disputes in the Needs You view. Parity. Evidence: 338 of 338 on
+  the join. No VS Code window was opened. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.28** Harbor, Proxy, Onboarding. A consult turn that runs on a Harbor is a job of its own kind. The
+  Harbor app shows a frozen lineage's jobs as held. Proxy and onboarding: not applicable beyond passing the routes.
+  Evidence: `Services.HarborMetricsRecorder` `held_jobs`, `Services.Consults`. A consult and a wake are job kinds of
+  their own. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.29** Telemetry. `armada.findings.*` (raised, by disposition, verified, reopened), `armada.consults.*`,
   `armada.messages.*`, `armada.escalations.*`, `armada.disputes.*`, `armada.guards.trips.total` complete,
   `armada.review.rounds`, and reviewer precision and detection as stored measures. The Agent traffic Grafana
   dashboard (messages, consults, findings) is created here, and the Attention and escalations and the Guards and
   freezes dashboards gain their panels. An alert rule for guard trips per hour. An escalation that waits on a person
   for a day raises the owner's organization alert of [Alerts](#alerts), which AG-9.11 builds. Findings, consults,
-  messages and escalations write the attribution columns. Evidence:
-- [ ] **AG-7.30** Docs. `docs/FEEDBACK.md` (findings and their life, with one followed from verdict to lesson),
+  messages and escalations write the attribution columns. Evidence: `E2E.ReviewerBattery` for the detection
+  measures; the instruments, the dashboards and the alert rule are in the tree. The alert for an escalation that
+  waits a day is AG-9.11's. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.30** Docs. `docs/FEEDBACK.md` (findings and their life, with one followed from verdict to lesson),
   `docs/CONSULTS_AND_MESSAGES.md`, `docs/ESCALATIONS.md`, `docs/GUARDS.md` (every guard: what it bounds, its
   default, its name in `GuardTripped`, what happens, how to change it), `docs/BUDGETS.md`; `docs/PIPELINES.md` and
-  `docs/RECOVERY.md` updated; settings in `docs/OPERATIONS.md`, references and changelog. Evidence:
-- [ ] **AG-7.31** Tests. `Services.Findings` (every state transition, checked), `Services.Dispositions`,
+  `docs/RECOVERY.md` updated; settings in `docs/OPERATIONS.md`, references and changelog. Evidence: `Docs.`:
+  `docs/FEEDBACK.md`, `docs/CONSULTS_AND_MESSAGES.md`, `docs/GUARDS.md`. Joined run of 2026-12-18 in the plan's log.
+- [x] **AG-7.31** Tests. `Services.Findings` (every state transition, checked), `Services.Dispositions`,
   `Services.PlanAmendment`, `Services.Consults` (wait, ticket, stack, cycle), `E2E.ConsultReadOnly` (a consult to a
   `Bypass` employee launches read-only, and a runtime that cannot enforce it takes none), `Services.Lines`,
   `Services.Disputes` (the common manager for every tree shape), `Services.Escalations` (passing up, service time,
   repeat, skip a level), `Services.WaitingStates`, `Services.LoopGuardDecisionTable`, `Services.GuardCoverage`,
   `Services.Budgets` (none by default), `E2E.AdversarialOrganization`, `E2E.FeedbackLoop` on the scripted captain,
-  the seeded-defect battery. Evidence:
+  the seeded-defect battery. Evidence: Every suite named here exists. The seeded-defect battery is
+  `E2E.ReviewerBattery`, and the runtime that cannot enforce read-only is in `Services.Consults`. They passed in the
+  runs of Phase 7 and of its join; `E2E.AdversarialOrganization` 19 of 19 on 2026-12-18.
 
 ### Iteration 7 passes and exit
 
@@ -5223,7 +5260,7 @@ pipeline.
   containment level in a sentence. Evidence: `Services.SecretGrants`. Merged 2026-12-18. On the join with Phases 5
   and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from
   1.7.0 10 of 10 on both databases; registries are local, with no real key.
-- [ ] **AG-8.5** Delivery at launch. `SecretDeliveryPlanner` is the one place that decides what a process is handed,
+- [x] **AG-8.5** Delivery at launch. `SecretDeliveryPlanner` is the one place that decides what a process is handed,
   as `RuntimeLoginEnvironmentPlanner` is for logins. For a mission whose employee, duty, vessel and registry match a
   grant, it sets the variable or writes the file (owner-only, in a directory private to the run and outside the
   workspace, removed when the run ends) for that process alone. Turns of every kind receive no secrets. Both launch
@@ -5232,7 +5269,9 @@ pipeline.
   a check run inherits everything, so whatever the Admiral was started with reaches a process by inheritance. A
   value is never written into a prompt, an instruction file, a handoff, a memory or a message. A Harbor-held secret
   is resolved on its Harbor. A stored secret is sent to a Harbor only when the grant names that Harbor.
-  `secret_uses` records each delivery: the grant, the run, the host and the time. Evidence:
+  `secret_uses` records each delivery: the grant, the run, the host and the time. Evidence: `Services.ToolServers`,
+  `Services.LaunchEnvironment`. Cursor, OpenCode and Pi refuse a server that needs a secret header. Joined run of
+  2026-12-18: 175 of 175 affected cases.
 - [x] **AG-8.6** Workflow input references that resolve. `WorkflowProfile.RequiredSecrets` and `RequiredInputs` stop
   being presence checks, and the stored list is named for what it holds (inputs, of which file and directory paths
   remain plain inputs). `CheckRunService` receives the resolved values for the references a check declares, when the
@@ -5243,13 +5282,15 @@ pipeline.
   can read, and the readiness page says so. Evidence: `Services.WorkflowProfileCheckRunService`. Merged 2026-12-18.
   On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL
   119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with no real key.
-- [ ] **AG-8.7** Redaction by value. Every value delivered to a run is registered for that run, together with each
+- [x] **AG-8.7** Redaction by value. Every value delivered to a run is registered for that run, together with each
   line of a value that has several and with its base64, URL-encoded and JSON-escaped forms. The redactor removes
   them by exact match from captain output, logs, events, WebSocket broadcasts, check-run output (which closes O-13),
   handoffs, artifacts, messages, memory writes, A2A payloads, telemetry attributes, the black box and anything a
   Harbor uploads, and it keeps an overlap between chunks of output so a value split across two is still caught. The
   pattern rules in `SecretRedactor` stay as a second layer. A value shorter than eight characters cannot be matched
-  safely and is refused as a secret. R8 reports this item's test. Evidence:
+  safely and is refused as a secret. R8 reports this item's test. Evidence: `Services.RedactionByValue`. A value
+  only a Harbor holds is removed by that Harbor, also from the run's calls to Armada. Joined run of 2026-12-18: 175
+  of 175 affected cases.
 - [x] **AG-8.8** Containment, the third level. AG-2.10 built the first two. The Separate host level puts the
   employees that hold secrets or wide authority on a Harbor of their own: another machine, a VM, a container or a
   further OS account. A Harbor can be marked as a publishing host, and placement sends a mission that will receive a
@@ -5276,14 +5317,16 @@ pipeline.
   failure during a publish marks the key as suspect. Evidence: `Services.RegistryKindRules`. Merged 2026-12-18. On
   the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL 119
   of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with no real key.
-- [ ] **AG-8.10** The Release duty and pipeline. `DutyCatalog` gains Release with the contract
+- [x] **AG-8.10** The Release duty and pipeline. `DutyCatalog` gains Release with the contract
   `armada_submit_release` (version, artifacts with hashes, registries and URLs, tag, notes, verification evidence).
   The built-in `Release` pipeline: Prepare (what changed since the last tag, a proposed version with reasons, the
   version locations, draft notes), Approve version (a person), Build and test (stage checks of the existing
   `ReleaseVersioning` and `PublishArtifact` types, running the vessel's own commands with `{version}` filled in),
   Verify (an independent Judge: the artifact, the version locations, the changelog, nothing secret in the package),
   Publish, Confirm, Tag and notes, Propagate. It writes the `Release` and `Deployment` records that `ReleaseService`
-  keeps today and runs runbook steps as check runs. Evidence:
+  keeps today and runs runbook steps as check runs. Evidence: `E2E.ReleasePipeline` `built_in_pipeline`. Runbook
+  steps are prose, so the check runs come from the commands of the workflow profile. No Release employee is created;
+  a person hires one. Joined run of 2026-12-18: 175 of 175 affected cases.
 - [x] **AG-8.11** Release approval, per the answer to AG-0.12. Approving the version is the one human step before a
   publish that cannot be undone, so the card says all of it. A `release_approval` item shows the proposed number,
   the patch, minor and major alternatives with the reason each would apply, the changes since the last release
@@ -5298,7 +5341,7 @@ pipeline.
   locations are configured per vessel, with a detector that suggests them. Evidence: `E2E.ReleasePipeline`. Merged
   2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun;
   PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with no real key.
-- [ ] **AG-8.12** Two keys, and a narrow Publish stage. The employee that publishes did not verify, and the one that
+- [x] **AG-8.12** Two keys, and a narrow Publish stage. The employee that publishes did not verify, and the one that
   verified did not build. The Publish stage is the only one handed the key, and it is given little else: the
   verified artifacts, copied by hash into an empty workspace with no source tree and no build script a builder could
   have changed, a home directory of its own, and a command policy that allows the vessel's release commands and
@@ -5308,7 +5351,9 @@ pipeline.
   the registry (the packages or the owner it can push for) as the person entered it, so the release preview can say
   what else the key could touch. Brokered delivery enforces the same conditions inside the `publish_package` tool,
   for those who want the agent never to see the key, and it is the only mode in which Armada itself ties the bytes,
-  the version and a single push together. Evidence:
+  the version and a single push together. Evidence: `Services.SecretDeliveryPlanner`, `Services.PiPermissionGate`,
+  `E2E.PublishStage`. The flags that make Claude Code ask before every command were not run against the real CLI.
+  Joined run of 2026-12-18: 175 of 175 affected cases.
 - [x] **AG-8.13** Publish once. Before any push the Release employee claims a publish intent: a row in
   `publish_intents` (`pin_`), unique for the registry, the package and the version, so two lineages cannot both push
   and a retry knows what already happened. Its states are Intent, Pushed, Confirmed, Abandoned, Burned (the version
@@ -5411,12 +5456,13 @@ pipeline.
   the rule of AG-4.2. Evidence: `E2E.OpenApi`, `E2E.ApiContract`. Merged 2026-12-18. On the join with Phases 5 and
   6: SQLite 581 of 587 targeted cases, the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0
   10 of 10 on both databases; registries are local, with no real key.
-- [ ] **AG-8.25** WebSocket commands. A command for every route of AG-8.24, by the rule of AG-1.21: the extended
+- [x] **AG-8.25** WebSocket commands. A command for every route of AG-8.24, by the rule of AG-1.21: the extended
   secret commands, grants with their preview, secret uses, registries with probe, release preview, withdrawal and
   audit, release approvals, publish intents, propagations, fleet dependencies, outward posts and toolchains.
   Approving a version stays a person's act, so its command answers a session and refuses every token.
   `E2E.WebSocketParity` covers the iteration, and `docs/WEBSOCKET_API.md` gains its commands beside the events of
-  AG-8.24. Evidence:
+  AG-8.24. Evidence: `E2E.SecretReveal` `a_grant_is_told_to_the_tenant`. No test asserts the `secret.withheld`
+  frame. Joined run of 2026-12-18: 175 of 175 affected cases.
 - [x] **AG-8.26** MCP. For a Release employee: `preview_release`, `propose_version`, `check_published`,
   `claim_publish_intent`, `publish_package`, `armada_submit_release`, `post_outward`, `open_dependent_updates`,
   `propose_withdrawal`. For a manager passing a delegable grant down: `grant_secret`, `preview_secret_grant` and
@@ -5443,9 +5489,12 @@ pipeline.
   branches. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures
   fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with
   no real key.
-- [ ] **AG-8.29** TUI. A Vault screen (names, hosts, expiry, grants, last use), a Releases screen that shows the
-  pipeline's stages as they pass, and the release approval in Needs You. Parity. Evidence:
-- [ ] **AG-8.30** Dashboard. Settings > Vault: secrets by name, kind, host, expiry, last use and last reveal; a form
+- [x] **AG-8.29** TUI. A Vault screen (names, hosts, expiry, grants, last use), a Releases screen that shows the
+  pipeline's stages as they pass, and the release approval in Needs You. Parity. Evidence: `Tui.Publishing`,
+  `Tui.PublishingUx`, `Tui.Parity`, `Client.PublishingCli`. A person types the version to approve it. Run against a
+  stub server, not a live Admiral. On the merged tree of 2026-12-18: 191 of 191 affected .NET cases, and no parity
+  entry planned in any client.
+- [x] **AG-8.30** Dashboard. Settings > Vault: secrets by name, kind, host, expiry, last use and last reveal; a form
   whose value field goes straight to the chosen host; grants listed with who, scope and the containment sentence,
   and the same grants in the Authority group of each employee's page. Delivery > Registries, with the probe.
   Delivery > Releases gains the pipeline view (stage, approved version, hashes, registry links) and the release plan
@@ -5454,20 +5503,29 @@ pipeline.
   Per-vessel release settings (commands, version locations, agent or workflow). Each vessel has a Ready To Publish
   checklist driven by `preview_release`: the Publish authority, the secret and its grant, the registry, the release
   commands, the version locations and the publishing host, with each unmet line linking to the screen that fixes it.
-  Evidence:
-- [ ] **AG-8.31** Mobile. The release approval card shows the number, the alternatives, the summary of changes,
+  Evidence: `v2-dash8`: 2,544 Vitest cases on the join. A key, a registry, a grant, an approval and a local build
+  were used on a seeded Admiral; the publish states and outward posts on screen were seeded, and no real registry
+  was used. No screen reader was used. On the merged tree of 2026-12-18: 191 of 191 affected .NET cases, and no
+  parity entry planned in any client.
+- [x] **AG-8.31** Mobile. The release approval card shows the number, the alternatives, the summary of changes,
   where the packages go and the line about what cannot be undone, and confirms behind biometrics. Pushes for a key
   near expiry, a release published and a release that failed. A release's progress is readable. Secrets are never
-  entered or revealed on a phone. Evidence:
-- [ ] **AG-8.32** VS Code. A Releases tab with the pipeline view, and release approval in the Needs You view.
-  Parity. Evidence:
-- [ ] **AG-8.33** Harbor, Proxy, Onboarding. The Harbor stores its secrets in the OS keychain and resolves providers
+  entered or revealed on a phone. Evidence: `v2-mob8`: Jest 1,000 affected cases on the join. Each approval asks for
+  biometrics again, or for the password where none is enrolled. No device or delivered push was used. On the merged
+  tree of 2026-12-18: 191 of 191 affected .NET cases, and no parity entry planned in any client.
+- [x] **AG-8.32** VS Code. A Releases tab with the pipeline view, and release approval in the Needs You view.
+  Parity. Evidence: `v2-mob8`: 326 of 326 on the join. A secret's value is never shown in a webview; the extension
+  points to the browser. No VS Code window was opened. On the merged tree of 2026-12-18: 191 of 191 affected .NET
+  cases, and no parity entry planned in any client.
+- [x] **AG-8.33** Harbor, Proxy, Onboarding. The Harbor stores its secrets in the OS keychain and resolves providers
   locally. The Harbor app gains a Secrets tab (names, expiry and last use, with add, replace and remove on this
   machine, and a reveal that asks for the operating system's own unlock and reports to the Admiral that it happened,
   never the value) and a Toolchains panel, and a host can be marked for publishing. The link carries a stored secret
   only to the Harbor a grant names, under the 2.0 protocol version. The Admiral refuses the secret write routes and
   both reveal routes on relayed traffic (AG-1.32), so a value never crosses the relay. The onboarding portal tells
-  hosted tenants that their secrets stay on their Harbor. Evidence:
+  hosted tenants that their secrets stay on their Harbor. Evidence: `Services.HeldSecrets`, `Services.Toolchains`,
+  53 portal cases. The Harbor's Toolchains tab was built and not opened. Joined run of 2026-12-18: 175 of 175
+  affected cases.
 - [x] **AG-8.34** Telemetry. `armada.vault.*` and `armada.publish.*`; spans for delivery, publish and confirm that
   carry names and never values; the Publishing Grafana dashboard; the key expiry alert rule. Releases, deliveries
   and outward posts write the attribution columns. Evidence: `v2-vault8`, `v2-release8`. Merged 2026-12-18. On the
@@ -5481,7 +5539,7 @@ pipeline.
   `Docs.`. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures
   fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with
   no real key.
-- [ ] **AG-8.36** Tests. `Services.Vault` (key sources, rotation, no list or read returns a value),
+- [x] **AG-8.36** Tests. `Services.Vault` (key sources, rotation, no list or read returns a value),
   `Services.SecretGrants`, `Services.SecretDeliveryPlanner` (a table of who is handed what),
   `Services.RedactionByValue` (every stream, every encoding), `E2E.SecretsCanary`, `Services.ReleasePreconditions`,
   `Services.PublishIntents` (two lineages, a retry, each state, an abandoned intent freeing its version),
@@ -5491,7 +5549,12 @@ pipeline.
   allowlist, and no key until the preconditions hold), the scenario R4 names that `E2E.AdversarialOrganization`
   could not hold before this phase (a release whose dependent update starts a release that would propagate back),
   the recovery rows and crash points for Publish, and `E2E.ReleasePipeline` against registries running locally (a
-  folder feed for NuGet, a local npm registry, a local Python index, a local OCI registry). Evidence:
+  folder feed for NuGet, a local npm registry, a local Python index, a local OCI registry). Evidence: Every suite
+  named here exists, some under another name: key sources in `Services.MasterKey`, no value in a list or read in
+  `Services.SecretStore`, the recovery row in `Services.RecoveryDecisionTable`, the crash points in
+  `E2E.ReleasePipeline` and `Services.PublishIntents`. `release_propagates_back` and `propagates_back` pass and
+  exposed a defect, now fixed: a release did start an update in the repository that began the chain. A commit
+  squashed outside Armada is not recognised as an update.
 
 ### Iteration 8 passes and exit
 
@@ -6386,3 +6449,6 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-18 | AG-11 | Joel, 2026-12-18: targeted tests only | After a merge the suites of conflicting and changed areas run; no full run is repeated |
 | 2026-12-18 | AG-8 | The server side of Phase 8 joined and merged | Open: AG-8.5 (Codex, Cursor, Pi and Mux get no tool-server secrets), AG-8.7 (a value only a Harbor holds is not removed by value from posts or MCP), AG-8.10 (no built-in Release pipeline or employee), AG-8.12 (a publish mission still receives other environment grants, a CLI's own allow rules can bypass the prompt), AG-8.22 (releases of hosted tenants are refused), AG-8.25 (grant events are not sent), AG-8.29 to 8.33 and 8.36 to 8.39 |
 | 2026-12-18 | AG-6.12 | For Joel: `MaxParallelVoyages` 2 instead of 1 | In the scripted measurement three executives finish in 41 s instead of 67 s; merge conflicts between parallel voyages were not measured, so the default is unchanged |
+| 2026-12-18 | AG-7.1 to AG-7.31 | Phase 7 joined with Phases 5, 6 and 8 at 0364f067c; AG-7.14, 7.15 and 7.31 stay open | 481 of 481 affected .NET cases, jest 1,131, vitest 2,581, VS Code 338, no warnings. Before the last client merge: PostgreSQL 1,014 of 1,023 with 9 skipped, upgrade from v1.7.0 10 of 10 on each provider |
+| 2026-12-18 | AG-8.5 to 8.33, AG-6.10, 6.17, 6.28 | The server gaps of Phase 8 merged; AG-8.22 stays open | 175 of 175, no warnings. Missing in AG-8.22: a release built and published on a Harbor |
+| 2026-12-18 | AG-7.14, AG-7.31, AG-8.36 | The adversarial suite is complete and exposed three defects, all fixed | 19 of 19, release pipeline 15 of 15, 135 of 135 affected service cases, no warnings |

@@ -178,7 +178,7 @@ namespace Armada.Core.Services
             StringBuilder text = new StringBuilder();
             EnumerationResult<EmployeeInboxItem> inbox = await _Database.EmployeeInbox.EnumerateForEmployeeAsync(employee.Id, new EmployeeInboxCriteria(), new EnumerationQuery { MaxResults = 100, CreatedAfter = since }, token).ConfigureAwait(false);
             // Wakes of the employee are items too; the prompt lists them by itself.
-            List<EmployeeInboxItem> arrived = inbox.Objects.Where(i => i.DedupeKey == null || !i.DedupeKey.StartsWith("wake:", StringComparison.Ordinal)).ToList();
+            List<EmployeeInboxItem> arrived = inbox.Objects.Where(i => i.DedupeKey == null || !i.DedupeKey.StartsWith(WakeScheduler.DedupePrefix, StringComparison.Ordinal)).ToList();
             foreach (EmployeeInboxItem item in arrived.Take(MaxItems))
             {
                 text.Append("- ").Append(Stamp(item.CreatedUtc)).Append(' ').Append(item.Kind).Append(' ').Append(item.Id).Append(" (").Append(item.Urgency == InboxUrgencyEnum.Urgent ? "urgent, " : "").Append(item.State).Append(')');

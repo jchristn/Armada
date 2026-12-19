@@ -274,6 +274,24 @@ namespace Armada.Core.Services.Localization
         /// <summary>Push title.</summary>
         public const string ReleaseApproval = "Release approval";
 
+        /// <summary>Push title.</summary>
+        public const string ReleasePublished = "Release published";
+
+        /// <summary>Push body. The release is its vessel and version.</summary>
+        public const string ReleasePublishedBody = "{{release}} is published.";
+
+        /// <summary>Push title.</summary>
+        public const string ReleaseFailed = "Release failed";
+
+        /// <summary>Push body.</summary>
+        public const string ReleaseFailedBody = "{{release}} failed. Open it to see why and what is published already.";
+
+        /// <summary>Push title.</summary>
+        public const string ReleaseStopped = "Release stopped";
+
+        /// <summary>Push body.</summary>
+        public const string ReleaseStoppedBody = "{{release}} waits for a person. Open it to see what is missing.";
+
         /// <summary>Inbox detail.</summary>
         public const string InboxDeploymentApprovalDetail = "A deployment is waiting for your approval before it runs.";
 
@@ -330,6 +348,75 @@ namespace Armada.Core.Services.Localization
 
         /// <summary>Inbox title.</summary>
         public const string InboxSelectionBlocked = "Captain selection is waiting: {{mission}}";
+
+        /// <summary>What waits for an item: nothing.</summary>
+        public const string InboxWaitsNothing = "No work waits for this.";
+
+        /// <summary>What waits for an item: the mission that asked.</summary>
+        public const string InboxWaitsMission = "The mission waits until this is answered.";
+
+        /// <summary>What waits for an item: the rest of the voyage.</summary>
+        public const string InboxWaitsVoyage = "The later stages of its voyage wait.";
+
+        /// <summary>What waits for an item: the conversation that asked.</summary>
+        public const string InboxWaitsConversation = "The conversation waits until this is answered.";
+
+        /// <summary>What waits for an item: the deployment.</summary>
+        public const string InboxWaitsDeployment = "The deployment waits until this is answered.";
+
+        /// <summary>What waits for an item: the work a freeze holds.</summary>
+        public const string InboxWaitsFreeze = "Everything this freeze holds waits until it is released.";
+
+        /// <summary>Title of an escalation.</summary>
+        public const string InboxEscalation = "{{employee}} asks: {{question}}";
+
+        /// <summary>Detail of an escalation.</summary>
+        public const string InboxEscalationDetail = "Choose one of its options or write an answer. The answer goes back to {{employee}}.";
+
+        /// <summary>Title of a dispute.</summary>
+        public const string InboxDispute = "{{author}} and {{addressee}} disagree: {{subject}}";
+
+        /// <summary>Detail of a dispute.</summary>
+        public const string InboxDisputeDetail = "Read both positions and decide once. The decision binds both.";
+
+        /// <summary>Title of a lineage that ran for too long. The detail is the stored reason.</summary>
+        public const string InboxLineageRenewal = "Long-running work needs your go-ahead";
+
+        /// <summary>Detail of a guard's freeze without a stored reason.</summary>
+        public const string InboxFreezeDetail = "Release it to let the work start again, or leave it stopped.";
+
+        /// <summary>Title of the push notification about the freeze of a guard, which names no work.</summary>
+        public const string GuardFreezePush = "A guard stopped work";
+
+        /// <summary>Title of the push for an escalation.</summary>
+        public const string EscalationPush = "A question for you";
+
+        /// <summary>Title of the push for a dispute.</summary>
+        public const string DisputePush = "A disagreement to decide";
+
+        /// <summary>Inbox title. The subject is an executive or the id of a lineage.</summary>
+        public const string InboxGuardFroze = "A guard froze work: {{subject}}";
+
+        /// <summary>Inbox detail. The guard is its stable name.</summary>
+        public const string InboxGuardFrozeDetail = "{{guard}} counted {{used}} and the limit is {{limit}}. Release it to allow as much again, raise the limit for this work only, or close it and cancel what is left.";
+
+        /// <summary>Inbox title. The subject is an executive.</summary>
+        public const string InboxGuardFrozeOrganization = "A guard froze the organization of {{subject}}";
+
+        /// <summary>Inbox detail. The guard is its stable name.</summary>
+        public const string InboxGuardFrozeOrganizationDetail = "{{guard}} counted {{used}} and the limit is {{limit}}. Release it to allow as much again today. It stays frozen until then.";
+
+        /// <summary>Inbox title. The scope is an employee, a lineage or the tenant.</summary>
+        public const string InboxBudgetWarning = "Budget used up: {{scope}}";
+
+        /// <summary>Inbox detail of a budget in tokens.</summary>
+        public const string InboxBudgetTokensDetail = "It reached its limit of {{limit}} tokens. Work goes on. Raise the budget, or freeze the work if it should stop.";
+
+        /// <summary>Inbox detail of a budget in US dollars.</summary>
+        public const string InboxBudgetCostDetail = "It reached its limit of {{limit}} US dollars. The cost may be an estimate at published prices. Work goes on. Raise the budget, or freeze the work if it should stop.";
+
+        /// <summary>Inbox detail of a budget in percent of a runtime login's usage window.</summary>
+        public const string InboxBudgetAllowanceDetail = "It reached its limit of {{limit}} percent of the login's usage window. Work goes on. Raise the budget, or freeze the work if it should stop.";
 
         /// <summary>Inbox title.</summary>
         public const string InboxCardChanged = "Agent Card changed: {{employee}}";

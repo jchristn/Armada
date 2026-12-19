@@ -5,7 +5,9 @@ namespace Armada.Core.Services
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -16,6 +18,16 @@ namespace Armada.Core.Services
     /// </summary>
     public class TenantRetentionPass
     {
+        #region Public-Members
+
+        /// <summary>
+        /// Records with a retention of their own in a tenant's entitlements: findings (FindingRetentionDays) and messages
+        /// (MessageRetentionDays). Add one for each kind at startup.
+        /// </summary>
+        public IList<ITenantRetainedRecords> Retained { get; } = new List<ITenantRetainedRecords>();
+
+        #endregion
+
         #region Private-Members
 
         private readonly string _Header = "[TenantRetentionPass] ";
@@ -73,6 +85,7 @@ namespace Armada.Core.Services
             {
                 token.ThrowIfCancellationRequested();
                 TenantEntitlements? entitlements = await _Database.Tenants.ReadEntitlementsAsync(tenant.Id, token).ConfigureAwait(false);
+                deleted += await RunRetainedAsync(tenant.Id, entitlements, token).ConfigureAwait(false);
                 int days = EffectiveDays(_Settings.DataRetentionDays, entitlements?.RetentionDays);
                 if (days <= 0 || days == _Settings.DataRetentionDays) continue;
                 try
@@ -83,6 +96,41 @@ namespace Armada.Core.Services
                 catch (Exception ex) when (!(ex is OperationCanceledException))
                 {
                     _Logging.Warn(_Header + "retention pass for tenant " + tenant.Id + " failed: " + ex.Message);
+                }
+            }
+            return deleted;
+        }
+
+        /// <summary>
+        /// Days a plan keeps one kind of record, or null when it says nothing.
+        /// </summary>
+        /// <param name="entitlements">Entitlements, or null.</param>
+        /// <param name="kind">Kind of record.</param>
+        /// <returns>The days, or null.</returns>
+        public static int? PlanDays(TenantEntitlements? entitlements, TenantRetentionKindEnum kind)
+        {
+            return kind == TenantRetentionKindEnum.Findings ? entitlements?.FindingRetentionDays : entitlements?.MessageRetentionDays;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        // The server's own pass deletes what is older than its limit for every tenant. This one does the rest of a shorter plan.
+        private async Task<int> RunRetainedAsync(string tenantId, TenantEntitlements? entitlements, CancellationToken token)
+        {
+            int deleted = 0;
+            foreach (ITenantRetainedRecords records in Retained)
+            {
+                int days = EffectiveDays(records.ServerDays, PlanDays(entitlements, records.Kind));
+                if (days <= 0 || days == records.ServerDays) continue;
+                try
+                {
+                    deleted += await records.DeleteBeforeAsync(tenantId, DateTime.UtcNow.AddDays(-days), token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    _Logging.Warn(_Header + records.Kind + " retention for tenant " + tenantId + " failed: " + ex.Message);
                 }
             }
             return deleted;

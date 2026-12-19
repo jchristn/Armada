@@ -6,7 +6,7 @@
 import type { LandingPreviewResult, Mission, MissionAssignmentBlockerReason, MissionSummary } from 'armada-ai-client/types/models';
 
 /** Statuses offered by the Missions list's status filter and row Transition Status modal. */
-export const MISSION_LIST_STATUSES = ['Pending', 'Blocked', 'Assigned', 'InProgress', 'WaitingForApproval', 'Verifying', 'WorkProduced', 'Testing', 'Review', 'Complete', 'Failed', 'Cancelled'];
+export const MISSION_LIST_STATUSES = ['Pending', 'Blocked', 'Assigned', 'InProgress', 'WaitingForApproval', 'AwaitingAnswer', 'AwaitingAmendment', 'Verifying', 'WorkProduced', 'Testing', 'Review', 'Complete', 'Failed', 'Cancelled'];
 
 /** Statuses offered by the mission detail's Transition Status modal. */
 export const MISSION_TRANSITION_STATUSES = [
@@ -158,6 +158,7 @@ export const ASSIGNMENT_BLOCKER_TITLES: Record<MissionAssignmentBlockerReason, s
   ParentNotFinished: 'Waiting for the parent mission to finish',
   SliceParallelLimit: 'Waiting for a parallel slot in its plan',
   SliceOverlap: 'Waiting for an overlapping slice to finish',
+  AwaitingAmendment: 'Waiting for the plan to be changed',
   NoCaptainInAllowedSet: 'No captain its employee may use can take it',
   LoginSignedOut: 'Waiting for a login to be signed in again',
   AllowanceExhausted: 'Waiting for a vendor allowance to reset',

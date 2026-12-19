@@ -127,9 +127,22 @@ def main():
             ("/triggers", "TriggersScreen", "AG-5.23", "Opens the Triggers tab of Organization" + tab),
             ("/triggers/:id", "TriggerScreen", "AG-5.23", "One trigger: how the sender is set up, and the log of what arrived" + tab),
             ("/reports", "ReportsScreen", "AG-5.23", "Opens the Reports tab of Organization" + executives),
-            ("/reports/:id", "ReportScreen", "AG-5.23", "One report or brief, with the records behind each figure" + executives)]:
+            ("/reports/:id", "ReportScreen", "AG-5.23", "One report or brief, with the records behind each figure" + executives),
+            ("/registries", "RegistriesScreen", "AG-8.29", "Opens the Registries tab of Delivery" + tab),
+            ("/registries/:id", "RegistryScreen", "AG-8.29", "One registry: its key, its packages, and asking it about a version" + tab),
+            ("/vault", "VaultSectionsScreen", "AG-8.29", "Opens the Vault tab of Server" + tab)]:
         if not any(e["kind"] == "route" and e["key"] == key for e in entries):
             add("route", key, "extension", screen, workstream, notes)
+    # Short addresses of the Feedback lists; the dashboard has the records' pages and the tab.
+    for key, screen, notes in [
+            ("/findings", "FindingsScreen", "Opens the Findings list of Missions, Feedback"),
+            ("/disputes", "DisputesScreen", "Opens the Disputes list of Missions, Feedback"),
+            ("/disputes/:id", "FindingScreen", "Opens the finding in dispute, whose page shows the dispute"),
+            ("/escalations", "EscalationsScreen", "Opens the Escalations list of Missions, Feedback"),
+            ("/consults", "ConsultsScreen", "Opens the Consults list of Missions, Feedback"),
+            ("/message-threads", "MessageThreadsScreen", "Opens the Messages list of Missions, Feedback")]:
+        if not any(e["kind"] == "route" and e["key"] == key for e in entries):
+            add("route", key, "extension", screen, "AG-7.24", notes)
     for key, screen, workstream, notes in [
             ("OrganizationHub:directory", "DirectoryScreen", "AG-3.23", "Directory: find employees by words, duty, skill or tag, with how to reach each (the dashboard tab comes with AG-3.24)"),
             ("OrganizationHub:peers", "PeersScreen", "AG-4.27", "Peers: agent systems of others that may send tasks, what each may ask for" + tab),
@@ -139,7 +152,8 @@ def main():
             ("OrganizationHub:orders", "StandingOrdersScreen", "AG-5.23", "Standing Orders: what employees look after by themselves, and when they look next. Wakes and Triggers are views of the same tab" + tab),
             ("Configuration:tool-servers", "ToolServersScreen", "AG-6.24", "Tool Servers: programs that give employees more tools" + tab),
             ("OrganizationHub:reports", "ReportsScreen", "AG-5.23", "Reports and briefs" + executives),
-            ("ServerHub:notifications", "NotificationsScreen", "AG-5.23", "Notifications: what reaches you, webhooks and their deliveries" + tab)]:
+            ("ServerHub:notifications", "NotificationsScreen", "AG-5.23", "Notifications: what reaches you, webhooks and their deliveries" + tab),
+            ("DeliveryHub:registries", "RegistriesScreen", "AG-8.29", "Registries: where releases publish packages, and the key for each" + tab)]:
         if not any(e["kind"] == "tab" and e["key"] == key for e in entries):
             add("tab", key, "extension", screen, workstream, notes)
     for name in ["Support.GetI18nCatalogAsync", "Support.GetOpenApiDocumentAsync", "SendRawAsync"]:

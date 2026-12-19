@@ -37,6 +37,15 @@ namespace Armada.Core.Services.Organization
             set => _Applier.Hiring = value;
         }
 
+        /// <summary>
+        /// Sets the standing orders of a manifest, or null when this Admiral runs none; their steps fail then.
+        /// </summary>
+        public StandingOrderService? StandingOrders
+        {
+            get => _Directory.Orders;
+            set => _Directory.Orders = value;
+        }
+
         #endregion
 
         #region Private-Members
@@ -46,6 +55,7 @@ namespace Armada.Core.Services.Organization
         private readonly ManifestPlanner _Planner;
         private readonly ManifestApplier _Applier;
         private readonly ManifestReverter _Reverter;
+        private readonly ManifestDirectoryServices _Directory;
 
         #endregion
 
@@ -68,7 +78,8 @@ namespace Armada.Core.Services.Organization
             ArgumentNullException.ThrowIfNull(grants);
             ArgumentNullException.ThrowIfNull(authority);
             tree ??= new TreeOperationService(database, employees);
-            ManifestDirectoryServices directory = new ManifestDirectoryServices(new EmployeeSkillService(database), cards ?? new AgentCardService(database), new TeamConnectionService(database));
+            ManifestDirectoryServices directory = new ManifestDirectoryServices(new EmployeeSkillService(database), cards ?? new AgentCardService(database), new TeamConnectionService(database), new EmployeeEnvelopeService(database));
+            _Directory = directory;
             _Exporter = new ManifestExporter(database, directory);
             _Planner = new ManifestPlanner(database, authority);
             _Applier = new ManifestApplier(database, employees, grants, tree, directory);

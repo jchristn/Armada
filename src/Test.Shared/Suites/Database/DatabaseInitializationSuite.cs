@@ -40,7 +40,6 @@ namespace Test.Shared.Suites.Database
                     AssertNotNull(db.Voyages);
                     AssertNotNull(db.Conversations);
                     AssertNotNull(db.Docks);
-                    AssertNotNull(db.Signals);
                     AssertNotNull(db.Events);
                 }
             }));

@@ -122,7 +122,7 @@ namespace Armada.Core.Services.Secrets
             List<SecretDelivery> delivered = new List<SecretDelivery>();
             try
             {
-                foreach (SecretDelivery delivery in deliveries.Where(d => d.Mode != SecretDeliveryModeEnum.Brokered && d.ToolServerId == null && !String.IsNullOrEmpty(d.VariableName)))
+                foreach (SecretDelivery delivery in deliveries.Where(d => d.Mode != SecretDeliveryModeEnum.Brokered && !String.IsNullOrEmpty(d.VariableName)))
                 {
                     string? value = null;
                     if (delivery.FromAdmiral)
@@ -134,7 +134,7 @@ namespace Armada.Core.Services.Secrets
                     secrets.Add(new HarborSecret
                     {
                         GrantId = delivery.GrantId, TenantId = tenantId, RunId = runId, Name = delivery.SecretName, Mode = delivery.Mode, VariableName = delivery.VariableName!, FileName = delivery.FileName,
-                        Reference = delivery.FromAdmiral ? null : delivery.Reference, Value = value
+                        Reference = delivery.FromAdmiral ? null : delivery.Reference, Value = value, ToolServerId = delivery.ToolServerId, IsHeader = delivery.IsHeader
                     });
                     delivered.Add(delivery);
                 }

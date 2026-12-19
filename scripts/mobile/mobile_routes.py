@@ -57,7 +57,7 @@ SECTION_TABS = {
 
 # Checked before the nav sections (Needs You lives in OPERATIONS on the dashboard, but has its own tab on mobile).
 # The stacks keep their first names: (ask) holds the executives, (approvals) Needs You.
-TAB_OVERRIDES = {"/battery": "work", "/model-profiles": "work", "/ask": "ask", "/executives": "ask", "/conversations": "ask", "/lineages": "work", "/standing-orders": "work", "/wakes": "work", "/inbox": "approvals", "/": "work"}
+TAB_OVERRIDES = {"/battery": "work", "/signals": "work", "/model-profiles": "work", "/ask": "ask", "/executives": "ask", "/conversations": "ask", "/lineages": "work", "/standing-orders": "work", "/wakes": "work", "/inbox": "approvals", "/": "work"}
 
 # Mobile-only routes (status "extension" in the manifest): pattern -> (tab, file, note).
 EXTENSION_ROUTES = {
@@ -153,6 +153,10 @@ def title_for(pattern, labels=None):
 
 # These browser administration/recovery pages are explicitly documented as not applicable in mobile/parity.json.
 DASHBOARD_ONLY_ROUTES = {
+    "/findings/:id": ("AG-7.26", "A finding opens as a sheet in its lineage, with its history and who decided it; whoever made the work answers it, at a desk."),
+    "/escalations/:id": ("AG-7.26", "A question that went up is a card in Needs You (/inbox?item=) with its options; its answer stays in the lineage."),
+    "/consults/:id": ("AG-7.26", "What employees ask each other is read at a desk; what reaches a person is a card in Needs You."),
+    "/message-threads/:id": ("AG-7.26", "The phone sends a message to an employee; threads are read at a desk."),
     "/*": ("W0.5", "Browser catch-all renders the shared NotFound recovery page; native routers already handle unmatched routes."),
     "/battery": ("W3.2", "Server filesystem pack editing is dashboard-only; native has no pack editor."),
     "/employee-templates/:id": ("AG-4.29", "A template is read and changed at a desk; the phone hires through requests in Needs You."),
@@ -162,6 +166,7 @@ DASHBOARD_ONLY_ROUTES = {
     "/tool-servers/:id": ("AG-6.26", "Tool servers are registered and granted at a desk; nothing is configured on a phone."),
     "/workspace/scratch/:id": ("AG-6.26", "The files of work without a repository are browsed at a desk; on a phone its answer is an artifact, which opens in a viewer."),
     "/peers/:id": ("AG-4.29", "Peers and remote employees are set up at a desk."),
+    "/registries/:id": ("AG-8.31", "A registry holds a key and is set up at a desk; the phone names the registries a release goes to and says when a key ends."),
     "/triggers/:id": ("AG-5.25", "A trigger holds a signing secret and is set up at a desk; the phone shows the wakes it causes."),
     "/agent-tasks/:id": ("AG-4.29", "The phone has no task screen: a task that waits for a person is a request in Needs You."),
 }

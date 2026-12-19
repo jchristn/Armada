@@ -85,7 +85,8 @@ namespace Test.Shared.Suites.Services
                 }
 
                 if (facts.IsPersonOnly || !facts.IsDeclared || facts.Audience == ToolAudienceEnum.PeopleOnly) AssertEqual(AuthorityOutcomeEnum.Refused, row.Outcome, row.When);
-                if (facts.Audience == ToolAudienceEnum.RunsOnly || !allowed || facts.IsRead) continue;
+                if (facts.Audience == ToolAudienceEnum.Holder && facts.IsFrozen) AssertEqual(AuthorityOutcomeEnum.Refused, row.Outcome, row.When);
+                if ((facts.Audience == ToolAudienceEnum.RunsOnly || facts.Audience == ToolAudienceEnum.Holder) || !allowed || facts.IsRead) continue;
                 AssertTrue(facts.Target == AuthorityTargetEnum.None || facts.Target == AuthorityTargetEnum.Below, row.When);
                 AssertTrue(facts.IsDutyTool || facts.IsFreeze && facts.Target == AuthorityTargetEnum.Below && facts.PersonBehindCan || facts.Coverage == AuthorityCoverageEnum.Covered && facts.PersonBehindCan, row.When);
             }

@@ -1,5 +1,6 @@
-import type { A2ASigningKey, AgentTask, AgentTaskCreateRequest, AgentTaskDetail, AgentTaskQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery } from '../types/models.ts';
+import type { A2ASigningKey, AgentMessage, AgentMessageQuery, AgentTask, AgentTaskCreateRequest, AgentTaskDetail, AgentTaskQuery, Consult, ConsultQuery, Dispute, DisputeDecisionRequest, DisputeQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Escalation, EscalationAnswerRequest, EscalationDetail, EscalationPassUpRequest, EscalationQuery, Finding, FindingDetail, FindingDisposeRequest, FindingQuery, FindingVerifyRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeReleaseRequest, FreezeRequest, GuardEvent, GuardEventQuery, GuardLimit, GuardLimitInForce, GuardSetRequest, GuardSubject, GuardTable, GuardsInForce, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, InboxDismissRequest, InboxDismissResult, Lineage, LineageDetail, LineageQuery, MessageSendRequest, MessageThread, MessageThreadDetail, MessageThreadQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
+import type { Budget, BudgetQuery, BudgetRequest, LineageRetrospective } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
 import type { FleetDependency, FleetDependencyScanResult, HostToolchain, OutwardPost, OutwardPostRequest, Propagation, PropagationOpenRequest, ReleaseAudit, ReleaseWorkflow, RemoteProtection } from '../types/models.ts';
 import type { ObjectiveVersionApproval, ObjectiveVersionRequest, PackageRegistry, PublishIntent, PublishIntentAbandonRequest, RegistryProbeRequest, RegistryProbeResult, ReleaseAnswerRequest, ReleaseApproval, ReleasePreview, ReleaseResumeRequest, ReleaseRun, ReleaseStartRequest, ReleaseVersionProposalRequest, ReleaseWithdrawRequest, VesselReleaseSettings } from '../types/models.ts';
@@ -17,7 +18,7 @@ import type { EmployeeEnvelopeRequest, EmployeeEnvelopeView, EmployeeLocks, Eval
 import type { CaptainStageSpeed, FirstResponseObservation, MissionAttemptHistory, StageSpeedReport, StageSubmission } from '../types/models.ts';
 import type { UsageSelectionRecovery, UsageSelectionRecoveryRequest, CaptainSelectionSummary, CaptainSelectionDecisionView, CaptainSelectionDecisionDetail, CaptainSelectionCandidateView, CaptainSelectionPreview, CaptainSelectionHistoryQuery } from '../types/models.ts';
 import type { RuntimeLogin, RuntimeLoginRequest, RuntimeLoginQuery, RuntimeLoginDiscoveryResult, RuntimeLoginAdoptRequest, RuntimeLoginSignIn, RuntimeLoginUsage, RuntimeLoginDeleteOptions, RuntimeLoginDeleteResult, RuntimeLoginImportRequest, RuntimeLoginApiKeyResult, RuntimeLoginDrainResult, RuntimeLoginTerminalResult, RuntimeLoginOverview, AdmiralRuntimeInventory, CaptainTargetPreviewRequest } from '../types/models.ts';
-import type { Employee, EmployeeChangeNote, EmployeeCreateRequest, EmployeeDuties, EmployeePriorityPreview, EmployeePriorityPreviewRequest, EmployeeQuery, EmployeeRevision, EmployeeRevisionQuery, EmployeeUpdateRequest, OrganizationTreeNode } from '../types/models.ts';
+import type { Employee, EmployeeChangeNote, EmployeeCreateRequest, EmployeeDuties, EmployeePriorityPreview, EmployeePriorityPreviewRequest, EmployeeQuery, EmployeeRevision, EmployeeRevisionQuery, EmployeeTrackRecordReport, EmployeeUpdateRequest, OrganizationTreeNode } from '../types/models.ts';
 import type { BatteryRun, GateReport, ReliabilitySummary, ReliabilitySummaryQuery } from '../types/reliability.ts';
 import type {
   Artifact,
@@ -90,7 +91,6 @@ import type {
   ObjectiveUpsertRequest,
   ArmadaEvent,
   MergeEntry,
-  Signal,
   Dock,
   DiffResult,
   LogResult,
@@ -98,7 +98,6 @@ import type {
   DispatchRequest,
   VoyageCreateRequest,
   TransitionRequest,
-  SendSignalRequest,
   SettingsData,
   BatchDeleteResult,
   CredentialClient,
@@ -3218,14 +3217,6 @@ export const listDocks = (params?: PageParams & { filters?: Record<string, strin
 export const getDock = (id: string) => get<Dock>(`/api/v1/docks/${id}`);
 export const deleteDock = (id: string) => del<void>(`/api/v1/docks/${id}`);
 
-// ==================== Signals ====================
-export const listSignals = (params?: PageParams & { filters?: Record<string, string> }) =>
-  get<EnumerationResult<Signal>>(`/api/v1/signals${buildQuery(params)}`);
-export const getSignal = (id: string) => get<Signal>(`/api/v1/signals/${id}`);
-export const sendSignal = (data: SendSignalRequest) => post<Signal>('/api/v1/signals', data);
-export const markSignalRead = (id: string) => put<void>(`/api/v1/signals/${id}/read`);
-export const deleteSignalsBatch = (ids: string[]) => post<BatchDeleteResult>('/api/v1/signals/delete/multiple', { Ids: ids });
-
 // ==================== Status / Health ====================
 export const getStatus = () => get<StatusSnapshot>('/api/v1/status', { dictionaryKeys: ['missionsByStatus', 'missionCountsByStatus'] });
 export const getHealth = () => get<Record<string, unknown>>('/api/v1/status/health');
@@ -3329,7 +3320,6 @@ export function getEntity(type: string, id: string): Promise<unknown> {
     captains: 'captains',
     missions: 'missions',
     voyages: 'voyages',
-    signals: 'signals',
     events: 'events',
     docks: 'docks',
     'merge-queue': 'merge-queue',
@@ -3626,6 +3616,9 @@ export const retireEmployee = (id: string, successorId?: string | null) =>
   del<Employee>(`${employeePath(id)}${cliQuery({ successorId })}`);
 /** Each duty with what Armada expects of a stage that carries it. */
 export const getEmployeeDuties = (id: string, opts?: RequestOptions) => get<EmployeeDuties>(`${employeePath(id)}/duties`, opts);
+/** Its work, the findings it raised, and how well it catches seeded defects. Every rate carries its counts and 95 percent interval. */
+export const getEmployeeTrackRecord = (id: string, opts?: RequestOptions) =>
+  get<EmployeeTrackRecordReport>(`${employeePath(id)}/track-record`, opts);
 /** One page of the employee's revisions, newest first. */
 export const enumerateEmployeeRevisions = (id: string, query: EmployeeRevisionQuery = {}, opts?: RequestOptions) =>
   post<EnumerationResult<EmployeeRevision>>(`${employeePath(id)}/revisions/enumerate`, query, opts);
@@ -3804,6 +3797,8 @@ export const enumerateLineages = (query: LineageQuery = {}, opts?: RequestOption
 export const getLineage = (id: string, opts?: RequestOptions) => get<LineageDetail>(`/api/v1/lineages/${encodeURIComponent(id)}`, opts);
 /** Close a lineage whose work is finished. */
 export const closeLineage = (id: string) => post<Lineage>(`/api/v1/lineages/${encodeURIComponent(id)}/close`, {});
+/** What a lineage took: stored when it closed, or counted now while it is open (`final` is false). */
+export const getLineageRetrospective = (id: string, opts?: RequestOptions) => get<LineageRetrospective>(`/api/v1/lineages/${encodeURIComponent(id)}/retrospective`, opts);
 /** Hold an employee, subtree, lineage, tenant or the server until the freeze is released. With `cancel` the running work stops too. */
 export const createFreeze = (body: FreezeRequest) => post<FreezeDetail>('/api/v1/freezes', body, { timeout: 120000 });
 /** The work a freeze would hold, and the running work that `cancel` would stop. Writes nothing. */
@@ -3816,6 +3811,66 @@ export const getFreeze = (id: string, opts?: RequestOptions) => get<FreezeDetail
 /** Release a freeze, so that the work it holds starts again. */
 export const releaseFreeze = (id: string, reason?: string | null) =>
   post<Freeze>(`/api/v1/freezes/${encodeURIComponent(id)}/release`, { reason: reason ?? null });
+/** Settle a guard's freeze of a lineage: go on up to a higher limit, or cancel what is left and close it. */
+export const settleFreeze = (id: string, body: FreezeReleaseRequest) =>
+  post<Freeze>(`/api/v1/freezes/${encodeURIComponent(id)}/release`, body, { timeout: 120000 });
+
+// ==================== Guards (2.0.0) ====================
+/** The server's limits and what was set over them in the tenant. */
+export const getGuards = (opts?: RequestOptions) => get<GuardTable>('/api/v1/guards', opts);
+/** Set a limit for the tenant, or with `employeeId` for an executive's team. Takes a signed-in person. */
+export const setGuardLimit = (body: GuardSetRequest) => put<GuardLimit>('/api/v1/guards', body);
+/** Remove a set limit. Answers with the limit that applies now. */
+export const clearGuardLimit = (setting: string, employeeId?: string | null) =>
+  del<GuardLimitInForce>(`/api/v1/guards/${encodeURIComponent(setting)}${cliQuery({ employeeId })}`);
+/** The limits that apply to an employee or a lineage, how much is used, and what each guard does. */
+export const getEffectiveGuards = (subject: GuardSubject = {}, opts?: RequestOptions) =>
+  get<GuardsInForce>(`/api/v1/guards/effective${cliQuery({ guard: subject.guard, employeeId: subject.employeeId, lineageId: subject.lineageId })}`, opts);
+/** One page of guard trips, newest first. */
+export const enumerateGuardEvents = (query: GuardEventQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<GuardEvent>>('/api/v1/guards/events/enumerate', query, opts);
+
+// ==================== Escalations and disputes (2.0.0) ====================
+/** One page of the escalations the caller may see, newest first. Raising one is an employee's act, through the MCP tool escalate. */
+export const enumerateEscalations = (query: EscalationQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<Escalation>>('/api/v1/escalations/enumerate', query, opts);
+
+/** An escalation with its steps. */
+export const getEscalation = (id: string, opts?: RequestOptions) => get<EscalationDetail>(`/api/v1/escalations/${encodeURIComponent(id)}`, opts);
+
+/** Answer with an option, with words or with both. A mission that waits for it starts again. */
+export const answerEscalation = (id: string, request: EscalationAnswerRequest, opts?: RequestOptions) =>
+  post<Escalation>(`/api/v1/escalations/${encodeURIComponent(id)}/answer`, request, opts);
+
+/** Pass an escalation that a manager holds one level up. */
+export const passUpEscalation = (id: string, request: EscalationPassUpRequest, opts?: RequestOptions) =>
+  post<Escalation>(`/api/v1/escalations/${encodeURIComponent(id)}/pass-up`, request, opts);
+
+/** One page of the disputes the caller may see, newest first. */
+export const enumerateDisputes = (query: DisputeQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<Dispute>>('/api/v1/disputes/enumerate', query, opts);
+
+/** Read a dispute by the id of its finding. */
+export const getDispute = (id: string, opts?: RequestOptions) => get<Dispute>(`/api/v1/disputes/${encodeURIComponent(id)}`, opts);
+
+/** Decide a dispute once. The decision binds both employees. */
+export const decideDispute = (id: string, request: DisputeDecisionRequest, opts?: RequestOptions) =>
+  post<Dispute>(`/api/v1/disputes/${encodeURIComponent(id)}/decide`, request, opts);
+
+/** Dismiss notices together; no ids dismisses every notice. Items that need an answer come back in kept. */
+export const dismissInboxNotices = (request: InboxDismissRequest = {}, opts?: RequestOptions) =>
+  post<InboxDismissResult>('/api/v1/inbox/dismiss', request, opts);
+
+// ==================== Budgets (2.0.0) ====================
+/** Set a budget, or change the limit of the one with the same scope, measure, login, period and action. Takes a signed-in person. */
+export const setBudget = (body: BudgetRequest) => post<Budget>('/api/v1/budgets', body);
+/** One page of the budgets the caller may see, newest first, with how much is used. Empty until a person sets one. */
+export const enumerateBudgets = (query: BudgetQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<Budget>>('/api/v1/budgets/enumerate', query, opts);
+/** A budget with how much of it is used. */
+export const getBudget = (id: string, opts?: RequestOptions) => get<Budget>(`/api/v1/budgets/${encodeURIComponent(id)}`, opts);
+/** Clear a budget. A freeze it placed stays, and `status.freezeId` names it. Takes a signed-in person. */
+export const clearBudget = (id: string) => del<Budget>(`/api/v1/budgets/${encodeURIComponent(id)}`);
 
 // ==================== Agent tasks (2.0.0) ====================
 /** One page of the tasks the caller may see, newest first. Assigning work is an employee's act, through the MCP tool assign_work. */
@@ -3829,6 +3884,39 @@ export const enumerateAgentTasks = (query: AgentTaskQuery = {}, opts?: RequestOp
 export const createAgentTask = (body: AgentTaskCreateRequest) => post<AgentTask>('/api/v1/agent-tasks', body);
 /** A task with its history. */
 export const getAgentTask = (id: string, opts?: RequestOptions) => get<AgentTaskDetail>(`/api/v1/agent-tasks/${encodeURIComponent(id)}`, opts);
+
+// ==================== Consults and messages ====================
+export const enumerateConsults = (query: ConsultQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<Consult>>('/api/v1/consults/enumerate', query, opts);
+
+export const getConsult = (id: string, opts?: RequestOptions) => get<Consult>(`/api/v1/consults/${encodeURIComponent(id)}`, opts);
+
+export const sendMessage = (request: MessageSendRequest, opts?: RequestOptions) => post<AgentMessage>('/api/v1/messages', request, opts);
+
+export const enumerateMessages = (query: AgentMessageQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<AgentMessage>>('/api/v1/messages/enumerate', query, opts);
+
+export const enumerateMessageThreads = (query: MessageThreadQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<MessageThread>>('/api/v1/message-threads/enumerate', query, opts);
+
+export const getMessageThread = (id: string, opts?: RequestOptions) => get<MessageThreadDetail>(`/api/v1/message-threads/${encodeURIComponent(id)}`, opts);
+
+// Findings (AG-7.1)
+
+/** One page of findings, newest first. */
+export const enumerateFindings = (query: FindingQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<Finding>>('/api/v1/findings/enumerate', query, opts);
+/** One finding with its history. */
+export const getFinding = (id: string, opts?: RequestOptions) => get<FindingDetail>(`/api/v1/findings/${encodeURIComponent(id)}`, opts);
+/** Answer a finding: fixed, rejected, deferred or a duplicate. */
+export const disposeFinding = (id: string, request: FindingDisposeRequest, opts?: RequestOptions) =>
+  post<Finding>(`/api/v1/findings/${encodeURIComponent(id)}/dispose`, request, opts);
+/** Agree with the answer, which closes the finding. */
+export const verifyFinding = (id: string, request: FindingVerifyRequest = {}, opts?: RequestOptions) =>
+  post<Finding>(`/api/v1/findings/${encodeURIComponent(id)}/verify`, request, opts);
+/** Object to the answer: a fix goes back to the addressee, a rejection or deferral becomes a dispute. */
+export const reopenFinding = (id: string, request: FindingVerifyRequest, opts?: RequestOptions) =>
+  post<Finding>(`/api/v1/findings/${encodeURIComponent(id)}/reopen`, request, opts);
 
 // ==================== Hiring and employee templates (2.0.0) ====================
 /** Hire an employee. A hire past a guard comes back with outcome Requested and the id of its hire request. */

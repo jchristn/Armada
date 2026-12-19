@@ -73,12 +73,13 @@ A reroute or tier-up for time spends no recovery allowance. The events are `miss
 from. [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) explains how the next captain is chosen and
 [PIPELINES.md](PIPELINES.md) where the settings live.
 
-## Stages that wait for a person
+## Stages that wait for an answer
 
-A stage whose command prompt nobody answered is stopped and gets the status `WaitingForApproval`. Its work is on the
-mission branch and it holds no captain, so a restart, a lost Harbor or a timeout does not touch it and spends no
-allowance. The answer in Needs You returns it to `Pending`. A cancelled mission or voyage ends it. See
-[CAPTAINS.md](CAPTAINS.md#when-nobody-answers).
+A stage that cannot go on without an answer is stopped and gets the status `WaitingForApproval` (a command prompt or a
+proposal), `AwaitingAnswer` (an escalation) or `AwaitingAmendment` (a changed plan). Its work is on the mission branch and it
+holds no captain, so a restart, a lost Harbor or a timeout does not touch it and spends no allowance. The worktree is kept for
+`waiting.dockKeepMinutes` (30) and then given back. The answer returns the stage to `Pending`. A cancelled mission or voyage
+ends it. See [CAPTAINS.md](CAPTAINS.md#when-nobody-answers) and [ESCALATIONS.md](ESCALATIONS.md#waiting-work).
 
 ## Turns
 
@@ -291,7 +292,9 @@ The other rows for stopped stages do not apply to a stage of kind Release.
 | remote_unavailable_requeue | stopped | any | RemoteUnavailable | left | any | Requeue | mission.redispatched |
 | remote_unavailable_exhausted | stopped | any | RemoteUnavailable | used up | any | Fail | mission.failed |
 | no_op_not_yet_complete | stopped | any | NoOp | any | any | NoAction | |
-| waiting_for_answer | WaitingForApproval | any | any | any | any | NoAction | |
+| waiting_restart | WaitingForApproval, AwaitingAnswer, AwaitingAmendment | any | AdmiralRestart | any | any | NoAction | |
+| waiting_dock_lost | WaitingForApproval, AwaitingAnswer, AwaitingAmendment | any | HostLost | any | any | NoAction | |
+| waiting_no_process | WaitingForApproval, AwaitingAnswer, AwaitingAmendment | any | ModelTimeout, ProcessExit, NoOp | any | any | NoAction | |
 | restart_resume_landing | WorkProduced | MergeAndPush, LocalMerge, PullRequest | AdmiralRestart | left | any | ResumeLanding | mission.landing_handoff_resumed |
 | restart_requeue_merge_entry | WorkProduced | MergeQueue | AdmiralRestart | left | any | ResumeLanding | mission.landing_handoff_requeued |
 | restart_landing_held | WorkProduced | all but None | AdmiralRestart | used up | any | HoldForPerson | mission.landing_handoff_missing |

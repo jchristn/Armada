@@ -30,7 +30,7 @@ namespace Armada.Client.Models
 
 
 
-        /// <summary>Mission/event/signal retention in days; zero disables expiry. Null leaves it unchanged on update.</summary>
+        /// <summary>Mission/event retention in days; zero disables expiry. Null leaves it unchanged on update.</summary>
         public int? DataRetentionDays { get; set; } = null;
 
         /// <summary>API request-history retention in days; zero disables expiry. Null leaves it unchanged on update.</summary>

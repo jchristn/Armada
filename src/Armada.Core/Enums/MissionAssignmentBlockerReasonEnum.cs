@@ -171,6 +171,12 @@ namespace Armada.Core.Enums
         AllowanceExhausted,
 
         /// <summary>
+        /// A blocking finding says that the plan the mission builds from is wrong (2.0.0). It starts when the finding is
+        /// answered: the planner changed the plan, or rejected the finding.
+        /// </summary>
+        AwaitingAmendment,
+
+        /// <summary>
         /// The mission's employee is remote, and its agent cannot be reached, its announcement lapsed, it waits to be accepted,
         /// or its changed Agent Card waits for a person (AG-4.13). It starts when the agent takes work again.
         /// </summary>

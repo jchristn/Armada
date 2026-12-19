@@ -9,7 +9,7 @@ type Translate = (text: string, params?: Record<string, string | number | null |
 
 /** A kind of record the dashboard deletes or purges. */
 export type DeleteProgressKind =
-  | 'fleet' | 'vessel' | 'captain' | 'mission' | 'missionPurge' | 'voyagePurge' | 'dock' | 'signal' | 'event'
+  | 'fleet' | 'vessel' | 'captain' | 'mission' | 'missionPurge' | 'voyagePurge' | 'dock' | 'event'
   | 'mergeEntry' | 'employee' | 'pipeline' | 'playbook' | 'workflowProfile' | 'projectProfile' | 'skill' | 'harbor'
   | 'modelEndpoint' | 'memory' | 'fleetAction' | 'cliPermissionRule' | 'conversation'
   | 'backlogItem' | 'deployment' | 'environment' | 'incident' | 'release' | 'runbook'
@@ -43,7 +43,6 @@ function singular(t: Translate, kind: DeleteProgressKind): string {
     case 'missionPurge': return t('Purging mission');
     case 'voyagePurge': return t('Purging voyage');
     case 'dock': return t('Deleting dock');
-    case 'signal': return t('Deleting signal');
     case 'event': return t('Deleting event');
     case 'mergeEntry': return t('Deleting merge queue entry');
     case 'employee': return t('Deleting employee');
@@ -84,7 +83,6 @@ function plural(t: Translate, kind: DeleteProgressKind, count: number): string {
     case 'missionPurge': return t('{count, plural, one {Purging # mission} other {Purging # missions}}', p);
     case 'voyagePurge': return t('{count, plural, one {Purging # voyage} other {Purging # voyages}}', p);
     case 'dock': return t('{count, plural, one {Deleting # dock} other {Deleting # docks}}', p);
-    case 'signal': return t('{count, plural, one {Deleting # signal} other {Deleting # signals}}', p);
     case 'event': return t('{count, plural, one {Deleting # event} other {Deleting # events}}', p);
     case 'mergeEntry': return t('{count, plural, one {Deleting # merge queue entry} other {Deleting # merge queue entries}}', p);
     case 'employee': return t('{count, plural, one {Deleting # employee} other {Deleting # employees}}', p);

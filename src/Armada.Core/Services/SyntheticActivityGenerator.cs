@@ -28,7 +28,7 @@ namespace Armada.Core.Services
             if (request.ToUtc.Kind != DateTimeKind.Utc || request.ToUtc > now || request.ToUtc < now.AddDays(-276)) throw new ArgumentException("ToUtc must be explicit UTC, not future, with the entire window within the past 366 days.");
         }
 
-        /// <summary>Create or resume historical API, mission, event, signal, Harbor, and token activity.</summary>
+        /// <summary>Create or resume historical API, mission, event, Harbor, and token activity.</summary>
         /// <param name="database">Initialized storage.</param>
         /// <param name="request">Fixed profile.</param>
         /// <param name="tenantId">Owner tenant.</param>
@@ -89,7 +89,6 @@ namespace Armada.Core.Services
                     long input = random.Next(500, 30000);
                     long output = random.Next(50, 4000);
                     await WriteAsync("tokens", () => database.TokenUsage.CreateAsync(new TokenUsageRecord { Id = "tku_syn_" + suffix, TenantId = tenantId, UserId = userId, VesselId = result.VesselId, HarborId = result.HarborId, Source = "synthetic", SourceId = "synthetic:" + request.BatchId, Model = new string[] { "gpt-6.1-sol", "claude-sonnet-4", "gpt-oss:120b" }[runtime], Runtime = runtimes[runtime], InputTokens = input, OutputTokens = output, CachedTokens = (long)(input * random.NextDouble() * 0.8), TotalTokens = input + output, Estimated = true, CreatedUtc = end }, token), result, token).ConfigureAwait(false);
-                    if (i % 4 == 0) await WriteAsync("signals", () => database.Signals.CreateAsync(new Signal { Id = "sig_syn_" + suffix, TenantId = tenantId, UserId = userId, Read = true, Payload = payload, CreatedUtc = end }, token), result, token).ConfigureAwait(false);
                 }
                 for (int hour = 0; hour < 24; hour++)
                 {

@@ -54,9 +54,8 @@ def sync(
 ) -> IdempotentReplayNotice | SyntheticActivityResult:
     """Generate historical synthetic activity for screenshots
 
-     Global admin only. Generates terminal missions, requests, events, read signals, and disabled
-    screenshot Harbor metrics without executing work. Fixed profiles replay without overwriting existing
-    records.
+     Global admin only. Generates terminal missions, requests, events, and disabled screenshot Harbor
+    metrics without executing work. Fixed profiles replay without overwriting existing records.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -83,9 +82,8 @@ async def asyncio(
 ) -> IdempotentReplayNotice | SyntheticActivityResult:
     """Generate historical synthetic activity for screenshots
 
-     Global admin only. Generates terminal missions, requests, events, read signals, and disabled
-    screenshot Harbor metrics without executing work. Fixed profiles replay without overwriting existing
-    records.
+     Global admin only. Generates terminal missions, requests, events, and disabled screenshot Harbor
+    metrics without executing work. Fixed profiles replay without overwriting existing records.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

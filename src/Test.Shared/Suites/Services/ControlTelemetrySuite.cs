@@ -32,8 +32,8 @@ namespace Test.Shared.Suites.Services
         #region Private-Members
 
         private const string SuiteId = "Services.ControlTelemetry";
-        private static readonly string[] _Prefixes = { "armada.turns.", "armada.authority.", "armada.proposals.", "armada.approvals.", "armada.reveals.", "armada.elevations.", "armada.attention.", "armada.guards.", "armada.freezes.", "armada.lineages.", "armada.hires." };
-        private static readonly HashSet<string> _Keys = new HashSet<string>(StringComparer.Ordinal) { "kind", "outcome", "result", "class", "actor", "via", "what", "client", "guard", "action", "scope", "origin", "root", "source", "urgency" };
+        private static readonly string[] _Prefixes = { "armada.turns.", "armada.authority.", "armada.proposals.", "armada.approvals.", "armada.reveals.", "armada.elevations.", "armada.attention.", "armada.guards.", "armada.freezes.", "armada.lineages.", "armada.hires.", "armada.consults.", "armada.messages." };
+        private static readonly HashSet<string> _Keys = new HashSet<string>(StringComparer.Ordinal) { "kind", "outcome", "result", "class", "actor", "via", "what", "client", "guard", "action", "scope", "origin", "root", "source", "urgency", "level", "severity", "target", "disposition", "verification" };
         // The A2A series have their own bounded labels (docs/TELEMETRY.md).
         private static readonly HashSet<string> _A2AKeys = new HashSet<string>(StringComparer.Ordinal) { "method", "protocol", "state", "reason" };
         private static readonly string[] _PublishKeys = { "state", "stage", "dry_run", "condition", "kind", "settlement", "answer", "mode", "reason", "armada_publish_state" };
@@ -183,11 +183,25 @@ namespace Test.Shared.Suites.Services
                 AssertBounded(log, lead.Id, EmployeeFixture.TenantA, "Worker", "nobody");
             }));
 
+            cases.Add(Case("escalations_are_counted", "Escalations, their answers and disputes are counted with bounded labels (AG-7.29)", async () =>
+            {
+                using EscalationRig rig = await EscalationRig.CreateAsync().ConfigureAwait(false);
+                using MeasurementLog log = new MeasurementLog("armada.escalations.", "armada.disputes.");
+                Escalation raised = await rig.Escalations.RaiseAsync(rig.Fx.RunOf(rig.Fx.Builder), new EscalateRequest { Question = "A private question?" }).ConfigureAwait(false);
+                await rig.Escalations.AnswerAsync(rig.Fx.RunOf(rig.Fx.Director), raised.Id, new EscalationAnswerRequest { Answer = "A private answer" }).ConfigureAwait(false);
+                await rig.Disputes.OpenAsync(new DisputeOpening { FindingId = "fnd_metric", TenantId = EmployeeFixture.TenantA, Subject = "A private finding", Author = new DisputePosition { Text = "A private view" }, Addressee = new DisputePosition { Text = "A private rebuttal" } }).ConfigureAwait(false);
+                await rig.Disputes.DecideAsync(rig.Fx.Admin, "fnd_metric", new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Uphold, Reason = "A private reason" }).ConfigureAwait(false);
+                AssertTrue(log.Sum("armada.escalations.total", "kind=question", "level=manager", "outcome=raised") >= 1, "raised");
+                AssertTrue(log.Sum("armada.escalations.total", "level=manager", "outcome=answered") >= 1, "answered");
+                AssertTrue(log.Sum("armada.disputes.total", "outcome=opened") >= 1 && log.Sum("armada.disputes.total", "outcome=upheld") >= 1, "disputes");
+                AssertBounded(log, raised.Id, EmployeeFixture.TenantA, "private", "fnd_");
+            }));
+
             cases.Add(Case("dashboards_and_rules_query_emitted_series", "The dashboards explain every panel, and they and the alert rules query only series and labels that exist", () =>
             {
                 HashSet<string> series = Series();
                 string folder = Path.Combine(DashboardSource.RepoRoot(), "docker", "armada", "observability");
-                foreach (string uid in new[] { "armada-attention", "armada-guards", "armada-organization", "armada-wakes", "armada-a2a", "armada-publishing" })
+                foreach (string uid in new[] { "armada-attention", "armada-guards", "armada-organization", "armada-agent-traffic", "armada-wakes", "armada-a2a", "armada-publishing" })
                 {
                     GrafanaDashboardFile dashboard = JsonSerializer.Deserialize<GrafanaDashboardFile>(File.ReadAllText(Path.Combine(folder, "grafana", "dashboards", uid + ".json")))!;
                     AssertEqual(uid, dashboard.Uid, "uid");
@@ -252,7 +266,7 @@ namespace Test.Shared.Suites.Services
             LineageTelemetry.Tripped(new GuardEvent());
             HiringTelemetry.Hired(false, HireOutcomeEnum.Hired);
             TurnTelemetry.Ended(new Turn(), TurnStateEnum.Finished, DateTime.UtcNow);
-            foreach (Type instruments in new[] { typeof(RetuneTelemetry), typeof(AgentTaskTelemetry), typeof(DirectoryTelemetry), typeof(OrganizationTelemetry), typeof(WakeTelemetry), typeof(TriggerTelemetry), typeof(InboxTelemetry), typeof(Armada.Core.Services.Peers.PeerTelemetry), typeof(Armada.Server.A2A.A2ATelemetry), typeof(Armada.Core.Services.Releases.PublishTelemetry), typeof(Armada.Core.Services.Publishing.PublishingTelemetry), typeof(Armada.Core.Services.Secrets.VaultTelemetry), typeof(Armada.Core.Services.Secrets.SecretDeliveryTelemetry) })
+            foreach (Type instruments in new[] { typeof(RetuneTelemetry), typeof(AgentTaskTelemetry), typeof(DirectoryTelemetry), typeof(OrganizationTelemetry), typeof(WakeTelemetry), typeof(TriggerTelemetry), typeof(InboxTelemetry), typeof(ConsultTelemetry), typeof(MessageTelemetry), typeof(FindingTelemetry), typeof(EscalationTelemetry), typeof(Armada.Core.Services.Peers.PeerTelemetry), typeof(Armada.Server.A2A.A2ATelemetry), typeof(Armada.Core.Services.Releases.PublishTelemetry), typeof(Armada.Core.Services.Publishing.PublishingTelemetry), typeof(Armada.Core.Services.Secrets.VaultTelemetry), typeof(Armada.Core.Services.Secrets.SecretDeliveryTelemetry) })
                 System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(instruments.TypeHandle);
             using TestDatabase unused = TestDatabaseHelper.CreateDatabaseAsync().GetAwaiter().GetResult();
             _ = new ControlTelemetry(unused.Driver);

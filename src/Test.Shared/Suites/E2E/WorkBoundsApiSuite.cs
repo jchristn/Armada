@@ -15,7 +15,7 @@ namespace Test.Shared.Suites.E2E
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Live REST and MCP bounds for missions, voyages, signals, events, and status (bounded enumeration, group A): bulk
+    /// Live REST and MCP bounds for missions, voyages, events, and status (bounded enumeration, group A): bulk
     /// deletes reject more than MaxRequestItems ids on REST and MCP with Code CollectionLimitExceeded and accept the limit
     /// exactly; dispatch rejects oversized mission and playbook lists; mission history rejects too many buckets; the
     /// voyage detail and cancel replies carry counts and no embedded lists; and the voyage progress enumeration pages,
@@ -39,7 +39,7 @@ namespace Test.Shared.Suites.E2E
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            foreach (string entity in new[] { "missions", "voyages", "signals", "events" })
+            foreach (string entity in new[] { "missions", "voyages", "events" })
             {
                 string route = "/api/v1/" + entity + "/delete/multiple";
                 string tool = "delete_" + entity;

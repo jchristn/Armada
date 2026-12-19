@@ -134,6 +134,20 @@ namespace Armada.Core.Harbor
         }
 
         /// <summary>
+        /// Mark the running jobs whose work a freeze holds, and no others.
+        /// </summary>
+        /// <param name="jobIds">The held jobs, as the Admiral named them.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="jobIds"/> is null.</exception>
+        public void SetHeld(ICollection<string> jobIds)
+        {
+            if (jobIds == null) throw new ArgumentNullException(nameof(jobIds));
+            lock (_JobLock)
+            {
+                foreach (HarborJobInfo job in _LiveJobs.Values) job.Held = jobIds.Contains(job.JobId);
+            }
+        }
+
+        /// <summary>
         /// Set the handler that receives a job's activity.
         /// </summary>
         /// <param name="jobId">Job identifier.</param>

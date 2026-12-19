@@ -81,6 +81,11 @@ namespace Armada.Core.Services
         /// <summary>Admin inventory sink for reports bound to an authenticated Harbor link.</summary>
         public Action<string, StorageHostReport>? StorageReportReceived { get; set; }
 
+        /// <summary>
+        /// Which running jobs a freeze holds, told to each Harbor with its heartbeats, or null to say nothing.
+        /// </summary>
+        public HarborHeldJobs? HeldJobs { get; set; } = null;
+
         #region Private-Members
 
         private readonly string _Header = "[HarborConnectionManager] ";
@@ -95,6 +100,7 @@ namespace Armada.Core.Services
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginSetSecretResult>> _PendingLoginSecret = new ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginSetSecretResult>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginCleanupResult>> _PendingLoginCleanup = new ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginCleanupResult>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginReply>> _PendingRuntimeLogin = new ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginReply>>(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRegistryProbeResult>> _PendingRegistryProbe = new ConcurrentDictionary<string, TaskCompletionSource<HarborRegistryProbeResult>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, string> _PendingOwners = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, IHarborJobListener> _JobListeners = new ConcurrentDictionary<string, IHarborJobListener>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<int, HarborJobHandle> _JobsByProcessId = new ConcurrentDictionary<int, HarborJobHandle>();
@@ -406,6 +412,7 @@ namespace Armada.Core.Services
                 HarborRuntimeLoginSetSecretResult secretReply => secretReply.RequestId ?? String.Empty,
                 HarborRuntimeLoginCleanupResult cleanupReply => cleanupReply.RequestId ?? String.Empty,
                 HarborRuntimeLoginReply loginReply => loginReply.RequestId ?? String.Empty,
+                HarborRegistryProbeResult probeReply => probeReply.RequestId ?? String.Empty,
                 HarborDeferredLaunchAck deferredReply => deferredReply.RequestId ?? String.Empty,
                 _ => null
             };
@@ -694,6 +701,27 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Have a connected Harbor ask a package registry with a key it holds. Returns null when it does not answer in time.
+        /// </summary>
+        /// <param name="harborId">The Harbor.</param>
+        /// <param name="request">The request. It names the key and never carries its value.</param>
+        /// <param name="timeoutMs">Timeout in milliseconds; values below 1 mean wait indefinitely.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The answer, or null on timeout.</returns>
+        /// <exception cref="ArgumentNullException">harborId or request is null.</exception>
+        /// <exception cref="InvalidOperationException">The Harbor is not connected, cannot do it, or its link closes first.</exception>
+        public async Task<HarborRegistryProbeResult?> SendRegistryProbeAsync(string harborId, HarborRegistryProbeRequest request, int timeoutMs, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
+            ArgumentNullException.ThrowIfNull(request);
+            if (!_Connections.TryGetValue(harborId, out HarborConnection? connection) || connection == null)
+                throw new InvalidOperationException("Harbor " + harborId + " is not connected.");
+            if (!HarborCapabilityFlags.Supports(connection.Capabilities, HarborCapabilityFlags.RegistryProbe))
+                throw new InvalidOperationException("Harbor " + harborId + " cannot ask a registry (capability '" + HarborCapabilityFlags.RegistryProbe + "'); update it.");
+            return await SendAndWaitAsync(harborId, connection, request, request.RequestId, _PendingRegistryProbe, timeoutMs, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// The connected Harbors and where each runs, for the containment level.
         /// </summary>
         /// <returns>The Harbors, by name.</returns>
@@ -920,6 +948,7 @@ namespace Armada.Core.Services
 
             _JobListeners[request.JobId] = listener;
             _JobOwners[request.JobId] = harborId;
+            HeldJobs?.OnLaunch(request);
 
             // Record before sending, so a Harbor that starts the job at once finds the record.
             if (Metrics != null) await Metrics.OnLaunchAsync(harborId, connection!.TenantId, request, token).ConfigureAwait(false);
@@ -1394,7 +1423,7 @@ namespace Armada.Core.Services
                     {
                         try
                         {
-                            await connection!.SendAsync(new HarborHeartbeatAck { Sequence = heartbeat.Sequence.Value, LastJobSequence = LastJobSequence(harborId) }, token).ConfigureAwait(false);
+                            await connection!.SendAsync(new HarborHeartbeatAck { Sequence = heartbeat.Sequence.Value, LastJobSequence = LastJobSequence(harborId), HeldJobIds = HeldJobs?.Current(harborId) }, token).ConfigureAwait(false);
                         }
                         catch (Exception e) when (!(e is OperationCanceledException))
                         {
@@ -1408,6 +1437,7 @@ namespace Armada.Core.Services
                     TrackReportedJobs(harborId, heartbeat.LiveJobIds ?? new List<string>(), now);
                 }
 
+                if (linked && HeldJobs != null) await HeldJobs.RefreshAsync(harborId, heartbeat.LiveJobIds ?? new List<string>(), token).ConfigureAwait(false);
                 if (linked && heartbeat.StorageReport != null) StorageReportReceived?.Invoke(harborId, heartbeat.StorageReport);
                 if (Metrics != null) await Metrics.OnHeartbeatAsync(harborId, heartbeat, token).ConfigureAwait(false);
 
@@ -1457,6 +1487,13 @@ namespace Armada.Core.Services
             {
                 if (_PendingLoginCleanup.TryRemove(cleanupResult.RequestId, out TaskCompletionSource<HarborRuntimeLoginCleanupResult>? pendingCleanup))
                     pendingCleanup.TrySetResult(cleanupResult);
+                return;
+            }
+
+            if (message is HarborRegistryProbeResult probeResult)
+            {
+                if (_PendingRegistryProbe.TryRemove(probeResult.RequestId, out TaskCompletionSource<HarborRegistryProbeResult>? pendingProbe))
+                    pendingProbe.TrySetResult(probeResult);
                 return;
             }
 
@@ -1568,6 +1605,7 @@ namespace Armada.Core.Services
             _StartedJobs.TryRemove(jobId, out byte _);
             _VanishedSince.TryRemove(jobId, out DateTime _);
             _RestoredSince.TryRemove(jobId, out DateTime _);
+            HeldJobs?.Forget(jobId);
         }
 
         private void TrackReportedJobs(string harborId, List<string> liveJobIds, DateTime now)
@@ -1796,6 +1834,7 @@ namespace Armada.Core.Services
                 if (_PendingLoginSecret.TryGetValue(owner.Key, out TaskCompletionSource<HarborRuntimeLoginSetSecretResult>? secret) && secret.TrySetException(reason)) failed++;
                 if (_PendingLoginCleanup.TryGetValue(owner.Key, out TaskCompletionSource<HarborRuntimeLoginCleanupResult>? cleanup) && cleanup.TrySetException(reason)) failed++;
                 if (_PendingRuntimeLogin.TryGetValue(owner.Key, out TaskCompletionSource<HarborRuntimeLoginReply>? login) && login.TrySetException(reason)) failed++;
+                if (_PendingRegistryProbe.TryGetValue(owner.Key, out TaskCompletionSource<HarborRegistryProbeResult>? probe) && probe.TrySetException(reason)) failed++;
             }
             return failed;
         }

@@ -918,34 +918,6 @@ namespace Armada.Core.Client
 
         #endregion
 
-        #region Public-Methods-Signals
-
-        /// <summary>
-        /// List signals.
-        /// </summary>
-        public async Task<EnumerationResult<Signal>?> ListSignalsAsync(CancellationToken token = default)
-        {
-            return await GetAsync<EnumerationResult<Signal>>("/api/v1/signals", token).ConfigureAwait(false);
-        }
-
-        /// <summary>
-        /// Enumerate signals with pagination and filtering.
-        /// </summary>
-        public async Task<EnumerationResult<Signal>?> EnumerateSignalsAsync(EnumerationQuery? query = null, CancellationToken token = default)
-        {
-            return await PostAsync<EnumerationResult<Signal>, EnumerationQuery>("/api/v1/signals/enumerate", query ?? new EnumerationQuery(), token).ConfigureAwait(false);
-        }
-
-        /// <summary>
-        /// Create a signal.
-        /// </summary>
-        public async Task<Signal?> CreateSignalAsync(Signal signal, CancellationToken token = default)
-        {
-            return await PostAsync<Signal, Signal>("/api/v1/signals", signal, token).ConfigureAwait(false);
-        }
-
-        #endregion
-
         #region Public-Methods-Events
 
         /// <summary>

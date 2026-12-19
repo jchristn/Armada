@@ -36,7 +36,8 @@ employee changes a definition only this way: `update_employee` refuses it. With 
 back once, as itself; a locked field, a revision that was tried or rolled back before, and a second rollback take a person.
 The hire of an employee is no retune, so it counts against neither the guards nor `RetuneLimit`.
 
-Evidence is a list of ids: missions (`msn_`), stage outcomes (`sto_`) or memories (`mem_`) of the employee being retuned.
+Evidence is a list of ids: missions (`msn_`), stage outcomes (`sto_`) or memories (`mem_`) of the employee being retuned, or
+[retrospectives](LINEAGE.md#retrospectives) (`rtp_`) of lineages it took part in.
 Each is checked; one that is missing or about someone else is refused with `EvidenceRequired`.
 
 ## Limits on authority
@@ -57,8 +58,9 @@ A delegated item may only narrow these.
 | `RetuneOscillation` | On | A self-initiated retune that brings back an earlier revision; a person decides (`NeedsApproval`) |
 | `ShadowReplays` | 20 replays per shadow run | A shadow run asking for more |
 
-A trip answers `GuardTripped` with the guard named, records a guard event and counts in `armada.guard.trips.total`. The
-settings are `guards.retuneInterval`, `guards.retuneEvidence`, `guards.retuneOscillation` and `guards.shadowReplays`.
+A trip answers `GuardTripped` with the guard named, records a guard event and counts in `armada_guards_trips_total`. The
+settings are `guards.retuneInterval`, `guards.retuneEvidence`, `guards.retuneOscillation` and `guards.shadowReplays`; see
+[GUARDS.md](GUARDS.md#changing-a-limit).
 
 ## Locks
 

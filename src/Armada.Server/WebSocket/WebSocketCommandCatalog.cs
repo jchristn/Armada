@@ -356,14 +356,12 @@ namespace Armada.Server.WebSocket
             list.Add(Call("CLI permissions", "update_cli_permission_rule", "PUT", "/cli-permissions/rules/{id}"));
             list.Add(Call("CLI permissions", "delete_cli_permission_rule", "DELETE", "/cli-permissions/rules/{id}"));
 
-            // Signals and events
-            list.Add(List("Signals and events", "list_signals", "/signals/enumerate"));
-            list.Add(Call("Signals and events", "send_signal", "POST", "/signals"));
-            list.Add(List("Signals and events", "list_events", "/events/enumerate"));
-            list.Add(Call("Signals and events", "get_event", "GET", "/events/{id}"));
-            list.Add(Call("Signals and events", "delete_event", "DELETE", "/events/{id}"));
-            list.Add(Call("Signals and events", "delete_events", "POST", "/events/delete/multiple"));
-            list.Add(List("Signals and events", "list_history", "/history/enumerate"));
+            // Events and history
+            list.Add(List("Events and history", "list_events", "/events/enumerate"));
+            list.Add(Call("Events and history", "get_event", "GET", "/events/{id}"));
+            list.Add(Call("Events and history", "delete_event", "DELETE", "/events/{id}"));
+            list.Add(Call("Events and history", "delete_events", "POST", "/events/delete/multiple"));
+            list.Add(List("Events and history", "list_history", "/history/enumerate"));
 
             // Docks
             list.Add(List("Scratch workspaces and artifacts", "list_scratch_workspaces", "/scratch-workspaces/enumerate"));
@@ -427,6 +425,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Inbox", "get_inbox_item", "GET", "/inbox/{id}"));
             list.Add(Call("Inbox", "answer_inbox_item", "POST", "/inbox/{id}/answer"));
             list.Add(Call("Inbox", "snooze_inbox_item", "POST", "/inbox/{id}/snooze"));
+            list.Add(Call("Inbox", "dismiss_inbox_notices", "POST", "/inbox/dismiss"));
             list.Add(List("Executives and conversations", "list_conversation_work", "/conversations/{id}/work/enumerate"));
             list.Add(Call("Executives and conversations", "get_conversation_work", "GET", "/conversations/{id}/work/{workId}"));
             list.Add(List("Executives and conversations", "list_conversation_work_missions", "/conversations/{id}/work/{workId}/missions/enumerate"));
@@ -440,6 +439,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Employees and the organization", "update_employee", "PUT", "/employees/{id}"));
             list.Add(Call("Employees and the organization", "retire_employee", "DELETE", "/employees/{id}"));
             list.Add(Call("Employees and the organization", "get_employee_duties", "GET", "/employees/{id}/duties"));
+            list.Add(Call("Employees and the organization", "get_employee_track_record", "GET", "/employees/{id}/track-record"));
             list.Add(Call("Employees and the organization", "get_employee_revision", "GET", "/employees/{id}/revisions/{number}"));
             list.Add(Call("Employees and the organization", "rollback_employee", "POST", "/employees/{id}/revisions/{number}/rollback"));
             list.Add(List("Employees and the organization", "list_authority", "/employees/{id}/authority/enumerate"));
@@ -493,11 +493,34 @@ namespace Armada.Server.WebSocket
 
             // Lineages and freezes
             list.Add(Call("Lineages and freezes", "get_lineage", "GET", "/lineages/{id}"));
+            list.Add(Call("Lineages and freezes", "get_lineage_retrospective", "GET", "/lineages/{id}/retrospective"));
             list.Add(Call("Lineages and freezes", "close_lineage", "POST", "/lineages/{id}/close"));
+
+            // Consults and messages
+            list.Add(Call("Consults and messages", "get_consult", "GET", "/consults/{id}"));
+            list.Add(Call("Consults and messages", "send_message", "POST", "/messages"));
+            list.Add(Call("Consults and messages", "get_message_thread", "GET", "/message-threads/{id}"));
+
+            // Guards
+            list.Add(Call("Guards", "get_guards", "GET", "/guards"));
+            list.Add(Call("Guards", "set_guard", "PUT", "/guards"));
+            list.Add(Call("Guards", "clear_guard", "DELETE", "/guards/{setting}"));
+            list.Add(Call("Guards", "explain_guard", "GET", "/guards/effective"));
 
             // Agent tasks
             list.Add(Call("Agent tasks", "create_agent_task", "POST", "/agent-tasks"));
             list.Add(Call("Agent tasks", "get_agent_task", "GET", "/agent-tasks/{id}"));
+            list.Add(Call("Escalations", "get_escalation", "GET", "/escalations/{id}"));
+            list.Add(Call("Escalations", "answer_escalation", "POST", "/escalations/{id}/answer"));
+            list.Add(Call("Escalations", "pass_up_escalation", "POST", "/escalations/{id}/pass-up"));
+            list.Add(Call("Disputes", "get_dispute", "GET", "/disputes/{id}"));
+            list.Add(Call("Disputes", "decide_dispute", "POST", "/disputes/{id}/decide"));
+
+            // Findings
+            list.Add(Call("Findings", "get_finding", "GET", "/findings/{id}"));
+            list.Add(Call("Findings", "dispose_finding", "POST", "/findings/{id}/dispose"));
+            list.Add(Call("Findings", "verify_finding", "POST", "/findings/{id}/verify"));
+            list.Add(Call("Findings", "reopen_finding", "POST", "/findings/{id}/reopen"));
             list.Add(Call("Agent tasks", "cancel_agent_task", "POST", "/agent-tasks/{id}/cancel"));
 
             // A2A management (AG-4.23). The protocol endpoints under /a2a are exceptions: A2A has bindings of its own.
@@ -530,6 +553,11 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Lineages and freezes", "preview_freeze", "POST", "/freezes/preview"));
             list.Add(Call("Lineages and freezes", "get_freeze", "GET", "/freezes/{id}"));
             list.Add(Call("Lineages and freezes", "unfreeze", "POST", "/freezes/{id}/release"));
+
+            // Budgets
+            list.Add(Call("Budgets", "set_budget", "POST", "/budgets"));
+            list.Add(Call("Budgets", "get_budget", "GET", "/budgets/{id}"));
+            list.Add(Call("Budgets", "clear_budget", "DELETE", "/budgets/{id}"));
 
             // Directory, Agent Cards and team connections
             list.Add(Call("Directory and cards", "find_employees", "GET", "/directory"));
@@ -730,6 +758,7 @@ namespace Armada.Server.WebSocket
             list.Add(List("Batteries and reliability", "list_battery_runs", "/battery/runs/enumerate"));
             list.Add(Call("Batteries and reliability", "get_battery_run", "GET", "/battery/runs/{id}"));
             list.Add(Call("Batteries and reliability", "run_battery", "POST", "/battery/runs"));
+            list.Add(Call("Batteries and reliability", "run_reviewer_battery", "POST", "/battery/reviewer-runs"));
             list.Add(Call("Batteries and reliability", "cancel_battery_run", "POST", "/battery/runs/{id}/cancel"));
             list.Add(List("Batteries and reliability", "list_battery_results", "/battery/runs/{id}/results/enumerate"));
             list.Add(Call("Batteries and reliability", "get_reliability_summary", "GET", "/reliability/summary"));
@@ -818,7 +847,6 @@ namespace Armada.Server.WebSocket
                 Type("missions", "/missions/enumerate", "mission"),
                 Type("voyages", "/voyages/enumerate", "voyage"),
                 Type("docks", "/docks/enumerate", "dock"),
-                Type("signals", "/signals/enumerate", "signal"),
                 Type("events", "/events/enumerate", "event"),
                 Type("merge_queue", "/merge-queue/enumerate", "mergequeue", "merge_entries"),
                 Type("objectives", "/objectives/enumerate", "objective"),
@@ -844,12 +872,20 @@ namespace Armada.Server.WebSocket
                 Type("conversation_tool_calls", "/conversations/{id}/tool-calls/enumerate", "conversation_tool_call"),
                 Type("proposals", "/conversations/{id}/proposals/enumerate", "proposal"),
                 Type("lineages", "/lineages/enumerate", "lineage"),
+                Type("consults", "/consults/enumerate", "consult"),
+                Type("messages", "/messages/enumerate", "message"),
+                Type("message_threads", "/message-threads/enumerate", "message_thread"),
                 Type("agent_tasks", "/agent-tasks/enumerate", "agent_task"),
                 Type("reports", "/reports/enumerate", "report"),
                 Type("notification_endpoints", "/notification-endpoints/enumerate", "notification_endpoint"),
                 Type("standing_orders", "/standing-orders/enumerate", "standing_order"),
                 Type("wakes", "/wakes/enumerate", "wake"),
+                Type("escalations", "/escalations/enumerate", "escalation"),
+                Type("disputes", "/disputes/enumerate", "dispute"),
+                Type("findings", "/findings/enumerate", "finding"),
                 Type("freezes", "/freezes/enumerate", "freeze"),
+                Type("guard_events", "/guards/events/enumerate", "guard_event"),
+                Type("budgets", "/budgets/enumerate", "budget"),
                 Type("team_connections", "/team-connections/enumerate", "team_connection", "connections"),
                 Type("trials", "/trials/enumerate", "trial"),
                 Type("employee_templates", "/employee-templates/enumerate", "employee_template"),

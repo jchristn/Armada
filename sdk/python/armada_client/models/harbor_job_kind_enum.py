@@ -3,6 +3,7 @@ from ..enums import OpenStrEnum
 
 class HarborJobKindEnum(OpenStrEnum):
     ASK_TURN = "AskTurn"
+    CONSULT = "Consult"
     CONTEXT_BUILD = "ContextBuild"
     MISSION = "Mission"
     MODEL_PROBE = "ModelProbe"

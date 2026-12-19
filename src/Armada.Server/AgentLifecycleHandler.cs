@@ -798,10 +798,12 @@ namespace Armada.Server
         {
             if (secrets == null) return;
             foreach (string line in secrets.Describe()) LaunchPlanner.WriteMissionLogNote(logFilePath, line);
-            if (EmitPayloadEventAsync == null) return;
             foreach (SecretWithheld missing in secrets.Missing())
-                await EmitPayloadEventAsync(SecretGrant.WithheldEventType, "Secret " + missing.SecretName + " was not given to the run: " + missing.Message, "secret_grant", missing.GrantId,
+            {
+                _WebSocketHub?.BroadcastSecretWithheld(mission, missing);
+                if (EmitPayloadEventAsync != null) await EmitPayloadEventAsync(SecretGrant.WithheldEventType, "Secret " + missing.SecretName + " was not given to the run: " + missing.Message, "secret_grant", missing.GrantId,
                     null, mission.Id, mission.VesselId, mission.VoyageId, missing).ConfigureAwait(false);
+            }
         }
 
         /// <summary>
@@ -973,9 +975,8 @@ namespace Armada.Server
                     // Status lines are recorded here as informational progress only. A mission status change is
                     // applied by HandleAgentStdout, from the agent's own stdout, and only for the agent-reportable
                     // InProgress/Testing phase toggle (MissionStateMachine.IsAgentReportableTransition).
-                    Signal dbSignal = new Signal(SignalTypeEnum.Progress, "[" + signal.Type + "] " + signal.Value);
-                    dbSignal.FromCaptainId = capturedCaptainId;
-                    await _Database.Signals.CreateAsync(dbSignal).ConfigureAwait(false);
+                    Mission? mission = await _Database.Missions.ReadAsync(targetMissionId).ConfigureAwait(false);
+                    if (mission != null) await MissionActivityEvents.RecordAsync(_Database, _Logging, MissionActivityEvents.Progress, "[" + signal.Type + "] " + signal.Value, mission, capturedCaptainId).ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {

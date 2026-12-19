@@ -21,7 +21,7 @@ Developer setup, the code layout, and the test tooling are in
 |---|---|
 | **Executives** | Conversations with an executive (the bar at the top names it and opens the list of executives, with **New executive**): streaming replies with thinking and tool steps, `/` commands (quick actions and forms, `/new`, `/rename`, and more), the captain picker, request cards, CLI permission cards, live work cards, and the captain's report when work finishes (tagged "Report"). **Shared with me** lists the conversations people of the office share with you, read-only |
 | **Needs You** | Everything that needs you, decided in place: **Waiting for your answer** (requests of employees, hire and retune requests, CLI permission requests, mission reviews, deployment approvals), **Problems to fix** (failed landings to retry, failed missions to restart, stalled captains to stop) and **Good to know**; filters for requests, problems and notices and for one executive, 20 at a time; **Your answers** below; recent alerts last |
-| **Work** | Home (status, KPIs, health, mission history, voyage progress, recent missions and signals), Missions, Voyages and Create Voyage, Dispatch, Merge Queue, the Black Box (a Missions tab), and the Build, Delivery, Configuration, Activity, and Server sections |
+| **Work** | Home (status, KPIs, health, mission history, voyage progress, recent missions and events), Missions, Voyages and Create Voyage, Dispatch, Merge Queue, the Black Box (a Missions tab), and the Build, Delivery, Configuration, Activity, and Server sections |
 | **More** | Server profiles, preferences (theme, language, Face ID unlock and saved password, notifications), the notification center, and sign-out |
 
 In a conversation, typing `/` opens the command menu: the quick actions plus `/new` (also `/clear`), `/help`, `/summarize`,
@@ -76,7 +76,7 @@ group starts collapsed, and tapping its heading (or **Expand all**) shows its re
 Specify, Build, Test, Judge), and it decides what the stage has to hand in. An employee opens with a **Summary** (who
 hired it and when, or that it is built into Armada; its direct reports and the size of its team; **Incoming**, how many
 items wait for it in its inbox; **Talk**, which opens a
-conversation with it), then **Overview** (manager, direct reports, state), **Definition** (duties,
+conversation with it and answers while you wait; and **Leave a message**, a note it reads at its next run), then **Overview** (manager, direct reports, state), **Definition** (duties,
 prompt, captain priorities, tier-up ladder, constraints) and **History**: its revisions, newest first, each with who
 wrote it (and the person who asked, if one did), why, what it changed, and the definition it holds; an administrator can restore an older one, which writes a new revision. An
 employee is retired, never deleted: **Retire** shows the work, reports and permissions that stop with it, and asks who
@@ -101,6 +101,12 @@ An executive's page has, besides its desk and members, **Reports** and **Orders*
 - **Pinned notes** on an employee are the notes it always reads, each with who wrote it and when; a note that came from
   outside content says so. Notes are written on the dashboard.
 - **Activity > Agent Acts** lists what employees did and whether a permission allowed it, a person approved it or it was refused.
+
+**What came of a piece of work.** A lineage (an activity's **Lineages** tab, or the link on a card in Needs You) shows how
+close it is to its limits (`Hop 5 of 8`), what it took once it has ended, and what the reviewers found: each finding with
+its file and line and, in a few words, what was done about it. A finding opens with the whole of it: what would settle
+it, the answer, the commit, and who decided when two employees disagreed. Below are its disputes and the questions that
+went up, with their answers. See [FEEDBACK.md](FEEDBACK.md).
 
 **Hire requests and retune requests** arrive in **Needs You** like any other request of an employee. A hire request
 shows who would be hired, under whom, with which duties, template and instructions, and the authority asked for. A
@@ -169,6 +175,16 @@ server cannot be reached, the app signs out on the phone and says that the sessi
   what permission is missing. Its choices are **Approve**, **Deny** (with an optional reason the employee reads),
   **Approve and allow from now on** (shows exactly what the employee may then do without asking and where to take it
   back, and needs the confirmation above) and **Snooze** (an hour, four hours, until tomorrow, a week).
+- **A question that went up** shows who asks, the question, what the employee needs you to know, and each option as a
+  button, with the one it would choose marked **Recommended**. **Answer in words** takes an answer of your own.
+- **A dispute** shows the finding, then both sides with what each points to, then four choices: the finding stands, it
+  is dropped, the plan changes, or the specification changes. A reason is required, and both sides read it.
+- **A limit that stopped work** says in one sentence what was reached. **Let it go on** releases the work, **Go on with
+  a higher limit** raises the limit for this piece of work only, and **End this work** cancels what waits, after a
+  confirmation. Work that runs for many days asks the same way whether it should go on.
+- **Good to know** holds warnings such as a budget that is almost used. **Dismiss these notices** clears them.
+- **A notification** of any of these opens that item first in Needs You (`/inbox?item=<id>`). When somebody answered it
+  in the meantime, the page says so.
 - **Every answer shows whether it was sent.** It is **Sending**, then **Sent**; when the connection breaks before the
   Admiral confirms, it reads **Not confirmed yet** and the app checks again every 10 seconds, when the connection
   returns and when the app comes back to the front, until it knows whether the answer arrived or did not (then
@@ -252,6 +268,7 @@ The Admiral can notify your phone about the things that need a person, the same 
 | Category | When | Who gets it |
 |---|---|---|
 | Employee request | An employee asks for approval (`proposal`) | The executive's owner and approvers |
+| Question, dispute or limit | An employee's question went up to you (kind `escalation`), two employees disagree and you decide (`dispute`), a limit stopped work (`guard_freeze`), or long work asks whether to go on (`lineage_renewal`). They share the switch of employee requests | The executive's owner and approvers |
 | CLI permission | A captain asks to use a tool | The owner and the tenant's admins |
 | Mission review | A mission is waiting for review | The owner and the tenant's admins |
 | Deployment approval | A deployment is waiting for approval | The owner and the tenant's admins |
@@ -259,7 +276,9 @@ The Admiral can notify your phone about the things that need a person, the same 
 | Mission tiered up | A mission moved to the next captain on its employee's tier-up ladder (one per tier-up; category `MissionTieredUp`, kind `tiered_up`) | The owner (the tenant's admins when there is no active owner) |
 | Recovery exhausted | A failed mission used up its rescue attempts and needs a person (one per recovery incident) | The owner and the tenant's admins |
 | Runtime login | A login signed out or expired (kind `login_signed_out`, once until it verifies again), or its automatic renewal failed twice in a row (kind `login_renewal_failed`) | The login's owner and the tenant's admins |
-
+| Release approval | A release waits for its version, or a withdrawal for a yes or no (category `ReleaseApproval`) | Whoever started it and the tenant's admins |
+| Release result | A release was published (`release_published`), or failed or stopped until a person acts (`release_failed`); category `ReleaseResult` | Whoever started it (the tenant's admins when there is no active owner) |
+| Registry key | The key of a registry has three days left, expired or was refused (category `KeyExpiry`) | The tenant's admins |
 | Executive brief | An executive filed its brief (category `Brief`, kind `brief`) | The executive's owner |
 | Wake needs you | A standing order's wake ended in Attention or Escalated (category `WakeAttention`, kind `wake_attention`), or an order was paused after failures (`standing_order_paused`) | The executive's owner |
 
@@ -321,8 +340,15 @@ app never acts on one that does not name a device it registered, but it can stil
 belongs to one user at a time: when another account registers the same phone, the previous registration is deleted
 and the new one gets a new device id.
 
-Two categories belong to publishing: `ReleaseApproval` when a version or a withdrawal waits for a person, and `KeyExpiry` when a
-registry key has three days left, expired or was refused.
+A release that waits for its version is decided from its card in Needs You: the proposed number and the alternatives (or one
+you type), what changed, where the packages go, and what cannot be undone. Approving always asks for a fresh biometric
+check (the password when the device has none enrolled), and never works from the notification itself. The release page shows
+every step and package, why a release stopped, and lets an administrator try again, go on, stop or ask for a withdrawal.
+Keys are never typed or shown on a phone; registries, grants and release settings are on the dashboard.
+
+Three categories belong to publishing: `ReleaseApproval` when a version or a withdrawal waits for a person, `ReleaseResult` when
+a release is published, fails or stops until a person acts, and `KeyExpiry` when a registry key has three days left, expired or
+was refused. A dry run sends nothing. None of them can be answered from the lock screen.
 
 The device API (`/api/v1/push/devices`) and the payload format are documented in
 [REST_API.md](REST_API.md#push-notifications).

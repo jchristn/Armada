@@ -15,6 +15,15 @@ namespace Armada.Core.Services
     /// </summary>
     public sealed class LineageService
     {
+        #region Public-Members
+
+        /// <summary>
+        /// Counts what a lineage took. Set at startup.
+        /// </summary>
+        public LineageRetrospectiveService? Retrospectives { get; set; } = null;
+
+        #endregion
+
         #region Private-Members
 
         private const int _MaxListed = 100;
@@ -84,6 +93,23 @@ namespace Armada.Core.Services
                 Caused = (await _Database.Lineages.EnumeratePageAsync(page, tenant, new LineageCriteria { CausedByLineageId = lineage.Id }, token).ConfigureAwait(false)).Objects,
                 GuardEvents = (await _Database.GuardEvents.EnumeratePageAsync(page, tenant, new GuardEventCriteria { RootLineageId = lineage.RootLineageId }, token).ConfigureAwait(false)).Objects
             };
+        }
+
+        /// <summary>
+        /// What a lineage took: stored when it closed, or counted now for an open one.
+        /// </summary>
+        /// <param name="caller">Who asks.</param>
+        /// <param name="id">Lineage ID.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The retrospective.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        /// <exception cref="KeyNotFoundException">No such lineage, or the caller may not see it.</exception>
+        /// <exception cref="InvalidOperationException">This service was started without retrospectives.</exception>
+        public async Task<LineageRetrospective> ReadRetrospectiveAsync(AuthContext caller, string id, CancellationToken token = default)
+        {
+            Lineage lineage = await ReadVisibleAsync(caller, id, token).ConfigureAwait(false);
+            if (Retrospectives == null) throw new InvalidOperationException("Retrospectives are not available here.");
+            return await Retrospectives.ReadAsync(lineage, token).ConfigureAwait(false);
         }
 
         /// <summary>

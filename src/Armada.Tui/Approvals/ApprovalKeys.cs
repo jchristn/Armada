@@ -4,6 +4,7 @@ namespace Armada.Tui.Approvals
     using System.Collections.Generic;
     using Armada.Core.Models;
     using Armada.Core.Services.Hiring;
+    using Armada.Tui.Screens.Publishing;
     using Armada.Tui.Services;
 
     /// <summary>
@@ -47,6 +48,8 @@ namespace Armada.Tui.Approvals
                 default: break;
             }
 
+            string? feedback = FeedbackApprovals.Label(item.Inbox);
+            if (feedback != null) return feedback;
             switch (item.Inbox?.Kind)
             {
                 case InboxItemKinds.MergeFailed: return "Failed merge";
@@ -55,7 +58,7 @@ namespace Armada.Tui.Approvals
                 case InboxItemKinds.CardChanged: return "Changed Agent Card";
                 case InboxItemKinds.BackgroundJobFailed: return "Failed job";
                 case InboxItemKinds.WakeAttention: return "Wake needs you";
-                default: return "Other";
+                default: return PublishingInbox.Label(item.Inbox?.Kind) ?? "Other";
             }
         }
 
@@ -110,12 +113,14 @@ namespace Armada.Tui.Approvals
                     Add(keys, "a", "Suggested actions");
                     break;
                 default:
+                    keys.AddRange(PublishingInbox.Keys(item.Inbox));
                     if (item.Inbox?.Kind != InboxItemKinds.WakeAttention) break;
                     Add(keys, "u", "Resume the order");
                     Add(keys, "p", "Pause the order");
                     break;
             }
 
+            keys.AddRange(FeedbackApprovals.Keys(item.Inbox));
             Add(keys, "z", "Snooze");
             return keys;
         }

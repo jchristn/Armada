@@ -9,11 +9,10 @@ import Pipelines from './Pipelines';
 import Voyages from './Voyages';
 import Captains from './Captains';
 import { columnStorageKey } from '../lib/useColumnVisibility';
-import Signals from './Signals';
 import Events from './Events';
 import {
   listCaptains, listDocks, listEvents, listFleets, listModelEndpoints, enumerateModelEndpoints, enumerateEmployees, listPipelines,
-  listPromptTemplates, listSignals, listVessels, listVoyages,
+  listPromptTemplates, listVessels, listVoyages,
 } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import { asPage } from '../test/asPage';
@@ -23,7 +22,7 @@ vi.mock('armada-ai-client', async (importOriginal) => {
   return {
     ...actual,
     listFleets: vi.fn(), listVessels: vi.fn(), listPipelines: vi.fn(), listDocks: vi.fn(), listCaptains: vi.fn(),
-    enumerateEmployees: vi.fn(), listPromptTemplates: vi.fn(), listVoyages: vi.fn(), listSignals: vi.fn(), listEvents: vi.fn(),
+    enumerateEmployees: vi.fn(), listPromptTemplates: vi.fn(), listVoyages: vi.fn(), listEvents: vi.fn(),
     listModelEndpoints: vi.fn(),
     enumerateModelEndpoints: vi.fn(),
   };
@@ -62,7 +61,6 @@ beforeEach(() => {
     { id: 'vyg_1', title: 'Gateway hardening', status: 'InProgress', landingMode: 'MergeAndPush', createdUtc: CREATED },
     { id: 'vyg_2', title: 'Docs sweep', status: 'InProgress', landingMode: null, createdUtc: CREATED },
   ]));
-  vi.mocked(listSignals).mockResolvedValue(page([{ id: 'sig_1', type: 'Nudge', fromCaptainId: null, toCaptainId: null, read: false, payload: 'hello', createdUtc: CREATED }]));
   vi.mocked(listEvents).mockResolvedValue(page([{ id: 'evt_1', eventType: 'mission.created', entityType: 'mission', entityId: 'msn_1', captainId: null, missionId: 'msn_1', vesselId: null, voyageId: 'vyg_1', message: 'Mission created', createdUtc: CREATED }]));
   vi.mocked(listModelEndpoints).mockResolvedValue(page([]));
   vi.mocked(enumerateModelEndpoints).mockImplementation((async () => asPage(await listModelEndpoints())) as never);
@@ -82,7 +80,6 @@ const CASES: Case[] = [
   { name: 'Pipelines', element: <Pipelines />, rowText: 'Reviewed', locked: ['Name', 'ID'] },
   { name: 'Voyages', element: <Voyages />, rowText: 'Gateway hardening', locked: ['Title', 'ID'] },
   { name: 'Captains', element: <Captains />, rowText: 'alpha', locked: ['Name', 'ID'] },
-  { name: 'Signals', element: <Signals />, rowText: 'sig_1', locked: ['ID'] },
   { name: 'Events', element: <Events />, rowText: 'evt_1', locked: ['ID'] },
 ];
 
@@ -162,12 +159,4 @@ describe('batch A space fixes', () => {
     expect(row.querySelector('td[data-col="heartbeat"]')).toHaveClass('cell-nowrap');
   });
 
-  it('Signals moved the pager, auto-refresh and refresh out of a separate wrapper line into the table toolbar', async () => {
-    const { container } = render(<MemoryRouter><Signals /></MemoryRouter>);
-    await screen.findByText('sig_1');
-    const bar = container.querySelector('.data-table > .pagination-bar') as HTMLElement;
-    expect(bar).not.toBeNull();
-    expect(within(bar).getByRole('button', { name: 'Next' })).toBeInTheDocument();
-    expect(within(bar).getByLabelText('Auto-refresh interval')).toBeInTheDocument();
-  });
 });

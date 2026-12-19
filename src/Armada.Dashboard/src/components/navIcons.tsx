@@ -44,7 +44,6 @@ export const icons: Record<string, ReactNode> = {
   blackbox: svg(<><rect x="3" y="6" width="18" height="14" rx="2" /><path d="M8 6V4h8v2" /><path d="M12 10v4" /><path d="M12 17h.01" /></>),
   activity: svg(<><path d="M3 12h18" /><path d="M12 3v18" /><circle cx="12" cy="12" r="9" /></>),
   history: svg(<><path d="M3 12h18" /><path d="M12 3v18" /><circle cx="12" cy="12" r="9" /></>),
-  signals: svg(<polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />),
   events: svg(<><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></>),
   notifications: svg(<><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></>),
   organization: svg(<><rect x="9" y="3" width="6" height="5" rx="1" /><rect x="3" y="16" width="6" height="5" rx="1" /><rect x="15" y="16" width="6" height="5" rx="1" /><path d="M12 8v4" /><path d="M6 16v-4h12v4" /></>),

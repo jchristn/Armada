@@ -18,7 +18,7 @@ namespace Test.Shared.Infrastructure
         private static readonly TimeSpan _Limit = TimeSpan.FromSeconds(2);
         private static readonly Regex _Hole = new Regex(@"\{\{[\w.]+\}\}|\{\}", RegexOptions.CultureInvariant, _Limit);
         private static readonly Regex _Keys = new Regex(@"(?<![A-Za-z])(Enter|Esc|Tab|Space|Del|End|Home|Up|Down|PgUp|PgDn|F\d+|(Ctrl|Alt|Shift)\+?([A-Z0-9](?![a-z]))?)(?![A-Za-z])", RegexOptions.CultureInvariant, _Limit);
-        private static readonly Regex _Sentence = new Regex(@"[A-Za-z]{2,}[,.:;]? +[A-Za-z]{2,}", RegexOptions.CultureInvariant, _Limit);
+        private static readonly Regex _Sentence = new Regex(@"[A-Za-z]{2,}[,.:;]? +([A-Za-z] +)*[A-Za-z]{2,}", RegexOptions.CultureInvariant, _Limit);
         private static readonly Regex _Word = new Regex(@"^[^A-Za-z]*[A-Z][a-z]+(-[A-Za-z]+)*[^A-Za-z]*$", RegexOptions.CultureInvariant, _Limit);
         private static readonly Regex _Letters = new Regex("[A-Za-z]{2,}", RegexOptions.CultureInvariant, _Limit);
         private static readonly HashSet<string> _Translate = new HashSet<string>(StringComparer.Ordinal) { "T", "Tr", "L", "Say", "tr", "translate", "Translate" };

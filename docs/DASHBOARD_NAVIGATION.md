@@ -94,6 +94,12 @@ front of it, with who wrote each and whether it is trusted, and then every note 
 Settings > Notifications (`/server?tab=notifications`) holds what is pushed to the person who is signed in, their quiet
 hours and, for an administrator of the tenant, the notification endpoints with their delivery log.
 
+Publishing has these places. Settings > Vault (`/server?tab=vault`, `&secret={id}` opens one) holds the secrets and who
+receives each; an employee's Authority group shows its own. Delivery > Registries (`/delivery?tab=registries`,
+`/registries/{id}`) holds where packages are published and the tools of each computer. A release (`/releases/{id}`) shows
+its pipeline, a vessel's page has Ready To Publish and Release Settings (`/vessels/{id}#release-settings`), and a fleet's
+page shows what its repositories use of each other. Outward posts are `/activity?source=agent-acts&acts=posts`.
+
 Two addresses take filters, so that a number in a brief or a push opens what it counted: Needs You
 (`/inbox?tier=Decision`, or `kind=`) and Agent Acts (`/activity?source=agent-acts`, with `employee`, `lineage`,
 `decision` and `createdAfter`). The page says that it is filtered and offers Show all.
@@ -121,6 +127,33 @@ Dispatch asks first where the work runs: a repository, files without a repositor
 it asks for no vessel, branch, pipeline or landing, and opens the mission, whose page starts with the answer and the
 artifacts. Artifacts also appear on a conversation and a lineage. The Workspace tab lists scratch directories under the
 vessels, and one opens in the same file browser.
+
+## Findings, disputes, questions and guards
+
+The Missions hub has a Feedback tab (`/missions?tab=feedback`) with five lists: Findings, Disputes, Escalations,
+Consults and Messages (`&view=disputes`, `escalations`, `consults`, `messages`; `&employee={id}` keeps the messages of
+one employee). Each record has a page with the trail `Dashboard > Missions > Feedback > {title}`:
+
+| Page | Shows |
+|---|---|
+| `/findings/{id}` | What is wrong, what was done about it, whether that was accepted, and its dispute with both sides and the decision |
+| `/escalations/{id}` | The question, its options, the way it went up and the answer |
+| `/consults/{id}` | One question to a colleague and its answer |
+| `/message-threads/{id}` | The messages of a thread, who read them, and a box to write in |
+
+A mission, a voyage and a lineage list their findings, one row each. The lineage page adds the counters of its limits
+("Hop 5 of 8") and a picture of who handed what to whom, with the same as a list below it. A finding, a question that
+went up and a dispute each have a color, an icon and a border of their own, defined once in
+`components/feedback/Feedback.css`.
+
+Settings, Guards (`/server?tab=guards`) has four views: Freezes (the default, so the older address still opens it),
+Limits (`&view=limits`, for the tenant or for any employee), What limits stopped (`&view=trips`) and Budgets
+(`&view=budgets`, empty until somebody sets one).
+
+Needs You has three sections: what waits for a decision, what went wrong, and Good to know, which needs no answer and can
+be dismissed. Questions, disputes and stops by a limit are answered on their cards, and items of one kind from one piece
+of work stand under one line. `/inbox?item={id}` brings one item into view; when it no longer waits, the page says so and
+links to what became of it. An employee's page offers Talk and Leave a message, each with a line that says when it is read.
 
 ## The Captains hub in 1.5.0
 
@@ -157,7 +190,7 @@ that needs a place the map lacks changes the map first. When an item lands, its 
 over as an archived conversation with the same id, so `/planning/{id}` and `/dispatch?tab=planning&session={id}` open
 `/conversations/{id}`. `/planning?vesselId={id}` (or `vessel={id}`) and the same Dispatch address open the
 Conversations section of that vessel's page, where the Planning tab was; without a vessel they open `/executives`. The
-Dispatch hub has no Planning tab. `/signals` goes to `/activity?source=signals`. The persona addresses work now.
+Dispatch hub has no Planning tab. `/signals`, `/signals/{id}` and `/activity?source=signals` open `/activity?source=events`. The persona addresses work now.
 
 The redirects that 1.x left behind are removed in 2.0.0: an older address, such as `/fleets`, `/checks` or
 `/merge-queue`, opens Not Found, which links to this page. The address that took over is the hub tab of the same name:

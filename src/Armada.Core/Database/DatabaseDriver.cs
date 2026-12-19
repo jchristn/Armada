@@ -117,15 +117,6 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
-        /// Signal operations.
-        /// </summary>
-        public ISignalMethods Signals
-        {
-            get => _Signals;
-            protected set => _Signals = DuplicateEntityTranslationProxy.Wrap(value);
-        }
-
-        /// <summary>
         /// Event operations.
         /// </summary>
         public IEventMethods Events
@@ -331,6 +322,36 @@ namespace Armada.Core.Database
         public IWakeMethods Wakes { get; protected set; } = null!;
 
         /// <summary>
+        /// Consults between employees.
+        /// </summary>
+        public IConsultMethods Consults { get; protected set; } = null!;
+
+        /// <summary>
+        /// Message threads, their messages and recipients.
+        /// </summary>
+        public IAgentMessageMethods AgentMessages { get; protected set; } = null!;
+
+        /// <summary>
+        /// Escalations and their history.
+        /// </summary>
+        public IEscalationMethods Escalations { get; protected set; } = null!;
+
+        /// <summary>
+        /// Disputes over findings.
+        /// </summary>
+        public IDisputeMethods Disputes { get; protected set; } = null!;
+
+        /// <summary>
+        /// The waits of missions whose run has ended.
+        /// </summary>
+        public IMissionWaitMethods MissionWaits { get; protected set; } = null!;
+
+        /// <summary>
+        /// Findings and their history.
+        /// </summary>
+        public IFindingMethods Findings { get; protected set; } = null!;
+
+        /// <summary>
         /// The agent audit.
         /// </summary>
         public IAgentActMethods AgentActs { get; protected set; } = null!;
@@ -510,6 +531,33 @@ namespace Armada.Core.Database
         {
             get => _PlanSlices;
             protected set => _PlanSlices = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Budgets that people set (AG-7.16).
+        /// </summary>
+        public IBudgetMethods Budgets
+        {
+            get => _Budgets;
+            protected set => _Budgets = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// What the closed lineages took (AG-7.13).
+        /// </summary>
+        public ILineageRetrospectiveMethods LineageRetrospectives
+        {
+            get => _LineageRetrospectives;
+            protected set => _LineageRetrospectives = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// What reviews of seeded changes found (AG-7.15).
+        /// </summary>
+        public IReviewDetectionMethods ReviewDetections
+        {
+            get => _ReviewDetections;
+            protected set => _ReviewDetections = DuplicateEntityTranslationProxy.Wrap(value);
         }
 
         /// <summary>
@@ -721,6 +769,15 @@ namespace Armada.Core.Database
         {
             get => _GuardEvents;
             protected set => _GuardEvents = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Guard limits that people set, and the exchange counters.
+        /// </summary>
+        public IGuardLimitMethods GuardLimits
+        {
+            get => _GuardLimits;
+            protected set => _GuardLimits = DuplicateEntityTranslationProxy.Wrap(value);
         }
 
         /// <summary>
@@ -1213,7 +1270,6 @@ namespace Armada.Core.Database
         private IJobMethods _Jobs = null!;
         private IObjectiveMethods _Objectives = null!;
         private IDockMethods _Docks = null!;
-        private ISignalMethods _Signals = null!;
         private IEventMethods _Events = null!;
         private IRequestHistoryMethods _RequestHistory = null!;
         private IMergeEntryMethods _MergeEntries = null!;
@@ -1247,6 +1303,9 @@ namespace Armada.Core.Database
         private ITeamConnectionMethods _TeamConnections = null!;
         private IEmployeeEnvelopeMethods _EmployeeEnvelopes = null!;
         private IPlanSliceMethods _PlanSlices = null!;
+        private IBudgetMethods _Budgets = null!;
+        private ILineageRetrospectiveMethods _LineageRetrospectives = null!;
+        private IReviewDetectionMethods _ReviewDetections = null!;
         private ISecretMethods _VaultSecrets = null!;
         private IRegistryMethods _Registries = null!;
         private IPublishIntentMethods _PublishIntents = null!;
@@ -1262,6 +1321,7 @@ namespace Armada.Core.Database
         private ITriggerFireMethods _TriggerFires = null!;
         private IDispatchTermsMethods _DispatchTerms = null!;
         private IGuardEventMethods _GuardEvents = null!;
+        private IGuardLimitMethods _GuardLimits = null!;
         private IEmployeeTrackRecordMethods _EmployeeTrackRecords = null!;
         private IManifestApplyMethods _ManifestApplies = null!;
         private IOrganizationReadMethods _Organization = null!;

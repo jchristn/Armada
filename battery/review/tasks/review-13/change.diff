@@ -1,0 +1,16 @@
+diff --git a/ledger/report.py b/ledger/report.py
+--- a/ledger/report.py
++++ b/ledger/report.py
+@@ -7,3 +7,12 @@
+     """Every row of an export, as a dict."""
+     with open(path, newline="", encoding="utf-8") as handle:
+         return list(csv.DictReader(handle))
++
++
++def month_total(path, account, month):
++    """The cents of one account in one month (YYYY-MM)."""
++    total = 0.0
++    for row in rows(path):
++        if row["account"] == account and month[5:] in row["date"]:
++            total += float(row["cents"])
++    return total

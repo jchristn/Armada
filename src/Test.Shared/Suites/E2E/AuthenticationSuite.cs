@@ -80,15 +80,6 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(HttpStatusCode.OK, response.StatusCode);
             }));
 
-            cases.Add(CaseAsync("valid_api_key_can_access_signals", "ValidApiKey_CanAccessSignals", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                HttpClient authClient = fx.AuthClient;
-
-                HttpResponseMessage response = await authClient.GetAsync("/api/v1/signals").ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.OK, response.StatusCode);
-            }));
-
             cases.Add(CaseAsync("valid_api_key_can_access_vessels", "ValidApiKey_CanAccessVessels", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
@@ -140,15 +131,6 @@ namespace Test.Shared.Suites.E2E
                 HttpClient unauthClient = fx.UnauthClient;
 
                 HttpResponseMessage response = await unauthClient.GetAsync("/api/v1/voyages").ConfigureAwait(false);
-                AssertNotNull(response);
-            }));
-
-            cases.Add(CaseAsync("no_api_key_on_signals_returns_response", "NoApiKey_OnSignals_ReturnsResponse", TestTags.Negative, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                HttpClient unauthClient = fx.UnauthClient;
-
-                HttpResponseMessage response = await unauthClient.GetAsync("/api/v1/signals").ConfigureAwait(false);
                 AssertNotNull(response);
             }));
 
@@ -484,7 +466,7 @@ namespace Test.Shared.Suites.E2E
                     "/api/v1/captains",
                     "/api/v1/missions?maxResults=1",
                     "/api/v1/voyages",
-                    "/api/v1/signals",
+                    "/api/v1/events",
                     "/api/v1/vessels",
                     "/api/v1/status"
                 };
@@ -507,7 +489,7 @@ namespace Test.Shared.Suites.E2E
                     "/api/v1/captains",
                     "/api/v1/missions?maxResults=1",
                     "/api/v1/voyages",
-                    "/api/v1/signals",
+                    "/api/v1/events",
                     "/api/v1/vessels",
                     "/api/v1/status"
                 };

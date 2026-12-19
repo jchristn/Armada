@@ -610,15 +610,15 @@ namespace Test.Shared.Suites.Services
                     handler.HandleAgentOutput(processId, "[ARMADA:STATUS] Testing");
 
                     MonotonicDeadline deadline = MonotonicDeadline.After(TimeSpan.FromSeconds(5));
-                    List<Signal> signals = new List<Signal>();
+                    List<ArmadaEvent> progress = new List<ArmadaEvent>();
                     while (!deadline.Passed)
                     {
-                        signals = await testDb.Driver.Signals.EnumerateRecentAsync(50).ConfigureAwait(false);
-                        if (signals.Count > 0) break;
+                        progress = await testDb.Driver.Events.EnumerateByTypeAsync(MissionActivityEvents.Progress, 50).ConfigureAwait(false);
+                        if (progress.Count > 0) break;
                         await Task.Delay(25).ConfigureAwait(false);
                     }
 
-                    AssertEqual(1, signals.Count, "the line is still recorded as an informational progress signal");
+                    AssertEqual(1, progress.Count, "the line is still recorded as an informational progress event");
                     Mission? reread = await testDb.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false);
                     AssertEqual(MissionStatusEnum.InProgress, reread!.Status, "only the agent's stdout may toggle the phase");
                 }
@@ -885,9 +885,9 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(voyage.Id, papercut.VoyageId, "Admiral-supplied voyage id");
                     AssertEqual("Cursor", papercut.Runtime, "Admiral-supplied runtime");
 
-                    // A papercut is not progress: it must not reach the progress signal stream.
-                    List<Signal> signals = await testDb.Driver.Signals.EnumerateRecentAsync(50).ConfigureAwait(false);
-                    AssertEqual(0, signals.Count, "A papercut must not be recorded as a progress signal");
+                    // A papercut is not progress: it must not be recorded as a progress event.
+                    List<ArmadaEvent> progress = await testDb.Driver.Events.EnumerateByTypeAsync(MissionActivityEvents.Progress, 50).ConfigureAwait(false);
+                    AssertEqual(0, progress.Count, "A papercut must not be recorded as a progress event");
                 }
             }));
 

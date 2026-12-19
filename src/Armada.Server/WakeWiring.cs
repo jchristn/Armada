@@ -17,7 +17,8 @@ namespace Armada.Server
 
         /// <summary>
         /// Create the services and start the scheduler. Call after <see cref="AgentTaskWiring"/>, whose end-of-turn handler
-        /// this one chains, and <see cref="ServerDeskWiring"/>, whose desk and notifications wakes use, and before the routes and
+        /// this one chains, <see cref="ContactWiring"/>, whose urgent messages wake their
+        /// recipients, and <see cref="ServerDeskWiring"/>, whose desk and notifications wakes use, and before the routes and
         /// tools.
         /// </summary>
         /// <param name="components">The Admiral's components.</param>
@@ -37,7 +38,9 @@ namespace Armada.Server
             StandingOrderService orders = new StandingOrderService(components.Database, components.Settings, components.Logging, scheduler, components.Time) { Desk = desk, Retunes = components.Retunes };
             components.WakeOutcomes = outcomes;
             components.Wakes = scheduler;
+            components.AgentMessages.Wakes = scheduler;
             components.StandingOrders = orders;
+            components.OrganizationManifests.StandingOrders = orders;
 
             outcomes.OnChanged = change =>
             {

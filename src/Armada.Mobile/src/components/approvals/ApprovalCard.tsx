@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { answerInboxItem, enumerateProposals, getInboxItem, getMission, isApiStatus } from 'armada-ai-client';
+import { answerInboxItem, enumerateProposals, getInboxItem, getMission, isApiStatus, settlePropagation } from 'armada-ai-client';
 import { readAllPages } from '@dashboard/lib/askPaging';
 import type { CliPermissionRequest, InboxItem, InboxItemDetail, InboxSeverity, ModelAlertSuggestedAction, Proposal } from 'armada-ai-client/types/models';
 import { inboxItemDetail, inboxItemTitle } from '@dashboard/lib/deploymentApprovalLabel';
@@ -24,11 +24,12 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { StatusBadge } from '../ui/StatusBadge';
 import { DecisionStatus } from './DecisionStatus';
 import { ProposalCard } from './ProposalCard';
+import { ReleaseApprovalBody } from './ReleaseApprovalCard';
 import { ReviewSheet, type ReviewVerdict } from './ReviewSheet';
 import { PlanSlices } from '../plan/PlanSlices';
 import { SnoozeButton } from './SnoozeButton';
 
-function severityColor(severity: InboxSeverity): keyof Palette {
+export function severityColor(severity: InboxSeverity): keyof Palette {
   if (severity === 'Critical') return 'danger';
   if (severity === 'Warning') return 'warning';
   return 'border';
@@ -65,13 +66,13 @@ function ItemHeader({ item, openLabel }: { item: InboxItem; openLabel?: string }
 }
 
 /** Snooze for an item that can be put aside; nothing for one that cannot, or on an older Admiral. */
-function ItemSnooze({ item, disabled }: { item: InboxItem; disabled: boolean }) {
+export function ItemSnooze({ item, disabled }: { item: InboxItem; disabled: boolean }) {
   const { t } = useLocale();
   return item.id && !isLegacyServer() ? <SnoozeButton kind={item.kind} itemId={item.id} title={inboxItemTitle(t, item)} disabled={disabled} /> : null;
 }
 
 /** The answer given to an item from this card, and the way to give one. */
-function useItemDecision(item: InboxItem, itemId: string) {
+export function useItemDecision(item: InboxItem, itemId: string) {
   const { t } = useLocale();
   const { decide, decisionFor } = useApprovals();
   const decision = decisionFor(item.kind, itemId);
@@ -223,6 +224,19 @@ function CliApproval({ item, onChanged }: { item: InboxItem; onChanged: () => vo
   );
 }
 
+/** A release: everything its approval rests on, answered in place. */
+function ReleaseItem({ item, approvalId, onChanged }: { item: InboxItem; approvalId: string; onChanged: () => void }) {
+  const { t } = useLocale();
+  const { busy } = useItemDecision(item, approvalId);
+  return (
+    <View style={styles.inner}>
+      <ItemHeader item={item} openLabel={inboxActionLabel(t, item)} />
+      <ReleaseApprovalBody approvalId={approvalId} title={inboxItemTitle(t, item)} path={itemPath(item)} onChanged={onChanged} />
+      <View style={styles.actions}><ItemSnooze item={item} disabled={busy} /></View>
+    </View>
+  );
+}
+
 /** One item that waits on a decision, with its decision controls inline. */
 export function ApprovalCard({ item, onChanged }: ApprovalCardProps) {
   const { t } = useLocale();
@@ -233,6 +247,7 @@ export function ApprovalCard({ item, onChanged }: ApprovalCardProps) {
   else if (target?.kind === 'proposal') body = <ProposalApproval item={item} target={target} onChanged={onChanged} />;
   else if (target?.kind === 'review') body = <ReviewApproval item={item} target={target} onChanged={onChanged} />;
   else if (target?.kind === 'deployment_approval') body = <DeploymentApproval item={item} target={target} onChanged={onChanged} />;
+  else if (target?.kind === 'release_approval') body = <ReleaseItem item={item} approvalId={target.approvalId} onChanged={onChanged} />;
   else body = <View style={styles.inner}><ItemHeader item={item} openLabel={inboxActionLabel(t, item)} /></View>;
   return (
     <View testID={`approval-${item.kind}-${item.entityId ?? ''}`} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, borderLeftColor: colors[severityColor(item.severity)] }]}>
@@ -279,7 +294,9 @@ export function InterventionCard({ item, onChanged }: ApprovalCardProps) {
             { key: 'resume', action: t('Resume the order'), confirm: t('The order goes back to its schedule.'), done: t('Answered "{{title}}".', { title }), danger: false, send: () => answerInboxItem(item.id!, { option: 'resume' }) },
             { key: 'pause', action: t('Pause the order'), confirm: t('The order stops waking until someone resumes it.'), done: t('Answered "{{title}}".', { title }), danger: false, send: () => answerInboxItem(item.id!, { option: 'pause' }) },
           ]
-        : [];
+        : item.kind === INBOX_KINDS.propagationLeft && item.entityId
+          ? [{ key: 'settle', action: t('These are taken care of'), confirm: t('Say this after the repositories were updated, or when they do not need it.'), done: t('Closed. Needs You no longer lists them.'), danger: false, send: () => settlePropagation(item.entityId!) }]
+          : [];
 
   async function run(fix: ItemFix) {
     setConfirming(null);
@@ -290,6 +307,7 @@ export function InterventionCard({ item, onChanged }: ApprovalCardProps) {
     <View testID={`intervention-${item.kind}-${item.entityId ?? ''}`} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, borderLeftColor: colors[severityColor(item.severity)] }]}>
       <View style={styles.inner}>
         <ItemHeader item={item} openLabel={t('Open')} />
+        {item.kind === INBOX_KINDS.keyExpiry ? <AppText variant="caption">{t('Replace the key on a computer. A key is never typed or shown on a phone.')}</AppText> : null}
         <DecisionStatus decision={decision} />
         <View style={styles.actions}>
           <ItemSnooze item={item} disabled={busy} />

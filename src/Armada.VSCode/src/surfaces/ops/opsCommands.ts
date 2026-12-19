@@ -35,6 +35,8 @@ import { CaptainTargetBody, dashboardPageUrl, listAllRuntimeLogins, previewCapta
 import { captainTargetFields, describePreview, targetFromForm } from './captainTargets';
 import { ALERT_ACTIONS } from '../organization/organizationText';
 import { readGitRemoteUrls, sameRepository } from '../../util/repoUrl';
+import { answerFeedback, isFeedbackItem } from '../feedback/feedbackAnswers';
+import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { openAsPage } from '../dashboard/pageRouting';
 import { requestKind, reviewRequest } from '../organization/orgRequests';
 import { DetailKind, DetailPanelManager } from './detailPanels';
@@ -250,6 +252,23 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
       await answerInboxItem(item.id, { option: answer.value });
       void vscode.window.showInformationMessage(t('Answered "{{title}}".').replace('{{title}}', inboxTitle(item)));
       void store.refresh('inbox');
+      return;
+    }
+    // A release's version or withdrawal: the changes and the packages beside the code, and the answer on the same page.
+    if (item.kind === INBOX_KINDS.releaseApproval && item.entityId) {
+      await vscode.commands.executeCommand('armada.release.review', item.entityId);
+      return;
+    }
+    if (item.kind === INBOX_KINDS.propagationLeft && item.href) {
+      await vscode.commands.executeCommand('armada.release.open', decodeURIComponent(item.href.split(/[?#]/)[0].split('/').pop() ?? ''));
+      return;
+    }
+    // A question, a dispute or a guard's freeze: answered here, so the code stays in view.
+    if (isFeedbackItem(item)) {
+      const changed = await answerFeedback(item, async () => {
+        if (item.href && !openAsPage(item.href)) await openInBrowser(connection, item.href);
+      });
+      if (changed) void store.refresh('inbox');
       return;
     }
     // The page where the item is acted on (a mission's review, a CLI permission request, a model alert, ...).

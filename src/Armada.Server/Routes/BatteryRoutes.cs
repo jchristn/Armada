@@ -304,6 +304,35 @@ namespace Armada.Server.Routes
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
+            app.Post("/api/v1/battery/reviewer-runs", async (ApiRequest req) =>
+            {
+                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
+                ApiErrorResponse? denied = Deny(req, ctx, authz);
+                if (denied != null) return denied;
+                try
+                {
+                    string text = req.Http.Request.DataAsString;
+                    ReviewerBatteryRequest? body = String.IsNullOrWhiteSpace(text) ? null : JsonSerializer.Deserialize<ReviewerBatteryRequest>(text, _JsonOptions);
+                    ReviewerBatteryResult result = await _Service.RunReviewersAsync(ctx, body, req.Http.Token).ConfigureAwait(false);
+                    req.Http.Response.StatusCode = result.Preview ? 200 : 201;
+                    return result;
+                }
+                catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
+                {
+                    return RouteErrorMapper.ToResponse(req, ex);
+                }
+            },
+            api => api
+                .WithTag("Battery")
+                .WithSummary("Measure whether the reviewers catch defects")
+                .WithDescription("Queues one battery run for each verifying employee on each captain it uses: its default captain, the captains its priorities name, and the captains in its track record. Each run reviews changes with seeded defects mixed with clean ones, and only the review tasks of the packs run. What each review found enters the employee's track record as its detection rate and false positive rate. Employees, CaptainIds and Packs narrow it; with none named it takes every verifying employee, the captains they use and the pack review. Preview true starts nothing and says which runs it would start. An employee that uses no captain by name is listed with SkippedReason. The runs use real captains and their model allowance, so nothing starts them but this call. Needs a global admin or a tenant admin.")
+                .WithRequestBody(OpenApiJson.BodyFor<ReviewerBatteryRequest>("Employees, captains, packs, run count, createFixtureVessel and preview", false))
+                .WithResponse(200, OpenApiJson.For<ReviewerBatteryResult>("What it would start"))
+                .WithResponse(201, OpenApiJson.For<ReviewerBatteryResult>("The queued runs"))
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not an admin"))
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
+
             app.Get("/api/v1/battery/runs", async (ApiRequest req) =>
             {
                 AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);

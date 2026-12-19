@@ -30,7 +30,10 @@ namespace Armada.Core.Services
         public async Task<LineagePosition?> FindPositionAsync(string turnId, CancellationToken token = default)
         {
             Turn? turn = await _Database.Turns.ReadAsync(turnId, token).ConfigureAwait(false);
-            return turn?.LineageId == null ? null : new LineagePosition { LineageId = turn.LineageId, Hop = turn.Hop, Depth = turn.Depth };
+            if (turn?.LineageId == null) return null;
+            // A turn that took up a message or a late answer stands where that stood, so a chain of messages never starts over.
+            int taken = await _Database.AgentMessages.ReadHighestHopAsync(turnId, token).ConfigureAwait(false);
+            return new LineagePosition { LineageId = turn.LineageId, Hop = Math.Max(turn.Hop, taken), Depth = turn.Depth };
         }
 
         /// <inheritdoc />

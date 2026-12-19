@@ -193,12 +193,6 @@ namespace Armada.Server
                         return dock?.TenantId;
                     }
 
-                    if (type == "signal")
-                    {
-                        Signal? signal = await _Components.Database.Signals.ReadAsync(entityId).ConfigureAwait(false);
-                        return signal?.TenantId;
-                    }
-
                     if (type == "merge-entry" || type == "merge_entry" || type == "mergeentry")
                     {
                         MergeEntry? entry = await _Components.Database.MergeEntries.ReadAsync(entityId).ConfigureAwait(false);

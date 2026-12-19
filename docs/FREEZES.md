@@ -1,4 +1,4 @@
-# Freezes and guards
+# Freezes
 
 A freeze stops agents from starting anything new until a person releases it, and can stop what runs now as well. Use one
 when an executive is doing the wrong thing, when a chain of work keeps growing, or when you need the machine quiet for a
@@ -36,10 +36,11 @@ While a scope is frozen it gets no new turns, missions or message deliveries:
 | Work | While frozen |
 |---|---|
 | Queued mission, also one created later | Waits with the reason `Frozen`, and starts after the release |
-| Running mission | Finishes, and its landing waits for the release. With cancel it ends `Cancelled`, and what it did stays on its branch. It does not start again by itself: restart it when you want it |
+| Running mission | Finishes, and its landing waits for the release. With cancel it ends `Cancelled`, and what it did stays on its branch. It does not start again by itself: restart it when you want it. A Harbor that runs it marks it as held |
 | A message to a frozen executive | Waits in the conversation's queue, and the turn starts after the release |
 | Check run, fleet action run, battery run | A new one is refused with `409` `Frozen`. One that runs finishes, or stops with cancel |
 | A dispatch by an agent | Refused with `409` `Frozen`. A person's own dispatch is accepted and waits |
+| A question or a dispute that waits for a frozen manager | The manager cannot answer, pass up or decide it: `Frozen`. The same holds when the lineage of the question is frozen. A person can still answer, and the [service time](ESCALATIONS.md) passes it up |
 
 A run that was left to finish keeps the calls it needs to end well: it can read, submit its result and ask for a command
 permission. Every other call is refused with `Frozen`. A freeze with cancel ends the run's token at once.
@@ -72,45 +73,24 @@ So a member of an office who may not approve can freeze but cannot release; the 
 can. No run of an employee releases a freeze (`403` `PersonOnly`). A freeze that a guard placed takes a person signed in to
 Armada, so no token releases it, an admin's token included.
 
-## Guards
+## Freezes that a guard placed
 
-Agents that can delegate and report to each other can also keep each other busy forever. A guard counts and stops that.
-Guards look only at work that an executive runs or that a run handed on. Work a person dispatches directly, and that no
-agent handed on, never counts.
+A person can also set a limit of their own on tokens, cost or a login's allowance, which warns or freezes. There is none by
+default. See [BUDGETS.md](BUDGETS.md).
 
-| Setting (`guards.*`) | Default | Counts | When passed |
-|---|---|---|---|
-| `lineageWork` | 200 | Turns and missions under one root | Freezes the lineage, with everything under the same root |
-| `lineageAge` | 7 days | Age of a root that still has work | Freezes the lineage |
-| `objectiveAge` | 30 days | The same, for the lineage of an objective. On when `lineageAge` is on | Freezes the lineage |
-| `runsPerDay` | 2000 | Turns and missions of one organization in a day (UTC) | Freezes the executive with everyone below it |
-| `rootsOpened` | 200 | Lineages an organization opens by itself in a day (UTC) | Refuses the next with `GuardTripped` until the day ends |
-| `delegationDepth` | 4 | Assignments nested inside assignments (`assign_work`) | Refuses the assignment with `GuardTripped`; the manager does the work or tells whoever assigned it |
-| `fanOutWidth` | 8 | Direct reports that one `assign_work` names | Refuses the whole act with `GuardTripped`; the manager names fewer |
-| `hopLimit` | 8 | Hands from agent to agent in one chain, counted from the request that started it, across Admirals and other products too | Refuses the next hand with `GuardTripped`: the assignment here, or the task a peer sends |
-| `treeDepth` | 5 | Levels below the root executive that an employee hires into | Refuses the hire with `GuardTripped` |
-| `span` | 12 | Direct reports of the manager of a hire | Refuses the hire with `GuardTripped` |
-| `headcount` | 50 | Employees in an organization, retired ones aside | Turns an employee's hire into a hire request |
-| `hireRate` | 10 | Hires by one employee in a day (UTC) | Turns an employee's hire into a hire request |
+A [guard](GUARDS.md) counts what agents cause and freezes work that passes a limit: a lineage that grew too large or too old,
+or an organization with too many runs in a day. It freezes only what tripped it, and the freeze waits in Needs You until a
+person settles it.
 
-Each is an object with `enabled` and `limit` (at least 1) in `settings.json`, for example:
-
-```json
-"guards": {
-  "lineageWork": { "enabled": true, "limit": 400 },
-  "runsPerDay": { "enabled": false, "limit": 2000 }
-}
+```bash
+armada unfreeze frz_abc123                   # go on; the guard allows as much again
+armada unfreeze frz_abc123 --limit 500       # go on up to 500, for this lineage only
+armada unfreeze frz_abc123 --close           # cancel what is left and close the lineage
 ```
 
-The four hire guards are described in [HIRING.md](HIRING.md). A guard freezes only what tripped it, records a guard event with the limit and the count, and waits for a person.
-Releasing a guard's freeze allows as much again: a lineage frozen at 200 runs to 400 before the guard stops it a second
-time. To end the work instead, close the lineage after cancelling what is left, or keep it frozen.
-
-`rootsOpened` counts lineages that an organization starts with no person behind them, such as a wake of a standing order.
-Nothing in this version opens one that way yet, so the guard does not trip today.
-
-`armada lineage show <id>` shows what a lineage caused and the guard events of its root. A refusal names the guard in
-`Data`: `Code` `GuardTripped`, `Guard`, `Limit` and `Used`.
+The last two are for a lineage. The limit you give must be higher than what is already used, and the refusal says the lowest one
+that works. Closing cancels running and waiting work; what was committed stays on its branches. A freeze that a person placed takes a plain
+release only. [Guards](GUARDS.md) lists every limit, what applies to a piece of work, and how to change one.
 
 ## Seeing freezes
 

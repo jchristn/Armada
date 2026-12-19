@@ -14,10 +14,10 @@ sidebar. The extension is being built out to full parity with the dashboard, the
 
 ## The Armada view container
 
-The Armada icon in the activity bar opens eight views: **Needs You** (what waits for you), **Executives** (the chat),
-**Conversations** (its conversation list), **Briefs and Reports**, **Standing Orders**, **Organization** (your employees, each under its manager), **Missions**
+The Armada icon in the activity bar opens nine views: **Needs You** (what waits for you), **Executives** (the chat),
+**Conversations** (its conversation list), **Briefs and Reports**, **Standing Orders**, **Releases**, **Organization** (your employees, each under its manager), **Missions**
 and **Manage** (everything else, in one tree laid out like the dashboard's navigation). Briefs and Reports, Standing Orders,
-Organization and Missions are collapsed at first. They
+Releases, Organization and Missions are collapsed at first. They
 update live from the Admiral's event stream. A status bar item shows the active mission count and how many requests
 wait for your answer (click it to open Needs You, or Missions when nothing waits), and a second one, on a warning
 background, appears while work is frozen (click it for the freezes and who can release them).
@@ -34,6 +34,11 @@ background, appears while work is frozen (click it for the freezes and who can r
   field with the employee's reason, then asks: **Approve**, **Edit, Then Approve...** (a hire only: change its name,
   title, duties, manager or instructions first), **Deny...** with a reason the employee reads, or open the
   conversation it came from.
+  Three more kinds ask for a choice instead of a yes or no, and each has its own icon. A **question that went up** lists
+  the options of the employee that asks, with the recommended one marked, and takes an answer in words. A **dispute**
+  opens both sides in the editor, then asks which one stands, or whether the plan or the specification changes, and why.
+  A **limit that stopped work** says what was reached and offers **Let it go on**, **Go on with a higher limit** and
+  **End this work**, which asks first.
 - **Executives**: a chat with an executive, as on the dashboard: the header names the executive (with **Frozen** while
   its work is held) and opens a picker of the executives, a page at a time, with **New executive** (the dashboard's
   create page); another executive starts a new conversation. The info button opens the executive's desk. Your
@@ -63,6 +68,13 @@ background, appears while work is frozen (click it for the freezes and who can r
   with **Pause** and **Resume** inline (each takes an optional reason) and **Wake Now** in its menu. It opens to its latest
   wakes, where three or more quiet ones in a row are one line; click a wake for why it started and what came of it. A new
   order is written on the dashboard's page, which opens from Manage. A wake that needs you is also in Needs You.
+- **Releases**: newest first; each opens to its steps (from the plan to the repositories that use the package) and to its
+  packages with what the registry says about each. Click one for its page: why it stopped, its links, the GitHub workflow
+  that runs it and the dependents, with **Try Again**, **Go On Anyway**, **Stop** and **Withdraw** where they apply. A
+  release that asks for its version is also in Needs You: its page shows the proposed number and the alternatives, what
+  changed, where the packages go and what cannot be undone. **Approve** lets you pick or type the number and asks once
+  more. Registries and keys are set up on the dashboard's pages in Manage; a secret's value is
+  never shown in the editor, only in the browser.
 - **Organization**: every employee under the manager it reports to, with its title and its duties. A duty is a kind of
   work an employee may be given: Plan, Specify, Build, Test, Lint, Review Usability, Judge, Record or General; hover for
   what each one means. Hover for who hired it and since when, and for the organization's advice about it (an idle
@@ -102,7 +114,7 @@ background, appears while work is frozen (click it for the freezes and who can r
   order (Operations: Needs You, Dispatch, Fleet Actions, Missions, Activity; Build: Organization, Vessels,
   Captains, Delivery;
   Configuration; System: API Explorer, Settings), each listing its tabs as the dashboard does (Activity: All Activity,
-  API Requests, Events, Signals, Token Usage, Captain Usage, Concurrency; Configuration: Workflow Profiles through
+  API Requests, Events, Token Usage, Captain Usage, Concurrency; Configuration: Workflow Profiles through
   Memory; and so on). Click any entry to open its dashboard page in an editor tab (see **Dashboard pages** below); the
   arrow on a hub lists its tabs. The tree never loads records itself, so it opens instantly, and Needs You shows how
   many items wait for you. The title bar has **Open Page...**, the Overview, Dispatch Mission, Refresh and the
@@ -124,7 +136,7 @@ and actions as the browser, following the VS Code theme.
   executive on the vessel (planning sessions are gone in 2.0.0); the vessel whose repository is open in this window is
   chosen first.
 - **Activity**: All Activity over the last hour, day, week or month (or all time), API Requests with its chart,
-  Events, Signals, the Token Usage heatmap, Captain Usage and Concurrency.
+  Events, the Token Usage heatmap, Captain Usage and Concurrency.
 - **Organization**: the Org Chart and Employees. An employee's page opens from either, from its `emp_` id, or from the
   Organization view.
 - **Captains**: Captains, Logins (`/captains?tab=logins`), Model Profiles (each model as served: tier, recovery policy,
@@ -311,6 +323,18 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 `vsix/armada-vscode-<version>.vsix` and installs it. For a `.vsix` from a release, use
 `code --install-extension <file>`.
 
+## What reviewers found
+
+A finding of a reviewer about the work on an open folder shows in the **Problems** panel, on its file and line, with
+what it waits for: an answer, a check or a decision. A finding that blocks the work is a warning, any other is
+information. It leaves the panel once it is settled. The folder has to be the repository of a vessel; a finding that
+names no file, or a path outside the folder, is only in the list that **Armada: Show Findings in This Workspace...**
+opens. The light bulb on a problem, or a pick from that list, opens the whole finding as a text document (what is wrong,
+what would settle it, the answer, who decided a dispute, the history) and offers what may be done now: **Fixed** (with
+the commit), **Rejected** or **Put off** with a reason, or **Accept the answer** and **Send it back**. The Admiral
+checks that you may. An agent wrote these texts, so they are always shown as plain text, never as links or commands.
+Set `armada.findings.showInProblems` to `false` to keep the Problems panel for your own tools.
+
 ## Settings
 
 | Setting | Default | Meaning |
@@ -328,6 +352,7 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | `armada.liveUpdates.pollIntervalSeconds` | `60` | Polling interval when the socket is off or down (10 to 3600) |
 | `armada.decorations.enabled` | `true` | Conflict and hotspot file decorations |
 | `armada.decorations.hotspotLimit` | `10` | Hotspot directories to decorate (0 turns them off) |
+| `armada.findings.showInProblems` | `true` | Show what reviewers found as problems on their file and line |
 | `armada.notifications.onCapture` | `true` | Notify when an entry is captured for the open repository's vessel |
 
 ## Commands
@@ -356,6 +381,8 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | Armada: Bring Back Employee... | Give a retired employee work again, under its old manager or another one |
 | Armada: Talk With Employee... | A conversation with any employee on the vessel open in this window |
 | Armada: Send to Employee... | Send an employee a message with the lines selected in the editor; a remote employee gets a task and its answer opens here |
+| Armada: Leave A Message... | Leave an employee a note, which it reads at its next run. To get an answer while you wait, talk with it |
+| Armada: Show Findings in This Workspace... | List what reviewers found in the work on the open folders, open one and answer it |
 | Armada: Search the Directory..., Clear Directory Search | Show who matches words, a duty, a skill or a tag in the Organization view |
 | Armada: Show Retired Employees, Hide Retired Employees | Show or hide retired employees in the Organization view |
 | Armada: Show Briefs and Reports | Open the Briefs and Reports view |
@@ -365,7 +392,7 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | Armada: Pause Standing Order..., Resume Standing Order... | Stop an order from waking, or put it back on its schedule |
 | Armada: Wake Standing Order Now... | One wake now; the schedule stays |
 | Armada: Open Artifact... | A file that a mission or an employee stored, in an editor tab |
-| Armada: Refresh Briefs and Reports, Refresh Standing Orders | Read the list again |
+| Armada: Refresh Briefs and Reports, Refresh Standing Orders, Refresh Releases | Read the list again |
 | Armada: Refresh Organization | Read the organization again |
 | Armada: Process Merge Queue | Land everything queued |
 | Armada: Refresh | Reload the Armada views |

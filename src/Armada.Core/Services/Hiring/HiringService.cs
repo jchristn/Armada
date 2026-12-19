@@ -13,6 +13,7 @@ namespace Armada.Core.Services.Hiring
     using Armada.Core.Models;
     using Armada.Core.Services.Ask;
     using Armada.Core.Services.Authority;
+    using Armada.Core.Settings;
     using Armada.Core.Services.Remote;
 
     /// <summary>
@@ -435,8 +436,9 @@ namespace Armada.Core.Services.Hiring
 
             plan.Note = await NoteAsync(caller, plan.Hirer, request.Reason, token).ConfigureAwait(false);
             plan.Facts = await CountAsync(tenantId, caller, plan, token).ConfigureAwait(false);
-            plan.Guards = _Guard.DescribeHire(plan.Facts);
-            plan.Trip = _Guard.EvaluateHire(plan.Facts);
+            GuardSettings limits = await _Guard.Policy.EffectiveAsync(tenantId, managerId, null, token).ConfigureAwait(false);
+            plan.Guards = LoopGuard.DescribeHire(plan.Facts, limits);
+            plan.Trip = _Guard.EvaluateHire(plan.Facts, limits);
             return plan;
         }
 
@@ -779,9 +781,10 @@ namespace Armada.Core.Services.Hiring
                 TenantId = tenantId, HirerEmployeeId = caller.EmployeeId ?? "", ManagerEmployeeId = managerId, LineageId = caller.LineageId, Depth = chain.Count,
                 Reports = team.Count(e => e.ParentEmployeeId == managerId && e.Status != EmployeeStatusEnum.Retired)
             };
-            HireGuardLine? tripped = _Guard.DescribeHire(facts).FirstOrDefault(l => (l.Guard == GuardEnum.TreeDepth || l.Guard == GuardEnum.Span) && !l.Passes);
+            GuardSettings limits = await _Guard.Policy.EffectiveAsync(tenantId, managerId, null, token).ConfigureAwait(false);
+            HireGuardLine? tripped = LoopGuard.DescribeHire(facts, limits).FirstOrDefault(l => (l.Guard == GuardEnum.TreeDepth || l.Guard == GuardEnum.Span) && !l.Passes);
             if (tripped == null) return null;
-            GuardEvent? trip = _Guard.EvaluateHire(facts);
+            GuardEvent? trip = _Guard.EvaluateHire(facts, limits);
             string detail = trip != null && trip.Guard == tripped.Guard ? trip.Detail : tripped.Guard + " guard: " + tripped.Used + " is over the limit of " + tripped.Limit + ".";
             if (trip != null && trip.Guard == tripped.Guard && !String.IsNullOrEmpty(caller.EmployeeId)) await _Guard.RecordAsync(trip, token).ConfigureAwait(false);
             return new EmployeeWriteResult { Status = EmployeeWriteStatusEnum.TreeRefused, Message = detail };

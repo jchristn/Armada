@@ -80,14 +80,14 @@ namespace Armada.Tui.Routing
 
         private static bool SectionOwns(NavItem item, string path)
         {
-            if (item.To == "/missions") return path.StartsWith("/voyages") || path.StartsWith("/merge-queue") || path.StartsWith("/blackbox") || path.StartsWith("/artifacts");
+            if (item.To == "/missions") return path.StartsWith("/voyages") || path.StartsWith("/merge-queue") || path.StartsWith("/blackbox") || path.StartsWith("/artifacts") || path.StartsWith("/findings") || path.StartsWith("/disputes") || path.StartsWith("/escalations") || path.StartsWith("/consults") || path.StartsWith("/message-threads");
             if (item.To == "/organization") return path.StartsWith("/employees") || path.StartsWith("/peers") || path.StartsWith("/standing-orders") || path.StartsWith("/wakes") || path.StartsWith("/triggers") || path.StartsWith("/reports");
             if (item.To == "/vessels") return path.StartsWith("/fleets") || path.StartsWith("/workspace");
             if (item.To == "/captains") return path.StartsWith("/docks");
             if (item.To == "/dispatch") return path.StartsWith("/backlog") || path.StartsWith("/objectives") || path.StartsWith("/planning") || path.StartsWith("/plans");
-            if (item.To == "/activity") return path.StartsWith("/history") || path.StartsWith("/requests") || path.StartsWith("/events") || path.StartsWith("/signals") || path.StartsWith("/jobs") || path.StartsWith("/lineages") || path.StartsWith("/agent-tasks");
-            if (item.To == "/delivery") return path.StartsWith("/checks") || path.StartsWith("/environments") || path.StartsWith("/deployments") || path.StartsWith("/releases") || path.StartsWith("/incidents") || path.StartsWith("/runbooks");
-            if (item.To == "/server") return path.StartsWith("/doctor") || path.StartsWith("/settings") || path.StartsWith("/admin") || path.StartsWith("/storage") || path.StartsWith("/cli-permissions");
+            if (item.To == "/activity") return path.StartsWith("/history") || path.StartsWith("/requests") || path.StartsWith("/events") || path.StartsWith("/jobs") || path.StartsWith("/lineages") || path.StartsWith("/agent-tasks");
+            if (item.To == "/delivery") return path.StartsWith("/checks") || path.StartsWith("/environments") || path.StartsWith("/deployments") || path.StartsWith("/releases") || path.StartsWith("/registries") || path.StartsWith("/incidents") || path.StartsWith("/runbooks");
+            if (item.To == "/server") return path.StartsWith("/doctor") || path.StartsWith("/settings") || path.StartsWith("/admin") || path.StartsWith("/storage") || path.StartsWith("/vault") || path.StartsWith("/cli-permissions");
             return false;
         }
 
@@ -98,24 +98,25 @@ namespace Armada.Tui.Routing
                 new[]
                 {
                     "/inbox", "/dispatch", "/fleet-actions", "/planning", "/backlog", "/objectives", "/voyages", "/missions", "/merge-queue",
-                    "/activity", "/history", "/requests", "/events", "/signals", "/jobs", "/lineages", "/agent-tasks", "/blackbox", "/plans", "/artifacts",
+                    "/activity", "/history", "/requests", "/events", "/jobs", "/lineages", "/agent-tasks", "/blackbox", "/plans", "/artifacts",
+                    "/findings", "/disputes", "/escalations", "/consults", "/message-threads",
                 },
                 new[]
                 {
                     new NavItem("/inbox", "Needs You", "Reviews, failures, and stalls awaiting your attention", "!", "i"),
                     new NavItem("/dispatch", "Dispatch", "Send work to vessels, and capture and order backlog on the Backlog tab", ">"),
                     new NavItem("/fleet-actions", "Fleet Actions", "Run a command or mission across many vessels and watch each run", "F", "f"),
-                    new NavItem("/missions", "Missions", "Work units, plus Voyages, the full Merge Queue, and the Black Box of failures as tabs", "M", "m"),
-                    new NavItem("/activity", "Activity", "One log across requests, events, signals, history, usage, what employees did on their own, their tasks, and lineages.", "~", "y"),
+                    new NavItem("/missions", "Missions", "Work units, plus Voyages, the full Merge Queue, Feedback, and the Black Box of failures as tabs", "M", "m"),
+                    new NavItem("/activity", "Activity", "One log across requests, events, history, usage, what employees did on their own, their tasks, and lineages.", "~", "y"),
                 }));
             sections.Add(new NavSection("fleet", "BUILD",
-                new[] { "/organization", "/employees", "/peers", "/standing-orders", "/wakes", "/triggers", "/reports", "/fleets", "/vessels", "/workspace", "/captains", "/docks", "/delivery", "/checks", "/environments", "/deployments", "/releases", "/incidents", "/runbooks" },
+                new[] { "/organization", "/employees", "/peers", "/standing-orders", "/wakes", "/triggers", "/reports", "/fleets", "/vessels", "/workspace", "/captains", "/docks", "/delivery", "/checks", "/environments", "/deployments", "/releases", "/registries", "/incidents", "/runbooks" },
                 new[]
                 {
                     new NavItem("/organization", "Organization", "Who reports to whom, and the employees that do the work, as tabs", "O", "r"),
                     new NavItem("/vessels", "Vessels", "Repositories grouped by fleet, plus the vessel workspace, on one surface", "V", "v"),
                     new NavItem("/captains", "Captains", "AI coding agents that execute missions", "C", "c"),
-                    new NavItem("/delivery", "Delivery", "Deployments, Environments, Releases, Incidents, Checks, and Runbooks as tabs", "D", "d"),
+                    new NavItem("/delivery", "Delivery", "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs", "D", "d"),
                 }));
             sections.Add(new NavSection("configuration", "CONFIGURATION",
                 new[] { "/configuration", "/workflow-profiles", "/project-profiles", "/skills", "/pipelines", "/prompt-templates", "/playbooks", "/tool-servers" },
@@ -128,7 +129,7 @@ namespace Armada.Tui.Routing
                 new[]
                 {
                     new NavItem("/api-explorer", "API Explorer", "Browse the live OpenAPI document, execute requests, and inspect responses", "A", "x"),
-                    new NavItem("/server", "Settings", "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents and freezes as tabs", "S", "s"),
+                    new NavItem("/server", "Settings", "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents and guards as tabs", "S", "s"),
                 }));
             return sections.AsReadOnly();
         }

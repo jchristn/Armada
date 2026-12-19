@@ -54,6 +54,12 @@ updating:
 3. Check that each Harbor window says **Connected**. A 2.0.0 Harbor that says **Refused** shows the reason under it. See
    [Refused links](HARBOR.md#refused-links).
 
+2.0.0 adds a built-in pipeline named **Release**, which runs only as a release and never from a dispatch. If you already
+have a pipeline of your own with that name, it stays as it is and can still be dispatched; releases then run with their
+default stage settings. To set employees and time limits for the stages of a release, rename your pipeline and restart the
+Admiral, which then adds the built-in one. Publishing needs a Claude Code, Pi or API endpoint captain, or a registry with
+brokered delivery. See [PUBLISHING.md](PUBLISHING.md).
+
 #### The database upgrade to 2.0
 
 This upgrade moves data, checks the moved rows against the old tables, and then drops the old tables and columns in the
@@ -356,8 +362,8 @@ armada unfreeze frz_...
 ```
 
 The loop guards place freezes too: 200 turns and missions under one request, or 2,000 a day in one organization. A
-person's own direct dispatch does not count. Raise or turn off a guard under `guards` in `settings.json`. See
-[FREEZES.md](FREEZES.md).
+person's own direct dispatch does not count. Change a limit with `armada guard set`, or for the
+whole server under `guards` in `settings.json`. See [GUARDS.md](GUARDS.md).
 
 #### Text the server writes
 
@@ -598,6 +604,31 @@ and the columns `voyages.source_planning_session_id`, `voyages.source_planning_m
 
 The `armada backlog` commands keep their names and call the objective routes. The SDK methods that went are listed in
 [SDK_MIGRATION_2.0.md](SDK_MIGRATION_2.0.md).
+
+#### Signals are events and findings
+
+Signals are gone. What Armada itself wrote as a signal is an event, and a defect that one employee finds in another's work is a
+finding ([REST_API.md](REST_API.md#findings)) that must be answered.
+
+Migration 255 carries the stored signals over as events with the id `evt_` followed by the signal's id, with their time, tenant,
+owner and captain: assignments, progress lines, recovery attempts, launches and recoveries that failed, escalations, and what
+somebody sent. The read mark and the sender of a message between two captains are not kept. Signals that report the outcome of a
+mission or the failure of a job repeated an event that is already there, and `Heartbeat` said nothing, so they are not copied; the
+backup holds them. The table `signals` is dropped at the end.
+
+| 1.x | 2.0.0 |
+|---|---|
+| `GET` and `POST /api/v1/signals/...` | `/api/v1/events/...` to read; `POST /api/v1/messages` to tell an employee something. The old routes answer `410` |
+| MCP `send_signal`, `delete_signals`; `enumerate` with `signals`, `signalType`, `toCaptainId`, `unreadOnly`, `includeMessage` | `send_message`; `delete_events`; `enumerate` with `events` and `eventType` |
+| WebSocket `list_signals`, `send_signal` | `list_events`, `send_message` |
+| `RecentSignals` in the status answer | `RecentEvents` |
+| Signals of type `Assignment`, `Progress` | Events `mission.assigned`, `captain.recovery_attempted`, `captain.progress` |
+| Signals of type `Completion`, `Error` | The events of the mission or job, with the reason in the message; `mission.launch_failed`, `captain.recovery_abandoned` and `escalation.fired` |
+| `/signals`, `/signals/{id}`, `/activity?source=signals` | `/activity?source=events` |
+| `signals.json` in a tenant export | Nothing; the events of the tenant are in `events.json` |
+
+A review that asks for changes now files its findings as records, and the rework must answer each one. A handoff artifact
+written before the upgrade still reads (`SchemaVersion` 1, no `FindingId`).
 
 #### Unknown list filters are refused
 
@@ -995,7 +1026,7 @@ Long-running installs accumulate conversations, job records, and import history.
 | `jobRetentionDays` | 30 | 0 to 3650 | Delete finished background jobs (Succeeded, Failed, Cancelled) older than this. The newest finished job of each kind and name per tenant is kept, because schedules such as vessel health measure from it. Harbor metrics (Harbor job records, link samples, and link events) follow the same retention. |
 | `importBatchRetentionDays` | 90 | 0 to 3650 | Delete finished vessel import batches (Completed, CompletedWithFailures, Failed) with their items and fleet recommendations. Imported vessels are not affected; batches still categorizing are kept. |
 
-Other data has its own controls. Fleet action runs (and their captured output) follow `fleetActions.runRetentionDays` (default 30). Request history follows `requestHistoryRetentionDays` (default 30). Completed voyages and missions, ended turns, old signals, and old events follow `dataRetentionDays` (default 30) on every database provider; expiry keeps anything a remaining record points at (see [Retention](OPERATIONS.md#retention)). Vessel health findings need no retention: each evaluation replaces the previous findings for a vessel instead of adding history. Black box entries are not touched by any of these; they follow `blackBox.retention` and their own garbage collector (see [Black box retention and storage](OPERATIONS.md#black-box-retention-and-storage)).
+Other data has its own controls. Fleet action runs (and their captured output) follow `fleetActions.runRetentionDays` (default 30). Request history follows `requestHistoryRetentionDays` (default 30). Completed voyages and missions, ended turns, and old events follow `dataRetentionDays` (default 30) on every database provider; expiry keeps anything a remaining record points at (see [Retention](OPERATIONS.md#retention)). Vessel health findings need no retention: each evaluation replaces the previous findings for a vessel instead of adding history. Black box entries are not touched by any of these; they follow `blackBox.retention` and their own garbage collector (see [Black box retention and storage](OPERATIONS.md#black-box-retention-and-storage)).
 
 ## Testing an upgrade
 

@@ -1,6 +1,6 @@
 /**
  * What each status means and what to do next, keyed by the lower-cased status (missions, voyages, captains,
- * deployments, merge entries, signals, health checks). English source strings, translated by each client. Shared by
+ * deployments, merge entries, health checks). English source strings, translated by each client. Shared by
  * the dashboard's StatusBadge tooltip and the mobile app's status badges (accessibility hint).
  */
 export const STATUS_DESCRIPTIONS: Record<string, string> = {
@@ -41,9 +41,6 @@ export const STATUS_DESCRIPTIONS: Record<string, string> = {
   progress: 'Progress update from a captain or the system.',
   completion: 'A captain has finished its work.',
   error: 'An error occurred during execution. Next: check the log for details.',
-  heartbeat: 'Periodic heartbeat -- captain is alive.',
-  nudge: 'A nudge signal sent to prompt action.',
-  mail: 'A message between the admiral and a captain.',
   pass: 'Health check passed. No action needed.',
   warn: 'Health check has warnings. Next: review the warnings and address if needed.',
   fail: 'Health check failed. Next: investigate and resolve the issue immediately.',

@@ -240,6 +240,21 @@ namespace Armada.Core.Services
         public LineageContext Lineages => _Context.Lineages;
 
         /// <summary>
+        /// Findings: raised, answered and checked.
+        /// </summary>
+        public FindingService Findings => _Context.Findings;
+
+        /// <summary>
+        /// Goes on with work after the findings of its review were decided.
+        /// </summary>
+        public IReviewResumption ReviewResumption => _Context.ReviewResumption;
+
+        /// <summary>
+        /// Changes plans that are in progress.
+        /// </summary>
+        public PlanAmendmentService PlanAmendments => _Context.PlanAmendments;
+
+        /// <summary>
         /// Runs the stages of remote employees (AG-4.13). Null sends every stage to a captain.
         /// </summary>
         public IRemoteStageRunner? RemoteStages
@@ -392,6 +407,9 @@ namespace Armada.Core.Services
             _Context.Logging = _Logging;
             _Context.Lineages = new LineageContext(_Database, _Settings, _Logging);
             _Context.ScratchWorkspaces = new ScratchWorkspaceService(_Database, _Settings, _Logging);
+            _Context.PlanAmendments = new PlanAmendmentService(_Context);
+            _Context.Findings = new FindingService(_Database, _Logging) { Amendments = _Context.PlanAmendments, Guard = _Context.Lineages.Guard };
+            _Context.ReviewResumption = new DecidedReviewResumption(_Context);
             _Context.Pass = _Pass;
             _Context.PromptTemplates = _PromptTemplates;
             _Context.Settings = _Settings;
@@ -758,6 +776,7 @@ namespace Armada.Core.Services
             finally
             {
                 _CompletionRuns.Exit(missionId);
+                await _Context.ReviewResumption.OnCompletionEndedAsync(missionId, token).ConfigureAwait(false);
             }
         }
 
@@ -776,6 +795,9 @@ namespace Armada.Core.Services
                 _CompletionRuns.Exit(missionId);
             }
         }
+
+        // The completions that still run, for tests that hold one open.
+        internal CompletionRunTracker CompletionRuns => _CompletionRuns;
 
         /// <inheritdoc />
         public bool IsCompletionInFlight(string missionId)

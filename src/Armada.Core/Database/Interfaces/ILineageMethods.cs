@@ -140,6 +140,15 @@ namespace Armada.Core.Database.Interfaces
         Task<List<string>> EnumerateIdsAsync(string? tenantId, string? rootLineageId, List<string>? rootEmployeeIds, CancellationToken token = default);
 
         /// <summary>
+        /// Every lineage under a root, the root and closed ones included.
+        /// </summary>
+        /// <param name="rootLineageId">The root.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The ids.</returns>
+        /// <exception cref="ArgumentNullException">rootLineageId is null or empty.</exception>
+        Task<List<string>> EnumerateIdsUnderRootAsync(string rootLineageId, CancellationToken token = default);
+
+        /// <summary>
         /// Lineages that an organization opened by itself.
         /// </summary>
         /// <param name="tenantId">Tenant id.</param>
@@ -167,5 +176,22 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>Missions.</returns>
         Task<List<LineageMission>> EnumerateMissionsAsync(string id, int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// The missions of a lineage that have not reached a final status.
+        /// </summary>
+        /// <param name="id">Lineage id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Mission ids.</returns>
+        Task<List<string>> EnumerateUnfinishedMissionsAsync(string id, CancellationToken token = default);
+
+        /// <summary>
+        /// Cancel the voyages of a lineage that have not finished.
+        /// </summary>
+        /// <param name="id">Lineage id.</param>
+        /// <param name="nowUtc">Time (UTC).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many changed.</returns>
+        Task<int> CancelVoyagesAsync(string id, DateTime nowUtc, CancellationToken token = default);
     }
 }

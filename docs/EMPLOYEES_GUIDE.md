@@ -120,6 +120,7 @@ previous one.
 | **Tested** | Worker -> Test Engineer -> Judge | Work is implemented, tests are written, then everything is reviewed. |
 | **FullPipeline** | Product Manager -> Architect -> Worker -> Usability Engineer -> Test Engineer -> Linter -> Judge -> Recorder | Full lifecycle: frame, plan, implement, refine, test, lint, review, and record durable memory. |
 | **Recorded** | Worker -> Recorder | Do the work, then distill durable memories from it. |
+| **Release** | Prepare -> Judge -> Publish | The captain stages of a [release](PUBLISHING.md#the-release-pipeline). It runs as a release, not as a dispatch. Its `Release` duty has no built-in employee: hire one. |
 
 ### Judge strength
 
@@ -212,7 +213,7 @@ change a captain can make:
 - Only the InProgress/Testing toggle is applied. Review, WorkProduced, Complete, Failed, and
   Cancelled are decided by the Admiral from the process exit and the completion pipeline
   (diff capture, boundary scan, Definition-of-Done gate, Judge verdict, landing); a status line
-  naming them is recorded as a progress signal and otherwise ignored.
+  naming them is recorded as a progress event and otherwise ignored.
 
 ---
 
@@ -623,6 +624,7 @@ A pipeline stage that still names it goes to the built-in employee of its duty.
 |---|---|
 | `create_employee` | Create an employee. `name` is required |
 | `get_employee` | Read one by `employeeId` or `name` |
+| `get_employee_track_record` | What it did, how its findings were settled, and how many seeded defects it catches |
 | `update_employee` | Change the fields you send. `employeeId` is required |
 | `retire_employee` | Retire, with an optional `successorId` for the direct reports. Built-in employees are refused |
 | `rollback_employee` | Make the definition of revision `number` active again |
@@ -644,6 +646,7 @@ A pipeline stage that still names it goes to the built-in employee of its duty.
 | GET, PUT, DELETE | `/api/v1/employees/{id}` | Read, change, retire |
 | GET | `/api/v1/employees/by-name/{name}` | Read by name |
 | GET | `/api/v1/employees/{id}/duties` | What its duties ask of a stage |
+| GET | `/api/v1/employees/{id}/track-record` | What it did, how its findings were settled, and how many seeded defects it catches |
 | POST | `/api/v1/employees/{id}/revisions/enumerate` | Its revisions |
 | GET | `/api/v1/employees/{id}/revisions/{number}` | One revision |
 | POST | `/api/v1/employees/{id}/revisions/{number}/rollback` | Restore it |

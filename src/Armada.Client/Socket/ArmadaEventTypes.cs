@@ -64,9 +64,30 @@ namespace Armada.Client.Socket
         /// <summary>report.filed: an employee filed a report or a brief (id, employeeId, kind, health, audience).</summary>
         public const string ReportFiled = "report.filed";
 
+        /// <summary>consult.changed: an employee asked another one, or the consult changed state (id, state, askerEmployeeId,
+        /// employeeId, lineageId).</summary>
+        public const string ConsultChanged = "consult.changed";
+
+        /// <summary>message.sent: a message was sent to employees (id, messageThreadId, senderEmployeeId, urgency, lineageId).</summary>
+        public const string MessageSent = "message.sent";
+
+        /// <summary>escalation.changed: an escalation was raised, passed up, answered or cancelled (id, state, level, holderEmployeeId, lineageId, missionId).</summary>
+        public const string EscalationChanged = "escalation.changed";
+
+        /// <summary>dispute.changed: a dispute opened, moved up or was decided (id, state, level, holderEmployeeId, lineageId, missionId).</summary>
+        public const string DisputeChanged = "dispute.changed";
+
+        /// <summary>finding.changed: a finding was raised, answered or checked (id, state, subjectKind, severity, disposition,
+        /// authorEmployeeId, addresseeEmployeeId, lineageId, voyageId, missionId).</summary>
+        public const string FindingChanged = "finding.changed";
+
         /// <summary>freeze.changed: a freeze was placed or released (id, scope, scopeId, state). The missions it holds change
         /// with it. One of the server reaches only the global administrators.</summary>
         public const string FreezeChanged = "freeze.changed";
+
+        /// <summary>guard.tripped: a guard tripped (id, guard, action, lineageId, employeeId, freezeId, limit, used). Read the
+        /// guard events for the reason and the acts that led to it.</summary>
+        public const string GuardTripped = "guard.tripped";
 
         /// <summary>login.renewal_failed: a runtime login's idle sign-in renewal failed twice in a row (an
         /// <see cref="Armada.Core.Models.ArmadaEvent"/>).</summary>

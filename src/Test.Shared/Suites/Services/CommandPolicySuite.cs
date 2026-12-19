@@ -73,7 +73,7 @@ namespace Test.Shared.Suites.Services
             AssertNull(waiting.CompletedUtc, "not over");
             AssertEqual(1, run.Stopped.Count, "stopped once");
             AssertEqual(CaptainStateEnum.Idle, (await db.Captains.ReadAsync(run.Captain.Id).ConfigureAwait(false))!.State, "the captain is free");
-            AssertFalse((await db.Docks.ReadAsync(run.Mission.DockId!).ConfigureAwait(false))?.Active ?? false, "the dock is given back");
+            AssertTrue((await db.Docks.ReadAsync(run.Mission.DockId!).ConfigureAwait(false))!.Active, "the dock is kept for a while");
             AssertContains("cli_permission.requested:True", String.Join(",", announced), "the clients learn that it is parked");
             AssertEqual(1, (await EventsAsync(db, "mission.waiting_for_approval").ConfigureAwait(false)), "event");
             AssertEqual(0, await service.SweepAsync().ConfigureAwait(false), "the sweep leaves both as they are");
@@ -85,6 +85,7 @@ namespace Test.Shared.Suites.Services
             AssertContains("git push origin main", note, "the next run knows what was asked");
             AssertContains("Make the same call again", note, "and that it may");
             AssertContains("once", note, "with the words of the approver");
+            AssertFalse((await db.Docks.ReadAsync(run.Mission.DockId!).ConfigureAwait(false))!.Active, "the next run gets a dock of its own");
             AssertEqual(1, (await EventsAsync(db, "mission.approval_answered").ConfigureAwait(false)), "event");
 
             CliPermissionPromptOutcome applied = await service.PromptAsync(Context(run), "Bash", _PushAgain).ConfigureAwait(false);

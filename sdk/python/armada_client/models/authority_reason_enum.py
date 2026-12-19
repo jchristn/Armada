@@ -8,6 +8,7 @@ class AuthorityReasonEnum(OpenStrEnum):
     ELEVATION_REQUIRED = "ElevationRequired"
     EXPIRED = "Expired"
     FREEZE_BELOW = "FreezeBelow"
+    FROZEN = "Frozen"
     GRANTOR_LOST_RIGHTS = "GrantorLostRights"
     LENT_APPROVAL = "LentApproval"
     LIMIT_REACHED = "LimitReached"

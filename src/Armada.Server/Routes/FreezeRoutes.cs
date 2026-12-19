@@ -95,10 +95,10 @@ namespace Armada.Server.Routes
             app.Post("/api/v1/freezes/{id}/release", req => HandleAsync(req, authenticate, authz, async ctx =>
             {
                 FreezeReleaseRequest body = ReadBody<FreezeReleaseRequest>(req) ?? new FreezeReleaseRequest();
-                return await _Freezes.ReleaseAsync(ctx, RouteParameters.Get(req, "id"), body.Reason, From(req), req.Http.Token).ConfigureAwait(false);
+                return await _Freezes.SettleAsync(ctx, RouteParameters.Get(req, "id"), body, From(req), req.Http.Token).ConfigureAwait(false);
             }), api => Errors(Id(api.WithTag(_Tag).WithSummary("Release a freeze")
-                .WithDescription("Lets the held work go: queued missions start and held landings run. It takes the approver set of the frozen scope: the owner of its executive, the members of the office who may approve, and the tenant admins; for a lineage with no executive, the people it runs for. A tenant admin releases a freeze of the tenant, and a global admin one of the server. A run never releases one, and a freeze that a guard placed takes a signed-in person (PersonOnly). Releasing a released freeze changes nothing.")
-                .WithRequestBody(OpenApiJson.BodyFor<FreezeReleaseRequest>("Why", false))))
+                .WithDescription("Lets the held work go: queued missions start and held landings run. It takes the approver set of the frozen scope: the owner of its executive, the members of the office who may approve, and the tenant admins; for a lineage with no executive, the people it runs for. A tenant admin releases a freeze of the tenant, and a global admin one of the server. A run never releases one, and a freeze that a guard placed takes a signed-in person (PersonOnly). Releasing a released freeze changes nothing. A lineage that a guard froze takes two more answers: Limit gives this lineage alone a higher limit of that guard, at least what it has used and one more, and Action CloseLineage cancels its running and waiting work and closes it. Without either, a release allows the guard's limit once more.")
+                .WithRequestBody(OpenApiJson.BodyFor<FreezeReleaseRequest>("Why, and what becomes of a lineage that a guard froze", false))))
                 .WithResponse(200, OpenApiJson.For<Freeze>("Released freeze")));
         }
 

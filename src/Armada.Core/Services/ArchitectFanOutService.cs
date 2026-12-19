@@ -416,7 +416,7 @@ namespace Armada.Core.Services
             LineageContext.Inherit(architect, work.Created);
             // RS-6.9: the Architect's handoff artifact is written with the slices that read it.
             MissionWriteBatch fanOut = work.ToBatch(extra.ToArray());
-            HandoffArtifact? artifact = await new HandoffArtifactService(_Database, _Logging).PrepareForHandoffAsync(architect, token).ConfigureAwait(false);
+            HandoffArtifact? artifact = await new HandoffArtifactService(_Database, _Logging, _Context.Findings).PrepareForHandoffAsync(architect, token).ConfigureAwait(false);
             if (artifact != null) fanOut.HandoffArtifacts.Add(artifact);
             if (!await _Database.Missions.WriteBatchAsync(fanOut, token).ConfigureAwait(false))
             {

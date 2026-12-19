@@ -25,7 +25,7 @@ namespace Test.Shared.Suites.Services
                         DateTime to = DateTime.UtcNow.AddMinutes(-1);
                         SyntheticActivityRequest profile = new SyntheticActivityRequest { BatchId = "charts", Days = 3, Density = 0.5, Entropy = 1, Seed = 42, ToUtc = to };
                         SyntheticActivityResult first = await SyntheticActivityGenerator.GenerateAsync(db.Driver, profile, "default", "default", token).ConfigureAwait(false);
-                        foreach (string kind in new string[] { "missions", "requests", "events", "signals", "tokens", "harborJobs", "harborSamples", "harborEvents" }) AssertTrue(first.Created.GetValueOrDefault(kind) > 0, kind + " populated");
+                        foreach (string kind in new string[] { "missions", "requests", "events", "tokens", "harborJobs", "harborSamples", "harborEvents" }) AssertTrue(first.Created.GetValueOrDefault(kind) > 0, kind + " populated");
                         Harbor? harbor = await db.Driver.Harbors.ReadAsync(first.HarborId, token).ConfigureAwait(false);
                         AssertTrue(harbor != null && !harbor.Enabled, "screenshot Harbor cannot route work");
                         List<MissionHistoryPoint> missions = await db.Driver.Missions.EnumerateHistoryPointsAsync(new MissionHistoryQuery { FromUtc = to.AddDays(-4), ToUtc = to.AddSeconds(1), VesselId = first.VesselId }, token).ConfigureAwait(false);

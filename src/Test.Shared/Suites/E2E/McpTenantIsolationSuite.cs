@@ -71,6 +71,12 @@ namespace Test.Shared.Suites.E2E
             ["disconnect_teams"] = "team connection (TeamConnectionService reads the caller's tenant only; covered by Services.Directory team_connection_rules)",
             ["preview_secret_grant"] = "a preview answers a refusal and no record (SecretGrantService refuses every token and user before it reads the secret; covered by Services.SecretGrants)",
             ["get_lineage"] = "lineage (LineageService scopes by caller; covered by Services.Lineage)",
+            ["get_consult"] = "consult (OrganizationRecordAccess refuses another tenant before anything else; covered by Services.Consults)",
+            ["get_escalation"] = "escalation (ManagerEscalationService reads the caller's tenant only; covered by Services.Escalations visibility)",
+            ["answer_escalation"] = "escalation (read like get_escalation; covered by Services.Escalations nobody_answers_for_a_person)",
+            ["get_dispute"] = "dispute (DisputeService reads the caller's tenant only; covered by Services.Disputes visibility)",
+            ["decide_dispute"] = "dispute (read like get_dispute; covered by Services.Disputes who_decides)",
+            ["explain_guard"] = "employee or lineage (GuardService reads the caller's tenant and LineageService scopes by caller; covered by Services.GuardPolicy)",
             ["get_agent_task"] = "agent task (AgentTaskService.CanSeeAsync refuses another tenant before anything else)",
             ["get_report"] = "report (ReportService.CanReadAsync refuses another tenant before anything else; covered by Services.DeskAndReports report_audience)",
             ["create_standing_order"] = "employee (StandingOrderService refuses another tenant's employee as not found; covered by Services.StandingOrders)",
@@ -83,6 +89,8 @@ namespace Test.Shared.Suites.E2E
             ["delete_trigger"] = "trigger (TriggerService reads the caller's tenant only, and the tool takes a signed-in person; covered by E2E.Triggers)",
             ["test_trigger"] = "trigger (TriggerService reads the caller's tenant only, and the tool takes a signed-in person; covered by E2E.Triggers)",
             ["armada_submit_wake_outcome"] = "wake (only the turn holding the wake's item reports; covered by Services.WakeScheduler)",
+            ["dispose_finding"] = "finding (FindingService.CanSeeAsync refuses another tenant before anything else; covered by Services.Findings)",
+            ["verify_finding"] = "finding (FindingService.CanSeeAsync refuses another tenant before anything else; covered by Services.Findings)",
             ["get_deployment"] = "deployment (DeploymentService scopes by caller)",
             ["approve_deployment"] = "deployment (DeploymentService scopes by caller)",
             ["deny_deployment"] = "deployment (DeploymentService scopes by caller)",
@@ -181,7 +189,7 @@ namespace Test.Shared.Suites.E2E
         private static readonly string[] _EnumerateEntityTypes = new[]
         {
             "objectives", "jobs", "model_endpoints", "harbors", "vessel_health", "fleets", "vessels", "captains", "missions",
-            "voyages", "docks", "signals", "events", "releases", "deployments", "incidents", "runbooks", "runbook_executions",
+            "voyages", "docks", "events", "releases", "deployments", "incidents", "runbooks", "runbook_executions",
             "merge_queue", "employees", "memories", "prompt_templates", "pipelines", "playbooks", "workflow_profiles",
             "project_profiles", "skills", "check_runs", "vessel_import_batch", "fleet_action", "fleet_action_run",
             "inbox", "cli_permission_rules", "cli_permission_requests", "blackbox", "runtime_logins", "artifacts",
@@ -448,11 +456,6 @@ namespace Test.Shared.Suites.E2E
                     otherDock.UserId = user;
                     otherDock.BranchName = "iso-other-branch";
                     await db.Docks.CreateAsync(otherDock).ConfigureAwait(false);
-                    Signal otherSignal = new Signal(SignalTypeEnum.Mail, "other");
-                    otherSignal.TenantId = tenant;
-                    otherSignal.UserId = user;
-                    otherSignal.ToCaptainId = otherCaptain.Id;
-                    await db.Signals.CreateAsync(otherSignal).ConfigureAwait(false);
                     MergeEntry otherEntry = new MergeEntry("iso-other-merge");
                     otherEntry.TenantId = tenant;
                     otherEntry.UserId = user;
@@ -473,7 +476,6 @@ namespace Test.Shared.Suites.E2E
                         await ExpectOnlyAsync(client, failures, new { entityType = "missions", voyageId = _Ids["voyage"], status = "Complete", includeDescription = include }, null).ConfigureAwait(false);
                         await ExpectOnlyAsync(client, failures, new { entityType = "voyages", status = "Open", includeDescription = include }, _Ids["voyage"]).ConfigureAwait(false);
                         await ExpectOnlyAsync(client, failures, new { entityType = "vessels", fleetId = _Ids["fleet"], includeContext = include }, _Ids["vessel"]).ConfigureAwait(false);
-                        await ExpectOnlyAsync(client, failures, new { entityType = "signals", toCaptainId = _Ids["captain"], includeMessage = include }, _Ids["signal"]).ConfigureAwait(false);
                         await ExpectOnlyAsync(client, failures, new { entityType = "merge_queue", status = "Failed", includeTestOutput = include }, _Ids["merge"]).ConfigureAwait(false);
                     }
 
@@ -523,7 +525,6 @@ namespace Test.Shared.Suites.E2E
                     Mission? mission = await db.Missions.ReadAsync(_Ids["mission"]).ConfigureAwait(false);
                     if (mission == null || mission.Status != MissionStatusEnum.Failed || !String.Equals(mission.Title, _Names["mission"], StringComparison.Ordinal)) problems.Add("mission");
                     if (await db.Docks.ReadAsync(_Ids["dock"]).ConfigureAwait(false) == null) problems.Add("dock");
-                    if (await db.Signals.ReadAsync(_Ids["signal"]).ConfigureAwait(false) == null) problems.Add("signal");
                     MergeEntry? entry = await db.MergeEntries.ReadAsync(_Ids["merge"]).ConfigureAwait(false);
                     if (entry == null || entry.Status != MergeStatusEnum.Failed) problems.Add("merge entry");
                     if (await db.CheckRuns.ReadAsync(_Ids["checkrun"]).ConfigureAwait(false) == null) problems.Add("check run");
@@ -686,13 +687,6 @@ namespace Test.Shared.Suites.E2E
                 dock.BranchName = "iso-branch-" + suffix;
                 dock = await db.Docks.CreateAsync(dock).ConfigureAwait(false);
                 _Ids["dock"] = dock.Id;
-
-                Signal signal = new Signal(SignalTypeEnum.Nudge, _Marker);
-                signal.TenantId = tenant;
-                signal.UserId = user;
-                signal.ToCaptainId = captain.Id;
-                signal = await db.Signals.CreateAsync(signal).ConfigureAwait(false);
-                _Ids["signal"] = signal.Id;
 
                 MergeEntry entry = new MergeEntry("iso-merge-" + suffix);
                 entry.TenantId = tenant;
@@ -1034,7 +1028,6 @@ namespace Test.Shared.Suites.E2E
                     else if (tool == "delete_missions") listKey = "mission";
                     else if (tool == "delete_voyages") listKey = "voyage";
                     else if (tool == "delete_docks") listKey = "dock";
-                    else if (tool == "delete_signals") listKey = "signal";
                     else if (tool == "reorder_objectives") listKey = "objective";
                     break;
             }

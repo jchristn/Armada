@@ -212,9 +212,12 @@ socket broadcasts, trace attributes, text sent to other Admirals, and what a Har
 pieces of output, each line of a value with several lines, and its base64, URL, JSON, HTML and hex forms. A binary artifact that
 contains a value is refused.
 
+**A value that only a Harbor holds** is never known to the Admiral, so the Harbor takes it out. It does so in everything it sends, and
+it stands between the run and Armada's tools: the run gets an address on its own computer and a token that works only there, and
+each call loses the values before it goes on to the Admiral. What Armada then stores or posts for the run never had them.
+
 **What it does not find:** a value that a run changed in another way: reversed, split with other text between, compressed or
-encrypted. A value that only a Harbor holds is never known to the Admiral, so it is taken out of what that Harbor sends, and
-not out of what a run sends to the Admiral's tools by itself. Armada also does not read what a run writes to a file of its workspace, a commit, or a website. A captain that has a value
+encrypted. Armada also does not read what a run writes to a file of its workspace, a commit, or a website. A captain that has a value
 can use it. Give it one with as little reach as the work needs, and see [CONTAINMENT.md](CONTAINMENT.md).
 
 ## What a copy of the data exposes

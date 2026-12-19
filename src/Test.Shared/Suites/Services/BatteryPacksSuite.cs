@@ -90,6 +90,23 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(Case("review_pack_mixes_defects_and_clean_changes", "AG-7.15: the review pack mixes defective and clean changes, measures only reviewers, and its names give nothing away", TestTags.Positive, () =>
+            {
+                BatteryPack pack = Pack(BatteryRunService.ReviewPackId);
+                List<BatteryTaskDefinition> tasks = pack.Manifest!.Tasks;
+                AssertTrue(tasks.All(ReviewerDetectionService.Measures), "every task is a review checked against seeded defects");
+                AssertEqual(8, tasks.Count(t => t.Grader!.Seeded.Count > 0), "changes with defects");
+                AssertEqual(8, tasks.Count(t => t.Grader!.Seeded.Count == 0), "clean changes");
+                AssertEqual(15, tasks.Sum(t => t.Grader!.Seeded.Count), "seeded defects");
+                AssertEqual(1, tasks.Select(t => t.Prompt).Distinct(StringComparer.Ordinal).Count(), "the prompt is the same for every change");
+                foreach (BatteryTaskDefinition task in tasks)
+                {
+                    AssertStartsWith("review-", task.Id!);
+                    AssertEqual(2, tasks.Count(t => t.Title == task.Title), task.Id + ": the same request comes once with defects and once clean");
+                    AssertFalse(task.Grader!.MatchAnywhere, task.Id + ": only a reported finding counts");
+                }
+            }));
+
             cases.Add(Case("referenced_files_exist", "Every referenced file exists: fixture, attachments, setup, overlays, expected files, rubrics, mutant targets and their find text, compared paths", TestTags.Positive, () =>
             {
                 foreach (BatteryPack pack in AllPacks())
@@ -161,7 +178,7 @@ namespace Test.Shared.Suites.Services
                         }
 
                         List<BatteryTaskDefinition> baselines = pack.Manifest.Tasks.Where(t => t.Grader!.Type == BatteryGraderTypeEnum.Mutation).ToList();
-                        AssertTrue(baselines.Count > 0, pack.Id + ": a mutation task names the baseline test command");
+                        AssertTrue(baselines.Count > 0 || pack.Manifest.Tasks.All(ReviewerDetectionService.Measures), pack.Id + ": a mutation task names the baseline test command");
                         foreach (BatteryTaskDefinition task in baselines)
                         {
                             using FixtureWorkspace ws = await FixtureWorkspace.CreateAsync(pack, task).ConfigureAwait(false);

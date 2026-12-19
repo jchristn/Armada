@@ -47,6 +47,11 @@ namespace Armada.Server.Ask
         public HarborCheckoutDirectory? HarborCheckouts { get; set; } = null;
 
         /// <summary>
+        /// The turns that answer consults and have no conversation, so that a freeze stops them too. Null before they start.
+        /// </summary>
+        public ConsultTurns? Consults { get; set; } = null;
+
+        /// <summary>
         /// Reading docks of conversations on a vessel (AG-3.13). Null runs such turns without a checkout.
         /// </summary>
         public ReadingDockService? ReadingDocks { get; set; } = null;
@@ -286,6 +291,7 @@ namespace Armada.Server.Ask
             if (turn == null) throw new ArgumentNullException(nameof(turn));
             // The stored end comes first: it revokes the token, so the captain can do nothing more while its process stops.
             await _Turns.EndAsync(turn.Id, TurnStateEnum.Cancelled, reason, token).ConfigureAwait(false);
+            if (String.IsNullOrEmpty(turn.ConversationId)) Consults?.Stop(turn.Id);
             if (String.IsNullOrEmpty(turn.ConversationId) || !_Running.TryGetValue(turn.ConversationId, out AskTurnHandle? handle) || handle.TurnId != turn.Id) return;
             try { handle.Cancellation.Cancel(); }
             catch (ObjectDisposedException) { }

@@ -18,9 +18,9 @@ namespace Armada.Core.Services
     /// for a cause it can act on, or needed a stronger captain, one note in its own memory under a stable key, which replaces
     /// the lesson it learned the last time the same thing happened. Lessons come from the records of the missions (status,
     /// failure kind, rework round, tier-ups), never from conversation text or mission text, so nothing private or untrusted
-    /// reaches them (AG-2.12). The Recorder employee is named as their writer.
+    /// reaches them (AG-2.12). The lessons of settled findings (AG-7.13) are written here too. The Recorder employee is named as their writer.
     /// </summary>
-    public sealed class LessonRecorder : ILineageCloseHandler
+    public sealed class LessonRecorder : ILineageCloseHandler, IFindingLessons
     {
         #region Private-Members
 
@@ -59,6 +59,19 @@ namespace Armada.Core.Services
         public async Task LineageClosedAsync(Lineage lineage, CancellationToken token = default)
         {
             await RecordAsync(lineage, token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        /// <exception cref="ArgumentNullException">Thrown when lineage or lesson is null.</exception>
+        public async Task WriteAsync(Lineage lineage, FindingLesson lesson, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(lineage);
+            ArgumentNullException.ThrowIfNull(lesson);
+            if (!_Settings.LessonsAtLineageClose) return;
+            Employee? owner = await _Database.Employees.ReadAsync(lesson.EmployeeId, token).ConfigureAwait(false);
+            if (owner == null || owner.Status == EmployeeStatusEnum.Retired) return;
+            Employee? recorder = await EmployeeScopeLookup.ReadBuiltInAsync(_Database, lineage.TenantId, DutyEnum.Record, token).ConfigureAwait(false);
+            await _Memory.WriteLessonAsync(owner, lesson.Key, lesson.Summary, lesson.Content, lineage.Id, recorder?.Id, token).ConfigureAwait(false);
         }
 
         /// <summary>

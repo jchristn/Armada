@@ -32,6 +32,12 @@ namespace Armada.Core.Models
         public string IdPrefix { get; init; } = "";
 
         /// <summary>
+        /// Whether the items of one group can be answered together with the same option: only for an answer that means the same
+        /// for each of them.
+        /// </summary>
+        public bool GroupAnswer { get; init; } = false;
+
+        /// <summary>
         /// Clients in which it can be answered.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "The clients of Armada")]

@@ -77,6 +77,11 @@ namespace Armada.Core.Harbor
         public HarborLaunchDisplay? Display { get; set; } = null;
 
         /// <summary>
+        /// Whether a freeze holds the job's work, as the Admiral last said.
+        /// </summary>
+        public bool Held { get; set; } = false;
+
+        /// <summary>
         /// The job's latest activity (a tool call, text, or reasoning), or null when it has reported none.
         /// </summary>
         public RuntimeActivity? Activity { get; set; } = null;
@@ -163,6 +168,7 @@ namespace Armada.Core.Harbor
             {
                 case HarborJobKindEnum.Mission: return "Mission";
                 case HarborJobKindEnum.AskTurn: return "Ask turn";
+                case HarborJobKindEnum.Consult: return "Consult";
                 case HarborJobKindEnum.Wake: return "Wake";
                 case HarborJobKindEnum.ContextBuild: return "Context build";
                 case HarborJobKindEnum.ModelProbe: return "Model probe";
@@ -227,6 +233,7 @@ namespace Armada.Core.Harbor
         {
             return new HarborJobInfo
             {
+                Held = Held,
                 JobId = JobId,
                 Kind = Kind,
                 MissionId = MissionId,

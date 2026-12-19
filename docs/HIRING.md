@@ -88,7 +88,8 @@ every hire guard with its count, and the outcome.
 | `headcount` | 50 | Employees in the organization, retired ones aside | An employee's hire becomes a hire request |
 | `hireRate` | 10 | Hires by one employee in a day (UTC) | An employee's hire becomes a hire request |
 
-The guards apply to hires by employees. A guard event is recorded each time one trips.
+The guards apply to hires by employees. A guard event is recorded each time one trips. [GUARDS.md](GUARDS.md) says how to change a
+limit for the tenant or for one executive's team.
 
 ## Hire requests
 

@@ -55,7 +55,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Told of every lineage this closes, or null. The lesson recorder (AG-5.2) is the one Armada sets.
+        /// Told of every lineage this closes, or null. Armada sets <see cref="LineageCloseHandlers"/>, which tells each handler.
         /// </summary>
         public ILineageCloseHandler? CloseHandler { get; set; }
 
@@ -118,6 +118,7 @@ namespace Armada.Core.Services
         /// <returns>Where they stand.</returns>
         /// <exception cref="ArgumentNullException">work is null.</exception>
         /// <exception cref="FrozenException">A run dispatches it and a freeze holds the lineage or the tenant.</exception>
+        /// <exception cref="GuardTrippedException">A run dispatches it and the work would be past the hop limit.</exception>
         public async Task<LineagePosition> AttachAsync(LineageAttachment work, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(work);
@@ -127,6 +128,7 @@ namespace Armada.Core.Services
             {
                 FreezeHold? hold = await Gate.FindHoldAsync(work.TenantId ?? "", work.Caller!.EmployeeId, run.LineageId, token).ConfigureAwait(false);
                 if (hold != null) throw new FrozenException(hold);
+                await Guard.CheckHopAsync(work.TenantId, work.Caller.EmployeeId, run.LineageId, run.Hop + 1, token).ConfigureAwait(false);
                 position = new LineagePosition { LineageId = run.LineageId, Hop = run.Hop + 1, Depth = run.Depth + 1 };
             }
             else if (work.ObjectiveId == null && work.Voyage != null && !String.IsNullOrEmpty(work.Voyage.LineageId))
@@ -240,6 +242,7 @@ namespace Armada.Core.Services
             {
                 FreezeHold? hold = await Gate.FindHoldAsync(opening.TenantId ?? "", opening.RootEmployeeId, cause.Id, token).ConfigureAwait(false);
                 if (hold != null) throw new FrozenException(hold);
+                await Guard.CheckHopAsync(opening.TenantId, opening.RootEmployeeId, cause.Id, opening.Cause!.Hop, token).ConfigureAwait(false);
             }
             if (opening.RootEmployeeId != null && (cause != null || opening.RootKind != LineageRootKindEnum.Person))
                 await Guard.CheckRootsOpenedAsync(opening.TenantId, opening.RootEmployeeId, cause?.Id, token).ConfigureAwait(false);
@@ -348,15 +351,43 @@ namespace Armada.Core.Services
             if (lineage != null) await Guard.AfterWorkAsync(lineage, token).ConfigureAwait(false);
         }
 
-        // A turn that answers an agent task stands where the task stands, so a chain of tasks keeps its count of hands.
+        // A turn that answers an agent task stands where the task stands, so a chain of tasks keeps its count of hands. Any other
+        // turn of a lineage that other work caused, such as a wake or a trigger, stands no nearer to the root than the lineage began.
         private async Task PlaceByTaskAsync(Turn turn, CancellationToken token)
         {
-            if (turn.Hop > 0 || String.IsNullOrEmpty(turn.InboxItemId)) return;
-            List<AgentTask> tasks = await _Database.AgentTasks.EnumerateByInboxItemsAsync(new List<string> { turn.InboxItemId }, token).ConfigureAwait(false);
-            AgentTask? task = tasks.FirstOrDefault(t => String.Equals(t.LineageId, turn.LineageId, StringComparison.Ordinal));
-            if (task == null) return;
-            turn.Hop = task.Hop;
-            turn.Depth = task.Depth;
+            if (turn.Hop > 0) return;
+            if (!String.IsNullOrEmpty(turn.InboxItemId))
+            {
+                List<AgentTask> tasks = await _Database.AgentTasks.EnumerateByInboxItemsAsync(new List<string> { turn.InboxItemId }, token).ConfigureAwait(false);
+                AgentTask? task = tasks.FirstOrDefault(t => String.Equals(t.LineageId, turn.LineageId, StringComparison.Ordinal));
+                if (task != null)
+                {
+                    turn.Hop = task.Hop;
+                    turn.Depth = task.Depth;
+                    return;
+                }
+
+                AgentMessage? message = await WokenByAsync(turn.InboxItemId, token).ConfigureAwait(false);
+                if (message != null && String.Equals(message.LineageId, turn.LineageId, StringComparison.Ordinal))
+                {
+                    turn.Hop = message.Hop;
+                    return;
+                }
+            }
+
+            Lineage? lineage = await _Database.Lineages.ReadAsync(turn.LineageId!, token).ConfigureAwait(false);
+            if (lineage == null || lineage.OriginHop == 0) return;
+            turn.Hop = lineage.OriginHop;
+            turn.Depth = Math.Max(turn.Depth, lineage.OriginDepth);
+        }
+
+        // The urgent message behind a wake. The wake's own note is not the message, so the turn does not count as having taken it up.
+        private async Task<AgentMessage?> WokenByAsync(string inboxItemId, CancellationToken token)
+        {
+            EmployeeInboxItem? item = await _Database.EmployeeInbox.ReadAsync(inboxItemId, token).ConfigureAwait(false);
+            if (item?.DedupeKey == null || !item.DedupeKey.StartsWith(WakeScheduler.DedupePrefix, StringComparison.Ordinal)) return null;
+            Wake? wake = await _Database.Wakes.ReadAsync(item.DedupeKey.Substring(WakeScheduler.DedupePrefix.Length), token).ConfigureAwait(false);
+            return wake?.Source == WakeSourceEnum.Manual && !String.IsNullOrEmpty(wake.SourceReference) ? await _Database.AgentMessages.ReadAsync(wake.SourceReference, token).ConfigureAwait(false) : null;
         }
 
         /// <summary>
@@ -409,6 +440,7 @@ namespace Armada.Core.Services
                 }
             }
             await Guard.CheckAgesAsync(token).ConfigureAwait(false);
+            await Guard.SweepBudgetsAsync(token).ConfigureAwait(false);
         }
 
         private async Task NotifyClosedAsync(Lineage lineage, CancellationToken token)

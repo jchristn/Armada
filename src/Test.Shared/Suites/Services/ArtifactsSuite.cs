@@ -44,6 +44,7 @@ namespace Test.Shared.Suites.Services
                 Case("refuses_a_bad_request", "A missing name, two contents, bad base64, a bad type, retention or mission is refused", TestTags.Negative, BadRequestAsync),
                 Case("a_run_stays_in_its_lineage", "A run stores for its own mission, reads and lists its lineage, attaches only within it and deletes nothing", TestTags.Negative, RunAsync),
                 Case("turns_and_reports", "A run attaches to its own turn and report only, and the manager that reads a report reads its artifacts", TestTags.Negative, TurnsAndReportsAsync),
+                Case("finding_evidence", "A run attaches evidence to a finding it may see, and the finding's addressee reads it", TestTags.Negative, FindingEvidenceAsync),
                 Case("lists_by_lineage_and_conversation", "The list filters by lineage and by the conversation behind a turn, inside what a run and a tenant may see", TestTags.Negative, FiltersAsync),
                 Case("tenants_are_apart", "Another tenant neither reads, lists, attaches nor deletes; a colleague reads and does not delete", TestTags.Negative, TenantsAsync),
                 Case("expires", "An artifact with a retention is deleted when it runs out, one without is kept", TestTags.Positive, ExpiryAsync),
@@ -205,6 +206,24 @@ namespace Test.Shared.Suites.Services
             await service.RecordReadAsync(builder, made).ConfigureAwait(false);
             ArmadaEvent recorded = (await fx.Db.Events.EnumerateByTypeAsync(UntrustedInputRecorder.TurnEventType, 10).ConfigureAwait(false)).Single();
             AssertEqual(turn.Id, recorded.EntityId, "a turn that reads an artifact is recorded too");
+        }
+
+        private static async Task FindingEvidenceAsync()
+        {
+            using AuthorityFixture fx = await AuthorityFixture.CreateAsync().ConfigureAwait(false);
+            ArtifactService service = new ArtifactService(fx.Db, new ArmadaSettings(), Quiet());
+            Finding finding = new Finding { TenantId = EmployeeFixture.TenantA, Scenario = "An empty list throws", AuthorEmployeeId = fx.Builder.Id, AddresseeEmployeeId = fx.Director.Id, LineageId = "lin_build" };
+            await fx.Db.Findings.CreateAsync(finding, new FindingEvent { FindingId = finding.Id, TenantId = finding.TenantId, State = finding.State }).ConfigureAwait(false);
+            AuthContext builder = RunOfTurn(fx, fx.Builder, "trn_build", "lin_build");
+            AuthContext addressee = RunOfTurn(fx, fx.Director, "trn_director", "lin_direct");
+            AuthContext stranger = RunOfTurn(fx, fx.Vp, "trn_vp", "lin_vp");
+
+            Artifact made = await service.PutAsync(builder, new ArtifactPutRequest { Name = "trace.txt", Text = "at List.First()", AttachTo = ArtifactAttachmentKindEnum.Finding, AttachToId = finding.Id }).ConfigureAwait(false);
+            AssertEqual(finding.Id, made.Attachments!.Single().TargetId);
+            AssertNotNull(await service.ReadAsync(addressee, made.Id).ConfigureAwait(false), "whoever answers the finding reads its evidence");
+            AssertNull(await service.ReadAsync(stranger, made.Id).ConfigureAwait(false), "an employee with no part in it does not");
+            await ThrowsAsync<KeyNotFoundException>(() => service.PutAsync(stranger, new ArtifactPutRequest { Name = "x.txt", Text = "x", AttachTo = ArtifactAttachmentKindEnum.Finding, AttachToId = finding.Id })).ConfigureAwait(false);
+            await ThrowsAsync<KeyNotFoundException>(() => service.AttachAsync(fx.Admin, made.Id, ArtifactAttachmentKindEnum.Finding, "fnd_none")).ConfigureAwait(false);
         }
 
         private static async Task FiltersAsync()

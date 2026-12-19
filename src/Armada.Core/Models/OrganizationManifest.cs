@@ -36,6 +36,11 @@ namespace Armada.Core.Models
         public const int MaxAuthorityAsks = 32;
 
         /// <summary>
+        /// Most standing orders of one employee.
+        /// </summary>
+        public const int MaxStandingOrders = 100;
+
+        /// <summary>
         /// Most steps, checklist items, errors or notes of one manifest.
         /// </summary>
         public const int MaxSteps = 50000;

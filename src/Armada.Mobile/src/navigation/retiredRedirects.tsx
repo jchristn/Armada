@@ -31,6 +31,11 @@ export function PlanningRedirect() {
   return <Redirect href={planningRedirectTarget(params) as Href} />;
 }
 
+/** /signals/:id: signals became events in 2.0.0, and a message keeps no address of its own. */
+export function SignalRedirect() {
+  return <Redirect href={'/activity?source=events' as Href} />;
+}
+
 /** /personas/:name: a persona became the employee of the same name. A name nobody has opens the list. */
 export function PersonaRedirect() {
   const { t } = useLocale();

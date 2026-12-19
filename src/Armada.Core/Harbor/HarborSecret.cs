@@ -47,6 +47,16 @@ namespace Armada.Core.Harbor
         public string? FileName { get; set; } = null;
 
         /// <summary>
+        /// The tool server of the run that gets it, or null when the run itself does.
+        /// </summary>
+        public string? ToolServerId { get; set; } = null;
+
+        /// <summary>
+        /// Whether it is a header of that server and not a variable.
+        /// </summary>
+        public bool IsHeader { get; set; } = false;
+
+        /// <summary>
         /// Where the Harbor reads it, or null when <see cref="Value"/> is sent.
         /// </summary>
         public SecretReference? Reference { get; set; } = null;
@@ -64,7 +74,8 @@ namespace Armada.Core.Harbor
         {
             return new SecretDelivery
             {
-                GrantId = GrantId, SecretName = Name, Mode = Mode, VariableName = VariableName, FileName = FileName, Reference = Reference ?? new SecretReference { Name = Name }, FromAdmiral = Reference == null
+                GrantId = GrantId, SecretName = Name, Mode = Mode, VariableName = VariableName, FileName = FileName, Reference = Reference ?? new SecretReference { Name = Name }, FromAdmiral = Reference == null,
+                ToolServerId = ToolServerId, IsHeader = IsHeader
             };
         }
 

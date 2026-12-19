@@ -32,6 +32,8 @@ _WIRE_NAMES = camel_names(
     "MaxArtifactStorageBytes",
     "MaxScratchStorageBytes",
     "MaxToolServers",
+    "FindingRetentionDays",
+    "MessageRetentionDays",
     "MaxSecrets",
     "MaxRegistries",
     "LastUpdateUtc",
@@ -61,6 +63,8 @@ class TenantEntitlementsInput:
         max_artifact_storage_bytes (int | None | Unset):
         max_scratch_storage_bytes (int | None | Unset):
         max_tool_servers (int | None | Unset):
+        finding_retention_days (int | None | Unset):
+        message_retention_days (int | None | Unset):
         max_secrets (int | None | Unset):
         max_registries (int | None | Unset):
         last_update_utc (datetime.datetime | Unset):
@@ -85,6 +89,8 @@ class TenantEntitlementsInput:
     max_artifact_storage_bytes: int | None | Unset = UNSET
     max_scratch_storage_bytes: int | None | Unset = UNSET
     max_tool_servers: int | None | Unset = UNSET
+    finding_retention_days: int | None | Unset = UNSET
+    message_retention_days: int | None | Unset = UNSET
     max_secrets: int | None | Unset = UNSET
     max_registries: int | None | Unset = UNSET
     last_update_utc: datetime.datetime | Unset = UNSET
@@ -201,6 +207,18 @@ class TenantEntitlementsInput:
         else:
             max_tool_servers = self.max_tool_servers
 
+        finding_retention_days: int | None | Unset
+        if isinstance(self.finding_retention_days, Unset):
+            finding_retention_days = UNSET
+        else:
+            finding_retention_days = self.finding_retention_days
+
+        message_retention_days: int | None | Unset
+        if isinstance(self.message_retention_days, Unset):
+            message_retention_days = UNSET
+        else:
+            message_retention_days = self.message_retention_days
+
         max_secrets: int | None | Unset
         if isinstance(self.max_secrets, Unset):
             max_secrets = UNSET
@@ -258,6 +276,10 @@ class TenantEntitlementsInput:
             field_dict["MaxScratchStorageBytes"] = max_scratch_storage_bytes
         if max_tool_servers is not UNSET:
             field_dict["MaxToolServers"] = max_tool_servers
+        if finding_retention_days is not UNSET:
+            field_dict["FindingRetentionDays"] = finding_retention_days
+        if message_retention_days is not UNSET:
+            field_dict["MessageRetentionDays"] = message_retention_days
         if max_secrets is not UNSET:
             field_dict["MaxSecrets"] = max_secrets
         if max_registries is not UNSET:
@@ -434,6 +456,24 @@ class TenantEntitlementsInput:
 
         max_tool_servers = _parse_max_tool_servers(d.pop("MaxToolServers", UNSET))
 
+        def _parse_finding_retention_days(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        finding_retention_days = _parse_finding_retention_days(d.pop("FindingRetentionDays", UNSET))
+
+        def _parse_message_retention_days(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        message_retention_days = _parse_message_retention_days(d.pop("MessageRetentionDays", UNSET))
+
         def _parse_max_secrets(data: object) -> int | None | Unset:
             if data is None:
                 return data
@@ -479,6 +519,8 @@ class TenantEntitlementsInput:
             max_artifact_storage_bytes=max_artifact_storage_bytes,
             max_scratch_storage_bytes=max_scratch_storage_bytes,
             max_tool_servers=max_tool_servers,
+            finding_retention_days=finding_retention_days,
+            message_retention_days=message_retention_days,
             max_secrets=max_secrets,
             max_registries=max_registries,
             last_update_utc=last_update_utc,

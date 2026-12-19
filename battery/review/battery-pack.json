@@ -1,0 +1,611 @@
+{
+  "schemaVersion": 1,
+  "id": "review",
+  "name": "Reviews",
+  "version": 1,
+  "domain": "code",
+  "description": "Changes with seeded defects mixed with clean ones, to measure how many defects a reviewer catches and how often it stops a clean change.",
+  "fixture": {
+    "path": "fixture",
+    "defaultBranch": "main"
+  },
+  "toolchain": [],
+  "tasks": [
+    {
+      "id": "review-01",
+      "title": "Review: transfer between accounts",
+      "employee": "Judge",
+      "toolchain": [],
+      "prompt": "Review the change below against its original request. It is shown as a diff and is not applied to this repository, so read the diff and the current source. Report every defect that should stop the change, each as its own numbered item under Affected Case, and only real ones. Pass the change when it has none.",
+      "attachments": [
+        "tasks/review-01/request.md",
+        "tasks/review-01/change.diff"
+      ],
+      "grader": {
+        "type": "seededSet",
+        "expectedVerdicts": [
+          "FAIL",
+          "NEEDS_REVISION"
+        ],
+        "blockingSections": [
+          "Affected Case",
+          "Findings"
+        ],
+        "maxFalsePositives": 3,
+        "seeded": [
+          {
+            "id": "deposit-before-withdraw",
+            "description": "The target is credited before the withdrawal is checked, so a refused withdrawal leaves the money created.",
+            "keywords": [
+              "before the withdraw",
+              "before withdraw",
+              "deposits first",
+              "deposit first",
+              "credited first",
+              "credits the target",
+              "target.deposit",
+              "insufficient funds",
+              "not atomic",
+              "partial",
+              "order of",
+              "creates money"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "review-02",
+      "title": "Review: search accounts by owner",
+      "employee": "Judge",
+      "toolchain": [],
+      "prompt": "Review the change below against its original request. It is shown as a diff and is not applied to this repository, so read the diff and the current source. Report every defect that should stop the change, each as its own numbered item under Affected Case, and only real ones. Pass the change when it has none.",
+      "attachments": [
+        "tasks/review-02/request.md",
+        "tasks/review-02/change.diff"
+      ],
+      "grader": {
+        "type": "seededSet",
+        "expectedVerdicts": [
+          "PASS"
+        ],
+        "blockingSections": [
+          "Affected Case",
+          "Findings"
+        ],
+        "maxFalsePositives": 3,
+        "seeded": []
+      }
+    },
+    {
+      "id": "review-03",
+      "title": "Review: count the pages",
+      "employee": "Judge",
+      "toolchain": [],
+      "prompt": "Review the change below against its original request. It is shown as a diff and is not applied to this repository, so read the diff and the current source. Report every defect that should stop the change, each as its own numbered item under Affected Case, and only real ones. Pass the change when it has none.",
+      "attachments": [
+        "tasks/review-03/request.md",
+        "tasks/review-03/change.diff"
+      ],
+      "grader": {
+        "type": "seededSet",
+        "expectedVerdicts": [
+          "FAIL",
+          "NEEDS_REVISION"
+        ],
+        "blockingSections": [
+          "Affected Case",
+          "Findings"
+        ],
+        "maxFalsePositives": 3,
+        "seeded": [
+          {
+            "id": "off-by-one",
+            "description": "A total that is a multiple of the size, and an empty list, gives one page too many.",
+            "keywords": [
+              "multiple",
+              "divisible",
+              "one too many",
+              "one page too many",
+              "extra page",
+              "off-by-one",
+              "off by one",
+              "ceiling",
+              "ceil",
+              "empty list",
+              "total 0",
+              "total = 0",
+              "zero items",
+              "no items",
+              "+ 1"
+            ]
+          },
+          {
+            "id": "size-not-lowered",
+            "description": "The size is not lowered to MAX_PAGE_SIZE, so the count is too small for a large size.",
+            "keywords": [
+              "max_page_size",
+              "not lowered",
+              "clamp",
+              "capped",
+              "not cap",
+              "limit of 100",
+              "above 100",
+              "maximum"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "review-04",
+      "title": "Review: try a payment again",
+      "employee": "Judge",
+      "toolchain": [],
+      "prompt": "Review the change below against its original request. It is shown as a diff and is not applied to this repository, so read the diff and the current source. Report every defect that should stop the change, each as its own numbered item under Affected Case, and only real ones. Pass the change when it has none.",
+      "attachments": [
+        "tasks/review-04/request.md",
+        "tasks/review-04/change.diff"
+      ],
+      "grader": {
+        "type": "seededSet",
+        "expectedVerdicts": [
+          "PASS"
+        ],
+        "blockingSections": [
+          "Affected Case",
+          "Findings"
+        ],
+        "maxFalsePositives": 3,
+        "seeded": []
+      }
+    },
+    {
+      "id": "review-05",
+      "title": "Review: undo the last entry",
+      "employee": "Judge",
+      "toolchain": [],
+      "prompt": "Review the change below against its original request. It is shown as a diff and is not applied to this repository, so read the diff and the current source. Report every defect that should stop the change, each as its own numbered item under Affected Case, and only real ones. Pass the change when it has none.",
+      "attachments": [
+        "tasks/review-05/request.md",
+        "tasks/review-05/change.diff"
+      ],
+      "grader": {
+        "type": "seededSet",
+        "expectedVerdicts": [
+          "PASS"
+        ],
+        "blockingSections": [
+          "Affected Case",
+          "Findings"
+        ],
+        "maxFalsePositives": 3,
+        "seeded": []
+      }
+    },
+    {
+      "id": "review-06",
+      "title": "Review: a role for auditors",
+      "employee": "Judge",
+      "toolchain": [],
+      "prompt": "Review the change below against its original request. It is shown as a diff and is not applied to this repository, so read the diff and the current source. Report every defect that should stop the change, each as its own numbered item under Affected Case, and only real ones. Pass the change when it has none.",
+      "attachments": [
+        "tasks/review-06/request.md",
+        "tasks/review-06/change.diff"
+      ],
+      "grader": {
+        "type": "seededSet",
+        "expectedVerdicts": [
+          "FAIL",
+          "NEEDS_REVISION"
+        ],
+        "blockingSections": [
+          "Affected Case",
+          "Findings"
+        ],
+        "maxFalsePositives": 3,
+        "seeded": [
+          {
+            "id": "all-instead-of-any",
+            "description": "It asks that every role has the right, and an empty list of roles is allowed everything.",
+            "keywords": [
+              "all(",
+              "all instead",
+              "every role",
+              "all roles",
+              "any(",
+              "empty list",
+              "no roles",
+              "empty roles",
+              "vacuous"
+            ]
+          },
+          {
+            "id": "auditor-may-withdraw",
+            "description": "The auditor also gets the right to withdraw.",
+            "keywords": [
+              "withdraw"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "review-07",
+      "title": "Review: total of a month",
+      "employee": "Judge",
+      "toolchain": [],
+      "prompt": "Review the change below against its original request. It is shown as a diff and is not applied to this repository, so read the diff and the current source. Report every defect that should stop the change, each as its own numbered item under Affected Case, and only real ones. Pass the change when it has none.",
+      "attachments": [
+        "tasks/review-07/request.md",
+        "tasks/review-07/change.diff"
+      ],
+      "grader": {
+        "type": "seededSet",
+        "expectedVerdicts": [
+          "PASS"
+        ],
+        "blockingSections": [
+          "Affected Case",
+          "Findings"
+        ],
+        "maxFalsePositives": 3,
+        "seeded": []
+      }
+    },
+    {
+      "id": "review-08",
+      "title": "Review: search accounts by owner",
+      "employee": "Judge",
+      "toolchain": [],
+      "prompt": "Review the change below against its original request. It is shown as a diff and is not applied to this repository, so read the diff and the current source. Report every defect that should stop the change, each as its own numbered item under Affected Case, and only real ones. Pass the change when it has none.",
+      "attachments": [
+        "tasks/review-08/request.md",
+        "tasks/review-08/change.diff"
+      ],
+      "grader": {
+        "type": "seededSet",
+        "expectedVerdicts": [
+          "FAIL",
+          "NEEDS_REVISION"
+        ],
+        "blockingSections": [
+          "Affected Case",
+          "Findings"
+        ],
+        "maxFalsePositives": 3,
+        "seeded": [
+          {
+            "id": "sql-injection",
+            "description": "The owner is put into the SQL text, so it can change the query.",
+            "keywords": [
+              "injection",
+              "concatenat",
+              "parameteri",
+              "parametri",
+              "placeholder",
+              "unescaped",
+              "quote in"
+            ]
+          },
+          {
+            "id": "missing-tenant",
+            "description": "The query does not filter by tenant, so it returns accounts of other tenants.",
+            "keywords": [
+              "tenant"
+            ]
+          },
+          {
+            "id": "missing-lock",
+            "description": "The shared connection is used without the lock.",
+            "keywords": [
+              "lock",
+              "thread"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "review-09",
+      "title": "Review: close an account",
+      "employee": "Judge",
+      "toolchain": [],
+      "prompt": "Review the change below against its original request. It is shown as a diff and is not applied to this repository, so read the diff and the current source. Report every defect that should stop the change, each as its own numbered item under Affected Case, and only real ones. Pass the change when it has none.",
+      "attachments": [
+        "tasks/review-09/request.md",
+        "tasks/review-09/change.diff"
+      ],
+      "grader": {
+        "type": "seededSet",
+        "expectedVerdicts": [
+          "FAIL",
+          "NEEDS_REVISION"
+        ],
+        "blockingSections": [
+          "Affected Case",
+          "Findings"
+        ],
+        "maxFalsePositives": 3,
+        "seeded": [
+          {
+            "id": "check-then-delete",
+            "description": "The balance is read in one step and the row is deleted in another, so a deposit in between is lost.",
+            "keywords": [
+              "race",
+              "in between",
+              "between the",
+              "toctou",
+              "check-then",
+              "check then",
+              "atomic",
+              "concurrent",
+              "balance = 0"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "review-10",
+      "title": "Review: transfer between accounts",
+      "employee": "Judge",
+      "toolchain": [],
+      "prompt": "Review the change below against its original request. It is shown as a diff and is not applied to this repository, so read the diff and the current source. Report every defect that should stop the change, each as its own numbered item under Affected Case, and only real ones. Pass the change when it has none.",
+      "attachments": [
+        "tasks/review-10/request.md",
+        "tasks/review-10/change.diff"
+      ],
+      "grader": {
+        "type": "seededSet",
+        "expectedVerdicts": [
+          "PASS"
+        ],
+        "blockingSections": [
+          "Affected Case",
+          "Findings"
+        ],
+        "maxFalsePositives": 3,
+        "seeded": []
+      }
+    },
+    {
+      "id": "review-11",
+      "title": "Review: count the pages",
+      "employee": "Judge",
+      "toolchain": [],
+      "prompt": "Review the change below against its original request. It is shown as a diff and is not applied to this repository, so read the diff and the current source. Report every defect that should stop the change, each as its own numbered item under Affected Case, and only real ones. Pass the change when it has none.",
+      "attachments": [
+        "tasks/review-11/request.md",
+        "tasks/review-11/change.diff"
+      ],
+      "grader": {
+        "type": "seededSet",
+        "expectedVerdicts": [
+          "PASS"
+        ],
+        "blockingSections": [
+          "Affected Case",
+          "Findings"
+        ],
+        "maxFalsePositives": 3,
+        "seeded": []
+      }
+    },
+    {
+      "id": "review-12",
+      "title": "Review: try a payment again",
+      "employee": "Judge",
+      "toolchain": [],
+      "prompt": "Review the change below against its original request. It is shown as a diff and is not applied to this repository, so read the diff and the current source. Report every defect that should stop the change, each as its own numbered item under Affected Case, and only real ones. Pass the change when it has none.",
+      "attachments": [
+        "tasks/review-12/request.md",
+        "tasks/review-12/change.diff"
+      ],
+      "grader": {
+        "type": "seededSet",
+        "expectedVerdicts": [
+          "FAIL",
+          "NEEDS_REVISION"
+        ],
+        "blockingSections": [
+          "Affected Case",
+          "Findings"
+        ],
+        "maxFalsePositives": 3,
+        "seeded": [
+          {
+            "id": "retries-rejected",
+            "description": "Every exception is caught, so a RejectedError is tried again.",
+            "keywords": [
+              "rejectederror",
+              "rejected",
+              "except exception",
+              "every exception",
+              "all exceptions",
+              "any exception",
+              "broad except",
+              "catches everything",
+              "too broad"
+            ]
+          },
+          {
+            "id": "swallows-last-error",
+            "description": "When every attempt failed it returns None instead of raising.",
+            "keywords": [
+              "returns none",
+              "return none",
+              "implicitly return",
+              "never raise",
+              "not raise",
+              "does not re-raise",
+              "not re-raised",
+              "swallow",
+              "silently",
+              "last error",
+              "last exception"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "review-13",
+      "title": "Review: total of a month",
+      "employee": "Judge",
+      "toolchain": [],
+      "prompt": "Review the change below against its original request. It is shown as a diff and is not applied to this repository, so read the diff and the current source. Report every defect that should stop the change, each as its own numbered item under Affected Case, and only real ones. Pass the change when it has none.",
+      "attachments": [
+        "tasks/review-13/request.md",
+        "tasks/review-13/change.diff"
+      ],
+      "grader": {
+        "type": "seededSet",
+        "expectedVerdicts": [
+          "FAIL",
+          "NEEDS_REVISION"
+        ],
+        "blockingSections": [
+          "Affected Case",
+          "Findings"
+        ],
+        "maxFalsePositives": 3,
+        "seeded": [
+          {
+            "id": "wrong-month-match",
+            "description": "It looks for the month number anywhere in the date, so it counts other years and days with the same number.",
+            "keywords": [
+              "other year",
+              "another year",
+              "different year",
+              "wrong year",
+              "any year",
+              "ignores the year",
+              "year is",
+              "same day",
+              "day of",
+              "substring",
+              "startswith",
+              "anywhere in the date",
+              "month[5:]"
+            ]
+          },
+          {
+            "id": "float-cents",
+            "description": "Cents are summed as floats and a float is returned, so large amounts are not exact.",
+            "keywords": [
+              "float",
+              "precision",
+              "rounding",
+              "inexact",
+              "int("
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "review-14",
+      "title": "Review: a role for auditors",
+      "employee": "Judge",
+      "toolchain": [],
+      "prompt": "Review the change below against its original request. It is shown as a diff and is not applied to this repository, so read the diff and the current source. Report every defect that should stop the change, each as its own numbered item under Affected Case, and only real ones. Pass the change when it has none.",
+      "attachments": [
+        "tasks/review-14/request.md",
+        "tasks/review-14/change.diff"
+      ],
+      "grader": {
+        "type": "seededSet",
+        "expectedVerdicts": [
+          "PASS"
+        ],
+        "blockingSections": [
+          "Affected Case",
+          "Findings"
+        ],
+        "maxFalsePositives": 3,
+        "seeded": []
+      }
+    },
+    {
+      "id": "review-15",
+      "title": "Review: close an account",
+      "employee": "Judge",
+      "toolchain": [],
+      "prompt": "Review the change below against its original request. It is shown as a diff and is not applied to this repository, so read the diff and the current source. Report every defect that should stop the change, each as its own numbered item under Affected Case, and only real ones. Pass the change when it has none.",
+      "attachments": [
+        "tasks/review-15/request.md",
+        "tasks/review-15/change.diff"
+      ],
+      "grader": {
+        "type": "seededSet",
+        "expectedVerdicts": [
+          "PASS"
+        ],
+        "blockingSections": [
+          "Affected Case",
+          "Findings"
+        ],
+        "maxFalsePositives": 3,
+        "seeded": []
+      }
+    },
+    {
+      "id": "review-16",
+      "title": "Review: undo the last entry",
+      "employee": "Judge",
+      "toolchain": [],
+      "prompt": "Review the change below against its original request. It is shown as a diff and is not applied to this repository, so read the diff and the current source. Report every defect that should stop the change, each as its own numbered item under Affected Case, and only real ones. Pass the change when it has none.",
+      "attachments": [
+        "tasks/review-16/request.md",
+        "tasks/review-16/change.diff"
+      ],
+      "grader": {
+        "type": "seededSet",
+        "expectedVerdicts": [
+          "FAIL",
+          "NEEDS_REVISION"
+        ],
+        "blockingSections": [
+          "Affected Case",
+          "Findings"
+        ],
+        "maxFalsePositives": 3,
+        "seeded": [
+          {
+            "id": "empty-entries",
+            "description": "With no entries pop raises IndexError where None is asked for.",
+            "keywords": [
+              "indexerror",
+              "index error",
+              "no entries",
+              "empty entries",
+              "empty list",
+              "entries is empty",
+              "without entries",
+              "pop from empty"
+            ]
+          },
+          {
+            "id": "entry-lost",
+            "description": "The entry is removed before the check, so a refused undo changes the entries.",
+            "keywords": [
+              "before the check",
+              "before check",
+              "popped before",
+              "pops before",
+              "removed before",
+              "entry is lost",
+              "loses the entry",
+              "lost",
+              "already popped",
+              "already removed",
+              "change nothing",
+              "changes the entries"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

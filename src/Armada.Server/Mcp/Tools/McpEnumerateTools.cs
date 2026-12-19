@@ -45,10 +45,13 @@ namespace Armada.Server.Mcp.Tools
         /// <param name="trials">Optional trial service, for entityType trials.</param>
         /// <param name="employeeTemplates">Optional template service, for entityTypes employee_templates and employee_template_library.</param>
         /// <param name="hiring">Optional hiring service, for entityType hire_requests.</param>
+        /// <param name="budgets">Optional budget service, for entityType budgets.</param>
         /// <param name="lineages">Optional lineage service, for entityType lineages.</param>
         /// <param name="agentTasks">Optional task service, for entityType agent_tasks.</param>
         /// <param name="standingOrders">Optional standing order service, for entityTypes standing_orders and wakes.</param>
+        /// <param name="findings">Optional finding service, for entityType findings.</param>
         /// <param name="agentAudit">Optional agent audit, for entityType agent_audit.</param>
+        /// <param name="guards">Optional guard service, for entityType guard_events.</param>
         /// <param name="conversations">Optional conversation service, for entityTypes conversations, conversation_messages, conversation_tool_calls and proposals.</param>
         /// <param name="artifacts">Optional artifact service, for entityType artifacts.</param>
         /// <param name="scratchWorkspaces">Optional scratch workspaces, for entityType scratch_workspaces.</param>
@@ -56,17 +59,21 @@ namespace Armada.Server.Mcp.Tools
         /// <param name="publishing">Optional publishing access, for entityType propagations and outward_posts.</param>
         /// <param name="releasePipeline">Optional release pipeline, for entityType registries and publish_intents.</param>
         /// <param name="reports">Optional report service, for entityType reports.</param>
-        public static void Register(RegisterToolDelegate register, DatabaseDriver database, IMergeQueueService? mergeQueue = null, InboxService? inbox = null, CliPermissionService? cliPermissions = null, Armada.Core.BlackBox.IBlackBoxService? blackBox = null, CaptainSelectionAccessService? selections = null, RuntimeLoginAccessService? runtimeLogins = null, EmployeeService? employees = null, FreezeService? freezes = null, LineageService? lineages = null, AgentAuditService? agentAudit = null, ConversationService? conversations = null, AgentTaskService? agentTasks = null, TrialService? trials = null, Armada.Core.Services.Hiring.EmployeeTemplateService? employeeTemplates = null, Armada.Core.Services.Hiring.HiringService? hiring = null, ArtifactService? artifacts = null, ScratchWorkspaceService? scratchWorkspaces = null, Armada.Core.Services.Secrets.SecretGrantService? secretGrants = null, Armada.Server.Publishing.PublishingAccess? publishing = null, Armada.Core.Services.Releases.ReleasePipelineService? releasePipeline = null, ReportService? reports = null, StandingOrderService? standingOrders = null)
+        /// <param name="consults">Optional consult service, for entityType consults.</param>
+        /// <param name="agentMessages">Optional message service, for entityTypes messages and message_threads.</param>
+        /// <param name="escalations">Optional escalation service, for entityType escalations.</param>
+        /// <param name="disputes">Optional dispute service, for entityType disputes.</param>
+        public static void Register(RegisterToolDelegate register, DatabaseDriver database, IMergeQueueService? mergeQueue = null, InboxService? inbox = null, CliPermissionService? cliPermissions = null, Armada.Core.BlackBox.IBlackBoxService? blackBox = null, CaptainSelectionAccessService? selections = null, RuntimeLoginAccessService? runtimeLogins = null, EmployeeService? employees = null, FreezeService? freezes = null, LineageService? lineages = null, AgentAuditService? agentAudit = null, ConversationService? conversations = null, AgentTaskService? agentTasks = null, TrialService? trials = null, Armada.Core.Services.Hiring.EmployeeTemplateService? employeeTemplates = null, Armada.Core.Services.Hiring.HiringService? hiring = null, ConsultService? consults = null, AgentMessageService? agentMessages = null, ManagerEscalationService? escalations = null, DisputeService? disputes = null, GuardService? guards = null, BudgetService? budgets = null, FindingService? findings = null, ArtifactService? artifacts = null, ScratchWorkspaceService? scratchWorkspaces = null, Armada.Core.Services.Secrets.SecretGrantService? secretGrants = null, Armada.Server.Publishing.PublishingAccess? publishing = null, Armada.Core.Services.Releases.ReleasePipelineService? releasePipeline = null, ReportService? reports = null, StandingOrderService? standingOrders = null)
         {
             register(
                 "enumerate",
-                "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, trials, peers, agent_audit, agent_tasks, standing_orders, wakes, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals, secrets (the vault by name and kind, never a value), secret_grants (who may use which of them), secret_uses (which run received which), reports (each status report and brief you may read; employeeId, status as the health), notification_endpoints (tenant admins), triggers, trigger_fires (requires triggerId; payloads excluded), artifacts (files that are not commits), scratch_workspaces, propagations, outward_posts, registries, publish_intents and tool_servers. Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+                "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, budgets, guard_events, team_connections, trials, peers, agent_audit, agent_tasks, consults, messages, message_threads, escalations, disputes, findings, standing_orders, wakes, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals, secrets (the vault by name and kind, never a value), secret_grants (who may use which of them), secret_uses (which run received which), reports (each status report and brief you may read; employeeId, status as the health), notification_endpoints (tenant admins), triggers, trigger_fires (requires triggerId; payloads excluded), artifacts (files that are not commits), scratch_workspaces, propagations, outward_posts, registries, publish_intents and tool_servers. Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
                 new
                 {
                     type = "object",
                     properties = new
                     {
-                        entityType = new { type = "string", description = "Entity type to enumerate: captain_selection_decision (missionId required; status is Admitted or Waiting), captain_selection_candidate (decisionId required), inbox (needs-you items, most urgent first), cli_permission_rules (vesselId, captainId and employeeId filter), cli_permission_requests (newest first; status, missionId, conversationId, captainId, vesselId filter), objectives, jobs, model_endpoints, harbors, runtime_logins (runtime, harborId, status, name and active filters; notes excluded unless includeNotes), fleets, vessels, captains (loginId filter), missions, voyages, docks, signals, events, merge_queue, executives (the employees people talk to; status filter), conversations (yours, or with sharedWithMe those shared in your offices; employeeId, vesselId, objectiveId, search and includeArchived filter), conversation_messages (requires conversationId; newest page first, beforeSequence for older ones, at most 200), conversation_tool_calls (requires conversationId, and messageId or the running turnId), proposals (requires conversationId; status filter, for example Pending), employees (status, duty and parentEmployeeId filter), employee_revisions (requires employeeId), lineages (what one piece of work caused; status Open, Frozen or Closed), freezes (status Active or Released), team_connections (the lines joining two teams; employeeId keeps those that reach that employee), trials (trials and shadow runs; status Running, Finished or Stopped, employeeId filter), peers (the other agent systems that may send tasks here; status keeps Active, Suspended or Removed), agent_audit (what employees did, without reads; employeeId and missionId filter, status filters the result), agent_tasks (assignments to employees, newest first; status is the task state, employeeId matches who gave or got it, voyageId, missionId and objectiveId filter), standing_orders (status is the order state Draft, Active, Paused or Frozen; employeeId and action filter), wakes (newest first; status is Claimed, Running or Ended; outcome, source, employeeId, standingOrderId and lineageId filter), prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires runId), vessel_health (status filters overall status, fleetId and search narrow by fleet and vessel name), blackbox (black box entry summaries; status filters resolution, search matches reason, summary and notes; vesselId, voyageId, missionId, captainId, fleetId and the date range filter), reveals (who was shown which token or secret), secrets (the tenant's secrets by name and kind, never a value), secret_grants (who may use which secret, where and how; employeeId filter), secret_uses (which run received which secret, newest first; employeeId filter, and runId for one mission or check run), artifacts (missionId, employeeId, lineageId, conversationId filter), scratch_workspaces (status, missionId, voyageId, employeeId filter), tool_servers (registered tool servers; status filters by health), propagations (updates a release opened in the repositories that use it, without targets; status, vesselId, employeeId and releaseId filter), registries (where packages go and how each key stands, never a key), publish_intents (which release holds which version of a package at which registry; status, vesselId and releaseId filter), outward_posts (posts made where outsiders read, never with a secret value; status, vesselId, missionId, employeeId and releaseId filter), reports (reports and briefs you may read, newest first; employeeId filters who filed them, status is the health), notification_endpoints (the tenant's endpoints, tenant admins only), triggers (status Enabled or Disabled, employeeId filter; never a signing secret), trigger_fires (requires triggerId; status is the outcome, for example Accepted or BadSignature; payloads excluded)" },
+                        entityType = new { type = "string", description = "Entity type to enumerate: captain_selection_decision (missionId required; status is Admitted or Waiting), captain_selection_candidate (decisionId required), inbox (needs-you items, most urgent first), cli_permission_rules (vesselId, captainId and employeeId filter), cli_permission_requests (newest first; status, missionId, conversationId, captainId, vesselId filter), objectives, jobs, model_endpoints, harbors, runtime_logins (runtime, harborId, status, name and active filters; notes excluded unless includeNotes), fleets, vessels, captains (loginId filter), missions, voyages, docks, events, merge_queue, executives (the employees people talk to; status filter), conversations (yours, or with sharedWithMe those shared in your offices; employeeId, vesselId, objectiveId, search and includeArchived filter), conversation_messages (requires conversationId; newest page first, beforeSequence for older ones, at most 200), conversation_tool_calls (requires conversationId, and messageId or the running turnId), proposals (requires conversationId; status filter, for example Pending), employees (status, duty and parentEmployeeId filter), employee_revisions (requires employeeId), lineages (what one piece of work caused; status Open, Frozen or Closed), freezes (status Active or Released), guard_events (guard trips with the acts that led to them, newest first; guard, employeeId, lineageId and rootLineageId filter), budgets (limits that people set on tokens, cost or allowance, with how much is used; scope and scopeId filter), team_connections (the lines joining two teams; employeeId keeps those that reach that employee), trials (trials and shadow runs; status Running, Finished or Stopped, employeeId filter), peers (the other agent systems that may send tasks here; status keeps Active, Suspended or Removed), agent_audit (what employees did, without reads; employeeId and missionId filter, status filters the result), agent_tasks (assignments to employees, newest first; status is the task state, employeeId matches who gave or got it, voyageId, missionId and objectiveId filter), consults (questions between employees, newest first; status Queued, Running, Answered, Unanswered, Failed or Cancelled; employeeId matches who asked or answered), messages (newest first; messageThreadId filter, employeeId matches who sent or got it), message_threads (status Open or Closed; employeeId keeps those it takes part in), findings (what employees found wrong with each other's work, newest first; status is Open, Answered, Reopened, Disputed or Closed, employeeId matches author or addressee, subjectKind, severity, voyageId, missionId and vesselId filter), standing_orders (status is the order state Draft, Active, Paused or Frozen; employeeId and action filter), wakes (newest first; status is Claimed, Running or Ended; outcome, source, employeeId, standingOrderId and lineageId filter), prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires runId), vessel_health (status filters overall status, fleetId and search narrow by fleet and vessel name), blackbox (black box entry summaries; status filters resolution, search matches reason, summary and notes; vesselId, voyageId, missionId, captainId, fleetId and the date range filter), reveals (who was shown which token or secret), secrets (the tenant's secrets by name and kind, never a value), secret_grants (who may use which secret, where and how; employeeId filter), secret_uses (which run received which secret, newest first; employeeId filter, and runId for one mission or check run), artifacts (missionId, employeeId, lineageId, conversationId filter), scratch_workspaces (status, missionId, voyageId, employeeId filter), tool_servers (registered tool servers; status filters by health), propagations (updates a release opened in the repositories that use it, without targets; status, vesselId, employeeId and releaseId filter), registries (where packages go and how each key stands, never a key), publish_intents (which release holds which version of a package at which registry; status, vesselId and releaseId filter), outward_posts (posts made where outsiders read, never with a secret value; status, vesselId, missionId, employeeId and releaseId filter), reports (reports and briefs you may read, newest first; employeeId filters who filed them, status is the health), notification_endpoints (the tenant's endpoints, tenant admins only), triggers (status Enabled or Disabled, employeeId filter; never a signing secret), trigger_fires (requires triggerId; status is the outcome, for example Accepted or BadSignature; payloads excluded)" },
                         maxResults = McpPagingSchema.MaxResults(),
                         skip = McpPagingSchema.Skip,
                         continuationToken = McpPagingSchema.ContinuationToken,
@@ -77,7 +84,7 @@ namespace Armada.Server.Mcp.Tools
                         search = new { type = "string", description = "Optional free-text search where supported (currently releases)" },
                         fleetId = new { type = "string", description = "Filter by fleet ID (vessels)" },
                         vesselId = new { type = "string", description = "Filter by vessel ID (missions, docks, conversations)" },
-                        captainId = new { type = "string", description = "Filter by captain ID (missions, events, signals)" },
+                        captainId = new { type = "string", description = "Filter by captain ID (missions, events)" },
                         voyageId = new { type = "string", description = "Filter by voyage ID (missions, events)" },
                         missionId = new { type = "string", description = "Filter by mission ID; required for captain_selection_decision" },
                         releaseId = new { type = "string", description = "Only those of one release (publish_intents, propagations and outward_posts)" },
@@ -87,20 +94,21 @@ namespace Armada.Server.Mcp.Tools
                         duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Filter by duty (employees and employee_templates)" },
                         rootKind = new { type = "string", @enum = Enum.GetNames<LineageRootKindEnum>(), description = "What started the work (lineages only)" },
                         rootEmployeeId = new { type = "string", description = "Executive the work runs under (lineages only)" },
-                        rootLineageId = new { type = "string", description = "Only the lineages under this root (lineages only)" },
+                        messageThreadId = new { type = "string", description = "Only the messages of this thread (mth_ prefix; messages only)" },
+                        rootLineageId = new { type = "string", description = "Only the lineages under this root (lineages), or the trips in them (guard_events)" },
+                        guard = new { type = "string", @enum = Enum.GetNames<GuardEnum>(), description = "The guard that tripped (guard_events only)" },
+                        lineageId = new { type = "string", description = "Only the wakes, the artifacts or the guard trips of this lineage (wakes, artifacts and guard_events only)" },
+                        subjectKind = new { type = "string", @enum = Enum.GetNames<FindingSubjectKindEnum>(), description = "What the finding is about (findings only)" },
+                        severity = new { type = "string", @enum = Enum.GetNames<HandoffFindingSeverityEnum>(), description = "Severity of the finding (findings only)" },
+                        scope = new { type = "string", @enum = Enum.GetNames<FreezeScopeEnum>(), description = "What the freeze or the budget covers (freezes and budgets only; a budget has no Server scope)" },
+                        scopeId = new { type = "string", description = "Employee or lineage the freeze or the budget is on (freezes and budgets only)" },
                         standingOrderId = new { type = "string", description = "Only the wakes of this standing order (wakes only)" },
                         outcome = new { type = "string", @enum = Enum.GetNames<WakeOutcomeEnum>(), description = "Only the wakes with this outcome (wakes only)" },
                         source = new { type = "string", @enum = Enum.GetNames<WakeSourceEnum>().Concat(Enum.GetNames<EmployeeTemplateSourceEnum>()).ToArray(), description = "What started a wake (wakes: " + String.Join(", ", Enum.GetNames<WakeSourceEnum>()) + ") or where a template came from (employee_templates: " + String.Join(", ", Enum.GetNames<EmployeeTemplateSourceEnum>()) + ")" },
                         action = new { type = "string", @enum = Enum.GetNames<StandingOrderActionEnum>(), description = "Only the orders with this action (standing_orders only)" },
-                        lineageId = new { type = "string", description = "Only the wakes or the artifacts of this lineage (wakes and artifacts only)" },
-                        scope = new { type = "string", @enum = Enum.GetNames<FreezeScopeEnum>(), description = "What the freeze holds (freezes only)" },
-                        scopeId = new { type = "string", description = "Employee or lineage the freeze is on (freezes only)" },
                         placedBy = new { type = "string", @enum = Enum.GetNames<FreezePlacerEnum>(), description = "Who placed it (freezes only)" },
                         tenantId = new { type = "string", description = "Optional tenant override for captain_selection_candidate; requires global administrator" },
                         eventType = new { type = "string", description = "Filter by event type string (events only)" },
-                        signalType = new { type = "string", description = "Filter by signal type (signals only)" },
-                        toCaptainId = new { type = "string", description = "Filter by recipient captain ID (signals only)" },
-                        unreadOnly = new { type = "boolean", description = "Return only unread signals (signals only)" },
                         employee = new { type = "string", description = "Employee ID or name: return the missions this employee does (missions only)" },
                         parentMissionId = new { type = "string", description = "Return the direct children of this logical mission (missions only)" },
                         maxConcurrency = new { type = "integer", description = "Return only captains with exactly this many mission slots, for example 1 for serial captains (captains only)" },
@@ -118,7 +126,6 @@ namespace Armada.Server.Mcp.Tools
                         includeContext = new { type = "boolean", description = "Include ProjectContext and StyleGuide on vessels (default false; returns length hints when false)" },
                         includeTestOutput = new { type = "boolean", description = "Include TestOutput on merge queue entries (default false; returns testOutputLength hint when false)" },
                         includePayload = new { type = "boolean", description = "Include full Payload on events (default false; returns payloadLength hint when false)" },
-                        includeMessage = new { type = "boolean", description = "Include full Message on signals (default false; returns messageLength hint when false)" },
                         runId = new { type = "string", description = "Fleet action run ID (far_ prefix); required for fleet_action_run_target. For secret_uses, a mission or check run ID" },
                         triggerId = new { type = "string", description = "Trigger ID (trg_ prefix); required for trigger_fires" },
                         conversationId = new { type = "string", description = "Conversation ID (ath_ prefix): required for conversation_messages, conversation_tool_calls and proposals, a filter for cli_permission_requests and artifacts" },
@@ -434,28 +441,6 @@ namespace Armada.Server.Mcp.Tools
                         case "dock":
                             EnumerationResult<Dock> docks = await Armada.Core.Models.EnumerationScope.EnumerateScopedAsync(callerCtx, query, q => database.Docks.EnumerateAsync(q), (t, q) => database.Docks.EnumerateAsync(t, q), (t, u, q) => database.Docks.EnumerateAsync(t, u, q)).ConfigureAwait(false);
                             return (object)docks;
-                        case "signals":
-                        case "signal":
-                            EnumerationResult<Signal> signals = await Armada.Core.Models.EnumerationScope.EnumerateScopedAsync(callerCtx, query, q => database.Signals.EnumerateAsync(q), (t, q) => database.Signals.EnumerateAsync(t, q), (t, u, q) => database.Signals.EnumerateAsync(t, u, q)).ConfigureAwait(false);
-                            if (request.IncludeMessage != true)
-                            {
-                                object projectedSignals = new
-                                {
-                                    signals.Success,
-                                    signals.MaxResults,
-                                    signals.Skip,
-                                    signals.ContinuationToken,
-                                    signals.TotalRecords,
-                                    Objects = signals.Objects.Select(s => new
-                                    {
-                                        s.Id, s.FromCaptainId, s.ToCaptainId, s.Type, s.Read, s.CreatedUtc,
-                                        PayloadLength = s.Payload?.Length ?? 0
-                                    }).ToList(),
-                                    signals.TotalMs
-                                };
-                                return (object)projectedSignals;
-                            }
-                            return (object)signals;
                         case "events":
                         case "event":
                             EnumerationResult<ArmadaEvent> events = await Armada.Core.Models.EnumerationScope.EnumerateScopedAsync(callerCtx, query, q => database.Events.EnumerateAsync(q), (t, q) => database.Events.EnumerateAsync(t, q), (t, u, q) => database.Events.EnumerateAsync(t, u, q)).ConfigureAwait(false);
@@ -635,6 +620,21 @@ namespace Armada.Server.Mcp.Tools
                             if (lineages == null) return (object)McpToolError.Unavailable("Lineages are not available on this server.");
                             LineageEnumerateRequest lineageQuery = new LineageEnumerateRequest { Status = request.Status, RootKind = request.RootKind, RootEmployeeId = request.RootEmployeeId, RootLineageId = request.RootLineageId };
                             return (object)await lineages.EnumerateAsync(callerCtx, query, lineageQuery.ToCriteria()).ConfigureAwait(false);
+                        case "consults":
+                        case "consult":
+                            if (consults == null) return (object)McpToolError.Unavailable("Consults are not available on this server.");
+                            return (object)await consults.EnumerateAsync(callerCtx, query, new ConsultEnumerateRequest { Status = request.Status, EmployeeId = request.EmployeeId }.ToCriteria()).ConfigureAwait(false);
+
+                        case "messages":
+                        case "message":
+                            if (agentMessages == null) return (object)McpToolError.Unavailable("Messages are not available on this server.");
+                            return (object)await agentMessages.EnumerateAsync(callerCtx, query, new AgentMessageEnumerateRequest { MessageThreadId = request.MessageThreadId, EmployeeId = request.EmployeeId }.ToCriteria()).ConfigureAwait(false);
+
+                        case "message_threads":
+                        case "message_thread":
+                            if (agentMessages == null) return (object)McpToolError.Unavailable("Messages are not available on this server.");
+                            return (object)await agentMessages.EnumerateThreadsAsync(callerCtx, query, new MessageThreadEnumerateRequest { Status = request.Status, EmployeeId = request.EmployeeId }.ToCriteria()).ConfigureAwait(false);
+
                         case "agent_tasks":
                         case "agent_task":
                             if (agentTasks == null) return (object)McpToolError.Unavailable("Agent tasks are not available on this server.");
@@ -651,11 +651,45 @@ namespace Armada.Server.Mcp.Tools
                             if (standingOrders == null) return (object)McpToolError.Unavailable("Wakes are not available on this server.");
                             WakeEnumerateRequest wakeQuery = new WakeEnumerateRequest { Status = request.Status, Outcome = request.Outcome, Source = ParseSource<WakeSourceEnum>(request.Source), EmployeeId = request.EmployeeId, StandingOrderId = request.StandingOrderId, LineageId = request.LineageId };
                             return (object)await standingOrders.EnumerateWakesAsync(callerCtx, query, wakeQuery.ToCriteria()).ConfigureAwait(false);
+                        case "escalations":
+                        case "escalation":
+                            if (escalations == null) return (object)McpToolError.Unavailable("Escalations are not available on this server.");
+                            EscalationEnumerateRequest escalationQuery = new EscalationEnumerateRequest { Status = request.Status, EmployeeId = request.EmployeeId, VoyageId = request.VoyageId, MissionId = request.MissionId };
+                            return (object)await escalations.EnumerateAsync(callerCtx, query, escalationQuery.ToCriteria()).ConfigureAwait(false);
+                        case "disputes":
+                        case "dispute":
+                            if (disputes == null) return (object)McpToolError.Unavailable("Disputes are not available on this server.");
+                            DisputeEnumerateRequest disputeQuery = new DisputeEnumerateRequest { Status = request.Status, EmployeeId = request.EmployeeId, VoyageId = request.VoyageId, MissionId = request.MissionId };
+                            return (object)await disputes.EnumerateAsync(callerCtx, query, disputeQuery.ToCriteria()).ConfigureAwait(false);
+                        case "findings":
+                        case "finding":
+                            if (findings == null) return (object)McpToolError.Unavailable("Findings are not available on this server.");
+                            FindingEnumerateRequest findingQuery = new FindingEnumerateRequest { Status = request.Status, SubjectKind = request.SubjectKind, Severity = request.Severity, EmployeeId = request.EmployeeId, VoyageId = request.VoyageId, MissionId = request.MissionId, VesselId = request.VesselId };
+                            return (object)await findings.EnumerateAsync(callerCtx, query, findingQuery.ToCriteria()).ConfigureAwait(false);
                         case "freezes":
                         case "freeze":
                             if (freezes == null) return (object)McpToolError.Unavailable("Freezes are not available on this server.");
                             FreezeEnumerateRequest freezeQuery = new FreezeEnumerateRequest { Status = request.Status, Scope = request.Scope, ScopeId = request.ScopeId, PlacedBy = request.PlacedBy };
                             return (object)await freezes.EnumerateAsync(callerCtx, query, freezeQuery.ToCriteria()).ConfigureAwait(false);
+                        case "guard_events":
+                        case "guard_event":
+                            if (guards == null) return (object)McpToolError.Unavailable("Guards are not available on this server.");
+                            GuardEventEnumerateRequest tripQuery = new GuardEventEnumerateRequest { Guard = request.Guard, EmployeeId = request.EmployeeId, LineageId = request.LineageId, RootLineageId = request.RootLineageId };
+                            return (object)await guards.EnumerateEventsAsync(callerCtx, query, tripQuery.ToCriteria()).ConfigureAwait(false);
+                        case "budgets":
+                        case "budget":
+                            if (budgets == null) return (object)McpToolError.Unavailable("Budgets are not available on this server.");
+                            BudgetEnumerateRequest budgetQuery = new BudgetEnumerateRequest
+                            {
+                                MaxResults = query.MaxResults, Skip = query.Skip, ContinuationToken = query.ContinuationToken, Order = query.Order, CreatedAfter = query.CreatedAfter, CreatedBefore = query.CreatedBefore, ScopeId = request.ScopeId
+                            };
+                            if (request.Scope != null)
+                            {
+                                if (!EnumNames.TryParse(request.Scope.Value.ToString(), true, out BudgetScopeEnum budgetScope)) return (object)McpToolError.InvalidArgument("scope must be one of " + String.Join(", ", Enum.GetNames<BudgetScopeEnum>()) + " for budgets");
+                                budgetQuery.Scope = budgetScope;
+                            }
+
+                            return (object)await budgets.EnumerateAsync(callerCtx, budgetQuery).ConfigureAwait(false);
                         case "team_connections":
                         case "team_connection":
                         case "connections":
@@ -955,7 +989,7 @@ namespace Armada.Server.Mcp.Tools
                                 return (object)McpToolError.Forbidden("Notification endpoints are listed for tenant admins.");
                             return (object)await database.NotificationEndpoints.EnumerateAsync(callerCtx.IsAdmin ? null : callerCtx.TenantId ?? Constants.DefaultTenantId, query).ConfigureAwait(false);
                         default:
-                            return (object)McpToolError.InvalidArgument("Unknown entity type: " + entityType + ". Valid types: inbox, cli_permission_rules, cli_permission_requests, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, trials, peers, agent_audit, agent_tasks, standing_orders, wakes, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox, reveals, secrets, secret_grants, secret_uses, artifacts, scratch_workspaces, propagations, outward_posts, registries, publish_intents, tool_servers, reports, notification_endpoints, triggers, trigger_fires");
+                            return (object)McpToolError.InvalidArgument("Unknown entity type: " + entityType + ". Valid types: inbox, cli_permission_rules, cli_permission_requests, fleets, vessels, captains, missions, voyages, docks, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, guard_events, budgets, team_connections, trials, peers, agent_audit, agent_tasks, consults, messages, message_threads, escalations, disputes, findings, standing_orders, wakes, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, jobs, model_endpoints, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, blackbox, reveals, secrets, secret_grants, secret_uses, artifacts, scratch_workspaces, propagations, outward_posts, registries, publish_intents, tool_servers, reports, notification_endpoints, triggers, trigger_fires");
                     }
                 });
         }

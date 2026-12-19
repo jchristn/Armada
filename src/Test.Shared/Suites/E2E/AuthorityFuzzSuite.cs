@@ -343,11 +343,11 @@ namespace Test.Shared.Suites.E2E
                 {
                     // Stage work of an employee that holds an authority may go past the tools of its duty, like a turn of it.
                     if (Armada.Core.Services.DutyCatalog.For(DutyEnum.Build).ToolScope.Contains(tool) || Armada.Core.Services.DutyToolScope.ArtifactTools.Contains(tool)) continue;
-                    AssertTrue(requirement.Audience == ToolAudienceEnum.RunsOnly || granted.Any(i => i.EmployeeId == fx.Builder.Id), "stage work outside its duty: " + context);
+                    AssertTrue(requirement.Audience == ToolAudienceEnum.RunsOnly || requirement.Audience == ToolAudienceEnum.Holder || granted.Any(i => i.EmployeeId == fx.Builder.Id), "stage work outside its duty: " + context);
                     self = fx.Builder;
                 }
 
-                if (requirement.Audience == ToolAudienceEnum.RunsOnly || Armada.Core.Services.DutyToolScope.ArtifactTools.Contains(tool)) continue;
+                if (requirement.Audience == ToolAudienceEnum.RunsOnly || requirement.Audience == ToolAudienceEnum.Holder || Armada.Core.Services.DutyToolScope.ArtifactTools.Contains(tool)) continue;
                 if (requirement.ActionClass == ToolActionClassEnum.Read) continue;
                 AssertTrue(requirement.Authority.HasValue, "an act that no kind covers ran: " + context);
                 AssertTrue(grantor.IsTenantAdmin || requirement.Authority != AuthorityKindEnum.Dispatch, "the grantor had lost the right: " + context);

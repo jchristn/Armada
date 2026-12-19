@@ -134,13 +134,13 @@ namespace Armada.Server
         {
             List<SecretDelivery> forServers = plan.Deliveries.Where(d => d.ToolServerId != null).ToList();
             if (forServers.Count == 0) return;
-            if (run.HarborId != null)
+            if (run.HarborId != null && _Harbors?.Supports(run.HarborId, HarborCapabilityFlags.ToolServers) != true)
             {
-                Withhold(plan, forServers, "A Harbor is not given tool servers yet.");
+                Withhold(plan, forServers, "Harbor " + run.HarborId + " cannot be given tool servers. Update it.");
                 return;
             }
 
-            ToolServerLaunchSet set = await ToolServerLaunchPlanner.PlanAsync(_Database, run.TenantId, run.EmployeeId, ToolServer.AdmiralHost, kind, run.Shadow, forServers, token).ConfigureAwait(false);
+            ToolServerLaunchSet set = await ToolServerLaunchPlanner.PlanAsync(_Database, run.TenantId, run.EmployeeId, run.HarborId ?? ToolServer.AdmiralHost, kind, run.Shadow, forServers, token).ConfigureAwait(false);
             foreach (IGrouping<string, SecretDelivery> server in forServers.GroupBy(d => d.ToolServerId!, StringComparer.Ordinal))
             {
                 if (set.Entries.Any(e => e.ToolServerId == server.Key)) continue;

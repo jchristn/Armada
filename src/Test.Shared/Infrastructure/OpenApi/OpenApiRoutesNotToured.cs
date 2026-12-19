@@ -70,6 +70,14 @@ namespace Test.Shared.Infrastructure.OpenApi
             {
                 "POST vessels/scaffold"
             } },
+            { "Only an employee's run raises an escalation, and the tour is a person. Services.Escalations reads, answers and passes one up.", new string[]
+            {
+                "GET escalations/{id}", "POST escalations/{id}/answer", "POST escalations/{id}/pass-up"
+            } },
+            { "Only a finding that two employees argue over opens a dispute, and the tour is a person. Services.Disputes reads and decides one.", new string[]
+            {
+                "GET disputes/{id}", "POST disputes/{id}/decide"
+            } },
             { "Only a call of an employee (assign_work) makes the task it reads, and the tour is a person. Services.AgentTasks reads one.", new string[]
             {
                 "GET agent-tasks/{id}",
@@ -87,6 +95,17 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "POST remote-employees/{id}/accept-card",
                 "POST remote-employees/{id}/hire",
                 "POST remote-employees/{id}/refresh"
+            } },
+            { "Only a call of an employee (consult_employee) makes the consult it reads, and the tour is a person. E2E.ConsultReadOnly reads one.", new string[]
+            {
+                "GET consults/{id}"
+            } },
+            { "Only an employee raises the finding they act on, and the tour is a person. E2E.Findings carries one through its life.", new string[]
+            {
+                "GET findings/{id}",
+                "POST findings/{id}/dispose",
+                "POST findings/{id}/verify",
+                "POST findings/{id}/reopen"
             } },
             { "Only an employee's hire past a guard, or without Hire authority, files a hire request, and the tour is a person. Services.Hiring reads and edits one.", new string[]
             {
@@ -263,6 +282,7 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "DELETE battery/packs/{packId}/files",
                 "PUT battery/packs/{packId}/manifest",
                 "POST battery/runs",
+                "POST battery/reviewer-runs",
                 "GET battery/runs/{id}",
                 "POST battery/runs/{id}/cancel",
                 "GET battery/runs/{id}/results",

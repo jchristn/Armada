@@ -113,6 +113,11 @@ namespace Armada.Core.Authorization
         public object? RemoteControl { get; set; } = null;
 
         /// <summary>
+        /// Settings for verifying employees. Only its presence is read.
+        /// </summary>
+        public object? Verification { get; set; } = null;
+
+        /// <summary>
         /// Command permission settings. Only its presence is read.
         /// </summary>
         public object? Permissions { get; set; } = null;

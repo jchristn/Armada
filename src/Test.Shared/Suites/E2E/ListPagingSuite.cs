@@ -27,7 +27,7 @@ namespace Test.Shared.Suites.E2E
         private static readonly string[] _EnumerateEntityTypes = new[]
         {
             "objectives", "model_endpoints", "harbors", "fleets", "vessels", "captains", "missions", "voyages", "docks",
-            "signals", "events", "merge_queue", "employees", "prompt_templates", "pipelines", "playbooks",
+            "events", "merge_queue", "employees", "prompt_templates", "pipelines", "playbooks",
             "workflow_profiles", "project_profiles", "skills", "check_runs", "releases", "deployments", "incidents",
             "runbooks", "runbook_executions", "vessel_import_batch", "fleet_action", "fleet_action_run", "vessel_health",
             "runtime_logins", "cli_permission_requests", "cli_permission_rules",
@@ -173,7 +173,6 @@ namespace Test.Shared.Suites.E2E
                     if (i == 0) seed.CaptainId = captain;
                     string voyage = (await CreateAsync<Voyage>(fx, "/api/v1/voyages", new { Title = name }).ConfigureAwait(false)).Id;
                     if (i == 0) seed.VoyageId = voyage;
-                    await CreateAsync<Signal>(fx, "/api/v1/signals", new { Type = "Nudge", Payload = name, ToCaptainId = seed.CaptainId }).ConfigureAwait(false);
                     await CreateAsync<Objective>(fx, "/api/v1/objectives", new { Title = name }).ConfigureAwait(false);
                     await CreateAsync<Playbook>(fx, "/api/v1/playbooks", new { FileName = name + ".md", Content = "# " + name }).ConfigureAwait(false);
                 }

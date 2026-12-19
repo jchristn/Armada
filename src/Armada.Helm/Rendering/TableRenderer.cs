@@ -74,7 +74,7 @@ namespace Armada.Helm.Rendering
                 "Assigned" => "deepskyblue1",
                 "Testing" => "mediumpurple2",
                 "Review" => "darkorange",
-                "WaitingForApproval" => "darkorange",
+                "WaitingForApproval" or "AwaitingAnswer" or "AwaitingAmendment" => "darkorange",
                 "PullRequestOpen" => "dodgerblue1",
                 "WorkProduced" => "deepskyblue1",
                 "Verifying" => "mediumpurple2",
@@ -99,7 +99,7 @@ namespace Armada.Helm.Rendering
                 "Assigned" => "📌",
                 "Testing" => "🧪",
                 "Review" => "👀",
-                "WaitingForApproval" => "👀",
+                "WaitingForApproval" or "AwaitingAnswer" or "AwaitingAmendment" => "👀",
                 "PullRequestOpen" => "🔀",
                 "WorkProduced" => "📦",
                 "Verifying" => "🧪",
@@ -126,39 +126,6 @@ namespace Armada.Helm.Rendering
                 VoyageStatusEnum.Failed => "red",
                 VoyageStatusEnum.Cancelled => "grey",
                 _ => "default"
-            };
-        }
-
-        /// <summary>
-        /// Get the emoji for a signal type.
-        /// </summary>
-        public static string SignalTypeEmoji(SignalTypeEnum type)
-        {
-            return type switch
-            {
-                SignalTypeEnum.Error => "❌",
-                SignalTypeEnum.Completion => "✅",
-                SignalTypeEnum.Progress => "📊",
-                SignalTypeEnum.Assignment => "📌",
-                SignalTypeEnum.Heartbeat => "💓",
-                SignalTypeEnum.Nudge => "👋",
-                SignalTypeEnum.Mail => "📧",
-                _ => "📡"
-            };
-        }
-
-        /// <summary>
-        /// Get the display color for a signal type.
-        /// </summary>
-        public static string SignalTypeColor(SignalTypeEnum type)
-        {
-            return type switch
-            {
-                SignalTypeEnum.Error => "red",
-                SignalTypeEnum.Completion => "green",
-                SignalTypeEnum.Progress => "gold1",
-                SignalTypeEnum.Assignment => "deepskyblue1",
-                _ => "dim"
             };
         }
 

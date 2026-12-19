@@ -2,7 +2,7 @@
     "info": {
         "_postman_id": "armada-api-collection",
         "name": "Armada API",
-        "description": "Complete API collection for the Armada multi-agent orchestration system.\n\nVersion: 2.0.0\n\n## Setup\n1. Set the `baseUrl` variable to your Admiral server (default: `http://localhost:7890`)\n2. Sign in with Authentication Endpoints > Authenticate: it fills `bearerToken`, and every request uses it. Or set `bearerToken` to a personal token (`armada token create`), which cannot do what only a signed-in person may (`PersonOnly`). There is no default token\n3. Send Authentication Endpoints > Elevate before an act that asks for fresh proof (`ElevationRequired`), such as writing a secret. The collection then sends `X-Armada-Elevation` itself\n4. The folders Vault, A2A and Peers and remote employees run from top to bottom as they are, signed in and elevated\n5. Use the Status > Health Check request to verify connectivity\n\n## Role model\n- IsAdmin=true: global system-wide admin\n- IsAdmin=false and IsTenantAdmin=true: tenant-scoped admin\n- IsAdmin=false and IsTenantAdmin=false: regular user with self-service on own account and credentials\n\n## Data scoping\nArmada scopes data per user within a tenant, in two categories.\n\n**Category A - owned operational entities** (fleets, vessels, voyages, captains, missions, docks, signals, events, merge queue, objectives/backlog): a regular user sees/manages only rows they own; a tenant admin sees the whole tenant; a global admin sees everything. Enumeration is scoped from the caller's identity. Admins may narrow the view with the `userId` query filter (and a global admin with `tenantId`) on list/enumerate requests; these filters are ignored when they would exceed a regular user's own scope.\n\n**Category B - shared configuration entities** (model endpoints, playbooks, skills, prompt templates, employees, pipelines, workflow profiles, project profiles, runbooks): each object carries an ownership scope, `TenantWide` or `UserSpecific`, in a `scope` field (workflow profiles and project profiles use `ownershipScope`, because their `scope` field means application scope - Global/Fleet/Vessel). Reads for a regular user return all tenant-wide objects plus their own user-specific objects. A regular user may create only user-specific objects (the requested scope is coerced) and may edit/delete only their own; tenant-wide objects require a tenant admin. Only admins may change an object's ownership scope. Include `\"scope\": \"UserSpecific\"` or `\"scope\": \"TenantWide\"` in create/update bodies to set it (admins only for TenantWide).\n\nNote: MCP tools run as the MCP caller (credential identity, or a mission-scoped token for mission captains; every call needs a credential), check a declared permission level per tool, and resolve entity ids in the caller's scope like REST.\n\n## Notes\n- Tenant, user, and credential protection is server-controlled through IsProtected\n- Immutable fields such as IDs, ownership columns, and creation timestamps are preserved server-side on update\n- Includes Objectives, Delivery workflow profiles, structured checks, environments, deployments, incidents, runbooks, releases, cross-entity history, Workspace, Planning Sessions, Request History, Mux runtime helpers, and OpenAPI discovery examples.",
+        "description": "Complete API collection for the Armada multi-agent orchestration system.\n\nVersion: 2.0.0\n\n## Setup\n1. Set the `baseUrl` variable to your Admiral server (default: `http://localhost:7890`)\n2. Sign in with Authentication Endpoints > Authenticate: it fills `bearerToken`, and every request uses it. Or set `bearerToken` to a personal token (`armada token create`), which cannot do what only a signed-in person may (`PersonOnly`). There is no default token\n3. Send Authentication Endpoints > Elevate before an act that asks for fresh proof (`ElevationRequired`), such as writing a secret. The collection then sends `X-Armada-Elevation` itself\n4. The folders Vault, A2A and Peers and remote employees run from top to bottom as they are, signed in and elevated\n5. Use the Status > Health Check request to verify connectivity\n\n## Role model\n- IsAdmin=true: global system-wide admin\n- IsAdmin=false and IsTenantAdmin=true: tenant-scoped admin\n- IsAdmin=false and IsTenantAdmin=false: regular user with self-service on own account and credentials\n\n## Data scoping\nArmada scopes data per user within a tenant, in two categories.\n\n**Category A - owned operational entities** (fleets, vessels, voyages, captains, missions, docks, events, merge queue, objectives/backlog): a regular user sees/manages only rows they own; a tenant admin sees the whole tenant; a global admin sees everything. Enumeration is scoped from the caller's identity. Admins may narrow the view with the `userId` query filter (and a global admin with `tenantId`) on list/enumerate requests; these filters are ignored when they would exceed a regular user's own scope.\n\n**Category B - shared configuration entities** (model endpoints, playbooks, skills, prompt templates, employees, pipelines, workflow profiles, project profiles, runbooks): each object carries an ownership scope, `TenantWide` or `UserSpecific`, in a `scope` field (workflow profiles and project profiles use `ownershipScope`, because their `scope` field means application scope - Global/Fleet/Vessel). Reads for a regular user return all tenant-wide objects plus their own user-specific objects. A regular user may create only user-specific objects (the requested scope is coerced) and may edit/delete only their own; tenant-wide objects require a tenant admin. Only admins may change an object's ownership scope. Include `\"scope\": \"UserSpecific\"` or `\"scope\": \"TenantWide\"` in create/update bodies to set it (admins only for TenantWide).\n\nNote: MCP tools run as the MCP caller (credential identity, or a mission-scoped token for mission captains; every call needs a credential), check a declared permission level per tool, and resolve entity ids in the caller's scope like REST.\n\n## Notes\n- Tenant, user, and credential protection is server-controlled through IsProtected\n- Immutable fields such as IDs, ownership columns, and creation timestamps are preserved server-side on update\n- Includes Objectives, Delivery workflow profiles, structured checks, environments, deployments, incidents, runbooks, releases, cross-entity history, Workspace, Planning Sessions, Request History, Mux runtime helpers, and OpenAPI discovery examples.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "auth": {
@@ -77,7 +77,7 @@
             "type": "string"
         },
         {
-            "key": "signalId",
+            "key": "findingId",
             "value": "",
             "type": "string"
         },
@@ -547,6 +547,10 @@
             "value": ""
         },
         {
+            "key": "budgetId",
+            "value": ""
+        },
+        {
             "key": "lineageId",
             "value": ""
         },
@@ -596,6 +600,26 @@
         },
         {
             "key": "managerEmployeeId",
+            "value": ""
+        },
+        {
+            "key": "managerEmployeeId",
+            "value": ""
+        },
+        {
+            "key": "consultId",
+            "value": ""
+        },
+        {
+            "key": "messageThreadId",
+            "value": ""
+        },
+        {
+            "key": "escalationId",
+            "value": ""
+        },
+        {
+            "key": "disputeId",
             "value": ""
         },
         {
@@ -3026,14 +3050,14 @@
                                 "status"
                             ]
                         },
-                        "description": "Returns aggregate status including captain counts, mission breakdown by status, active voyages with progress, recent signals, and remote tunnel state."
+                        "description": "Returns aggregate status including captain counts, mission breakdown by status, active voyages with progress, recent events, and remote tunnel state."
                     },
                     "response": [
                         {
                             "name": "System Status",
                             "status": "OK",
                             "code": 200,
-                            "body": "{\n  \"TotalCaptains\": 3,\n  \"IdleCaptains\": 1,\n  \"WorkingCaptains\": 2,\n  \"StalledCaptains\": 0,\n  \"ActiveVoyages\": 1,\n  \"MissionsByStatus\": {\n    \"Pending\": 2,\n    \"InProgress\": 2,\n    \"Complete\": 5\n  },\n  \"Voyages\": [],\n  \"RecentSignals\": [],\n  \"RemoteTunnel\": {\n    \"Enabled\": false,\n    \"State\": \"Disabled\",\n    \"TunnelUrl\": null,\n    \"InstanceId\": \"armada-1f2e3d4c5b6a\",\n    \"LastError\": null,\n    \"ReconnectAttempts\": 0,\n    \"LatencyMs\": null,\n    \"CapabilityManifest\": {\n      \"ProtocolVersion\": \"2026-04-03\",\n      \"ArmadaVersion\": \"2.0.0\",\n      \"Features\": [\n        \"remoteControl.handshake\",\n        \"remoteControl.heartbeat\",\n        \"status.health\",\n        \"status.snapshot\",\n        \"settings.remoteControl\"\n      ]\n    }\n  },\n  \"TimestampUtc\": \"2026-03-07T12:00:00Z\"\n}"
+                            "body": "{\n  \"TotalCaptains\": 3,\n  \"IdleCaptains\": 1,\n  \"WorkingCaptains\": 2,\n  \"StalledCaptains\": 0,\n  \"ActiveVoyages\": 1,\n  \"MissionsByStatus\": {\n    \"Pending\": 2,\n    \"InProgress\": 2,\n    \"Complete\": 5\n  },\n  \"Voyages\": [],\n  \"RecentEvents\": [],\n  \"RemoteTunnel\": {\n    \"Enabled\": false,\n    \"State\": \"Disabled\",\n    \"TunnelUrl\": null,\n    \"InstanceId\": \"armada-1f2e3d4c5b6a\",\n    \"LastError\": null,\n    \"ReconnectAttempts\": 0,\n    \"LatencyMs\": null,\n    \"CapabilityManifest\": {\n      \"ProtocolVersion\": \"2026-04-03\",\n      \"ArmadaVersion\": \"2.0.0\",\n      \"Features\": [\n        \"remoteControl.handshake\",\n        \"remoteControl.heartbeat\",\n        \"status.health\",\n        \"status.snapshot\",\n        \"settings.remoteControl\"\n      ]\n    }\n  },\n  \"TimestampUtc\": \"2026-03-07T12:00:00Z\"\n}"
                         }
                     ]
                 },
@@ -10128,72 +10152,10 @@
             ]
         },
         {
-            "name": "Signals",
+            "name": "Findings",
             "item": [
                 {
-                    "name": "List Signals",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/signals?maxResults=100",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "signals"
-                            ],
-                            "query": [
-                                {
-                                    "key": "maxResults",
-                                    "value": "100",
-                                    "description": "Most results to return (1-1000)"
-                                },
-                                {
-                                    "key": "order",
-                                    "value": "CreatedDescending",
-                                    "description": "CreatedAscending or CreatedDescending",
-                                    "disabled": true
-                                },
-                                {
-                                    "key": "signalType",
-                                    "value": "",
-                                    "description": "Filter: Assignment, Progress, Completion, Error, Heartbeat, Nudge, Mail",
-                                    "disabled": true
-                                },
-                                {
-                                    "key": "toCaptainId",
-                                    "value": "",
-                                    "description": "Filter by recipient captain ID",
-                                    "disabled": true
-                                },
-                                {
-                                    "key": "unreadOnly",
-                                    "value": "true",
-                                    "description": "Return only unread signals",
-                                    "disabled": true
-                                },
-                                {
-                                    "key": "createdAfter",
-                                    "value": "",
-                                    "description": "ISO 8601 datetime filter",
-                                    "disabled": true
-                                },
-                                {
-                                    "key": "createdBefore",
-                                    "value": "",
-                                    "description": "ISO 8601 datetime filter",
-                                    "disabled": true
-                                }
-                            ]
-                        },
-                        "description": "Returns signals with pagination. Supports filtering by signalType, toCaptainId, and unreadOnly."
-                    }
-                },
-                {
-                    "name": "Enumerate Signals",
+                    "name": "1. Enumerate Open Findings",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -10202,175 +10164,223 @@
                                 "value": "application/json"
                             }
                         ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"MaxResults\": 50,\n  \"SignalType\": null,\n  \"ToCaptainId\": null,\n  \"UnreadOnly\": null\n}"
-                        },
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/signals/enumerate",
+                            "raw": "{{baseUrl}}/api/v1/findings/enumerate",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "signals",
+                                "findings",
                                 "enumerate"
                             ]
                         },
-                        "description": "Paginated enumeration of signals with optional filtering and sorting via JSON body."
-                    }
-                },
-                {
-                    "name": "Send Signal",
+                        "description": "The findings nobody has answered, newest first. Saves findingId. Filter by Status (the state), SubjectKind, Severity, Disposition, EmployeeId, LineageId, VoyageId, MissionId, VesselId and UnsettledOnly.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25,\n    \"Status\": \"Open\"\n}"
+                        }
+                    },
                     "event": [
                         {
                             "listen": "test",
                             "script": {
+                                "type": "text/javascript",
                                 "exec": [
-                                    "if (pm.response.code === 201) {",
-                                    "    var json = pm.response.json();",
-                                    "    pm.collectionVariables.set('signalId', json.Id);",
-                                    "}"
-                                ],
-                                "type": "text/javascript"
+                                    "const body = pm.response.json();",
+                                    "if (body.Objects && body.Objects[0]) pm.collectionVariables.set('findingId', body.Objects[0].Id);"
+                                ]
                             }
-                        }
-                    ],
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Type\": \"Mail\",\n  \"Payload\": \"Please check the test results and fix any failures.\",\n  \"ToCaptainId\": \"{{captainId}}\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/signals",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "signals"
-                            ]
-                        },
-                        "description": "Sends a new signal (message). Type options: Assignment, Progress, Completion, Error, Heartbeat, Nudge, Mail. Auto-saves the ID to the signalId collection variable."
-                    },
-                    "response": [
-                        {
-                            "name": "Created",
-                            "status": "Created",
-                            "code": 201,
-                            "body": "{\n  \"Id\": \"sig_abc123\",\n  \"FromCaptainId\": null,\n  \"ToCaptainId\": \"cpt_abc123\",\n  \"Type\": \"Mail\",\n  \"Payload\": \"Please check the test results and fix any failures.\",\n  \"Read\": false,\n  \"CreatedUtc\": \"2026-03-07T12:00:00Z\"\n}"
                         }
                     ]
                 },
                 {
-                    "name": "Batch Delete Signals",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"Ids\": [\"sig_abc123\", \"sig_def456\"]\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/v1/signals/delete/multiple",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "v1",
-                                "signals",
-                                "delete",
-                                "multiple"
-                            ]
-                        },
-                        "description": "Batch soft-delete multiple signals by marking them as read."
-                    },
-                    "response": [
-                        {
-                            "name": "Batch Deleted",
-                            "status": "OK",
-                            "code": 200,
-                            "body": "{\n  \"Status\": \"deleted\",\n  \"Deleted\": 2,\n  \"Skipped\": []\n}"
-                        }
-                    ]
-                },
-                {
-                    "name": "Get Signal",
+                    "name": "2. Get Finding",
                     "request": {
                         "method": "GET",
                         "header": [],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/signals/{{signalId}}",
+                            "raw": "{{baseUrl}}/api/v1/findings/{{findingId}}",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "signals",
-                                "{{signalId}}"
+                                "findings",
+                                "{{findingId}}"
                             ]
                         },
-                        "description": "Returns a single signal by ID."
+                        "description": "The finding and its history, oldest step first."
                     }
                 },
                 {
-                    "name": "Mark Signal Read",
+                    "name": "3. Answer It",
                     "request": {
-                        "method": "PUT",
-                        "header": [],
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/signals/{{signalId}}/read",
+                            "raw": "{{baseUrl}}/api/v1/findings/{{findingId}}/dispose",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "signals",
-                                "{{signalId}}",
-                                "read"
+                                "findings",
+                                "{{findingId}}",
+                                "dispose"
                             ]
                         },
-                        "description": "Marks a single signal as read."
-                    }
+                        "description": "Answers the finding with the commit that fixes it. Rejected, Deferred and Duplicate need a Reason instead; a Deferred one moves to the backlog.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Disposition\": \"Fixed\",\n    \"CommitHash\": \"4f2c9d1\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Answered', () => pm.expect(pm.response.json().State).to.eql('Answered'));"
+                                ]
+                            }
+                        }
+                    ]
                 },
                 {
-                    "name": "Delete Signal",
+                    "name": "4. Reopen It",
                     "request": {
-                        "method": "DELETE",
-                        "header": [],
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/signals/{{signalId}}",
+                            "raw": "{{baseUrl}}/api/v1/findings/{{findingId}}/reopen",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "v1",
-                                "signals",
-                                "{{signalId}}"
+                                "findings",
+                                "{{findingId}}",
+                                "reopen"
                             ]
                         },
-                        "description": "Deletes a single signal by ID."
-                    }
+                        "description": "Its author checked the answer and it does not hold. Reopening a rejected or deferred finding makes it Disputed instead, and a manager decides.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Evidence\": \"The empty list still throws at that commit.\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Reopened', () => pm.expect(pm.response.json().State).to.eql('Reopened'));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "5. Fix It",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/findings/{{findingId}}/dispose",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "findings",
+                                "{{findingId}}",
+                                "dispose"
+                            ]
+                        },
+                        "description": "Answers the finding again, now with the commit that fixes it.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Disposition\": \"Fixed\",\n    \"CommitHash\": \"9a1b7e3\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Answered', () => pm.expect(pm.response.json().State).to.eql('Answered'));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "6. Verify It",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/findings/{{findingId}}/verify",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "findings",
+                                "{{findingId}}",
+                                "verify"
+                            ]
+                        },
+                        "description": "Its author agrees with the answer, which closes the finding.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Evidence\": \"Ran the scenario again and it holds.\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Closed', () => pm.expect(pm.response.json().State).to.eql('Closed'));"
+                                ]
+                            }
+                        }
+                    ]
                 }
-            ]
+            ],
+            "description": "Findings (2.0.0): a defect one employee raises about another's work, followed from open to closed. Run the requests in order. Findings are filed by reviews and by the MCP tool file_finding, so the first request takes one that is open. See docs/REST_API.md#findings."
         },
         {
             "name": "Events",
@@ -12034,6 +12044,35 @@
                             ]
                         },
                         "description": "One page of the needs-you inbox, most urgent first. Paging: MaxResults (1 to 1000) with Skip or ContinuationToken."
+                    }
+                },
+                {
+                    "name": "Dismiss Inbox Notices",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/inbox/dismiss",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "inbox",
+                                "dismiss"
+                            ]
+                        },
+                        "description": "Take notices out of your inbox. No ids means all notices.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Ids\": []\n}"
+                        }
                     }
                 },
                 {
@@ -14116,6 +14155,431 @@
             "description": "Agent tasks (2.0.0): what a manager assigned to a direct report with assign_work, what a person asked an employee, and how it went. See docs/AGENT_TASKS.md."
         },
         {
+            "name": "Consults",
+            "item": [
+                {
+                    "name": "Enumerate Consults",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/consults/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "consults",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Questions employees asked each other, newest first. Filter by Status, EmployeeId, LineageId and ParentConsultId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Objects && body.Objects[0] && body.Objects[0].Id) pm.collectionVariables.set('consultId', body.Objects && body.Objects[0] && body.Objects[0].Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Consult",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/consults/{{consultId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "consults",
+                                "{{consultId}}"
+                            ]
+                        },
+                        "description": "One consult with its answer."
+                    }
+                }
+            ],
+            "description": "Consults (2.0.0): questions one employee asked another with consult_employee. Read only. See docs/CONSULTS_AND_MESSAGES.md."
+        },
+        {
+            "name": "Messages",
+            "item": [
+                {
+                    "name": "Send Message",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/messages",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "messages"
+                            ]
+                        },
+                        "description": "Sends a message to employees, or answers a thread when MessageThreadId is set.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"To\": [\n        \"{{employeeId}}\"\n    ],\n    \"Subject\": \"Release\",\n    \"Body\": \"Hold the release until Friday.\",\n    \"Urgency\": \"Normal\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.MessageThreadId) pm.collectionVariables.set('messageThreadId', body.MessageThreadId);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Enumerate Messages",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/messages/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "messages",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Messages, newest first. Filter by MessageThreadId, EmployeeId, Urgency and LineageId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Enumerate Message Threads",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/message-threads/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "message-threads",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Threads, newest first. Filter by Status (Open or Closed), EmployeeId and LineageId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Objects && body.Objects[0] && body.Objects[0].Id) pm.collectionVariables.set('messageThreadId', body.Objects && body.Objects[0] && body.Objects[0].Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Message Thread",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/message-threads/{{messageThreadId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "message-threads",
+                                "{{messageThreadId}}"
+                            ]
+                        },
+                        "description": "A thread with its messages, oldest first."
+                    }
+                }
+            ],
+            "description": "Messages to employees and their threads (2.0.0). See docs/CONSULTS_AND_MESSAGES.md."
+        },
+        {
+            "name": "Escalations",
+            "item": [
+                {
+                    "name": "Enumerate Escalations",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/escalations/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "escalations",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Questions employees could not settle, newest first.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25,\n    \"Status\": \"Open\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Objects && body.Objects[0] && body.Objects[0].Id) pm.collectionVariables.set('escalationId', body.Objects[0].Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Escalation",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/escalations/{{escalationId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "escalations",
+                                "{{escalationId}}"
+                            ]
+                        },
+                        "description": "One escalation with its steps."
+                    }
+                },
+                {
+                    "name": "Answer Escalation",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/escalations/{{escalationId}}/answer",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "escalations",
+                                "{{escalationId}}",
+                                "answer"
+                            ]
+                        },
+                        "description": "Answer with the number of an option, in words, or both. One that reached a person needs a signed-in session.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Option\": 1,\n    \"Answer\": \"Tell the other team.\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Pass Escalation Up",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/escalations/{{escalationId}}/pass-up",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "escalations",
+                                "{{escalationId}}",
+                                "pass-up"
+                            ]
+                        },
+                        "description": "For the employee that holds it.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Reason\": \"Outside my area\"\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Disputes",
+            "item": [
+                {
+                    "name": "Enumerate Disputes",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/disputes/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "disputes",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Findings two employees disagree about, newest first.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25,\n    \"Status\": \"Open\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Objects && body.Objects[0] && body.Objects[0].Id) pm.collectionVariables.set('disputeId', body.Objects[0].Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Dispute",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/disputes/{{disputeId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "disputes",
+                                "{{disputeId}}"
+                            ]
+                        },
+                        "description": "Both positions of one dispute. The id is the finding's."
+                    }
+                },
+                {
+                    "name": "Decide Dispute",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/disputes/{{disputeId}}/decide",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "disputes",
+                                "{{disputeId}}",
+                                "decide"
+                            ]
+                        },
+                        "description": "Decide once, with a reason.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Decision\": \"Uphold\",\n    \"Reason\": \"The log shows it.\"\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
             "name": "Agent Audit",
             "description": "The agent audit (2.0.0): one row for each call an employee or a peer made, with its decision and result. Calls that only read are left out unless IncludeReads is true. Enumerate Agent Acts saves agentActId for Get Agent Act.",
             "item": [
@@ -14421,6 +14885,27 @@
                     }
                 },
                 {
+                    "name": "Get Lineage Retrospective",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/lineages/{{lineageId}}/retrospective",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "lineages",
+                                "{{lineageId}}",
+                                "retrospective"
+                            ]
+                        },
+                        "description": "What the lineage took. Stored when it closes, counted now while it is open."
+                    }
+                },
+                {
                     "name": "Close Lineage",
                     "request": {
                         "method": "POST",
@@ -14597,6 +15082,250 @@
                 }
             ],
             "description": "Freezes (2.0.0, in place of stop all): hold part of the work, or all of it, and release it later. An executive may freeze the employees below it."
+        },
+        {
+            "name": "Guards",
+            "item": [
+                {
+                    "name": "Get Guards",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/guards",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "guards"
+                            ]
+                        },
+                        "description": "The server's limits and what was set over them."
+                    }
+                },
+                {
+                    "name": "Explain Guards",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/guards/effective?lineageId={{lineageId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "guards",
+                                "effective"
+                            ],
+                            "query": [
+                                {
+                                    "key": "lineageId",
+                                    "value": "{{lineageId}}"
+                                }
+                            ]
+                        },
+                        "description": "The limits that apply to a lineage or an employee, how much is used, and what each guard does."
+                    }
+                },
+                {
+                    "name": "Set Guard Limit",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/guards",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "guards"
+                            ]
+                        },
+                        "description": "Sets a limit for the tenant, or with EmployeeId for an executive's team. Takes a signed-in person.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Setting\": \"lineageWork\",\n    \"Limit\": 150\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Clear Guard Limit",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/guards/lineageWork",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "guards",
+                                "lineageWork"
+                            ]
+                        },
+                        "description": "Removes the limit that was set; answers with the one that applies now. Takes a signed-in person."
+                    }
+                },
+                {
+                    "name": "Enumerate Guard Events",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/guards/events/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "guards",
+                                "events",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of guard trips, newest first, each with the acts that led to it.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                }
+            ],
+            "description": "Guards (2.0.0): the limits that stop agents from keeping each other busy. See docs/GUARDS.md."
+        },
+        {
+            "name": "Budgets",
+            "item": [
+                {
+                    "name": "Set Budget",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/budgets",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "budgets"
+                            ]
+                        },
+                        "description": "Sets a limit on what the tenant uses in a month, or changes it. Takes a signed-in person. Saves budgetId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Scope\": \"Tenant\",\n    \"Measure\": \"Cost\",\n    \"Period\": \"Month\",\n    \"Limit\": 200,\n    \"Action\": \"Warn\",\n    \"Reason\": \"Pilot\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('budgetId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Enumerate Budgets",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/budgets/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "budgets",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of budgets with how much is used. Empty until a person sets one.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Budget",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/budgets/{{budgetId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "budgets",
+                                "{{budgetId}}"
+                            ]
+                        },
+                        "description": "A budget with how much of it is used."
+                    }
+                },
+                {
+                    "name": "Clear Budget",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/budgets/{{budgetId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "budgets",
+                                "{{budgetId}}"
+                            ]
+                        },
+                        "description": "Removes a budget. A freeze it placed stays until a person releases it."
+                    }
+                }
+            ],
+            "description": "Budgets (2.0.0): limits that people set on tokens, cost or a login's allowance. There is none by default."
         },
         {
             "name": "Hiring",
@@ -19359,7 +20088,7 @@
                             "mode": "raw",
                             "raw": "{\n  \"BatchId\": \"screenshot-activity-demo\",\n  \"Days\": 42,\n  \"Density\": 3,\n  \"Entropy\": 1.3,\n  \"Seed\": 42,\n  \"ToUtc\": \"2026-10-14T01:00:00Z\"\n}"
                         },
-                        "description": "Global admin only. Use a current fixed UTC window and preserve the profile for replay. Generates terminal screenshot missions, API requests, events, read signals, and disabled Harbor metrics without dispatch/inference. See docs/SYNTHETIC_ACTIVITY.md."
+                        "description": "Global admin only. Use a current fixed UTC window and preserve the profile for replay. Generates terminal screenshot missions, API requests, events, and disabled Harbor metrics without dispatch/inference. See docs/SYNTHETIC_ACTIVITY.md."
                     }
                 }
             ]

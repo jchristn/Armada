@@ -396,6 +396,9 @@ namespace Armada.Core.Database.Postgresql
             TeamConnections = new TeamConnectionMethods(new PostgresqlBlackBoxSqlDialect(this));
             EmployeeEnvelopes = new EmployeeEnvelopeMethods(new PostgresqlBlackBoxSqlDialect(this));
             PlanSlices = new PlanSliceMethods(new PostgresqlBlackBoxSqlDialect(this));
+            Budgets = new BudgetMethods(new PostgresqlBlackBoxSqlDialect(this));
+            LineageRetrospectives = new LineageRetrospectiveMethods(new PostgresqlBlackBoxSqlDialect(this));
+            ReviewDetections = new ReviewDetectionMethods(new PostgresqlBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new PostgresqlBlackBoxSqlDialect(this));
             Registries = new RegistryMethods(new PostgresqlBlackBoxSqlDialect(this));
             PublishIntents = new PublishIntentMethods(new PostgresqlBlackBoxSqlDialect(this));
@@ -426,6 +429,7 @@ namespace Armada.Core.Database.Postgresql
             EmployeeTools = new EmployeeToolMethods(new PostgresqlBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new PostgresqlBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new PostgresqlBlackBoxSqlDialect(this));
+            GuardLimits = new GuardLimitMethods(new PostgresqlBlackBoxSqlDialect(this));
             AuthorityItems = new AuthorityItemMethods(new PostgresqlBlackBoxSqlDialect(this));
             RetuneTrials = new RetuneTrialMethods(new PostgresqlBlackBoxSqlDialect(this));
             EmployeeLocks = new EmployeeLockMethods(new PostgresqlBlackBoxSqlDialect(this));
@@ -465,7 +469,6 @@ namespace Armada.Core.Database.Postgresql
             UsageMemberships = new UsageAccountMembershipMethods(this, _Settings, _Logging);
             UsageRollups = new UsageHourlyRollupMethods(this, _Settings, _Logging);
             Docks = new DockMethods(this, _Settings, _Logging);
-            Signals = new SignalMethods(_DataSource);
             Events = new EventMethods(_DataSource);
             RequestHistory = new RequestHistoryMethods(_DataSource);
             TokenUsage = new TokenUsageMethods(_DataSource);
@@ -486,6 +489,12 @@ namespace Armada.Core.Database.Postgresql
             Turns = new TurnMethods(new PostgresqlBlackBoxSqlDialect(this));
             EmployeeInbox = new EmployeeInboxMethods(new PostgresqlBlackBoxSqlDialect(this));
             AgentTasks = new AgentTaskMethods(new PostgresqlBlackBoxSqlDialect(this));
+            Consults = new ConsultMethods(new PostgresqlBlackBoxSqlDialect(this));
+            AgentMessages = new AgentMessageMethods(new PostgresqlBlackBoxSqlDialect(this));
+            Escalations = new EscalationMethods(new PostgresqlBlackBoxSqlDialect(this));
+            Disputes = new DisputeMethods(new PostgresqlBlackBoxSqlDialect(this));
+            MissionWaits = new MissionWaitMethods(new PostgresqlBlackBoxSqlDialect(this));
+            Findings = new FindingMethods(new PostgresqlBlackBoxSqlDialect(this));
             A2A = new A2AMethods(new PostgresqlBlackBoxSqlDialect(this));
             AgentTaskFanOuts = new AgentTaskFanOutMethods(new PostgresqlBlackBoxSqlDialect(this));
             VesselScaffolds = new VesselScaffoldMethods(new PostgresqlBlackBoxSqlDialect(this));

@@ -48,7 +48,7 @@ namespace Armada.Server
         public long? ExpectedConcurrencyRevision { get; set; }
 
 
-        /// <summary>Optional completed mission/event/signal retention in days; zero disables expiry.</summary>
+        /// <summary>Optional completed mission/event retention in days; zero disables expiry.</summary>
         public int? DataRetentionDays { get; set; }
 
         /// <summary>Optional API request-history retention in days; zero disables expiry.</summary>
@@ -339,6 +339,11 @@ namespace Armada.Server
         /// Routing from outcome data (RankByOutcomes, SuggestTiers, MinimumSamples 5..1000, HalfLifeDays 1..365). When supplied, replaces the full object; omitted fields take their defaults and out-of-range values are clamped. Applied live.
         /// </summary>
         public RoutingDataSettings? RoutingData { get; set; }
+
+        /// <summary>
+        /// What Armada asks of verifying employees (MinDetectionRate for each tier, 0 to 1, null unset). Only a person may send it. When supplied, replaces the full object. Applied live.
+        /// </summary>
+        public VerificationSettings? Verification { get; set; }
 
         /// <summary>
         /// Runtime login settings (ManagedRoot, VerificationEnabled, RenewalEnabled, AdmiralOpensSignInTerminal, VerifyIntervalMinutes 5..1440, ProbeTimeoutSeconds 5..120, ExpiryWarningDays

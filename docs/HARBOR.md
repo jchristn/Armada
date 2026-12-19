@@ -167,6 +167,9 @@ Overview:
 - When the launch names a lineage, the row also says which executive the work is for ("Executive Ada"), or "Direct" for
   work a person started without one, and shows the lineage ID with a copy button. A freeze or a closed lineage names the
   same IDs, so you can tell which jobs it reaches.
+- A job whose work a freeze holds gets an amber dot and a line that says so. It finishes, and nothing follows until a person
+  releases the freeze (see [FREEZES.md](FREEZES.md)). The mark follows a freeze, or its release, within two heartbeats (30
+  seconds by default).
 - A turn that a standing order or a trigger started is a job of its own kind: "Wake:" and the order's title, with the
   conversation it runs in.
 - The `>` line is the captain's latest activity (a tool call with its command or path, text it wrote, or reasoning),
@@ -373,6 +376,15 @@ replace a value there, or pipe it in with `armada-harbor --set-secret NAME`. The
 sent to the Admiral. Showing a value asks for a reason and for your fingerprint, face or password, and the reveal is recorded.
 See [VAULT.md](VAULT.md#where-a-value-lives).
 
+A registry that answers only with a key this computer holds is asked from here: the Admiral sends the address, the package and the
+version, and gets back whether the version is there (2.0.0, capability `registry-probe-v1`).
+
+### Tools on this computer
+
+The **Toolchains** tab of the Status window shows the versions of the tools that releases use: `dotnet`, `node`, `npm`, `docker`,
+`docker buildx`, `git`, `gh`, `python` and `twine`. A signed-in admin can keep the computer for publishing there. Work that receives
+no secret then stays away from it.
+
 ### Admiral settings
 
 The Admiral side is configured in `settings.json`. The Harbor link endpoint is always registered; there is no switch
@@ -447,7 +459,7 @@ buckets, the default, and 7d in 3-hour buckets, aligned to the UTC clock and end
 How the Admiral records them:
 
 - **Jobs.** Every captain launch the Admiral sends to a Harbor gets a `harbor_jobs` row: kind (`Mission`, `AskTurn`, `Wake`,
-  `ContextBuild`, `Other`; 2.0.0 removed `Planning` and `Refinement`, whose work is a conversation turn in a reading
+  `Consult`, `ContextBuild`, `ModelProbe`, `Other`; 2.0.0 removed `Planning` and `Refinement`, whose work is a conversation turn in a reading
   dock), runtime, model, mission, and captain, with the launch time. The
   row is updated when the Harbor reports `started` and `exited` (exit code, the Harbor's measured runtime and time to
   first output) or an `error` for the job (a refused launch fails). A job the Admiral asked to stop counts as Stopped.

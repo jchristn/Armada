@@ -1,11 +1,10 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   getStatus,
   listMissionSummaries,
   listVessels,
   listCaptains,
-  listSignals,
   listFleets,
   deleteMission,
   restartMission,
@@ -14,7 +13,7 @@ import {
 } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import { useAuth } from '../context/AuthContext';
-import type { MissionSummary, Vessel, Captain, Signal, Fleet } from 'armada-ai-client/types/models';
+import type { MissionSummary, Vessel, Captain, Fleet } from 'armada-ai-client/types/models';
 import { useWebSocket } from '../context/WebSocketContext';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import LatestBriefs from '../components/reports/LatestBriefs';
@@ -648,21 +647,21 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* Recent Signals */}
-      {status?.recentSignals && status.recentSignals.length > 0 && (
+      {/* Recent Events */}
+      {status?.recentEvents && status.recentEvents.length > 0 && (
         <div style={{ marginTop: '1.5rem' }}>
-          <h3 title={t('The five newest signals (messages between the Admiral and captains). Open Signals for the full list.')}>{t('Recent Signals')}</h3>
-          <div className="signal-list">
-            {status.recentSignals.slice(0, 5).map((sig) => (
-              <div key={sig.id} className="signal-item">
-                <span title={t('Signal type, such as Progress, Completion, Error, Nudge or Mail.')}><StatusBadge status={sig.type || ''} /></span>
-                <span>{sig.payload || sig.message}</span>
-                <span className="text-dim" title={formatDateTime(sig.createdUtc)}>
-                  {formatRelativeTime(sig.createdUtc)}
+          <h3 title={t('The five newest entries of the event log. Open Activity for the full list.')}>{t('Recent Events')}</h3>
+          <ul className="recent-event-list">
+            {status.recentEvents.slice(0, 5).map((event) => (
+              <li key={event.id} className="recent-event">
+                <Link to={`/events/${encodeURIComponent(event.id)}`}>{event.message || event.eventType}</Link>
+                <span className="mono text-dim">{event.eventType}</span>
+                <span className="text-dim" title={formatDateTime(event.createdUtc)}>
+                  {formatRelativeTime(event.createdUtc)}
                 </span>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
 

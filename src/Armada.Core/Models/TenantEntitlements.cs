@@ -135,6 +135,18 @@ namespace Armada.Core.Models
         public int? MaxToolServers { get => _MaxToolServers; set => _MaxToolServers = CheckLimit(value, nameof(MaxToolServers)); }
 
         /// <summary>
+        /// Most days the tenant's findings are kept once settled, or null for the server's retention. Never longer than the
+        /// server's.
+        /// </summary>
+        public int? FindingRetentionDays { get => _FindingRetentionDays; set => _FindingRetentionDays = CheckDays(value, nameof(FindingRetentionDays)); }
+
+        /// <summary>
+        /// Most days the tenant's messages between employees are kept, or null for the server's retention. Never longer than
+        /// the server's.
+        /// </summary>
+        public int? MessageRetentionDays { get => _MessageRetentionDays; set => _MessageRetentionDays = CheckDays(value, nameof(MessageRetentionDays)); }
+
+        /// <summary>
         /// Most secrets in the tenant's vault, wherever their values are. Null is unlimited.
         /// </summary>
         public int? MaxSecrets { get => _MaxSecrets; set => _MaxSecrets = CheckLimit(value, nameof(MaxSecrets)); }
@@ -172,6 +184,8 @@ namespace Armada.Core.Models
         private long? _MaxArtifactStorageBytes = null;
         private long? _MaxScratchStorageBytes = null;
         private int? _MaxToolServers = null;
+        private int? _FindingRetentionDays = null;
+        private int? _MessageRetentionDays = null;
         private int? _MaxSecrets = null;
         private int? _MaxRegistries = null;
 
@@ -199,6 +213,12 @@ namespace Armada.Core.Models
         #endregion
 
         #region Private-Methods
+
+        private static int? CheckDays(int? value, string name)
+        {
+            if (value.HasValue && (value.Value < 1 || value.Value > 3650)) throw new ArgumentOutOfRangeException(name, name + " is 1 to 3650, or null.");
+            return value;
+        }
 
         private static int? CheckLimit(int? value, string name)
         {

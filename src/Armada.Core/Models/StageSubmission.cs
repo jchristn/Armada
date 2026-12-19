@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// A validated submission stored on a mission attempt (RELIABILITY_SIMPLICITY_PLAN.md RS-6.2). The latest submission of
@@ -60,6 +61,12 @@ namespace Armada.Core.Models
         /// The validated submission.
         /// </summary>
         public StageSubmissionEnvelope Submission { get; set; } = new StageSubmissionEnvelope();
+
+        /// <summary>
+        /// Findings it made (fnd_), filled in when the stage ends.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
+        public List<string> FindingIds { get; set; } = new List<string>();
 
         /// <summary>
         /// When it was stored (UTC).

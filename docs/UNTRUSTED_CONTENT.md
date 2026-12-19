@@ -51,6 +51,8 @@ mark, Armada adds the explanation while it builds the prompt. The stored templat
 | `ask.work_report` | Output of a failed check |
 | `mission.handoff` | The result of an earlier Research or Triage stage, which repeats what it read outside |
 | `mcp.results` | Imported items, test output, failure reasons and black box evidence that an MCP tool answers with |
+| `consult.question`, `consult.ticket`, `message.inbox` | Questions, late answers and messages of other employees, and messages of people |
+| `mcp.contacts` | Consults, messages and threads that an MCP tool answers with |
 | `mcp.mission_log`, `mcp.captain_log` | Session logs |
 | `memory.pinned_notes` | A pinned note that came from outside, in an employee's prompt |
 | `trigger.digest`, `wake.trigger_note` | What a webhook, GitHub or event delivery to a [trigger](TRIGGERS.md) says |

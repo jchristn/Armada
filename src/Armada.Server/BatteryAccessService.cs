@@ -125,6 +125,56 @@ namespace Armada.Server
         }
 
         /// <summary>
+        /// Measure which seeded defects the verifying employees catch (AG-7.15): one battery run for each employee on each captain it
+        /// uses, queued like any other battery run. Needs an admin. Nothing of this runs by itself.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="request">Employees, captains, packs and run count.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The runs.</returns>
+        /// <exception cref="ArgumentException">The request is not valid.</exception>
+        /// <exception cref="KeyNotFoundException">An employee or a captain was not found.</exception>
+        /// <exception cref="UnauthorizedAccessException">The caller may not run the battery.</exception>
+        public async Task<ReviewerBatteryResult> RunReviewersAsync(AuthContext caller, ReviewerBatteryRequest? request, CancellationToken token = default)
+        {
+            RequirePerson(caller);
+            if (!caller.IsAdmin && !caller.IsTenantAdmin) throw new UnauthorizedAccessException("Only an admin can run the battery.");
+            ReviewerBatteryRequest asked = request ?? new ReviewerBatteryRequest();
+            int count = asked.RunCount ?? BatteryRunService.DefaultRunCount;
+            if (count < 1 || count > BatteryRunService.MaxRunCount) throw new ArgumentException("runCount must be 1 to " + BatteryRunService.MaxRunCount + ".");
+            List<string> packs = (asked.Packs ?? new List<string>()).Where(p => !String.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).Distinct(StringComparer.Ordinal).ToList();
+            if (packs.Count == 0) packs.Add(BatteryRunService.ReviewPackId);
+            List<BatteryPack> known = _Service.LoadPacks().Where(p => packs.Contains(p.Id, StringComparer.Ordinal)).ToList();
+            string? unknown = packs.FirstOrDefault(id => !known.Any(p => p.IsValid && String.Equals(p.Id, id, StringComparison.Ordinal)));
+            if (unknown != null) throw new ArgumentException("Unknown or malformed battery pack '" + unknown + "'.");
+            int reviews = known.Sum(p => p.Manifest!.Tasks.Count(ReviewerDetectionService.Measures));
+            if (reviews == 0) throw new ArgumentException("No task of the packs measures a reviewer. Use a pack with review tasks, for example " + BatteryRunService.ReviewPackId + ".");
+
+            string tenantId = caller.TenantId ?? Armada.Core.Constants.DefaultTenantId;
+            ReviewerBatteryResult result = new ReviewerBatteryResult { Preview = asked.Preview, ReviewsPerRun = reviews * count };
+            foreach (ReviewerBatteryPair pair in await new ReviewerBatteryPlanner(_Database).PlanAsync(tenantId, asked, token).ConfigureAwait(false))
+            {
+                ReviewerBatteryRun entry = new ReviewerBatteryRun
+                {
+                    EmployeeId = pair.Reviewer.Id,
+                    EmployeeName = pair.Reviewer.Name,
+                    CaptainId = pair.Captain?.Id,
+                    CaptainName = pair.Captain?.Name,
+                    SkippedReason = pair.SkippedReason
+                };
+                result.Runs.Add(entry);
+                if (asked.Preview || pair.Captain == null) continue;
+                ModelEndpoint? endpoint = String.IsNullOrWhiteSpace(pair.Captain.ModelEndpointId) ? null
+                    : await _Database.ModelEndpoints.ReadAsync(pair.Captain.ModelEndpointId!, token).ConfigureAwait(false);
+                BatteryRun run = await _Service.StartAsync(pair.Captain, endpoint, packs, count, null, asked.CreateFixtureVessel, tenantId, caller.UserId, null,
+                    new BatteryRunOptions { Reviewer = pair.Reviewer }, token).ConfigureAwait(false);
+                entry.RunId = run.Id;
+                _Logging.Info(_Header + "reviewer battery run " + run.Id + " of employee " + pair.Reviewer.Id + " on captain " + pair.Captain.Id + " started by " + caller.UserId);
+            }
+            return result;
+        }
+
+        /// <summary>
         /// One run with its outcome counts. The per-task results are not embedded; page them with
         /// <see cref="EnumerateResultsAsync"/>.
         /// </summary>

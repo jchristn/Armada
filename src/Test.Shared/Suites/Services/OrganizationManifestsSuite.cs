@@ -48,6 +48,7 @@ namespace Test.Shared.Suites.Services
                 new TestCaseDescriptor(_Suite, "hand_written_examples_validate", "AG-3.32: every manifest in docs/ORG_MANIFESTS.md and examples/organizations validates", ct => ExamplesAsync(), tags: unit),
                 new TestCaseDescriptor(_Suite, "person_applies_and_reverts", "A person's apply hires, changes and moves with revisions of origin Manifest, lists asks for authority on the checklist, applies twice as once, and reverts", PersonAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "run_files_what_it_may_not_do", "A run of an employee without Hire and Retune files every step as one request, and never creates an executive", RunAsync, tags: stored),
+                new TestCaseDescriptor(_Suite, "standing_orders_and_envelopes", "Standing orders and envelopes are set, exported, applied twice as once, changed and reverted, and a run without authority asks for them", WorkAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "template_fills_the_entry", "An entry that names an employee template gets its title, duties and instructions, and an unknown template is an error on its line", TemplateAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "export_leaves_remote_out", "AG-3.33: a remote employee is not exported as a local one, and the notes name it", RemoteLeftOutAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "advice", "Advice names idle employees, two with the same definition and one no captain may serve, and a run sees only its subtree", AdviceAsync, tags: stored)
@@ -67,7 +68,9 @@ namespace Test.Shared.Suites.Services
             Refused(_Head + "employees:\n  - name: A\n  - name: a\n", "the first is on line 4", 5);
             Refused(_Head + "employees:\n  - name: A\n    manager: B\n  - name: B\n    manager: A\n", "go round in a circle", 5);
             Refused(_Head + "employees:\n  - name: A\n    executive: true\n    manager: B\n  - name: B\n", "executive", 6);
-            Refused(_Head + "employees:\n  - name: A\n    standingOrders: []\n", "AG-5.1", 5);
+            Refused(_Head + "employees:\n  - name: A\n    standingOrders:\n      - title: Watch\n", "has no objective", 6);
+            Refused(_Head + "employees:\n  - name: A\n    envelope:\n      - duty: Build\n", "sets no limit", 6);
+            Refused(_Head + "employees:\n  - name: A\n    envelope:\n      - maxFiles: 0\n", "between 1 and", 6);
             Refused(_Head + "employees:\n  - name: A\n   title: x\n", "not valid YAML", 5);
             Refused(_Head + "employees:\n  - name: A\n    routing:\n      captainPriorities:\n        - {}\n", "matches every captain", 7);
             Refused(_Head + "employees:\n  - name: A\nteamConnections:\n  - between: [A]\n", "two employees");
@@ -145,6 +148,13 @@ namespace Test.Shared.Suites.Services
             Same(ManifestFields.Authority, schema.Defs["authority"], "authority");
             Same(ManifestFields.Scope, schema.Defs["scope"], "scope");
             Same(ManifestFields.TeamConnection, schema.Defs["teamConnection"], "teamConnection");
+            Same(ManifestFields.StandingOrder, schema.Defs["standingOrder"], "standingOrder");
+            Same(ManifestFields.Envelope, schema.Defs["envelope"], "envelope");
+            Values<StandingOrderScheduleEnum>(schema.Defs["standingOrder"].Properties!["schedule"].Enum, "schedule");
+            Values<StandingOrderActionEnum>(schema.Defs["standingOrder"].Properties!["action"].Enum, "action");
+            Values<WakeCatchUpEnum>(schema.Defs["standingOrder"].Properties!["catchUp"].Enum, "catchUp");
+            Values<DutyEnum>(schema.Defs["envelope"].Properties!["duty"].Enum, "envelope duty");
+            Values<CaptainTierEnum>(schema.Defs["envelope"].Properties!["tier"].Enum, "envelope tier");
             Values<DutyEnum>(schema.Defs["employee"].Properties!["duties"].Items!.Enum, "duties");
             Values<AgentRuntimeEnum>(schema.Defs["matcher"].Properties!["runtime"].Enum, "runtime");
             Values<CaptainTierEnum>(schema.Defs["matcher"].Properties!["minimumTier"].Enum, "minimumTier");
@@ -282,6 +292,50 @@ namespace Test.Shared.Suites.Services
             AssertEqual(ManifestChecklistKindEnum.Approval, apply.Checklist.Last().Kind);
             AssertNull(await db.Employees.ReadByNameAsync(Constants.DefaultTenantId, "Helper", ct), "nothing was hired");
             await ThrowsAsync<UnauthorizedAccessException>(() => services.Manifests.ApplyAsync(new AuthContext { IsAuthenticated = true, TenantId = Constants.DefaultTenantId, MissionId = "msn_x", EmployeeId = executive.Id }, new ManifestApplyRequest { Manifest = text }, ct), "a mission applies nothing");
+        }
+
+        private static async Task WorkAsync(CancellationToken ct)
+        {
+            using AuthorityFixture fx = await AuthorityFixture.CreateAsync();
+            WakeRig rig = new WakeRig(fx);
+            AuthorityService authority = new AuthorityService(fx.Db);
+            OrganizationManifestService manifests = new OrganizationManifestService(fx.Db, new EmployeeService(fx.Db, new OrganizationTreeService(fx.Db)), new AuthorityGrantService(fx.Db, authority), authority) { StandingOrders = rig.Orders };
+            AuthContext person = fx.Admin;
+            string name = fx.Director.Name;
+            string text = _Head + "employees:\n  - name: " + JsonSerializer.Serialize(name) + "\n    standingOrders:\n      - title: Main\n        objective: Keep main green\n        minIntervalMinutes: 30\n"
+                + "    envelope:\n      - duty: Build\n        tier: Standard\n        maxFiles: 4\n";
+            ManifestApply apply = await manifests.ApplyAsync(person, new ManifestApplyRequest { Manifest = text }, ct);
+            AssertEqual("SetStandingOrder Applied,SetEnvelope Applied", String.Join(",", apply.Steps.Select(s => s.Kind + " " + s.Outcome)), String.Join(" | ", apply.Steps.Select(s => s.Message)));
+            StandingOrder order = (await rig.ReadAsync(new StandingOrder { Id = apply.Steps[0].Inverse!.ItemId! }));
+            AssertEqual(StandingOrderStateEnum.Active, order.State);
+            AssertEqual(30, order.Definition.MinIntervalMinutes);
+            AssertEqual(4, (await fx.Db.EmployeeEnvelopes.EnumerateByEmployeeAsync(fx.Director.TenantId!, fx.Director.Id, ct)).Single().MaxFiles);
+            AssertEqual(0, (await manifests.PreviewAsync(person, new ManifestApplyRequest { Manifest = text }, ct)).Steps.Count, "applied twice is applied once");
+
+            ManifestExport export = await manifests.ExportAsync(person, new ManifestExportRequest { RootEmployeeId = fx.Director.Id }, ct);
+            ManifestEmployee written = ManifestYamlReader.Read(export.Text).Manifest!.Employees.Single(e => e.Name == name);
+            AssertEqual("Keep main green", written.StandingOrders.Single().Objective);
+            AssertEqual("Build Standard 4", written.Envelopes.Single().Duty + " " + written.Envelopes.Single().Tier + " " + written.Envelopes.Single().MaxFiles);
+            AssertEqual(0, (await manifests.PreviewAsync(person, new ManifestApplyRequest { Manifest = export.Text }, ct)).Steps.Count(s => s.Kind == ManifestStepKindEnum.SetStandingOrder || s.Kind == ManifestStepKindEnum.SetEnvelope), "an export applies to nothing");
+
+            string more = text.Replace("minIntervalMinutes: 30", "healthy: The build passed", StringComparison.Ordinal).Replace("maxFiles: 4", "maxSteps: 9", StringComparison.Ordinal);
+            ManifestApply second = await manifests.ApplyAsync(person, new ManifestApplyRequest { Manifest = more }, ct);
+            order = await rig.ReadAsync(order);
+            AssertEqual("The build passed", order.Definition.Healthy);
+            AssertEqual(30, order.Definition.MinIntervalMinutes, "a field left out stays");
+            AssertEqual("4,9", String.Join(",", (await fx.Db.EmployeeEnvelopes.EnumerateByEmployeeAsync(fx.Director.TenantId!, fx.Director.Id, ct)).Select(e => e.MaxFiles + "," + e.MaxSteps)));
+
+            AuthContext run = fx.RunOf(fx.Vp);
+            ManifestApply asked = await manifests.ApplyAsync(run, new ManifestApplyRequest { Manifest = text.Replace("Keep main green", "Delete main", StringComparison.Ordinal).Replace("maxFiles: 4", "maxFiles: 5", StringComparison.Ordinal) }, ct);
+            AssertTrue(asked.Steps.Count == 2 && asked.Steps.All(s => s.Outcome == ManifestStepOutcomeEnum.Requested), String.Join(" | ", asked.Steps.Select(s => s.Kind + " " + s.Outcome + " " + s.Message)));
+
+            ManifestApply undone = await manifests.RevertAsync(person, second.Id, null, ct);
+            AssertEqual(ManifestApplyStatusEnum.Reverted, undone.Status, String.Join(" | ", undone.Steps.Select(s => s.Message)));
+            AssertNull((await rig.ReadAsync(order)).Definition.Healthy);
+            AssertNull((await fx.Db.EmployeeEnvelopes.EnumerateByEmployeeAsync(fx.Director.TenantId!, fx.Director.Id, ct)).Single().MaxSteps);
+            await manifests.RevertAsync(person, apply.Id, null, ct);
+            AssertEqual(StandingOrderStateEnum.Paused, (await rig.ReadAsync(order)).State, "an order the apply set is paused");
+            AssertEqual(0, (await fx.Db.EmployeeEnvelopes.EnumerateByEmployeeAsync(fx.Director.TenantId!, fx.Director.Id, ct)).Count);
         }
 
         private static async Task TemplateAsync(CancellationToken ct)

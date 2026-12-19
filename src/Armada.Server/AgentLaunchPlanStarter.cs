@@ -35,6 +35,7 @@ namespace Armada.Server
 
             CliPermissionLaunch.Apply(runtime, plan.Permission.Policy, plan.Permission.PromptTimeoutSeconds, plan.Permission.InProcessPrompt);
             if (plan.ReadOnly) RequireReadOnly(runtime);
+            if (plan.AskEveryTool) RequireAskEveryTool(runtime);
             if (runtime is BaseAgentRuntime hosted) Configure(hosted, plan);
             else if (runtime is RemoteAgentRuntime remote) Configure(remote, plan);
 
@@ -54,10 +55,10 @@ namespace Armada.Server
 
         #endregion
 
-        #region Private-Methods
+        #region Internal-Methods
 
-        // A shadow run never starts on a harness that cannot hold itself to reading.
-        private static void RequireReadOnly(IAgentRuntime runtime)
+        // A shadow run and a consult never start on a harness that cannot hold itself to reading.
+        internal static void RequireReadOnly(IAgentRuntime runtime)
         {
             if (runtime is RemoteAgentRuntime remote)
             {
@@ -71,7 +72,19 @@ namespace Armada.Server
                 return;
             }
 
-            throw new NotSupportedException(runtime.Name + " has no read-only mode, so it cannot run a shadow run.");
+            throw new NotSupportedException(runtime.Name + " has no read-only mode, so it cannot run a shadow run or answer a consult.");
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        // A Publish stage never starts on a harness whose own settings could let a command run unasked.
+        private static void RequireAskEveryTool(IAgentRuntime runtime)
+        {
+            if (runtime is ApiAgentRuntime api) api.AskEveryTool = true;
+            else if (runtime is BaseAgentRuntime local && local.SupportsAskEveryTool) local.AskEveryTool = true;
+            else throw new NotSupportedException(runtime.Name + " cannot be made to ask Armada about every tool, so it cannot run a Publish stage.");
         }
 
         private static void Configure(BaseAgentRuntime runtime, AgentLaunchPlan plan)
@@ -95,6 +108,7 @@ namespace Armada.Server
             runtime.ExecutiveId = plan.ExecutiveId;
             runtime.StructuredProgress = true;
             runtime.Display = plan.Display;
+            runtime.ToolServers = plan.ToolServers;
             // The Harbor binds the token against the MCP URL it was given in the handshake.
             if (plan.Mcp.SessionToken != null) runtime.McpSessionToken = plan.Mcp.SessionToken;
         }

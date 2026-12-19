@@ -10,6 +10,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Settings;
+    using SyslogLogging;
 
     /// <summary>
     /// Retuning (AG-3.6): a change to the definition of an employee below the caller, in named classes, with the provenance
@@ -38,6 +39,11 @@ namespace Armada.Core.Services
         /// Called after a retune is stored (employee.retuned).
         /// </summary>
         public Action<OrganizationChangeEvent>? OnRetuned { get; set; } = null;
+
+        /// <summary>
+        /// The guards. The Admiral sets its own, which tells clients of a trip; without it the service keeps one of its own.
+        /// </summary>
+        public LoopGuard Guard { get; set; }
 
         #endregion
 
@@ -69,6 +75,9 @@ namespace Armada.Core.Services
             _Employees = employees ?? throw new ArgumentNullException(nameof(employees));
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _UtcNow = utcNow ?? (() => DateTime.UtcNow);
+            LoggingModule quiet = new LoggingModule();
+            quiet.Settings.EnableConsole = false;
+            Guard = new LoopGuard(database, settings, quiet, new FreezeRegistry(database, quiet), _UtcNow);
             Skills = new EmployeeSkillService(database);
         }
 
@@ -121,8 +130,8 @@ namespace Armada.Core.Services
 
             if (plan.Trip != null)
             {
-                await _Database.GuardEvents.CreateAsync(plan.Trip, token).ConfigureAwait(false);
-                LineageTelemetry.Tripped(plan.Trip);
+                plan.Trip.LineageId = caller.LineageId;
+                await Guard.RecordAsync(plan.Trip, token).ConfigureAwait(false);
                 RetuneTelemetry.Retuned(preview.Origin, first, "refused");
                 throw new GuardTrippedException(plan.Trip);
             }
@@ -401,7 +410,7 @@ namespace Armada.Core.Services
             List<string> cited = (request.Evidence ?? new List<string>()).Where(e => !String.IsNullOrWhiteSpace(e)).Select(e => e.Trim()).Distinct().ToList();
             if (cited.Count == 0)
             {
-                Refuse(preview, "EvidenceRequired", "A self-initiated retune must cite evidence: missions (msn_), stage outcomes (sto_) or memories (mem_) of " + target.Name + ".");
+                Refuse(preview, "EvidenceRequired", "A self-initiated retune must cite evidence: missions (msn_), stage outcomes (sto_), findings (fnd_), memories (mem_) or the retrospectives (rtp_) of lineages that concern " + target.Name + ".");
                 return;
             }
 
@@ -440,6 +449,27 @@ namespace Armada.Core.Services
                 check.Detail = memory.SourceMissionId == null ? "memory" : "memory from mission " + memory.SourceMissionId;
                 missionId = memory.SourceMissionId;
                 if (missionId == null) return check;
+            }
+            else if (id.StartsWith(Constants.RetrospectiveIdPrefix, StringComparison.Ordinal))
+            {
+                check.Kind = "retrospective";
+                LineageRetrospective? retrospective = await _Database.LineageRetrospectives.ReadAsync(id, token).ConfigureAwait(false);
+                if (retrospective == null || !String.Equals(retrospective.TenantId, tenantId, StringComparison.Ordinal)) return check;
+                check.Found = true;
+                check.ConcernsEmployee = retrospective.EmployeeIds.Contains(target.Id);
+                check.Detail = "retrospective of lineage " + retrospective.LineageId;
+                return check;
+            }
+            else if (id.StartsWith(Constants.FindingIdPrefix, StringComparison.Ordinal))
+            {
+                check.Kind = "finding";
+                Finding? finding = await _Database.Findings.ReadAsync(id, token).ConfigureAwait(false);
+                if (finding == null || !String.Equals(finding.TenantId, tenantId, StringComparison.Ordinal)) return check;
+                check.Found = true;
+                // About its work, or raised by it about its own instructions.
+                check.ConcernsEmployee = finding.AddresseeEmployeeId == target.Id || (finding.SubjectKind == FindingSubjectKindEnum.Instructions && finding.AuthorEmployeeId == target.Id);
+                check.Detail = finding.State + ": " + (finding.Scenario.Length > 200 ? finding.Scenario.Substring(0, 200) + "..." : finding.Scenario);
+                return check;
             }
             else
             {
@@ -482,9 +512,10 @@ namespace Armada.Core.Services
         private async Task<GuardEvent?> CheckGuardsAsync(Employee target, RetunePreview preview, CancellationToken token)
         {
             DateTime now = _UtcNow();
-            GuardLimitSettings interval = _Settings.Guards.RetuneInterval;
-            GuardLimitSettings evidence = _Settings.Guards.RetuneEvidence;
-            if (preview.MatchesRevision.HasValue && _Settings.Guards.RetuneOscillation.Enabled)
+            GuardSettings limits = await Guard.Policy.EffectiveAsync(target.TenantId, target.Id, null, token).ConfigureAwait(false);
+            GuardLimitSettings interval = limits.RetuneInterval;
+            GuardLimitSettings evidence = limits.RetuneEvidence;
+            if (preview.MatchesRevision.HasValue && limits.RetuneOscillation.Enabled)
             {
                 preview.NeedsApproval = true;
                 return Trip(target, GuardEnum.RetuneOscillation, 1, 1, now,

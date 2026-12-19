@@ -80,7 +80,6 @@ camelizes REST responses.
   - [Model Alerts](#model-alerts)
   - [Fixture Battery](#fixture-battery)
   - [Push Notifications](#push-notifications)
-  - [Signals](#signals)
   - [Events](#events)
   - [Docks](#docks)
   - [Merge Queue](#merge-queue)
@@ -101,7 +100,9 @@ camelizes REST responses.
   - [Memories](#memories)
   - [Backup and Restore](#backup-and-restore)
   - [Workspace](#workspace)
+  - [Findings](#findings)
   - [Freezes](#freezes)
+  - [Guards](#guards)
   - [Hiring](#hiring)
   - [Employee templates](#employee-templates)
   - [Lineages](#lineages)
@@ -245,7 +246,7 @@ Beyond the coarse authorization tiers above, Armada applies per-user data scopin
 Entities fall into two categories:
 
 **Category A - owned operational entities** (fleets, vessels, voyages, captains, missions, docks,
-signals, events, merge queue entries, objectives/backlog):
+events, merge queue entries, objectives/backlog):
 
 - A regular user sees only rows they own (`UserId` matches the caller). Writes to these entities require a tenant
   admin (see the matrix below).
@@ -306,7 +307,7 @@ without a declaration requires a global admin. The complete per-route list is th
 | `/api/v1/tenants/lookup` | POST | NoAuthRequired | Input: email and paging, returns one page of matching tenants with totals |
 | `/api/v1/onboarding` | POST | NoAuthRequired | Gated by `AllowSelfRegistration` setting (default `false`) |
 | `/api/v1/whoami` | GET | Authenticated | |
-| `/api/v1/status` | GET | Authenticated | Server-wide aggregate counts and recent signals, not tenant-scoped (open item O-03 in [SECURITY_REVIEW.md](SECURITY_REVIEW.md)) |
+| `/api/v1/status` | GET | Authenticated | Server-wide aggregate counts and recent events, not tenant-scoped (open item O-03 in [SECURITY_REVIEW.md](SECURITY_REVIEW.md)) |
 | `/api/v1/settings` | GET | AdminOnly | Server configuration and remote-control settings |
 | `/api/v1/settings` | PUT | AdminOnly | Partial update of server configuration and remote-control settings |
 | `/api/v1/fleets` | GET, POST `.../enumerate` | Authenticated | Tenant-scoped reads. Every create, update, delete, and action route under the prefix is TenantAdmin |
@@ -350,6 +351,7 @@ without a declaration requires a global admin. The complete per-route list is th
 | `/api/v1/model-profiles/{id}`, `.../revisions/{revisionId}/compatible-with` | PUT | TenantAdmin | Global admin, or a tenant admin of the profile's tenant (`404` for another tenant's profile). Captain sessions get `403` |
 | `/api/v1/battery/packs` | GET, POST `.../enumerate` | Authenticated | Any signed-in person. Captain sessions get `403` |
 | `/api/v1/battery/runs` | POST | TenantAdmin | Global admin, or a tenant admin of the captain's tenant (`404` for another tenant's captain). Captain sessions get `403` |
+| `/api/v1/battery/reviewer-runs` | POST | TenantAdmin | Global admin or tenant admin, for the employees and captains of their own tenant. Captain sessions get `403` |
 | `/api/v1/battery/runs/{id}`, `/api/v1/battery/runs/{id}/results`, POST `/api/v1/battery/runs/{id}/results/enumerate` | GET | Authenticated | Global admins see every tenant; everyone else their own tenant (`404` for another tenant's run). Captain sessions get `403` |
 | `/api/v1/conversations/{id}` | PUT | Authenticated | Only the person who started it (`404` otherwise); `CliPermissionPolicy` `Bypass` requires a global or tenant admin (`403`) |
 | `/api/v1/conversations/{id}/work/enumerate`, `.../work/{workId}/missions/enumerate`, `.../work/{workId}/targets/enumerate`, `.../proposals/enumerate`, `.../tool-calls/enumerate` | POST | Authenticated | Thread owner only (`404` otherwise) |
@@ -366,7 +368,6 @@ without a declaration requires a global admin. The complete per-route list is th
 | `/api/v1/objectives/import/github` | POST | TenantAdmin | Import or refresh one objective from GitHub issue or pull-request metadata |
 | `/api/v1/objectives/{id}` | GET | Authenticated | Read one objective in scope |
 | `/api/v1/objectives/{id}` | PUT/DELETE | TenantAdmin | Update or delete one objective in scope |
-| `/api/v1/signals` | GET, POST `.../enumerate` | Authenticated | Tenant-scoped reads. Every create, update, delete, and action route under the prefix is TenantAdmin |
 | `/api/v1/events` | GET, POST `.../enumerate` | Authenticated | Tenant-scoped reads. Every create, update, delete, and action route under the prefix is TenantAdmin |
 | `/api/v1/merge-queue` | GET, POST `.../enumerate` | Authenticated | Tenant-scoped reads. Every create, update, delete, and action route under the prefix is TenantAdmin |
 | `/api/v1/fleet-actions/enumerate`, `/api/v1/fleet-action-runs/enumerate`, `/api/v1/fleet-action-runs/{id}/targets/enumerate` | POST | Authenticated | Tenant-scoped |
@@ -449,7 +450,9 @@ without a declaration requires a global admin. The complete per-route list is th
 | `/api/v1/playbooks`, `/api/v1/playbooks/{id}` | GET | Authenticated | Category B (`scope`). Reads return tenant-wide + own. |
 | `/api/v1/playbooks` (POST), `/api/v1/playbooks/{id}` (PUT/DELETE) | POST/PUT/DELETE | TenantAdmin | Writes require a tenant admin |
 | `/api/v1/prompt-templates` | ALL | Authenticated | Category B (`scope`). Reads return tenant-wide + own; edits/deletes/reset gated by ownership. Tenant-wide requires a tenant admin. |
+| `/api/v1/guards` | ALL | Authenticated | Everyone in the tenant reads. A limit for the tenant takes a tenant admin, one for a team an approver of that executive, and both a signed-in person ([Guards](#guards)) |
 | `/api/v1/freezes` | ALL | Authenticated | The service decides who may place and who may release one ([Freezes](#freezes)) |
+| `/api/v1/budgets` | ALL | Authenticated | Setting and clearing take a signed-in person who may release a freeze of the scope ([Budgets](#budgets)) |
 | `/api/v1/lineages` | ALL | Authenticated | A person sees the lineages that run for them, an admin those of the tenant |
 | `/api/v1/employees` | ALL | Authenticated | Reads return tenant-wide employees and the caller's own. A caller who is no admin creates, changes and retires only its own user-specific employees (`403` on a tenant-wide one). An employee the caller may not see is `404` |
 | `/api/v1/organization` | GET | Authenticated | The employees the caller may see |
@@ -559,9 +562,6 @@ A refused paging value is 400 with a code in `Data.Code`:
 | `employee` | missions | Filter by the employee that does the work: an employee ID, or a name in any case. A name finds the missions that recorded it and those of the employee that has it now (2.0.0) |
 | `missionId` | events | Filter by mission ID |
 | `type` | events | Filter by event type (alias for `eventType`) |
-| `signalType` | signals | Filter by signal type |
-| `toCaptainId` | signals | Filter by recipient captain ID |
-| `unreadOnly` | signals | `true` to return only unread signals |
 
 ### Paginated Response Shape
 
@@ -627,8 +627,6 @@ path; each replacement returns one page (`MaxResults` 1 to 1000, `Skip`, `Contin
 | `GET /api/v1/push/devices` | `POST /api/v1/push/devices/enumerate` |
 | `GET /api/v1/releases/{id}/github/pull-requests` | `POST /api/v1/releases/{id}/github/pull-requests/enumerate` |
 | `GET /api/v1/vessels/{id}/branches` | `POST /api/v1/vessels/{id}/branches/enumerate` |
-| `GET /api/v1/signals/recipient/{captainId}` | `POST /api/v1/signals/enumerate` with `ToCaptainId` (and `UnreadOnly`) |
-| `GET /api/v1/signals/recent` | `POST /api/v1/signals/enumerate` (newest first) |
 | `GET /api/v1/jobs` without parameters (returned every job) | Still served, but always one page (first page of 100 without parameters); `POST /api/v1/jobs/enumerate` |
 
 Paged `POST .../enumerate` forms were also added beside existing paged `GET` lists: `/api/v1/tenants/enumerate`,
@@ -1708,10 +1706,10 @@ curl -X PUT http://localhost:7890/api/v1/credentials/crd_abc123/approvals -H "X-
 #### GET /api/v1/status
 
 Returns aggregate status including captain counts, mission breakdown, active voyage counts (`ActiveVoyages`,
-`InProgressVoyages`, `OpenVoyages`), and the 10 most recent signals. The snapshot embeds no voyage list: page the active
+`InProgressVoyages`, `OpenVoyages`), and the 10 most recent events. The snapshot embeds no voyage list: page the active
 voyages with progress through [POST /api/v1/voyages/progress/enumerate](#post-apiv1voyagesprogressenumerate). A global
 administrator sees every tenant; any other caller (tenant admin or user) sees only its own tenant's captains, missions,
-voyages, and signals. The same scoping applies to the MCP `status` tool and the WebSocket `status.snapshot`.
+voyages, and events. The same scoping applies to the MCP `status` tool and the WebSocket `status.snapshot`.
 
 **Permission:** Authenticated
 
@@ -1731,7 +1729,7 @@ voyages, and signals. The same scoping applies to the MCP `status` tool and the 
     "InProgress": 2,
     "Complete": 10
   },
-  "RecentSignals": [],
+  "RecentEvents": [],
   "RemoteTunnel": {
     "Enabled": false,
     "State": "Disabled",
@@ -1997,7 +1995,7 @@ refresh the output heartbeat. A failed stall recovery retains the mission's dock
 (including uncommitted and untracked work); inspect or recover it before explicitly
 reclaiming it. `MaxMissionRuntimeMinutes`, when enabled, remains an independent cap.
 
-Accepts partial updates to editable server settings and saves them to `settings.json`. Editable top-level fields: `DataRetentionDays`, `RequestHistoryRetentionDays`, `AdmiralPort`, `McpPort`, `MaxCaptains`, `HeartbeatIntervalSeconds`, `StallThresholdMinutes`, `StageCheckTimeoutMinutes` (1 to 240), `BlockDependentsOfFailedStages`, `OutputRepairNormalizerCaptainId` (an empty string clears it), `LandingMode` (the global landing mode: `LocalMerge`, `MergeAndPush`, `PullRequest`, `MergeQueue`, or `None`), `SelfVesselId`, `RebuildSlotRetentionCount`, `RemoteControl`, `Import`, `FleetActions`, `RepositoryHealth`, `Retention`, `Permissions`, `Ask`, and `Push`, plus the 1.5.0 reliability settings `TimeoutScaleReferenceTokensPerSecond` (0 to 1000), `PromptVariantCompactMaxContextTokens` and `PromptVariantLeanMaxContextTokens` (0 to 2097152; out of range is `400` before anything changes), `MergeQueueRequeueLimit` (clamped 0-10), `MergeQueueBatchSize` (1-20), `MergeQueueLeaseSeconds` (5-14400), `UnclassifiedResumeLimit` (0-3), `JudgeReworkRounds` (1-5), `MaxTierUps` (0-5), `MaxModelTimeoutRecoveries` (0-10), `MaxProcessExitRecoveries` (0-10), `MaxAdmiralRestartRecoveries` (1-20), `MaxHostLostRecoveries` (0-10), the 1.7.0 stage time settings `FirstResponseTimeoutMs` (1000 to 1800000, `0` clears it), `StageBudgetMinutes` (1 to 1440, `0` clears it), `StageOverrunAction` (`RerouteThenTierUp` default, `WarnOnly`, `Fail`), `FirstResponseTimeoutsPerOverrun` (1-10, default 2) and `FirstResponseObservationWindow` (5-1000, default 50), `ArchitectSliceCapSmall`, `ArchitectSliceCapMedium` and `ArchitectSliceCapLarge` (1-50, defaults 1, 2 and 4: the slice cap for a request the size probe classes Small, Medium or Large when the pipeline sets no `MaxArchitectSlices`), `StageInstructionsByReference` (default `true`: Worker, Test Engineer and Judge stages whose captain can read files get the prior stage, its diff and the repository context as files under `.armada/` in the dock; `false` pastes them as in 1.6.0), `StageDurationObservationWindow` (5 to 1000, default 50: completed stages per captain and employee the observed stage speed covers), `MaxParallelSlices` (0 to 20, default 2: most slices of one Architect plan that run at once when the pipeline sets none; 0 is no slice limit, 1 runs them one at a time; see PIPELINES.md, Parallel slices), `TierUpOnOpenEndpointBreaker`, `RoutingData` (replaces the full object: `RankByOutcomes`, `SuggestTiers`, `MinimumSamples` 5-1000, `HalfLifeDays` 1-365), and the 1.6.0 `RuntimeLogins` object (only the members sent change, `Launch` likewise member by member; a sent list or `ApiKeyVariables` map replaces the current one; `ApiKeyVariables` keys are runtime names, returned exactly and accepted in any letter case: `ManagedRoot`, `VerificationEnabled` and `RenewalEnabled` (both default `true`), `VerifyIntervalMinutes` 5-1440, `ProbeTimeoutSeconds` 5-120, `ExpiryWarningDays` 1-90, `IdentityDisplay` `Full` or `Masked`, `AdmiralOpensSignInTerminal` (default false), `RenewalLeadMinutes` 5-240, `UsageRefreshMinutes` 5-120, `Launch` with `InheritedCredentialVariables`, `ApiKeyFileName`, `MaxApiKeyFileBytes`, `ApiKeyVariables` and `GeminiForceFileStorage`, `AntigravityMinimumVersion` default `1.5.7`, `AntigravityKnownGoodVersions` default `1.5.7` and `1.5.18`, `AntigravityProbeTimeoutSeconds` 1-120; an invalid `AntigravityMinimumVersion` is `400` before anything changes); omitted members keep their current values. GET returns every one of them. When `RemoteControl` is supplied, it replaces the full `RemoteControl` settings object (send `Password` or `EnrollmentToken` as `********` to keep the stored value). When `Import` is supplied, it replaces the full `Import` (vessel import) settings object; see [Vessel Import](#vessel-import) for the fields and their ranges. When `FleetActions` is supplied, it replaces the full `FleetActions` object (omitted fields take their defaults; values are clamped: `MaxConcurrency` 1-32, `DefaultTimeoutSeconds` 5-7200, `MaxOutputBytes` 1024-1048576, `RunRetentionDays` 1-3650) and applies immediately.
+Accepts partial updates to editable server settings and saves them to `settings.json`. Editable top-level fields: `DataRetentionDays`, `RequestHistoryRetentionDays`, `AdmiralPort`, `McpPort`, `MaxCaptains`, `HeartbeatIntervalSeconds`, `StallThresholdMinutes`, `StageCheckTimeoutMinutes` (1 to 240), `BlockDependentsOfFailedStages`, `OutputRepairNormalizerCaptainId` (an empty string clears it), `LandingMode` (the global landing mode: `LocalMerge`, `MergeAndPush`, `PullRequest`, `MergeQueue`, or `None`), `SelfVesselId`, `RebuildSlotRetentionCount`, `RemoteControl`, `Import`, `FleetActions`, `RepositoryHealth`, `Retention`, `Permissions`, `Ask`, and `Push`, plus the 1.5.0 reliability settings `TimeoutScaleReferenceTokensPerSecond` (0 to 1000), `PromptVariantCompactMaxContextTokens` and `PromptVariantLeanMaxContextTokens` (0 to 2097152; out of range is `400` before anything changes), `MergeQueueRequeueLimit` (clamped 0-10), `MergeQueueBatchSize` (1-20), `MergeQueueLeaseSeconds` (5-14400), `UnclassifiedResumeLimit` (0-3), `JudgeReworkRounds` (1-5), `MaxTierUps` (0-5), `MaxModelTimeoutRecoveries` (0-10), `MaxProcessExitRecoveries` (0-10), `MaxAdmiralRestartRecoveries` (1-20), `MaxHostLostRecoveries` (0-10), the 1.7.0 stage time settings `FirstResponseTimeoutMs` (1000 to 1800000, `0` clears it), `StageBudgetMinutes` (1 to 1440, `0` clears it), `StageOverrunAction` (`RerouteThenTierUp` default, `WarnOnly`, `Fail`), `FirstResponseTimeoutsPerOverrun` (1-10, default 2) and `FirstResponseObservationWindow` (5-1000, default 50), `ArchitectSliceCapSmall`, `ArchitectSliceCapMedium` and `ArchitectSliceCapLarge` (1-50, defaults 1, 2 and 4: the slice cap for a request the size probe classes Small, Medium or Large when the pipeline sets no `MaxArchitectSlices`), `StageInstructionsByReference` (default `true`: Worker, Test Engineer and Judge stages whose captain can read files get the prior stage, its diff and the repository context as files under `.armada/` in the dock; `false` pastes them as in 1.6.0), `StageDurationObservationWindow` (5 to 1000, default 50: completed stages per captain and employee the observed stage speed covers), `MaxParallelSlices` (0 to 20, default 2: most slices of one Architect plan that run at once when the pipeline sets none; 0 is no slice limit, 1 runs them one at a time; see PIPELINES.md, Parallel slices), `TierUpOnOpenEndpointBreaker`, `RoutingData` (replaces the full object: `RankByOutcomes`, `SuggestTiers`, `MinimumSamples` 5-1000, `HalfLifeDays` 1-365), `Verification` (a person only; replaces the full object: `MinDetectionRate` with `Economy`, `Standard` and `Premium`, each 0 to 1 or null for unset, which is the default; out of range is `400`), and the 1.6.0 `RuntimeLogins` object (only the members sent change, `Launch` likewise member by member; a sent list or `ApiKeyVariables` map replaces the current one; `ApiKeyVariables` keys are runtime names, returned exactly and accepted in any letter case: `ManagedRoot`, `VerificationEnabled` and `RenewalEnabled` (both default `true`), `VerifyIntervalMinutes` 5-1440, `ProbeTimeoutSeconds` 5-120, `ExpiryWarningDays` 1-90, `IdentityDisplay` `Full` or `Masked`, `AdmiralOpensSignInTerminal` (default false), `RenewalLeadMinutes` 5-240, `UsageRefreshMinutes` 5-120, `Launch` with `InheritedCredentialVariables`, `ApiKeyFileName`, `MaxApiKeyFileBytes`, `ApiKeyVariables` and `GeminiForceFileStorage`, `AntigravityMinimumVersion` default `1.5.7`, `AntigravityKnownGoodVersions` default `1.5.7` and `1.5.18`, `AntigravityProbeTimeoutSeconds` 1-120; an invalid `AntigravityMinimumVersion` is `400` before anything changes); omitted members keep their current values. GET returns every one of them. When `RemoteControl` is supplied, it replaces the full `RemoteControl` settings object (send `Password` or `EnrollmentToken` as `********` to keep the stored value). When `Import` is supplied, it replaces the full `Import` (vessel import) settings object; see [Vessel Import](#vessel-import) for the fields and their ranges. When `FleetActions` is supplied, it replaces the full `FleetActions` object (omitted fields take their defaults; values are clamped: `MaxConcurrency` 1-32, `DefaultTimeoutSeconds` 5-7200, `MaxOutputBytes` 1024-1048576, `RunRetentionDays` 1-3650) and applies immediately.
 
 Lists in settings are bounded (see [ENUMERATION.md](ENUMERATION.md)): `Import.AllowedRoots`, `Import.ExcludedDirectoryNames`, and `FleetActions.OfflineHarborIds` hold at most 256 entries each, and an update with more is rejected with `400` (`Data.Code` `CollectionLimitExceeded`, `Data.Field` naming the list) before anything is applied. `RepositoryHealth.ScoredCriteria` and `Push.Categories` keep one entry per defined value (duplicates and unknown values are dropped).
 
@@ -6235,7 +6233,8 @@ stage completes, in the same database write that prepares the next stage, linked
 mission, employee and captain. `AttemptId` names the attempt: the mission id and the captain's launch time to the
 millisecond (for example `msn_abc123@20261126T090000123`, or `msn_abc123@unstarted`); it is null on artifacts stored
 before 1.5.0 (migration 137). It holds:
-`SchemaVersion` (1), numbered `Findings` (each with `File`, `Line`, `Severity` `Blocking`/`NonBlocking`/`Unknown`,
+`SchemaVersion` (2 since 2.0.0; version 1 still reads), numbered `Findings` (each with its `FindingId` (`fnd_`, see
+[Findings](#findings); null in version 1), `File`, `Line`, `Severity` `Blocking`/`NonBlocking`/`Unknown`,
 `Summary` and `RequiredFix`, parsed from the stage's `Affected Case`, `Findings` and `Issues` sections), `Verdict`
 (`PASS`, `NEEDS_REVISION`, `BLOCKED`, `COMPLETE`, ...), `AcceptanceCriteria` (from the task description),
 `RequiredActions`, `CheckResults` (`StageCheckResult`: passed, failed, skipped with a reason, could not run),
@@ -7903,6 +7902,7 @@ and `Evaluation.BatteryTaskTimeoutMinutes` (default 60) bounds each task's missi
 | DELETE | `/api/v1/battery/packs/{packId}` | | `200` `{ Deleted: true }`; recursively deletes the pack |
 | POST | `/api/v1/battery/packs/{packId}/validate` | | `200` `BatteryPackInfo` with validation errors, without writing |
 | POST | `/api/v1/battery/runs` | `BatteryRunRequest`: `Packs` (required, at most 256), `CaptainId` (required), `RunCount` (1-10, default 3), `Seed` (optional), `CreateFixtureVessel` (default false), `PromptVariant` (optional), `Pipeline` (optional pipeline name: each Worker task runs as a voyage through every stage, graded on the final branch; other employees' tasks are skipped), `CaptainOverrides` (required with `Pipeline`: `[{ "EmployeeName": "Judge", "CaptainId": "cpt_..." }]`, applied strictly) | `201` `BatteryRun` (queued; the tasks run in the background; `Pipeline` and the staffing are recorded in `ConfigurationJson`); `400` for no packs, an unknown or malformed pack, a bad run count, a missing fixture vessel without `CreateFixtureVessel`, an unknown pipeline, a pipeline without `CaptainOverrides`, or an unknown staffed captain; `403` not an admin; `404` unknown captain or a staffed captain in another tenant |
+| POST | `/api/v1/battery/reviewer-runs` | `ReviewerBatteryRequest` (all optional): `Employees` (ids or names; default every verifying employee), `CaptainIds` (default the captains each employee uses), `Packs` (default `["review"]`), `RunCount` (1-10, default 3), `CreateFixtureVessel` (default false), `Preview` (default false) | `201` `ReviewerBatteryResult`: `ReviewsPerRun` and `Runs`, one for each employee on each captain with its `RunId` or `SkippedReason`; `200` with `Preview`, when nothing starts; `400` an employee that verifies nothing, a pack without review tasks, a bad run count or more than 256 runs; `403` not an admin; `404` unknown employee or captain. The results enter the track record; see [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#do-the-reviewers-catch-defects) |
 | GET | `/api/v1/battery/runs/{id}` | | `200` `BatteryRun` with its outcome counts (`TotalTasks`, `PassedCount`, `FailedCount`, `CouldNotRunCount`, `PendingEvaluationCount`). The per-task results are not embedded; page them with the routes below. `404` |
 | GET | `/api/v1/battery/runs/{id}/results` | | `200` `EnumerationResult<BatteryTaskResult>` paged in the database, one per task attempt: `PackId`, `TaskId`, `EmployeeName`, `Grader`, `Attempt`, `Outcome` (`Passed`/`Failed`/`CouldNotRun`/`PendingEvaluation`), `Score`, `Summary`, `Reason`, `Details` (commands, files, mutants, matched/missed seeded items, the first 256 false positives with `FalsePositiveCount`, verdict, schema error, rubric), `Output`, `VoyageId`, `MissionId`, `FixtureCommit`. Query: `maxResults` (1-1000, default 10), `skip`, `continuationToken`, `status` (outcome filter), `order` (`CreatedDescending` default, `CreatedAscending`); `400` unknown outcome; `404` |
 | POST | `/api/v1/battery/runs/{id}/results/enumerate` | `EnumerationQuery` (optional): `MaxResults`, `Skip`, `ContinuationToken`, `Order`, `Status` (outcome) | `200` the same page as the GET; querystring values override the body |
@@ -7963,6 +7963,8 @@ Delivery runs on a background worker: it never blocks or fails the operation tha
 | `landing_failed` | `LandingFailed` | A mission enters `LandingFailed` | As `failed` |
 | `release_approval` | `ReleaseApproval` | A release or a withdrawal asks for a person | Whoever started it and the tenant's admins |
 | `key_expiry` | `KeyExpiry` | A registry key enters its last three days, expires or is refused, once for each | The tenant's admins |
+| `release_published` | `ReleaseResult` | A release is published. A dry run sends nothing | As `failed` |
+| `release_failed` | `ReleaseResult` | A release fails, or stops until a person acts | As `failed` |
 | `stalled_captain` | `CaptainStalled` | A captain becomes `Stalled` | As `failed` |
 | `voyage_finished` | `VoyageFinished` | A voyage becomes `Complete` or `Failed` | As `failed` |
 
@@ -8021,147 +8023,6 @@ curl -X POST http://localhost:7890/api/v1/push/devices \
 # Send a test notification
 curl -X POST http://localhost:7890/api/v1/push/devices/pdv_abc123/test -H "Authorization: Bearer <token>"
 ```
-
-### Signals
-
-A signal is a message between the admiral and captains or between captains.
-
-#### GET /api/v1/signals
-
-List recent signals with pagination.
-
-**Permission:** Authenticated
-
-**Query Parameters:** [Pagination parameters](#pagination-parameters), plus:
-
-| Parameter | Type | Description |
-|---|---|---|
-| `signalType` | string | Filter by signal type |
-| `toCaptainId` | string | Filter by recipient captain ID |
-| `unreadOnly` | bool | `true` to return only unread signals |
-
-**Response:** `200 OK` - [EnumerationResult](#enumerationresultt)\<[Signal](#signal)\>
-
-```bash
-curl http://localhost:7890/api/v1/signals?toCaptainId=cpt_abc123&unreadOnly=true
-```
-
----
-
-#### POST /api/v1/signals/enumerate
-
-Paginated enumeration of signals with optional filtering and sorting.
-
-**Permission:** Authenticated
-
-**Request Body:** [EnumerationQuery](#enumerationquery) (optional)
-
-**Response:** `200 OK` - [EnumerationResult](#enumerationresultt)\<[Signal](#signal)\>
-
----
-
-#### POST /api/v1/signals
-
-Send a new signal (message).
-
-**Permission:** TenantAdmin
-
-**Request Body:** [Signal](#signal)
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `Type` | string | no | Signal type (default: `Nudge`) |
-| `Payload` | string | no | Signal payload (message content) |
-| `ToCaptainId` | string | no | Recipient captain ID (null = to Admiral) |
-| `FromCaptainId` | string | no | Sender captain ID (null = from Admiral) |
-
-**Response:** `201 Created` - [Signal](#signal)
-
-```bash
-curl -X POST http://localhost:7890/api/v1/signals \
-  -H "Content-Type: application/json" \
-  -d '{"Type": "Mail", "Payload": "Please check the test results", "ToCaptainId": "cpt_abc123"}'
-```
-
----
-
-#### GET /api/v1/signals/{id}
-
-Get a single signal by ID.
-
-**Permission:** Authenticated
-
-**Path Parameters:**
-| Parameter | Description |
-|---|---|
-| `id` | Signal ID (`sig_` prefix) |
-
-**Response:** `200 OK` - [Signal](#signal)
-**Error:** `404` - Signal not found
-
----
-
-#### PUT /api/v1/signals/{id}/read
-
-Mark a signal as read.
-
-**Permission:** TenantAdmin
-
-**Path Parameters:**
-| Parameter | Description |
-|---|---|
-| `id` | Signal ID (`sig_` prefix) |
-
-**Response:** `200 OK` - [Signal](#signal) (the updated signal)
-**Error:** `404` - Signal not found
-
----
-
-#### DELETE /api/v1/signals/{id}
-
-Permanently delete a signal by ID.
-
-**Permission:** TenantAdmin
-
-**Path Parameters:**
-| Parameter | Description |
-|---|---|
-| `id` | Signal ID (`sig_` prefix) |
-
-**Response:** `204 No Content`
-**Error:** `404` - Signal not found
-
----
-
-#### `POST /api/v1/signals/delete/multiple`
-
-Batch soft-delete multiple signals by marking them as read. Returns a summary of deleted and skipped entries.
-
-`Ids` holds at most 1000 ids; more is rejected with `400` and `Data.Code` `CollectionLimitExceeded` (`Field` `Ids`, `Limit` 1000, `Actual`), and nothing is deleted. `Skipped` therefore holds at most 1000 entries.
-
-**Permission:** TenantAdmin
-
-**Request Body:**
-
-```json
-{
-  "Ids": ["sig_abc123", "sig_def456"]
-}
-```
-
-**Response:** `200 OK`
-
-```json
-{
-  "Status": "deleted",
-  "Deleted": 2,
-  "Skipped": []
-}
-```
-
-Skipped entries include the entity ID and the reason (e.g., "Not found" or "Empty ID").
-
----
 
 ### Events
 
@@ -8879,7 +8740,7 @@ Ask a connected Harbor to stop one job. The Admiral stops tracking it at once; t
 
 ### Jobs
 
-Jobs are internal background tasks retained for workflow progress and status polling; the Dashboard has no dedicated Jobs page. Completed, failed and cancelled outcomes are recorded as scoped `job.succeeded`, `job.failed` and `job.cancelled` events. Only a winning terminal transition emits an outcome, with no heartbeat/progress noise. Failures also emit scoped `Error` signals, except expected usage-capture discards (`SettingsGenerationChanged`, `CaptureDisabled`, `NoMembers`). Event/signal payloads include job ID, name, kind, status, progress, error reason and the related workflow URL; opaque `ResultJson` is not copied. The existing list/read/cancel APIs remain available. `/jobs` and `Activity?source=jobs` bookmarks redirect to Events.
+Jobs are internal background tasks retained for workflow progress and status polling; the Dashboard has no dedicated Jobs page. Completed, failed and cancelled outcomes are recorded as scoped `job.succeeded`, `job.failed` and `job.cancelled` events. Only a winning terminal transition emits an outcome, with no heartbeat/progress noise. Event payloads include job ID, name, kind, status, progress, error reason and the related workflow URL; opaque `ResultJson` is not copied. The existing list/read/cancel APIs remain available. `/jobs` and `Activity?source=jobs` bookmarks redirect to Events.
 
 `Kind` is one of `Generic`, `Cleanup`, `Sync`, `Report` (vessel health evaluation), `VesselDiscovery` (background import discovery), `VesselImport` (background vessel import), `FleetCategorization` (a captain recommending fleets for an import), and `UsageProbe` (captain account usage capture). Import-related job names include the batch ID (`vib_...`). Cancelling a `VesselDiscovery` or `FleetCategorization` job stops the scan or the captain's process within a few seconds.
 
@@ -9196,6 +9057,7 @@ then `Warning`), then by `Title`. Every item is returned (no category is capped)
 | `failed` | `Warning` | `mission` | Mission in `Failed` |
 | `wake_attention` | `Warning` | `wake` | A standing order held by a wake that ended `Attention` or `Escalated`, for the person who requested it, the owner of its employee and admins; `EntityId` is the wake. Answer with `resume` or `pause` |
 | `background_job_failed` | `Warning` | `job` | Latest actionable failed background task attempt within the same tenant, user, kind and name; a new attempt supersedes it |
+| `budget_warning` | `Info` | `budget` | A budget that warns is used up. One notice in its period; it goes when the period ends or the budget is changed or cleared |
 | `selection_blocked` | `Warning` | `mission` | A Pending mission whose latest Enforce-mode captain-selection decision has waited at least 15 minutes for a reason an operator must fix (account identity, capture configuration or failure, candidate limit, or a needed fallback permission). One item per mission; a new decision replaces it. Reserve, quota, cooldown and capacity waits are not listed |
 | `card_changed` | `Warning` | `employee` | A [remote employee](REMOTE_EMPLOYEES.md) whose changed Agent Card waits for a person to accept it; the employee takes no work until then. Listed for its owner and administrators, and gone once the card is accepted |
 | `stalled_captain` | `Warning` | `captain` | Captain in `Stalled` |
@@ -9206,6 +9068,10 @@ then `Warning`), then by `Title`. Every item is returned (no category is capped)
 | `key_expiry` | `Info`, and `Warning` in the last three days, when expired, or when the registry refused it | `secret` | Key of an enabled registry, for tenant admins; `RegistryKey` holds its state. One item for each secret |
 | `propagation_left` | `Warning` | `propagation` | Dependent updates with repositories left for a person, until `POST /api/v1/propagations/{id}/settle` |
 | `proposal` | `Warning` | `proposal` | Pending proposal the caller may approve (`Href` is `/ask/{conversationId}`, or `/missions/{id}` for one of a mission). `MissingKind` names the authority that would have allowed it. A proposal of `request_authority` asks for authority itself: its options are `approve_and_allow` (grant what it asks) and `deny`, with no plain `approve` |
+| `dispute` | `Warning` | `dispute` | Dispute that reached a person, for the people who may decide it. `Dispute` holds both positions |
+| `escalation` | `Info`, `Warning` when it blocks work or is `High`, `Critical` when it is `Critical` | `escalation` | Escalation that reached a person, for the people who may answer it. `Escalation` holds the question, the options and the recommendation |
+| `guard_freeze` | `Critical` | `freeze` | Freeze in force that a guard placed, for the people who may release it |
+| `lineage_renewal` | `Critical` | `freeze` | Lineage that the guard on its age froze. Releasing it renews it |
 | `cli_permission` | `Warning` | `cli_permission_request` | Pending, unexpired [CLI permission request](#cli-permissions) the caller may see (`Href` is `/ask/{conversationId}` for a request from the caller's own conversation, otherwise `/server?tab=cli-permissions&request={id}`; the pre-v1.2.0 `/cli-permissions?request={id}` still redirects there) |
 
 Operational items are scoped like other reads: a global admin sees everything, a tenant admin sees the tenant, and a
@@ -9255,6 +9121,10 @@ mission. See `docs/LOCALIZATION.md`.
 
 `Id` is what the routes below take, `Tier` is `Decision`, `Problem` or `Notice`, and `Options` names the answers the item takes.
 
+`AskedBy` is the name of the employee that asks, `Recommendation` what it recommends and `Waits` what the item holds up
+(`WaitsKey` is its key in the shared catalog); each is empty or null when unknown. Items of one kind from one lineage share
+`GroupKey`, and `GroupAnswer` is true when one answer may go to all of them.
+
 `EntityName` is the display name of the referenced entity (mission title, captain name, deployment environment, merge
 target branch, or the proposal summary); use it instead of parsing `Title`. Deployment items also carry
 `EnvironmentName` and `DeploymentTitle` (null for other kinds); their `Title` is the approval label
@@ -9298,6 +9168,12 @@ that does not cover the act; `404`; `409` already answered, lapsed, or `Stale`.
 
 Hides an item from the caller's own inbox. Body: `{ "Minutes": 1440 }`, 0 to 43200, where 0 shows it again.
 **Response:** `200` `InboxSnooze` with `UntilUtc`.
+
+#### POST /api/v1/inbox/dismiss
+
+Takes notices (tier `Notice`) out of the caller's inbox. Body: `InboxDismissRequest` with `Ids`; leave it empty for all notices.
+Items that wait for an answer are never dismissed.
+**Response:** `200` `InboxDismissResult`: `Dismissed[]`, and `Kept[]` with the ids that are not notices of the caller.
 
 ---
 
@@ -9732,11 +9608,57 @@ curl -X POST http://localhost:7890/api/v1/prompt-templates/employee.worker/reset
 
 ---
 
+### Findings
+
+A finding (`fnd_` prefix, 2.0.0) says that something is wrong with a piece of work and is addressed to whoever made it: a
+change, a plan, a specification, instructions, a report or a release (`SubjectKind`). Reviews file the findings of their
+verdict, and an employee files one with the MCP tool `file_finding`. Whoever it is addressed to must answer it, and its
+author checks the answer.
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/api/v1/findings/enumerate` | One page, newest first. `FindingEnumerateRequest` |
+| GET | `/api/v1/findings/{id}` | A `FindingDetail`: the finding and its history, oldest step first, at most 200 steps |
+| POST | `/api/v1/findings/{id}/dispose` | Answer it. `FindingDisposeRequest` |
+| POST | `/api/v1/findings/{id}/verify` | Agree with the answer, which closes it. `FindingVerifyRequest` |
+| POST | `/api/v1/findings/{id}/reopen` | Disagree with the answer. `FindingVerifyRequest` with `Evidence` |
+
+| `State` | Meaning |
+|---|---|
+| `Open` | Nobody has answered it |
+| `Answered` | It has an answer that its author has not checked |
+| `Reopened` | The author found that the answer does not hold |
+| `Disputed` | The author does not accept a rejection, or the deferral of a blocking finding; a manager decides |
+| `Closed` | Settled |
+
+**Answers (`Disposition`):** `Fixed` needs `CommitHash` for a change. `Rejected`, `Deferred` and `Duplicate` need `Reason`,
+and `Duplicate` also needs `DuplicateOfFindingId`. `Deferred` names the backlog objective that holds it in `ObjectiveId`;
+without one, an objective is created.
+
+```bash
+curl -X POST http://localhost:7890/api/v1/findings/fnd_abc123/dispose \
+  -H "X-Api-Key: your-key" -H "Content-Type: application/json" \
+  -d '{"Disposition": "Fixed", "CommitHash": "4f2c9d1"}'
+```
+
+**Enumerate filters:** `Status` (the state), `SubjectKind`, `Severity`, `Disposition`, `EmployeeId` (its author or its
+addressee), `LineageId`, `VoyageId`, `MissionId`, `VesselId`, `UnsettledOnly`, the dates and the order.
+
+A person sees the findings of work that runs for them, and an admin those of the tenant. Any other answers `404`. An
+employee's run may answer only a finding addressed to it and check only a finding it raised; a person may do either for
+work they may manage. A step that the state does not allow answers `409`.
+
+A blocking finding about a plan holds the slices that build on it (blocker `AwaitingAmendment`) until the planner's
+amendment run has answered it with `armada_amend_plan` or `dispose_finding`. A plan is amended at most twice; the next
+blocking finding about it goes to a manager. See [FEEDBACK.md](FEEDBACK.md).
+
+---
+
 ### Freezes
 
 A freeze (`frz_` prefix, 2.0.0) holds work until a person releases it. It is stored, so it holds across a restart. It takes
-the place of `POST /api/v1/captains/stop-all`. How to use one, and the guards that place them, is in
-[FREEZES.md](FREEZES.md).
+the place of `POST /api/v1/captains/stop-all`. How to use one is in [FREEZES.md](FREEZES.md), and the guards that place them
+are in [GUARDS.md](GUARDS.md).
 
 | Method | Route | Purpose |
 |---|---|---|
@@ -9744,7 +9666,7 @@ the place of `POST /api/v1/captains/stop-all`. How to use one, and the guards th
 | POST | `/api/v1/freezes/preview` | What it would hold and stop. `FreezeRequest`; `200` with a `FreezePreview`. Changes nothing |
 | POST | `/api/v1/freezes/enumerate` | One page. `FreezeEnumerateRequest`; an active freeze carries `HeldCount` and `RunningCount` |
 | GET | `/api/v1/freezes/{id}` | The freeze with the work it holds (`FreezeDetail`) |
-| POST | `/api/v1/freezes/{id}/release` | Release it. Optional `FreezeReleaseRequest` (`Reason`); `200` with the `Freeze` |
+| POST | `/api/v1/freezes/{id}/release` | Release it. Optional `FreezeReleaseRequest`; `200` with the `Freeze` |
 
 **`FreezeRequest`:**
 
@@ -9755,6 +9677,14 @@ the place of `POST /api/v1/captains/stop-all`. How to use one, and the guards th
 | `TenantId` | Another tenant, with scope `Tenant`. Global admins only |
 | `Reason` | Required, except for a preview. Everyone the freeze holds sees it |
 | `Cancel` | `true` also stops what runs now |
+
+**`FreezeReleaseRequest`:**
+
+| Field | Description |
+|---|---|
+| `Reason` | Why, shown with the freeze |
+| `Action` | `Release` (the default) or `CloseLineage`, which cancels the work left in a lineage that a guard froze and closes it |
+| `Limit` | For a lineage that a guard froze: the new limit for that lineage only. `400` with the lowest that works when it is too low |
 
 What a freeze does to the work in its scope:
 
@@ -9783,6 +9713,55 @@ server.
 
 Refusals put a `HoldErrorDetail` in `Data`: `Code` (`Frozen`, `GuardTripped` or `PersonOnly`), and `FreezeId`, or `Guard`
 with its `Limit` and `Used`.
+
+---
+
+### Guards
+
+A guard counts what agents cause and stops what passes a limit (2.0.0). The guards, their limits and which limit applies are in
+[GUARDS.md](GUARDS.md).
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/api/v1/guards` | `GuardTable`: `Server` (the limits of the server), `Set` (what was set in the tenant) and `StricterOnly` |
+| PUT | `/api/v1/guards` | Set a limit. `GuardSetRequest`; `200` with the `GuardLimit`. Takes a signed-in person |
+| DELETE | `/api/v1/guards/{setting}` | Remove a set limit, with `?employeeId=` for a team's; `200` with the `GuardLimitInForce` that applies now, `404` when none was set. Takes a signed-in person |
+| GET | `/api/v1/guards/effective` | `GuardsInForce`: the limits that apply, where each comes from, what is used and what the guard does. `?guard=`, `?employeeId=` (ID or name) and `?lineageId=` narrow it |
+| POST | `/api/v1/guards/events/enumerate` | One page of trips, newest first. `GuardEventEnumerateRequest` (`Guard`, `EmployeeId`, `LineageId`, `RootLineageId`, `FreezeId`) |
+
+**`GuardSetRequest`:**
+
+| Field | Description |
+|---|---|
+| `Setting` | Required. The name of the limit, for example `lineageWork` |
+| `Limit` | The new limit, at least 1. Left out, the limit stays and only `Enabled` changes |
+| `Enabled` | `false` switches the guard off. Not for a team |
+| `EmployeeId` | An executive, for its team. None for the tenant |
+
+Every token is refused with `403` `PersonOnly` on the two changes, and a session that gave no password lately with
+`ElevationRequired`. A team's limit, and on a hosted server a tenant's, may only
+be stricter than the one above it; anything looser answers `400`.
+
+```bash
+curl "http://localhost:7890/api/v1/guards/effective?guard=LineageWork&lineageId=lin_abc123"
+```
+
+```json
+{
+  "LineageId": "lin_abc123",
+  "Guards": [
+    {
+      "Guard": "LineageWork",
+      "Action": "FreezeLineage",
+      "Limits": [ { "Setting": "lineageWork", "Enabled": true, "Limit": 200, "Source": "Server", "Used": 41 } ]
+    }
+  ]
+}
+```
+
+**`GuardEvent`:** `Guard`, `Action`, `Limit`, `Used`, `Detail`, the lineage and its root, `EmployeeId`, `OtherEmployeeId` and
+`Subject` for a pair of employees, `FreezeId` when it froze something, and `Chain`: the lineages from the root to the one that
+tripped, then the newest turns and missions in it, at most 25.
 
 ---
 
@@ -9829,6 +9808,37 @@ A role file that cannot be read answers `400` with the line at fault.
 
 ---
 
+### Budgets
+
+A budget (`bdg_` prefix, 2.0.0) is a limit a person set on what an employee, a subtree, a root lineage or the tenant uses in a
+period. There is none by default. See [BUDGETS.md](BUDGETS.md).
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/api/v1/budgets` | Set one. `BudgetRequest`; `201` with a new `Budget`, or `200` when one with the same scope, measure, login, period and action got the new limit |
+| POST | `/api/v1/budgets/enumerate` | One page, newest first. `BudgetEnumerateRequest` (`Scope`, `ScopeId`, `Measure`, dates, order) |
+| GET | `/api/v1/budgets/{id}` | One budget |
+| DELETE | `/api/v1/budgets/{id}` | Clear it; `200` with the `Budget`. A freeze it placed stays |
+
+**`BudgetRequest`:**
+
+| Field | Description |
+|---|---|
+| `Scope` | `Employee`, `Subtree`, `Lineage` (stored on the root) or `Tenant` |
+| `ScopeId` | The employee or lineage. None for `Tenant` |
+| `Measure` | `Tokens`, `Cost` (US dollars) or `Allowance` (percent of a login's window) |
+| `LoginId` | The runtime login, with `Allowance` only |
+| `Period` | `Day`, `Week`, `Month` or `Total` (UTC). With `Allowance`: `FiveHours` or `Week` |
+| `Limit` | Whole tokens, dollars from 0.01, or percent from 1 to 100 |
+| `Action` | `Warn` or `Freeze` |
+| `Reason` | Optional, at most 500 characters |
+
+Every answer carries `Status`: `Used` (null while it cannot be measured), `Limit` (higher than the budget's own after a release
+of its freeze), `Estimated`, `Note`, the period, `Reached`, and `FreezeId` while its freeze is active. Setting and clearing
+answer `403` `PersonOnly` to any token. A budget you may not see is `404`.
+
+---
+
 ### Lineages
 
 A lineage (`lin_` prefix, 2.0.0) is everything one piece of work caused. A person's dispatch opens one, and missions and
@@ -9841,6 +9851,7 @@ fields; a value that a client sends is ignored.
 |---|---|---|
 | POST | `/api/v1/lineages/enumerate` | One page. `LineageEnumerateRequest` |
 | GET | `/api/v1/lineages/{id}` | A `LineageDetail`: the lineage, totals of its root, its missions, the lineages it caused, the freeze that holds it and its guard events |
+| GET | `/api/v1/lineages/{id}/retrospective` | What it took (`LineageRetrospective`). Stored when it closes; while it is open it is counted now, with `Final` false |
 | POST | `/api/v1/lineages/{id}/close` | Close it. `409` while work in it is left |
 
 A person sees the lineages that run for them, and an admin those of the tenant. Any other answers `404`. A lineage closes by
@@ -9849,6 +9860,26 @@ or `Closed`.
 
 **Enumerate filters:** `Status` (the state), `RootKind` (`Person`, `Objective`, `Schedule`, `Trigger`, `Peer`),
 `RootReference`, `RootEmployeeId`, `RootLineageId`, `CausedByLineageId`, the dates and the order.
+
+---
+
+### Escalations and disputes
+
+Questions employees could not settle, and findings two employees disagree about (2.0.0). Raising an escalation is an
+employee's act, so it has no route. See [ESCALATIONS.md](ESCALATIONS.md).
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/api/v1/escalations/enumerate` | One page, newest first. `EscalationEnumerateRequest` |
+| GET | `/api/v1/escalations/{id}` | An `EscalationDetail`: the escalation and its steps, oldest first |
+| POST | `/api/v1/escalations/{id}/answer` | `EscalationAnswerRequest`: `Option` (from 1), `Answer`, or both |
+| POST | `/api/v1/escalations/{id}/pass-up` | `EscalationPassUpRequest`: `Reason` is required. An employee's run only |
+| POST | `/api/v1/disputes/enumerate` | One page, newest first. `DisputeEnumerateRequest` |
+| GET | `/api/v1/disputes/{id}` | The dispute with both positions. The id is the finding's |
+| POST | `/api/v1/disputes/{id}/decide` | `DisputeDecisionRequest`: `Decision` and `Reason`, both required |
+
+`403` with `PersonOnly` is a run or a token answering for a person. `409` is one that has ended, with the code
+`DisputeDecided` for a decided dispute. One the caller may not see answers `404`.
 
 ---
 
@@ -9865,7 +9896,7 @@ a question a person or another agent asked an employee. See [AGENT_TASKS.md](AGE
 | POST | `/api/v1/agent-tasks/{id}/cancel` | Cancels a task that has not ended, with its voyage or at its remote agent |
 
 `State` uses the names of A2A: `Submitted`, `Working`, `InputRequired`, `AuthRequired`, `Completed`, `Failed`, `Canceled`,
-`Rejected`. `Kind` is `Objective`, `Voyage`, `Mission` or `Question`. A person sees the tasks they asked for or that run for
+`Rejected`. `Kind` is `Objective`, `Voyage`, `Mission`, `Question` or `Consult`. A person sees the tasks they asked for or that run for
 them, and an admin those of the tenant. Any other answers `404`.
 
 **Enumerate filters:** `Status` (the state), `Kind`, `EmployeeId` (the employee that assigned or was assigned it),
@@ -9927,6 +9958,32 @@ A person sees the orders of the employees they can see. A schedule out of bounds
 
 **Enumerate filters:** orders take `Status` (the state), `EmployeeId`, `Action`; wakes take `StandingOrderId`,
 `EmployeeId`, `Status` (the state), `Outcome`, `Source`, `LineageId`; both take the dates and the order.
+
+---
+
+### Consults and messages
+
+A consult (`cns_` prefix, 2.0.0) is a question one employee asked another with the MCP tool `consult_employee`, so these
+routes only read it. A message (`emg_` prefix) belongs to a thread (`mth_` prefix), and people send them too. See
+[CONSULTS_AND_MESSAGES.md](CONSULTS_AND_MESSAGES.md).
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/api/v1/consults/enumerate` | One page, newest first. `ConsultEnumerateRequest` |
+| GET | `/api/v1/consults/{id}` | A `Consult` with its question and answer |
+| POST | `/api/v1/messages` | Sends a message, or answers a thread. `MessageSendRequest`; `201` with the `AgentMessage`. Takes an `Idempotency-Key` |
+| POST | `/api/v1/messages/enumerate` | One page, newest first. `AgentMessageEnumerateRequest` |
+| POST | `/api/v1/message-threads/enumerate` | One page, newest first. `MessageThreadEnumerateRequest` |
+| GET | `/api/v1/message-threads/{id}` | A `MessageThreadDetail`: the thread and its messages, oldest first, at most the latest 200 |
+
+```json
+{ "To": ["Director"], "Subject": "Release", "Body": "Hold the release until Friday.", "Urgency": "Urgent" }
+```
+
+`To` takes ids, names and handles, and may be left out with a `MessageThreadId` to reach everybody else in the thread. Sending
+answers `400` for a missing body or recipient, `404` for an employee or a thread the caller cannot see, and `409` with the
+code `Frozen`, `ThreadClosed` or `GuardTripped`. The state filter of consults takes `Queued`, `Running`, `Answered`,
+`Unanswered`, `Failed` and `Cancelled`; that of threads takes `Open` and `Closed`. `EmployeeId` matches either side.
 
 ---
 ### Peers, remote employees and employee tools
@@ -9991,6 +10048,7 @@ change only those. An employee the caller may not see, another tenant's included
 | PUT | `/api/v1/employees/{id}/cli-permission-policy` | Set its command policy. `CliPermissionPolicyUpdateRequest`; admins only ([CLI tool permissions](CAPTAINS.md#cli-tool-permissions)) |
 | DELETE | `/api/v1/employees/{id}` | Retire. Optional `successorId` in the query string |
 | GET | `/api/v1/employees/{id}/duties` | Each duty with what Armada expects of a stage that carries it |
+| GET | `/api/v1/employees/{id}/track-record` | Its work per duty, captain, model and revision (`Records`), the findings it raised (`Findings`, `Precision`), and how well it catches seeded defects (`Detection`), every rate with its counts and 95 percent interval |
 | POST | `/api/v1/employees/{id}/revisions/enumerate` | One page of revisions, newest first |
 | GET | `/api/v1/employees/{id}/revisions/{number}` | Read a revision by its number |
 | POST | `/api/v1/employees/{id}/revisions/{number}/rollback` | Make an earlier definition the active one again |
@@ -13105,36 +13163,6 @@ One Armada MCP tool entry in a captain catalog response.
 
 ---
 
-#### Signal
-
-A message between the admiral and captains.
-
-```json
-{
-  "Id": "sig_abc123",
-  "FromCaptainId": "cpt_abc123",
-  "ToCaptainId": null,
-  "Type": "Progress",
-  "Payload": "Mission msn_abc123 transitioned to Testing",
-  "Read": false,
-  "CreatedUtc": "2026-03-07T12:00:00Z"
-}
-```
-
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `Id` | string | auto-generated | Unique ID with `sig_` prefix |
-| `TenantId` | string? | null | Owning tenant |
-| `UserId` | string? | null | Owning user |
-| `FromCaptainId` | string? | null | Sender captain ID (null = from Admiral) |
-| `ToCaptainId` | string? | null | Recipient captain ID (null = to Admiral) |
-| `Type` | [SignalTypeEnum](#signaltypeenum) | `Nudge` | Signal type |
-| `Payload` | string? | null | Message payload |
-| `Read` | bool | false | Whether signal has been read |
-| `CreatedUtc` | datetime | now | Creation timestamp (UTC) |
-
----
-
 #### ArmadaEvent
 
 A recorded event representing a state change in the system.
@@ -13175,7 +13203,15 @@ A recorded event representing a state change in the system.
 - `mission.created` - Mission was created
 - `mission.status_changed` - Mission status transitioned. `Payload` is a `MissionStatusChangedPayload` JSON object with `Status` (the new status) and `PreviousStatus`; the WebSocket event carries them as `status` and `previousStatus`. Read the status from these fields, not from `Message`.
 - `mission.completed` - Mission completed successfully
-- `mission.failed` - Mission failed
+- `mission.failed` - Mission failed; the message ends with the reason
+- `mission.landing_failed` - The finished work could not be landed; the message ends with the reason
+- `mission.assigned` - A captain was given the mission and its dock is ready (2.0.0)
+- `mission.launch_failed` - The captain's agent could not be started, or the mission moved on before it was; the message has the reason (2.0.0)
+- `captain.progress` - The captain reported progress with a status line (2.0.0)
+- `captain.recovery_attempted` - An agent that stopped responding was started again; the message says which attempt it was (2.0.0)
+- `captain.recovery_abandoned` - The agent could not be started again, and the mission had already ended or moved on (2.0.0)
+- `escalation.fired` - A rule of `escalationRules` fired. It names no tenant, so only a global administrator sees it (2.0.0)
+- `finding.changed` - A finding was raised, answered, checked or decided (2.0.0)
 - `captain.launched` - Captain agent process started (1.6.0: for a captain bound to a runtime login, `Payload` is a `CaptainLaunchedPayload` with `LoginId`, `LoginName`, `LoginMode`, `AccountEmail` shown per `RuntimeLogins.IdentityDisplay`, `HarnessVersion` such as the `agy` version, and `HarborId`)
 - `captain.stopped` - Captain agent process stopped
 - `captain.stalled` - Captain detected as stalled, once per recovery attempt. `Payload` is a `CaptainStalledPayload` (`IdleMinutes`, `StallThresholdMinutes`, `Attempt`, `MaxAttempts`, `WaitingOnStop`, `RetryDelayMinutes`, `NextRetryUtc`)
@@ -13255,7 +13291,7 @@ Aggregate status summary returned by the status endpoint.
     "InProgress": 2,
     "Complete": 10
   },
-  "RecentSignals": [],
+  "RecentEvents": [],
   "RemoteTunnel": {
     "Enabled": false,
     "State": "Disabled",
@@ -13290,7 +13326,7 @@ Aggregate status summary returned by the status endpoint.
 | `InProgressVoyages` | int | InProgress voyages |
 | `OpenVoyages` | int | Open voyages |
 | `MissionsByStatus` | dict\<string, int\> | Mission counts grouped by status (at most one entry per status) |
-| `RecentSignals` | array | The 10 most recent [Signal](#signal) objects |
+| `RecentEvents` | array | The 10 most recent [ArmadaEvent](#armadaevent) objects, newest first (2.0.0; `RecentSignals` is removed) |
 | `RemoteTunnel` | [RemoteTunnelStatus](#remotetunnelstatus) | Current outbound remote tunnel status |
 | `TimestampUtc` | datetime | Snapshot timestamp (UTC) |
 | `MemoryPressureDeferrals` | long | 0 | Dispatch attempts deferred because the host was under memory pressure |
@@ -13816,20 +13852,6 @@ Ownership scope for Category B configuration entities (see [Data Scoping](#data-
 
 ---
 
-#### SignalTypeEnum
-
-| Value | Description |
-|---|---|
-| `Assignment` | Mission assignment notification |
-| `Progress` | Progress update from captain |
-| `Completion` | Mission completion notification |
-| `Error` | Error notification |
-| `Heartbeat` | Heartbeat signal |
-| `Nudge` | Ephemeral nudge message |
-| `Mail` | Persistent mail message |
-
----
-
 #### MergeStatusEnum
 
 | Value | Description |
@@ -13885,7 +13907,8 @@ Ownership scope for Category B configuration entities (see [Data Scoping](#data-
 owner and the tenant's admins), `RuntimeLogin` (1.6.0: kind `login_signed_out` when verification finds a login signed
 out or expired, once until it verifies again, and kind `login_renewal_failed` when its automatic renewal fails twice in
 a row; `entityId` is the login id and `url` is `/captains/logins/{id}`; sent to the login's owner and the tenant's
-admins; expiry warnings are not pushed) (see [Push Notifications](#push-notifications)).
+admins; expiry warnings are not pushed), `ReleaseApproval`, `KeyExpiry`, `ReleaseResult` (kinds `release_published` and
+`release_failed`, `entityId` is the release), `Brief` and `WakeAttention` (see [Push Notifications](#push-notifications)).
 
 #### PushTestStatusEnum
 
@@ -13967,10 +13990,7 @@ Query parameters for paginated enumeration. Used as the POST body for all `/enum
   "CaptainId": null,
   "VoyageId": null,
   "MissionId": null,
-  "EventType": null,
-  "SignalType": null,
-  "ToCaptainId": null,
-  "UnreadOnly": null
+  "EventType": null
 }
 ```
 
@@ -14673,13 +14693,11 @@ the matrix and each route's section describe. `/openapi.json` and `/swagger` rem
 | 326 | POST | `/api/v1/server/stop` | Stop the Admiral server | AdminOnly |
 | 327 | GET | `/api/v1/settings` | Get server settings | AdminOnly |
 | 328 | PUT | `/api/v1/settings` | Update server settings | AdminOnly |
-| 329 | GET | `/api/v1/signals` | List recent signals | Authenticated |
-| 330 | POST | `/api/v1/signals` | Send a signal | TenantAdmin |
-| 331 | POST | `/api/v1/signals/delete/multiple` | Batch delete multiple signals | TenantAdmin |
-| 332 | POST | `/api/v1/signals/enumerate` | Enumerate signals | Authenticated |
-| 333 | GET | `/api/v1/signals/{id}` | Get a signal | Authenticated |
-| 334 | DELETE | `/api/v1/signals/{id}` | Delete a signal | TenantAdmin |
-| 335 | PUT | `/api/v1/signals/{id}/read` | Mark a signal as read | TenantAdmin |
+| 329 | POST | `/api/v1/findings/enumerate` | Enumerate findings | Authenticated |
+| 330 | GET | `/api/v1/findings/{id}` | Get a finding and its history | Authenticated |
+| 331 | POST | `/api/v1/findings/{id}/dispose` | Answer a finding | Authenticated |
+| 332 | POST | `/api/v1/findings/{id}/verify` | Verify the answer to a finding | Authenticated |
+| 333 | POST | `/api/v1/findings/{id}/reopen` | Reopen a finding | Authenticated |
 | 336 | GET | `/api/v1/skills` | List skills | Authenticated |
 | 337 | POST | `/api/v1/skills` | Create a skill | Authenticated |
 | 338 | POST | `/api/v1/skills/enumerate` | Enumerate skills | Authenticated |
@@ -14879,9 +14897,9 @@ The default employee guidance and additive replication procedure are documented 
 
 Global admin only. Body: `{ "BatchId": "screenshots-unique", "Days": 42, "Density": 3, "Entropy": 1.3, "Seed": 42, "ToUtc": "2026-10-14T01:00:00Z" }`. Supply a current/past UTC `ToUtc`. Days 1–90, density 0.1–5, entropy 0–2; a 50,000-record planning budget bounds the profile. Invalid profiles return 400, unauthenticated callers 401, and non-global admins 403.
 
-Creates explicitly synthetic terminal missions, API records, events, read signals, model tokens, and disabled screenshot Harbor/vessel resources. Ownership comes from authenticated context. The .NET SDK exposes `GenerateSyntheticActivityAsync`. HTTP 200 returns `SyntheticActivityResult`: batch ID, Harbor/vessel IDs, `Created` counts per record type, and `Existing` replay count. Exact profile replays skip existing IDs; changed profiles are separate datasets. No inference or dispatch occurs. Partial failures can be resumed with the preserved profile. See [CLI and chart inventory](SYNTHETIC_ACTIVITY.md).
+Creates explicitly synthetic terminal missions, API records, events, model tokens, and disabled screenshot Harbor/vessel resources. Ownership comes from authenticated context. The .NET SDK exposes `GenerateSyntheticActivityAsync`. HTTP 200 returns `SyntheticActivityResult`: batch ID, Harbor/vessel IDs, `Created` counts per record type, and `Existing` replay count. Exact profile replays skip existing IDs; changed profiles are separate datasets. No inference or dispatch occurs. Partial failures can be resumed with the preserved profile. See [CLI and chart inventory](SYNTHETIC_ACTIVITY.md).
 
-`GET/PUT /api/v1/settings` also exposes `DataRetentionDays` (completed mission/event/signal history) and `RequestHistoryRetentionDays` (API history). Both accept non-negative days; zero disables expiry. PUT patches only supplied values, applies changes live and persists them; negative retention values return 400 before mutation. Set these beyond the screenshot window to preserve historical samples.
+`GET/PUT /api/v1/settings` also exposes `DataRetentionDays` (completed mission/event history) and `RequestHistoryRetentionDays` (API history). Both accept non-negative days; zero disables expiry. PUT patches only supplied values, applies changes live and persists them; negative retention values return 400 before mutation. Set these beyond the screenshot window to preserve historical samples.
 
 ## Storage inventory
 

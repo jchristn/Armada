@@ -107,6 +107,12 @@ namespace Armada.Server.Mcp
         /// <param name="treeOperations">Moves, retirements and restorations; null builds one over the database.</param>
         /// <param name="retunes">Retunes and locks; null builds one over the database.</param>
         /// <param name="trials">Trials, shadow runs and evaluation sets; null builds one over the database.</param>
+        /// <param name="consults">Optional consult service; without it consult_employee refuses.</param>
+        /// <param name="agentMessages">Optional message service; without it a message is stored and filed later.</param>
+        /// <param name="escalations">Optional escalation service; without it the tools use one of their own, which parks no mission and files nothing for
+        /// a manager's turn.</param>
+        /// <param name="disputes">Optional dispute service, as for escalations.</param>
+        /// <param name="budgets">Budgets that people set; null builds one over the database.</param>
         /// <param name="peers">Optional peer service, for remove_peer.</param>
         /// <param name="remoteEmployees">Optional remote employee service, for add_remote_employee and refresh_remote_agent_card.</param>
         /// <param name="assignments">Assignment explainer; null builds one over the database.</param>
@@ -183,6 +189,11 @@ namespace Armada.Server.Mcp
             TreeOperationService? treeOperations = null,
             RetuneService? retunes = null,
             TrialService? trials = null,
+            ConsultService? consults = null,
+            AgentMessageService? agentMessages = null,
+            ManagerEscalationService? escalations = null,
+            DisputeService? disputes = null,
+            BudgetService? budgets = null,
             Armada.Core.Services.Peers.PeerService? peers = null,
             Armada.Core.Services.Remote.RemoteEmployeeService? remoteEmployees = null,
             Armada.Core.Services.Routing.AssignmentExplainer? assignments = null,
@@ -206,17 +217,23 @@ namespace Armada.Server.Mcp
             employees ??= new EmployeeService(database, new OrganizationTreeService(database));
             McpStatusTools.Register(register, admiral, onStop);
             LineageContext guardContext = (missionService as MissionService)?.Lineages ?? new LineageContext(database, settings ?? new ArmadaSettings(), logging ?? new SyslogLogging.LoggingModule());
+            FindingService findings = (missionService as MissionService)?.Findings ?? new FindingService(database, logging ?? new SyslogLogging.LoggingModule());
             if (agentTasks == null)
             {
                 agentTasks = new AgentTaskService(database, new Armada.Core.Services.Authority.AuthorityService(database), guardContext, admiral, logging ?? new SyslogLogging.LoggingModule());
             }
 
+            consults ??= new ConsultService(database, guardContext, agentTasks, logging ?? new SyslogLogging.LoggingModule());
+            agentMessages ??= new AgentMessageService(database, guardContext, logging ?? new SyslogLogging.LoggingModule());
+            escalations ??= new ManagerEscalationService(database, null, guardContext.Guard, logging ?? new SyslogLogging.LoggingModule());
+            disputes ??= new DisputeService(database, guardContext.Guard, logging ?? new SyslogLogging.LoggingModule());
             authorityGrants ??= new Armada.Core.Services.Authority.AuthorityGrantService(database, new Armada.Core.Services.Authority.AuthorityService(database));
             Armada.Core.Services.Hiring.EmployeeTemplateService employeeTemplates = new Armada.Core.Services.Hiring.EmployeeTemplateService(database);
             Armada.Core.Services.Hiring.HiringService hiring = HiringFor(database, employees, authorityGrants, guardContext.Guard, webSocketHub, askActions, notifications);
             treeOperations ??= new TreeOperationService(database, employees, settings);
-            trials ??= new TrialService(database, employees, settings ?? new ArmadaSettings());
-            retunes ??= new RetuneService(database, employees, settings ?? new ArmadaSettings()) { Trials = trials };
+            trials ??= new TrialService(database, employees, settings ?? new ArmadaSettings()) { Guard = guardContext.Guard };
+            retunes ??= new RetuneService(database, employees, settings ?? new ArmadaSettings()) { Trials = trials, Guard = guardContext.Guard };
+            GuardService guards = new GuardService(database, settings ?? new ArmadaSettings(), guardContext);
             if (standingOrders == null || wakeOutcomes == null)
             {
                 ArmadaSettings orderSettings = settings ?? new ArmadaSettings();
@@ -225,7 +242,7 @@ namespace Armada.Server.Mcp
                 wakeOutcomes ??= new WakeOutcomeService(database, orderSettings, orderLogging);
                 standingOrders ??= new StandingOrderService(database, orderSettings, orderLogging, new WakeScheduler(database, orderSettings, orderLogging, wakeOutcomes, orderLineages));
             }
-            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, artifacts, scratchWorkspaces, secretGrants, publishing, releasePipeline, reports ??= new ReportService(database, logging ?? new SyslogLogging.LoggingModule()), standingOrders);
+            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, consults, agentMessages, escalations, disputes, guards, budgets ?? new BudgetService(database, logging ?? new SyslogLogging.LoggingModule(), guardContext.Guard.Meter, freezes ?? new FreezeService(database, logging ?? new SyslogLogging.LoggingModule(), guardContext)), findings, artifacts, scratchWorkspaces, secretGrants, publishing, releasePipeline, reports ??= new ReportService(database, logging ?? new SyslogLogging.LoggingModule()), standingOrders);
             McpEmployeeTools.Register(register, employees, treeOperations);
             McpHiringTools.Register(register, hiring);
             McpOrganizationChangeTools.Register(register, treeOperations, retunes, trials);
@@ -236,6 +253,9 @@ namespace Armada.Server.Mcp
                 lineages ??= new LineageService(database, guardContext);
             }
             McpAgentTaskTools.Register(register, agentTasks);
+            McpContactTools.Register(register, consults, agentMessages);
+            McpEscalationTools.Register(register, escalations, disputes);
+            McpFindingTools.Register(register, findings, (missionService as MissionService)?.PlanAmendments);
             McpAgentTaskTools.RegisterExposure(register, new EmployeeExposureService(database));
             McpVesselScaffoldTools.Register(register, scaffolds ?? new Armada.Core.Services.Scaffolding.VesselScaffoldService(database, settings ?? new ArmadaSettings(), new Armada.Core.Services.Authority.AuthorityService(database), vesselService ?? new VesselService(database), logging ?? new SyslogLogging.LoggingModule()));
             McpDeskTools.Register(register, database, employeeInbox ?? new EmployeeInboxService(database, logging ?? new SyslogLogging.LoggingModule()), reports);
@@ -246,6 +266,7 @@ namespace Armada.Server.Mcp
             McpDirectoryTools.Register(register, new EmployeeDirectoryService(database), new AgentCardService(database, settings), new SkillService(database), new TeamConnectionService(database));
             McpRemoteTools.Register(register, peers, remoteEmployees);
             McpLineageTools.Register(register, lineages);
+            McpGuardTools.Register(register, guards);
             McpAuthorityTools.Register(register, authorityGrants, new ExecutiveCreationService(database, employees, authorityGrants), askActions?.Decisions);
             McpOrganizationTools.Register(register,
                 manifests ?? new Armada.Core.Services.Organization.OrganizationManifestService(database, employees, authorityGrants, new Armada.Core.Services.Authority.AuthorityService(database), treeOperations),
@@ -264,7 +285,6 @@ namespace Armada.Server.Mcp
             McpSecretGrantTools.Register(register, secretGrants);
             McpPublishingTools.Register(register, publishing);
             McpReleasePipelineTools.Register(register, releasePipeline);
-            McpSignalTools.Register(register, database);
             McpEventTools.Register(register, database, emitEvent);
             McpPapercutTools.Register(register, database);
             McpTokenUsageTools.Register(register, database, usage?.Pricing);
@@ -366,7 +386,6 @@ namespace Armada.Server.Mcp
             RegisterCatalogGroup("Armada MCP / Runtime Logins", register => McpRuntimeLoginTools.Register(register, null));
             RegisterCatalogGroup("Armada MCP / Tool Servers", register => McpToolServerTools.Register(register, null));
             RegisterCatalogGroup("Armada MCP / Vault", register => McpSecretGrantTools.Register(register, null));
-            RegisterCatalogGroup("Armada MCP / Signals", register => McpSignalTools.Register(register, database));
             RegisterCatalogGroup("Armada MCP / Events", register => McpEventTools.Register(register, database));
             RegisterCatalogGroup("Armada MCP / Papercuts", register => McpPapercutTools.Register(register, database));
             RegisterCatalogGroup("Armada MCP / Usage", register => McpUsageTools.Register(register, null));

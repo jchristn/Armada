@@ -1,25 +1,25 @@
-import { useState } from 'react';
-import type { FreezeScope } from 'armada-ai-client/types/models';
-import FreezeTable from '../components/freezes/FreezeTable';
-import PlaceFreezeDialog from '../components/freezes/PlaceFreezeDialog';
+import Budgets from '../components/guards/Budgets';
+import Freezes from '../components/guards/Freezes';
+import GuardLimits from '../components/guards/GuardLimits';
+import GuardTrips from '../components/guards/GuardTrips';
 import PageHeader from '../components/shared/PageHeader';
-import { useAuth } from '../context/AuthContext';
+import Tabs, { type TabDef } from '../components/shared/Tabs';
 import { useLocale } from '../context/LocaleContext';
-import { useNotifications } from '../context/NotificationContext';
 
-/** Settings > Guards: what is frozen now and what was, with the way to freeze everything. */
+const VIEWS: TabDef[] = [
+  { key: 'freezes', label: 'Freezes', tooltip: 'What is frozen, who froze it and why, and the way to release it.', render: () => <Freezes /> },
+  { key: 'limits', label: 'Limits', tooltip: 'Every limit, the number in force for anybody, and the way to change it.', render: () => <GuardLimits /> },
+  { key: 'trips', label: 'What limits stopped', tooltip: 'Each time a limit stopped something, with what led to it.', render: () => <GuardTrips /> },
+  { key: 'budgets', label: 'Budgets', tooltip: 'Amounts of tokens, cost or a login that you allow. There are none until you set one.', render: () => <Budgets /> },
+];
+
+/** Settings > Guards: what is frozen, the limits that stop work, what they stopped, and budgets. */
 export default function Guards() {
   const { t } = useLocale();
-  const { isAdmin, isTenantAdmin } = useAuth();
-  const { pushToast } = useNotifications();
-  const [placing, setPlacing] = useState(false);
-  const scopes: FreezeScope[] = [...(isTenantAdmin ? ['Tenant' as const] : []), ...(isAdmin ? ['Server' as const] : [])];
   return (
     <div>
-      <PageHeader title={t('Freezes')} subtitle={t('A freeze holds work back until a person releases it. People place one, and so does Armada when work passes a limit. To freeze one employee, its team or one piece of work, open its page.')}
-        actions={scopes.length > 0 && <button type="button" className="btn btn-sm btn-danger" onClick={() => setPlacing(true)}>{t('Freeze work')}</button>} />
-      <FreezeTable tableKey="freezes" />
-      {placing && <PlaceFreezeDialog scopes={scopes} onClose={() => setPlacing(false)} onPlaced={() => { setPlacing(false); pushToast('warning', t('Work is frozen.')); }} />}
+      <PageHeader title={t('Guards')} subtitle={t('Guards stop work that runs in circles, grows without end or uses more than you allow.')} />
+      <Tabs param="view" tabs={VIEWS} ariaLabel="Guard sections" />
     </div>
   );
 }

@@ -1,8 +1,8 @@
 import { useId, useState, type ReactNode } from 'react';
-import { apiErrorMessage, snoozeInboxItem } from 'armada-ai-client';
+import { apiErrorMessage } from 'armada-ai-client';
 import { useLocale } from '../../context/LocaleContext';
-import { SNOOZE_CHOICES } from '../../lib/approvals';
 import DialogShell from '../shared/DialogShell';
+import SnoozeButton from './SnoozeButton';
 
 interface ApprovalChoicesProps {
   /** Id of the request, to put it aside by. */
@@ -23,17 +23,16 @@ interface ApprovalChoicesProps {
   onSnoozed?: (untilUtc: string) => void;
 }
 
-type OpenDialog = 'deny' | 'always' | 'snooze' | null;
+type OpenDialog = 'deny' | 'always' | null;
 
 /** The four answers to every request: approve, deny with a reason, approve and allow from now on, or later. */
 export default function ApprovalChoices({ itemId, describedBy, onApprove, onDeny, always, onSnoozed }: ApprovalChoicesProps) {
-  const { t, formatDateTime } = useLocale();
+  const { t } = useLocale();
   const reasonId = useId();
   const [open, setOpen] = useState<OpenDialog>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [reason, setReason] = useState('');
-  const [snoozedUntil, setSnoozedUntil] = useState('');
 
   async function run(act: () => Promise<void>) {
     setBusy(true);
@@ -50,11 +49,6 @@ export default function ApprovalChoices({ itemId, describedBy, onApprove, onDeny
 
   const show = (dialog: OpenDialog) => { setError(''); setReason(''); setOpen(dialog); };
   const close = () => { if (!busy) setOpen(null); };
-  const snooze = (minutes: number) => run(async () => {
-    const snoozed = await snoozeInboxItem(itemId, minutes);
-    setSnoozedUntil(snoozed.untilUtc);
-    onSnoozed?.(snoozed.untilUtc);
-  });
   const problem = error && <div className="alert alert-error" role="alert">{error}</div>;
   const cancel = <button type="button" className="btn" onClick={close} disabled={busy}>{t('Cancel')}</button>;
 
@@ -67,9 +61,8 @@ export default function ApprovalChoices({ itemId, describedBy, onApprove, onDeny
       {always && (
         <button type="button" className="btn btn-sm" aria-describedby={describedBy} onClick={() => show('always')} disabled={busy} title={t('Approve, and do not ask again for the same thing. You see what that covers first.')}>{t('Approve and allow from now on')}</button>
       )}
-      <button type="button" className="btn btn-sm" aria-describedby={describedBy} onClick={() => show('snooze')} disabled={busy} title={t('Put this aside for a while. It stays open and other people still see it.')}>{t('Snooze')}</button>
+      <SnoozeButton itemId={itemId} describedBy={describedBy} disabled={busy} onSnoozed={onSnoozed} />
       {!open && error && <span className="cli-perm-error" role="alert">{error}</span>}
-      {snoozedUntil && <span className="text-dim" role="status">{t('Put aside until {{time}}.', { time: formatDateTime(snoozedUntil) })}</span>}
 
       <DialogShell open={open === 'deny'} title={t('Deny this request?')} subtitle={t('Nothing runs.')} onClose={close} dismissible={!busy}
         footer={<>{cancel}<button type="button" className="btn btn-danger" onClick={() => void run(() => onDeny(reason.trim()))} disabled={busy}>{busy ? t('Working...') : t('Deny')}</button></>}>
@@ -87,13 +80,6 @@ export default function ApprovalChoices({ itemId, describedBy, onApprove, onDeny
           {always.body}
         </DialogShell>
       )}
-
-      <DialogShell open={open === 'snooze'} title={t('Put this aside')} subtitle={t('It comes back by itself. Nothing runs before somebody answers.')} onClose={close} dismissible={!busy} footer={cancel}>
-        {problem}
-        <div className="approval-snooze">
-          {SNOOZE_CHOICES.map((choice) => <button key={choice.minutes} type="button" className="btn" disabled={busy} onClick={() => void snooze(choice.minutes)}>{t(choice.label)}</button>)}
-        </div>
-      </DialogShell>
     </div>
   );
 }

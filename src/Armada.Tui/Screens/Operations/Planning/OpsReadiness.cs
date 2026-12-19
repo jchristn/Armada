@@ -232,6 +232,7 @@ namespace Armada.Tui.Screens.Operations
                 case WorkflowInputReferenceProviderEnum.AzureKeyVaultSecret: return " (Azure Key Vault secret)";
                 case WorkflowInputReferenceProviderEnum.HashiCorpVault: return " (HashiCorp Vault)";
                 case WorkflowInputReferenceProviderEnum.OnePassword: return " (1Password)";
+                case WorkflowInputReferenceProviderEnum.VaultSecret: return " (Vault secret)";
                 default: return "";
             }
         }

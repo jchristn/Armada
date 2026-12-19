@@ -182,33 +182,7 @@ namespace Armada.Core.Services
             }
 
             if (request.State.HasValue) throw new ArgumentException("Change the state with pause and resume.", "State");
-            DateTime now = Now();
-            int expected = order.Revision;
-            StandingOrderDefinition before = order.Definition;
-            StandingOrderDefinition definition = Apply(before.Clone(), request);
-            if (String.IsNullOrWhiteSpace(definition.Title)) definition.Title = TitleOf(definition.Objective);
-            if (String.IsNullOrWhiteSpace(definition.Objective)) throw new ArgumentException("Objective cannot be empty.", "Objective");
-            Check(definition, now);
-            order.Definition = definition;
-            bool reschedule = before.Schedule != definition.Schedule || before.MinIntervalMinutes != definition.MinIntervalMinutes || before.MaxIntervalMinutes != definition.MaxIntervalMinutes
-                || !String.Equals(before.CronExpression, definition.CronExpression, StringComparison.Ordinal) || !String.Equals(before.TimeZone, definition.TimeZone, StringComparison.Ordinal);
-            if (reschedule)
-            {
-                order.CurrentIntervalMinutes = StandingOrderSchedule.MinMinutes(definition, _Settings.Wakes);
-                if (order.State == StandingOrderStateEnum.Active && !order.IsHeld) order.NextDueUtc = FirstDue(order, now);
-            }
-
-            order.Revision++;
-            order.LastUpdateUtc = now;
-            Employee employee = await EmployeeOfAsync(order, token).ConfigureAwait(false);
-            if (caller.EmployeeId != null) order.Origin = await CheckPlaceAsync(caller, employee, token).ConfigureAwait(false);
-            // Only the timing: wake tuning. Anything else changes what the order asks for.
-            RetuneClassEnum change = reschedule && SameWork(before, definition) ? RetuneClassEnum.WakeTuning : RetuneClassEnum.StandingOrder;
-            await CheckRetuneAsync(caller, employee, change, token).ConfigureAwait(false);
-            StandingOrderRevision revision = RevisionOf(order, caller, "Updated", request.Reason, now);
-            await StoreAsync(order, expected, revision, token).ConfigureAwait(false);
-            await RetunedAsync(caller, employee, change, order, token).ConfigureAwait(false);
-            return order;
+            return await ChangeAsync(caller, order, Apply(order.Definition.Clone(), request), request.Reason, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -433,9 +407,47 @@ namespace Armada.Core.Services
                 || !String.IsNullOrEmpty(caller.UserId) && String.Equals(employee.OwnerUserId, caller.UserId, StringComparison.Ordinal);
         }
 
+        // Puts back a definition as a manifest found it, unless the order changed again since.
+        internal async Task<StandingOrder> RestoreAsync(AuthContext caller, string id, StandingOrderDefinition definition, int? revision, string? reason, CancellationToken token)
+        {
+            StandingOrder order = await EditableAsync(caller, id, token).ConfigureAwait(false);
+            if (revision.HasValue && order.Revision != revision.Value) throw new InvalidOperationException("Standing order " + order.Definition.Title + " changed again after the apply, so it stays.");
+            return await ChangeAsync(caller, order, definition.Clone(), reason, token).ConfigureAwait(false);
+        }
+
         #endregion
 
         #region Private-Methods
+
+        private async Task<StandingOrder> ChangeAsync(AuthContext caller, StandingOrder order, StandingOrderDefinition definition, string? reason, CancellationToken token)
+        {
+            DateTime now = Now();
+            int expected = order.Revision;
+            StandingOrderDefinition before = order.Definition;
+            if (String.IsNullOrWhiteSpace(definition.Title)) definition.Title = TitleOf(definition.Objective);
+            if (String.IsNullOrWhiteSpace(definition.Objective)) throw new ArgumentException("Objective cannot be empty.", "Objective");
+            Check(definition, now);
+            order.Definition = definition;
+            bool reschedule = before.Schedule != definition.Schedule || before.MinIntervalMinutes != definition.MinIntervalMinutes || before.MaxIntervalMinutes != definition.MaxIntervalMinutes
+                || !String.Equals(before.CronExpression, definition.CronExpression, StringComparison.Ordinal) || !String.Equals(before.TimeZone, definition.TimeZone, StringComparison.Ordinal);
+            if (reschedule)
+            {
+                order.CurrentIntervalMinutes = StandingOrderSchedule.MinMinutes(definition, _Settings.Wakes);
+                if (order.State == StandingOrderStateEnum.Active && !order.IsHeld) order.NextDueUtc = FirstDue(order, now);
+            }
+
+            order.Revision++;
+            order.LastUpdateUtc = now;
+            Employee employee = await EmployeeOfAsync(order, token).ConfigureAwait(false);
+            if (caller.EmployeeId != null) order.Origin = await CheckPlaceAsync(caller, employee, token).ConfigureAwait(false);
+            // Only the timing: wake tuning. Anything else changes what the order asks for.
+            RetuneClassEnum change = reschedule && SameWork(before, definition) ? RetuneClassEnum.WakeTuning : RetuneClassEnum.StandingOrder;
+            await CheckRetuneAsync(caller, employee, change, token).ConfigureAwait(false);
+            StandingOrderRevision revision = RevisionOf(order, caller, "Updated", reason, now);
+            await StoreAsync(order, expected, revision, token).ConfigureAwait(false);
+            await RetunedAsync(caller, employee, change, order, token).ConfigureAwait(false);
+            return order;
+        }
 
         // A wake is Running from the moment its item is filed. While its turn still waits for a captain, its summary says so,
         // in the answer only.
@@ -570,7 +582,7 @@ namespace Armada.Core.Services
             if (!String.IsNullOrEmpty(caller.MissionId)) throw new UnauthorizedAccessException("A mission cannot set standing orders.");
         }
 
-        private void Check(StandingOrderDefinition definition, DateTime now)
+        internal static void Check(StandingOrderDefinition definition, DateTime now)
         {
             Limit(definition.Title, MaxTitleLength, "Title");
             Limit(definition.Objective, MaxFieldLength, "Objective");
@@ -588,7 +600,7 @@ namespace Armada.Core.Services
             if (text != null && text.Length > max) throw new ArgumentException(field + " is longer than " + max + " characters.", field);
         }
 
-        private static StandingOrderDefinition Apply(StandingOrderDefinition definition, StandingOrderRequest request)
+        internal static StandingOrderDefinition Apply(StandingOrderDefinition definition, StandingOrderRequest request)
         {
             if (request.Title != null) definition.Title = request.Title.Trim();
             if (request.Objective != null) definition.Objective = request.Objective.Trim();

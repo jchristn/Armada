@@ -16,6 +16,9 @@ namespace Armada.Core.Services.Secrets
         /// </summary>
         public const string Prefix = "ARMADA_";
 
+        private static readonly string[] _CredentialWords = { "TOKEN", "SECRET", "PASSWORD", "PASSWD", "PASSPHRASE", "API_KEY", "APIKEY", "ACCESS_KEY", "PRIVATE_KEY", "CREDENTIAL", "SSH_AUTH_SOCK" };
+        private static readonly string[] _HarnessPrefixes = { "ANTHROPIC_", "CLAUDE_", "OPENAI_", "PI_" };
+
         /// <summary>
         /// Take Armada's own variables out of an inherited environment. Call it before any variable of the run is set.
         /// </summary>
@@ -25,6 +28,29 @@ namespace Armada.Core.Services.Secrets
         {
             ArgumentNullException.ThrowIfNull(environment);
             foreach (string name in environment.Keys.Where(IsArmadas).ToList()) environment.Remove(name);
+        }
+
+        /// <summary>
+        /// Take what looks like a credential out of an inherited environment, except the sign-in of the harnesses. For a run
+        /// that may hold one key and nothing else (AG-8.12).
+        /// </summary>
+        /// <param name="environment">Environment of the process to start.</param>
+        /// <exception cref="ArgumentNullException">Thrown when environment is null.</exception>
+        public static void StripCredentials(IDictionary<string, string?> environment)
+        {
+            ArgumentNullException.ThrowIfNull(environment);
+            foreach (string name in environment.Keys.Where(IsCredential).ToList()) environment.Remove(name);
+        }
+
+        /// <summary>
+        /// Whether a variable of the host looks like a credential that is not a harness's own.
+        /// </summary>
+        /// <param name="name">Name.</param>
+        /// <returns>True when it does.</returns>
+        public static bool IsCredential(string? name)
+        {
+            if (name == null || _HarnessPrefixes.Any(p => name.StartsWith(p, StringComparison.OrdinalIgnoreCase))) return false;
+            return name.EndsWith("_PAT", StringComparison.OrdinalIgnoreCase) || _CredentialWords.Any(w => name.Contains(w, StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>

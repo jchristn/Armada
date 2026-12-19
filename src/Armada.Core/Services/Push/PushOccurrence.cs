@@ -80,6 +80,16 @@ namespace Armada.Core.Services.Push
         /// </summary>
         public CliPermissionRequest? CliPermission { get; set; } = null;
 
+        /// <summary>
+        /// The lineage it belongs to, or null. Its people are told.
+        /// </summary>
+        public string? LineageId { get; set; } = null;
+
+        /// <summary>
+        /// The executive it belongs to, or null. The approvers of its office are told.
+        /// </summary>
+        public string? ExecutiveId { get; set; } = null;
+
         #endregion
 
         #region Constructors-and-Factories

@@ -45,7 +45,7 @@ namespace Test.Shared.Suites.Database
                 HandoffArtifact? read = await db.HandoffArtifacts.ReadAsync(artifact.Id).ConfigureAwait(false);
                 AssertNotNull(read, "read back");
                 AssertTrue(read!.Id.StartsWith("hoa_", StringComparison.Ordinal), "hoa_ prefix: " + read.Id);
-                AssertEqual(1, read.SchemaVersion, "schema version");
+                AssertEqual(HandoffArtifact.CurrentSchemaVersion, read.SchemaVersion, "schema version");
                 AssertEqual("ten_full", read.TenantId);
                 AssertEqual("usr_full", read.UserId);
                 AssertEqual("msn_full", read.MissionId);

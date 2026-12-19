@@ -12,6 +12,7 @@ namespace Armada.Tui.Screens.Configuration
     using Armada.Tui.Freezes;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Entities;
+    using Armada.Tui.Screens.Feedback;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Organization;
     using Armada.Tui.Services;
@@ -107,6 +108,11 @@ namespace Armada.Tui.Screens.Configuration
         /// </summary>
         public Armada.Tui.Screens.Tools.ToolGrantsPanel Tools { get; }
 
+        /// <summary>
+        /// The secrets it may use. Never null.
+        /// </summary>
+        public Armada.Tui.Screens.Publishing.EmployeeSecretsPanel Secrets { get; }
+
         #endregion
 
         #region Private-Members
@@ -140,6 +146,7 @@ namespace Armada.Tui.Screens.Configuration
             Authority = new AuthorityPanel(context);
             Envelope = new Armada.Tui.Screens.Plans.EnvelopePanel(context);
             Tools = new Armada.Tui.Screens.Tools.ToolGrantsPanel(context);
+            Secrets = new Armada.Tui.Screens.Publishing.EmployeeSecretsPanel(context);
             Incoming = new EmployeeInboxPanel(context);
             Notes = new EmployeeNotesPanel(context);
             Desk = new DeskPanel(context);
@@ -217,6 +224,8 @@ namespace Armada.Tui.Screens.Configuration
         {
             // What a person comes for first; the open tab puts its own acts before the ones every tab has.
             AddAction("edit", "Edit", () => { if (Entity != null) EmployeeForms.OpenDetailForm(Context, Entity, _Templates, _Captains, Reload); }, () => Entity != null && CanEditEmployee(), "e");
+            AddAction("talk", "Talk", () => new MessageDialogs(Context).Talk(Entity!.Id, Entity.Name, Entity.HasOffice), CanReach, "k");
+            AddAction("message", "Leave A Message", () => new MessageDialogs(Context).Leave(Entity!.Id, Entity.Name), CanReach, "m");
             AddAction("send-task", "Send a task", () => new RemoteEmployeeDialogs(Context).SendTask(Entity!), () => OnOverview() && Entity?.RuntimeKind == EmployeeRuntimeKindEnum.Remote && Entity.Status == EmployeeStatusEnum.Active && _Remote?.Agent.State == RemoteAgentStateEnum.Available, "s");
             AddAction("accept-remote", "Accept into the organization", () => new RemoteEmployeeDialogs(Context).Hire(_Remote!, Reload), () => OnOverview() && CanEditEmployee() && _Remote?.Agent.State == RemoteAgentStateEnum.Draft, "a");
             AddAction("accept-card", "Accept the changed card", () => new RemoteEmployeeDialogs(Context).AcceptCard(_Remote!, Reload), () => OnOverview() && CanEditEmployee() && _Remote?.Agent.State == RemoteAgentStateEnum.CardChanged, "a");
@@ -233,6 +242,8 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("stop-trial", "Stop Trial", () => Trials.Stop(), () => OnHistory() && CanEditEmployee() && Trials.CanStop(), "X");
             AddAction("grant", "Give a permission", () => Authority.Grant(), () => ActivePanel == "authority" && CanEditEmployee(), "g");
             AddAction("revoke", "Take back", Authority.Revoke, () => ActivePanel == "authority" && CanEditEmployee() && Authority.CanRevoke(), "t");
+            AddAction("give-secret", "Let It Use a Secret", Secrets.Give, () => ActivePanel == "secrets" && Secrets.CanChange(), "k");
+            AddAction("take-secret", "Take a Secret Back", Secrets.TakeBack, () => ActivePanel == "secrets" && Secrets.CanChange() && Secrets.Grid.Current?.State == SecretGrantStateEnum.Active, "x");
             AddAction("acts", "Agent Acts", Authority.OpenActs, () => ActivePanel == "authority");
             AddAction("give-tool", "Give a Tool Server", Tools.Give, () => ActivePanel == "limits" && Tools.CanChange(), "g");
             AddAction("take-tool", "Take Tool Server Back", Tools.TakeBack, () => ActivePanel == "limits" && Tools.CanChange() && Tools.Grid.Current != null, "t");
@@ -278,6 +289,7 @@ namespace Armada.Tui.Screens.Configuration
             authority.Add(Authority.Meaning, null, "What this means", 2);
             authority.Add(Authority.Grid, null, "Permissions");
             AddPanel("authority", "Authority", authority);
+            AddPanel("secrets", "Secrets", Secrets.Grid);
             StackPanel limits = new StackPanel();
             limits.Add(Envelope.Grid, null, "Largest task it does reliably");
             limits.Add(Tools.Grid, null, "Tool servers it has");
@@ -348,6 +360,7 @@ namespace Armada.Tui.Screens.Configuration
             Authority.Show(p);
             Envelope.Show(p, _Captains);
             Tools.Show(p);
+            Secrets.Show(p);
             Desk.Show(p.Id);
             Incoming.Show(p.Id);
             Notes.Show(p);
@@ -365,6 +378,11 @@ namespace Armada.Tui.Screens.Configuration
         #endregion
 
         #region Private-Methods
+
+        private bool CanReach()
+        {
+            return Entity != null && Entity.RuntimeKind != EmployeeRuntimeKindEnum.Remote && Entity.Status != EmployeeStatusEnum.Retired;
+        }
 
         private bool OnOverview()
         {

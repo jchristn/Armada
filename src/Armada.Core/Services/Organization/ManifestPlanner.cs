@@ -25,6 +25,7 @@ namespace Armada.Core.Services.Organization
         private const int _ShownLength = 200;
         private readonly DatabaseDriver _Database;
         private readonly AuthorityService _Authority;
+        private readonly ManifestWorkPlanner _Work;
 
         #endregion
 
@@ -34,6 +35,7 @@ namespace Armada.Core.Services.Organization
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Authority = authority ?? throw new ArgumentNullException(nameof(authority));
+            _Work = new ManifestWorkPlanner(database);
         }
 
         #endregion
@@ -101,7 +103,11 @@ namespace Armada.Core.Services.Organization
                 }
 
                 if (!entry.Retired && (existing == null || existing.Status != EmployeeStatusEnum.Retired))
+                {
                     await PlanDirectoryAsync(document, entry, existing, path, line, skills, directory, token).ConfigureAwait(false);
+                    await _Work.PlanAsync(document, entry, existing, path, context, directory, token).ConfigureAwait(false);
+                }
+
                 await PlanGrantsAsync(document, request, entry, existing, path, line, context, checklist, grants, token).ConfigureAwait(false);
             }
 
@@ -155,6 +161,7 @@ namespace Armada.Core.Services.Organization
                 }
 
                 CheckDirectoryFields(document, entry, path, context, skills, handles);
+                ManifestWorkPlanner.CheckFields(document, entry, path, context);
                 if (!String.IsNullOrWhiteSpace(entry.Manager) && !inFile.Contains(entry.Manager))
                 {
                     Employee? manager = context.Employee(entry.Manager);
@@ -633,6 +640,12 @@ namespace Armada.Core.Services.Organization
                         break;
                     case ManifestStepKindEnum.ConnectTeams:
                         break;
+                    case ManifestStepKindEnum.SetStandingOrder:
+                    case ManifestStepKindEnum.SetEnvelope:
+                        refusal = step.Step.EmployeeId == null ? "The standing orders and envelopes of a new hire wait for a person. Set them yourself once " + step.Step.EmployeeName + " is hired."
+                            : await CheckAsync(caller, step.Envelope != null ? "set_employee_envelope" : step.OrderId != null ? "update_standing_order" : "create_standing_order",
+                                WorkArguments(step), token).ConfigureAwait(false);
+                        break;
                     default:
                         refusal = "Only a person changes prompt templates from a manifest.";
                         break;
@@ -642,6 +655,13 @@ namespace Armada.Core.Services.Organization
                 step.Step.Outcome = ManifestStepOutcomeEnum.Requested;
                 step.Step.Message = refusal;
             }
+        }
+
+        private static object WorkArguments(ManifestPlannedStep step)
+        {
+            if (step.Envelope != null)
+                return new { employeeId = step.Step.EmployeeId, maxFiles = step.Envelope.MaxFiles, maxSteps = step.Envelope.MaxSteps, maxContextTokens = step.Envelope.MaxContextTokens, capabilities = step.Envelope.Capabilities };
+            return new { employeeId = step.Step.EmployeeId, standingOrderId = step.OrderId };
         }
 
         // Whether the employee of a step stands below the run's employee, or is hired in this apply under one that does.

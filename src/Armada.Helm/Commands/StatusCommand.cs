@@ -151,27 +151,23 @@ namespace Armada.Helm.Commands
                 AnsiConsole.WriteLine();
             }
 
-            // Recent signals
-            if (status.RecentSignals.Count > 0)
+            if (status.RecentEvents.Count > 0)
             {
-                Table signalTable = TableRenderer.CreateTable("Recent Signals", null);
-                signalTable.AddColumn("Time");
-                signalTable.AddColumn("Type");
-                signalTable.AddColumn("From");
-                signalTable.AddColumn("To");
+                Table eventTable = TableRenderer.CreateTable("Recent Events", null);
+                eventTable.AddColumn("Time");
+                eventTable.AddColumn("Type");
+                eventTable.AddColumn("What happened");
 
-                foreach (Signal signal in status.RecentSignals)
+                foreach (ArmadaEvent recent in status.RecentEvents)
                 {
-                    string typeColor = TableRenderer.SignalTypeColor(signal.Type);
-
-                    signalTable.AddRow(
-                        $"[dim]{signal.CreatedUtc.ToString("HH:mm:ss")}[/]",
-                        $"[{typeColor}]{signal.Type}[/]",
-                        Markup.Escape(signal.FromCaptainId ?? "Admiral"),
-                        Markup.Escape(signal.ToCaptainId ?? "Admiral"));
+                    string color = recent.EventType.Contains("fail", StringComparison.OrdinalIgnoreCase) ? "red" : "dim";
+                    eventTable.AddRow(
+                        $"[dim]{recent.CreatedUtc.ToString("HH:mm:ss")}[/]",
+                        $"[{color}]{Markup.Escape(recent.EventType)}[/]",
+                        Markup.Escape(recent.Message));
                 }
 
-                AnsiConsole.Write(signalTable);
+                AnsiConsole.Write(eventTable);
             }
 
             if (status.RemoteTunnel != null)

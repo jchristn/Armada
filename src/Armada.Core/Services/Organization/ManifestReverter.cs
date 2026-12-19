@@ -132,6 +132,21 @@ namespace Armada.Core.Services.Organization
                 case ManifestInverseKindEnum.Disconnect:
                     await _Directory.Connections.DeleteAsync(caller, inverse.ItemId!, token).ConfigureAwait(false);
                     return null;
+                case ManifestInverseKindEnum.PauseStandingOrder:
+                    if (_Directory.Orders == null) return "This Admiral runs no standing orders.";
+                    await _Directory.Orders.PauseAsync(caller, inverse.ItemId, note.Reason, token).ConfigureAwait(false);
+                    return null;
+                case ManifestInverseKindEnum.RestoreStandingOrder:
+                    if (_Directory.Orders == null) return "This Admiral runs no standing orders.";
+                    await _Directory.Orders.RestoreAsync(caller, inverse.ItemId!, inverse.StandingOrder!, inverse.RevisionNumber, note.Reason, token).ConfigureAwait(false);
+                    return null;
+                case ManifestInverseKindEnum.RestoreEnvelope:
+                    ManifestEnvelope was = inverse.Envelope!;
+                    await _Directory.Envelopes.SetAsync(caller, inverse.EmployeeId!, new EmployeeEnvelopeRequest
+                    {
+                        Duty = was.Duty, Tier = was.Tier, MaxFiles = was.MaxFiles, MaxSteps = was.MaxSteps, MaxContextTokens = was.MaxContextTokens, Capabilities = was.Capabilities, Reason = was.Reason
+                    }, token).ConfigureAwait(false);
+                    return null;
                 case ManifestInverseKindEnum.Revoke:
                 {
                     AuthorityResult<AuthorityItem> result = await _Grants.RevokeAsync(caller, inverse.EmployeeId!, inverse.ItemId!, token).ConfigureAwait(false);

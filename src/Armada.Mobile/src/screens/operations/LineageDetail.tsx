@@ -19,6 +19,7 @@ import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { usePeople } from '../../resource/people';
 import { errorText, useLoad } from '../../resource/useLoad';
+import { LineageCounters, LineageFeedback } from './LineageFeedback';
 import type { OperationsDetailProps } from './listTypes';
 
 /** One piece of work from its start to its last mission, oldest step first (/lineages/:id). */
@@ -92,6 +93,8 @@ export function LineageDetail({ id, embedded }: OperationsDetailProps) {
         {lineage.causedByLineageId ? <Field label={t('Caused by')} value={lineage.causedByLineageId} onPress={() => go(lineageHref(lineage.causedByLineageId!))} /> : null}
         <Field label={t('Last activity')} value={formatDateTime(lineage.lastActivityUtc)} />
       </FieldCard>
+      <LineageCounters lineageId={id} state={lineage.state} />
+      <LineageFeedback lineageId={id} />
       <FieldCard title={t('Timeline')}>{lineageSteps(data).map(row)}</FieldCard>
       {lineage.missionCount > data.missions.length ? <AppText muted>{t('Showing {{shown}} of {{total}} missions.', { shown: data.missions.length, total: lineage.missionCount })}</AppText> : null}
       {freezing ? <PlaceFreezeSheet scopes={['Lineage']} scopeId={id} onClose={() => setFreezing(false)} onPlaced={() => { setFreezing(false); pushToast('warning', t('Work is frozen.')); void reload(); }} /> : null}

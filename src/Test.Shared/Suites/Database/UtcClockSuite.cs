@@ -75,13 +75,6 @@ namespace Test.Shared.Suites.Database
                     AssertNotNull(evtRead, "event read");
                     AssertEqual(expected, evtRead!.CreatedUtc.Ticks, "event created ticks");
 
-                    Signal signal = new Signal(SignalTypeEnum.Heartbeat, "clock");
-                    signal.CreatedUtc = unspecified;
-                    await db.Signals.CreateAsync(signal).ConfigureAwait(false);
-                    Signal? signalRead = await db.Signals.ReadAsync(signal.Id).ConfigureAwait(false);
-                    AssertNotNull(signalRead, "signal read");
-                    AssertEqual(expected, signalRead!.CreatedUtc.Ticks, "signal created ticks");
-
                     MergeEntry entry = new MergeEntry("clock/branch", "main");
                     entry.CreatedUtc = unspecified;
                     entry.TestStartedUtc = unspecified;

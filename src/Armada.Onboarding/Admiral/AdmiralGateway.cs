@@ -236,6 +236,8 @@ namespace Armada.Onboarding.Admiral
                     MaxArtifactStorageBytes = entitlements.MaxArtifactStorageBytes,
                     MaxScratchStorageBytes = entitlements.MaxScratchStorageBytes,
                     MaxToolServers = entitlements.MaxToolServers,
+                    FindingRetentionDays = entitlements.FindingRetentionDays,
+                    MessageRetentionDays = entitlements.MessageRetentionDays,
                     MaxSecrets = entitlements.MaxSecrets,
                     MaxRegistries = entitlements.MaxRegistries,
                     MaxStandingOrders = entitlements.MaxStandingOrders,
@@ -262,6 +264,8 @@ namespace Armada.Onboarding.Admiral
                     MaxArtifactStorageBytes = saved.MaxArtifactStorageBytes,
                     MaxScratchStorageBytes = saved.MaxScratchStorageBytes,
                     MaxToolServers = saved.MaxToolServers,
+                    FindingRetentionDays = saved.FindingRetentionDays,
+                    MessageRetentionDays = saved.MessageRetentionDays,
                     MaxSecrets = saved.MaxSecrets,
                     MaxRegistries = saved.MaxRegistries,
                     MaxStandingOrders = saved.MaxStandingOrders,
@@ -299,7 +303,11 @@ namespace Armada.Onboarding.Admiral
                     InputTokensInRange = usage.InputTokensInRange,
                     OutputTokensInRange = usage.OutputTokensInRange,
                     ArtifactStorageBytes = usage.ArtifactStorageBytes,
-                    ScratchStorageBytes = usage.ScratchStorageBytes
+                    ScratchStorageBytes = usage.ScratchStorageBytes,
+                    ToolServers = usage.ToolServers,
+                    Secrets = usage.Secrets,
+                    Registries = usage.Registries,
+                    ReleasesInRange = usage.ReleasesInRange
                 };
             }
         }

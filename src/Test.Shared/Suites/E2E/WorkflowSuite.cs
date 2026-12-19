@@ -15,7 +15,7 @@ namespace Test.Shared.Suites.E2E
 
     /// <summary>
     /// End-to-end workflow integration coverage exercising multi-entity scenarios across fleets,
-    /// vessels, captains, missions, voyages, signals, and events. Ported from the retired automated
+    /// vessels, captains, missions, voyages, and events. Ported from the retired automated
     /// <c>WorkflowTests</c> suite; every case drives the real REST API exposed by the shared
     /// in-process server obtained through <see cref="E2EServerFixture"/>.
     /// </summary>
@@ -140,38 +140,6 @@ namespace Test.Shared.Suites.E2E
                     // Cancelling a voyage leaves an InProgress mission's agent running; stop the stub processes now.
                     agents.StopAll();
                 }
-            }));
-
-            cases.Add(CaseAsync("signal_flow_create_and_retrieve", "SignalFlow_CreateAndRetrieve", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                HttpClient authClient = fx.AuthClient;
-
-                // Create a captain
-                Captain captain = await CreateCaptainAsync(authClient, "signal-captain").ConfigureAwait(false);
-                string captainId = captain.Id!;
-
-                // Send a signal to the captain
-                Signal signal = await CreateSignalAsync(authClient, "Mail", "Please check the tests", captainId).ConfigureAwait(false);
-                string signalId = signal.Id!;
-                AssertStartsWith("sig_", signalId);
-
-                // Retrieve signals and verify it's there
-                EnumerationResult<Signal> signals = await GetAsync<EnumerationResult<Signal>>(authClient, "/api/v1/signals").ConfigureAwait(false);
-                AssertTrue(signals.Objects.Count >= 1);
-
-                // Find our signal
-                bool found = false;
-                foreach (Signal s in signals.Objects)
-                {
-                    if (s.Id == signalId)
-                    {
-                        found = true;
-                        AssertEqual("Please check the tests", s.Payload);
-                        break;
-                    }
-                }
-                Assert(found, "Signal not found in signal list");
             }));
 
             cases.Add(CaseAsync("multi_entity_status_dashboard", "MultiEntity_StatusDashboard", TestTags.Positive, async () =>
@@ -374,16 +342,6 @@ namespace Test.Shared.Suites.E2E
             HttpResponseMessage resp = await authClient.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { Title = title, VesselId = vesselId, Missions = missionList })).ConfigureAwait(false);
             resp.EnsureSuccessStatusCode();
             return await JsonHelper.DeserializeAsync<Voyage>(resp).ConfigureAwait(false);
-        }
-
-        private static async Task<Signal> CreateSignalAsync(HttpClient authClient, string type, string payload, string? toCaptainId = null)
-        {
-            object body = toCaptainId != null
-                ? (object)new { Type = type, Payload = payload, ToCaptainId = toCaptainId }
-                : new { Type = type, Payload = payload };
-            HttpResponseMessage resp = await authClient.PostAsync("/api/v1/signals", JsonHelper.ToJsonContent(body)).ConfigureAwait(false);
-            resp.EnsureSuccessStatusCode();
-            return await JsonHelper.DeserializeAsync<Signal>(resp).ConfigureAwait(false);
         }
 
         private static async Task<HttpResponseMessage> TransitionMissionStatusAsync(HttpClient authClient, string missionId, string status)

@@ -44,6 +44,7 @@ namespace Armada.Harbor
             Add(StatusTabEnum.Activity, "Activity", new HarborActivityView(session));
             Add(StatusTabEnum.Logins, "Logins", new HarborLoginsView(session));
             Add(StatusTabEnum.Secrets, "Secrets", new HarborSecretsView(session));
+            Add(StatusTabEnum.Toolchains, "Toolchains", new HarborToolchainsView(session));
             Add(StatusTabEnum.Logs, "Logs", _Logs);
 
             _Tabs.Margin = new Thickness(12, 4, 0, 0);

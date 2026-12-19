@@ -106,6 +106,21 @@ namespace Armada.Core.Services
         /// <summary>Opens lineages and passes them on; its gate says what a freeze holds.</summary>
         internal LineageContext Lineages { get; set; } = default!;
 
+        /// <summary>
+        /// Findings, and what each stage owes to them.
+        /// </summary>
+        internal FindingService Findings { get; set; } = default!;
+
+        /// <summary>
+        /// Goes on with work after the findings of its review were decided.
+        /// </summary>
+        internal DecidedReviewResumption ReviewResumption { get; set; } = default!;
+
+        /// <summary>
+        /// Changes plans that are in progress.
+        /// </summary>
+        internal PlanAmendmentService PlanAmendments { get; set; } = default!;
+
         internal ArchitectFanOutService ArchitectFanOutService { get; set; } = null!;
 
         /// <summary>The BranchDurabilityService.</summary>

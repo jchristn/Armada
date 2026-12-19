@@ -156,11 +156,67 @@ namespace Test.Shared.Suites.Services
                     AssertNotNull(updatedCaptain, "Captain should still exist");
                     AssertEqual(MissionStatusEnum.Failed, updatedMission!.Status, "Mission should be failed when recovery relaunch fails");
                     AssertContains("synthetic relaunch failure", updatedMission.FailureReason ?? String.Empty);
+                    ArmadaEvent failed = (await testDb.Driver.Events.EnumerateByTypeAsync(MissionActivityEvents.Failed, 10).ConfigureAwait(false)).Single();
+                    AssertEqual(mission.Id, failed.MissionId, "the event names the mission");
+                    AssertContains("synthetic relaunch failure", failed.Message, "and says why");
                     AssertEqual(MissionFailureKindEnum.StallRecoveryExhausted, updatedMission.FailureKind, "failure kind is recorded where the failure happens");
                     AssertEqual(CaptainStateEnum.Idle, updatedCaptain!.State, "Captain should return to Idle after failed recovery");
                     AssertNull(updatedCaptain.ActiveMissionIds.SingleOrDefault(), "Captain current mission should be cleared");
                     AssertEqual(0, docks.ReclaimCalls, "Failed stall recovery must retain uncommitted work");
                     AssertEqual(dock.Id, updatedMission.DockId, "Mission keeps the recovery location");
+                }
+            }));
+
+            cases.Add(CaseAsync("abandoned_recovery_of_a_finished_mission_is_recorded", "A recovery that is given up after its mission was cancelled leaves an event and does not claim the mission failed", TestTags.Negative, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    LoggingModule logging = CreateLogging();
+                    ArmadaSettings settings = CreateSettings();
+                    StubGitService git = new StubGitService { IsRepositoryResult = true };
+                    StubDockService docks = new StubDockService();
+                    CaptainService captainService = new CaptainService(logging, testDb.Driver, settings, git, docks);
+                    captainService.OnLaunchAgent = async (Captain captain, Mission mission, Dock dock) =>
+                    {
+                        Mission cancelled = (await testDb.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
+                        cancelled.Status = MissionStatusEnum.Cancelled;
+                        await testDb.Driver.Missions.UpdateAsync(cancelled).ConfigureAwait(false);
+                        throw new InvalidOperationException("synthetic relaunch failure");
+                    };
+
+                    Vessel vessel = new Vessel("recover-vessel", "https://github.com/test/repo.git");
+                    vessel = await testDb.Driver.Vessels.CreateAsync(vessel).ConfigureAwait(false);
+
+                    Captain captain = new Captain("recover-captain");
+                    captain.State = CaptainStateEnum.Working;
+                    captain.Assignment = new Mission { Id = "msn_recover_test" };
+                    captain.Assignment ??= new Mission("fixture assignment"); captain.Assignment.DockId = "dck_recover_test";
+                    captain.RecoveryAttempts = 0;
+                    captain = await CaptainAssignmentFixture.CreateAsync(testDb.Driver, captain).ConfigureAwait(false);
+
+                    Mission mission = new Mission("Recover Mission");
+                    mission.Id = "msn_recover_test";
+                    mission.VesselId = vessel.Id;
+                    mission.CaptainId = captain.Id;
+                    mission.DockId = "dck_recover_test";
+                    mission.Status = MissionStatusEnum.InProgress;
+                    mission.ProcessId = 4444;
+                    mission = await testDb.Driver.Missions.CreateAsync(mission).ConfigureAwait(false);
+
+                    Dock dock = new Dock(vessel.Id);
+                    dock.Id = "dck_recover_test";
+                    dock.CaptainId = captain.Id;
+                    dock.WorktreePath = Path.Combine(Path.GetTempPath(), "armada_test_recover_" + Guid.NewGuid().ToString("N"));
+                    dock.Active = true;
+                    await testDb.Driver.Docks.CreateAsync(dock).ConfigureAwait(false);
+
+                    await captainService.TryRecoverAsync(captain).ConfigureAwait(false);
+
+                    AssertEqual(MissionStatusEnum.Cancelled, (await testDb.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!.Status, "the mission keeps the state it moved to");
+                    AssertEqual(0, (await testDb.Driver.Events.EnumerateByTypeAsync(MissionActivityEvents.Failed, 10).ConfigureAwait(false)).Count, "nothing says the mission failed");
+                    ArmadaEvent abandoned = (await testDb.Driver.Events.EnumerateByTypeAsync(MissionActivityEvents.RecoveryAbandoned, 10).ConfigureAwait(false)).Single();
+                    AssertEqual(mission.Id, abandoned.MissionId, "the event names the mission");
+                    AssertContains("synthetic relaunch failure", abandoned.Message, "and says why the recovery ended");
                 }
             }));
 
@@ -319,6 +375,10 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(12345, updatedMission.ProcessId, "Mission owns the relaunched process");
                     AssertEqual(1, git.IsRepositoryCalls, "Recovery should check whether the dock worktree is usable");
                     AssertEqual(0, git.RepairWorktreeCalls, "Recovery should not destructively repair a healthy worktree");
+                    ArmadaEvent again = (await testDb.Driver.Events.EnumerateByTypeAsync(MissionActivityEvents.RecoveryAttempted, 10).ConfigureAwait(false)).Single();
+                    AssertEqual(mission.Id, again.MissionId, "the recovery attempt names the mission");
+                    AssertEqual(captain.Id, again.CaptainId, "and the captain");
+                    AssertContains("Recovery attempt 1 of ", again.Message, "and which attempt it was");
                 }
             }));
 

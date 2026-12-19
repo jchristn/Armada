@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -238,6 +239,43 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("purge_takes_budgets_and_retrospectives", "Purging a tenant deletes its budgets and its retrospectives with their employees", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    TenantMetadata gone = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Gone Co")).ConfigureAwait(false);
+                    await testDb.Driver.Budgets.CreateAsync(new Budget { TenantId = gone.Id, Scope = BudgetScopeEnum.Tenant, Limit = 5 }).ConfigureAwait(false);
+                    await testDb.Driver.LineageRetrospectives.SaveAsync(new LineageRetrospective { TenantId = gone.Id, LineageId = "lin_gone", RootLineageId = "lin_gone", EmployeeIds = new List<string> { "emp_gone" } }).ConfigureAwait(false);
+                    TenantPurgeReceipt receipt = (await new TenantPurgeService(testDb.Driver, null, Logging()).PurgeAsync(gone.Id).ConfigureAwait(false))!;
+                    foreach (string table in new[] { "budgets", "lineage_retrospectives", "lineage_retrospective_employees" })
+                        AssertEqual(1L, receipt.Tables.Where(t => t.Table == table).Sum(t => t.Rows), table);
+                }
+            }));
+
+            cases.Add(CaseAsync("retention_of_findings_and_messages", "A plan's own days for findings and messages are stored and shorten the server's, and another tenant keeps its records", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    TenantMetadata plan = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Plan Co")).ConfigureAwait(false);
+                    TenantMetadata longer = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Longer Co")).ConfigureAwait(false);
+                    await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("No plan Co")).ConfigureAwait(false);
+                    await testDb.Driver.Tenants.UpsertEntitlementsAsync(new TenantEntitlements { TenantId = plan.Id, FindingRetentionDays = 14, MessageRetentionDays = 3 }).ConfigureAwait(false);
+                    await testDb.Driver.Tenants.UpsertEntitlementsAsync(new TenantEntitlements { TenantId = longer.Id, FindingRetentionDays = 400, MessageRetentionDays = 400 }).ConfigureAwait(false);
+                    TenantEntitlements read = (await testDb.Driver.Tenants.ReadEntitlementsAsync(plan.Id).ConfigureAwait(false))!;
+                    AssertEqual("14,3", read.FindingRetentionDays + "," + read.MessageRetentionDays);
+                    AssertThrows<ArgumentOutOfRangeException>(() => new TenantEntitlements { FindingRetentionDays = -1 }, "never negative");
+
+                    TenantRetentionPass pass = new TenantRetentionPass(testDb.Driver, new ArmadaSettings { DataRetentionDays = 0 }, Logging());
+                    RecordingRetained findings = new RecordingRetained(TenantRetentionKindEnum.Findings, 90);
+                    RecordingRetained messages = new RecordingRetained(TenantRetentionKindEnum.Messages, 90);
+                    pass.Retained.Add(findings);
+                    pass.Retained.Add(messages);
+                    AssertEqual(2, await pass.RunAsync().ConfigureAwait(false));
+                    AssertEqual(plan.Id + " 14", findings.Deleted.Single(), "the server's own pass does the 90 days of the others");
+                    AssertEqual(plan.Id + " 3", messages.Deleted.Single());
+                }
+            }));
+
             cases.Add(CaseAsync("harbor_over_limit_is_refused", "A new Harbor past MaxHarbors gets a refused handshake naming the limit; a known one still links", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
@@ -284,6 +322,24 @@ namespace Test.Shared.Suites.Services
                     AssertFalse(closedOther, "other tenant's link left open");
                     AssertFalse(manager.ConnectedHarborIds.Contains("hbr_closing"), "suspended Harbor no longer connected");
                     AssertTrue(manager.ConnectedHarborIds.Contains("hbr_open"), "other Harbor still connected");
+                }
+            }));
+
+            cases.Add(CaseAsync("usage_counts_releases_and_vault", "Tenant usage counts releases of the range, secrets, registries and tool servers of that tenant only", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    TenantMetadata one = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("One")).ConfigureAwait(false);
+                    TenantMetadata two = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Two")).ConfigureAwait(false);
+                    foreach (string tenant in new[] { one.Id, one.Id, two.Id }) await testDb.Driver.Releases.CreateAsync(new Release { TenantId = tenant, Title = "r" }).ConfigureAwait(false);
+                    await testDb.Driver.Registries.CreateAsync(new PackageRegistry { TenantId = one.Id, Name = "feed", Kind = RegistryKindEnum.Npm, Url = "http://127.0.0.1:9/" }).ConfigureAwait(false);
+                    ArmadaSettings settings = new ArmadaSettings();
+                    settings.DataDirectory = TestTemp.NewDirectory("hosted-usage");
+                    TenantProvisioningService provisioning = new TenantProvisioningService(testDb.Driver, settings, Logging());
+                    DateTime now = DateTime.UtcNow;
+                    TenantUsageSummary usage = await provisioning.GetUsageAsync(one.Id, null, now.AddMinutes(1)).ConfigureAwait(false);
+                    AssertEqual("2 1 0 0", usage.ReleasesInRange + " " + usage.Registries + " " + usage.Secrets + " " + usage.ToolServers);
+                    AssertEqual(0L, (await provisioning.GetUsageAsync(one.Id, now.AddDays(-3), now.AddDays(-2)).ConfigureAwait(false)).ReleasesInRange, "an earlier range");
                 }
             }));
 
@@ -339,5 +395,26 @@ namespace Test.Shared.Suites.Services
         }
 
         #endregion
+
+        private sealed class RecordingRetained : ITenantRetainedRecords
+        {
+            public List<string> Deleted { get; } = new List<string>();
+
+            public TenantRetentionKindEnum Kind { get; }
+
+            public int ServerDays { get; }
+
+            public RecordingRetained(TenantRetentionKindEnum kind, int serverDays)
+            {
+                Kind = kind;
+                ServerDays = serverDays;
+            }
+
+            public Task<int> DeleteBeforeAsync(string tenantId, DateTime beforeUtc, CancellationToken token = default)
+            {
+                Deleted.Add(tenantId + " " + Math.Round((DateTime.UtcNow - beforeUtc).TotalDays));
+                return Task.FromResult(1);
+            }
+        }
     }
 }

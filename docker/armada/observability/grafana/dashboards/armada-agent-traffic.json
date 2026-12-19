@@ -1,0 +1,353 @@
+{
+  "title": "Armada Agent Traffic",
+  "uid": "armada-agent-traffic",
+  "tags": [
+    "armada",
+    "organization"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "browser",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "links": [
+    {
+      "title": "Armada Organization",
+      "type": "link",
+      "url": "/d/armada-organization"
+    },
+    {
+      "title": "Armada Guards and Freezes",
+      "type": "link",
+      "url": "/d/armada-guards"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Consults in the last day",
+      "description": "Questions employees asked each other in the last 24 hours that were not refused.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(armada_consults_total{outcome!=\"refused\"}[24h]))",
+          "refId": "A",
+          "legendFormat": "consults"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Answered inside the call",
+      "description": "Share of consults of the last day whose answer came while the asker waited.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(armada_consults_total{outcome=\"answered\"}[24h])) / sum(increase(armada_consults_total{outcome!=\"refused\"}[24h]))",
+          "refId": "A",
+          "legendFormat": "answered"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Messages taken up in the last day",
+      "description": "Messages that a turn of their recipient read in the last 24 hours, by who sent them.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum by (kind) (increase(armada_messages_total{outcome=\"delivered\"}[24h]))",
+          "refId": "A",
+          "legendFormat": "{{kind}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Consults and messages refused in the last day",
+      "description": "No line, a freeze, a guard, a closed thread or an employee that takes no consults.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(armada_consults_total{outcome=\"refused\"}[24h])) + sum(increase(armada_messages_total{outcome=\"refused\"}[24h]))",
+          "refId": "A",
+          "legendFormat": "refused"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Consults",
+      "description": "Consults per hour by outcome. Ticketed was answered after the asker stopped waiting; timed_out reached the consult time.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_consults_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Time to an answer (p95)",
+      "description": "95th percentile of the time from a question to the end of its consult.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 5
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,outcome) (rate(armada_consults_duration_seconds_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Messages",
+      "description": "Messages per hour by sender, urgency and outcome.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "sum by (kind,urgency,outcome) (increase(armada_messages_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{kind}} {{urgency}} {{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Time until a message is read (p95)",
+      "description": "95th percentile of the time from sending a message to the turn that took it up.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,urgency) (rate(armada_messages_delivery_lag_seconds_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "{{urgency}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Guard trips of consults and messages",
+      "description": "Trips per hour of the guards that stop employees from keeping each other busy.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 21
+      },
+      "targets": [
+        {
+          "expr": "sum by (guard,action) (increase(armada_guards_trips_total{guard=~\"hop_limit|consult_stack|consult_time|thread_size|send_rate\"}[1h]))",
+          "refId": "A",
+          "legendFormat": "{{guard}} {{action}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Findings raised",
+      "description": "Findings per hour by what they are about and whether they block. Many about plans or specifications mean the work is planned badly, not built badly.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 29
+      },
+      "targets": [
+        {
+          "expr": "sum by (target,severity) (increase(armada_findings_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{target}} {{severity}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Answers to findings",
+      "description": "What addressees answer, and what the authors say about the answers. Many reopened answers mean fixes that do not hold.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 29
+      },
+      "targets": [
+        {
+          "expr": "sum by (disposition,verification) (increase(armada_findings_dispositions_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{disposition}} {{verification}}"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Time to the first answer of a finding (p95)",
+      "description": "How long a finding waits before its addressee answers it.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,disposition) (rate(armada_findings_time_to_disposition_seconds_bucket[6h])))",
+          "refId": "A",
+          "legendFormat": "{{disposition}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Disputes",
+      "description": "Findings that two employees argued over, and how they were decided.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_disputes_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    }
+  ]
+}

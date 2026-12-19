@@ -25,6 +25,12 @@ from armada_client.api.artifacts import (
     post_artifacts_by_id_attachments,
 )
 from armada_client.api.backup import get_backup, post_restore
+from armada_client.api.budgets import (
+    delete_budgets_by_id,
+    get_budgets_by_id,
+    post_budgets,
+    post_budgets_enumerate,
+)
 from armada_client.api.captain_selection import get_missions_by_id_captain_selection_history
 from armada_client.api.desks_and_inboxes import get_employees_by_id_desk, post_employees_by_id_inbox_enumerate
 from armada_client.api.employee_authority import post_employees_by_id_authority_enumerate
@@ -51,10 +57,14 @@ from armada_client.api.employees import (
     put_employees_by_id_envelopes,
 )
 from armada_client.api.executives import post_executives_enumerate
+from armada_client.api.findings import post_findings_by_id_dispose, post_findings_enumerate
 from armada_client.api.fleets import delete_fleets_by_id, post_fleets
+from armada_client.api.guards import delete_guards_by_setting, get_guards, get_guards_effective, put_guards
 from armada_client.api.handoff_artifacts import get_missions_by_id_handoff_artifacts
 from armada_client.api.hiring import post_employees_hire_preview
 from armada_client.api.inbox import get_inbox_preferences, put_inbox_preferences
+from armada_client.api.messages import get_message_threads_by_id, post_messages
+from armada_client.api.lineages import get_lineages_by_id_retrospective
 from armada_client.api.missions import post_missions
 from armada_client.api.notification_endpoints import (
     delete_notification_endpoints_by_id,
@@ -108,10 +118,18 @@ from armada_client.api.workspace import (
 from armada_client.models import (
     AgentCardDetail,
     AgentCardOverridesInput,
+    AgentMessage,
     ArchitectPlanInput,
     ArchitectPlanMissionInput,
     ArtifactAttachmentKindEnum,
     ArtifactAttachRequest,
+    Budget,
+    BudgetActionEnum,
+    BudgetEnumerateRequest,
+    BudgetMeasureEnum,
+    BudgetPeriodEnum,
+    BudgetRequest,
+    BudgetScopeEnum,
     DeliveryModeEnum,
     DeliveryPreferencesInput,
     DeliveryTierPreferenceInput,
@@ -128,15 +146,25 @@ from armada_client.models import (
     EmployeeToolRequest,
     EnumerationQuery,
     ErrorCode,
+    FindingDisposeRequest,
+    FindingDispositionEnum,
+    FindingEnumerateRequest,
+    FindingSubjectKindEnum,
     Fleet,
     FleetInput,
+    GuardEnum,
+    GuardLimitScopeEnum,
+    GuardSetRequest,
     HireOutcomeEnum,
     HireRequestInput,
     InboxTierEnum,
+    LineageRetrospective,
     ManifestApplyRequest,
     Memory,
     MemoryNoteRequest,
     MemoryScopeEnum,
+    MessageSendRequest,
+    MessageThreadDetail,
     Mission,
     MissionInput,
     NotificationEndpointRequest,
@@ -285,6 +313,45 @@ def test_mission_groups(client: ArmadaClient, vessel: Vessel) -> None:
     assert get_missions_by_id_captain_selection_history.sync(mission.id, client=client).total_records >= 0
     assert get_missions_by_id_handoff_artifacts.sync(mission.id, client=client).objects == []
     assert get_missions_by_id_submissions.sync(mission.id, client=client) is not None
+
+
+def test_budgets(client: ArmadaClient) -> None:
+    """A person sets a budget, changes it, reads it and clears it."""
+
+    def wanted(limit: float) -> BudgetRequest:
+        return BudgetRequest(
+            scope=BudgetScopeEnum.TENANT,
+            measure=BudgetMeasureEnum.TOKENS,
+            period=BudgetPeriodEnum.MONTH,
+            limit=limit,
+            action=BudgetActionEnum.WARN,
+        )
+
+    client.elevate(PASSWORD)
+    budget = post_budgets.sync(client=client, body=wanted(1_000_000_000))
+    assert isinstance(budget, Budget)
+    assert budget.status.reached is False
+    client.elevate(PASSWORD)
+    changed = post_budgets.sync(client=client, body=wanted(2_000_000_000))
+    assert (changed.id, changed.limit) == (budget.id, 2_000_000_000)
+    listed = post_budgets_enumerate.sync(client=client, body=BudgetEnumerateRequest(scope=BudgetScopeEnum.TENANT))
+    assert [b.id for b in listed.objects] == [budget.id]
+    client.elevate(PASSWORD)
+    assert delete_budgets_by_id.sync(budget.id, client=client).id == budget.id
+    with pytest.raises(ArmadaApiError) as caught:
+        get_budgets_by_id.sync(budget.id, client=client)
+    assert caught.value.status == 404
+
+
+def test_retrospective(client: ArmadaClient, vessel: Vessel) -> None:
+    """What an open lineage took so far."""
+    mission = post_missions.sync(
+        client=client, body=MissionInput(title="Count me", description="Nothing to do.", vessel_id=vessel.id)
+    )
+    retrospective = get_lineages_by_id_retrospective.sync(mission.lineage_id, client=client)
+    assert isinstance(retrospective, LineageRetrospective)
+    assert (retrospective.final, retrospective.missions) == (False, 1)
+    assert (retrospective.findings.recorded, retrospective.findings.total) == (True, 0)
 
 
 def test_employee_authority(client: ArmadaClient) -> None:
@@ -457,6 +524,18 @@ def test_hiring(client: ArmadaClient) -> None:
     assert preview.employee.name == "SDK Tester"
 
 
+def test_guards(client: ArmadaClient) -> None:
+    client.elevate(PASSWORD)
+    stored = put_guards.sync(client=client, body=GuardSetRequest(setting="lineageWork", limit=150))
+    assert (stored.scope, stored.limit) == (GuardLimitScopeEnum.TENANT, 150)
+    assert [limit.setting for limit in get_guards.sync(client=client).set_] == ["lineageWork"]
+    answer = get_guards_effective.sync(client=client, guard="LineageWork")
+    assert answer.guards[0].guard == GuardEnum.LINEAGE_WORK
+    assert answer.guards[0].limits[0].limit == 150
+    client.elevate(PASSWORD)
+    assert delete_guards_by_setting.sync("lineageWork", client=client).limit == 200
+
+
 def test_manifests(client: ArmadaClient) -> None:
     post_employees.sync(client=client, body=EmployeeCreateRequest(name="SDK manifest worker", duties=[DutyEnum.BUILD]))
     exported = get_organization_manifest.sync(client=client)
@@ -472,6 +551,27 @@ def test_manifests(client: ArmadaClient) -> None:
     )
     assert not broken.valid
     assert broken.errors
+
+
+def test_messages(client: ArmadaClient) -> None:
+    reader = post_employees.sync(client=client, body=EmployeeCreateRequest(name="SDK reader", duties=[DutyEnum.BUILD]))
+    sent = post_messages.sync(client=client, body=MessageSendRequest(to=[reader.id], body="Hold the release."))
+    assert isinstance(sent, AgentMessage)
+    assert sent.recipients[0].employee_id == reader.id
+    detail = get_message_threads_by_id.sync(sent.message_thread_id, client=client)
+    assert isinstance(detail, MessageThreadDetail)
+    assert [message.body_text for message in detail.messages] == ["Hold the release."]
+
+
+def test_findings(client: ArmadaClient) -> None:
+    page = post_findings_enumerate.sync(
+        client=client, body=FindingEnumerateRequest(subject_kind=FindingSubjectKindEnum.PLAN, unsettled_only=True)
+    )
+    assert all(finding.subject_kind == FindingSubjectKindEnum.PLAN for finding in page.objects)
+    answer = FindingDisposeRequest(disposition=FindingDispositionEnum.FIXED, commit_hash="1234567")
+    with pytest.raises(ArmadaApiError) as caught:
+        post_findings_by_id_dispose.sync("fnd_missing", client=client, body=answer)
+    assert caught.value.status == 404
 
 
 def test_publishing(client: ArmadaClient) -> None:

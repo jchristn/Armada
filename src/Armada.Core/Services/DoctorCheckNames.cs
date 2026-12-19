@@ -49,5 +49,10 @@ namespace Armada.Core.Services
         /// Triggers without a signing secret, or whose last deliveries were all refused or could not start (AG-5.7).
         /// </summary>
         public const string Triggers = "Triggers";
+
+        /// <summary>
+        /// The budgets in force that the caller may see. There is no such row without one.
+        /// </summary>
+        public const string Budgets = "Budgets";
     }
 }

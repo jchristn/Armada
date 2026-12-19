@@ -5,7 +5,7 @@ of three missions, one of them fails and is reworked, and the executive reports 
 When you want to know why something took four hours and nineteen missions, you open that one lineage.
 
 With this page you can find the lineage of a piece of work, read what it caused, freeze or close it, and understand the
-hop and depth numbers on missions. Lineages are also what the [guards](FREEZES.md#guards) count and what a lineage
+hop and depth numbers on missions. Lineages are also what the [guards](GUARDS.md) count and what a lineage
 [freeze](FREEZES.md) holds.
 
 ## Where a lineage starts
@@ -67,6 +67,24 @@ what runs now. See [FREEZES.md](FREEZES.md).
 Closing says the work is done. `POST /api/v1/lineages/{id}/close` answers `409` while a mission or a turn in it is
 unfinished: cancel that first. Only a person closes a lineage; a run gets `PersonOnly`. To stop a lineage that a guard froze
 for good, cancel its work and close it, rather than releasing the freeze.
+
+## Retrospectives
+
+When a lineage closes, Armada stores what it took. Nobody writes it; it is counted from the records.
+
+```bash
+armada lineage retro lin_abc123
+```
+
+It has the missions and how many failed, turns, rework rounds, findings and what became of them, disputes, escalations, guard
+trips, decisions by people and how long they waited, tokens, the time from opening to close, and the employees who took part.
+The retrospective of a root counts every lineage under it. While a lineage is open you get the counts so far, and nothing is
+stored. A lineage that opens again gets new counts when it closes.
+
+The executive that the lineage ran under gets a short notice, unless the lineage only talked. A settled finding also becomes a
+lesson in an employee's memory: one that was upheld goes to the employee it was about, and one that stayed rejected to the
+employee who raised it. A manager may cite a retrospective (`rtp_`) as evidence when it [retunes](RETUNING.md) an employee who
+took part.
 
 ## Following a lineage elsewhere
 

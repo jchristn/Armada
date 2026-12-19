@@ -35,6 +35,9 @@ namespace Armada.Core.Enums
         /// <summary>An employee may stop the work of the employees below it.</summary>
         FreezeBelow,
 
+        /// <summary>A freeze holds the employee, its lineage, its organization or the tenant.</summary>
+        Frozen,
+
         /// <summary>The tool has no declaration.</summary>
         Undeclared,
 

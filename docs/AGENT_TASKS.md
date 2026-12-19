@@ -15,6 +15,9 @@ A manager's run calls the MCP tool `assign_work` with one of its direct reports 
 | `Mission` | One mission is dispatched at once, run by the report | `vesselId`, `instructions`; a report with a mission duty; the manager's `Dispatch` |
 | `Voyage` | A voyage is dispatched at once on the vessel's pipeline or the one named | `vesselId`; the manager's `Dispatch` |
 
+A question that an employee asks another one with `consult_employee` makes a task too, of the kind `Consult`. It cannot be
+assigned with `assign_work`. See [CONSULTS_AND_MESSAGES.md](CONSULTS_AND_MESSAGES.md).
+
 Each assignment makes a task (`tsk_` prefix) in `agent_tasks`, with its history in `agent_task_events`. Its `State` uses
 the names of A2A: `Submitted`, `Working`, `InputRequired`, `AuthRequired`, `Completed`, `Failed`, `Canceled`, `Rejected`.
 A task carries the same attribution as other work: the employee it was assigned to, its revision, the executive at the top
@@ -102,7 +105,7 @@ ask again.
 
 Depth counts assignments inside assignments: a manager working on a task of depth 2 that assigns more work makes a task of
 depth 3. The setting is `guards.delegationDepth` with `enabled` and `limit`, like the other guards in
-[FREEZES.md](FREEZES.md).
+[GUARDS.md](GUARDS.md).
 
 ## Management turns
 

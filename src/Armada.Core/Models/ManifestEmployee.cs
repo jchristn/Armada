@@ -94,5 +94,17 @@ namespace Armada.Core.Models
         /// </summary>
         [CollectionBound(OrganizationManifest.MaxAuthorityAsks)]
         public List<ManifestAuthorityRequest> Authority { get; set; } = new List<ManifestAuthorityRequest>();
+
+        /// <summary>
+        /// Standing orders it follows.
+        /// </summary>
+        [CollectionBound(OrganizationManifest.MaxStandingOrders)]
+        public List<ManifestStandingOrder> StandingOrders { get; set; } = new List<ManifestStandingOrder>();
+
+        /// <summary>
+        /// Its envelopes, one per duty and tier.
+        /// </summary>
+        [CollectionBound(EmployeeEnvelope.MaxPerEmployee)]
+        public List<ManifestEnvelope> Envelopes { get; set; } = new List<ManifestEnvelope>();
     }
 }

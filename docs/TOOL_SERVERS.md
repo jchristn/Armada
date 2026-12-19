@@ -41,20 +41,28 @@ these applies, and the mission's log says why:
 
 | Reason | When |
 |---|---|
-| `WrongHost` | `Hosts` does not name the host of the run. In this release the Admiral does not yet send tool servers to a Harbor |
+| `WrongHost` | `Hosts` does not name the host of the run, or the run's Harbor is older than 2.0.0 and cannot be given tool servers |
 | `ShadowRun` | The run is a shadow run and the class is `Writes` or `Outward` |
 | `HarnessCannot` | The harness cannot take a server for one run, or cannot be kept to `AllowedTools` |
-| `NeedsSecret` | It has an `Environment` or `Headers` entry. It starts for a run only when each of them is granted to the employee for this tool server ([VAULT.md](VAULT.md#giving-a-secret-to-an-employee)), on the Admiral's host, with a harness that can pass them without writing them down: not Codex, Cursor, Pi or Mux |
+| `NeedsSecret` | It has an `Environment` or `Headers` entry. It starts for a mission only when each of them is granted to the employee for this tool server ([VAULT.md](VAULT.md#giving-a-secret-to-an-employee)), with a harness that can pass it privately (the last column below). A turn never gets one |
 
-| Harness | Takes servers | Keeps to `AllowedTools` | Where they are written |
-|---|---|---|---|
-| Claude Code | yes | after a probe: the other tools it listed are refused | the run's `--mcp-config` file |
-| Codex | yes | yes | `-c` overrides |
-| Gemini | yes | yes | the run's system settings file |
-| Cursor, pi | yes | no | a project file, restored or removed after the run |
-| Mux | yes | no | the run's server file |
-| OpenCode | yes | no | `OPENCODE_CONFIG_CONTENT` |
-| Antigravity, API endpoint, Custom | no | | |
+| Harness | Takes servers | Keeps to `AllowedTools` | Where they are written | Secret headers |
+|---|---|---|---|---|
+| Claude Code | yes | after a probe: the other tools it listed are refused | the run's `--mcp-config` file | yes |
+| Codex | yes | yes | `-c` overrides | yes |
+| Gemini | yes | yes | the run's system settings file | yes |
+| Cursor, pi | yes | no | a project file, restored or removed after the run | no: use a `Stdio` server |
+| Mux | yes | no | the run's server file | one |
+| OpenCode | yes | no | `OPENCODE_CONFIG_CONTENT` | no: use a `Stdio` server |
+| Antigravity, API endpoint, Custom | no | | | |
+
+A `Stdio` server's secret works with every harness that takes servers. Its value is written only in a file that the run's user alone
+can read, outside the workspace, and that goes with the run: the harness's own configuration, or a short start script that the
+configuration names. Codex gets a secret header in a variable of its own process, which Armada also keeps from the commands Codex
+runs. On Windows a value with a quote or a line break cannot be given to a `Stdio` server this way, and the launch says so.
+
+**On a Harbor**, the run gets the servers whose `Hosts` name that Harbor. The Harbor starts them, reads the secrets it holds
+itself, and leaves out a server whose secret it could not read. The job's log on that computer says which.
 
 Nothing is written to the host's own configuration, and what is written for a run goes when the run ends. A server of the
 same name in the host's own Codex configuration wins: the run does not get either.

@@ -109,6 +109,54 @@ namespace Armada.Core.Services.Organization
                     Scalar(sb, inner, "reason", request.Reason);
                 }
             }
+
+            if (employee.StandingOrders.Count > 0)
+            {
+                Line(sb, indent, "standingOrders:");
+                foreach (ManifestStandingOrder order in employee.StandingOrders) WriteStandingOrder(sb, indent + 2, order);
+            }
+
+            if (employee.Envelopes.Count > 0)
+            {
+                Line(sb, indent, "envelope:");
+                foreach (ManifestEnvelope envelope in employee.Envelopes) WriteEnvelope(sb, indent + 2, envelope);
+            }
+        }
+
+        private static void WriteStandingOrder(StringBuilder sb, int indent, ManifestStandingOrder order)
+        {
+            Line(sb, indent, "- title: " + Quote(order.Title));
+            int inner = indent + 2;
+            Scalar(sb, inner, "objective", order.Objective);
+            Scalar(sb, inner, "healthy", order.Healthy);
+            Scalar(sb, inner, "mayDo", order.MayDo);
+            Scalar(sb, inner, "escalateTo", order.EscalateTo);
+            Scalar(sb, inner, "schedule", order.Schedule?.ToString(), false);
+            Number(sb, inner, "minIntervalMinutes", order.MinIntervalMinutes);
+            Number(sb, inner, "maxIntervalMinutes", order.MaxIntervalMinutes);
+            Scalar(sb, inner, "cronExpression", order.CronExpression);
+            Scalar(sb, inner, "timeZone", order.TimeZone);
+            Scalar(sb, inner, "action", order.Action?.ToString(), false);
+            Scalar(sb, inner, "vessel", order.Vessel);
+            Scalar(sb, inner, "pipeline", order.Pipeline);
+            Scalar(sb, inner, "instructions", order.Instructions);
+            Scalar(sb, inner, "catchUp", order.CatchUp?.ToString(), false);
+            Scalar(sb, inner, "state", order.State?.ToString(), false);
+        }
+
+        private static void WriteEnvelope(StringBuilder sb, int indent, ManifestEnvelope envelope)
+        {
+            int start = sb.Length;
+            int inner = indent + 2;
+            Scalar(sb, inner, "duty", envelope.Duty?.ToString(), false);
+            Scalar(sb, inner, "tier", envelope.Tier?.ToString(), false);
+            Number(sb, inner, "maxFiles", envelope.MaxFiles);
+            Number(sb, inner, "maxSteps", envelope.MaxSteps);
+            Number(sb, inner, "maxContextTokens", envelope.MaxContextTokens);
+            if (envelope.Capabilities.Count > 0) Line(sb, inner, "capabilities: " + Flow(envelope.Capabilities));
+            Scalar(sb, inner, "reason", envelope.Reason);
+            // The dash of the entry goes before its first field.
+            if (sb.Length > start) sb[start + indent] = '-';
         }
 
         private static void WriteRouting(StringBuilder sb, int indent, ManifestRouting routing)

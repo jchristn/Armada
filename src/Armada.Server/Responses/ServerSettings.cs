@@ -10,7 +10,7 @@ namespace Armada.Server.Responses
     public class ServerSettings
     {
         /// <summary>
-        /// Data retention period in days for completed voyages, missions, signals, and events.
+        /// Data retention period in days for completed voyages, missions, and events.
         /// </summary>
         public int DataRetentionDays { get; set; } = 0;
 
@@ -268,6 +268,11 @@ namespace Armada.Server.Responses
         /// Routing from outcome data (RS-8.5, RS-8.6): ranking within a tier and profile tier suggestions.
         /// </summary>
         public RoutingDataSettings RoutingData { get; set; } = new RoutingDataSettings();
+
+        /// <summary>
+        /// What Armada asks of verifying employees (AG-7.15): the minimum detection rate for each tier, null where it is unset.
+        /// </summary>
+        public VerificationSettings Verification { get; set; } = new VerificationSettings();
 
         /// <summary>
         /// Runtime login settings: managed login root, verification and usage refresh intervals, idle sign-in renewal lead time and identity display.

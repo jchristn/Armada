@@ -878,7 +878,7 @@ namespace Armada.Core.Settings
         };
 
         /// <summary>
-        /// Data retention period in days for completed voyages, missions, signals, and events.
+        /// Data retention period in days for completed voyages, missions, and events.
         /// Records older than this are purged by the background expiry task.
         /// Set to 0 to disable automatic expiry. Must be >= 0.
         /// </summary>
@@ -1170,6 +1170,17 @@ namespace Armada.Core.Settings
         public GuardSettings Guards { get; set; } = new GuardSettings();
 
         /// <summary>
+        /// Missions that wait for an answer: how long a dock is kept and when the manager is told.
+        /// </summary>
+        public WaitingSettings Waiting
+        {
+            get => _Waiting;
+            set => _Waiting = value ?? new WaitingSettings();
+        }
+
+        private WaitingSettings _Waiting = new WaitingSettings();
+
+        /// <summary>
         /// Remote employees and peers (AG-4.12 to AG-4.15).
         /// </summary>
         public RemoteEmployeeSettings RemoteEmployees
@@ -1416,6 +1427,16 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// What Armada asks of the employees that verify work (AG-7.15). Never null; setting null restores the defaults, which
+        /// refuse nothing.
+        /// </summary>
+        public VerificationSettings Verification
+        {
+            get => _Verification;
+            set => _Verification = value ?? new VerificationSettings();
+        }
+
+        /// <summary>
         /// Vessel health evaluation settings (schedule, concurrency, freshness, scored criteria, thresholds).
         /// Never null; setting null restores the defaults.
         /// </summary>
@@ -1657,6 +1678,7 @@ namespace Armada.Core.Settings
         private EvaluationSettings _Evaluation = new EvaluationSettings();
         private ModelAlertSettings _ModelAlerts = new ModelAlertSettings();
         private RoutingDataSettings _RoutingData = new RoutingDataSettings();
+        private VerificationSettings _Verification = new VerificationSettings();
         private ExecutiveSettings _Executives = new ExecutiveSettings();
         private ConversationSettings _Conversations = new ConversationSettings();
         private CliPermissionSettings _Permissions = new CliPermissionSettings();

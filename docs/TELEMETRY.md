@@ -273,8 +273,16 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_elevations_total` | counter | `client`, `outcome` | Attempts to elevate a session |
 | `armada_attention_items_total`, `armada_attention_wait_seconds` | counter, histogram | `kind`, `outcome` | Items a person answered, and how long they waited |
 | `armada_attention_open` | gauge | `kind` | Items that wait for a person |
-| `armada_guards_trips_total` | counter | `guard`, `action` | Guards that tripped. `delegation_depth` is an assignment nested deeper than `Guards.DelegationDepth` allows; `fan_out_width` is one act that names more reports than `Guards.FanOutWidth` allows; `hop_limit` is work handed from agent to agent more often than `Guards.HopLimit` allows |
+| `armada_guards_trips_total` | counter | `guard`, `action` | Guards that tripped, one label per guard of [Guards](GUARDS.md#the-guards) in snake case. `action` is what the guard did: `refused`, `frozen`, `escalated` (to a manager or a person), `skipped`, `stopped` or `returned`. `budget` is a [budget](BUDGETS.md) that was used up, with the action `warned` or `frozen` |
 | `armada_assignments_total` | counter | `outcome` | Work a manager assigned with `assign_work`. `outcome` is `accepted` or `refused` when it is assigned, and `completed` or `failed` when its task ends |
+| `armada_consults_total` | counter | `outcome` | Questions an employee asked another. `outcome` is `answered` (inside the call), `ticketed` (answered later), `timed_out`, `refused` or `failed` |
+| `armada_consults_duration_seconds` | histogram | `outcome` | Time from a question to its answer, or to the end of a consult without one |
+| `armada_messages_total` | counter | `kind`, `urgency`, `outcome` | Messages to employees, per recipient. `kind` is the sender, `employee` or `person`; `outcome` is `delivered` (a turn took it up) or `refused` |
+| `armada_messages_delivery_lag_seconds` | histogram | `kind`, `urgency`, `outcome` | Time from sending a message to the turn that took it up |
+| `armada_escalations_total` | counter | `kind`, `level`, `outcome` | Steps of escalations. `kind` is `blocking` or `question`, `level` who holds it |
+| `armada_escalations_time_to_answer_seconds` | histogram | `kind`, `level`, `outcome` | Time from raising an escalation to its answer |
+| `armada_escalations_open` | gauge | none | Escalations that wait for an answer |
+| `armada_disputes_total` | counter | `outcome` | Disputes opened, and how they ended |
 | `armada_a2a_requests_total` | counter | `method` | A2A requests: `SendMessage`, `CancelTask`, `Card`, `ExtendedCard`, `Directory`, `KeySet` ([A2A_API.md](A2A_API.md)) |
 | `armada_a2a_tasks_total` | counter | `outcome` | A2A tasks: `accepted` or `rejected` when asked for, then the state each reached |
 | `armada_a2a_push_deliveries_total` | counter | `outcome` | Push notification attempts: `succeeded`, `retrying` or `abandoned` |
@@ -295,7 +303,27 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_triggers_fires_total` | counter | `kind`, `outcome` | Deliveries triggers received. `kind` is `webhook`, `event` or `github`; `outcome` is `accepted`, `bad_signature`, `replayed`, `too_large`, `rate_limited`, `disabled` or `ignored` ([TRIGGERS.md](TRIGGERS.md)) |
 
 The gauges are counted by the health check, at most once a minute. "Armada Attention and Escalations" and "Armada Guards and
-Freezes" and "Armada Organization" show these series, and "Armada A2A" those of A2A.
+Freezes" and "Armada Organization" show these series, "Armada Agent Traffic" those of consults, messages and findings, and
+"Armada A2A" those of A2A.
+
+### Findings and reviews
+
+Added in 2.0.0. No id, name or text is ever a label.
+
+| Prometheus series | Type | Labels | Meaning |
+|---|---|---|---|
+| `armada_findings_total` | counter | `severity`, `target` | Findings raised. `target` is what they are about, such as `change` or `plan` |
+| `armada_findings_dispositions_total` | counter | `disposition`, `verification` | Answers, counted with `verification` `pending` when they are given and again with `verified` or `reopened` when the author checks them |
+| `armada_findings_time_to_disposition_seconds` | histogram | `disposition`, `verification` | Time from a finding being raised to its first answer |
+| `armada_review_rounds` | histogram | none | Review rounds a piece of work took until it passed |
+
+A reviewer's precision is not a metric. Each finding stores `Upheld`: true when its addressee fixed or deferred it, or when a
+dispute over it was decided for its author. Precision is the upheld findings over the findings raised.
+
+Detection, which is how many defects a reviewer catches, is not a metric either. It needs changes whose defects are known, so it is
+counted from the stored reviews of seeded changes (`review_detections`): seeded defects reported over seeded defects present. Both
+measures, with their counts and intervals, are in `GET /api/v1/employees/{id}/track-record`. See
+[CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#do-the-reviewers-catch-defects).
 
 ### Traces across A2A
 
@@ -324,8 +352,9 @@ label. Search for it as structured metadata:
 ### Alert rules
 
 The stack loads `docker/armada/observability/prometheus-rules.yml`. `ArmadaLineageFrozen` fires when a lineage has been
-frozen for more than an hour, by a guard or by a person. `ArmadaA2AAuthenticationFailures` fires when many A2A requests carry
-a credential Armada refuses. Prometheus lists alerts at http://127.0.0.1:9090/alerts. The stack has no
+frozen for more than an hour, by a guard or by a person. `ArmadaGuardTripsHigh` fires when guards tripped more than 20 times
+in the last hour, for ten minutes: agents go in circles, or a limit is too low. `ArmadaA2AAuthenticationFailures` fires when
+many A2A requests carry a credential Armada refuses. Prometheus lists alerts at http://127.0.0.1:9090/alerts. The stack has no
 Alertmanager, so nobody is notified until you add yours to `prometheus.yml`.
 
 ## Docker stack

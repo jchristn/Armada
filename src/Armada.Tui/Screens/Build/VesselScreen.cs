@@ -199,6 +199,8 @@ namespace Armada.Tui.Screens.Build
             Action("workspace", "Open Workspace", () => Context.Navigate("/workspace/" + Uri.EscapeDataString(VesselId)), "w", () => Vessel != null, true);
             Action("health", "Health", ShowHealth, "h", () => Vessel != null, true);
             Action("history", "History", () => Context.Navigate(VesselsScreen.HistoryRoute(VesselId)), "H", () => Vessel != null, true);
+            Action("release-plan", "Publishing", () => new Publishing.ReleaseRunDialogs(Context).Plan(VesselId, Vessel!.Name), "p", () => Vessel != null, true);
+            Action("release-settings", "Release settings", () => new Publishing.VesselPublishingDialogs(Context).Open(VesselId, Vessel!.Name), "S", () => Vessel != null);
             Action("cleanup", "Cleanup", ShowCleanup, "c", () => Vessel != null, true);
             Action("edit", "Edit", Edit, "e", () => Vessel != null);
             Action("duplicate", "Duplicate", Duplicate, "u", () => Vessel != null);

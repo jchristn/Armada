@@ -205,25 +205,6 @@ namespace Armada.Server.Mcp.Tools
         }
 
         /// <summary>
-        /// Read a signal within the caller's scope.
-        /// </summary>
-        /// <param name="database">Database driver.</param>
-        /// <param name="caller">Caller.</param>
-        /// <param name="id">Signal id.</param>
-        /// <returns>The signal, or null when it does not exist or is outside the caller's scope.</returns>
-        public static async Task<Signal?> ReadSignalAsync(DatabaseDriver database, AuthContext caller, string? id)
-        {
-            if (database == null) throw new ArgumentNullException(nameof(database));
-            if (caller == null) throw new ArgumentNullException(nameof(caller));
-            if (String.IsNullOrEmpty(id)) return null;
-            // No tool open to a mission reads one.
-            if (McpRunScope.IsMissionRun(caller)) return null;
-            if (caller.IsAdmin) return await database.Signals.ReadAsync(id).ConfigureAwait(false);
-            if (caller.IsTenantAdmin) return await database.Signals.ReadAsync(caller.TenantId!, id).ConfigureAwait(false);
-            return await database.Signals.ReadAsync(caller.TenantId!, caller.UserId!, id).ConfigureAwait(false);
-        }
-
-        /// <summary>
         /// Read an objective (backlog item) within the caller's scope.
         /// </summary>
         /// <param name="database">Database driver.</param>

@@ -63,6 +63,11 @@ namespace Armada.Core.Authorization
         public AuthorityTargetEnum Target { get; set; } = AuthorityTargetEnum.None;
 
         /// <summary>
+        /// Whether a freeze holds the employee that would answer what waits for it.
+        /// </summary>
+        public bool IsFrozen { get; set; } = false;
+
+        /// <summary>
         /// Whether the act stops work with a freeze.
         /// </summary>
         public bool IsFreeze { get; set; } = false;

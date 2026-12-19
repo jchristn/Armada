@@ -16,10 +16,10 @@ _WIRE_NAMES = camel_names(
     "Number",
     "Severity",
     "Summary",
-    "Resolved",
     "File",
     "Line",
     "RequiredFix",
+    "FindingId",
 )
 
 
@@ -30,19 +30,19 @@ class HandoffFinding:
         number (int):
         severity (HandoffFindingSeverityEnum):
         summary (str):
-        resolved (bool):
         file (None | str | Unset):
         line (int | None | Unset):
         required_fix (None | str | Unset):
+        finding_id (None | str | Unset):
     """
 
     number: int
     severity: HandoffFindingSeverityEnum
     summary: str
-    resolved: bool
     file: None | str | Unset = UNSET
     line: int | None | Unset = UNSET
     required_fix: None | str | Unset = UNSET
+    finding_id: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -51,8 +51,6 @@ class HandoffFinding:
         severity = self.severity.value
 
         summary = self.summary
-
-        resolved = self.resolved
 
         file: None | str | Unset
         if isinstance(self.file, Unset):
@@ -72,6 +70,12 @@ class HandoffFinding:
         else:
             required_fix = self.required_fix
 
+        finding_id: None | str | Unset
+        if isinstance(self.finding_id, Unset):
+            finding_id = UNSET
+        else:
+            finding_id = self.finding_id
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -79,7 +83,6 @@ class HandoffFinding:
                 "Number": number,
                 "Severity": severity,
                 "Summary": summary,
-                "Resolved": resolved,
             }
         )
         if file is not UNSET:
@@ -88,6 +91,8 @@ class HandoffFinding:
             field_dict["Line"] = line
         if required_fix is not UNSET:
             field_dict["RequiredFix"] = required_fix
+        if finding_id is not UNSET:
+            field_dict["FindingId"] = finding_id
 
         return field_dict
 
@@ -99,8 +104,6 @@ class HandoffFinding:
         severity = HandoffFindingSeverityEnum(d.pop("Severity"))
 
         summary = d.pop("Summary")
-
-        resolved = d.pop("Resolved")
 
         def _parse_file(data: object) -> None | str | Unset:
             if data is None:
@@ -129,14 +132,23 @@ class HandoffFinding:
 
         required_fix = _parse_required_fix(d.pop("RequiredFix", UNSET))
 
+        def _parse_finding_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        finding_id = _parse_finding_id(d.pop("FindingId", UNSET))
+
         handoff_finding = cls(
             number=number,
             severity=severity,
             summary=summary,
-            resolved=resolved,
             file=file,
             line=line,
             required_fix=required_fix,
+            finding_id=finding_id,
         )
 
         handoff_finding.additional_properties = d

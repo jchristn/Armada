@@ -56,6 +56,16 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Join the teams under two employees.
         /// </summary>
-        ConnectTeams
+        ConnectTeams,
+
+        /// <summary>
+        /// Set a standing order.
+        /// </summary>
+        SetStandingOrder,
+
+        /// <summary>
+        /// Set an envelope.
+        /// </summary>
+        SetEnvelope
     }
 }

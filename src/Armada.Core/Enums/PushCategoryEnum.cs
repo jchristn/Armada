@@ -95,6 +95,12 @@ namespace Armada.Core.Enums
         KeyExpiry,
 
         /// <summary>
+        /// A release was published, failed, or stopped until a person acts (2.0.0).
+        /// </summary>
+        [EnumMember(Value = "ReleaseResult")]
+        ReleaseResult,
+
+        /// <summary>
         /// A root executive filed a brief for its owner (2.0.0, AG-5.10).
         /// </summary>
         [EnumMember(Value = "Brief")]

@@ -46,6 +46,8 @@ namespace Test.Shared.Suites.E2E
         // single object, a summary, or a bounded read rather than a collection of stored rows.
         private static readonly Dictionary<string, string> _SingleObjectReads = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["GET /api/v1/guards"] = "The guards, a fixed catalog, and the limits a person set for the tenant or a team; there are few, and a person sets each",
+            ["GET /api/v1/guards/effective"] = "One row for each guard defined in code",
             ["GET /api/v1/evaluation-sets"] = "The battery packs a person approved in one tenant; there are few, and a person adds each",
             ["GET /api/v1/executives/templates"] = "Fixed catalog defined in code",
             ["GET /api/v1/a2a/signing-keys"] = "A tenant's card signing keys that still verify: the active key and the ones rotated out within a2a.previousKeyDays, at most A2ACardSigning.MaxValidKeys (20)",
@@ -134,9 +136,11 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/vessels/{id}/readiness"] = "One readiness report",
             ["GET /api/v1/vessels/{id}/concurrency"] = "One vessel's concurrency report: counts, the 100 busiest holding voyages and the 100 longest waits",
             ["GET /api/v1/audit/agents/export"] = "A CSV file of at most 50,000 acts; more is refused. The page is POST /api/v1/audit/agents/enumerate",
+            ["GET /api/v1/employees/{id}/track-record"] = "One employee's track record: the 256 groups with the most attempts and the 256 measured last",
             ["GET /api/v1/employees/{id}/duties"] = "One employee's duties (EmployeeDuties): one entry per DutyEnum value at most",
             ["GET /api/v1/employees/{id}/agent-card"] = "One employee's Agent Card with its overrides and lint; at most 64 overridden skills and a 32 KiB card",
             ["GET /api/v1/employees/{id}/agent-card/lint"] = "One card's findings: at most one per skill and four more",
+            ["GET /api/v1/lineages/{id}/retrospective"] = "One record of counts for one lineage, with the ids of the employees that took part",
             ["GET /api/v1/employees/{id}/skills"] = "One employee's skills, attached (at most 64) and reaching it",
             ["GET /api/v1/employees/{id}/desk"] = "One employee's desk, every list at most 25 entries (Desk.MaxEntries) with Truncated",
             ["GET /api/v1/notification-endpoints/events"] = "Fixed catalog of the events an endpoint subscribes to, defined in code (NotificationEventCatalog)",
@@ -335,38 +339,6 @@ namespace Test.Shared.Suites.E2E
                 EnumerationResult<Job> firstPage = await JsonHelper.DeserializeAsync<EnumerationResult<Job>>(plain).ConfigureAwait(false);
                 AssertEqual(0, firstPage.Skip, "GET /jobs without parameters is page 1");
                 AssertEqual(100, firstPage.MaxResults, "of the bounded default size");
-            }));
-
-            cases.Add(Case("signals_rest_and_mcp_pages_match", "POST /signals/enumerate and MCP enumerate signals return the same pages and totals for the same filter", async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
-                HttpResponseMessage captainResponse = await fx.AuthClient.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(new { Name = "collection-parity-" + Guid.NewGuid().ToString("N").Substring(0, 8) })).ConfigureAwait(false);
-                Captain captain = await JsonHelper.DeserializeAsync<Captain>(captainResponse).ConfigureAwait(false);
-                for (int i = 0; i < 3; i++)
-                {
-                    using HttpResponseMessage created = await fx.AuthClient.PostAsync("/api/v1/signals", JsonHelper.ToJsonContent(new { Type = "Nudge", Payload = "parity " + i, ToCaptainId = captain.Id })).ConfigureAwait(false);
-                    AssertEqual(HttpStatusCode.Created, created.StatusCode, "signal " + i);
-                }
-
-                using HttpClient mcp = new HttpClient();
-                mcp.BaseAddress = fx.McpClient.BaseAddress;
-                mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
-                List<string> restIds = new List<string>();
-                List<string> mcpIds = new List<string>();
-                for (int page = 1; page <= 2; page++)
-                {
-                    EnumerationResult<Signal> rest = await PostPageAsync<Signal>(fx.AuthClient, "/api/v1/signals/enumerate", new { ToCaptainId = captain.Id, Skip = (page - 1) * 2, MaxResults = 2 }).ConfigureAwait(false);
-                    string text = ToolText(await McpTestCalls.CallToolAsync(mcp, "enumerate", new { entityType = "signals", toCaptainId = captain.Id, skip = (page - 1) * 2, maxResults = 2 }).ConfigureAwait(false));
-                    EnumerationResult<Signal> viaMcp = JsonHelper.Deserialize<EnumerationResult<Signal>>(text);
-                    AssertEqual(3L, rest.TotalRecords, "REST total");
-                    AssertEqual(rest.TotalRecords, viaMcp.TotalRecords, "MCP total matches REST");
-                    AssertEqual(PageCount.Of(rest), PageCount.Of(viaMcp), "MCP pages match REST");
-                    restIds.AddRange(rest.Objects.Select(s => s.Id));
-                    mcpIds.AddRange(viaMcp.Objects.Select(s => s.Id));
-                }
-
-                AssertEqual(3, restIds.Distinct().Count(), "REST pages cover every signal once");
-                AssertEqual(String.Join(",", restIds), String.Join(",", mcpIds), "MCP pages hold the same signals in the same order");
             }));
 
             cases.Add(Case("cli_permission_requests_enumerate_rest_and_mcp", "CLI permission requests page on REST and MCP with the same bounds and reject an invalid status", async () =>

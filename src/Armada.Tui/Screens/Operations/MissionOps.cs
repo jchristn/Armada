@@ -23,7 +23,7 @@ namespace Armada.Tui.Screens.Operations
         /// <summary>
         /// Statuses offered by the Missions list (no LandingFailed; the current status is excluded).
         /// </summary>
-        public static readonly string[] ListStatuses = new string[] { "Pending", "Blocked", "Assigned", "InProgress", "WaitingForApproval", "WorkProduced", "Testing", "Review", "Complete", "Failed", "Cancelled" };
+        public static readonly string[] ListStatuses = new string[] { "Pending", "Blocked", "Assigned", "InProgress", "WaitingForApproval", "AwaitingAnswer", "AwaitingAmendment", "WorkProduced", "Testing", "Review", "Complete", "Failed", "Cancelled" };
 
         /// <summary>
         /// Statuses offered by the Mission screen.

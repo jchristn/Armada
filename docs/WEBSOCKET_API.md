@@ -847,6 +847,19 @@ value, also across a restart.
 | `data.message` | string | Its name and the date. Never its value |
 | `data.createdUtc` | string | When, in UTC |
 
+### secret.granted, secret.grant_revoked, secret.withheld
+
+Broadcast (2.0.0) to the tenant when a secret is [granted](VAULT.md#giving-a-secret-to-an-employee), when a grant is taken back, and
+when a mission started without a secret that was granted to its employee. None of them holds a value.
+
+| Field | Type | What it is |
+|---|---|---|
+| `data.grantId`, `data.secretId` | string | The grant and its secret |
+| `data.employeeId`, `data.workflowProfileId`, `data.toolServerId` | string \| null | Who holds the grant. Not in `secret.withheld` |
+| `data.missionId`, `data.reason` | string | Only in `secret.withheld`: the mission, and why, for example `WrongHost` or `WrongRegistry` |
+| `data.message` | string | The same in words |
+| `data.createdUtc` | string | When, in UTC |
+
 ### secret.revealed
 
 Broadcast (2.0.0) when somebody read the value of a secret in the vault ([VAULT.md](VAULT.md#who-reveals-a-secret)). It goes
@@ -1523,7 +1536,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-670 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+691 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1902,12 +1915,10 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `update_cli_permission_rule` | `PUT /api/v1/cli-permissions/rules/{id}` | `id` | `CliPermissionRule` | TenantAdmin |
 | `delete_cli_permission_rule` | `DELETE /api/v1/cli-permissions/rules/{id}` | `id` |  | TenantAdmin |
 
-### Signals and events
+### Events and history
 
 | Command | Route | Fields | Body | Who |
 |---|---|---|---|---|
-| `list_signals` | `POST /api/v1/signals/enumerate` |  | `EnumerationQuery` | Authenticated |
-| `send_signal` | `POST /api/v1/signals` |  | `Signal` | TenantAdmin |
 | `list_events` | `POST /api/v1/events/enumerate` |  | `EnumerationQuery` | Authenticated |
 | `get_event` | `GET /api/v1/events/{id}` | `id` |  | Authenticated |
 | `delete_event` | `DELETE /api/v1/events/{id}` | `id` |  | TenantAdmin |
@@ -1999,6 +2010,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_inbox_item` | `GET /api/v1/inbox/{id}` | `id` |  | Authenticated |
 | `answer_inbox_item` | `POST /api/v1/inbox/{id}/answer` | `id` | `InboxAnswerRequest` | Authenticated |
 | `snooze_inbox_item` | `POST /api/v1/inbox/{id}/snooze` | `id` | `InboxSnoozeRequest` | Authenticated |
+| `dismiss_inbox_notices` | `POST /api/v1/inbox/dismiss` |  | `InboxDismissRequest` | Authenticated |
 | `get_delivery_preferences` | `GET /api/v1/inbox/preferences` |  |  | Authenticated |
 | `set_delivery_preferences` | `PUT /api/v1/inbox/preferences` |  | `DeliveryPreferences` | Authenticated |
 
@@ -2013,6 +2025,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `update_employee` | `PUT /api/v1/employees/{id}` | `id` | `EmployeeUpdateRequest` | Authenticated |
 | `retire_employee` | `DELETE /api/v1/employees/{id}` | `id` |  | Authenticated |
 | `get_employee_duties` | `GET /api/v1/employees/{id}/duties` | `id` |  | Authenticated |
+| `get_employee_track_record` | `GET /api/v1/employees/{id}/track-record` | `id` |  | Authenticated |
 | `get_employee_revision` | `GET /api/v1/employees/{id}/revisions/{number}` | `id`, `path.number` |  | Authenticated |
 | `rollback_employee` | `POST /api/v1/employees/{id}/revisions/{number}/rollback` | `id`, `path.number` | `EmployeeChangeNote` | Authenticated |
 | `list_authority` | `POST /api/v1/employees/{id}/authority/enumerate` | `id` | `EnumerationQuery` | Authenticated |
@@ -2072,11 +2085,29 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | Command | Route | Fields | Body | Who |
 |---|---|---|---|---|
 | `get_lineage` | `GET /api/v1/lineages/{id}` | `id` |  | Authenticated |
+| `get_lineage_retrospective` | `GET /api/v1/lineages/{id}/retrospective` | `id` |  | Authenticated |
 | `close_lineage` | `POST /api/v1/lineages/{id}/close` | `id` |  | Authenticated |
 | `freeze` | `POST /api/v1/freezes` |  | `FreezeRequest` | Authenticated |
 | `preview_freeze` | `POST /api/v1/freezes/preview` |  | `FreezeRequest` | Authenticated |
 | `get_freeze` | `GET /api/v1/freezes/{id}` | `id` |  | Authenticated |
 | `unfreeze` | `POST /api/v1/freezes/{id}/release` | `id` | `FreezeReleaseRequest` | Authenticated |
+
+### Consults and messages
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_consult` | `GET /api/v1/consults/{id}` | `id` |  | Authenticated |
+| `send_message` | `POST /api/v1/messages` |  | `MessageSendRequest` | Authenticated |
+| `get_message_thread` | `GET /api/v1/message-threads/{id}` | `id` |  | Authenticated |
+
+### Guards
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_guards` | `GET /api/v1/guards` |  |  | Authenticated |
+| `set_guard` | `PUT /api/v1/guards` |  | `GuardSetRequest` | Authenticated |
+| `clear_guard` | `DELETE /api/v1/guards/{setting}` | `id` |  | Authenticated |
+| `explain_guard` | `GET /api/v1/guards/effective` |  |  | Authenticated |
 
 ### Agent tasks
 
@@ -2085,6 +2116,30 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `create_agent_task` | `POST /api/v1/agent-tasks` |  | `AgentTaskCreateRequest` | Authenticated |
 | `get_agent_task` | `GET /api/v1/agent-tasks/{id}` | `id` |  | Authenticated |
 | `cancel_agent_task` | `POST /api/v1/agent-tasks/{id}/cancel` | `id` |  | Authenticated |
+
+### Escalations
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_escalation` | `GET /api/v1/escalations/{id}` | `id` |  | Authenticated |
+| `answer_escalation` | `POST /api/v1/escalations/{id}/answer` | `id` | `EscalationAnswerRequest` | Authenticated |
+| `pass_up_escalation` | `POST /api/v1/escalations/{id}/pass-up` | `id` | `EscalationPassUpRequest` | Authenticated |
+
+### Disputes
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_dispute` | `GET /api/v1/disputes/{id}` | `id` |  | Authenticated |
+| `decide_dispute` | `POST /api/v1/disputes/{id}/decide` | `id` | `DisputeDecisionRequest` | Authenticated |
+
+### Findings
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_finding` | `GET /api/v1/findings/{id}` | `id` |  | Authenticated |
+| `dispose_finding` | `POST /api/v1/findings/{id}/dispose` | `id` | `FindingDisposeRequest` | Authenticated |
+| `verify_finding` | `POST /api/v1/findings/{id}/verify` | `id` | `FindingVerifyRequest` | Authenticated |
+| `reopen_finding` | `POST /api/v1/findings/{id}/reopen` | `id` | `FindingVerifyRequest` | Authenticated |
 
 ### A2A
 
@@ -2126,6 +2181,14 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `wake_standing_order` | `POST /api/v1/standing-orders/{id}/wake` | `id` | `StandingOrderActRequest` | Authenticated |
 | `enumerate_standing_order_revisions` | `POST /api/v1/standing-orders/{id}/revisions/enumerate` | `id` | `EnumerationQuery` | Authenticated |
 | `get_wake` | `GET /api/v1/wakes/{id}` | `id` |  | Authenticated |
+
+### Budgets
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `set_budget` | `POST /api/v1/budgets` |  | `BudgetRequest` | Authenticated |
+| `get_budget` | `GET /api/v1/budgets/{id}` | `id` |  | Authenticated |
+| `clear_budget` | `DELETE /api/v1/budgets/{id}` | `id` |  | Authenticated |
 
 ### Directory and cards
 
@@ -2362,6 +2425,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `list_battery_runs` | `POST /api/v1/battery/runs/enumerate` |  | `BatteryRunQuery` | Authenticated |
 | `get_battery_run` | `GET /api/v1/battery/runs/{id}` | `id` |  | Authenticated |
 | `run_battery` | `POST /api/v1/battery/runs` |  | `BatteryRunRequest` | TenantAdmin |
+| `run_reviewer_battery` | `POST /api/v1/battery/reviewer-runs` |  | `ReviewerBatteryRequest` | TenantAdmin |
 | `cancel_battery_run` | `POST /api/v1/battery/runs/{id}/cancel` | `id` | `BatteryRunCancelRequest` | TenantAdmin |
 | `list_battery_results` | `POST /api/v1/battery/runs/{id}/results/enumerate` | `id` | `EnumerationQuery` | Authenticated |
 | `get_reliability_summary` | `GET /api/v1/reliability/summary` |  |  | Authenticated |
@@ -2455,7 +2519,6 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `missions` | `mission` | `POST /api/v1/missions/enumerate` |  |
 | `voyages` | `voyage` | `POST /api/v1/voyages/enumerate` |  |
 | `docks` | `dock` | `POST /api/v1/docks/enumerate` |  |
-| `signals` | `signal` | `POST /api/v1/signals/enumerate` |  |
 | `events` | `event` | `POST /api/v1/events/enumerate` |  |
 | `merge_queue` | `mergequeue`, `merge_entries` | `POST /api/v1/merge-queue/enumerate` |  |
 | `objectives` | `objective` | `POST /api/v1/objectives/enumerate` |  |
@@ -2481,12 +2544,20 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `conversation_tool_calls` | `conversation_tool_call` | `POST /api/v1/conversations/{id}/tool-calls/enumerate` | `id` |
 | `proposals` | `proposal` | `POST /api/v1/conversations/{id}/proposals/enumerate` | `id` |
 | `lineages` | `lineage` | `POST /api/v1/lineages/enumerate` |  |
+| `consults` | `consult` | `POST /api/v1/consults/enumerate` |  |
+| `messages` | `message` | `POST /api/v1/messages/enumerate` |  |
+| `message_threads` | `message_thread` | `POST /api/v1/message-threads/enumerate` |  |
 | `agent_tasks` | `agent_task` | `POST /api/v1/agent-tasks/enumerate` |  |
 | `reports` | `report` | `POST /api/v1/reports/enumerate` |  |
 | `notification_endpoints` | `notification_endpoint` | `POST /api/v1/notification-endpoints/enumerate` |  |
 | `standing_orders` | `standing_order` | `POST /api/v1/standing-orders/enumerate` |  |
 | `wakes` | `wake` | `POST /api/v1/wakes/enumerate` |  |
+| `escalations` | `escalation` | `POST /api/v1/escalations/enumerate` |  |
+| `disputes` | `dispute` | `POST /api/v1/disputes/enumerate` |  |
+| `findings` | `finding` | `POST /api/v1/findings/enumerate` |  |
 | `freezes` | `freeze` | `POST /api/v1/freezes/enumerate` |  |
+| `guard_events` | `guard_event` | `POST /api/v1/guards/events/enumerate` |  |
+| `budgets` | `budget` | `POST /api/v1/budgets/enumerate` |  |
 | `team_connections` | `team_connection`, `connections` | `POST /api/v1/team-connections/enumerate` |  |
 | `trials` | `trial` | `POST /api/v1/trials/enumerate` |  |
 | `employee_templates` | `employee_template` | `POST /api/v1/employee-templates/enumerate` |  |

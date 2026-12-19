@@ -9,6 +9,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console.Cli;
     using Armada.Core.Models;
     using Armada.Helm.Rendering;
+    using Armada.Tui.Screens.Publishing;
 
     /// <summary>
     /// List which run received which secret, when and on which host.
@@ -27,10 +28,11 @@ namespace Armada.Helm.Commands
             }
 
             Table table = TableRenderer.CreateTable("Secret uses (" + uses.Count + ")", null);
-            foreach (string column in new[] { "When", "Secret", "Run", "As", "Host", "Grant" }) table.AddColumn(column);
+            table.AddColumn(new TableColumn("When").Width(10));
+            table.AddColumn(ListNotes.NamedColumn("Secret and run", uses.Select(u => u.RunId)));
+            table.AddColumn(ListNotes.NamedColumn("How and grant", uses.Select(u => u.GrantId)));
             foreach (SecretUse use in uses)
-                table.AddRow(use.CreatedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), Markup.Escape(use.SecretName), Markup.Escape(use.RunId),
-                    Markup.Escape(use.DeliveryMode + (use.VariableName == null ? "" : " " + use.VariableName)), Markup.Escape(use.HarborId ?? "Admiral"), Markup.Escape(use.GrantId));
+                table.AddRow(ListNotes.When(use.CreatedUtc), ListNotes.Named(use.SecretName, use.RunId), ListNotes.Named(SecretText.Delivery(use.DeliveryMode) + (use.VariableName == null ? "" : " " + use.VariableName) + " on " + (use.HarborId ?? "Admiral"), use.GrantId));
             AnsiConsole.Write(table);
             return 0;
         }

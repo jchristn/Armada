@@ -123,11 +123,6 @@ namespace Armada.Core
         public static readonly int MaxLogLinesPerRequest = 5000;
 
         /// <summary>
-        /// Most signals one recent-signals read returns; a larger count is clamped.
-        /// </summary>
-        public static readonly int MaxRecentSignals = 1000;
-
-        /// <summary>
         /// Default maximum number of auto-recovery attempts per captain.
         /// </summary>
         public static readonly int DefaultMaxRecoveryAttempts = 3;
@@ -571,11 +566,6 @@ namespace Armada.Core
         public static readonly string DockIdPrefix = "dck_";
 
         /// <summary>
-        /// Signal ID prefix.
-        /// </summary>
-        public static readonly string SignalIdPrefix = "sig_";
-
-        /// <summary>
         /// Agent runtime ID prefix.
         /// </summary>
         public static readonly string AgentRuntimeIdPrefix = "art_";
@@ -837,9 +827,54 @@ namespace Armada.Core
         public static readonly string WakeIdPrefix = "wak_";
 
         /// <summary>
+        /// ID prefix for consults (AG-7.4).
+        /// </summary>
+        public static readonly string ConsultIdPrefix = "cns_";
+
+        /// <summary>
+        /// ID prefix for message threads (AG-7.5).
+        /// </summary>
+        public static readonly string MessageThreadIdPrefix = "mth_";
+
+        /// <summary>
+        /// ID prefix for messages between employees and people (AG-7.5).
+        /// </summary>
+        public static readonly string AgentMessageIdPrefix = "emg_";
+
+        /// <summary>
+        /// ID prefix for the recipients of a message.
+        /// </summary>
+        public static readonly string AgentMessageRecipientIdPrefix = "emr_";
+
+        /// <summary>
+        /// ID prefix for escalations: a question an employee raises to its manager.
+        /// </summary>
+        public static readonly string EscalationIdPrefix = "esc_";
+
+        /// <summary>
+        /// ID prefix for the history rows of escalations.
+        /// </summary>
+        public static readonly string EscalationStepIdPrefix = "ess_";
+
+        /// <summary>
         /// ID prefix for team connections (AG-3.11).
         /// </summary>
         public static readonly string TeamConnectionIdPrefix = "tcn_";
+
+        /// <summary>
+        /// Budget ID prefix.
+        /// </summary>
+        public static readonly string BudgetIdPrefix = "bdg_";
+
+        /// <summary>
+        /// Lineage retrospective ID prefix.
+        /// </summary>
+        public static readonly string RetrospectiveIdPrefix = "rtp_";
+
+        /// <summary>
+        /// ID prefix for what a review of a seeded change found (AG-7.15).
+        /// </summary>
+        public static readonly string ReviewDetectionIdPrefix = "rdt_";
 
         /// <summary>
         /// ID prefix for registries (AG-8.9).
@@ -885,6 +920,16 @@ namespace Armada.Core
         /// ID prefix for trials and shadow runs of a revision.
         /// </summary>
         public static readonly string RetuneTrialIdPrefix = "trl_";
+
+        /// <summary>
+        /// Finding ID prefix.
+        /// </summary>
+        public static readonly string FindingIdPrefix = "fnd_";
+
+        /// <summary>
+        /// Finding history step ID prefix.
+        /// </summary>
+        public static readonly string FindingEventIdPrefix = "fne_";
 
         /// <summary>
         /// Prefix for the push notification configurations of A2A tasks (a2a_push_configs).

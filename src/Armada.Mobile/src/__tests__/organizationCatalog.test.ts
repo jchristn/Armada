@@ -3,10 +3,14 @@ import { join } from 'path';
 import catalog from '@armada-i18n/armada.json';
 import { SLICE_FIT_KEYS } from '@dashboard/lib/sliceFitWords';
 import { WORKSPACE_KIND_TEXT } from '@dashboard/lib/workspaceKinds';
+import { DISPUTE_CHOICES, FINDING_ACT_TEXT, FINDING_DISPOSITION_TEXT, FINDING_SEVERITY_TEXT, FINDING_STATE_TEXT, REACH_TEXT } from '@dashboard/lib/feedback';
+import { FEEDBACK_KIND_TEXT, FREEZE_ACTION_TEXT } from '@dashboard/lib/feedbackWords';
+import { GUARD_TEXT } from '@dashboard/lib/freezes';
+import { GUARD_HELP_TEXT } from '@dashboard/lib/guards';
+import { CATEGORY_TEXT } from '../push/categoryLabels';
 import { EXPOSURE_TEXT } from '../screens/organization/EmployeeSummary';
 import { SECRET_KIND_TEXT } from '../screens/system/VaultTab';
 import { EXECUTIVE_RECORD_KEYS } from '@dashboard/lib/executiveRecords';
-import { CATEGORY_TEXT } from '../push/categoryLabels';
 import { NOTE_SCOPE_TEXT } from '../screens/organization/PinnedNotes';
 import { DUTIES, DUTY_DESCRIPTIONS, DUTY_EXPLANATION, GENERAL_NOTICE } from '../lib/duties';
 
@@ -35,6 +39,12 @@ describe('strings of the organization, the duties and the contract check', () =>
       ...fileLiterals('components/approvals/OrganizationRequestDetails.tsx'),
       // AG-4.29: who waits for an answer and the vault by name.
       ...fileLiterals('components/approvals/ProposalCard.tsx'), ...fileLiterals('screens/system/VaultTab.tsx'), ...Object.values(EXPOSURE_TEXT), ...Object.values(SECRET_KIND_TEXT),
+      // AG-7.26: questions, disputes, limits, findings and messages, with the words the surfaces share.
+      ...['EscalationCard', 'DisputeCard', 'FreezeCard', 'FeedbackFrame', 'NeedsYouCard'].flatMap((name) => fileLiterals(`components/approvals/${name}.tsx`)),
+      ...fileLiterals('screens/operations/LineageFeedback.tsx'), ...Object.values(FEEDBACK_KIND_TEXT), ...Object.values(FREEZE_ACTION_TEXT), ...Object.values(REACH_TEXT),
+      ...Object.values(FINDING_STATE_TEXT), ...Object.values(FINDING_SEVERITY_TEXT), ...Object.values(FINDING_DISPOSITION_TEXT), ...Object.values(FINDING_ACT_TEXT),
+      ...DISPUTE_CHOICES.flatMap((choice) => [choice.label, choice.help]), ...Object.values(GUARD_HELP_TEXT), ...Object.values(GUARD_TEXT),
+      ...Object.values(CATEGORY_TEXT).flatMap((category) => [category.label, category.description]),
       'A secret or a token is never revealed on a phone. Reveal it in the dashboard.', 'Vault',
       // AG-5.25: briefs, standing orders, wakes, agent acts, pinned notes, and what reaches a person and this phone.
       ...literals('screens/reports'), ...literals('screens/standingOrders'), ...fileLiterals('screens/activity/AgentActsList.tsx'), ...fileLiterals('screens/executives/ExecutiveDetailScreen.tsx'),

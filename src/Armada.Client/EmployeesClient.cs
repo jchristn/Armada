@@ -139,6 +139,20 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// GET /api/v1/employees/{id}/track-record: its work, the findings it raised, and how well it catches seeded defects.
+        /// </summary>
+        /// <param name="id">Employee id (emp_ prefix).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The track record.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response (404 when not visible), timeout, or transport failure.</exception>
+        [DashboardExport("getEmployeeTrackRecord")]
+        public Task<EmployeeTrackRecordReport?> GetTrackRecordAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<EmployeeTrackRecordReport>($"{Item(id)}/track-record", null, token);
+        }
+
+        /// <summary>
         /// POST /api/v1/employees/{id}/revisions/enumerate: one page of revisions, newest first.
         /// </summary>
         /// <param name="id">Employee id (emp_ prefix).</param>

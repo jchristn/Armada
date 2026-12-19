@@ -87,6 +87,7 @@ Server to Harbor:
 | `heartbeatAck` | `HarborHeartbeatAck` | acknowledge a heartbeat that carries a `sequence`, so the Harbor can time the link's round trip |
 | `runtimeLoginSetSecret` | `HarborRuntimeLoginSetSecretRequest` | store (or, with a null `apiKey`, remove) an API-key runtime login's key in the login directory on the Harbor host, owner-only (1.6.0, only to a Harbor that advertises `runtime-logins`) |
 | `heldSecretList` | `HarborHeldSecretList` | the secrets whose values belong on the Harbor's computer (id, name, kind, description), the ones a person deleted, and the reveals that were recorded; never a value (2.0.0, `held-secrets-v1`) |
+| `registryProbe` | `HarborRegistryProbeRequest` | ask a package registry about a version with a key the Harbor holds: the registry's kind and address, package, version and a reference to the secret; never a value (2.0.0, `registry-probe-v1`) |
 | `runtimeLoginProbe` | `HarborRuntimeLoginProbeRequest` | verify one runtime login on the Harbor host with the harness's own status command and the login's environment (1.6.0, `runtime-logins`) |
 | `runtimeLoginDiscover` | `HarborRuntimeLoginDiscoverRequest` | list and probe the login locations on the Harbor host: each installed harness's host default and the directories under the managed root (1.6.0, `runtime-logins`) |
 | `runtimeLoginSignIn` | `HarborRuntimeLoginSignInRequest` | create a login's directory owner-only on the Harbor host when needed and return its sign-in commands per shell; nothing is executed (1.6.0, `runtime-logins`) |
@@ -107,6 +108,7 @@ Harbor to server:
 | `dockResult` | `HarborDockResult` | the result of a dock request |
 | `fileResult` | `HarborFileResult` | the result of a file request |
 | `heldSecretReport` | `HarborHeldSecretReport` | which secrets have a value on the Harbor's computer, since when and until when, and the reveals made there that the Admiral has not confirmed; never a value. Sent after the handshake and within seconds of a change. The Admiral answers with `heldSecretList` (2.0.0) |
+| `registryProbeResult` | `HarborRegistryProbeResult` | what the registry said, or why it was not asked. An answer that repeats the key is not passed on (2.0.0) |
 | `runtimeLoginSetSecretResult` | `HarborRuntimeLoginSetSecretResult` | the result of a set-secret request: `success`, the key's four-character `apiKeyPreview`, `resolvedDirectory`, an access `warning`, or an `error`; never the key |
 | `runtimeLoginProbeResult` | `HarborRuntimeLoginProbeResult` | the observed `status`, `statusDetail`, `accountEmail`, `accountOrganization`, `accountPlan` and `loginExpiresUtc`; never a token |
 | `runtimeLoginDiscoverResult` | `HarborRuntimeLoginDiscoverResult` | the probed `candidates` (runtime, mode, directory, status, email, plan) |
@@ -148,6 +150,11 @@ predates them ignores them.
 | `lastRoundTripMs` | Round-trip time of the most recent acknowledged heartbeat in this session, in milliseconds: from the Harbor writing that heartbeat to the socket (not from queueing it, so output queued ahead of it does not count) to the Harbor reading the matching `heartbeatAck`, timed on the Harbor's monotonic clock. Null on the first heartbeat of a session and while no acknowledgement has arrived. An acknowledgement that matches no recent heartbeat is ignored. |
 | `reconnectCount` | How many times this Harbor process re-established its link after its first accepted session. The Harbor app keeps the count across sessions (one `HarborLinkStatistics` shared by every session's `HarborLinkClient`). |
 | `lastReconnectUtc` | When this Harbor process last re-established its link (UTC, the Harbor's clock), or null when it has not reconnected. |
+
+A `heartbeatAck` also carries `heldJobIds`: the Harbor's running jobs whose work a freeze holds. It is the state as of the
+heartbeat before, so the lookup does not delay the acknowledgement, and it replaces what the Harbor knew. The Harbor only shows
+it; the Admiral enforces the freeze. It is absent before the first lookup and from an Admiral that does not send it, and a Harbor
+that does not know it ignores it.
 
 The Admiral accumulates heartbeats per Harbor per minute (heartbeat count, round-trip count, total, and largest, and the
 latest reconnect counters) and writes one `harbor_link_samples` row per Harbor per minute. It also records the link's
@@ -197,7 +204,7 @@ label the job on the Harbor.
 | `streamJsonOutput` | Run a Claude Code captain with `--output-format stream-json --include-partial-messages`, or a Codex captain with `codex exec --json` (chat turns: streaming and per-turn telemetry). Ignored for other runtimes; a Harbor that predates the Codex case runs Codex in plain text, which the Admiral also reads. |
 | `showThinking` | Ask the runtime to surface the model's reasoning (Mux `--show-thinking`). |
 | `returnFinalMessage` | Have the runtime write its final-message artifact (Codex `--output-last-message`, Mux) to a Harbor-side file outside the working directory, and send its content back as one `output` message on the `FinalMessage` stream just before `exited`. |
-| `jobKind` | What the launch is for, as a string: `Mission`, `AskTurn`, `Wake` (a standing order or a trigger woke the employee), `ContextBuild`, `ModelProbe`, `UsageProbe` or `Other`. Informational: the Harbor shows it in its job list and names its job logs with it. A value the Harbor does not know is treated as unknown, never refused. |
+| `jobKind` | What the launch is for, as a string: `Mission`, `AskTurn`, `Wake` (a standing order or a trigger woke the employee), `Consult` (a turn that answers another employee), `ContextBuild`, `ModelProbe`, `UsageProbe` or `Other`. Informational: the Harbor shows it in its job list and names its job logs with it. A value the Harbor does not know is treated as unknown, never refused. |
 | `missionId` | The mission a `Mission` launch runs. Informational. |
 | `captainId` | The captain the launch runs as. Informational. |
 | `structuredProgress` | Run a mission with the runtime's structured output (Claude Code `--output-format stream-json`, Codex `exec --json`) and decode it on the Harbor: the readable output the CLI prints in text mode (Claude Code's final reply, Codex's last agent message) goes out on the `Stdout` stream as before, and the captain's latest activity as `activity` messages. Ignored for other runtimes, which stay plain text. A Harbor that predates it ignores it and runs plain text, which the Admiral reads the same way; an Admiral that predates it never sets it, so it never receives `activity`. See [Mission progress streaming](CAPTAINS.md#mission-progress-streaming). |
@@ -345,6 +352,8 @@ the Admiral falls back to it: the launch still goes to that Harbor and nothing n
 | `api-model-warmup-v1` | loads an Ollama model with `keep_alive` before the first turn | 1.5.0 |
 | `runtime-logins` | applies a launch's runtime login on the Harbor host and accepts `runtimeLoginSetSecret`, `runtimeLoginCleanup`, `runtimeLoginProbe`, `runtimeLoginDiscover`, `runtimeLoginSignIn` and `runtimeLoginImport`; unlike the flags above, a bound captain is refused (not downgraded) on a Harbor without it | 1.6.0 |
 | `held-secrets-v1` | keeps secrets on its own computer only, reports them with `heldSecretReport` and takes `heldSecretList` | 2.0.0 |
+| `tool-servers-v1` | starts a run with the tool servers it was granted, and resolves their secrets on its own computer | 2.0.0 |
+| `registry-probe-v1` | asks a package registry with a key only it can read | 2.0.0 |
 | `secret-delivery-v1` | takes `secrets` on `launch` and on a command request: each names a grant and says variable or file, with a reference that the Harbor reads from its own store, or a value when the grant names this Harbor. It hands them to that process alone, removes files at its end, takes the values out of everything it sends and logs, and reports the ids of the grants it used. A run whose secrets a Harbor without this flag cannot take starts without them | 2.0.0 |
 | `runtime-login-terminal` | accepts `runtimeLoginOpenTerminal` and opens a sign-in terminal on the Harbor's desktop with the launcher the Logins tab uses. Advertised only by a Harbor with a desktop session (not a container, a Windows service, or Linux without `DISPLAY` or `WAYLAND_DISPLAY`), so it is not expected of every Harbor and its absence is not "update recommended"; a login's sign-in guidance reports `CanOpenTerminal` only when its Harbor advertises it (the checkout `open-terminal` capability does not count) | 1.6.0 |
 

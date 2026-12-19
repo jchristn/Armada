@@ -32,7 +32,7 @@ enumerate({ entityType: "employees" })
 // MCP: check built-in pipelines exist
 enumerate({ entityType: "pipelines" })
 
-// Expected: WorkerOnly, Reviewed, Tested, FullPipeline, Recorded
+// Expected: WorkerOnly, Reviewed, Tested, FullPipeline, Recorded, Release
 ```
 
 ---

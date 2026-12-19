@@ -83,21 +83,6 @@ namespace Armada.Core.Models
         public string? EventType { get; set; }
 
         /// <summary>
-        /// Filter by signal type (signals only).
-        /// </summary>
-        public string? SignalType { get; set; }
-
-        /// <summary>
-        /// Filter by recipient captain identifier (signals only).
-        /// </summary>
-        public string? ToCaptainId { get; set; }
-
-        /// <summary>
-        /// Whether to return only unread signals (signals only).
-        /// </summary>
-        public bool? UnreadOnly { get; set; }
-
-        /// <summary>
         /// Filter by parent mission (missions only): the direct children of this logical mission.
         /// </summary>
         public string? ParentMissionId { get; set; }
@@ -123,7 +108,7 @@ namespace Armada.Core.Models
         public string? LoginId { get; set; }
 
         /// <summary>
-        /// Return only what belongs to this lineage (artifacts, agent tasks, wakes and memories). Null or empty applies no lineage filter.
+        /// Return only what belongs to this lineage (artifacts, agent tasks, wakes, memories, messages, consults, findings, disputes, escalations and guard trips). Null or empty applies no lineage filter.
         /// </summary>
         public string? LineageId { get; set; }
 
@@ -230,15 +215,6 @@ namespace Armada.Core.Models
 
             val = queryGetter("type");
             if (!String.IsNullOrEmpty(val)) EventType = val;
-
-            val = queryGetter("signalType");
-            if (!String.IsNullOrEmpty(val)) SignalType = val;
-
-            val = queryGetter("toCaptainId");
-            if (!String.IsNullOrEmpty(val)) ToCaptainId = val;
-
-            val = queryGetter("unreadOnly");
-            if (!String.IsNullOrEmpty(val) && bool.TryParse(val, out bool uo)) UnreadOnly = uo;
 
             val = queryGetter("parentMissionId");
             if (!String.IsNullOrEmpty(val)) ParentMissionId = val;

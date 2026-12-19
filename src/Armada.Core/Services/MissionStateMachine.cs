@@ -1,5 +1,7 @@
 namespace Armada.Core.Services
 {
+    using System.Collections.Generic;
+    using System.Linq;
     using Armada.Core.Enums;
 
     /// <summary>
@@ -11,6 +13,25 @@ namespace Armada.Core.Services
     /// </summary>
     public static class MissionStateMachine
     {
+        /// <summary>
+        /// Statuses of a mission whose run has ended and that waits for an answer: an approval or a command decision, the answer to
+        /// an escalation, or an amended plan. It holds no seat, and only the answer starts it again.
+        /// </summary>
+        public static readonly IReadOnlyList<MissionStatusEnum> WaitingStatuses = new[]
+        {
+            MissionStatusEnum.WaitingForApproval, MissionStatusEnum.AwaitingAnswer, MissionStatusEnum.AwaitingAmendment
+        };
+
+        /// <summary>
+        /// Whether a mission waits for an answer (see <see cref="WaitingStatuses"/>).
+        /// </summary>
+        /// <param name="status">Status to classify.</param>
+        /// <returns>True when it waits.</returns>
+        public static bool IsWaiting(MissionStatusEnum status)
+        {
+            return WaitingStatuses.Contains(status);
+        }
+
         /// <summary>
         /// Whether a transition from one status to another is legal. Terminal statuses
         /// (Complete, Failed, Cancelled) permit no further transitions.
@@ -48,6 +69,8 @@ namespace Armada.Core.Services
                         || target == MissionStatusEnum.Cancelled;
 
                 case MissionStatusEnum.WaitingForApproval:
+                case MissionStatusEnum.AwaitingAnswer:
+                case MissionStatusEnum.AwaitingAmendment:
                     return target == MissionStatusEnum.Cancelled;
 
                 case MissionStatusEnum.WorkProduced:
@@ -90,7 +113,7 @@ namespace Armada.Core.Services
         /// Whether Armada itself may move a mission from <paramref name="current"/> to <paramref name="target"/>. This is
         /// <see cref="IsValidTransition"/> (the operator table) plus the edges only Armada's own handlers take: requeueing
         /// an in-flight or produced mission (redispatch, tier-up, rework, output repair, no-op retry), parking one on a command
-        /// prompt and requeueing it on the answer, restarting a
+        /// prompt, an escalation or a plan and requeueing it on the answer, restarting a
         /// finished one, verifying after a clean exit, failing or holding produced work for review, failing an approved
         /// stage whose handoff failed, and settling an incident. A non-terminal status may also be rewritten to itself to update the mission's other fields.
         /// </summary>
@@ -115,10 +138,12 @@ namespace Armada.Core.Services
                         || current == MissionStatusEnum.LandingFailed
                         || current == MissionStatusEnum.Failed
                         || current == MissionStatusEnum.Cancelled
-                        || current == MissionStatusEnum.WaitingForApproval;
+                        || IsWaiting(current);
 
                 case MissionStatusEnum.WaitingForApproval:
-                    // Nobody answered a command prompt in time. The answer requeues it.
+                case MissionStatusEnum.AwaitingAnswer:
+                case MissionStatusEnum.AwaitingAmendment:
+                    // A run that cannot go on without an answer: a command prompt or a proposal, an escalation, a plan. The answer requeues it.
                     return current == MissionStatusEnum.InProgress || current == MissionStatusEnum.Testing;
 
                 case MissionStatusEnum.Verifying:
@@ -129,7 +154,7 @@ namespace Armada.Core.Services
                     return current == MissionStatusEnum.Complete
                         || current == MissionStatusEnum.Pending
                         || current == MissionStatusEnum.Blocked
-                        || current == MissionStatusEnum.WaitingForApproval
+                        || IsWaiting(current)
                         || current == MissionStatusEnum.Assigned
                         || current == MissionStatusEnum.WorkProduced
                         || current == MissionStatusEnum.PullRequestOpen;

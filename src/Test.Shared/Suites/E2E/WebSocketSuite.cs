@@ -31,7 +31,7 @@ namespace Test.Shared.Suites.E2E
     /// <summary>
     /// End-to-end coverage for the Admiral WebSocket surface: the status snapshot handshake,
     /// broadcast events triggered through the REST API, and the command channel that mirrors the
-    /// REST fleet/vessel/voyage/mission/captain/signal/merge-queue/enumerate actions. Ported from the
+    /// REST fleet/vessel/voyage/mission/captain/merge-queue/enumerate actions. Ported from the
     /// retired automated <c>WebSocketTests</c> suite; each case opens a raw WebSocket to the shared
     /// server obtained through <see cref="E2EServerFixture"/>.
     /// </summary>
@@ -1263,40 +1263,6 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual("stopped", data.Status);
             }));
 
-            // Signal Tests
-            cases.Add(CaseAsync("list_signals_empty_returns_empty_list", "ListSignals_Empty_ReturnsEmptyList", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                int restPort = fx.RestPort;
-
-                JsonElement resp = await WsCommandAsync(restPort, "list_signals").ConfigureAwait(false);
-                AssertEqual("command.result", resp.GetProperty("type").GetString());
-                AssertEqual("list_signals", resp.GetProperty("action").GetString());
-            }));
-
-            cases.Add(CaseAsync("send_signal_returns_created_signal", "SendSignal_ReturnsCreatedSignal", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                int restPort = fx.RestPort;
-
-                JsonElement resp = await WsCommandAsync(restPort, "send_signal", new { data = new { Type = "Nudge", Payload = "hello" } }).ConfigureAwait(false);
-                AssertEqual("command.result", resp.GetProperty("type").GetString());
-                AssertEqual("send_signal", resp.GetProperty("action").GetString());
-                Signal data = DeserializeData<Signal>(resp);
-                AssertStartsWith("sig_", data.Id);
-            }));
-
-            cases.Add(CaseAsync("list_signals_after_send_returns_signal", "ListSignals_AfterSend_ReturnsSignal", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                int restPort = fx.RestPort;
-
-                await WsCommandAsync(restPort, "send_signal", new { data = new { Type = "Mail", Payload = "test-mail" } }).ConfigureAwait(false);
-                JsonElement resp = await WsCommandAsync(restPort, "list_signals").ConfigureAwait(false);
-                EnumerationResult<Signal> data = DeserializeData<EnumerationResult<Signal>>(resp);
-                AssertTrue(data.TotalRecords >= 1);
-            }));
-
             // Event Tests
             cases.Add(CaseAsync("list_events_returns_event_list", "ListEvents_ReturnsEventList", TestTags.Positive, async () =>
             {
@@ -1572,15 +1538,6 @@ namespace Test.Shared.Suites.E2E
                 int restPort = fx.RestPort;
 
                 JsonElement resp = await WsCommandAsync(restPort, "enumerate", new { entityType = "docks" }).ConfigureAwait(false);
-                AssertEqual("command.result", resp.GetProperty("type").GetString());
-            }));
-
-            cases.Add(CaseAsync("enumerate_signals_returns_result", "Enumerate_Signals_ReturnsResult", TestTags.Positive, async () =>
-            {
-                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
-                int restPort = fx.RestPort;
-
-                JsonElement resp = await WsCommandAsync(restPort, "enumerate", new { entityType = "signals" }).ConfigureAwait(false);
                 AssertEqual("command.result", resp.GetProperty("type").GetString());
             }));
 

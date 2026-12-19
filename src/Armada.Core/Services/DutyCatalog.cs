@@ -39,7 +39,7 @@ namespace Armada.Core.Services
                 PromptTemplateName = "employee.architect",
                 FallbackPrompt = "You are an Armada architect agent. Analyze the codebase and decompose the objective into bounded, independently verifiable slices. Use parent only where a slice needs another's code, and give slices that can run at the same time disjoint ownedPaths.",
                 OutputContract = StageSubmissionKindEnum.Plan,
-                ToolScope = Tools(StageSubmissionKindEnum.Plan, "voyage_status"),
+                ToolScope = Tools(StageSubmissionKindEnum.Plan, "voyage_status", "armada_amend_plan"),
                 RecoveryKind = RecoveryDutyKindEnum.Planning,
                 EndsWithCompletionLine = false
             },
@@ -119,7 +119,7 @@ namespace Armada.Core.Services
             new DutyDefinition(DutyEnum.Manage)
             {
                 FallbackPrompt = "You are an Armada manager. Read what waits for you, assign work to your direct reports, take on their requests where your authority allows, and report the results to whoever assigned the work to you.",
-                ToolScope = Tools(null, "assign_work", "get_agent_task", "act_for_team", "request_authority"),
+                ToolScope = Tools(null, "assign_work", "get_agent_task", "act_for_team", "request_authority", "answer_escalation", "decide_dispute"),
                 EndsWithCompletionLine = false,
                 WorkspaceKinds = new List<WorkspaceKindEnum> { WorkspaceKindEnum.None }.AsReadOnly(),
                 RunsAs = DutyRunKindEnum.Turn

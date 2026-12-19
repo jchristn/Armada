@@ -98,6 +98,9 @@ namespace Armada.Helm.Commands
             await CheckSecretExpiryAsync().ConfigureAwait(false);
             if (!target.IsLocal) CheckOwnAntigravityProfile();
 
+            // 12. Guards that are switched off
+            await CheckGuardsAsync().ConfigureAwait(false);
+
             // Summary: warnings never read as "All checks passed" (UT-19), and only failures change the exit code.
             Say("");
             WriteSummary(issues);
@@ -418,7 +421,7 @@ namespace Armada.Helm.Commands
             {
                 List<ContainmentFinding>? lines = await GetAsync<List<ContainmentFinding>>("/api/v1/doctor").ConfigureAwait(false);
                 findings = ContainmentFinding.Select(lines);
-                if (lines != null) findings.AddRange(lines.Where(l => l.Name == AntigravityProfileEntries.CheckName || l.Name == DoctorCheckNames.ApprovalTokens || l.Name == DoctorCheckNames.RevealTokens || l.Name == DoctorCheckNames.ToolServers || l.Name == DoctorCheckNames.Toolchains || l.Name == DoctorCheckNames.A2AAddress || l.Name == DoctorCheckNames.KeyReaders || l.Name == DoctorCheckNames.ExecutiveCaptains || l.Name == DoctorCheckNames.ScratchStorage || l.Name == DoctorCheckNames.Triggers || l.Name == DoctorCheckNames.A2AAddress));
+                if (lines != null) findings.AddRange(lines.Where(l => l.Name == AntigravityProfileEntries.CheckName || l.Name == DoctorCheckNames.ApprovalTokens || l.Name == DoctorCheckNames.RevealTokens || l.Name == DoctorCheckNames.ToolServers || l.Name == DoctorCheckNames.Toolchains || l.Name == DoctorCheckNames.KeyReaders || l.Name == DoctorCheckNames.ExecutiveCaptains || l.Name == DoctorCheckNames.ScratchStorage || l.Name == DoctorCheckNames.Triggers || l.Name == DoctorCheckNames.Budgets || l.Name == DoctorCheckNames.A2AAddress));
             }
             catch { }
 
@@ -432,6 +435,27 @@ namespace Armada.Helm.Commands
             }
 
             return findings.Count(f => f.Status == DoctorCheckStatusEnum.Fail);
+        }
+
+        // A guard that is off is a choice, so it warns and never fails.
+        private async Task CheckGuardsAsync()
+        {
+            GuardsInForce? guards = null;
+            try
+            {
+                guards = await GetAsync<GuardsInForce>("/api/v1/guards/effective").ConfigureAwait(false);
+            }
+            catch { }
+
+            if (guards == null)
+            {
+                Say("[dim]SKIP  Guards (the Admiral could not be asked, or is older than this check)[/]");
+                return;
+            }
+
+            List<GuardExplanation> off = guards.Guards.Where(g => g.Limits.Any(l => !l.Enabled)).ToList();
+            foreach (GuardExplanation guard in off) Warn(Markup.Escape("Guard " + guard.Guard + " is off: nothing limits " + guard.Counts + ". Switch it on with: armada guard set " + guard.Limits.First(l => !l.Enabled).Setting + " --on"));
+            if (off.Count == 0) Pass("Every guard is on");
         }
 
         // A remote Admiral cannot see the profile of this machine, where a Harbor may run its captains.

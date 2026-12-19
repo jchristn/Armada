@@ -16,6 +16,8 @@ from ..wire import camel_names, utc_text
 
 if TYPE_CHECKING:
     from ..models.cli_permission_request import CliPermissionRequest
+    from ..models.dispute import Dispute
+    from ..models.escalation import Escalation
     from ..models.inbox_item_message_params_type_0 import InboxItemMessageParamsType0
     from ..models.model_alert import ModelAlert
     from ..models.registry_key_status import RegistryKeyStatus
@@ -32,6 +34,9 @@ _WIRE_NAMES = camel_names(
     "Title",
     "Detail",
     "Href",
+    "Waits",
+    "WaitsKey",
+    "GroupAnswer",
     "RegistryKey",
     "TitleKey",
     "MessageKey",
@@ -47,6 +52,13 @@ _WIRE_NAMES = camel_names(
     "ModelAlert",
     "ExpiresUtc",
     "TimeoutDecision",
+    "EmployeeId",
+    "AskedBy",
+    "Recommendation",
+    "LineageId",
+    "GroupKey",
+    "Escalation",
+    "Dispute",
 )
 
 
@@ -62,6 +74,9 @@ class InboxItem:
         title (str):
         detail (str):
         href (str):
+        waits (str):
+        waits_key (str):
+        group_answer (bool):
         registry_key (None | RegistryKeyStatus | Unset):
         title_key (None | str | Unset):
         message_key (None | str | Unset):
@@ -77,6 +92,13 @@ class InboxItem:
         model_alert (ModelAlert | None | Unset):
         expires_utc (datetime.datetime | None | Unset):
         timeout_decision (ApprovalTimeoutDecisionEnum | None | Unset):
+        employee_id (None | str | Unset):
+        asked_by (None | str | Unset):
+        recommendation (None | str | Unset):
+        lineage_id (None | str | Unset):
+        group_key (None | str | Unset):
+        escalation (Escalation | None | Unset):
+        dispute (Dispute | None | Unset):
     """
 
     kind: str
@@ -87,6 +109,9 @@ class InboxItem:
     title: str
     detail: str
     href: str
+    waits: str
+    waits_key: str
+    group_answer: bool
     registry_key: None | RegistryKeyStatus | Unset = UNSET
     title_key: None | str | Unset = UNSET
     message_key: None | str | Unset = UNSET
@@ -102,10 +127,19 @@ class InboxItem:
     model_alert: ModelAlert | None | Unset = UNSET
     expires_utc: datetime.datetime | None | Unset = UNSET
     timeout_decision: ApprovalTimeoutDecisionEnum | None | Unset = UNSET
+    employee_id: None | str | Unset = UNSET
+    asked_by: None | str | Unset = UNSET
+    recommendation: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
+    group_key: None | str | Unset = UNSET
+    escalation: Escalation | None | Unset = UNSET
+    dispute: Dispute | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.cli_permission_request import CliPermissionRequest  # noqa: PLC0415
+        from ..models.dispute import Dispute  # noqa: PLC0415
+        from ..models.escalation import Escalation  # noqa: PLC0415
         from ..models.inbox_item_message_params_type_0 import InboxItemMessageParamsType0  # noqa: PLC0415
         from ..models.model_alert import ModelAlert  # noqa: PLC0415
         from ..models.registry_key_status import RegistryKeyStatus  # noqa: PLC0415
@@ -125,6 +159,12 @@ class InboxItem:
         detail = self.detail
 
         href = self.href
+
+        waits = self.waits
+
+        waits_key = self.waits_key
+
+        group_answer = self.group_answer
 
         registry_key: dict[str, Any] | None | Unset
         if isinstance(self.registry_key, Unset):
@@ -230,6 +270,52 @@ class InboxItem:
         else:
             timeout_decision = self.timeout_decision
 
+        employee_id: None | str | Unset
+        if isinstance(self.employee_id, Unset):
+            employee_id = UNSET
+        else:
+            employee_id = self.employee_id
+
+        asked_by: None | str | Unset
+        if isinstance(self.asked_by, Unset):
+            asked_by = UNSET
+        else:
+            asked_by = self.asked_by
+
+        recommendation: None | str | Unset
+        if isinstance(self.recommendation, Unset):
+            recommendation = UNSET
+        else:
+            recommendation = self.recommendation
+
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
+
+        group_key: None | str | Unset
+        if isinstance(self.group_key, Unset):
+            group_key = UNSET
+        else:
+            group_key = self.group_key
+
+        escalation: dict[str, Any] | None | Unset
+        if isinstance(self.escalation, Unset):
+            escalation = UNSET
+        elif isinstance(self.escalation, Escalation):
+            escalation = self.escalation.to_dict()
+        else:
+            escalation = self.escalation
+
+        dispute: dict[str, Any] | None | Unset
+        if isinstance(self.dispute, Unset):
+            dispute = UNSET
+        elif isinstance(self.dispute, Dispute):
+            dispute = self.dispute.to_dict()
+        else:
+            dispute = self.dispute
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -242,6 +328,9 @@ class InboxItem:
                 "Title": title,
                 "Detail": detail,
                 "Href": href,
+                "Waits": waits,
+                "WaitsKey": waits_key,
+                "GroupAnswer": group_answer,
             }
         )
         if registry_key is not UNSET:
@@ -274,12 +363,28 @@ class InboxItem:
             field_dict["ExpiresUtc"] = expires_utc
         if timeout_decision is not UNSET:
             field_dict["TimeoutDecision"] = timeout_decision
+        if employee_id is not UNSET:
+            field_dict["EmployeeId"] = employee_id
+        if asked_by is not UNSET:
+            field_dict["AskedBy"] = asked_by
+        if recommendation is not UNSET:
+            field_dict["Recommendation"] = recommendation
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
+        if group_key is not UNSET:
+            field_dict["GroupKey"] = group_key
+        if escalation is not UNSET:
+            field_dict["Escalation"] = escalation
+        if dispute is not UNSET:
+            field_dict["Dispute"] = dispute
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.cli_permission_request import CliPermissionRequest  # noqa: PLC0415
+        from ..models.dispute import Dispute  # noqa: PLC0415
+        from ..models.escalation import Escalation  # noqa: PLC0415
         from ..models.inbox_item_message_params_type_0 import InboxItemMessageParamsType0  # noqa: PLC0415
         from ..models.model_alert import ModelAlert  # noqa: PLC0415
         from ..models.registry_key_status import RegistryKeyStatus  # noqa: PLC0415
@@ -300,6 +405,12 @@ class InboxItem:
         detail = d.pop("Detail")
 
         href = d.pop("Href")
+
+        waits = d.pop("Waits")
+
+        waits_key = d.pop("WaitsKey")
+
+        group_answer = d.pop("GroupAnswer")
 
         def _parse_registry_key(data: object) -> None | RegistryKeyStatus | Unset:
             if data is None:
@@ -492,6 +603,85 @@ class InboxItem:
 
         timeout_decision = _parse_timeout_decision(d.pop("TimeoutDecision", UNSET))
 
+        def _parse_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        employee_id = _parse_employee_id(d.pop("EmployeeId", UNSET))
+
+        def _parse_asked_by(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        asked_by = _parse_asked_by(d.pop("AskedBy", UNSET))
+
+        def _parse_recommendation(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        recommendation = _parse_recommendation(d.pop("Recommendation", UNSET))
+
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
+        def _parse_group_key(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        group_key = _parse_group_key(d.pop("GroupKey", UNSET))
+
+        def _parse_escalation(data: object) -> Escalation | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                escalation_type_0 = Escalation.from_dict(data)
+
+                return escalation_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(Escalation | None | Unset, data)
+
+        escalation = _parse_escalation(d.pop("Escalation", UNSET))
+
+        def _parse_dispute(data: object) -> Dispute | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                dispute_type_0 = Dispute.from_dict(data)
+
+                return dispute_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(Dispute | None | Unset, data)
+
+        dispute = _parse_dispute(d.pop("Dispute", UNSET))
+
         inbox_item = cls(
             kind=kind,
             id=id,
@@ -501,6 +691,9 @@ class InboxItem:
             title=title,
             detail=detail,
             href=href,
+            waits=waits,
+            waits_key=waits_key,
+            group_answer=group_answer,
             registry_key=registry_key,
             title_key=title_key,
             message_key=message_key,
@@ -516,6 +709,13 @@ class InboxItem:
             model_alert=model_alert,
             expires_utc=expires_utc,
             timeout_decision=timeout_decision,
+            employee_id=employee_id,
+            asked_by=asked_by,
+            recommendation=recommendation,
+            lineage_id=lineage_id,
+            group_key=group_key,
+            escalation=escalation,
+            dispute=dispute,
         )
 
         inbox_item.additional_properties = d

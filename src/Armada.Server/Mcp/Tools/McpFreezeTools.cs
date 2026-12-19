@@ -2,6 +2,7 @@ namespace Armada.Server.Mcp.Tools
 {
     using System;
     using System.Text.Json;
+    using System.Text.Json.Serialization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -13,7 +14,7 @@ namespace Armada.Server.Mcp.Tools
     {
         #region Private-Members
 
-        private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true, NumberHandling = JsonNumberHandling.AllowReadingFromString };
 
         #endregion
 
@@ -54,14 +55,16 @@ namespace Armada.Server.Mcp.Tools
                 new
                 {
                     type = "object",
-                    properties = new { freezeId = new { type = "string", description = "Freeze ID (frz_ prefix)" }, reason = new { type = "string" } },
+                    properties = new { freezeId = new { type = "string", description = "Freeze ID (frz_ prefix)" }, reason = new { type = "string" },
+                        action = new { type = "string", @enum = Enum.GetNames<FreezeReleaseActionEnum>(), description = "For a lineage that a guard froze: Release (default) lets it go on, CloseLineage cancels its work and closes it" },
+                        limit = new { type = "integer", description = "For a lineage that a guard froze: a higher limit of that guard for this lineage only" } },
                     required = new[] { "freezeId" }
                 },
                 async args =>
                 {
                     FreezeToolArgs request = Read(args);
                     if (String.IsNullOrWhiteSpace(request.FreezeId)) return McpToolError.InvalidArgument("freezeId is required");
-                    return await freezes.ReleaseAsync(McpToolHelpers.ResolveCallerContext(), request.FreezeId, request.Reason, "MCP", McpToolHelpers.CallToken).ConfigureAwait(false);
+                    return await freezes.SettleAsync(McpToolHelpers.ResolveCallerContext(), request.FreezeId, new FreezeReleaseRequest { Reason = request.Reason, Action = request.Action, Limit = request.Limit }, "MCP", McpToolHelpers.CallToken).ConfigureAwait(false);
                 });
         }
 

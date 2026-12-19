@@ -75,6 +75,14 @@ namespace Armada.Runtimes
         public const string PermissionTimeoutEnvironmentVariable = "ARMADA_PERMISSION_TIMEOUT_SECONDS";
 
         /// <summary>
+        /// Tells the permission gate to ask about the file, search and orchestrator tools too (AG-8.12).
+        /// </summary>
+        public const string PermissionEveryToolEnvironmentVariable = "ARMADA_PERMISSION_EVERY_TOOL";
+
+        /// <inheritdoc />
+        public override bool SupportsAskEveryTool => true;
+
+        /// <summary>
         /// File name of the permission gate extension, shipped in the <c>Pi</c> folder of the build output.
         /// </summary>
         public const string PermissionGateFileName = "armada-permission-gate.ts";
@@ -253,6 +261,8 @@ namespace Armada.Runtimes
                 startInfo.Environment[PermissionTimeoutEnvironmentVariable] = PermissionPromptTimeoutSeconds.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
             else
                 startInfo.Environment.Remove(PermissionTimeoutEnvironmentVariable);
+            if (AskEveryTool) startInfo.Environment[PermissionEveryToolEnvironmentVariable] = "1";
+            else startInfo.Environment.Remove(PermissionEveryToolEnvironmentVariable);
         }
 
         /// <summary>

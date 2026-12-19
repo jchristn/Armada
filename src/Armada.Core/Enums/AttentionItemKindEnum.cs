@@ -53,6 +53,17 @@ namespace Armada.Core.Enums
         Propagation,
 
         /// <summary>A standing order that a wake holds until a person answers, or one a person pauses or resumes.</summary>
-        StandingOrder
+        StandingOrder,
+
+        /// <summary>A question an employee could not settle.</summary>
+        Escalation,
+
+        /// <summary>A finding two employees disagree about.</summary>
+        Dispute,
+
+        /// <summary>
+        /// A finding (fnd_).
+        /// </summary>
+        Finding
     }
 }
