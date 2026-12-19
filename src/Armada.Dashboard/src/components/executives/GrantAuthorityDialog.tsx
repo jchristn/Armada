@@ -55,17 +55,19 @@ export default function GrantAuthorityDialog({ employee, kind: initialKind = 'Di
     listAll(listRegistries).then((page) => setRegistries(page.objects)).catch(() => undefined);
   }, []);
 
-  const problem = placed && !anywhere && fleetIds.length + vesselIds.length === 0 ? t('Choose where it may work: a fleet, a vessel, or all of them.')
+  // The permission to publish is for vessels, never for a whole fleet.
+  const placeFleets = useMemo(() => (publishing ? [] : fleetIds), [publishing, fleetIds]);
+  const problem = placed && !anywhere && placeFleets.length + vesselIds.length === 0 ? publishing ? t('Choose a vessel.') : t('Choose where it may work: a fleet, a vessel, or all of them.')
     : kind === 'Hire' && !(/^\d+$/.test(headcount.trim()) && Number(headcount) >= 1) ? t('Enter how many employees it may have, as a number of 1 or more.')
       : publishing && registryIds.length === 0 ? t('Choose the registries it may publish to.')
         : posting && !channel ? t('Name the repository it may post in, such as acme/widgets.')
           : posting && (rate.trim() || afterUntrusted) && !(/^\d+$/.test(rate.trim()) && Number(rate) >= 1) ? t('Enter how many posts an hour it may make, as a number of 1 or more.') : '';
   const draft = useMemo<AuthorityGrantRequest>(() => {
     const places: AuthorityScope[] = anywhere ? [{ kind: 'Vessel', value: '*' }]
-      : [...fleetIds.map((value) => ({ kind: 'Fleet', value })), ...vesselIds.map((value) => ({ kind: 'Vessel', value }))];
+      : [...placeFleets.map((value) => ({ kind: 'Fleet', value })), ...vesselIds.map((value) => ({ kind: 'Vessel', value }))];
     return { ...grantOf(kind, Number(headcount)), ...(placed ? { scopes: publishing ? [...places, ...registryIds.map((value) => ({ kind: 'Registry', value }))] : places } : {}),
       ...(posting ? { scopes: channel ? [{ kind: 'Channel', value: channel }] : [], ratePerHour: rate.trim() ? Number(rate) : null, afterUntrusted } : {}), delegable, expiresUtc: expires ? new Date(expires).toISOString() : null };
-  }, [kind, placed, anywhere, fleetIds, vesselIds, headcount, delegable, expires, publishing, registryIds, posting, channel, rate, afterUntrusted]);
+  }, [kind, placed, anywhere, placeFleets, vesselIds, headcount, delegable, expires, publishing, registryIds, posting, channel, rate, afterUntrusted]);
 
   useEffect(() => {
     if (problem) { setPreview(null); return undefined; }
@@ -112,7 +114,7 @@ export default function GrantAuthorityDialog({ employee, kind: initialKind = 'Di
           <label className="checkbox-row"><input type="radio" name={`${id}-place`} checked={!anywhere} onChange={() => setAnywhere(false)} /> <span>{t('Only the ones I choose')}</span></label>
           {!anywhere && (
             <>
-              <ChoiceList legend={t('Fleets')} choices={fleets} selected={fleetIds} onChange={setFleetIds} empty={t('There are no fleets.')} />
+              {!publishing && <ChoiceList legend={t('Fleets')} choices={fleets} selected={fleetIds} onChange={setFleetIds} empty={t('There are no fleets.')} />}
               <ChoiceList legend={t('Vessels')} choices={vessels} selected={vesselIds} onChange={setVesselIds} empty={t('There are no vessels.')} />
             </>
           )}

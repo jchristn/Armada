@@ -21,7 +21,7 @@ const S = "'((?:[^'\\\\\\n]|\\\\.)*)'";
 const PATTERNS = [
   new RegExp(`\\bt\\(\\s*${S}`, 'g'),
   new RegExp(`\\b(?:label|tooltip|title|text|name|header|action|detail):\\s*${S}`, 'g'),
-  new RegExp(`(?<![\\w])'([A-Z][^'\\\\\\n]* (?:[^'\\\\\\n]|\\\\.)*)'`, 'g'),
+  new RegExp(`(?<![\\w])'((?:[A-Z]|\\{\\{)[^'\\\\\\n]* (?:[^'\\\\\\n]|\\\\.)*)'`, 'g'),
 ];
 const TABLE = new RegExp(`_(?:TEXT|LABEL)S?\\b[^=]*=\\s*\\{([^}]*)\\}`, 'g');
 

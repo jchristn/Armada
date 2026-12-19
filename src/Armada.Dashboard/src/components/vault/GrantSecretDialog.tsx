@@ -43,15 +43,16 @@ export default function GrantSecretDialog({ start, employee, onClose, onGranted 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const { harbors, harborName } = useHarbors();
+  const fixedEmployee = !!employee;
   const change = (part: Partial<SecretGrantDraft>) => setDraft((current) => ({ ...current, ...part }));
 
   useEffect(() => {
     listAll(enumerateSecrets).then((page) => setSecrets(page.objects.filter(isGrantable))).catch((err: unknown) => { setSecrets([]); setError(apiErrorMessage(err, t('The secrets could not be read.'))); });
-    if (!employee) listAll(enumerateEmployees).then((page) => setEmployees(page.objects.filter((row) => row.runtimeKind === 'Local' && row.status !== 'Retired'))).catch(() => undefined);
+    if (!fixedEmployee) listAll(enumerateEmployees).then((page) => setEmployees(page.objects.filter((row) => row.runtimeKind === 'Local' && row.status !== 'Retired'))).catch(() => undefined);
     listAll(listVessels).then((page) => setVessels(page.objects)).catch(() => undefined);
     listAll(listRegistries).then((page) => setRegistries(page.objects)).catch(() => undefined);
-    if (!employee) listAll(listWorkflowProfiles).then((page) => setProfiles(page.objects)).catch(() => undefined);
-  }, [employee, t]);
+    if (!fixedEmployee) listAll(listWorkflowProfiles).then((page) => setProfiles(page.objects)).catch(() => undefined);
+  }, [fixedEmployee, t]);
   useEffect(() => {
     let active = true;
     setTools([]);

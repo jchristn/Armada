@@ -63,7 +63,7 @@ export default function ReleasePropagations({ release, wantedId, canOpen }: { re
               <p className="alert alert-warning" role="note">{t('{count, plural, one {# repository is left for you. Update it, then say that it is done.} other {# repositories are left for you. Update them, then say that it is done.}}', { count: left.length })} <button type="button" className="btn btn-sm" onClick={() => setSettling(propagation)}>{t('It is done')}</button></p>
             )}
             <div className="table-wrap"><table>
-              <thead><tr><th scope="col">{t('Repository')}</th><th scope="col">{t('State')}</th><th scope="col">{t('Uses')}</th><th scope="col">{t('Work')}</th></tr></thead>
+              <thead><tr><th scope="col">{t('Repository')}</th><th scope="col">{t('State')}</th><th scope="col">{t('What it uses')}</th><th scope="col">{t('Work')}</th></tr></thead>
               <tbody>{propagation.targets.map((target) => (
                 <tr key={target.vesselId}>
                   <td><Link to={`/vessels/${encodeURIComponent(target.vesselId)}`}>{target.vesselName}</Link></td>

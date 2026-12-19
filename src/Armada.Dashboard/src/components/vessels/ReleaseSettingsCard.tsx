@@ -73,7 +73,7 @@ export default function ReleaseSettingsCard({ vessel, canManage, onSaved }: { ve
     <section ref={card} id="release-settings" className="card" style={{ marginTop: '1rem' }} aria-labelledby="release-settings-title">
       <div className="authority-sections-head">
         <h3 id="release-settings-title">{t('Release settings')}</h3>
-        {canManage && settings && <button type="button" className="btn btn-sm" onClick={edit}>{t('Change')}</button>}
+        {canManage && settings && <button type="button" className="btn btn-sm" onClick={edit}>{t('Edit')}</button>}
       </div>
       {readError ? <ErrorState message={readError} onRetry={() => void load()} /> : !settings ? <LoadingState /> : (
         <ApprovalFacts facts={[

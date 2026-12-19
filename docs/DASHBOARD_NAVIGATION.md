@@ -94,6 +94,12 @@ front of it, with who wrote each and whether it is trusted, and then every note 
 Settings > Notifications (`/server?tab=notifications`) holds what is pushed to the person who is signed in, their quiet
 hours and, for an administrator of the tenant, the notification endpoints with their delivery log.
 
+Publishing has these places. Settings > Vault (`/server?tab=vault`, `&secret={id}` opens one) holds the secrets and who
+receives each; an employee's Authority group shows its own. Delivery > Registries (`/delivery?tab=registries`,
+`/registries/{id}`) holds where packages are published and the tools of each computer. A release (`/releases/{id}`) shows
+its pipeline, a vessel's page has Ready To Publish and Release Settings (`/vessels/{id}#release-settings`), and a fleet's
+page shows what its repositories use of each other. Outward posts are `/activity?source=agent-acts&acts=posts`.
+
 Two addresses take filters, so that a number in a brief or a push opens what it counted: Needs You
 (`/inbox?tier=Decision`, or `kind=`) and Agent Acts (`/activity?source=agent-acts`, with `employee`, `lineage`,
 `decision` and `createdAfter`). The page says that it is filtered and offers Show all.

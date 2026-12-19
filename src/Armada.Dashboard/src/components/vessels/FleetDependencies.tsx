@@ -35,7 +35,7 @@ export default function FleetDependencies({ fleetId }: { fleetId: string }) {
 
   const columns: DataTableColumn<FleetDependency>[] = [
     { key: 'user', label: t('Repository'), required: true, render: (row) => <Link to={vesselHref(row.vesselId)}>{row.vesselName ?? row.vesselId}</Link> },
-    { key: 'package', label: t('Uses'), required: true, render: (row) => <><code>{row.packageName}</code> <span className="text-dim">{ECOSYSTEM_TEXT[row.ecosystem]}</span></> },
+    { key: 'package', label: t('What it uses'), required: true, render: (row) => <><code>{row.packageName}</code> <span className="text-dim">{ECOSYSTEM_TEXT[row.ecosystem]}</span></> },
     { key: 'publisher', label: t('From'), required: true, render: (row) => <>{row.publisherVesselId ? <Link to={vesselHref(row.publisherVesselId)}>{row.publisherVesselName ?? row.publisherVesselId}</Link> : '-'}{row.inCycle && <div className="text-dim">{t('Each needs the other, so a person updates it.')}</div>}</> },
     { key: 'version', label: t('Version'), render: (row) => (row.versionSpec ? <code>{row.versionSpec}</code> : '-') },
     { key: 'file', label: t('File'), defaultHidden: true, cellClassName: 'mono', render: (row) => row.manifestPath },

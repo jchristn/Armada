@@ -1,9 +1,9 @@
 /* Vault, secret grants (AG-8.30). Everything else comes from App.css. */
-.grant-protection { min-width: 16rem; max-width: 34rem; white-space: normal; }
+.grant-protection { min-width: 12rem; max-width: 34rem; white-space: normal; }
 .grant-dialog-effect { display: grid; gap: 0.5rem; }
 .grant-dialog-effect ul { margin: 0; padding-left: 1.1rem; }
 .vault-section { margin-top: 1.5rem; }
 .plain-list { margin: 0; padding-left: 1.1rem; }
 .plain-list li + li { margin-top: 0.3rem; }
-@media (max-width: 600px) { .grant-protection { min-width: 0; } }
+@media (max-width: 600px) { .grant-protection { min-width: 18rem; } }
 .form-stack .form-fieldset .form-fieldset { margin-top: 0.6rem; }

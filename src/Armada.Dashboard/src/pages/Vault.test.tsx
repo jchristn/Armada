@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Credential, Secret, SecretRevealScope } from 'armada-ai-client/types/models';
-import { ApiError, createSecret, deleteSecret, enumerateSecrets, getRevealScope, getSecret, listReveals, revealSecret, setRevealScope, updateSecret } from 'armada-ai-client';
+import { ApiError, createSecretReference, deleteSecret, enumerateSecrets, getRevealScope, getSecret, listReveals, revealSecret, setRevealScope, updateSecret } from 'armada-ai-client';
 import RevealScopeDialog from '../components/vault/RevealScopeDialog';
 import { translateTemplate } from '../i18n/runtime';
 import Vault from './Vault';
@@ -11,7 +11,8 @@ vi.mock('armada-ai-client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('armada-ai-client')>();
   const none = { success: true, totalRecords: 0, totalMs: 1, objects: [] };
   return {
-    ...actual, createSecret: vi.fn(), deleteSecret: vi.fn(), enumerateSecrets: vi.fn(), getRevealScope: vi.fn(), getSecret: vi.fn(), listReveals: vi.fn(), revealSecret: vi.fn(), setRevealScope: vi.fn(), updateSecret: vi.fn(),
+    ...actual, createSecretReference: vi.fn(), deleteSecret: vi.fn(), enumerateSecrets: vi.fn(), getRevealScope: vi.fn(), getSecret: vi.fn(), listReveals: vi.fn(), revealSecret: vi.fn(), setRevealScope: vi.fn(), updateSecret: vi.fn(),
+    enumerateSecretGrants: vi.fn(async () => none), enumerateSecretUses: vi.fn(async () => none), listHarbors: vi.fn(async () => []), listRegistries: vi.fn(async () => none), listVessels: vi.fn(async () => none), enumerateEmployees: vi.fn(async () => none),
     listCredentials: vi.fn(async () => ({ ...none, totalRecords: 1, objects: [{ id: 'crd_1', name: 'release-script' }] })), listUsers: vi.fn(async () => none),
   };
 });
@@ -76,7 +77,7 @@ describe('Vault', () => {
   });
 
   it('adds a secret and hides what is typed until asked', async () => {
-    vi.mocked(createSecret).mockResolvedValue(secret({ name: 'smtp.password' }));
+    vi.mocked(createSecretReference).mockResolvedValue(secret({ name: 'smtp.password' }));
     show();
     fireEvent.click(await screen.findByRole('button', { name: '+ Secret' }));
     const form = await screen.findByRole('dialog', { name: 'Add a secret' });
@@ -86,12 +87,17 @@ describe('Vault', () => {
     fireEvent.change(name, { target: { value: 'smtp.password' } });
     const value = within(form).getByRole('textbox', { name: 'Value' });
     fireEvent.change(value, { target: { value: 'hunter2' } });
+    expect(within(form).getByRole('button', { name: 'Save' })).toBeDisabled();
+    fireEvent.change(value, { target: { value: 'hunter2-long' } });
     expect(value).toHaveClass('is-masked');
     fireEvent.click(within(form).getByRole('checkbox', { name: 'Show what I type' }));
     expect(value).not.toHaveClass('is-masked');
     fireEvent.change(within(form).getByRole('combobox', { name: 'Kind' }), { target: { value: 'Password' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(createSecret).toHaveBeenCalledWith('smtp.password', 'hunter2', 'Password', undefined));
+    await waitFor(() => expect(createSecretReference).toHaveBeenCalledWith(expect.objectContaining({ name: 'smtp.password', value: 'hunter2-long', kind: 'Password' })));
+    // The value is gone with the form: not on the page, not in the address and not kept in the browser.
+    await waitFor(() => expect(screen.queryByDisplayValue('hunter2-long')).toBeNull());
+    expect(document.body.innerHTML + window.location.href + JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain('hunter2-long');
   });
 
   it('replaces a value, and says how the credential of a peer must begin', async () => {

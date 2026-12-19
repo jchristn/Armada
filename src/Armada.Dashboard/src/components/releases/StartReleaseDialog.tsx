@@ -86,7 +86,7 @@ export default function StartReleaseDialog({ vesselId: fixedVesselId, onClose, o
       {preview && (
         <>
           <ReleasePlan preview={preview} registries={registries} />
-          <label className="form-field"><span>{t('Title (optional)')}</span><input type="text" value={title} onChange={(event) => setTitle(event.target.value)} disabled={busy} /></label>
+          <label className="form-field release-title"><span>{t('Title (optional)')}</span><input type="text" value={title} onChange={(event) => setTitle(event.target.value)} disabled={busy} /></label>
           {preview.firstRelease && preview.ready && <label className="checkbox-row"><input type="checkbox" checked={understood} onChange={(event) => setUnderstood(event.target.checked)} disabled={busy} /> <span>{t('I have read what this release does and what cannot be undone.')}</span></label>}
         </>
       )}

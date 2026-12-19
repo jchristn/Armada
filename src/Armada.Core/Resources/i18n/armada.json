@@ -16735,7 +16735,7 @@
         "Everything is in place.": "Todo está listo.",
         "Everything is in place. Nothing changed since the last release.": "Todo está listo. No ha cambiado nada desde la última versión.",
         "Everywhere in the repository": "En todo el repositorio",
-        "Expires in days": "Caduca en días",
+        "Expires in days": "Caduca en pocos días",
         "Expires on (optional)": "Caduca el (opcional)",
         "Expires soon": "Caduca pronto",
         "Expression": "Expresión",
@@ -17075,7 +17075,10 @@
         "{{who}} no longer receives {{secret}}.": "{{who}} ya no recibe {{secret}}.",
         "{{who}} receives {{secret}} from its next run.": "{{who}} recibe {{secret}} desde su próxima ejecución.",
         "Where packages are published, and the key that opens each place": "Dónde se publican los paquetes y la clave que abre cada lugar",
-        "Where packages are published, the key that opens each place, and when it expires.": "Dónde se publican los paquetes, la clave que abre cada lugar y cuándo caduca."
+        "Where packages are published, the key that opens each place, and when it expires.": "Dónde se publican los paquetes, la clave que abre cada lugar y cuándo caduca.",
+        "{{registry}} can be used.": "{{registry}} se puede usar.",
+        "{{registry}} cannot be used now.": "{{registry}} no se puede usar ahora.",
+        "What it uses": "Lo que usa"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -33257,7 +33260,7 @@
         "Everything is in place.": "一切就绪。",
         "Everything is in place. Nothing changed since the last release.": "一切就绪。自上次发布以来没有变化。",
         "Everywhere in the repository": "仓库中的任何位置",
-        "Expires in days": "在多少天后到期",
+        "Expires in days": "数日内到期",
         "Expires on (optional)": "到期日期（可选）",
         "Expires soon": "即将到期",
         "Expression": "表达式",
@@ -33597,7 +33600,10 @@
         "{{who}} no longer receives {{secret}}.": "{{who}} 不再收到 {{secret}}。",
         "{{who}} receives {{secret}} from its next run.": "{{who}} 从下次运行起收到 {{secret}}。",
         "Where packages are published, and the key that opens each place": "软件包的发布位置，以及打开各处的密钥",
-        "Where packages are published, the key that opens each place, and when it expires.": "软件包的发布位置、打开各处的密钥及其到期时间。"
+        "Where packages are published, the key that opens each place, and when it expires.": "软件包的发布位置、打开各处的密钥及其到期时间。",
+        "{{registry}} can be used.": "{{registry}} 可以使用。",
+        "{{registry}} cannot be used now.": "{{registry}} 目前无法使用。",
+        "What it uses": "所用软件包"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -49750,7 +49756,7 @@
         "Everything is in place.": "一切就緒。",
         "Everything is in place. Nothing changed since the last release.": "一切就緒。自上次發行以來沒有變化。",
         "Everywhere in the repository": "儲存庫中的任何位置",
-        "Expires in days": "在多少天後到期",
+        "Expires in days": "數日內到期",
         "Expires on (optional)": "到期日（選填）",
         "Expires soon": "即將到期",
         "Expression": "運算式",
@@ -50090,7 +50096,10 @@
         "{{who}} no longer receives {{secret}}.": "{{who}} 不再收到 {{secret}}。",
         "{{who}} receives {{secret}} from its next run.": "{{who}} 從下次執行起收到 {{secret}}。",
         "Where packages are published, and the key that opens each place": "套件的發布位置，以及開啟各處的金鑰",
-        "Where packages are published, the key that opens each place, and when it expires.": "套件的發布位置、開啟各處的金鑰及其到期時間。"
+        "Where packages are published, the key that opens each place, and when it expires.": "套件的發布位置、開啟各處的金鑰及其到期時間。",
+        "{{registry}} can be used.": "{{registry}} 可以使用。",
+        "{{registry}} cannot be used now.": "{{registry}} 目前無法使用。",
+        "What it uses": "使用的套件"
       },
       "sections": {}
     },
@@ -66222,7 +66231,7 @@
         "Everything is in place.": "全部準備好。",
         "Everything is in place. Nothing changed since the last release.": "全部準備好。上次發佈之後冇改變。",
         "Everywhere in the repository": "儲存庫入面任何地方",
-        "Expires in days": "幾多日後到期",
+        "Expires in days": "幾日內到期",
         "Expires on (optional)": "到期日（可選）",
         "Expires soon": "就快到期",
         "Expression": "運算式",
@@ -66562,7 +66571,10 @@
         "{{who}} no longer receives {{secret}}.": "{{who}} 唔會再收到 {{secret}}。",
         "{{who}} receives {{secret}} from its next run.": "{{who}} 由下次執行開始收到 {{secret}}。",
         "Where packages are published, and the key that opens each place": "套件發佈去邊，同埋開啟每個地方嘅金鑰",
-        "Where packages are published, the key that opens each place, and when it expires.": "套件發佈去邊、開啟每個地方嘅金鑰，同埋幾時到期。"
+        "Where packages are published, the key that opens each place, and when it expires.": "套件發佈去邊、開啟每個地方嘅金鑰，同埋幾時到期。",
+        "{{registry}} can be used.": "{{registry}} 用得。",
+        "{{registry}} cannot be used now.": "{{registry}} 而家用唔到。",
+        "What it uses": "用緊嘅套件"
       },
       "sections": {}
     },
@@ -82701,7 +82713,7 @@
         "Everything is in place.": "準備はすべて整っています。",
         "Everything is in place. Nothing changed since the last release.": "準備はすべて整っています。前回のリリース以降、変更はありません。",
         "Everywhere in the repository": "リポジトリ内のすべての場所",
-        "Expires in days": "有効日数",
+        "Expires in days": "数日以内に期限切れ",
         "Expires on (optional)": "有効期限（任意）",
         "Expires soon": "まもなく期限切れ",
         "Expression": "式",
@@ -83041,7 +83053,10 @@
         "{{who}} no longer receives {{secret}}.": "{{who}} は {{secret}} を受け取らなくなりました。",
         "{{who}} receives {{secret}} from its next run.": "{{who}} は次の実行から {{secret}} を受け取ります。",
         "Where packages are published, and the key that opens each place": "パッケージの公開先と、それぞれを開くキー",
-        "Where packages are published, the key that opens each place, and when it expires.": "パッケージの公開先、それぞれを開くキー、その有効期限。"
+        "Where packages are published, the key that opens each place, and when it expires.": "パッケージの公開先、それぞれを開くキー、その有効期限。",
+        "{{registry}} can be used.": "{{registry}} は使用できます。",
+        "{{registry}} cannot be used now.": "{{registry}} は現在使用できません。",
+        "What it uses": "使用するもの"
       },
       "sections": {}
     },
@@ -99175,7 +99190,7 @@
         "Everything is in place.": "Alles ist bereit.",
         "Everything is in place. Nothing changed since the last release.": "Alles ist bereit. Seit dem letzten Release hat sich nichts geändert.",
         "Everywhere in the repository": "Überall im Repository",
-        "Expires in days": "Läuft ab in Tagen",
+        "Expires in days": "Läuft in wenigen Tagen ab",
         "Expires on (optional)": "Läuft ab am (optional)",
         "Expires soon": "Läuft bald ab",
         "Expression": "Ausdruck",
@@ -99515,7 +99530,10 @@
         "{{who}} no longer receives {{secret}}.": "{{who}} erhält {{secret}} nicht mehr.",
         "{{who}} receives {{secret}} from its next run.": "{{who}} erhält {{secret}} ab dem nächsten Lauf.",
         "Where packages are published, and the key that opens each place": "Wo Pakete veröffentlicht werden und welcher Schlüssel jeden Ort öffnet",
-        "Where packages are published, the key that opens each place, and when it expires.": "Wo Pakete veröffentlicht werden, welcher Schlüssel jeden Ort öffnet und wann er abläuft."
+        "Where packages are published, the key that opens each place, and when it expires.": "Wo Pakete veröffentlicht werden, welcher Schlüssel jeden Ort öffnet und wann er abläuft.",
+        "{{registry}} can be used.": "{{registry}} kann verwendet werden.",
+        "{{registry}} cannot be used now.": "{{registry}} kann derzeit nicht verwendet werden.",
+        "What it uses": "Was es verwendet"
       },
       "sections": {}
     },
@@ -115649,7 +115667,7 @@
         "Everything is in place.": "Tout est en place.",
         "Everything is in place. Nothing changed since the last release.": "Tout est en place. Rien n'a changé depuis la dernière version.",
         "Everywhere in the repository": "Partout dans le dépôt",
-        "Expires in days": "Expire dans (jours)",
+        "Expires in days": "Expire dans quelques jours",
         "Expires on (optional)": "Expire le (facultatif)",
         "Expires soon": "Expire bientôt",
         "Expression": "Expression",
@@ -115989,7 +116007,10 @@
         "{{who}} no longer receives {{secret}}.": "{{who}} ne reçoit plus {{secret}}.",
         "{{who}} receives {{secret}} from its next run.": "{{who}} reçoit {{secret}} dès sa prochaine exécution.",
         "Where packages are published, and the key that opens each place": "Où les paquets sont publiés et la clé qui ouvre chaque endroit",
-        "Where packages are published, the key that opens each place, and when it expires.": "Où les paquets sont publiés, la clé qui ouvre chaque endroit et sa date d'expiration."
+        "Where packages are published, the key that opens each place, and when it expires.": "Où les paquets sont publiés, la clé qui ouvre chaque endroit et sa date d'expiration.",
+        "{{registry}} can be used.": "{{registry}} est utilisable.",
+        "{{registry}} cannot be used now.": "{{registry}} n'est pas utilisable pour l'instant.",
+        "What it uses": "Ce qu'il utilise"
       },
       "sections": {}
     },
@@ -132123,7 +132144,7 @@
         "Everything is in place.": "È tutto pronto.",
         "Everything is in place. Nothing changed since the last release.": "È tutto pronto. Nulla è cambiato dall'ultima release.",
         "Everywhere in the repository": "Ovunque nel repository",
-        "Expires in days": "Scade tra giorni",
+        "Expires in days": "Scade tra pochi giorni",
         "Expires on (optional)": "Scade il (facoltativo)",
         "Expires soon": "Scade a breve",
         "Expression": "Espressione",
@@ -132463,7 +132484,10 @@
         "{{who}} no longer receives {{secret}}.": "{{who}} non riceve più {{secret}}.",
         "{{who}} receives {{secret}} from its next run.": "{{who}} riceve {{secret}} dalla prossima esecuzione.",
         "Where packages are published, and the key that opens each place": "Dove vengono pubblicati i pacchetti e la chiave che apre ogni luogo",
-        "Where packages are published, the key that opens each place, and when it expires.": "Dove vengono pubblicati i pacchetti, la chiave che apre ogni luogo e quando scade."
+        "Where packages are published, the key that opens each place, and when it expires.": "Dove vengono pubblicati i pacchetti, la chiave che apre ogni luogo e quando scade.",
+        "{{registry}} can be used.": "{{registry}} può essere usato.",
+        "{{registry}} cannot be used now.": "{{registry}} non può essere usato ora.",
+        "What it uses": "Cosa usa"
       },
       "sections": {}
     }

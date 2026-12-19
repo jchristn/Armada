@@ -33,7 +33,7 @@ export default function HostTools() {
   }
 
   const columns: DataTableColumn<HostToolchain>[] = [
-    { key: 'host', label: t('Computer'), required: true, render: (row) => (row.hostId === PUBLISHING_HOST_ID ? <>{t('The Admiral\'s computer')}<div className="text-dim">{t('Releases are built and published here.')}</div></> : row.hostName) },
+    { key: 'host', label: t('Computer'), required: true, render: (row) => (row.hostId === PUBLISHING_HOST_ID ? t('The Admiral\'s computer') : row.hostName) },
     { key: 'tool', label: t('Tool'), required: true, render: (row) => <code>{row.tool}</code> },
     { key: 'there', label: t('Found'), render: (row) => (row.available ? <CodeStatusBadge label={t('Yes')} tone="success" icon="check" /> : <CodeStatusBadge label={t('No')} tone="skipped" icon="x" title={row.message ?? undefined} />) },
     { key: 'version', label: t('Version'), render: (row) => (row.version ? <code>{row.version}</code> : '-') },
@@ -45,6 +45,7 @@ export default function HostTools() {
         <h3 id="host-tools">{t('Tools on each computer')}</h3>
         {(isAdmin || isTenantAdmin) && <button type="button" className="btn btn-sm" onClick={() => void ask()} disabled={asking}>{asking ? t('Asking...') : t('Ask again now')}</button>}
       </div>
+      <p className="text-dim">{t('The Admiral\'s computer publishes.')}</p>
       {table.error && <ErrorState message={table.error} onRetry={() => void table.reload()} />}
       <DataTable tableKey="host-tools" columns={columns} rows={table.rows} rowKey={(row) => `${row.hostId}:${row.tool}`} pagination={table.pagination} loading={table.loading} onRefresh={table.reload} ariaLabel={t('Tools on each computer')} emptyMessage={t('No computer was asked yet.')} />
     </section>
