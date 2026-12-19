@@ -277,7 +277,7 @@ namespace Armada.Core.Services
                     {
                         if (DutyResolver.Of(nextMission) != DutyEnum.Build) continue;
                         ParsedArchitectMission first = parsed[0];
-                        nextMission.Title = first.Title + " [Worker]";
+                        nextMission.Title = first.Title + " [" + (nextMission.EmployeeName ?? LegacyPersonaDuties.Worker) + "]";
                         nextMission.ArchitectSourceMissionId = completedMission.Id;
                         nextMission.ArchitectPlanIndex = 0;
                         nextMission.Description = first.Description + await _Context.ArchitectFanOutService.BuildArchitectSliceContextAsync(completedMission, parsed, 0, token).ConfigureAwait(false);

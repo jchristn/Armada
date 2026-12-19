@@ -18866,7 +18866,11 @@
         "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "Ha iniciado sesión con una contraseña creada por Armada. Ya no está guardada en ningún sitio, así que nadie puede consultarla por usted. Elija ahora la suya o conserve la que tiene anotada.",
         "Keep the password I used": "Conservar la contraseña que usé",
         "Landing...": "Integrando...",
-        "A manager upheld this finding, so it must be fixed.": "Un responsable confirmó este hallazgo, así que debe corregirse."
+        "A manager upheld this finding, so it must be fixed.": "Un responsable confirmó este hallazgo, así que debe corregirse.",
+        "Limit how long an approval may wait": "Limitar cuánto puede esperar una aprobación",
+        "Without a limit a request waits for you, and its work is kept.": "Sin límite, la solicitud te espera y su trabajo se conserva.",
+        "A review that nobody answers in time is denied, and the work ends there.": "Una revisión que nadie responde a tiempo se deniega y el trabajo termina ahí.",
+        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "Esta etapa no entregó ningún plan que Armada pudiera aceptar. Elige «Falta trabajo» y di qué falta, o recházala."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -37205,7 +37209,11 @@
         "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "您使用了 Armada 生成的密码登录。它已不再保存在任何地方，因此没有人能替您查到它。请现在设置自己的密码，或继续使用您已记下的密码。",
         "Keep the password I used": "保留我使用的密码",
         "Landing...": "正在合并...",
-        "A manager upheld this finding, so it must be fixed.": "一位经理维持了此发现，因此必须修复。"
+        "A manager upheld this finding, so it must be fixed.": "一位经理维持了此发现，因此必须修复。",
+        "Limit how long an approval may wait": "限制批准可以等待的时间",
+        "Without a limit a request waits for you, and its work is kept.": "不设限制时，请求会等待你，其工作会保留。",
+        "A review that nobody answers in time is denied, and the work ends there.": "无人及时答复的评审会被拒绝，工作到此结束。",
+        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "此阶段没有交出 Armada 能接受的计划。请选择“需要继续修改”并说明缺少什么，或者拒绝它。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -55515,7 +55523,11 @@
         "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "您使用了 Armada 產生的密碼登入。它已不再儲存於任何地方，因此沒有人能替您查到它。請現在設定自己的密碼，或繼續使用您已記下的密碼。",
         "Keep the password I used": "保留我使用的密碼",
         "Landing...": "正在合併...",
-        "A manager upheld this finding, so it must be fixed.": "一位經理維持了此發現，因此必須修復。"
+        "A manager upheld this finding, so it must be fixed.": "一位經理維持了此發現，因此必須修復。",
+        "Limit how long an approval may wait": "限制批准可以等待的時間",
+        "Without a limit a request waits for you, and its work is kept.": "不設限制時，請求會等待你，其工作會保留。",
+        "A review that nobody answers in time is denied, and the work ends there.": "無人及時答覆的審查會被拒絕，工作到此結束。",
+        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "此階段沒有交出 Armada 能接受的計劃。請選擇「需要繼續修改」並說明缺少什麼，或者拒絕它。"
       },
       "sections": {}
     },
@@ -73806,7 +73818,11 @@
         "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "你用咗 Armada 產生嘅密碼登入。呢個密碼已經冇再儲存喺任何地方，所以冇人可以幫你搵返。請而家設定自己嘅密碼，或者繼續用你記低咗嗰個。",
         "Keep the password I used": "保留我用嘅密碼",
         "Landing...": "合併緊...",
-        "A manager upheld this finding, so it must be fixed.": "有經理維持咗呢個發現，所以一定要修復。"
+        "A manager upheld this finding, so it must be fixed.": "有經理維持咗呢個發現，所以一定要修復。",
+        "Limit how long an approval may wait": "限制批准可以等幾耐",
+        "Without a limit a request waits for you, and its work is kept.": "唔設限制嘅話，請求會等你，佢嘅工作會保留。",
+        "A review that nobody answers in time is denied, and the work ends there.": "冇人及時回覆嘅審查會被拒絕，工作就此結束。",
+        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "呢個階段冇交出 Armada 接受到嘅計劃。請揀「仲要再改」並講明欠咗乜，或者拒絕佢。"
       },
       "sections": {}
     },
@@ -92104,7 +92120,11 @@
         "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "Armada が作成したパスワードでサインインしました。このパスワードはもうどこにも保存されていないため、誰も調べることができません。今すぐ自分のパスワードを選ぶか、書き留めたパスワードをそのまま使ってください。",
         "Keep the password I used": "使用したパスワードをそのまま使う",
         "Landing...": "ランディング中...",
-        "A manager upheld this finding, so it must be fixed.": "マネージャーがこの指摘を支持したため、修正が必要です。"
+        "A manager upheld this finding, so it must be fixed.": "マネージャーがこの指摘を支持したため、修正が必要です。",
+        "Limit how long an approval may wait": "承認を待てる時間を制限する",
+        "Without a limit a request waits for you, and its work is kept.": "制限がなければ、リクエストはあなたを待ち、作業は保持されます。",
+        "A review that nobody answers in time is denied, and the work ends there.": "時間内に誰も答えないレビューは却下され、作業はそこで終わります。",
+        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "この段階は Armada が受け付けられる計画を提出しませんでした。「追加作業が必要」を選んで足りない点を書くか、却下してください。"
       },
       "sections": {}
     },
@@ -110399,7 +110419,11 @@
         "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "Sie haben sich mit einem Passwort angemeldet, das Armada erstellt hat. Es ist nirgends mehr gespeichert, niemand kann es für Sie nachsehen. Wählen Sie jetzt ein eigenes oder behalten Sie das notierte.",
         "Keep the password I used": "Das verwendete Passwort behalten",
         "Landing...": "Landing läuft...",
-        "A manager upheld this finding, so it must be fixed.": "Eine Führungskraft hat diesen Befund bestätigt, er muss also behoben werden."
+        "A manager upheld this finding, so it must be fixed.": "Eine Führungskraft hat diesen Befund bestätigt, er muss also behoben werden.",
+        "Limit how long an approval may wait": "Begrenzen, wie lange eine Genehmigung warten darf",
+        "Without a limit a request waits for you, and its work is kept.": "Ohne Grenze wartet eine Anfrage auf Sie, und ihre Arbeit bleibt erhalten.",
+        "A review that nobody answers in time is denied, and the work ends there.": "Eine Prüfung, die niemand rechtzeitig beantwortet, wird abgelehnt, und die Arbeit endet dort.",
+        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "Diese Stufe hat keinen Plan abgegeben, den Armada annehmen konnte. Wählen Sie „Nacharbeit nötig“ und schreiben Sie, was fehlt, oder lehnen Sie ab."
       },
       "sections": {}
     },
@@ -128692,7 +128716,11 @@
         "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "Vous vous êtes connecté avec un mot de passe créé par Armada. Il n'est plus enregistré nulle part et personne ne peut le retrouver pour vous. Choisissez le vôtre maintenant ou gardez celui que vous avez noté.",
         "Keep the password I used": "Garder le mot de passe utilisé",
         "Landing...": "Intégration en cours...",
-        "A manager upheld this finding, so it must be fixed.": "Un responsable a confirmé ce constat, il doit donc être corrigé."
+        "A manager upheld this finding, so it must be fixed.": "Un responsable a confirmé ce constat, il doit donc être corrigé.",
+        "Limit how long an approval may wait": "Limiter le temps d'attente d'une approbation",
+        "Without a limit a request waits for you, and its work is kept.": "Sans limite, une demande vous attend et son travail est conservé.",
+        "A review that nobody answers in time is denied, and the work ends there.": "Une revue à laquelle personne ne répond à temps est refusée, et le travail s'arrête là.",
+        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "Cette étape n'a remis aucun plan qu'Armada puisse accepter. Choisissez « Travail à compléter » et dites ce qui manque, ou refusez-la."
       },
       "sections": {}
     },
@@ -146985,7 +147013,11 @@
         "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "Hai effettuato l'accesso con una password creata da Armada. Non è più salvata da nessuna parte, quindi nessuno può recuperarla per te. Scegline una tua adesso o tieni quella che hai annotato.",
         "Keep the password I used": "Mantieni la password usata",
         "Landing...": "Landing in corso...",
-        "A manager upheld this finding, so it must be fixed.": "Un responsabile ha confermato questo rilievo, quindi va corretto."
+        "A manager upheld this finding, so it must be fixed.": "Un responsabile ha confermato questo rilievo, quindi va corretto.",
+        "Limit how long an approval may wait": "Limita quanto può attendere un'approvazione",
+        "Without a limit a request waits for you, and its work is kept.": "Senza limite una richiesta ti attende e il suo lavoro viene conservato.",
+        "A review that nobody answers in time is denied, and the work ends there.": "Una revisione a cui nessuno risponde in tempo viene negata e il lavoro finisce lì.",
+        "This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.": "Questa fase non ha consegnato alcun piano che Armada potesse accettare. Scegli «Serve altro lavoro» e indica cosa manca, oppure rifiutala."
       },
       "sections": {}
     }
