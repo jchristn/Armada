@@ -300,6 +300,8 @@ click. A click on a card that changed meanwhile does nothing, and the thread say
 | Telemetry | Counts and times by provider | Who runs the Grafana stack. No text, name, channel or tenant is in a label |
 | A Harbor | Nothing | |
 
+What could go wrong, what stops it and which suite proves it is in the threat model, [Slack and Teams](SECURITY_REVIEW.md#slack-and-teams).
+
 ## Harbors
 
 Chat does not concern a [Harbor](HARBOR.md). A Harbor runs captains, git and worktrees on a developer's machine. The connections
