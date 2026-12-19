@@ -379,7 +379,7 @@ namespace Test.Shared.Suites.Services
                 EmployeeName = "Release Captain",
                 ContractSha256 = "b8c39e5dc9222e4e465399841436cde56edd4ce1640232fff19c499a62c813e0",
                 RoleSummarySha256 = "45a68c74c7b9dd15a72d4f14f3e550e4809b3db63a1da6e35ce38ca97d876c70",
-                FallbackPromptSha256 = "db8f2defe89df595d6eb96c1b63c6440993f8718987f5221a53b068ee0dcaaaa83",
+                FallbackPromptSha256 = "db8f2defe89df595d6eb96c1b63c6440993f8718987f5221a53b068ee0dcaa83",
                 OwnTools = "armada_submit_release,claim_publish_intent,check_published,publish_package,propose_version",
                 Submits = StageSubmissionKindEnum.Release,
                 Template = "employee.release_captain",
