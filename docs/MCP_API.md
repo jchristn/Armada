@@ -639,6 +639,8 @@ refused by the REST API and `/ws`. Calls with a personal or harness token (norma
 
 ## Error Responses
 
+[ERRORS.md](ERRORS.md) lists every `ErrorCode` and `Code` with what to do about it.
+
 When an MCP tool encounters an error, it returns a JSON object with a machine-readable `ErrorCode` and an English `Error` message, as the text of a tool result with `isError: true` (since 1.6.0; earlier versions sent the same object without `isError`). Branch on `ErrorCode`; the message is for people and models and may change. Messages never carry .NET type names or the `(Parameter 'x')` suffix .NET adds to argument errors.
 
 ```json

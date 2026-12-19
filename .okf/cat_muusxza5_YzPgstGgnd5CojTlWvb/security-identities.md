@@ -1,20 +1,21 @@
 ---
 type: "Reference"
-title: "Security identities: session, bearer, API key, Ask thread token, loopback MCP, Harbor, proxy"
-description: "Seven identities per docs/SECURITY_REVIEW.md: X-Token session, Bearer credential, X-Api-Key (system@armada global admin), Ask thread token (MCP only), loopback MCP caller, Harbor x-access-key, proxy shared password."
-timestamp: "2026-10-05T05:32:59.9071970Z"
+title: "Security identities: session, personal, harness, Harbor and provisioning credentials, run tokens, proxy"
+description: "CredentialKindEnum has Session, Personal, Harness, Harbor and Provisioning, each accepted only by its own surfaces; captains use run tokens (MCP only). The local API key and the loopback MCP caller of 1.x are gone."
+timestamp: "2026-12-19T12:00:00.0000000Z"
 created: "2026-10-05T05:32:59.3558560Z"
 slug: "security-identities"
 category: "cat_muusxza5_YzPgstGgnd5CojTlWvb"
 links: ["route-authorization-registry", "loopback-mcp-unauthenticated", "ask-thread-token-precedence", "local-api-key-system-identity"]
-version: "1"
+version: "2"
 salience: "0.5"
 ---
-- User session: POST /api/v1/authenticate (email+password, or any valid credential header) returns an encrypted session token (AES-256 with sessionTokenEncryptionKey), sent as X-Token. Scope: user's tenant; IsAdmin = global admin, IsTenantAdmin = tenant admin.
-- Bearer credential: Authorization: Bearer <token>; server-generated, shown once at creation, masked (****abcd) on every read.
-- Local API key: X-Api-Key with settings.json apiKey (generated ak_... on first start, read by the Helm CLI); acts as synthetic global admin system@armada in tenant ten_system, which can never password-login.
-- Ask thread token: session token bound to one Ask thread for a captain's MCP connection; refused on REST and WebSocket; state-changing tools become proposals; always wins over other credentials on the request (F-31).
-- Loopback MCP caller: no credential on a loopback-bound MCP listener from loopback with mcp.allowUnauthenticatedLoopback true (default, D2): default tenant's tenant admin, confined to the default tenant.
-- Harbor: link upgrade with x-access-key (or Authorization) validated as an Armada credential; tenant and user from it.
-- Proxy user: shared proxy password (challenge-response), reaches only the relay; relayed calls still need Armada credentials.
-Header names: X-Token, Authorization, X-Api-Key (CORS allows these).
+- Session: a person signs in (POST /api/v1/authenticate, `armada login`). REST and /ws accept it; MCP does not. 30 days for the CLI and TUI, 24 hours otherwise.
+- Personal token: `armada token create` or POST /api/v1/credentials. REST, /ws and MCP.
+- Harness token (armada_harness_...): made by `armada mcp install` or POST /api/v1/credentials/harness. MCP only, with its owner's permissions; an act that needs a person answers PersonOnly unless the owner lent the token that approval.
+- Harbor credential: for one Harbor. Its link, and its own status reads on REST.
+- Provisioning credential: hosted mode only, for the account portal's calls.
+- Run token (armada_rt_...): made by the Admiral for one mission launch or one conversation turn. MCP only; it decides who calls, whatever else is on the request, and ends with the run.
+- Proxy: Armada.Proxy has a password of its own; relayed calls still need an Armada credential.
+
+A credential is sent as `Authorization: Bearer <token>` or `X-Token`. Values are shown once; the database holds a hash, and for personal, harness and Harbor credentials an encrypted copy. Some acts need the person again: POST /api/v1/account/elevate with the password, then X-Armada-Elevation (ElevationRequired, PersonOnly). Read docs/REST_API.md#authentication and docs/SECURITY_REVIEW.md.

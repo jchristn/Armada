@@ -1,13 +1,13 @@
 ---
 type: "Project"
-title: "O-20 (Medium, open): any local process can call MCP as the default tenant's tenant admin"
-description: "With mcp.allowUnauthenticatedLoopback on (default, D2), local mission captains (no token) and any host process act in the default tenant regardless of the mission's tenant. Planned: per-mission MCP tokens, then default the exception off for multi-tenant."
-timestamp: "2026-10-05T05:37:30.3441970Z"
+title: "O-20 (closed in 2.0.0): a local process could call MCP without a credential"
+description: "The loopback exception is removed. Every mission launch and conversation turn has a run token of its own, and a person's harness has a harness token."
+timestamp: "2026-12-19T12:00:00.0000000Z"
 created: "2026-10-05T05:37:29.9164570Z"
 slug: "open-o20-loopback-mcp-default-tenant"
 category: "cat_muusxza5_YzPgstGgnd5CojTlWvb"
 links: ["loopback-mcp-unauthenticated", "open-o04-harbor-mcp-credential", "decision-v1-mcp-auth-d2", "mcp-tool-caller-scoping"]
-version: "1"
+version: "2"
 salience: "0.5"
 ---
-Any process on the Admiral host can call MCP without a credential as the default tenant's tenant admin. That includes local mission captains (they get no token, so their calls act in the default tenant whatever the mission's tenant) and, in principle, an Ask captain that avoids its configured token. Mitigations: since F-25 the caller is confined to the default tenant; Ask turns use a strict per-turn MCP config with the thread token (F-31 makes it win), and with auto-approve off (F-27) the CLI cannot run arbitrary shell to reach the port another way. Not changed because the README's local Claude Code setup relies on it (D2). Guidance: operators exposing Ask to untrusted users or running several tenants should set mcp.allowUnauthenticatedLoopback false and give captains credentials. Planned W1 follow-up: mission-scoped MCP tokens for local captains (same token type as O-04), then default the loopback exception off for multi-tenant installs. Status 2026-10-04: open.
+In 1.x any process on the Admiral host could call MCP as the default tenant's tenant admin (O-20). Closed in two steps: run tokens for each mission launch (F-36), then in 2.0.0 the removal of the exception itself (F-57). A run token (armada_rt_...) is accepted only by MCP, acts as the mission's employee and not as the administrator it works for, and ends with its run. Antigravity missions get no token and report through their output. Read docs/MCP_API.md#run-tokens.

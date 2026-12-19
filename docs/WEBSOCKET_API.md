@@ -2863,6 +2863,8 @@ An invalid transition or an unknown status name returns `command.error` with `co
 
 ## Error Handling
 
+A command error carries the same codes as REST; [ERRORS.md](ERRORS.md) lists them.
+
 ### Command Errors
 
 When a command fails, the server returns a `command.error` message. `code` is the category, the same words REST uses in

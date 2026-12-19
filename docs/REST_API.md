@@ -731,6 +731,8 @@ Every REST error is an `ApiErrorResponse` with a stable `Error` code that matche
 
 ### Error Codes
 
+[ERRORS.md](ERRORS.md) lists every `Data.Code` with its status and what to do about it.
+
 | Error Code | HTTP Status | When Used |
 |---|---|---|
 | `BadRequest` | 400 | Invalid input, missing required fields, invalid state transition. A body that is not JSON has `Data.Code` `MalformedJson`, and a value of the wrong type `InvalidJsonValue` with its `Field` |
