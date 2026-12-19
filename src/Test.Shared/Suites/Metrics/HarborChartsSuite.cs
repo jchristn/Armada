@@ -62,6 +62,35 @@ namespace Test.Shared.Suites.Metrics
                 AssertEqual("0,3", Join(ChartGeometry.WholeTicks(2.2, 0)), "rounded up; gaps below 1 count as 1");
             }));
 
+            cases.Add(Case("employee_charts", "Five employees are drawn apart in the same color in both charts, the rest together; the legend gives seat time, not a sum of averages", () =>
+            {
+                HarborMetrics metrics = HarborMetricsFixture.Build();
+                for (int i = 0; i < 7; i++)
+                {
+                    HarborEmployeeMetrics employee = new HarborEmployeeMetrics { EmployeeId = "emp_" + i, EmployeeName = "E" + i, JobCount = 1, SeatMs = 60000, PeakSeats = 1, TotalTokens = 1000, FirstOutputCount = i, FirstOutputMedianMs = i == 0 ? null : 2000 };
+                    employee.AverageSeatsByBucket = Enumerable.Repeat(0.5, metrics.BucketCount).ToList();
+                    employee.TotalTokensByBucket = Enumerable.Repeat(10L, metrics.BucketCount).ToList();
+                    metrics.Employees.Add(employee);
+                }
+
+                metrics.Employees.Add(new HarborEmployeeMetrics { EmployeeName = "Others", IsOther = true, EmployeeCount = 3, SeatMs = 60000 });
+                BucketChartModel seats = HarborEmployeeCharts.Seats(metrics);
+                BucketChartModel tokens = HarborEmployeeCharts.Tokens(metrics);
+                AssertEqual(HarborEmployeeCharts.MaxSeries + 1, seats.Series.Count);
+                AssertEqual("Others (5)", seats.Series[5].Name, "two past the fifth and the three of the entry");
+                AssertEqual("3m 0s", seats.Series[5].TotalText);
+                AssertEqual((double?)1.0, seats.Series[5].Values[0]);
+                AssertEqual(String.Join(",", seats.Series.Select(s => s.Name + s.Color)), String.Join(",", tokens.Series.Select(s => s.Name + s.Color)));
+                AssertContains("E0 1m 0s", seats.Summary(), "a screen reader hears the seat time");
+                AssertEqual(4.0, seats.AxisMax(), "whole seats, not 5");
+
+                AssertEqual(HarborEmployeeCharts.Columns.Count, HarborEmployeeCharts.Cells(metrics.Employees[0]).Count);
+                AssertEqual("None measured", HarborEmployeeCharts.Cells(metrics.Employees[0])[6], "never zero");
+                AssertEqual("Too few (2)", HarborEmployeeCharts.Cells(metrics.Employees[2])[7]);
+                AssertEqual("Others (3)", HarborEmployeeCharts.Cells(metrics.Employees[7])[0]);
+                AssertEqual(0, HarborEmployeeCharts.Seats(HarborMetricsFixture.Build()).Series.Count, "an Admiral that sends no breakdown");
+            }));
+
             cases.Add(Case("stacked_bar_geometry", "Stacked bars: series stack bottom up in order, zeros draw nothing, bars leave a gap", () =>
             {
                 BucketChartModel model = new BucketChartModel();

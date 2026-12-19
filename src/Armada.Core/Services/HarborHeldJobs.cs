@@ -22,6 +22,7 @@ namespace Armada.Core.Services
         private readonly FreezeGate _Gate;
         private readonly ConcurrentDictionary<string, HarborJobInfo> _Work = new ConcurrentDictionary<string, HarborJobInfo>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, List<string>> _Held = new ConcurrentDictionary<string, List<string>>(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, bool> _AllHeld = new ConcurrentDictionary<string, bool>(StringComparer.Ordinal);
 
         /// <summary>
         /// Instantiate.
@@ -67,14 +68,25 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Whether a freeze of its tenant or the server held everything as of the last lookup (AG-9.19), also when nothing runs.
+        /// </summary>
+        /// <param name="harborId">Harbor.</param>
+        /// <returns>The answer, or null before the first lookup.</returns>
+        public bool? AllHeld(string harborId)
+        {
+            return _AllHeld.TryGetValue(harborId, out bool held) ? held : null;
+        }
+
+        /// <summary>
         /// Look up which of a Harbor's jobs are held. A lookup that fails keeps the last answer.
         /// </summary>
         /// <param name="harborId">Harbor.</param>
         /// <param name="jobIds">The jobs it runs.</param>
+        /// <param name="harborTenantId">The Harbor's tenant, or null when it has none.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Task.</returns>
         /// <exception cref="ArgumentNullException">jobIds is null.</exception>
-        public async Task RefreshAsync(string harborId, IReadOnlyCollection<string> jobIds, CancellationToken token = default)
+        public async Task RefreshAsync(string harborId, IReadOnlyCollection<string> jobIds, string? harborTenantId, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(jobIds);
             List<string> held = new List<string>();
@@ -88,6 +100,7 @@ namespace Armada.Core.Services
                         ?? (job.EmployeeId == null ? null : await _Database.Employees.ReadAsync(job.EmployeeId, token).ConfigureAwait(false))?.TenantId;
                     if (await _Gate.FindHoldAsync(tenantId ?? Constants.DefaultTenantId, job.EmployeeId, job.LineageId, token).ConfigureAwait(false) != null) held.Add(jobId);
                 }
+                _AllHeld[harborId] = await _Gate.FindHoldAsync(harborTenantId ?? Constants.DefaultTenantId, null, null, token).ConfigureAwait(false) != null;
                 _Held[harborId] = held;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)

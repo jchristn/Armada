@@ -187,7 +187,7 @@ namespace Armada.Core.Metrics.Charts
 
         #region Private-Methods
 
-        private static BucketChartModel Base(HarborMetrics metrics, string title, BucketChartKindEnum kind, ChartValueFormatEnum format)
+        internal static BucketChartModel Base(HarborMetrics metrics, string title, BucketChartKindEnum kind, ChartValueFormatEnum format)
         {
             if (metrics == null) throw new ArgumentNullException(nameof(metrics));
             BucketChartModel model = new BucketChartModel();

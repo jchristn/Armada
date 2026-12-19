@@ -259,6 +259,11 @@ namespace Armada.Harbor
         }
 
         /// <summary>
+        /// Whether a freeze holds all work the Admiral could send here, as it last said.
+        /// </summary>
+        public bool AllWorkHeld => _JobState.AllWorkHeld;
+
+        /// <summary>
         /// The jobs running on this Harbor now (what each is, its runtime, and when it started), linked or not: a job keeps
         /// running while the link is down.
         /// </summary>
@@ -328,7 +333,7 @@ namespace Armada.Harbor
         private void RefreshJobs()
         {
             List<HarborJobInfo> jobs = LiveJobs();
-            JobsList.Update(jobs, DateTime.UtcNow, _Settings.DashboardUrl);
+            JobsList.Update(jobs, DateTime.UtcNow, _Settings.DashboardUrl, AllWorkHeld);
             JobsCountText.Text = jobs.Count + " of " + _Settings.MaxConcurrentJobs + " slots in use";
         }
 

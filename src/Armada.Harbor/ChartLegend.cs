@@ -40,9 +40,9 @@ namespace Armada.Harbor
             if (model == null) return;
             foreach (ChartSeriesData series in model.Series)
             {
-                string value = model.Kind == BucketChartKindEnum.StackedBar
+                string value = series.TotalText ?? (model.Kind == BucketChartKindEnum.StackedBar
                     ? ChartFormat.Value(series.Total(), model.Format)
-                    : "highest " + ChartFormat.Value(series.Max(), model.Format);
+                    : "highest " + ChartFormat.Value(series.Max(), model.Format));
                 Add(series.Color, series.Dashed, model.Kind == BucketChartKindEnum.Line, series.Name + "  " + value);
             }
 

@@ -41,6 +41,16 @@ namespace Armada.Core.Metrics
         /// </summary>
         public const int MaxLinkSegments = 1000;
 
+        /// <summary>
+        /// Most entries in the breakdown by employee: the busiest are listed one by one and the rest in one IsOther entry.
+        /// </summary>
+        public const int MaxEmployees = 20;
+
+        /// <summary>
+        /// Fewest launches of an employee for which a 95th percentile is given.
+        /// </summary>
+        public const int MinPercentileSamples = 5;
+
         #endregion
 
         #region Public-Methods

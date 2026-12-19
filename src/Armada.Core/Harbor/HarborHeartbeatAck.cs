@@ -30,6 +30,12 @@ namespace Armada.Core.Harbor
         /// </summary>
         public List<string>? HeldJobIds { get; set; } = null;
 
+        /// <summary>
+        /// Whether a freeze holds all work of the Harbor's tenant, so nothing new starts on it. As of the heartbeat before this
+        /// one, like <see cref="HeldJobIds"/>. Null from an Admiral that does not say.
+        /// </summary>
+        public bool? AllWorkHeld { get; set; } = null;
+
         #endregion
     }
 }

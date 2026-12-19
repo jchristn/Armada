@@ -31,7 +31,7 @@ namespace Armada.Server.Mcp.Tools
             {
                 register(
                     "get_harbor_metrics",
-                    "Charts for one Harbor over a window: jobs finished and failed per bucket (missions and other launches apart), slot usage (peak and average concurrent jobs against capacity), launch speed per runtime (median and p95 time to first output and total runtime), link health (connected, reconnecting, and down stretches and heartbeat round-trip times), and token usage by runtime and model. range is 1h (1-minute buckets), 24h (30-minute buckets, default), or 7d (3-hour buckets).",
+                    "Charts for one Harbor over a window: jobs finished and failed per bucket (missions and other launches apart), slot usage (peak and average concurrent jobs against capacity), launch speed per runtime (median and p95 time to first output and total runtime), link health (connected, reconnecting, and down stretches and heartbeat round-trip times), token usage by runtime and model, and slots, tokens and launch speed by employee (the employees the caller may see by name; the rest as Others). range is 1h (1-minute buckets), 24h (30-minute buckets, default), or 7d (3-hour buckets).",
                     new
                     {
                         type = "object",

@@ -511,6 +511,7 @@ namespace Armada.Core.Services
                 RecordHeartbeatAck(heartbeatAck.Sequence);
                 if (heartbeatAck.LastJobSequence.HasValue) _JobState.Outbox.Acknowledge(heartbeatAck.LastJobSequence.Value);
                 if (heartbeatAck.HeldJobIds != null) _JobState.SetHeld(heartbeatAck.HeldJobIds);
+                _JobState.AllWorkHeld = heartbeatAck.AllWorkHeld ?? false;
                 return;
             }
 

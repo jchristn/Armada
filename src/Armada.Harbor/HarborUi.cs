@@ -220,6 +220,43 @@ namespace Armada.Harbor
         }
 
         /// <summary>
+        /// A table that scrolls sideways in a narrow window instead of losing its last columns, with the mouse or, when it has the
+        /// focus, with the left and right arrow keys. Its first column takes the space that is left over.
+        /// </summary>
+        /// <param name="table">Grid whose first column holds names.</param>
+        /// <returns>The scrolling table.</returns>
+        /// <exception cref="ArgumentNullException">table is null.</exception>
+        public static ScrollViewer WideTable(Grid table)
+        {
+            if (table == null) throw new ArgumentNullException(nameof(table));
+            const double minName = 150;
+            table.Margin = new Thickness(0, 0, 0, 4);
+            ScrollViewer scroller = new ScrollViewer
+            {
+                Content = table,
+                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
+            };
+            AutomationProperties.SetName(scroller, AutomationProperties.GetName(table) ?? String.Empty);
+            scroller.SizeChanged += (sender, args) =>
+            {
+                double others = table.ColumnSpacing * (table.ColumnDefinitions.Count - 1);
+                for (int i = 1; i < table.ColumnDefinitions.Count; i++) others += table.ColumnDefinitions[i].ActualWidth;
+                table.MinWidth = args.NewSize.Width;
+                table.ColumnDefinitions[0].MaxWidth = Math.Max(minName, args.NewSize.Width - others);
+                scroller.Focusable = minName + others > args.NewSize.Width;
+            };
+            scroller.KeyDown += (sender, args) =>
+            {
+                if (args.Key != Avalonia.Input.Key.Left && args.Key != Avalonia.Input.Key.Right) return;
+                if (args.Key == Avalonia.Input.Key.Left) scroller.LineLeft();
+                else scroller.LineRight();
+                args.Handled = true;
+            };
+            return scroller;
+        }
+
+        /// <summary>
         /// Color a message block as an error (red that stays readable in light and dark) or as ordinary secondary text.
         /// </summary>
         /// <param name="block">Message block.</param>

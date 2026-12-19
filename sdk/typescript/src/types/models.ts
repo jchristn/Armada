@@ -4492,6 +4492,34 @@ export interface HarborTokenMetrics {
   estimatedCount: number;
 }
 
+/** One employee's use of a Harbor over the window. The entries add up to the Harbor's jobs, seats and tokens. */
+export interface HarborEmployeeMetrics {
+  /** Null for work of no employee and for the entry of the others. */
+  employeeId?: string | null;
+  employeeName: string;
+  isUnattributed: boolean;
+  /** Employees past the limit, and those the caller may not see. */
+  isOther: boolean;
+  employeeCount: number;
+  jobCount: number;
+  running: number;
+  seatMs: number;
+  peakSeats: number;
+  averageSeatsByBucket: number[];
+  tokenRecordCount: number;
+  estimatedCount: number;
+  inputTokens: number;
+  outputTokens: number;
+  cachedTokens: number;
+  totalTokens: number;
+  totalTokensByBucket: number[];
+  firstOutputCount: number;
+  firstOutputMedianMs?: number | null;
+  /** Null below 5 measured launches. */
+  firstOutputP95Ms?: number | null;
+  firstOutputMedianMsByBucket: (number | null)[];
+}
+
 /** GET /api/v1/harbors/{id}/metrics: every series shares the same buckets (fromUtc, bucketMinutes, bucketCount). */
 export interface HarborMetrics {
   harborId: string;
@@ -4508,6 +4536,10 @@ export interface HarborMetrics {
   launchSpeed: HarborLaunchSpeed[];
   link: HarborLinkMetrics;
   tokens: HarborTokenMetrics;
+  /** Most seat time first, at most 20. */
+  employees?: HarborEmployeeMetrics[];
+  /** Why there are no employees, for a caller who may not see them. */
+  employeesWithheld?: string | null;
 }
 
 export type ModelEndpointKind = 'Embedding' | 'Inference';

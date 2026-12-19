@@ -71,6 +71,9 @@
           <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="#E2E8F0" />
           <SolidColorBrush x:Key="ToggleButtonForeground" Color="#1E293B" />
           <SolidColorBrush x:Key="ToggleButtonForegroundPointerOver" Color="#1E293B" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#2563EB" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#1D4ED8" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#1E40AF" />
           <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="#CBD5E1" />
           <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="#94A3B8" />
           <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFF" />

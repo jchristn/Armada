@@ -633,7 +633,7 @@ namespace Armada.Server
             _Components.ManualLandingReconciler.Hosts = _Components.VesselHosts;
             _Components.LandingReconciler.Hosts = _Components.VesselHosts;
             if (_Components.FleetCategorizationService is FleetCategorizationService categorization) categorization.Hosts = _Components.VesselHosts;
-            _Components.HarborMetricsService = new HarborMetricsService(_Components.Database, _Components.HarborService, _Components.Settings.Harbor);
+            _Components.HarborMetricsService = new HarborMetricsService(_Components.Database, _Components.HarborService, _Components.Settings.Harbor, authority: _Components.Authority);
             _Components.HarborJobControl = new HarborJobControlService(_Components.HarborService, _Components.Database, _Components.HarborConnectionManager);
             _Components.HarborLinkEndpoint = new HarborLinkEndpoint(
                 _Components.HarborConnectionManager,

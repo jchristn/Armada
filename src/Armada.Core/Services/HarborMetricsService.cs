@@ -8,6 +8,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Metrics;
     using Armada.Core.Models;
+    using Armada.Core.Services.Authority;
     using Armada.Core.Settings;
 
     /// <summary>
@@ -16,6 +17,7 @@ namespace Armada.Core.Services
     /// with <see cref="HarborMetricsBuilder"/>. A caller sees the metrics of any Harbor it can read (the same tenant
     /// scoping as reading the Harbor). Token usage follows the token-usage rules: an admin, a tenant admin, or the
     /// Harbor's owner sees every record on the Harbor within the tenant; another user sees only their own records.
+    /// Which employees the breakdown names is decided by <see cref="HarborEmployeeVisibility"/>.
     /// </summary>
     public class HarborMetricsService
     {
@@ -25,6 +27,7 @@ namespace Armada.Core.Services
         private readonly HarborService _Harbors;
         private readonly HarborServerSettings _Settings;
         private readonly Func<DateTime> _Clock;
+        private readonly HarborEmployeeVisibility _Visibility;
 
         #endregion
 
@@ -37,13 +40,15 @@ namespace Armada.Core.Services
         /// <param name="harbors">Harbor service (visibility).</param>
         /// <param name="settings">Harbor server settings, read live (the reconnect grace).</param>
         /// <param name="clock">UTC clock; defaults to <see cref="DateTime.UtcNow"/>.</param>
+        /// <param name="authority">Authority, for a run that may read across the organization; without it such a run sees its own team.</param>
         /// <exception cref="ArgumentNullException">Thrown when a required argument is null.</exception>
-        public HarborMetricsService(DatabaseDriver database, HarborService harbors, HarborServerSettings settings, Func<DateTime>? clock = null)
+        public HarborMetricsService(DatabaseDriver database, HarborService harbors, HarborServerSettings settings, Func<DateTime>? clock = null, AuthorityService? authority = null)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Harbors = harbors ?? throw new ArgumentNullException(nameof(harbors));
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Clock = clock ?? (() => DateTime.UtcNow);
+            _Visibility = new HarborEmployeeVisibility(_Database, authority);
         }
 
         #endregion
@@ -81,7 +86,8 @@ namespace Armada.Core.Services
                 LatestSample = await _Database.HarborLinkSamples.ReadLatestAsync(harbor.Id, token).ConfigureAwait(false),
                 Events = await _Database.HarborLinkEvents.EnumerateAsync(harbor.Id, layout.FromUtc, layout.ToUtc, token).ConfigureAwait(false),
                 EventBeforeWindow = await _Database.HarborLinkEvents.ReadLatestBeforeAsync(harbor.Id, layout.FromUtc, token).ConfigureAwait(false),
-                TokenRecords = await _Database.TokenUsage.EnumerateForSummaryAsync(BuildTokenQuery(auth, harbor, layout), token).ConfigureAwait(false)
+                TokenRecords = await _Database.TokenUsage.EnumerateForSummaryAsync(BuildTokenQuery(auth, harbor, layout), token).ConfigureAwait(false),
+                Employees = await _Visibility.ResolveAsync(auth, harbor, token).ConfigureAwait(false)
             };
 
             return HarborMetricsBuilder.Build(input);

@@ -2,15 +2,17 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.harbor_connection_status_enum import HarborConnectionStatusEnum
+from ..types import UNSET, Unset
 from ..wire import camel_names, utc_text
 
 if TYPE_CHECKING:
+    from ..models.harbor_employee_metrics import HarborEmployeeMetrics
     from ..models.harbor_job_metrics import HarborJobMetrics
     from ..models.harbor_launch_speed import HarborLaunchSpeed
     from ..models.harbor_link_metrics import HarborLinkMetrics
@@ -35,6 +37,8 @@ _WIRE_NAMES = camel_names(
     "LaunchSpeed",
     "Link",
     "Tokens",
+    "Employees",
+    "EmployeesWithheld",
 )
 
 
@@ -56,6 +60,8 @@ class HarborMetrics:
         launch_speed (list[HarborLaunchSpeed]):
         link (HarborLinkMetrics):
         tokens (HarborTokenMetrics):
+        employees (list[HarborEmployeeMetrics]):
+        employees_withheld (None | str | Unset):
     """
 
     harbor_id: str
@@ -72,6 +78,8 @@ class HarborMetrics:
     launch_speed: list[HarborLaunchSpeed]
     link: HarborLinkMetrics
     tokens: HarborTokenMetrics
+    employees: list[HarborEmployeeMetrics]
+    employees_withheld: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -106,6 +114,17 @@ class HarborMetrics:
 
         tokens = self.tokens.to_dict()
 
+        employees = []
+        for employees_item_data in self.employees:
+            employees_item = employees_item_data.to_dict()
+            employees.append(employees_item)
+
+        employees_withheld: None | str | Unset
+        if isinstance(self.employees_withheld, Unset):
+            employees_withheld = UNSET
+        else:
+            employees_withheld = self.employees_withheld
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -124,13 +143,17 @@ class HarborMetrics:
                 "LaunchSpeed": launch_speed,
                 "Link": link,
                 "Tokens": tokens,
+                "Employees": employees,
             }
         )
+        if employees_withheld is not UNSET:
+            field_dict["EmployeesWithheld"] = employees_withheld
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.harbor_employee_metrics import HarborEmployeeMetrics  # noqa: PLC0415
         from ..models.harbor_job_metrics import HarborJobMetrics  # noqa: PLC0415
         from ..models.harbor_launch_speed import HarborLaunchSpeed  # noqa: PLC0415
         from ..models.harbor_link_metrics import HarborLinkMetrics  # noqa: PLC0415
@@ -171,6 +194,22 @@ class HarborMetrics:
 
         tokens = HarborTokenMetrics.from_dict(d.pop("Tokens"))
 
+        employees = []
+        _employees = d.pop("Employees")
+        for employees_item_data in _employees:
+            employees_item = HarborEmployeeMetrics.from_dict(employees_item_data)
+
+            employees.append(employees_item)
+
+        def _parse_employees_withheld(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        employees_withheld = _parse_employees_withheld(d.pop("EmployeesWithheld", UNSET))
+
         harbor_metrics = cls(
             harbor_id=harbor_id,
             harbor_name=harbor_name,
@@ -186,6 +225,8 @@ class HarborMetrics:
             launch_speed=launch_speed,
             link=link,
             tokens=tokens,
+            employees=employees,
+            employees_withheld=employees_withheld,
         )
 
         harbor_metrics.additional_properties = d
