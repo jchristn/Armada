@@ -2699,7 +2699,7 @@ armada insights a2a [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2728,7 +2728,7 @@ armada insights attention [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2757,7 +2757,7 @@ armada insights capacity [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2786,7 +2786,7 @@ armada insights cost [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2815,7 +2815,7 @@ armada insights escalations [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2844,7 +2844,7 @@ armada insights feedback [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2873,7 +2873,7 @@ armada insights guards [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2902,7 +2902,7 @@ armada insights organization [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2931,7 +2931,7 @@ armada insights people [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2960,7 +2960,7 @@ armada insights publishing [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -3030,7 +3030,7 @@ armada insights wakes [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -4935,7 +4935,7 @@ armada token rotate [ID] [options]
 
 ### armada token update
 
-Change what a token may do (--reveal &lt;secrets>)
+Change what a token may do (--approve &lt;kinds>, --reveal &lt;secrets>)
 
 ```
 armada token update <ID> [options]
@@ -4944,6 +4944,7 @@ armada token update <ID> [options]
 | Argument or option | What it does |
 |---|---|
 | `ID` | Credential id (crd_ prefix) |
+| `--approve <KINDS>` | The approvals this harness token holds, comma separated: Proposal, Deployment, MissionReview, CommandRequest; "" takes them all back. One it keeps keeps its vessel and expiry. Only its owner; asks for your password |
 | `--reveal <SECRETS>` | The secrets this personal token may reveal, comma separated names or ids; "" takes the right away. Tenant admins; asks for your password |
 
 ## armada toolchain
@@ -5293,7 +5294,7 @@ armada usage [options]
 | `--by <WHAT>` | What to add up: employee, subtree, executive, lineage or login (default employee) |
 | `--csv <FILE>` | Write every row as CSV to this file |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows, 1 to 500 (default 20) |
+| `--limit <N>` | Rows, 1 to 500 (default 20; every row with --json) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--to <DAY>` | Last day, included (default today) |
 

@@ -402,6 +402,10 @@ behind a mission, dock, or checkout, which the Harbor collapses into one line pe
 command), or `Command` (a command an operator asked for, such as a fleet action or a Workspace command); check runs and
 commands get their own line. `label` is a short name for the line, such as the check's name.
 
+When the caller of a command cancels it or its time is up, the Admiral sends one more `git` message with the request's id in
+`cancelsRequestId`. The Harbor stops the command, or never starts it when it still waits for the one before it, and sends no
+answer. A Harbor of an earlier 2.0 build ignores the message.
+
 Harbor-side mission docks (only with a Harbor that advertises the `harbor-docks` capability):
 
 ```
