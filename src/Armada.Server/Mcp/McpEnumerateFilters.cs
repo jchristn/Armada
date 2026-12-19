@@ -115,6 +115,8 @@ namespace Armada.Server.Mcp
                 Type("employee_revisions", Names(dates, "employeeId"), "employee_revision"),
                 Type("lineages", Names(dates, "status", "rootKind", "rootEmployeeId", "rootLineageId"), "lineage"),
                 Type("agent_tasks", Names(dates, "status", "employeeId", "voyageId", "missionId", "objectiveId"), "agent_task"),
+                Type("standing_orders", Names(dates, "status", "employeeId", "action"), "standing_order", "standing-orders"),
+                Type("wakes", Names(dates, "status", "outcome", "source", "employeeId", "standingOrderId", "lineageId"), "wake"),
                 Type("freezes", Names(dates, "status", "scope", "scopeId", "placedBy"), "freeze"),
                 Type("team_connections", Names(dates, "employeeId"), "team_connection", "connections"),
                 Type("trials", Names(dates, "status", "employeeId"), "trial"),
@@ -139,7 +141,11 @@ namespace Armada.Server.Mcp
                 Type("secrets", dates, "secret"),
                 Type("artifacts", Names(dates, "missionId", "employeeId"), "artifact"),
                 Type("scratch_workspaces", Names(dates, "status", "missionId", "voyageId", "employeeId"), "scratch_workspace"),
-                Type("tool_servers", Names(dates, "status"), "tool_server")
+                Type("tool_servers", Names(dates, "status"), "tool_server"),
+                Type("reports", Names(dates, "employeeId", "status"), "report"),
+                Type("notification_endpoints", dates, "notification_endpoint"),
+                Type("triggers", Names(dates, "employeeId", "status"), "trigger"),
+                Type("trigger_fires", Names(dates, "triggerId", "status"), "trigger_fire")
             };
         }
 

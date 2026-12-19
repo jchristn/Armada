@@ -155,7 +155,7 @@ namespace Armada.Core.Authorization
                     GrantorLevel = PermissionLevel.Authenticated, Scopes = new[] { AuthorityScopeKindEnum.Subtree }
                 },
                 Row(AuthorityKindEnum.ReadAcross, "read about employees outside its own team", new[] { AuthorityScopeKindEnum.Subtree }),
-                Later(AuthorityKindEnum.SetStandingOrders, "create and change its own standing orders", "AG-5", none)
+                Row(AuthorityKindEnum.SetStandingOrders, "create and change its own standing orders", none)
             }.AsReadOnly();
         }
 

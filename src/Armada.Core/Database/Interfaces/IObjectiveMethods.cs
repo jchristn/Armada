@@ -86,5 +86,16 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>The highest rank, or null when there are no objectives in scope.</returns>
         Task<int?> ReadMaxRankAsync(string? tenantId, string? userId, CancellationToken token = default);
+
+        /// <summary>
+        /// Read the objective a tenant imported from an outside source, by its provider and source id (AG-5.8). An intake
+        /// rule updates it instead of creating a second one.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="sourceProvider">Provider, for example GitHub.</param>
+        /// <param name="sourceId">Source id, for example owner/repo#12.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The oldest such objective, or null.</returns>
+        Task<Objective?> ReadBySourceAsync(string tenantId, string sourceProvider, string sourceId, CancellationToken token = default);
     }
 }

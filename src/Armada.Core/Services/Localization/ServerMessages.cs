@@ -113,6 +113,30 @@ namespace Armada.Core.Services.Localization
         public const string AskProposalBody = "Ask Armada proposes: {{summary}}";
 
         /// <summary>Push title.</summary>
+        public const string BriefFiled = "A new brief";
+
+        /// <summary>Push title, and the title of the Needs You item.</summary>
+        public const string WakeAttention = "{{employee}} needs you";
+
+        /// <summary>Push body.</summary>
+        public const string WakeAttentionBody = "{{order}}: {{condition}}";
+
+        /// <summary>Push title.</summary>
+        public const string StandingOrderPaused = "Standing order paused";
+
+        /// <summary>Push body.</summary>
+        public const string StandingOrderPausedBody = "{{order}} stopped waking {{employee}}: its last wakes failed. Check it, then resume it.";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxWakeAttention = "{{employee}} needs you: {{order}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxWakeAttentionDetail = "A standing order found something a person must look at. It waits until you answer.";
+
+        /// <summary>Push body.</summary>
+        public const string BriefBody = "{{executive}}: {{title}}. Open it to read the rest.";
+
+        /// <summary>Push title.</summary>
         public const string StageOverTime = "Stage over its time";
 
         /// <summary>Push title.</summary>

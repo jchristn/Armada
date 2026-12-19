@@ -240,6 +240,31 @@ namespace Armada.Client
         public A2AManagementClient A2AManagement { get; }
 
         /// <summary>
+        /// Employee inboxes and desks.
+        /// </summary>
+        public EmployeeInboxClient EmployeeInbox { get; }
+
+        /// <summary>
+        /// Reports and briefs.
+        /// </summary>
+        public ReportsClient Reports { get; }
+
+        /// <summary>
+        /// Notification endpoints and their delivery log.
+        /// </summary>
+        public NotificationEndpointsClient NotificationEndpoints { get; }
+
+        /// <summary>
+        /// Standing orders: what an employee looks after and when it wakes.
+        /// </summary>
+        public StandingOrdersClient StandingOrders { get; }
+
+        /// <summary>
+        /// Wakes: one row per standing order and due instant, with its outcome.
+        /// </summary>
+        public WakesClient Wakes { get; }
+
+        /// <summary>
         /// Freezes: placed, previewed and released.
         /// </summary>
         public FreezesClient Freezes { get; }
@@ -303,6 +328,11 @@ namespace Armada.Client
         /// Tool servers and their grants.
         /// </summary>
         public ToolServersClient ToolServers { get; }
+
+        /// <summary>
+        /// Triggers: what starts work on a webhook, an Armada event or a GitHub delivery, their tests and their fires.
+        /// </summary>
+        public TriggersClient Triggers { get; }
 
         /// <summary>
         /// Agent Cards of employees.
@@ -538,11 +568,17 @@ namespace Armada.Client
             Artifacts = new ArtifactsClient(_Transport);
             ScratchWorkspaces = new ScratchWorkspacesClient(_Transport);
             ToolServers = new ToolServersClient(_Transport);
+            Triggers = new TriggersClient(_Transport);
             AgentCards = new AgentCardsClient(_Transport);
             Manifest = new ManifestClient(_Transport);
             Lineages = new LineagesClient(_Transport);
             AgentTasks = new AgentTasksClient(_Transport);
             A2AManagement = new A2AManagementClient(_Transport);
+            EmployeeInbox = new EmployeeInboxClient(_Transport);
+            Reports = new ReportsClient(_Transport);
+            NotificationEndpoints = new NotificationEndpointsClient(_Transport);
+            StandingOrders = new StandingOrdersClient(_Transport);
+            Wakes = new WakesClient(_Transport);
             Freezes = new FreezesClient(_Transport);
             Hiring = new HiringClient(_Transport);
             EmployeeTemplates = new EmployeeTemplatesClient(_Transport);

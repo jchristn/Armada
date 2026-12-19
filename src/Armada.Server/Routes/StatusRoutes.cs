@@ -62,6 +62,11 @@ namespace Armada.Server.Routes
         public Armada.Core.Services.ToolServerService? ToolServers { get; set; } = null;
 
         /// <summary>
+        /// Triggers, for the doctor's line on those that need a person (AG-5.7), or null.
+        /// </summary>
+        public Armada.Core.Services.Triggers.TriggerService? Triggers { get; set; } = null;
+
+        /// <summary>
         /// Called after a settings update replaced <c>RuntimeLogins</c>, so the host can rebuild its login planner and
         /// Antigravity probe. Null does nothing.
         /// </summary>
@@ -455,12 +460,37 @@ namespace Armada.Server.Routes
                     results.Add(new DoctorCheckResult { Name = DoctorCheckNames.ScratchStorage, Status = DoctorCheckStatusEnum.Fail, Message = "Error checking scratch storage: " + ex.Message });
                 }
 
+                // 18. The wake scheduler's lease and the lag of the oldest due wake.
+                try
+                {
+                    results.AddRange(await new WakeDoctorCheck(_database).InspectAsync(DateTime.UtcNow, req.Http.Token).ConfigureAwait(false));
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    results.Add(new DoctorCheckResult { Name = WakeDoctorCheck.LeaseCheck, Status = DoctorCheckStatusEnum.Fail, Message = "Error checking the wake scheduler: " + ex.Message });
+                }
+
+                // 19. Triggers without a signing secret, or whose last deliveries were all refused or could not start. Only shown
+                // when one needs a person.
+                if (Triggers != null)
+                {
+                    try
+                    {
+                        List<string> problems = await Triggers.FindProblemsAsync(ctx.IsAdmin && !_settings.HostedMode ? null : ctx.TenantId, req.Http.Token).ConfigureAwait(false);
+                        if (problems.Count > 0) results.Add(new DoctorCheckResult { Name = DoctorCheckNames.Triggers, Status = DoctorCheckStatusEnum.Warn, Message = String.Join(" ", problems) });
+                    }
+                    catch (Exception ex) when (!(ex is OperationCanceledException))
+                    {
+                        results.Add(new DoctorCheckResult { Name = DoctorCheckNames.Triggers, Status = DoctorCheckStatusEnum.Fail, Message = "Error checking triggers: " + ex.Message });
+                    }
+                }
+
                 return results;
             },
             api => api
                 .WithTag("Status")
                 .WithSummary("Run system health diagnostics")
-                .WithDescription("Runs up to 24 system health checks (settings, git, database, server, stalled captains, failed missions, the eight agent runtimes Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, Pi and Antigravity, black box storage, the migration ledger, the containment level harness entries in the profile of a captain that cannot be kept away from them, the tokens that may approve for their owner, and for admins the readers of the master key and the executives no captain can run) and returns results as a JSON array. Containment adds a line for authority that should wait for a separate account and one for wide authority on a shared Harbor, when it finds any.")
+                .WithDescription("Runs up to 29 system health checks (settings, git, database, server, stalled captains, failed missions, the eight agent runtimes Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, Pi and Antigravity, black box storage, the migration ledger, the containment level harness entries in the profile of a captain that cannot be kept away from them, the tokens that may approve for their owner, for admins the readers of the master key and the executives no captain can run, whether an Admiral holds the wake scheduler's lease, how late the oldest due wake is, scratch workspaces near their storage limits, the granted tool servers, and triggers that need a person: no signing secret, or their last deliveries all refused or unable to start) and returns results as a JSON array. Containment adds a line for authority that should wait for a separate account and one for wide authority on a shared Harbor, when it finds any.")
                 .WithResponse(200, OpenApiJson.For<List<DoctorCheckResult>>("The checks")));
 
             app.Post("/api/v1/server/stop", async (ApiRequest req) =>

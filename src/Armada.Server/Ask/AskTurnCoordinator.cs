@@ -65,6 +65,20 @@ namespace Armada.Server.Ask
         public Func<Turn, bool, string?, Task>? OnTurnEnded { get; set; } = null;
 
         /// <summary>
+        /// The queue of what waits for each conversation's next turn.
+        /// </summary>
+        public OfficeQueue Queue => _Queue;
+
+        /// <summary>
+        /// The desks the organization section of a prompt is written from (AG-5.4). Null builds each desk for the turn.
+        /// </summary>
+        public DeskService? Desks
+        {
+            get => _Builder.Desks;
+            set => _Builder.Desks = value;
+        }
+
+        /// <summary>
         /// Where the acts of an interrupted turn are read from, to tell the turn after it. The default reads the proposals
         /// of the conversation.
         /// </summary>
@@ -97,6 +111,7 @@ namespace Armada.Server.Ask
         private readonly TurnService _Turns;
         private readonly OfficeQueue _Queue;
         private readonly ExecutiveTurnBuilder _Builder;
+        private readonly AskSessionContinuity _Sessions;
         private readonly ArmadaSettings _Settings;
         private readonly LoggingModule _Logging;
         private readonly ConcurrentDictionary<string, AskTurnHandle> _Running = new ConcurrentDictionary<string, AskTurnHandle>(StringComparer.Ordinal);
@@ -133,6 +148,8 @@ namespace Armada.Server.Ask
             _Tokens = tokens;
             _Queue = new OfficeQueue(database, conversations, logging);
             _Builder = new ExecutiveTurnBuilder(database, templates, logging);
+            if (settings != null) _Builder.Memory = settings.Memory;
+            _Sessions = new AskSessionContinuity(database, logging);
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Turns = new TurnService(database, logging);
@@ -377,7 +394,7 @@ namespace Armada.Server.Ask
                 List<EmployeeInboxItem> waiting = await _Queue.WaitingAsync(conversation, token).ConfigureAwait(false);
                 EmployeeInboxItem? next = waiting.Find(i => i.Kind == InboxItemKindEnum.Message);
                 if (next != null) return await TryStartAsync(conversation, TurnKindEnum.Message, next).ConfigureAwait(false) != null;
-                next = waiting.Find(i => i.Kind == InboxItemKindEnum.Note);
+                next = waiting.Find(i => EmployeeInboxKinds.IsNoteLike(i.Kind));
                 if (next != null) return await TryStartAsync(conversation, TurnKindEnum.FollowUp, next).ConfigureAwait(false) != null;
                 foreach (EmployeeInboxItem notice in waiting)
                 {
@@ -427,6 +444,7 @@ namespace Armada.Server.Ask
                 options.TenantId = conversation.TenantId;
                 options.UserId = conversation.UserId;
                 options.EmployeeId = handle.Turn.EmployeeId;
+                options.LineageId = handle.Turn.LineageId;
                 options.TimeoutMs = limits.NarrationTimeoutSeconds * 1000;
                 options.Display = HarborLaunchDisplayBuilder.ForAskTurn(conversation.Id, null, captain);
 
@@ -520,6 +538,7 @@ namespace Armada.Server.Ask
             // Set once the reply is being stored with the runner's tool calls; a failure after that must not store them twice.
             bool finishing = false;
             ConversationMessage? placeholder = null;
+            string? standingOrderId = null;
             ConversationMessageKindEnum replyKind = ConversationMessageKindEnum.Text;
             try
             {
@@ -531,12 +550,18 @@ namespace Armada.Server.Ask
 
                 // Everything that waits by now is read by this turn; what arrives from here on is the next turn's.
                 List<EmployeeInboxItem> held;
+                long moreWaiting;
                 using (await _Queue.LockAsync(conversation.Id).ConfigureAwait(false))
+                {
                     held = await _Queue.DeliverAsync(current, handle.Turn).ConfigureAwait(false);
+                    moreWaiting = held.Count < InboxSection.MaxItems ? 0 : (await _Queue.WaitingAsync(current).ConfigureAwait(false)).Count(i => i.Kind != InboxItemKindEnum.CompletionNotice);
+                }
+
                 if (held.Count == 0) throw new OperationCanceledException("Nothing is left to answer.");
                 await _Queue.AnnounceAsync(current, handle.Turn).ConfigureAwait(false);
                 List<ConversationMessage> messages = await ReadMessagesAsync(held).ConfigureAwait(false);
                 await RecordSpeakersAsync(handle.Turn, messages).ConfigureAwait(false);
+                standingOrderId = messages.Count == 0 ? await WokenOrderAsync(held).ConfigureAwait(false) : null;
                 bool reports = messages.Count == 0 && held.All(i => i.Kind == InboxItemKindEnum.CompletionNotice);
                 replyKind = reports ? ConversationMessageKindEnum.WorkReport : ConversationMessageKindEnum.Text;
 
@@ -561,7 +586,7 @@ namespace Armada.Server.Ask
                 if (captain == null) throw new InvalidOperationException("The conversation's captain no longer exists.");
                 Armada.Core.Services.CaptainEligibility.RequireActive(captain);
                 told = await _Turns.DescribeInterruptedAsync(handle.Turn).ConfigureAwait(false);
-                List<string> notes = held.Where(i => !String.IsNullOrWhiteSpace(i.Body)).Select(i => i.Body!).ToList();
+                List<string> notes = InboxSection.Notes(held, moreWaiting);
                 if (told != null) notes.Insert(0, told.Text);
                 string? note = notes.Count == 0 ? null : String.Join("\n\n", notes);
 
@@ -570,11 +595,26 @@ namespace Armada.Server.Ask
 
                 CaptainChatTurnOptions options = new CaptainChatTurnOptions();
                 await ApplyCliPermissionsAsync(options, current, captain, true).ConfigureAwait(false);
-                options.Prompt = await _Builder.BuildAsync(handle.Turn, current, captain, history, note, handle.Cancellation.Token).ConfigureAwait(false);
+                string fullPrompt = await _Builder.BuildAsync(handle.Turn, current, captain, history, note, handle.Cancellation.Token).ConfigureAwait(false);
+                bool resumeSessions = _Settings.Executives.ResumeSessions;
+                RunSession? session = await _Sessions.ResumableAsync(resumeSessions, current, captain, standingOrderId, handle.Cancellation.Token).ConfigureAwait(false);
+                List<ConversationMessage>? unseen = session == null ? null : AskSessionContinuity.Unseen(session, history);
+                if (session != null && unseen != null)
+                {
+                    options.Prompt = await _Builder.BuildResumeAsync(unseen, note, handle.Cancellation.Token).ConfigureAwait(false);
+                    options.SessionId = session.SessionId;
+                    options.ResumeSession = true;
+                }
+                else
+                {
+                    options.Prompt = fullPrompt;
+                    options.SessionId = AskSessionContinuity.Starts(resumeSessions, current, captain) ? Guid.NewGuid().ToString() : null;
+                }
                 options.ShowThinking = held.Any(i => i.ShowThinking);
                 options.TenantId = conversation.TenantId;
                 options.UserId = handle.Turn.UserId;
                 options.EmployeeId = handle.Turn.EmployeeId;
+                options.LineageId = handle.Turn.LineageId;
                 options.McpSessionToken = await MintTokenAsync(handle, TimeSpan.FromMinutes(limits.TurnTimeoutMinutes + 5)).ConfigureAwait(false);
                 options.TimeoutMs = limits.TurnTimeoutMinutes * 60000;
                 options.Display = HarborLaunchDisplayBuilder.ForAskTurn(conversation.Id, messages.Count > 0 ? messages[messages.Count - 1].ContentText : history.FindLast(m => m.Role == ConversationMessageRoleEnum.User)?.ContentText, captain);
@@ -591,6 +631,28 @@ namespace Armada.Server.Ask
                 options.OnTool = activity => { handle.Live.ObserveTool(activity); Emit(conversation, "conversation.tool", new { conversationId = conversation.Id, turnId, phase = activity.Phase, id = activity.Id, name = activity.Name, arguments = activity.Arguments, ok = activity.Ok, elapsedMs = activity.ElapsedMs, result = activity.Result, permissionDenied = activity.PermissionDenied }); };
 
                 CaptainChatTurnResult result = await _Runner.RunTurnAsync(options, handle.Cancellation.Token).ConfigureAwait(false);
+                string sessionOutcome = options.ResumeSession ? SessionTelemetry.OutcomeResumed : SessionTelemetry.OutcomeFresh;
+                if (options.ResumeSession && (result.SessionUnavailable || (!result.Response.Success && result.ToolCalls.Count == 0 && String.IsNullOrEmpty(result.Response.Reply))))
+                {
+                    // The session could not be continued (gone, or the captain cannot): run the turn fresh with the whole prompt.
+                    _Logging.Info(_Header + "turn " + handle.TurnId + " could not continue session " + options.SessionId + ", running it fresh: " + result.Response.Error);
+                    await _Sessions.ForgetAsync(conversation.Id, standingOrderId).ConfigureAwait(false);
+                    options.Prompt = fullPrompt;
+                    options.ResumeSession = false;
+                    options.SessionId = AskSessionContinuity.Starts(resumeSessions, current, captain) ? Guid.NewGuid().ToString() : null;
+                    sessionOutcome = SessionTelemetry.OutcomeFellBack;
+                    result = await _Runner.RunTurnAsync(options, handle.Cancellation.Token).ConfigureAwait(false);
+                }
+
+                // Every turn records its prompt length, so the saving of continued sessions can be measured against fresh turns.
+                SessionTelemetry.Turn(sessionOutcome, captain.Runtime, options.Prompt.Length);
+                await _Sessions.MarkAsync(handle.TurnId, options.ResumeSession, options.Prompt.Length).ConfigureAwait(false);
+                if (resumeSessions)
+                {
+                    if (result.Response.Success && !String.IsNullOrEmpty(options.SessionId)) await _Sessions.SaveAsync(current, captain, options.SessionId!, placeholder.Sequence, standingOrderId).ConfigureAwait(false);
+                    else await _Sessions.ForgetAsync(conversation.Id, standingOrderId).ConfigureAwait(false);
+                }
+
                 ConversationMessage reply = new ConversationMessage();
                 reply.CaptainId = captain.Id;
                 reply.DurationMs = result.Response.Metrics?.TotalMs.HasValue == true ? (long)Math.Round(result.Response.Metrics.TotalMs!.Value) : (long?)null;
@@ -654,6 +716,7 @@ namespace Armada.Server.Ask
             }
             finally
             {
+                if (state != "completed" && _Settings.Executives.ResumeSessions) await _Sessions.ForgetAsync(conversation.Id, standingOrderId).ConfigureAwait(false);
                 await DisposeItemsAsync(handle, state).ConfigureAwait(false);
                 await EndTurnAsync(handle, state, error, told).ConfigureAwait(false);
                 await NotifyTurnEndedAsync(handle, state, replyText ?? error).ConfigureAwait(false);
@@ -708,6 +771,7 @@ namespace Armada.Server.Ask
                         options.TenantId = conversation.TenantId;
                         options.UserId = conversation.UserId;
                         options.EmployeeId = handle.Turn.EmployeeId;
+                        options.LineageId = handle.Turn.LineageId;
                         options.McpSessionToken = await MintTokenAsync(handle, TimeSpan.FromMinutes(limits.TurnTimeoutMinutes + 5)).ConfigureAwait(false);
                         options.TimeoutMs = limits.TurnTimeoutMinutes * 60000;
                         options.Display = HarborLaunchDisplayBuilder.ForAskTurn(conversation.Id, null, captain);
@@ -825,6 +889,14 @@ namespace Armada.Server.Ask
         {
             Employee? executive = String.IsNullOrEmpty(employeeId) ? null : await _Database.Employees.ReadAsync(employeeId, token).ConfigureAwait(false);
             return ExecutiveTurnSettings.Resolve(_Settings.Executives, executive);
+        }
+
+        // The one standing order whose wake a turn runs, or null. A turn that runs wakes of several orders is the thread's.
+        private async Task<string?> WokenOrderAsync(List<EmployeeInboxItem> held)
+        {
+            List<Wake> wakes = await _Database.Wakes.EnumerateByInboxItemsAsync(held.Select(i => i.Id).ToList()).ConfigureAwait(false);
+            List<string> orders = wakes.Select(w => w.StandingOrderId).Distinct(StringComparer.Ordinal).ToList();
+            return orders.Count == 1 ? orders[0] : null;
         }
 
         private async Task<List<ConversationMessage>> ReadMessagesAsync(List<EmployeeInboxItem> held)

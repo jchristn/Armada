@@ -210,6 +210,13 @@ namespace Armada.Server.Ask
                         exists = job != null && Sees(auth, job.TenantId, job.UserId);
                         kind = job?.Status == JobStatusEnum.Failed ? InboxItemKinds.BackgroundJobFailed : null;
                         break;
+                    case InboxItemKinds.WakeAttention:
+                        Wake? wake = await _Database.Wakes.ReadAsync(itemId, token).ConfigureAwait(false);
+                        StandingOrder? order = wake == null ? null : await _Database.StandingOrders.ReadAsync(wake.StandingOrderId, token).ConfigureAwait(false);
+                        Employee? employee = order == null ? null : await _Database.Employees.ReadAsync(order.EmployeeId, token).ConfigureAwait(false);
+                        exists = order != null && (auth.IsAdmin || String.Equals(auth.TenantId, order.TenantId, StringComparison.Ordinal)) && StandingOrderService.MayAnswer(auth, order, employee);
+                        kind = order != null && order.IsHeld && String.Equals(order.HeldItemId, itemId, StringComparison.Ordinal) ? InboxItemKinds.WakeAttention : null;
+                        break;
                     default:
                         Mission? mission = await McpCallerScope.ReadMissionAsync(_Database, auth, itemId).ConfigureAwait(false);
                         exists = mission != null;

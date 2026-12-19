@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiErrorMessage, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, retryMissionLanding } from 'armada-ai-client';
+import { answerInboxItem, apiErrorMessage, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, retryMissionLanding } from 'armada-ai-client';
 import { copyToClipboard } from '../components/shared/CopyButton';
 import { blackBoxAskHref, blackBoxAskPrompt, blackBoxAskState, blackBoxErrorStatus } from '../lib/blackbox';
 import type { InboxItem, InboxSeverity } from 'armada-ai-client/types/models';
@@ -41,6 +41,8 @@ export default function Inbox() {
   // The first load has finished; until then the counts are unknown (not 0). Refreshes keep the shown values.
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
+  // The item whose answer is on its way, so it is not sent twice.
+  const [answering, setAnswering] = useState<string | null>(null);
 
   // A short preview of the newest unread alerts; the heading always says how many there are in total.
   const allUnreadAlerts = useMemo(() => notifications.filter((n) => !n.read), [notifications]);
@@ -63,7 +65,7 @@ export default function Inbox() {
   const { seconds: refreshSeconds, setSeconds: setRefreshSeconds } = useAutoRefresh('inbox', load);
 
   // A request appears or is answered elsewhere: reload so its card appears or disappears promptly.
-  useLiveRefresh([CLI_PERMISSION_EVENT_PREFIX, 'proposal.'], () => { void load(); });
+  useLiveRefresh([CLI_PERMISSION_EVENT_PREFIX, 'proposal.', 'wake.'], () => { void load(); });
 
   const { approvals, interventions } = useMemo(() => splitInbox(items), [items]);
   const cards = useMemo(() => approvals.filter(isCardItem), [approvals]);
@@ -77,6 +79,19 @@ export default function Inbox() {
     } catch (err: unknown) {
       setError(apiErrorMessage(err, t('Landing failed.')));
     }
+    void load();
+  }
+
+  // What a wake raised holds its standing order until a person answers: resume puts it back on its schedule, pause stops it.
+  async function answerWake(item: InboxItem, option: 'resume' | 'pause') {
+    setAnswering(item.id ?? null);
+    try {
+      await answerInboxItem(item.id as string, { option });
+      pushToast('success', t('Answered "{{title}}".', { title: inboxItemTitle(t, item) }));
+    } catch (err: unknown) {
+      setError(apiErrorMessage(err, t('The answer could not be sent.')));
+    }
+    setAnswering(null);
     void load();
   }
 
@@ -184,6 +199,28 @@ export default function Inbox() {
                   title={t('Open a conversation with a prompt about this failure; nothing is sent until you press Send.')}
                 >
                   {t('Ask an executive')}
+                </button>
+              </>
+            )}
+            {item.kind === INBOX_KINDS.wakeAttention && item.id && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  disabled={answering === item.id}
+                  onClick={(e) => { e.stopPropagation(); void answerWake(item, 'resume'); }}
+                  title={t('The order goes back to its schedule.')}
+                >
+                  {t('Resume the order')}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={answering === item.id}
+                  onClick={(e) => { e.stopPropagation(); void answerWake(item, 'pause'); }}
+                  title={t('The order stops waking until someone resumes it.')}
+                >
+                  {t('Pause the order')}
                 </button>
               </>
             )}

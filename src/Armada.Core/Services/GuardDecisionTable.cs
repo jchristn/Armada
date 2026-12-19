@@ -27,7 +27,8 @@ namespace Armada.Core.Services
             new GuardRule(GuardEnum.Span, "direct reports of one manager", GuardActionEnum.Refuse),
             new GuardRule(GuardEnum.Headcount, "employees in the organization", GuardActionEnum.RequestApproval),
             new GuardRule(GuardEnum.HireRate, "hires by one manager today", GuardActionEnum.RequestApproval),
-            new GuardRule(GuardEnum.FanOutWidth, "parallel assignments from one act", GuardActionEnum.Refuse)
+            new GuardRule(GuardEnum.FanOutWidth, "parallel assignments from one act", GuardActionEnum.Refuse),
+            new GuardRule(GuardEnum.WakeRate, "wakes of one employee in an hour, over all its standing orders and triggers", GuardActionEnum.Refuse)
         };
 
         /// <summary>

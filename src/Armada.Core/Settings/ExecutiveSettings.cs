@@ -63,6 +63,14 @@ namespace Armada.Core.Settings
             set => _TurnTimeoutMinutes = value < 1 ? 1 : (value > 120 ? 120 : value);
         }
 
+        /// <summary>
+        /// When true, a conversation whose captain runs Claude Code on the Admiral's host continues the harness session of its
+        /// last completed turn (<c>--resume</c>) and sends only what is new, instead of the whole prompt with the history
+        /// (AG-5.13). A turn whose session cannot be resumed runs fresh with the full prompt. Other harnesses, and turns on a
+        /// Harbor, always run fresh. Default false.
+        /// </summary>
+        public bool ResumeSessions { get; set; } = false;
+
         #endregion
 
         #region Private-Members

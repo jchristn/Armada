@@ -78,6 +78,64 @@ namespace Armada.Core.Settings
             set => _AgentAuditRetentionDays = Math.Max(1, Clamp(value));
         }
 
+
+        /// <summary>
+        /// Days a disposed item of an employee's inbox is kept after it was done. 0 keeps them. Default 90.
+        /// </summary>
+        public int InboxItemRetentionDays
+        {
+            get => _InboxItemRetentionDays;
+            set => _InboxItemRetentionDays = Clamp(value);
+        }
+
+        /// <summary>
+        /// Days an ended wake is kept. The five latest of each standing order are always kept, because the next wake reads
+        /// them. 0 keeps them all. Default 90.
+        /// </summary>
+        public int WakeRetentionDays
+        {
+            get => _WakeRetentionDays;
+            set => _WakeRetentionDays = Clamp(value);
+        }
+
+        /// <summary>
+        /// Days a fire of a trigger is kept in its log. 0 keeps them. Default 90.
+        /// </summary>
+        public int TriggerFireRetentionDays
+        {
+            get => _TriggerFireRetentionDays;
+            set => _TriggerFireRetentionDays = Clamp(value);
+        }
+
+        /// <summary>
+        /// Days a delivery to a notification endpoint is kept in its log. 0 keeps them. Default 90.
+        /// </summary>
+        public int NotificationDeliveryRetentionDays
+        {
+            get => _NotificationDeliveryRetentionDays;
+            set => _NotificationDeliveryRetentionDays = Clamp(value);
+        }
+
+        /// <summary>
+        /// Days after which a report or brief is archived: kept and readable, and out of the lists that show recent ones.
+        /// 0 never archives. Default 90.
+        /// </summary>
+        public int ReportArchiveAfterDays
+        {
+            get => _ReportArchiveAfterDays;
+            set => _ReportArchiveAfterDays = Clamp(value);
+        }
+
+        /// <summary>
+        /// Days after which an archived report or brief is deleted. 0 keeps them, which is the default, because a person may
+        /// want the record.
+        /// </summary>
+        public int ReportDeleteAfterDays
+        {
+            get => _ReportDeleteAfterDays;
+            set => _ReportDeleteAfterDays = Clamp(value);
+        }
+
         #endregion
 
         #region Private-Members
@@ -88,6 +146,12 @@ namespace Armada.Core.Settings
         private int _ImportBatchRetentionDays = 90;
         private int _CliPermissionRequestRetentionDays = 90;
         private int _AgentAuditRetentionDays = 90;
+        private int _InboxItemRetentionDays = 90;
+        private int _WakeRetentionDays = 90;
+        private int _TriggerFireRetentionDays = 90;
+        private int _NotificationDeliveryRetentionDays = 90;
+        private int _ReportArchiveAfterDays = 90;
+        private int _ReportDeleteAfterDays = 0;
 
         #endregion
 

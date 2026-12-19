@@ -99,6 +99,60 @@ namespace Armada.Core.Database.Interfaces
         Task<bool> ReleaseAsync(string id, CancellationToken token = default);
 
         /// <summary>
+        /// Put an open item back in the queue after a run that held it failed, to be handed to a run again from a time on.
+        /// </summary>
+        /// <param name="id">Item id.</param>
+        /// <param name="redeliverUtc">When it may be handed to a run again, UTC.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when the item was open.</returns>
+        Task<bool> RequeueAsync(string id, DateTime redeliverUtc, CancellationToken token = default);
+
+        /// <summary>
+        /// Free a pending item whose redelivery came due.
+        /// </summary>
+        /// <param name="id">Item id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when this call freed it.</returns>
+        Task<bool> ClearRedeliveryAsync(string id, CancellationToken token = default);
+
+        /// <summary>
+        /// Pending items whose scheduled redelivery has come, oldest first.
+        /// </summary>
+        /// <param name="nowUtc">Now, UTC.</param>
+        /// <param name="limit">Most items to return.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The items.</returns>
+        Task<List<EmployeeInboxItem>> EnumerateDueRedeliveriesAsync(DateTime nowUtc, int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// Pending items that went stale, oldest first.
+        /// </summary>
+        /// <param name="nowUtc">Now, UTC.</param>
+        /// <param name="limit">Most items to return.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The items.</returns>
+        Task<List<EmployeeInboxItem>> EnumerateExpiredAsync(DateTime nowUtc, int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// One page of an employee's inbox, urgent first and then oldest first.
+        /// </summary>
+        /// <param name="employeeId">Employee id.</param>
+        /// <param name="criteria">Filters.</param>
+        /// <param name="query">Paging and the created-time range.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The page.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        Task<EnumerationResult<EmployeeInboxItem>> EnumerateForEmployeeAsync(string employeeId, EmployeeInboxCriteria criteria, EnumerationQuery query, CancellationToken token = default);
+
+        /// <summary>
+        /// How many items of an employee are Pending or Delivered.
+        /// </summary>
+        /// <param name="employeeId">Employee id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The count.</returns>
+        Task<long> CountOpenAsync(string employeeId, CancellationToken token = default);
+
+        /// <summary>
         /// Dispose of an open item.
         /// </summary>
         /// <param name="id">Item id.</param>

@@ -1539,6 +1539,22 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/employees/{id}/desk",
+   "summary": "Get an employee's desk",
+   "tag": "Desks and inboxes",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/{id}/inbox/enumerate",
+   "summary": "Enumerate an employee's inbox",
+   "tag": "Desks and inboxes",
+   "requestType": "EmployeeInboxEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/directory",
    "summary": "Search the directory",
    "tag": "Directory",
@@ -1735,6 +1751,54 @@
    "summary": "Revoke an authority",
    "tag": "Employee authority",
    "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/employees/{id}/memory",
+   "summary": "List an employee's notes",
+   "tag": "Employee memory",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/{id}/memory",
+   "summary": "Write a note",
+   "tag": "Employee memory",
+   "requestType": "MemoryNoteRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/employees/{id}/memory/enumerate",
+   "summary": "Enumerate an employee's notes",
+   "tag": "Employee memory",
+   "requestType": "EmployeeMemoryEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/employees/{id}/memory/{memoryId}",
+   "summary": "Delete a note",
+   "tag": "Employee memory",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/employees/{id}/memory/{memoryId}",
+   "summary": "Get a note",
+   "tag": "Employee memory",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/employees/{id}/memory/{memoryId}",
+   "summary": "Change a note",
+   "tag": "Employee memory",
+   "requestType": "MemoryNoteRequest",
    "auth": "Authenticated"
   },
   {
@@ -2547,6 +2611,22 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/inbox/preferences",
+   "summary": "Get your delivery preferences",
+   "tag": "Inbox",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/inbox/preferences",
+   "summary": "Set your delivery preferences",
+   "tag": "Inbox",
+   "requestType": "DeliveryPreferences",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/inbox/{id}",
    "summary": "Read an inbox item",
    "tag": "Inbox",
@@ -3258,6 +3338,70 @@
    "auth": "Authenticated"
   },
   {
+   "method": "post",
+   "path": "/api/v1/notification-endpoints",
+   "summary": "Create a notification endpoint",
+   "tag": "Notification endpoints",
+   "requestType": "NotificationEndpointRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/notification-endpoints/enumerate",
+   "summary": "Enumerate notification endpoints",
+   "tag": "Notification endpoints",
+   "requestType": "EnumerationQuery",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/notification-endpoints/events",
+   "summary": "List notification events",
+   "tag": "Notification endpoints",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/notification-endpoints/{id}",
+   "summary": "Delete a notification endpoint",
+   "tag": "Notification endpoints",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/notification-endpoints/{id}",
+   "summary": "Get a notification endpoint",
+   "tag": "Notification endpoints",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/notification-endpoints/{id}",
+   "summary": "Change a notification endpoint",
+   "tag": "Notification endpoints",
+   "requestType": "NotificationEndpointRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/notification-endpoints/{id}/deliveries/enumerate",
+   "summary": "Enumerate the deliveries of a notification endpoint",
+   "tag": "Notification endpoints",
+   "requestType": "NotificationDeliveryQuery",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/notification-endpoints/{id}/test",
+   "summary": "Test a notification endpoint",
+   "tag": "Notification endpoints",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
    "method": "get",
    "path": "/api/v1/objectives",
    "summary": "List objectives",
@@ -3914,6 +4058,22 @@
    "auth": "Authenticated"
   },
   {
+   "method": "post",
+   "path": "/api/v1/reports/enumerate",
+   "summary": "Enumerate reports",
+   "tag": "Reports and briefs",
+   "requestType": "ReportEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/reports/{id}",
+   "summary": "Get a report",
+   "tag": "Reports and briefs",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
    "method": "get",
    "path": "/api/v1/request-history",
    "summary": "List request-history entries",
@@ -4546,6 +4706,70 @@
    "auth": "Authenticated"
   },
   {
+   "method": "post",
+   "path": "/api/v1/standing-orders",
+   "summary": "Create a standing order",
+   "tag": "Standing orders",
+   "requestType": "StandingOrderRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/standing-orders/enumerate",
+   "summary": "Enumerate standing orders",
+   "tag": "Standing orders",
+   "requestType": "StandingOrderEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/standing-orders/{id}",
+   "summary": "Get a standing order",
+   "tag": "Standing orders",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/standing-orders/{id}",
+   "summary": "Update a standing order",
+   "tag": "Standing orders",
+   "requestType": "StandingOrderRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/standing-orders/{id}/pause",
+   "summary": "Pause a standing order",
+   "tag": "Standing orders",
+   "requestType": "StandingOrderActRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/standing-orders/{id}/resume",
+   "summary": "Resume a standing order",
+   "tag": "Standing orders",
+   "requestType": "StandingOrderActRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/standing-orders/{id}/revisions/enumerate",
+   "summary": "Enumerate the revisions of a standing order",
+   "tag": "Standing orders",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/standing-orders/{id}/wake",
+   "summary": "Wake a standing order now",
+   "tag": "Standing orders",
+   "requestType": "StandingOrderActRequest",
+   "auth": "Authenticated"
+  },
+  {
    "method": "get",
    "path": "/api/v1/doctor",
    "summary": "Run system health diagnostics",
@@ -4984,6 +5208,86 @@
    "tag": "Trials",
    "requestType": "TrialStopRequest",
    "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/triggers",
+   "summary": "List triggers",
+   "tag": "Triggers",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/triggers",
+   "summary": "Create a trigger",
+   "tag": "Triggers",
+   "requestType": "TriggerWriteRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/triggers/enumerate",
+   "summary": "Enumerate triggers",
+   "tag": "Triggers",
+   "requestType": "TriggerEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/triggers/{id}",
+   "summary": "Delete a trigger",
+   "tag": "Triggers",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/triggers/{id}",
+   "summary": "Get a trigger",
+   "tag": "Triggers",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/triggers/{id}",
+   "summary": "Change a trigger",
+   "tag": "Triggers",
+   "requestType": "TriggerWriteRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/triggers/{id}/fires/enumerate",
+   "summary": "Enumerate the fires of a trigger",
+   "tag": "Triggers",
+   "requestType": "TriggerEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/triggers/{id}/fires/{fireId}",
+   "summary": "Get a fire of a trigger",
+   "tag": "Triggers",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/triggers/{id}/test",
+   "summary": "Test a trigger",
+   "tag": "Triggers",
+   "requestType": "TriggerTestRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/triggers/{id}/webhook",
+   "summary": "Deliver to a trigger",
+   "tag": "Triggers",
+   "requestType": "",
+   "auth": "NoAuthRequired"
   },
   {
    "method": "post",
@@ -5542,6 +5846,22 @@
    "path": "/api/v1/voyages/{id}/tree",
    "summary": "Get a voyage's mission tree",
    "tag": "Voyages",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/wakes/enumerate",
+   "summary": "Enumerate wakes",
+   "tag": "Wakes",
+   "requestType": "WakeEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/wakes/{id}",
+   "summary": "Get a wake",
+   "tag": "Wakes",
    "requestType": "",
    "auth": "Authenticated"
   },

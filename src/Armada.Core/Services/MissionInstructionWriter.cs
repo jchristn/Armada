@@ -205,6 +205,7 @@ namespace Armada.Core.Services
             string? employeeTemplateName = await ResolveEmployeeTemplateNameAsync(mission, token).ConfigureAwait(false);
             PromptVariantEnum promptVariant = await ResolvePromptVariantAsync(mission, captain, captainEndpoint, captainProfile, token).ConfigureAwait(false);
             templateParams[EmployeeDirectoryService.PromptParameter] = await RenderDirectorySectionAsync(mission, promptVariant, token).ConfigureAwait(false);
+            templateParams[EmployeeNotesSection.PromptParameter] = await RenderNotesSectionAsync(mission, promptVariant, token).ConfigureAwait(false);
             PromptTemplate? employeeTemplate = await MissionPromptBuilder.ChooseEmployeeTemplateAsync(DutyResolver.Of(mission), mission.EmployeeName, employeeTemplateName, promptVariant, _PromptTemplates, employeeOverride, token).ConfigureAwait(false);
             string? appendedHandoff = DeliverHandoff(templateParams, handoff, employeeTemplate?.Content);
             string employeePrompt = await MissionPromptBuilder.RenderEmployeePromptBodyAsync(DutyResolver.Of(mission), employeeTemplate, templateParams, _PromptTemplates, employeeOverride, token).ConfigureAwait(false);
@@ -214,6 +215,7 @@ namespace Armada.Core.Services
                 : !String.IsNullOrWhiteSpace(employeeTemplateName) ? employeeTemplateName!.Trim() : MissionPromptBuilder.GetEmployeeVariantTemplateName(MissionPromptBuilder.GetEmployeeTemplateName(DutyResolver.Of(mission), mission.EmployeeName), promptVariant);
             employeePrompt = _Context.WorkerEnvelopeService.EnsureWorkerEnvelopeSection(employeePrompt, mission, employeeTemplateLabel, templateParams);
             employeePrompt = EmployeeDirectoryService.EnsurePromptSection(employeePrompt, employeeTemplate?.Content, templateParams[EmployeeDirectoryService.PromptParameter]);
+            employeePrompt = EmployeeNotesSection.EnsurePromptSection(employeePrompt, employeeTemplate?.Content, templateParams[EmployeeNotesSection.PromptParameter]);
             // A template a person edited keeps its text; the rule is added to the prompt that needs it.
             if (UntrustedContent.HasBlock(employeePrompt + templateParams["MissionTitle"] + templateParams["MissionDescription"]) && !UntrustedContent.HasGuidance(employeePrompt))
                 employeePrompt = employeePrompt.TrimEnd() + "\n\n" + UntrustedContent.Guidance + "\n";
@@ -1027,6 +1029,20 @@ namespace Armada.Core.Services
             catch (Exception ex)
             {
                 _Logging.Debug(_Header + "could not read workflow profiles for vessel " + vessel.Id + ": " + ex.Message);
+                return String.Empty;
+            }
+        }
+
+        private async Task<string> RenderNotesSectionAsync(Mission mission, PromptVariantEnum variant, CancellationToken token)
+        {
+            try
+            {
+                EmployeeMemoryService memory = new EmployeeMemoryService(_Database, _Settings.Memory, _Logging);
+                return await EmployeeNotesSection.BuildAsync(memory, _Settings.Memory, mission.TenantId, mission.EmployeeId, variant, MemoryTelemetry.OriginMission, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _Logging.Warn(_Header + "pinned notes section for mission " + mission.Id + " left out: " + ex.Message);
                 return String.Empty;
             }
         }

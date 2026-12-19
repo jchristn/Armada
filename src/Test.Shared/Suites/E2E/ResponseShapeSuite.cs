@@ -45,7 +45,8 @@ namespace Test.Shared.Suites.E2E
         private static readonly Dictionary<string, int> _CodeFixedResponses = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
             ["GET /api/v1/conversations/actions"] = 10,
-            ["GET /api/v1/doctor"] = 26,
+            ["GET /api/v1/doctor"] = 29,
+            ["GET /api/v1/notification-endpoints/events"] = 32,
         };
 
         // Bare-list responses capped in code (newest first), with their cap. Arrays inside their items are still checked.

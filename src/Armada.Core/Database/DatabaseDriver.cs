@@ -316,6 +316,21 @@ namespace Armada.Core.Database
         public IVesselScaffoldMethods VesselScaffolds { get; protected set; } = null!;
 
         /// <summary>
+        /// The harness sessions conversations run in (AG-5.13).
+        /// </summary>
+        public IRunSessionMethods RunSessions { get; protected set; } = null!;
+
+        /// <summary>
+        /// Standing orders and their revisions.
+        /// </summary>
+        public IStandingOrderMethods StandingOrders { get; protected set; } = null!;
+
+        /// <summary>
+        /// Wakes: one row per standing order and due instant.
+        /// </summary>
+        public IWakeMethods Wakes { get; protected set; } = null!;
+
+        /// <summary>
         /// The agent audit.
         /// </summary>
         public IAgentActMethods AgentActs { get; protected set; } = null!;
@@ -507,6 +522,24 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Triggers (AG-5.7).
+        /// </summary>
+        public ITriggerMethods Triggers
+        {
+            get => _Triggers;
+            protected set => _Triggers = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// The fires of triggers (AG-5.7). A repeated delivery id is refused as a duplicate.
+        /// </summary>
+        public ITriggerFireMethods TriggerFires
+        {
+            get => _TriggerFires;
+            protected set => _TriggerFires = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// The secrets personal tokens may reveal (AG-4.2).
         /// </summary>
         public ISecretRevealScopeMethods SecretRevealScopes { get; protected set; } = null!;
@@ -571,6 +604,35 @@ namespace Armada.Core.Database
             get => _EmployeeTools;
             protected set => _EmployeeTools = DuplicateEntityTranslationProxy.Wrap(value);
         }
+
+        /// <summary>
+        /// Reports and briefs (AG-5.10).
+        /// </summary>
+        public IReportMethods Reports { get; protected set; } = null!;
+
+        /// <summary>
+        /// The stored desks of executives and managers (AG-5.4).
+        /// </summary>
+        public IDeskMethods Desks { get; protected set; } = null!;
+
+        /// <summary>
+        /// Notification endpoints (AG-5.11).
+        /// </summary>
+        public INotificationEndpointMethods NotificationEndpoints
+        {
+            get => _NotificationEndpoints;
+            protected set => _NotificationEndpoints = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// Deliveries to notification endpoints (AG-5.11).
+        /// </summary>
+        public INotificationDeliveryMethods NotificationDeliveries { get; protected set; } = null!;
+
+        /// <summary>
+        /// Delivery preferences and quiet hours of people (AG-5.12).
+        /// </summary>
+        public IDeliveryPreferenceMethods DeliveryPreferences { get; protected set; } = null!;
 
         /// <summary>
         /// Trips of the guards.
@@ -1110,6 +1172,9 @@ namespace Armada.Core.Database
         private IA2APeerMethods _A2APeers = null!;
         private IRemoteAgentMethods _RemoteAgents = null!;
         private IEmployeeToolMethods _EmployeeTools = null!;
+        private INotificationEndpointMethods _NotificationEndpoints = null!;
+        private ITriggerMethods _Triggers = null!;
+        private ITriggerFireMethods _TriggerFires = null!;
         private IDispatchTermsMethods _DispatchTerms = null!;
         private IGuardEventMethods _GuardEvents = null!;
         private IEmployeeTrackRecordMethods _EmployeeTrackRecords = null!;
@@ -1251,6 +1316,22 @@ namespace Armada.Core.Database
             MigrationLedger = report;
             if (report.HasGaps) logging.Warn((header ?? String.Empty) + report.Message);
             return report;
+        }
+
+        /// <summary>
+        /// Attach the tables of reports, desks, notification endpoints and delivery preferences (AG-5.4 to AG-5.12), which use the
+        /// same SQL on both providers.
+        /// </summary>
+        /// <param name="sql">The provider's dialect.</param>
+        /// <exception cref="ArgumentNullException">Thrown when sql is null.</exception>
+        protected void AttachDeskTables(Armada.Core.Database.BlackBox.BlackBoxSqlDialect sql)
+        {
+            ArgumentNullException.ThrowIfNull(sql);
+            Reports = new ReportMethods(sql);
+            Desks = new DeskMethods(sql);
+            NotificationEndpoints = new NotificationEndpointMethods(sql);
+            NotificationDeliveries = new NotificationDeliveryMethods(sql);
+            DeliveryPreferences = new DeliveryPreferenceMethods(sql);
         }
 
         #endregion

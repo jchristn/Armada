@@ -178,16 +178,20 @@ namespace Armada.Server.Routes
             {
                 EnumerationQuery query = new EnumerationQuery(OrganizationTreeService.DefaultPageSize);
                 query.ApplyQuerystringOverrides(key => QueryValueReader.Read(req.Query, key));
-                return await _Employees.Tree.ReadTreesAsync(ctx, IncludeRetired(req), query, req.Http.Token).ConfigureAwait(false);
+                EnumerationResult<OrganizationTreeNode> trees = await _Employees.Tree.ReadTreesAsync(ctx, IncludeRetired(req), query, req.Http.Token).ConfigureAwait(false);
+                await _Employees.Health.StampAsync(trees.Objects, DateTime.UtcNow, req.Http.Token).ConfigureAwait(false);
+                return trees;
             }), api => Errors(Retired(api.WithTag(_OrganizationTag).WithSummary("Get the organization tree")
-                .WithDescription("One page of the trees the caller may see, by the name of the root, each with everyone below it. A page counts trees. An employee whose manager the caller may not see stands at the top of a tree of its own.")
+                .WithDescription("One page of the trees the caller may see, by the name of the root, each with everyone below it. A page counts trees. An employee whose manager the caller may not see stands at the top of a tree of its own. Health combines the latest report of an employee, when it is at most seven days old, with what Armada measured, and HealthReasons says why.")
                 .WithPaging(100)))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<OrganizationTreeNode>>("One page of trees")));
 
             app.Get("/api/v1/organization/tree/{id}", req => HandleAsync(req, authenticate, authz, async ctx =>
             {
                 string id = RouteParameters.Get(req, "id");
-                return await _Employees.Tree.ReadSubtreeAsync(ctx, id, IncludeRetired(req), req.Http.Token).ConfigureAwait(false) ?? throw Missing(id);
+                OrganizationTreeNode tree = await _Employees.Tree.ReadSubtreeAsync(ctx, id, IncludeRetired(req), req.Http.Token).ConfigureAwait(false) ?? throw Missing(id);
+                await _Employees.Health.StampAsync(new List<OrganizationTreeNode> { tree }, DateTime.UtcNow, req.Http.Token).ConfigureAwait(false);
+                return tree;
             }), api => Errors(Retired(Id(api.WithTag(_OrganizationTag).WithSummary("Get the tree below an employee")
                 .WithDescription("Returns the employee with everyone below it that the caller may see."))))
                 .WithResponse(200, OpenApiJson.For<OrganizationTreeNode>("The employee and its team")));

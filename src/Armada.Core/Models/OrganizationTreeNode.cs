@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System;
     using System.Collections.Generic;
+    using Armada.Core.Enums;
     using Armada.Core.Services;
 
     /// <summary>
@@ -18,6 +19,18 @@ namespace Armada.Core.Models
         /// Levels below the top of the tree this node was returned in. The top is 0.
         /// </summary>
         public int Depth { get; set; } = 0;
+
+        /// <summary>
+        /// Health on the org chart: the worst of its latest report and what Armada measured. Unknown where a tree is read
+        /// without it.
+        /// </summary>
+        public ReportHealthEnum Health { get; set; } = ReportHealthEnum.Unknown;
+
+        /// <summary>
+        /// Why the health is what it is, in plain words. Empty when nothing is wrong and no recent report says otherwise.
+        /// </summary>
+        [CollectionBound(8, Reason = "One per cause of a health")]
+        public List<string> HealthReasons { get; set; } = new List<string>();
 
         /// <summary>
         /// Direct reports, by name.

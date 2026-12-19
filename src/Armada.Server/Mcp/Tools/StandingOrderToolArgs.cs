@@ -1,0 +1,12 @@
+namespace Armada.Server.Mcp.Tools
+{
+    /// <summary>
+    /// Arguments of the standing order tools that name an order: its id, and for an update the fields to change.
+    /// </summary>
+    internal sealed class StandingOrderToolArgs
+    {
+        public string? StandingOrderId { get; set; } = null;
+
+        public string? Reason { get; set; } = null;
+    }
+}

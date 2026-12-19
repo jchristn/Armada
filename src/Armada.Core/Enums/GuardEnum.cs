@@ -71,6 +71,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Parallel assignments from one act of assign_work. An act that names more is refused.
         /// </summary>
-        FanOutWidth
+        FanOutWidth,
+
+        /// <summary>
+        /// Wakes of one employee in an hour, over all its standing orders and triggers.
+        /// </summary>
+        WakeRate
     }
 }

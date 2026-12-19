@@ -30,6 +30,7 @@ def _get_kwargs(
     scope: PostMemoriesEnumerateScope | Unset = UNSET,
     min_salience: float | Unset = UNSET,
     sort_by: PostMemoriesEnumerateSortBy | Unset = UNSET,
+    key: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
@@ -78,6 +79,8 @@ def _get_kwargs(
         json_sort_by = sort_by.value
 
     params["sortBy"] = json_sort_by
+
+    params["key"] = key
 
     params["vesselId"] = vessel_id
 
@@ -147,6 +150,7 @@ def sync(
     scope: PostMemoriesEnumerateScope | Unset = UNSET,
     min_salience: float | Unset = UNSET,
     sort_by: PostMemoriesEnumerateSortBy | Unset = UNSET,
+    key: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
@@ -178,6 +182,7 @@ def sync(
         scope (PostMemoriesEnumerateScope | Unset): Filter: scope
         min_salience (float | Unset): Filter: minSalience
         sort_by (PostMemoriesEnumerateSortBy | Unset): Filter: sortBy
+        key (str | Unset): Filter: key
         vessel_id (str | Unset): Filter: vesselId
         voyage_id (str | Unset): Filter: voyageId
         mission_id (str | Unset): Filter: missionId
@@ -207,6 +212,7 @@ def sync(
             scope=scope,
             min_salience=min_salience,
             sort_by=sort_by,
+            key=key,
             vessel_id=vessel_id,
             voyage_id=voyage_id,
             mission_id=mission_id,
@@ -236,6 +242,7 @@ async def asyncio(
     scope: PostMemoriesEnumerateScope | Unset = UNSET,
     min_salience: float | Unset = UNSET,
     sort_by: PostMemoriesEnumerateSortBy | Unset = UNSET,
+    key: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
@@ -267,6 +274,7 @@ async def asyncio(
         scope (PostMemoriesEnumerateScope | Unset): Filter: scope
         min_salience (float | Unset): Filter: minSalience
         sort_by (PostMemoriesEnumerateSortBy | Unset): Filter: sortBy
+        key (str | Unset): Filter: key
         vessel_id (str | Unset): Filter: vesselId
         voyage_id (str | Unset): Filter: voyageId
         mission_id (str | Unset): Filter: missionId
@@ -296,6 +304,7 @@ async def asyncio(
             scope=scope,
             min_salience=min_salience,
             sort_by=sort_by,
+            key=key,
             vessel_id=vessel_id,
             voyage_id=voyage_id,
             mission_id=mission_id,

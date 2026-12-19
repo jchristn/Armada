@@ -257,7 +257,12 @@ export function InterventionCard({ item, onChanged }: ApprovalCardProps) {
           disabledReason: action.available ? null : action.unavailableReason ?? t('Not available'),
           send: () => answerInboxItem(item.id!, { option: 'apply', choice: action.action }),
         }))
-      : [];
+      : item.kind === INBOX_KINDS.wakeAttention && item.id
+        ? [
+            { key: 'resume', action: t('Resume the order'), confirm: t('The order goes back to its schedule.'), done: t('Answered "{{title}}".', { title }), danger: false, send: () => answerInboxItem(item.id!, { option: 'resume' }) },
+            { key: 'pause', action: t('Pause the order'), confirm: t('The order stops waking until someone resumes it.'), done: t('Answered "{{title}}".', { title }), danger: false, send: () => answerInboxItem(item.id!, { option: 'pause' }) },
+          ]
+        : [];
 
   async function run(fix: ItemFix) {
     setConfirming(null);

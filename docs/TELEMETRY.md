@@ -200,6 +200,19 @@ Added in 2.0.0 (AG-4.32). Peer names, employee names and endpoints never appear 
 
 A rising `armada_a2a_auth_failures_total` is a peer with an old credential, or someone guessing. Many `rate_limited`
 outcomes mean a peer's rates or the tenant's `MaxPeerTasksPerHour` are too low for what it sends.
+### Inboxes and notifications
+
+Added in 2.0.0. Labels hold kinds and outcomes, never an employee or an endpoint.
+
+| Prometheus series | Type | Labels | Meaning |
+|---|---|---|---|
+| `armada_inbox_depth` | histogram | none | Items waiting in an employee's inbox when a run takes its items |
+| `armada_inbox_redeliveries_total` | counter | none | Items a failed run returned for redelivery |
+| `armada_messages_total` | counter | `kind`, `urgency`, `outcome` (`delivered`, `expired`, `refused`) | Inbox items handed to a run, expired unread, or refused |
+| `armada_messages_delivery_lag_seconds` | histogram | `kind`, `urgency` | Time from filing an inbox item to handing it to a run |
+| `armada_notifications_attempts_total` | counter | `event`, `state` (`Delivered`, `Failed`, `Pending`) | Attempts to deliver to a notification endpoint; `Pending` is an attempt that will be retried |
+
+See [REPORTS_AND_BRIEFS.md](REPORTS_AND_BRIEFS.md) and [NOTIFICATIONS.md](NOTIFICATIONS.md).
 
 ### WebSocket commands
 
@@ -259,6 +272,10 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_lineages_frozen_longest_seconds` | gauge | none | How long the oldest freeze on a lineage has held, by a guard or a person; 0 when none does |
 | `armada_lineages_closed_total` | counter | `root`, `outcome` | Lineages closed. `outcome` is `finished` or `closed_by_person` |
 | `armada_lineages_hops`, `armada_lineages_work_items`, `armada_lineages_duration_seconds` | histogram | `root` | Size and length of a lineage, recorded when it closes |
+| `armada_memory_writes_total` | counter | `scope`, `origin` | Memory writes. `scope` is `Tenant`, `Employee`, `Team` or `Organization`; `origin` is `person`, `run` or `lesson` |
+| `armada_memory_injected_tokens` | histogram | `scope`, `origin` | Estimated tokens (characters / 4) of pinned notes placed in a prompt; `origin` is `mission` or `turn` |
+| `armada_sessions_turns_total`, `armada_sessions_prompt_chars` | counter, histogram | `outcome`, `runtime` | Conversation turns and their prompt length. `outcome` is `resumed` (continued the last turn's session), `fresh`, or `fell_back` (could not continue it and ran fresh) |
+| `armada_triggers_fires_total` | counter | `kind`, `outcome` | Deliveries triggers received. `kind` is `webhook`, `event` or `github`; `outcome` is `accepted`, `bad_signature`, `replayed`, `too_large`, `rate_limited`, `disabled` or `ignored` ([TRIGGERS.md](TRIGGERS.md)) |
 
 The gauges are counted by the health check, at most once a minute. "Armada Attention and Escalations" and "Armada Guards and
 Freezes" and "Armada Organization" show these series.
@@ -320,6 +337,7 @@ Config files live under `docker/armada/observability/`:
 - `grafana/dashboards/armada-usage.json` -- usage capture operations
 - `grafana/dashboards/armada-captain-selection.json` -- captain selection, admission and reservations
 - `grafana/dashboards/armada-concurrency.json` -- slot wait, waits by gate, slot utilization, admission locks and limit violations
+- `grafana/dashboards/armada-wakes.json` -- wakes by outcome and source, wake lag and interval, trigger deliveries, inbox items
 - `grafana/dashboards/armada-runtime-logins.json` -- logins by runtime and status, signed-out or expired logins, verifications by result, login cooldowns, and selections by strategy and by target kind
 
 ## Local (non-Docker) use
@@ -407,6 +425,21 @@ History retention runs with the other data-expiry work, about every 100 health
 ticks, on every database provider. It removes at most 20 batches of 500 decisions
 per pass and keeps decisions that still hold an active, unsettled or uncertain
 reservation or whose mission is pending or running.
+
+## Wakes
+
+Wakes of standing orders (2.0.0, [STANDING_ORDERS.md](STANDING_ORDERS.md)) ride the `Armada` meter.
+
+| Prometheus series | Type | Labels | Meaning |
+|---|---|---|---|
+| `armada_wakes_total` | counter | `source`, `outcome` | Wakes that ended |
+| `armada_wakes_lag_seconds` | histogram | `source` | From the instant a wake was due to the start of its turn or dispatch |
+| `armada_wakes_interval_seconds` | histogram | `outcome` | The interval a scheduled wake was planned with |
+
+The Grafana dashboard "Armada Wakes and Triggers" (`armada-wakes.json`, `/d/armada-wakes`) shows wakes by outcome and
+source, their lag and interval, trigger deliveries, and inbox items. "Armada Attention and Escalations" has two panels on
+the wakes that needed a person. The alert `ArmadaWakesLate` in `prometheus-rules.yml` fires when one wake in twenty starts
+more than a minute late for ten minutes.
 
 ## Runtime logins
 

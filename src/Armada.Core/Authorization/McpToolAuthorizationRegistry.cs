@@ -323,6 +323,23 @@ namespace Armada.Core.Authorization
             // (EmployeeExposureService); raising is the person-only act RaiseExposure and has no tool.
             Add("cancel_agent_task", "AgentTask", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
             Add("set_employee_exposure", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Administer, ToolAudienceEnum.PeopleOnly);
+            // Inboxes and reports (AG-5.3, AG-5.10): a run reads and acknowledges its own inbox and files reports; the services hold
+            // a read to what the caller may see.
+            Add("read_incoming", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.RunsOnly);
+            Add("ack_incoming_item", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
+            Add("file_report", "Report", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
+            Add("get_report", "Report", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            // Notification endpoints (AG-5.11) match REST: tenant admins. No authority covers them, so an executive's call is a proposal.
+            Add("create_notification_endpoint", "NotificationEndpoint", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
+            Add("update_notification_endpoint", "NotificationEndpoint", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
+            Add("delete_notification_endpoint", "NotificationEndpoint", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
+            Add("test_notification_endpoint", "NotificationEndpoint", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
+            Add("create_standing_order", "StandingOrder", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.SetStandingOrders);
+            Add("update_standing_order", "StandingOrder", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.SetStandingOrders);
+            Add("pause_standing_order", "StandingOrder", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.SetStandingOrders);
+            Add("resume_standing_order", "StandingOrder", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.SetStandingOrders);
+            Add("wake_standing_order", "StandingOrder", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.SetStandingOrders);
+            Add("armada_submit_wake_outcome", "Wake", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("preview_authority", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("revoke_authority", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);
             // Employee, pipeline, and prompt-template writes match REST: any authenticated caller, scoped in the tool handlers
@@ -348,6 +365,11 @@ namespace Armada.Core.Authorization
             Add("create_skill", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
             Add("update_skill", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
             Add("delete_skill", "Employee", ResourceOperationEnum.Delete, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
+            // Triggers (AG-5.7): no authority kind covers them, so an employee's call becomes a proposal a person approves.
+            Add("create_trigger", "Trigger", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
+            Add("update_trigger", "Trigger", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
+            Add("delete_trigger", "Trigger", ResourceOperationEnum.Delete, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
+            Add("test_trigger", "Trigger", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
             Add("connect_teams", "TeamConnection", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
             // Peers and remote employees (AG-4.24): hiring one needs Hire, and refreshing its card ConsultOutside for it.
             // Registering or widening a peer and accepting a changed card are a person's acts, with no tool.

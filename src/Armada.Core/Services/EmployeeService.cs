@@ -37,6 +37,11 @@ namespace Armada.Core.Services
         public OrganizationTreeService Tree => _Tree;
 
         /// <summary>
+        /// The health the org chart shows on each employee.
+        /// </summary>
+        public OrganizationHealth Health { get; }
+
+        /// <summary>
         /// Called after each stored change, for example to send employee.changed over the WebSocket. Null calls nothing. It
         /// must not throw: the change is already stored. A retirement is one change, and the reports it moves raise none.
         /// </summary>
@@ -67,6 +72,7 @@ namespace Armada.Core.Services
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Tree = tree ?? throw new ArgumentNullException(nameof(tree));
+            Health = new OrganizationHealth(database);
             _References = new CaptainReferenceValidator(database);
         }
 

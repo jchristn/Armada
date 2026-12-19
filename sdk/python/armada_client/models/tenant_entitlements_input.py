@@ -25,6 +25,9 @@ _WIRE_NAMES = camel_names(
     "MaxPeers",
     "MaxPeerTasksPerHour",
     "MaxConcurrentMissions",
+    "MaxStandingOrders",
+    "MaxWakesPerDay",
+    "MaxTriggers",
     "RetentionDays",
     "MaxArtifactStorageBytes",
     "MaxScratchStorageBytes",
@@ -49,6 +52,9 @@ class TenantEntitlementsInput:
         max_peers (int | None | Unset):
         max_peer_tasks_per_hour (int | None | Unset):
         max_concurrent_missions (int | None | Unset):
+        max_standing_orders (int | None | Unset):
+        max_wakes_per_day (int | None | Unset):
+        max_triggers (int | None | Unset):
         retention_days (int | None | Unset):
         max_artifact_storage_bytes (int | None | Unset):
         max_scratch_storage_bytes (int | None | Unset):
@@ -68,6 +74,9 @@ class TenantEntitlementsInput:
     max_peers: int | None | Unset = UNSET
     max_peer_tasks_per_hour: int | None | Unset = UNSET
     max_concurrent_missions: int | None | Unset = UNSET
+    max_standing_orders: int | None | Unset = UNSET
+    max_wakes_per_day: int | None | Unset = UNSET
+    max_triggers: int | None | Unset = UNSET
     retention_days: int | None | Unset = UNSET
     max_artifact_storage_bytes: int | None | Unset = UNSET
     max_scratch_storage_bytes: int | None | Unset = UNSET
@@ -144,6 +153,24 @@ class TenantEntitlementsInput:
         else:
             max_concurrent_missions = self.max_concurrent_missions
 
+        max_standing_orders: int | None | Unset
+        if isinstance(self.max_standing_orders, Unset):
+            max_standing_orders = UNSET
+        else:
+            max_standing_orders = self.max_standing_orders
+
+        max_wakes_per_day: int | None | Unset
+        if isinstance(self.max_wakes_per_day, Unset):
+            max_wakes_per_day = UNSET
+        else:
+            max_wakes_per_day = self.max_wakes_per_day
+
+        max_triggers: int | None | Unset
+        if isinstance(self.max_triggers, Unset):
+            max_triggers = UNSET
+        else:
+            max_triggers = self.max_triggers
+
         retention_days: int | None | Unset
         if isinstance(self.retention_days, Unset):
             retention_days = UNSET
@@ -199,6 +226,12 @@ class TenantEntitlementsInput:
             field_dict["MaxPeerTasksPerHour"] = max_peer_tasks_per_hour
         if max_concurrent_missions is not UNSET:
             field_dict["MaxConcurrentMissions"] = max_concurrent_missions
+        if max_standing_orders is not UNSET:
+            field_dict["MaxStandingOrders"] = max_standing_orders
+        if max_wakes_per_day is not UNSET:
+            field_dict["MaxWakesPerDay"] = max_wakes_per_day
+        if max_triggers is not UNSET:
+            field_dict["MaxTriggers"] = max_triggers
         if retention_days is not UNSET:
             field_dict["RetentionDays"] = retention_days
         if max_artifact_storage_bytes is not UNSET:
@@ -316,6 +349,33 @@ class TenantEntitlementsInput:
 
         max_concurrent_missions = _parse_max_concurrent_missions(d.pop("MaxConcurrentMissions", UNSET))
 
+        def _parse_max_standing_orders(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_standing_orders = _parse_max_standing_orders(d.pop("MaxStandingOrders", UNSET))
+
+        def _parse_max_wakes_per_day(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_wakes_per_day = _parse_max_wakes_per_day(d.pop("MaxWakesPerDay", UNSET))
+
+        def _parse_max_triggers(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_triggers = _parse_max_triggers(d.pop("MaxTriggers", UNSET))
+
         def _parse_retention_days(data: object) -> int | None | Unset:
             if data is None:
                 return data
@@ -372,6 +432,9 @@ class TenantEntitlementsInput:
             max_peers=max_peers,
             max_peer_tasks_per_hour=max_peer_tasks_per_hour,
             max_concurrent_missions=max_concurrent_missions,
+            max_standing_orders=max_standing_orders,
+            max_wakes_per_day=max_wakes_per_day,
+            max_triggers=max_triggers,
             retention_days=retention_days,
             max_artifact_storage_bytes=max_artifact_storage_bytes,
             max_scratch_storage_bytes=max_scratch_storage_bytes,

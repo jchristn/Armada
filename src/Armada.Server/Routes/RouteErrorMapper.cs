@@ -59,6 +59,7 @@ namespace Armada.Server.Routes
             if (ex is StorageLimitExceededException) return 409;
             if (ex is FrozenException || ex is GuardTrippedException || ex is OrganizationRefusedException) return 409;
             if (ex is KeyNotFoundException) return 404;
+            if (ex is StandingOrderRefusedException refused && refused.IsConflict) return 409;
             if (ex is ArgumentException) return 400;
             if (ex is UnauthorizedAccessException) return 403;
             if (ex is InvalidOperationException) return invalidOperationStatusCode;

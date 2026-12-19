@@ -1095,6 +1095,7 @@ Purely informational events (completions, normal progress) are deliberately excl
 | `review` | Mission awaiting your review/approval | `Warning`, or `Critical` if the review deadline has passed |
 | `landing_failed` | Mission produced work that could not be merged | `Critical` |
 | `failed` | Mission failed | `Warning` |
+| `wake_attention` | A wake of a standing order found something a person must look at. The order is held until you answer `resume` or `pause`; the item id is the wake | `Warning` |
 | `background_job_failed` | Latest actionable failed attempt of background work; follow `Href` to the related workflow and retry | `Warning` |
 | `selection_blocked` | Pending mission waiting 15 minutes or more for captain selection for an operator-actionable reason; follow `Href` to the mission's Captain selection section | `Warning` |
 | `merge_failed` | Queued merge failed testing or landing | `Critical` |
@@ -1332,6 +1333,11 @@ employee `captainPriorities` and `ladder` matchers (`captainId`, `loginId`), pip
 
 Durable agent memory. The Recorder employee uses these tools to persist and consolidate what a voyage produced; other employees use `search_memory` to recall it. Memories are classified as **Episodic** (what happened), **Semantic** (standalone facts), or **Procedural** (how-to). Working memory is never stored. All memory tools are scoped to the authenticated caller.
 
+Since 2.0.0 the same tools read and write an employee's notes as well (`memoryScope` `Employee`, `Team` or `Organization`;
+see [EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md)). A run writes only its own notes and may leave `employee` out; it searches the
+tenant memories it could read in 1.x plus every note its employee reads. A refusal carries `code` `MemoryNotAllowed`,
+`MemoryPrivateConversation` (`Forbidden`), `MemoryVersionConflict` or `MemoryPinLimit` (`Conflict`).
+
 ### search_memory
 
 Search memories (use before writing, to consolidate against existing ones). Ordered by salience, newest first.
@@ -1340,6 +1346,9 @@ Search memories (use before writing, to consolidate against existing ones). Orde
 - `type` (string) -- `Episodic`, `Semantic`, or `Procedural`
 - `topic` (string) -- exact topic/grouping
 - `vesselId` (string) -- associated or originating vessel
+- `memoryScope` (string) -- `Tenant`, `Employee`, `Team`, or `Organization`
+- `pinned` (boolean) -- only pinned (true) or unpinned (false) notes
+- `employee` (string) -- for a person: the employee (id or name) whose notes, and what it reads, to search; ignored for a run
 - `maxResults` (integer), `skip`, `continuationToken`
 
 Returns a paged `EnumerationResult` of memories.
@@ -1350,17 +1359,28 @@ Read one memory (full content). Args: `memoryId` (required).
 
 ### create_memory
 
-Create a memory, or update it in place when a memory with the same `key` already exists (idempotent consolidation). Args: `content` (required); optional `type` (default `Semantic`), `topic`, `key`, `summary`, `salience` (0.0-1.0, default 0.5), `tags` (at most 256; more is `InvalidArgument` with `code` `CollectionLimitExceeded`), `sourceKind`, `sourceVoyageId`, `sourceMissionId`, `sourceVesselId`, `sourceDetail`, `vesselId`, `scope`.
+Create a memory, or update it in place when a memory with the same `key` already exists (idempotent consolidation). Args: `content` (required); optional `type` (default `Semantic`), `topic`, `key`, `summary`, `salience` (0.0-1.0, default 0.5), `tags` (at most 256; more is `InvalidArgument` with `code` `CollectionLimitExceeded`), `sourceKind`, `sourceVoyageId`, `sourceMissionId`, `sourceVesselId`, `sourceDetail`, `vesselId`, `scope`. For a note: `memoryScope` (`Tenant` when omitted, a 1.x memory;
+`Employee`, `Team` for a manager, `Organization` for the root), `employee` (the owner; a run's own employee when omitted),
+`pinned`, `fromUntrusted`, and `expectedVersion` to replace a keyed note only at the version read.
 
 ### update_memory
 
-Update an existing memory by id; only supplied fields change; increments `version`. Args: `memoryId` (required), then any of `type`, `topic`, `key`, `summary`, `content`, `salience`, `tags`, `vesselId`, `sourceDetail`, `scope`.
+Update an existing memory by id; only supplied fields change; increments `version`. Args: `memoryId` (required), then any of `type`, `topic`, `key`, `summary`, `content`, `salience`, `tags`, `vesselId`, `sourceDetail`, `scope`, `pinned`, `fromUntrusted`, `expectedVersion`. `expectedVersion` is required for a note, and a note that changed since is refused with `MemoryVersionConflict`; for a tenant memory it is checked when given.
 
 ### delete_memory
 
 Delete a memory that has become stale or is no longer relevant. Args: `memoryId` (required).
 
 ---
+
+## Triggers
+
+Added in 2.0.0. `create_trigger`, `update_trigger`, `delete_trigger` and `test_trigger` exist so that an employee can ask
+for a trigger: no authority kind covers one, so an employee's call becomes a proposal that a person approves, and the
+card shows the address, the target and the authority the trigger would carry. A person's own token is refused with
+`PersonOnly`, as on REST. `enumerate` lists `triggers` (filters `employeeId`, `status` `Enabled` or `Disabled`) and
+`trigger_fires` (`triggerId` required, `status` an outcome); a fire's summary and payload are wrapped as outside text. See
+[TRIGGERS.md](TRIGGERS.md).
 
 ## Freezes and Lineages
 
@@ -1404,6 +1424,16 @@ and so does every token for a freeze that a guard placed, since MCP takes no ses
 Takes `lineageId` (required, `lin_` prefix). Returns the lineage with the totals of its root, its missions, the lineages it
 caused, the freeze that holds it and its guard events.
 
+### Standing orders
+
+`create_standing_order`, `update_standing_order`, `pause_standing_order`, `resume_standing_order` and
+`wake_standing_order` set and act on standing orders, with the fields of `POST /api/v1/standing-orders` and a
+`standingOrderId`. An employee's run may set its own orders, and orders of the employees below it with a retune.
+`armada_submit_wake_outcome` is for the turn of a wake only: `outcome` (`Quiet`, `Acted`, `Attention`, `Escalated`,
+`Failed`), `summary`, `condition` (Attention and Escalated), and optionally `wakeId`, `nextWakeMinutes` or `nextWakeUtc`.
+A second outcome, or one from another run, answers `WakeOutcomeRefused`. `enumerate` takes `standing_orders` and `wakes`.
+See [STANDING_ORDERS.md](STANDING_ORDERS.md).
+
 ### assign_work
 
 For the run of an employee only. Assigns work to one of the caller's direct reports and returns the task (`tsk_` prefix).
@@ -1433,6 +1463,38 @@ assignment nested deeper than `guards.delegationDepth`, or one naming more repor
 
 Takes `taskId` (required, `tsk_` prefix). Returns the task with its history. The list is `enumerate` with
 `entityType: "agent_tasks"`.
+
+### read_incoming
+
+For the run of an employee only. Returns one page of its inbox: open items, urgent first and then oldest, or with `state`
+the `Pending`, `Delivered` or `Done` ones. Takes `employee` (a direct report's inbox, for a manager), `state`, `kind`,
+`urgency`, `maxResults` (1 to 100, default 25) and `skip`. A run's prompt carries at most 50 items; the rest are read here.
+See [REPORTS_AND_BRIEFS.md](REPORTS_AND_BRIEFS.md).
+
+### ack_incoming_item
+
+For the run of an employee only. Takes `itemId` (required, `eib_` prefix) and marks the item `Done` with the outcome
+`Acknowledged`, so no later run is handed it.
+
+### file_report
+
+For the run of an employee only. Files a report and returns it (`rpt_` prefix). Takes `kind` (`Status`, `Incident`,
+`Decision`, `Handoff`, `Brief`), `health`, `audience` (`Manager`, `Chain`, `Owner`), `title` (required), `body`, `metrics`,
+`issues`, `decisions` and `wakeId`. Only a root executive files a `Brief`, which Armada opens with counted figures. It takes
+an `idempotencyKey`.
+
+### get_report
+
+Takes `reportId` (required). Returns the report if the caller may read it. The list is `enumerate` with
+`entityType: "reports"`.
+
+### create_notification_endpoint, update_notification_endpoint, delete_notification_endpoint, test_notification_endpoint
+
+For tenant admins; an executive's call becomes a proposal. `create_notification_endpoint` takes `name`, `url`, `events`,
+`minSeverity`, `credentialSecret` (a vault secret by id or name), `cooldownSeconds` and `active`, and returns the endpoint
+with its signing secret, once. `update_notification_endpoint` takes `endpointId` and the fields that change, and
+`rotateSecret`. `delete_notification_endpoint` and `test_notification_endpoint` take `endpointId`. The list is `enumerate`
+with `entityType: "notification_endpoints"`. See [NOTIFICATIONS.md](NOTIFICATIONS.md).
 
 ---
 

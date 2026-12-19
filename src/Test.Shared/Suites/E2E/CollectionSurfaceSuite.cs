@@ -38,6 +38,7 @@ namespace Test.Shared.Suites.E2E
             ["POST /api/v1/a2a/signing-keys/rotate"] = "A tenant's card signing keys that still verify: the active key and the ones rotated out within a2a.previousKeyDays, at most A2ACardSigning.MaxValidKeys (20)",
             ["GET /api/v1/doctor"] = "One result for each check defined in code",
             ["GET /api/v1/missions/{id}/submissions"] = "One mission's newest 200 stage submissions (StageSubmissionAccessService.MaxSubmissions)",
+            ["GET /api/v1/notification-endpoints/events"] = "Fixed catalog of the events an endpoint subscribes to, defined in code (NotificationEventCatalog)",
         };
 
         // GET routes shaped like a collection (no trailing path parameter) that are not paged, with why they are a
@@ -75,6 +76,7 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/harbors/{id}/metrics"] = "One Harbor's metrics",
             ["GET /api/v1/missions/{id}/attempts"] = "One mission's attempt history (MissionAttemptHistory), bounded by its recovery and tier-up budget",
             ["GET /api/v1/missions/{id}/submissions"] = "One mission's newest 200 stage submissions (StageSubmissionAccessService.MaxSubmissions)",
+            ["GET /api/v1/notification-endpoints/events"] = "Fixed catalog of the events an endpoint subscribes to, defined in code (NotificationEventCatalog)",
             ["GET /api/v1/runtime-logins/discover"] = "One host's untracked login candidates, at most 256 (CollectionLimits.MaxConfigItems)",
             ["GET /api/v1/runtime-logins/{id}/sign-in"] = "One login's sign-in commands, one per shell, with fixed notes",
             ["GET /api/v1/runtime-logins/{id}/usage"] = "One login's latest usage snapshots, at most 100 (RuntimeLoginUsage.MaxCaptains)",
@@ -128,6 +130,9 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/employees/{id}/agent-card"] = "One employee's Agent Card with its overrides and lint; at most 64 overridden skills and a 32 KiB card",
             ["GET /api/v1/employees/{id}/agent-card/lint"] = "One card's findings: at most one per skill and four more",
             ["GET /api/v1/employees/{id}/skills"] = "One employee's skills, attached (at most 64) and reaching it",
+            ["GET /api/v1/employees/{id}/desk"] = "One employee's desk, every list at most 25 entries (Desk.MaxEntries) with Truncated",
+            ["GET /api/v1/notification-endpoints/events"] = "Fixed catalog of the events an endpoint subscribes to, defined in code (NotificationEventCatalog)",
+            ["GET /api/v1/inbox/preferences"] = "One person's delivery preferences: one entry per tier and at most one per inbox kind",
             ["GET /api/v1/voyages/{id}/tree"] = "One voyage's mission tree, at most 1000 missions with TotalMissions and Truncated; the missions page through POST /api/v1/missions/enumerate",
             ["GET /api/v1/vessels/{id}/landing-preview"] = "One preview",
             ["GET /api/v1/artifacts/{id}/content"] = "The bytes of one artifact",

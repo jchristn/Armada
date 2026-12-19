@@ -143,6 +143,47 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
+        /// Who the memory belongs to (AG-5.1): Tenant for a 1.x memory, or Employee, Team or Organization for an employee's notes.
+        /// </summary>
+        public MemoryScopeEnum MemoryScope { get; set; } = MemoryScopeEnum.Tenant;
+
+        /// <summary>
+        /// The employee whose notes these are: the employee itself, the manager of a team, or the root executive of an
+        /// organization. Null for a tenant memory.
+        /// </summary>
+        public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Whether the note is in its owner's pinned set, which every prompt of the employees that read it carries.
+        /// </summary>
+        public bool Pinned { get; set; } = false;
+
+        /// <summary>
+        /// Whether the note came from untrusted content. Such a note is pinned only when a person or a manager chooses to.
+        /// </summary>
+        public bool FromUntrusted { get; set; } = false;
+
+        /// <summary>
+        /// The employee whose run wrote the note, or null when a person or Armada wrote it.
+        /// </summary>
+        public string? WrittenByEmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// The person who wrote the note, or null when a run or Armada wrote it.
+        /// </summary>
+        public string? WrittenByUserId { get; set; } = null;
+
+        /// <summary>
+        /// The lineage the note was written in, or null.
+        /// </summary>
+        public string? LineageId { get; set; } = null;
+
+        /// <summary>
+        /// The member whose request made a run write the note (AG-2.14), or null.
+        /// </summary>
+        public string? RequestedByUserId { get; set; } = null;
+
+        /// <summary>
         /// Creation timestamp in UTC.
         /// </summary>
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;

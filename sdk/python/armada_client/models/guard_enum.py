@@ -15,3 +15,4 @@ class GuardEnum(OpenStrEnum):
     SHADOW_REPLAYS = "ShadowReplays"
     SPAN = "Span"
     TREE_DEPTH = "TreeDepth"
+    WAKE_RATE = "WakeRate"

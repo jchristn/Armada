@@ -107,8 +107,11 @@ namespace Test.Shared.Suites.Services
             {
                 List<PushOccurrence> pushes = AllPushes();
                 string[] missing = typeof(PushNotificationKinds).GetFields().Where(f => f.IsLiteral && f.Name != nameof(PushNotificationKinds.ApproveDenyCategoryId))
-                    .Select(f => (string)f.GetRawConstantValue()!).Except(pushes.Select(p => p.Kind)).Except(new[] { PushNotificationKinds.Test }).ToArray();
+                    .Select(f => (string)f.GetRawConstantValue()!).Except(pushes.Select(p => p.Kind)).Except(new[] { PushNotificationKinds.Test, PushNotificationKinds.Withdrawn }).ToArray();
                 AssertEqual("", String.Join(",", missing), "a push kind this suite does not build");
+                PushMessage withdrawal = PushedEntities.Withdrawal(new PushDevice { ExpoPushToken = "ExponentPushToken[x]" }, "msn_1");
+                AssertEqual("", withdrawal.Title + withdrawal.Body, "a withdrawal is silent and carries no words");
+                AssertEqual(PushNotificationKinds.Withdrawn, withdrawal.Data.Kind);
                 ServerMessageCatalog catalog = Catalog();
                 foreach (PushOccurrence push in pushes)
                 {
@@ -192,6 +195,7 @@ namespace Test.Shared.Suites.Services
             pushes.Add(PushNotificationService.FromRuntimeLoginRenewalFailed(renewal));
             AssertEqual("work", pushes[^1].BodyMessage!.Params["login"], "the renewal push names the login");
             pushes.Add(PushNotificationService.FromAskProposal(new Proposal { ToolName = "create_mission", SummaryText = "Create a mission" }));
+            pushes.Add(PushNotificationService.FromBrief(new Report { Title = "Weekly brief", EmployeeName = "Vera", Kind = ReportKindEnum.Brief }, "usr_1"));
             foreach (StageOverrunTriggerEnum trigger in Enum.GetValues<StageOverrunTriggerEnum>())
                 foreach (WorkRecoveryActionEnum action in new[] { WorkRecoveryActionEnum.NoAction, WorkRecoveryActionEnum.Fail, WorkRecoveryActionEnum.Reroute, WorkRecoveryActionEnum.HoldForPerson })
                     pushes.Add(new PushOccurrence

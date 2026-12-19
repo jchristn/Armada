@@ -1,0 +1,125 @@
+# Standing orders and wakes
+
+A standing order is a duty an employee keeps without being asked: watch the main branch, keep the docs current, look at
+the queue each morning. Armada's scheduler wakes the employee for it; nothing in a harness schedules itself. This page
+covers the order, its schedule and backoff, a wake and its outcome, restart safety, retention, and the surfaces.
+
+## The order
+
+An order (`sor_` prefix, table `standing_orders`) names one employee and carries:
+
+| Field | Meaning |
+|---|---|
+| `Title`, `Objective` | What the duty is; the title defaults to the objective's first line |
+| `Healthy` | What "nothing to do" looks like, so a wake can say Quiet |
+| `MayDo` | What the employee may do on its own when it acts |
+| `EscalateTo` | Who hears of it when the employee escalates |
+| `Schedule` | `Interval` (between `MinIntervalMinutes` and `MaxIntervalMinutes`) or `Cron` (`CronExpression`, 5 or 6 fields, in `TimeZone`, UTC by default) |
+| `Action` | `Wake` runs a turn of the employee; `Dispatch` dispatches a voyage on `VesselId` (and `Pipeline`) with `Instructions` |
+| `CatchUp` | After a gap: `Skip` records one Skipped wake, `RunOnce` runs one wake |
+| `State` | `Draft` (never due), `Active`, `Paused`, `Frozen` (a freeze holds the employee) |
+
+Every change writes a revision (`standing_order_revisions`) with the whole definition, the change (`Created`, `Updated`,
+`Paused`, `Activated`), the reason, and its origin: `Person`, `Employee` (an employee set its own), `Manager` (an employee
+set one for a report below it), or `Admiral` (Armada paused it).
+
+Who may set one: a person may set an order on any employee they can see, and change one they requested, own the employee
+of, or may edit. An employee's run may set its own (authority `SetStandingOrders`, which every employee has) and one for an
+employee below it, which needs a retune of that employee (class `StandingOrder`; pausing, resuming and waking use class
+`WakeTuning`). Such a change is a retune: a person's lock on the employee (the whole definition, or the field
+`StandingOrders`) refuses it, it counts against the `RetuneLimit` of the manager's authority, and it is recorded as
+`employee.retuned`. It needs no evidence and no trial, because the employee's definition does not change. An order acts for the person who requested it: an employee's own order acts for the person behind its run,
+or the owner of its executive. A `Dispatch` order is checked against the employee's `Dispatch` authority and that person,
+exactly as the `dispatch` tool is, so it never does for a person what that person could not do.
+
+Bounds (settings `wakes.*`):
+
+| Setting | Default | Range |
+|---|---|---|
+| `wakes.minIntervalMinutes` | 15 | 5 or more |
+| `wakes.maxIntervalHours` | 24 | up to 7 days |
+| `wakes.maxConcurrent` | 4 wakes running per tenant | 1 to 64 |
+
+An interval under 5 minutes or over 7 days, or a cron that fires more often than every 5 minutes, is refused with
+`ScheduleOutOfBounds`; a cron that never fires with `CronNeverFires`.
+
+An order on a [remote employee](REMOTE_EMPLOYEES.md) is refused with `RemoteNotWakeable`: its agent holds no thread or
+wake in Armada. Set the order on the employee it reports to, which can assign it work.
+
+## Schedule and backoff
+
+The next wake of an interval order comes `CurrentIntervalMinutes` after the last, plus jitter of up to a tenth of the
+interval so orders set together spread out. A cron order fires on its expression, without jitter. Each outcome moves the
+interval:
+
+| Outcome | Interval |
+|---|---|
+| `Quiet` | doubles, up to the maximum |
+| `Failed` | doubles, up to the maximum |
+| `Acted`, `Unreported`, `Skipped` | unchanged |
+| `Attention`, `Escalated` | the maximum, and the order is held |
+
+A turn may name its next wake (`nextWakeMinutes` or `nextWakeUtc`), inside the bounds. Three `Failed` or `Unreported`
+wakes in a row pause the order (an `Admiral` revision) and tell the person who requested it. A manual wake never moves the
+schedule or the interval.
+
+A held order is one `wake_attention` item in Needs You for the person who requested it, the owner of its employee and the
+tenant's admins. The item's id is the wake that raised it. It pushes once (category `WakeAttention`) to the person who
+requested the order, and raises `wake.attention` at [notification endpoints](NOTIFICATIONS.md). The next wake that still sees
+the condition updates the item without another push; a wake that no longer sees it withdraws the item and its push. Answer it
+with `resume` (the order goes back to its schedule at the shortest interval) or `pause`, in Needs You, with
+`POST /api/v1/inbox/{id}/answer`, or by resuming or pausing the order itself. The employee whose wake raised it cannot answer it.
+
+## A wake
+
+A wake (`wak_` prefix, table `wakes`) is `Claimed`, then `Running`, then `Ended` with one outcome. Its source is
+`Schedule`, `Manual`, or the trigger that fired it (`Webhook`, `Event`, `GitHub`). A message, an assignment, finished work, an
+answered escalation or a task over A2A wakes the employee too, but with a turn of its own from its inbox, not with a wake of an
+order.
+Only one wake of an order is open at a time, and only one is claimed for each due instant.
+
+A `Wake` order's wake is a turn of the employee: the scheduler files a note in the employee's management thread (dedupe key
+`wake:<wakeId>`) with the objective, what healthy looks like, what it may do, whom to escalate to, the last five wakes, what
+arrived since the last one, its pinned notes, and the tool to report with. The wake opens a lineage (root kind `Schedule`,
+whose root is the order; a trigger's wake belongs to the trigger's lineage, root kind `Trigger`, and uses only the authority
+the trigger names), so freezes and guards apply to everything it starts.
+
+With `Executives.ResumeSessions` on, the wakes of an order continue one harness session of their own where the captain's
+harness can resume ([EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md#session-continuity)). A report filed in the turn of a wake carries
+its `WakeId`, and the desk of an executive or manager shows the last wakes of its orders.
+
+The turn reports with `armada_submit_wake_outcome` (`outcome`: `Quiet`, `Acted`, `Attention`, `Escalated`, `Failed`;
+`summary`; `condition` for Attention and Escalated). Only the turn that holds the wake's item may report, once; a second
+report, or one from another run, is refused with `WakeOutcomeRefused`. A turn that ends without reporting ends its wake
+`Unreported`, and one that fails ends it `Failed`.
+
+A wake is `Skipped`, with its reason, when the employee is frozen (the order waits `Frozen` until the freeze is released),
+retired, over the guard `wakeRate` (12 wakes an hour per employee by default, recorded as a guard trip), or over the
+tenant's `MaxWakesPerDay`. `MaxStandingOrders` limits how many orders a tenant has, not counting drafts. Wakes that come
+due together start up to `wakes.maxConcurrent`; the rest wait claimed.
+
+## Restart safety
+
+One Admiral runs the scheduler, holding the lease `wake-scheduler`. The item's id is written to the wake before the item is
+filed, so a restart between the two files the same item, which the queue's dedupe key refuses. An Admiral that takes the
+lease takes over the wakes another holder claimed and did not start, as their next attempt; a late write of the earlier
+attempt is refused. An outcome is applied to its order exactly once (the order records the last wake applied), and a new
+holder applies any outcome stored before a restart. The crash points `wake.claimed`, `wake.item-planned`,
+`wake.turn-filed` and `wake.outcome-stored` cover each step.
+
+## Retention
+
+Ended wakes are deleted after `retention.wakeRetentionDays` (90); the five latest of each order are kept, because the next
+wake reads them. Disposed inbox items are deleted after `retention.inboxItemRetentionDays` (90).
+
+## Surfaces
+
+| Surface | Names |
+|---|---|
+| REST | `POST /api/v1/standing-orders`, `POST /api/v1/standing-orders/enumerate`, `GET`/`PUT /api/v1/standing-orders/{id}`, `POST .../{id}/pause`, `.../{id}/resume`, `.../{id}/wake`, `.../{id}/revisions/enumerate`, `POST /api/v1/wakes/enumerate`, `GET /api/v1/wakes/{id}` |
+| MCP | `create_standing_order`, `update_standing_order`, `pause_standing_order`, `resume_standing_order`, `wake_standing_order`, `armada_submit_wake_outcome`; `enumerate` with `standing_orders` or `wakes` |
+| WebSocket | `wake.changed` with `id`, `standingOrderId`, `employeeId`, `state`, `outcome`, `orderState` |
+| CLI | `armada order list/show/create/update/pause/resume/wake`, `armada wake list/show` |
+| .NET client | `client.StandingOrders`, `client.Wakes` |
+| Metrics | `armada.wakes.total`, `armada.wakes.lag`, `armada.wakes.interval`, labelled `source` and `outcome` |
+| Doctor | `Wake Scheduler` (who holds the lease), `Wake Lag` (warns past 5 minutes) |

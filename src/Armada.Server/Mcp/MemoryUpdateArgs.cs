@@ -61,5 +61,20 @@ namespace Armada.Server.Mcp
         /// New ownership scope (admins only): TenantWide or UserSpecific.
         /// </summary>
         public string? Scope { get; set; }
+
+        /// <summary>
+        /// The version read. Required for an employee's note; checked for a tenant memory when given.
+        /// </summary>
+        public int? ExpectedVersion { get; set; }
+
+        /// <summary>
+        /// Pin (true) or unpin (false) the note.
+        /// </summary>
+        public bool? Pinned { get; set; }
+
+        /// <summary>
+        /// Mark the note as from untrusted content.
+        /// </summary>
+        public bool? FromUntrusted { get; set; }
     }
 }

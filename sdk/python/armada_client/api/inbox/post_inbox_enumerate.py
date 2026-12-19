@@ -65,9 +65,9 @@ def sync(
      One page of the items awaiting operator attention, paged at each source (missions, merge entries,
     and deployments are paged and counted in the database). Kinds are listed in a fixed urgency order
     (review, landing_failed, merge_failed, deployment_failed, deployment_approval, proposal,
-    cli_permission, failed, stalled_captain, selection_blocked, background_job_failed, model_alert),
-    newest first within a kind; TotalRecords is the exact count. Paging and filters come from the JSON
-    body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip,
+    cli_permission, wake_attention, failed, stalled_captain, selection_blocked, background_job_failed,
+    model_alert), newest first within a kind; TotalRecords is the exact count. Paging and filters come
+    from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip,
     continuationToken).
 
     Args:
@@ -104,9 +104,9 @@ async def asyncio(
      One page of the items awaiting operator attention, paged at each source (missions, merge entries,
     and deployments are paged and counted in the database). Kinds are listed in a fixed urgency order
     (review, landing_failed, merge_failed, deployment_failed, deployment_approval, proposal,
-    cli_permission, failed, stalled_captain, selection_blocked, background_job_failed, model_alert),
-    newest first within a kind; TotalRecords is the exact count. Paging and filters come from the JSON
-    body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip,
+    cli_permission, wake_attention, failed, stalled_captain, selection_blocked, background_job_failed,
+    model_alert), newest first within a kind; TotalRecords is the exact count. Paging and filters come
+    from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip,
     continuationToken).
 
     Args:

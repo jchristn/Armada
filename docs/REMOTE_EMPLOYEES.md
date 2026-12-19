@@ -53,6 +53,8 @@ Armada uses, and a credential: the ID of a secret in the vault that Armada sends
 - **A changed card** is not used. It is kept aside, the employee is `CardChanged` and takes no work, and
   `GET /api/v1/remote-employees/{id}` shows the change as a list of lines. Accepting it is a person's act:
   `armada remote accept`, or `POST /api/v1/remote-employees/{id}/accept-card`.
+- **Wakes** are not for remote employees: a standing order or a trigger aimed at one is refused with
+  `RemoteNotWakeable`. Aim it at the employee the remote one reports to, which can assign it work.
 - **Work** is a stage, an assignment (a Question or an Objective) or a consult. Armada sends it as an A2A message,
   follows it by stream when the card says the agent streams and otherwise polls the task, and cancels it at the agent
   when it runs over `RemoteEmployees.TaskTimeoutSeconds` or when the task or its stage is cancelled in Armada. Over MCP, it calls the named tool with `text`, `duty` and

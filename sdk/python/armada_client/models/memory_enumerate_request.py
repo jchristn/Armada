@@ -8,6 +8,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.enumeration_order_enum import EnumerationOrderEnum
+from ..models.memory_scope_enum import MemoryScopeEnum
 from ..models.memory_sort_enum import MemorySortEnum
 from ..models.memory_type_enum import MemoryTypeEnum
 from ..models.mission_wait_gate_enum import MissionWaitGateEnum
@@ -27,6 +28,11 @@ _WIRE_NAMES = camel_names(
     "Scope",
     "MinSalience",
     "SortBy",
+    "MemoryScope",
+    "EmployeeId",
+    "Pinned",
+    "Key",
+    "LineageId",
     "Order",
     "CreatedAfter",
     "CreatedBefore",
@@ -69,6 +75,11 @@ class MemoryEnumerateRequest:
         scope (None | ScopeEnum | Unset):
         min_salience (float | None | Unset):
         sort_by (MemorySortEnum | None | Unset):
+        memory_scope (MemoryScopeEnum | None | Unset):
+        employee_id (None | str | Unset):
+        pinned (bool | None | Unset):
+        key (None | str | Unset):
+        lineage_id (None | str | Unset):
         order (EnumerationOrderEnum | Unset):
         created_after (datetime.datetime | None | Unset):
         created_before (datetime.datetime | None | Unset):
@@ -106,6 +117,11 @@ class MemoryEnumerateRequest:
     scope: None | ScopeEnum | Unset = UNSET
     min_salience: float | None | Unset = UNSET
     sort_by: MemorySortEnum | None | Unset = UNSET
+    memory_scope: MemoryScopeEnum | None | Unset = UNSET
+    employee_id: None | str | Unset = UNSET
+    pinned: bool | None | Unset = UNSET
+    key: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
     order: EnumerationOrderEnum | Unset = UNSET
     created_after: datetime.datetime | None | Unset = UNSET
     created_before: datetime.datetime | None | Unset = UNSET
@@ -194,6 +210,38 @@ class MemoryEnumerateRequest:
             sort_by = self.sort_by.value
         else:
             sort_by = self.sort_by
+
+        memory_scope: None | str | Unset
+        if isinstance(self.memory_scope, Unset):
+            memory_scope = UNSET
+        elif isinstance(self.memory_scope, MemoryScopeEnum):
+            memory_scope = self.memory_scope.value
+        else:
+            memory_scope = self.memory_scope
+
+        employee_id: None | str | Unset
+        if isinstance(self.employee_id, Unset):
+            employee_id = UNSET
+        else:
+            employee_id = self.employee_id
+
+        pinned: bool | None | Unset
+        if isinstance(self.pinned, Unset):
+            pinned = UNSET
+        else:
+            pinned = self.pinned
+
+        key: None | str | Unset
+        if isinstance(self.key, Unset):
+            key = UNSET
+        else:
+            key = self.key
+
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
 
         order: str | Unset = UNSET
         if not isinstance(self.order, Unset):
@@ -380,6 +428,16 @@ class MemoryEnumerateRequest:
             field_dict["MinSalience"] = min_salience
         if sort_by is not UNSET:
             field_dict["SortBy"] = sort_by
+        if memory_scope is not UNSET:
+            field_dict["MemoryScope"] = memory_scope
+        if employee_id is not UNSET:
+            field_dict["EmployeeId"] = employee_id
+        if pinned is not UNSET:
+            field_dict["Pinned"] = pinned
+        if key is not UNSET:
+            field_dict["Key"] = key
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
         if order is not UNSET:
             field_dict["Order"] = order
         if created_after is not UNSET:
@@ -543,6 +601,59 @@ class MemoryEnumerateRequest:
             return cast(MemorySortEnum | None | Unset, data)
 
         sort_by = _parse_sort_by(d.pop("SortBy", UNSET))
+
+        def _parse_memory_scope(data: object) -> MemoryScopeEnum | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                memory_scope_type_0 = MemoryScopeEnum(data)
+
+                return memory_scope_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(MemoryScopeEnum | None | Unset, data)
+
+        memory_scope = _parse_memory_scope(d.pop("MemoryScope", UNSET))
+
+        def _parse_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        employee_id = _parse_employee_id(d.pop("EmployeeId", UNSET))
+
+        def _parse_pinned(data: object) -> bool | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(bool | None | Unset, data)
+
+        pinned = _parse_pinned(d.pop("Pinned", UNSET))
+
+        def _parse_key(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        key = _parse_key(d.pop("Key", UNSET))
+
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
 
         _order = d.pop("Order", UNSET)
         order: EnumerationOrderEnum | Unset
@@ -826,6 +937,11 @@ class MemoryEnumerateRequest:
             scope=scope,
             min_salience=min_salience,
             sort_by=sort_by,
+            memory_scope=memory_scope,
+            employee_id=employee_id,
+            pinned=pinned,
+            key=key,
+            lineage_id=lineage_id,
             order=order,
             created_after=created_after,
             created_before=created_before,

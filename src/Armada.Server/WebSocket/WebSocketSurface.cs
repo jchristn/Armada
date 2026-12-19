@@ -188,9 +188,12 @@ namespace Armada.Server.WebSocket
             events.Add(new WebSocketEventDescriptor("lineage.changed", "tenant", false, null, new[] { "id", "rootLineageId", "state" }, false));
             events.Add(new WebSocketEventDescriptor("task.changed", "tenant", false, null, new[] { "id", "kind", "state", "employeeId", "callerEmployeeId", "lineageId" }, false));
             events.Add(new WebSocketEventDescriptor("peer.changed", "tenant", false, null, new[] { "id", "change", "peerState", "agentState" }, false));
+            events.Add(new WebSocketEventDescriptor("wake.changed", "tenant", false, null, new[] { "id", "standingOrderId", "employeeId", "state", "outcome", "orderState" }, false));
+            events.Add(new WebSocketEventDescriptor("trigger.fired", "tenant", false, null, new[] { "id", "triggerId", "kind", "outcome", "result", "startedKind", "startedId", "lineageId" }, false));
             events.Add(new WebSocketEventDescriptor("freeze.changed", "tenant", false, null, new[] { "id", "scope", "scopeId", "state" }, false));
             events.Add(new WebSocketEventDescriptor("employee.retuned", "tenant", false, null, new[] { "employeeId", "revisionId", "origin", "classes", "effect", "trialId", "changedUtc" }, false));
             events.Add(new WebSocketEventDescriptor("trial.changed", "tenant", false, null, new[] { "trialId", "employeeId", "revisionId", "state", "outcome", "changedUtc" }, false));
+            events.Add(new WebSocketEventDescriptor("report.filed", "tenant", false, null, new[] { "id", "employeeId", "kind", "health", "audience" }, false));
             events.Add(new WebSocketEventDescriptor("credential.revealed", "tenant", false, null, new[] { "revealId", "credentialId", "ownerUserId", "revealedByUserId", "reason", "createdUtc" }, false));
             events.Add(new WebSocketEventDescriptor("artifact.created", "tenant", true, "ArmadaEvent", null, false));
             events.Add(new WebSocketEventDescriptor("secret.revealed", "tenant", false, null, new[] { "revealId", "secretId", "revealedByUserId", "tokenId", "scopedByUserId", "reason", "createdUtc" }, false));

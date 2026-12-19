@@ -96,6 +96,8 @@ namespace Test.Shared.Suites.Client
             ["POST /api/v1/captains/delete/multiple"] = "Batch delete not offered by the dashboard (captains are deleted one at a time)",
             ["POST /api/v1/captain-selection-decisions/{id}/candidates/enumerate"] = "Enumerate twin of the GET list; SDK and dashboard use the bounded GET query",
             ["POST /api/v1/missions/{id}/captain-selection/history/enumerate"] = "Enumerate twin of the GET list; SDK and dashboard use the bounded GET query",
+            ["POST /api/v1/employees/{id}/memory/enumerate"] = "Enumerate twin of the GET list; the dashboard and the client use the GET list with query parameters",
+            ["POST /api/v1/triggers/{id}/webhook"] = "Called by outside systems with a signed body and no Armada credential, not by a client; E2E.Triggers posts to it",
             ["POST /api/v1/captains/enumerate"] = "Enumerate twin of the GET list; the dashboard and the client use the GET list with query parameters",
             ["POST /api/v1/captains/{id}/tools/enumerate"] = "Enumerate twin of the GET list; the dashboard and the client use the GET list with query parameters",
             ["POST /api/v1/check-runs/enumerate"] = "Enumerate twin of the GET list; the dashboard and the client use the GET list with query parameters",

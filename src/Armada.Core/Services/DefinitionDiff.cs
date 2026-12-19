@@ -22,7 +22,7 @@ namespace Armada.Core.Services
         {
             "Description", "PromptTemplateName", "PromptTemplateContent", "Duties", "DefaultCaptainId", "CaptainPriorities", "Ladder", "SelectionStrategy",
             "PriorityAvailability", "PriorityExhaustion", "FirstResponseTimeoutMs", "StageBudgetMinutes", "OverrunAction", "TurnSettings", "Skills",
-            "InputSchema", "ResultSchema", "OutputChecks"
+            "InputSchema", "ResultSchema", "OutputChecks", "StandingOrders"
         };
 
         /// <summary>
@@ -43,6 +43,7 @@ namespace Armada.Core.Services
                 case "OutputChecks": return RetuneClassEnum.Duties;
                 case "TurnSettings": return RetuneClassEnum.WakeTuning;
                 case "Skills": return RetuneClassEnum.Skills;
+                case "StandingOrders": return RetuneClassEnum.StandingOrder;
                 case "DefaultCaptainId":
                 case "CaptainPriorities":
                 case "Ladder":

@@ -73,6 +73,13 @@ namespace Armada.Server.Mcp
                     section.Record = GuardRecord(section.Record);
                     return section;
                 case BlackBoxRecord record: return GuardRecord(record);
+                case TriggerFire fire: return GuardFire(fire);
+                case EnumerationResult<TriggerFire> page: return GuardPage(page, GuardFire);
+                case TriggerTestResult test:
+                    test.Delivered = String.IsNullOrWhiteSpace(test.Delivered) ? test.Delivered : UntrustedContent.WrapInline(UntrustedSourceEnum.WebhookPayload, test.Delivered);
+                    test.ObjectiveTitle = String.IsNullOrWhiteSpace(test.ObjectiveTitle) ? test.ObjectiveTitle : UntrustedContent.WrapInline(UntrustedSourceEnum.GitHubIssue, test.ObjectiveTitle, test.ObjectiveSourceId);
+                    if (test.Fire != null) test.Fire = GuardFire(test.Fire);
+                    return test;
                 default: return result;
             }
         }
@@ -85,6 +92,17 @@ namespace Armada.Server.Mcp
         {
             page.Objects = page.Objects.Select(guard).ToList();
             return page;
+        }
+
+        // What a trigger received came from outside: a summary of an accepted or ignored delivery, and every payload.
+        private static TriggerFire GuardFire(TriggerFire fire)
+        {
+            bool outside = fire.Outcome == TriggerFireOutcomeEnum.Accepted || fire.Outcome == TriggerFireOutcomeEnum.Ignored;
+            if ((!outside || String.IsNullOrWhiteSpace(fire.Summary)) && String.IsNullOrWhiteSpace(fire.Payload)) return fire;
+            TriggerFire copy = Copy(fire);
+            if (outside && !String.IsNullOrWhiteSpace(fire.Summary)) copy.Summary = UntrustedContent.WrapInline(UntrustedSourceEnum.WebhookPayload, fire.Summary, fire.SourceId);
+            if (!String.IsNullOrWhiteSpace(fire.Payload)) copy.Payload = UntrustedContent.Wrap(UntrustedSourceEnum.WebhookPayload, fire.Payload, fire.SourceId);
+            return copy;
         }
 
         private static Objective GuardObjective(Objective objective)

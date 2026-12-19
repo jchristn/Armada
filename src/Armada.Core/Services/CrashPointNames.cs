@@ -82,5 +82,26 @@ namespace Armada.Core.Services
 
         /// <summary>The completion notice of ended work is filed; its milestone still counts as to be posted.</summary>
         public const string WorkNoticeFiled = "work.notice-filed";
+
+        /// <summary>A notification delivery is stored as Pending; no request was sent.</summary>
+        public const string NotificationDeliveryQueued = "notification.delivery-queued";
+
+        /// <summary>A wake row is written for its order and due instant; the order's next due instant is not moved yet.</summary>
+        public const string WakeClaimed = "wake.claimed";
+
+        /// <summary>A wake names the inbox item its turn will read; the item is not filed yet.</summary>
+        public const string WakeItemPlanned = "wake.item-planned";
+
+        /// <summary>A wake's item is filed for the employee's turn; the wake is still Claimed.</summary>
+        public const string WakeTurnFiled = "wake.turn-filed";
+
+        /// <summary>A wake's outcome is stored; the order's interval, hold and failure count are not updated yet.</summary>
+        public const string WakeOutcomeStored = "wake.outcome-stored";
+
+        /// <summary>A trigger's fire is logged; the wake or item it starts is not requested yet (AG-5.7).</summary>
+        public const string TriggerFired = "trigger.fired";
+
+        /// <summary>A notification request was sent; its outcome is not stored.</summary>
+        public const string NotificationSent = "notification.sent";
     }
 }

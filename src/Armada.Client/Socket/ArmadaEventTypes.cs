@@ -55,6 +55,13 @@ namespace Armada.Client.Socket
         /// <summary>task.changed: an agent task was made or changed state (id, kind, state, employeeId, callerEmployeeId, lineageId).</summary>
         public const string TaskChanged = "task.changed";
 
+        /// <summary>wake.changed: a wake was claimed, started or ended, or a standing order changed (id is the wake or null,
+        /// standingOrderId, employeeId, state, outcome, orderState).</summary>
+        public const string WakeChanged = "wake.changed";
+        /// <summary>trigger.fired: a trigger received a delivery, or what it started changed (id, triggerId, kind, outcome, result,
+        /// startedKind, startedId, lineageId). Read the fire for its payload.</summary>
+        public const string TriggerFired = "trigger.fired";
+
         /// <summary>freeze.changed: a freeze was placed or released (id, scope, scopeId, state). The missions it holds change
         /// with it. One of the server reaches only the global administrators.</summary>
         public const string FreezeChanged = "freeze.changed";

@@ -17,6 +17,7 @@ _WIRE_NAMES = camel_names(
     "ReportResultsOnCompletion",
     "NarrationTimeoutSeconds",
     "TurnTimeoutMinutes",
+    "ResumeSessions",
 )
 
 
@@ -30,6 +31,7 @@ class ExecutiveSettings:
         report_results_on_completion (bool):
         narration_timeout_seconds (int):
         turn_timeout_minutes (int):
+        resume_sessions (bool):
     """
 
     history_turns: int
@@ -38,6 +40,7 @@ class ExecutiveSettings:
     report_results_on_completion: bool
     narration_timeout_seconds: int
     turn_timeout_minutes: int
+    resume_sessions: bool
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -53,6 +56,8 @@ class ExecutiveSettings:
 
         turn_timeout_minutes = self.turn_timeout_minutes
 
+        resume_sessions = self.resume_sessions
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -63,6 +68,7 @@ class ExecutiveSettings:
                 "ReportResultsOnCompletion": report_results_on_completion,
                 "NarrationTimeoutSeconds": narration_timeout_seconds,
                 "TurnTimeoutMinutes": turn_timeout_minutes,
+                "ResumeSessions": resume_sessions,
             }
         )
 
@@ -83,6 +89,8 @@ class ExecutiveSettings:
 
         turn_timeout_minutes = d.pop("TurnTimeoutMinutes")
 
+        resume_sessions = d.pop("ResumeSessions")
+
         executive_settings = cls(
             history_turns=history_turns,
             tracker_interval_seconds=tracker_interval_seconds,
@@ -90,6 +98,7 @@ class ExecutiveSettings:
             report_results_on_completion=report_results_on_completion,
             narration_timeout_seconds=narration_timeout_seconds,
             turn_timeout_minutes=turn_timeout_minutes,
+            resume_sessions=resume_sessions,
         )
 
         executive_settings.additional_properties = d

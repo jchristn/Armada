@@ -110,6 +110,25 @@ namespace Test.Shared.Suites.E2E
                 Events = new List<string> { "trial.changed" },
                 IdPrefix = "trl_"
             },
+            new NameTableRow("Employee memory")
+            {
+                Word = "employee",
+                Routes = new List<string>
+                {
+                    "GET /api/v1/employees/{id}/memory", "POST /api/v1/employees/{id}/memory/enumerate", "POST /api/v1/employees/{id}/memory",
+                    "GET /api/v1/employees/{id}/memory/{memoryId}",
+                    "PUT /api/v1/employees/{id}/memory/{memoryId}", "DELETE /api/v1/employees/{id}/memory/{memoryId}"
+                },
+                Tools = new List<string> { "get_memory", "create_memory", "update_memory", "delete_memory" },
+                SocketCommands = new List<string> { "list_employee_memory", "create_employee_note", "get_employee_note", "update_employee_note", "delete_employee_note" },
+                Commands = new List<string>
+                {
+                    "employee memory list", "employee memory show", "employee memory add", "employee memory update", "employee memory pin",
+                    "employee memory unpin", "employee memory remove"
+                },
+                Client = "MemoriesClient",
+                IdPrefix = "mem_"
+            },
             new NameTableRow("Lineage")
             {
                 Word = "lineage",
@@ -161,6 +180,36 @@ namespace Test.Shared.Suites.E2E
                 Tools = new List<string> { "scaffold_vessel", "preview_vessel_scaffold" },
                 Client = "VesselsClient",
                 IdPrefix = "vsf_"
+            },
+            new NameTableRow("Standing order")
+            {
+                Word = "standing_order",
+                Routes = new List<string>
+                {
+                    "POST /api/v1/standing-orders", "POST /api/v1/standing-orders/enumerate", "GET /api/v1/standing-orders/{id}", "PUT /api/v1/standing-orders/{id}",
+                    "POST /api/v1/standing-orders/{id}/pause", "POST /api/v1/standing-orders/{id}/resume", "POST /api/v1/standing-orders/{id}/wake",
+                    "POST /api/v1/standing-orders/{id}/revisions/enumerate"
+                },
+                Tools = new List<string> { "create_standing_order", "update_standing_order", "pause_standing_order", "resume_standing_order", "wake_standing_order" },
+                SocketCommands = new List<string> { "get_standing_order", "enumerate_standing_order_revisions" },
+                EntityTypes = new List<string> { "standing_orders" },
+                Commands = new List<string> { "order list", "order show", "order create", "order update", "order pause", "order resume", "order wake" },
+                Client = "StandingOrdersClient",
+                Events = new List<string> { "wake.changed" },
+                IdPrefix = "sor_"
+            },
+            new NameTableRow("Wake")
+            {
+                Word = "wake",
+                Routes = new List<string> { "POST /api/v1/wakes/enumerate", "GET /api/v1/wakes/{id}" },
+                // Waking an order is a verb of both concepts.
+                Tools = new List<string> { "armada_submit_wake_outcome", "wake_standing_order" },
+                SocketCommands = new List<string> { "get_wake" },
+                EntityTypes = new List<string> { "wakes" },
+                Commands = new List<string> { "wake list", "wake show" },
+                Client = "WakesClient",
+                Events = new List<string> { "wake.changed" },
+                IdPrefix = "wak_"
             },
             new NameTableRow("Freeze")
             {
@@ -388,6 +437,22 @@ namespace Test.Shared.Suites.E2E
                 SocketCommands = new List<string> { "get_employee_mcp_tool", "offer_employee_mcp_tool", "withdraw_employee_mcp_tool" },
                 Client = "A2AManagementClient"
             },
+            new NameTableRow("Trigger")
+            {
+                Word = "trigger",
+                Routes = new List<string> { "GET /api/v1/triggers", "POST /api/v1/triggers", "POST /api/v1/triggers/enumerate", "GET /api/v1/triggers/{id}", "PUT /api/v1/triggers/{id}", "DELETE /api/v1/triggers/{id}", "POST /api/v1/triggers/{id}/test", "POST /api/v1/triggers/{id}/webhook", "POST /api/v1/triggers/{id}/fires/enumerate", "GET /api/v1/triggers/{id}/fires/{fireId}" },
+                Tools = new List<string> { "create_trigger", "update_trigger", "delete_trigger", "test_trigger" },
+                SocketCommands = new List<string> { "list_triggers", "create_trigger", "get_trigger", "update_trigger", "delete_trigger", "test_trigger", "list_trigger_fires", "get_trigger_fire" },
+                EntityTypes = new List<string> { "triggers", "trigger_fires" },
+                Commands = new List<string> { "trigger list", "trigger show", "trigger create", "trigger update", "trigger delete", "trigger test", "trigger fires" },
+                Client = "TriggersClient",
+                Events = new List<string> { "trigger.fired" },
+                IdPrefix = "trg_"
+            },
+            new NameTableRow("Trigger fire")
+            {
+                IdPrefix = "tfr_"
+            },
             new NameTableRow("Agent act")
             {
                 Word = "audit/agents",
@@ -424,8 +489,55 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Employee inbox")
             {
                 Word = "employee",
+                Routes = new List<string> { "POST /api/v1/employees/{id}/inbox/enumerate" },
+                Tools = new List<string> { "read_incoming", "ack_incoming_item" },
+                SocketCommands = new List<string> { "list_employee_inbox" },
+                Commands = new List<string> { "employee inbox" },
+                Client = "EmployeeInboxClient",
                 Events = new List<string> { "employee.inbox.changed" },
                 IdPrefix = "eib_"
+            },
+            new NameTableRow("Desk")
+            {
+                Word = "employee",
+                Routes = new List<string> { "GET /api/v1/employees/{id}/desk" },
+                SocketCommands = new List<string> { "get_employee_desk" },
+                Client = "EmployeeInboxClient"
+            },
+            new NameTableRow("Report and brief")
+            {
+                Word = "/reports",
+                Routes = new List<string> { "POST /api/v1/reports/enumerate", "GET /api/v1/reports/{id}" },
+                Tools = new List<string> { "file_report", "get_report" },
+                SocketCommands = new List<string> { "get_report" },
+                EntityTypes = new List<string> { "reports" },
+                Commands = new List<string> { "report list", "report show", "brief show" },
+                Client = "ReportsClient",
+                Events = new List<string> { "report.filed" },
+                IdPrefix = "rpt_"
+            },
+            new NameTableRow("Notification endpoint")
+            {
+                Word = "notification-endpoint",
+                Routes = new List<string>
+                {
+                    "GET /api/v1/notification-endpoints/events", "POST /api/v1/notification-endpoints", "POST /api/v1/notification-endpoints/enumerate",
+                    "GET /api/v1/notification-endpoints/{id}", "PUT /api/v1/notification-endpoints/{id}", "DELETE /api/v1/notification-endpoints/{id}",
+                    "POST /api/v1/notification-endpoints/{id}/test", "POST /api/v1/notification-endpoints/{id}/deliveries/enumerate"
+                },
+                Tools = new List<string> { "create_notification_endpoint", "update_notification_endpoint", "delete_notification_endpoint", "test_notification_endpoint" },
+                SocketCommands = new List<string> { "list_notification_events", "get_notification_endpoint", "list_notification_deliveries" },
+                EntityTypes = new List<string> { "notification_endpoints" },
+                Commands = new List<string> { "notify list", "notify add", "notify update", "notify remove", "notify test" },
+                Client = "NotificationEndpointsClient",
+                IdPrefix = "nep_"
+            },
+            new NameTableRow("Notification delivery") { IdPrefix = "ndl_" },
+            new NameTableRow("Delivery preferences")
+            {
+                Routes = new List<string> { "GET /api/v1/inbox/preferences", "PUT /api/v1/inbox/preferences" },
+                SocketCommands = new List<string> { "get_delivery_preferences", "set_delivery_preferences" },
+                Client = "InboxClient"
             },
             new NameTableRow("Command policy of an employee")
             {

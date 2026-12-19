@@ -11,3 +11,13 @@ groups:
         annotations:
           summary: "A lineage has been frozen for more than an hour"
           description: "The oldest freeze on a lineage has held for {{ $value | humanizeDuration }}. Nothing of that lineage starts until a person releases the freeze, or closes the lineage. See the Armada Guards dashboard and the active freezes in Armada."
+  - name: armada-wakes
+    rules:
+      - alert: ArmadaWakesLate
+        expr: histogram_quantile(0.95, sum by (service, le) (rate(armada_wakes_lag_seconds_bucket[10m]))) > 60
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Standing orders wake late"
+          description: "One wake in twenty starts {{ $value | humanizeDuration }} after it was due, for ten minutes. Wakes wait for the tenant's limit (wakes.maxConcurrent) or for a free captain. See the Armada Wakes and Triggers dashboard; armada doctor says who holds the scheduler's lease and how late the oldest wake is."

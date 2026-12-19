@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Inbox from './Inbox';
-import { applyModelAlertAction, decideCliPermissionRequest, getInbox, getInboxItem, getMissionBlackBox, getMissionBlackBoxBrief, ignoreModelAlert, retryMissionLanding } from 'armada-ai-client';
+import { answerInboxItem, applyModelAlertAction, decideCliPermissionRequest, getInbox, getInboxItem, getMissionBlackBox, getMissionBlackBoxBrief, ignoreModelAlert, retryMissionLanding } from 'armada-ai-client';
 import type { CliPermissionRequest, InboxItem, ModelAlert, WebSocketMessage } from 'armada-ai-client/types/models';
 import type { BlackBoxEntry } from 'armada-ai-client/types/blackbox';
 
@@ -83,6 +83,24 @@ describe('Needs You background failures', () => {
     expect(open).toHaveFocus();
     fireEvent.click(open);
     expect(screen.getByTestId('location')).toHaveTextContent('/activity?source=usage-overview&hostId=hbr_fixture');
+  });
+});
+
+describe('Needs You wakes that hold a standing order', () => {
+  it('answers resume and pause in place, with the keyboard, and says what each does', async () => {
+    const held = { ...item('wake_attention', 'Director needs you: Keep main green', '/standing-orders/sor_1'), id: 'wak_1', entityId: 'wak_1' };
+    vi.mocked(getInbox).mockResolvedValueOnce([held]).mockResolvedValue([]);
+    vi.mocked(answerInboxItem).mockResolvedValue({} as never);
+    render(<MemoryRouter initialEntries={['/inbox']}><Routes><Route path="*" element={<><Inbox /><Probe /></>} /></Routes></MemoryRouter>);
+    const pause = await screen.findByRole('button', { name: 'Pause the order' });
+    expect(pause).toHaveAttribute('title', 'The order stops waking until someone resumes it.');
+    const resume = screen.getByRole('button', { name: 'Resume the order' });
+    resume.focus();
+    expect(resume).toHaveFocus();
+    fireEvent.click(resume);
+    await waitFor(() => expect(answerInboxItem).toHaveBeenCalledWith('wak_1', { option: 'resume' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/inbox');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Resume the order' })).not.toBeInTheDocument());
   });
 });
 

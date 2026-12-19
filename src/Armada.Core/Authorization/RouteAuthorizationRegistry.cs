@@ -329,6 +329,14 @@ namespace Armada.Core.Authorization
             Add("PUT", "/api/v1/memories/{id}", "Memory", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("DELETE", "/api/v1/memories/{id}", "Memory", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
 
+            // EmployeeMemoryRoutes: EmployeeMemoryService decides who reads and writes an employee's notes (AG-5.1).
+            Add("GET", "/api/v1/employees/{id}/memory", "Memory", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/{id}/memory/enumerate", "Memory", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/{id}/memory", "Memory", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/employees/{id}/memory/{memoryId}", "Memory", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/employees/{id}/memory/{memoryId}", "Memory", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/employees/{id}/memory/{memoryId}", "Memory", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
+
             // MergeQueueRoutes
             Add("GET", "/api/v1/merge-queue", "MergeQueue", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/merge-queue/enumerate", "MergeQueue", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
@@ -469,6 +477,32 @@ namespace Armada.Core.Authorization
             Add("PUT", "/api/v1/employees/{id}/exposure", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/a2a/signing-keys", "A2ASigningKey", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/a2a/signing-keys/rotate", "A2ASigningKey", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+
+            // DeskRoutes, ReportRoutes, NotificationEndpointRoutes, DeliveryPreferenceRoutes (AG-5.3, AG-5.4, AG-5.10 to AG-5.12)
+            Add("GET", "/api/v1/employees/{id}/desk", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/employees/{id}/inbox/enumerate", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/reports/enumerate", "Report", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/reports/{id}", "Report", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/notification-endpoints/events", "NotificationEndpoint", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/notification-endpoints", "NotificationEndpoint", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/notification-endpoints/enumerate", "NotificationEndpoint", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/notification-endpoints/{id}", "NotificationEndpoint", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+            Add("PUT", "/api/v1/notification-endpoints/{id}", "NotificationEndpoint", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("DELETE", "/api/v1/notification-endpoints/{id}", "NotificationEndpoint", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/notification-endpoints/{id}/test", "NotificationEndpoint", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/notification-endpoints/{id}/deliveries/enumerate", "NotificationEndpoint", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/inbox/preferences", "DeliveryPreference", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/inbox/preferences", "DeliveryPreference", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/standing-orders", "StandingOrder", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/standing-orders/enumerate", "StandingOrder", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/standing-orders/{id}", "StandingOrder", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/standing-orders/{id}", "StandingOrder", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/standing-orders/{id}/pause", "StandingOrder", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/standing-orders/{id}/resume", "StandingOrder", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/standing-orders/{id}/wake", "StandingOrder", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/standing-orders/{id}/revisions/enumerate", "StandingOrder", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/wakes/enumerate", "Wake", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/wakes/{id}", "Wake", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/lineages/{id}/close", "Lineage", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
 
             // ExecutiveRoutes: OfficeService holds a caller to the executives they may talk to, and changes of an office to its owner and admins.
@@ -731,6 +765,18 @@ namespace Armada.Core.Authorization
             Add("GET", "/api/v1/employees/{id}/tool-grants", "ToolServer", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/employees/{id}/tool-grants", "ToolServer", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
             Add("DELETE", "/api/v1/employees/{id}/tool-grants/{serverId}", "ToolServer", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
+
+            // Triggers (AG-5.7). The webhook takes no credential: its signature is the proof.
+            Add("GET", "/api/v1/triggers", "Trigger", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/triggers/enumerate", "Trigger", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/triggers", "Trigger", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/triggers/{id}", "Trigger", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/triggers/{id}", "Trigger", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("DELETE", "/api/v1/triggers/{id}", "Trigger", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/triggers/{id}/test", "Trigger", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/triggers/{id}/fires/enumerate", "Trigger", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/triggers/{id}/fires/{fireId}", "Trigger", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/triggers/{id}/webhook", "Trigger", ResourceOperationEnum.Execute, PermissionLevel.NoAuthRequired);
 
             // OutboundRoutes (AG-4.3)
             Add("GET", "/api/v1/outbound/allowed-networks", "Outbound", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);

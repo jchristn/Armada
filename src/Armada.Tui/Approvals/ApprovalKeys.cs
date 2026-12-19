@@ -53,6 +53,7 @@ namespace Armada.Tui.Approvals
                 case InboxItemKinds.DeploymentFailed: return "Failed deployment";
                 case InboxItemKinds.SelectionBlocked: return "No captain free";
                 case InboxItemKinds.BackgroundJobFailed: return "Failed job";
+                case InboxItemKinds.WakeAttention: return "Wake needs you";
                 default: return "Other";
             }
         }
@@ -108,6 +109,9 @@ namespace Armada.Tui.Approvals
                     Add(keys, "a", "Suggested actions");
                     break;
                 default:
+                    if (item.Inbox?.Kind != InboxItemKinds.WakeAttention) break;
+                    Add(keys, "u", "Resume the order");
+                    Add(keys, "p", "Pause the order");
                     break;
             }
 
