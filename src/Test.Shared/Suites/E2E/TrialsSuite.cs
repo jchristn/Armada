@@ -117,6 +117,21 @@ namespace Test.Shared.Suites.E2E
                 Trial = new RetuneTrialOptions { Kind = RetuneTrialKindEnum.Shadow, ReplayCount = 1 }
             })).ConfigureAwait(false);
             AssertTrue(limit.Message.Contains("TenantLimitExceeded", StringComparison.Ordinal) || (limit.Code ?? "").Contains("TenantLimitExceeded", StringComparison.Ordinal), "MaxShadowReplaysPerDay holds: " + limit.Message);
+
+            // One shadow run may not replay without end either.
+            server.Settings.Guards.ShadowReplays.Limit = 1;
+            await server.Server!.Components.Database.Missions.CreateAsync(new Mission("More work")
+            {
+                TenantId = Constants.DefaultTenantId, VesselId = setup.Vessel.Id, EmployeeId = employee.Id, EmployeeName = employee.Name, Status = MissionStatusEnum.Complete, CompletedUtc = DateTime.UtcNow
+            }).ConfigureAwait(false);
+            await CatchAsync(() => client.Retune.RetuneAsync(employee.Id, new RetuneRequest
+            {
+                Instructions = ShadowMarker + ": and again.",
+                Trial = new RetuneTrialOptions { Kind = RetuneTrialKindEnum.Shadow, ReplayCount = 2 }
+            })).ConfigureAwait(false);
+            List<GuardEvent> trips = (await server.Server!.Components.Database.GuardEvents.EnumeratePageAsync(new EnumerationQuery(10), new ScopedEnumerationFilter(), new GuardEventCriteria()).ConfigureAwait(false)).Objects;
+            GuardEvent trip = trips.Single(t => t.Guard == GuardEnum.ShadowReplays);
+            AssertEqual("2/1", trip.Used + "/" + trip.Limit);
         }
 
         private static async Task<Mission> RunMissionAsync(ArmadaClient client, VesselSetup setup, Captain captain, Employee employee)

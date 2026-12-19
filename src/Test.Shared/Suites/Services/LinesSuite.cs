@@ -30,6 +30,7 @@ namespace Test.Shared.Suites.Services
                 Case("thread_reply", "Who is in a thread may answer in it without another line, and reaches everybody else in it", TestTags.Positive, ThreadAsync),
                 Case("refusals_in_order", "A freeze comes before the line, the line before the hops, the hops before the size, the size before the rate", TestTags.Negative, OrderAsync),
                 Case("thread_size_closes", "A thread past its size is closed, and stays closed", TestTags.Negative, SizeAsync),
+                Case("messages_at_once_stay_in_the_limit", "Messages that arrive at once count one after the other, so no more are sent than the limit", TestTags.Negative, AtOnceAsync),
                 Case("person_writes", "A person writes to anybody it sees, outside every hop and rate, and gets the answer", TestTags.Positive, PersonAsync),
                 Case("delivery", "A message is outside text in the inbox, and the turn that takes it up delivers it once and carries its hop", TestTags.Positive, DeliveryAsync),
                 Case("unfiled_messages_are_filed_later", "A message that could not be filed is filed when the Admiral starts", TestTags.Positive, RecoverAsync),
@@ -125,6 +126,20 @@ namespace Test.Shared.Suites.Services
             fx.Settings.Guards.ThreadSize.Limit = 200;
             OrganizationRefusedException closed = await ContactFixture.RefusedAsync<OrganizationRefusedException>(() => fx.SendAsync(fx.Fx.Director, null, first.MessageThreadId));
             AssertEqual(AgentMessageService.ThreadClosedCode, closed.Code);
+        }
+
+        private static async Task AtOnceAsync(ContactFixture fx)
+        {
+            fx.Settings.Guards.ThreadSize.Limit = 4;
+            AgentMessage first = await fx.SendAsync(fx.Fx.Director, "Builder");
+            await Task.WhenAll(Enumerable.Range(0, 10).Select(i => Task.Run(async () =>
+            {
+                try { await fx.SendAsync(i % 2 == 0 ? fx.Fx.Builder : fx.Fx.Director, null, first.MessageThreadId).ConfigureAwait(false); }
+                catch (Exception ex) when (ex is GuardTrippedException || ex is OrganizationRefusedException) { }
+            })));
+            MessageThread thread = (await fx.Db.AgentMessages.ReadThreadAsync(first.MessageThreadId))!;
+            AssertEqual(4, thread.MessageCount);
+            AssertEqual(MessageThreadStateEnum.Closed, thread.State);
         }
 
         private static async Task PersonAsync(ContactFixture fx)

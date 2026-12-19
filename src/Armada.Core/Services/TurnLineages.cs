@@ -31,8 +31,11 @@ namespace Armada.Core.Services
         {
             Turn? turn = await _Database.Turns.ReadAsync(turnId, token).ConfigureAwait(false);
             if (turn?.LineageId == null) return null;
-            // A turn that took up a message or a late answer stands where that stood, so a chain of messages never starts over.
+            // A turn that took up a message, a late answer or an assignment stands where that stood, so a chain of them never starts over.
             int taken = await _Database.AgentMessages.ReadHighestHopAsync(turnId, token).ConfigureAwait(false);
+            List<string> held = (await _Database.EmployeeInbox.EnumerateByTurnAsync(turnId, token).ConfigureAwait(false)).Select(i => i.Id).ToList();
+            foreach (AgentTask task in held.Count == 0 ? new List<AgentTask>() : await _Database.AgentTasks.EnumerateByInboxItemsAsync(held, token).ConfigureAwait(false))
+                if (String.Equals(task.LineageId, turn.LineageId, StringComparison.Ordinal)) taken = Math.Max(taken, task.Hop);
             return new LineagePosition { LineageId = turn.LineageId, Hop = Math.Max(turn.Hop, taken), Depth = turn.Depth };
         }
 

@@ -40,6 +40,7 @@ namespace Test.Shared.Suites.Services
                 Case("span_refuses", "The span guard refuses a hire under a manager with too many direct reports", TestTags.Negative, SpanAsync),
                 Case("headcount_becomes_a_request", "Past the headcount the hire becomes a pending hire request that a person can edit", TestTags.Negative, HeadcountAsync),
                 Case("hire_rate_becomes_a_request", "Past the day's hire limit the hire becomes a hire request", TestTags.Negative, HireRateAsync),
+                Case("hires_at_once_stay_in_the_limit", "Hires that arrive at once count one after the other, so no more are made than the limit", TestTags.Negative, HiresAtOnceAsync),
                 Case("preview_writes_nothing", "The preview shows the guards, the cut and the outcome and creates nothing", TestTags.Positive, PreviewAsync),
                 Case("instructions_become_a_template", "Instructions written out become the hire's own prompt template after its duty's", TestTags.Positive, InstructionsAsync)
             };
@@ -187,6 +188,14 @@ namespace Test.Shared.Suites.Services
             AuthorityResult<HireResult> second = await cx.Hiring.HireAsync(cx.Fx.RunOf(cx.Fx.Director), new HireRequest { Name = "Second today" });
             AssertEqual(HireOutcomeEnum.Requested, second.Value!.Outcome);
             AssertEqual(GuardEnum.HireRate, second.Value.Guard);
+        }
+
+        private static async Task HiresAtOnceAsync(HiringTestContext cx)
+        {
+            cx.Settings.Guards.HireRate.Limit = 2;
+            AuthorityResult<HireResult>[] hires = await Task.WhenAll(Enumerable.Range(1, 8).Select(i => Task.Run(() => cx.Hiring.HireAsync(cx.Fx.RunOf(cx.Fx.Director), new HireRequest { Name = "At once " + i }))));
+            AssertEqual(2, hires.Count(h => h.Value?.Outcome == HireOutcomeEnum.Hired), String.Join("; ", hires.Select(h => h.Value?.Message ?? h.Message)));
+            AssertEqual(6, hires.Count(h => h.Value?.Outcome == HireOutcomeEnum.Requested));
         }
 
         private static async Task PreviewAsync(HiringTestContext cx)
