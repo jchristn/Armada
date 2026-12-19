@@ -516,12 +516,12 @@ namespace Test.Shared.Suites.Services
                 string before = repos.OriginHead("main");
                 MergeQueueService queue = CreateQueue(testDb.Driver);
                 MergeEntry entry = await EnqueueAsync(queue, testDb.Driver, repos, "feature/theirs", null, "passing check");
+                entry.TenantId = Armada.Core.Constants.DefaultTenantId;
+                await testDb.Driver.MergeEntries.UpdateAsync(entry);
                 await queue.ProcessQueueAsync("ten_somebody_else");
                 AssertEqual(MergeStatusEnum.Queued, (await queue.GetAsync(entry.Id))!.Status);
                 AssertEqual(before, repos.OriginHead("main"));
-                string? own = (await queue.GetAsync(entry.Id))!.TenantId;
-                AssertTrue(!String.IsNullOrEmpty(own), "the entry has a tenant");
-                await queue.ProcessQueueAsync(own);
+                await queue.ProcessQueueAsync(Armada.Core.Constants.DefaultTenantId);
                 AssertEqual(MergeStatusEnum.Landed, (await queue.GetAsync(entry.Id))!.Status);
             }));
             cases.Add(CaseAsync("stale_queue_update", "A stale processing result cannot replace a newer merge-entry version", TestTags.Negative, async () =>

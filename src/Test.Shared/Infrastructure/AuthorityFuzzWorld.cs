@@ -46,6 +46,11 @@ namespace Test.Shared.Infrastructure
         /// <summary>A vessel it does not name.</summary>
         public Vessel OtherVessel { get; private set; } = null!;
 
+        /// <summary>
+        /// The conversation the executive's turn runs in.
+        /// </summary>
+        public string ConversationId { get; private set; } = String.Empty;
+
         /// <summary>Id of the Harbor that <see cref="FuzzPrincipalEnum.HarborCredential"/> belongs to.</summary>
         public string HarborId { get; private set; } = "";
 
@@ -230,6 +235,7 @@ namespace Test.Shared.Infrastructure
                 TenantId = TenantId, UserId = OwnerId, EmployeeId = Report.Id, EmployeeName = Report.Name, VesselId = Vessel.Id, CaptainId = captain.Id, Status = MissionStatusEnum.InProgress
             }).ConfigureAwait(false);
             Conversation conversation = await db.Conversations.CreateAsync(new Conversation { TenantId = TenantId, UserId = OwnerId, Title = "fuzz", EmployeeId = Executive.Id }).ConfigureAwait(false);
+            ConversationId = conversation.Id;
             Harbor harbor = await db.Harbors.CreateAsync(new Harbor { Name = "fuzz harbor", TenantId = TenantId, UserId = OwnerId }).ConfigureAwait(false);
             HarborId = harbor.Id;
 

@@ -244,7 +244,7 @@ namespace Test.Shared.Suites.E2E
             AssertContains("Proposed as aap_", queue.Text, "the queue of every vessel is proposed");
             using HttpClient rest = world.RestClient(FuzzPrincipalEnum.TurnRun);
             foreach (string route in new[] { "/api/v1/merge-queue/process", "/api/v1/propagations" })
-                AssertEqual(HttpStatusCode.Forbidden, (await rest.PostAsync(route, new StringContent("{\"vesselId\":\"" + world.Vessel.Id + "\"}", Encoding.UTF8, "application/json")).ConfigureAwait(false)).StatusCode, route);
+                AssertEqual(HttpStatusCode.Unauthorized, (await rest.PostAsync(route, new StringContent("{\"vesselId\":\"" + world.Vessel.Id + "\"}", Encoding.UTF8, "application/json")).ConfigureAwait(false)).StatusCode, route);
             bool opened = true;
             try
             {

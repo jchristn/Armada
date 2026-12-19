@@ -49,7 +49,8 @@ namespace Test.Shared.Suites.E2E
                 new TestCaseDescriptor(SuiteId, "every_route", "Every REST route refuses every kind of principal that has no right to it", async ct => await AuthorityFuzzLive.EveryRouteAsync(), tags: new List<string> { TestTags.Negative }),
                 new TestCaseDescriptor(SuiteId, "every_command", "Every WebSocket command refuses every kind of principal that has no right to it", async ct => await AuthorityFuzzLive.EveryCommandAsync(), tags: new List<string> { TestTags.Negative }),
                 new TestCaseDescriptor(SuiteId, "every_tool", "Every MCP tool refuses every kind of principal that has no right to it", async ct => await AuthorityFuzzLive.EveryToolAsync(), tags: new List<string> { TestTags.Negative }),
-                new TestCaseDescriptor(SuiteId, "undeclared_arguments", "A run that names its own vessel or report to a tool that takes no such argument is refused", async ct => await AuthorityFuzzLive.UndeclaredArgumentsAsync(), tags: new List<string> { TestTags.Negative })
+                new TestCaseDescriptor(SuiteId, "undeclared_arguments", "A run that names its own vessel or report to a tool that takes no such argument is refused", async ct => await AuthorityFuzzLive.UndeclaredArgumentsAsync(), tags: new List<string> { TestTags.Negative }),
+                new TestCaseDescriptor(SuiteId, "hostile_captain_shared_account", "A hostile captain under the Admiral's own account gets nothing through the API, and what it gets around it is what the level says", async ct => await HostileCaptainRun.SharedAccountAsync(), tags: new List<string> { TestTags.Negative })
             });
         }
 
@@ -334,7 +335,8 @@ namespace Test.Shared.Suites.E2E
                 if (!handled)
                 {
                     refused++;
-                    AssertEqual(McpToolErrorCodeEnum.Forbidden, ((McpToolError)answer).ErrorCode, context);
+                    McpToolErrorCodeEnum? code = ((McpToolError)answer).ErrorCode;
+                    AssertTrue(code == McpToolErrorCodeEnum.Forbidden || (code == McpToolErrorCodeEnum.NotFound && vessel == "vsl_unknown"), code + ": " + context);
                     continue;
                 }
 

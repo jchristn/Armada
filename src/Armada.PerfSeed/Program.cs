@@ -39,7 +39,7 @@ namespace Armada.PerfSeed
             catch (ArgumentException ex)
             {
                 Console.Error.WriteLine("ERROR: " + ex.Message);
-                Console.Error.WriteLine("Usage: Armada.PerfSeed --data-dir <dir> [--admiral-port 25060] [--mcp-port 25061] [--token t] [--vessels 500] [--missions 10000] [--voyages 1000] [--captains 50] [--logins 0] [--fleets 10] [--jobs 2000] [--ask-threads 300] [--selection-decisions 2000] [--seed 42]");
+                Console.Error.WriteLine("Usage: Armada.PerfSeed --data-dir <dir> [--admiral-port 25060] [--mcp-port 25061] [--token t] [--vessels 500] [--missions 10000] [--voyages 1000] [--captains 50] [--logins 0] [--fleets 10] [--jobs 2000] [--ask-threads 300] [--selection-decisions 2000] [--employees 0] [--executives 0] [--inbox-items 0] [--standing-orders 0] [--orders-due-seconds 120] [--postgresql <connection string>] [--seed 42]");
                 return 2;
             }
 
@@ -52,9 +52,7 @@ namespace Armada.PerfSeed
 
             LoggingModule logging = new LoggingModule();
             logging.Settings.EnableConsole = false;
-            DatabaseSettings dbSettings = new DatabaseSettings();
-            dbSettings.Type = DatabaseTypeEnum.Sqlite;
-            dbSettings.Filename = dbPath;
+            DatabaseSettings dbSettings = DatabaseOf(options, dbPath);
 
             using (DatabaseDriver db = DatabaseDriverFactory.Create(dbSettings, logging))
             {
@@ -221,6 +219,13 @@ namespace Armada.PerfSeed
                     ids.RuntimeLoginId = runtimeLoginId;
                 }
 
+                if (options.Employees > 0)
+                {
+                    ids = ids ?? new PerfSeedIds();
+                    ids.ExecutiveId = await OrganizationSeeder.SeedAsync(db, tenant, user, options, random).ConfigureAwait(false);
+                    Report("employees (" + options.Executives + " executives, " + options.InboxItems + " inbox items, " + options.StandingOrders + " standing orders)", options.Employees, total);
+                }
+
                 if (ids != null)
                     await File.WriteAllTextAsync(Path.Combine(options.DataDirectory, "perf-ids.json"), JsonSerializer.Serialize(ids)).ConfigureAwait(false);
             }
@@ -250,8 +255,7 @@ namespace Armada.PerfSeed
             ArmadaSettings settings = new ArmadaSettings();
             settings.DataDirectory = options.DataDirectory;
             settings.DatabasePath = dbPath;
-            settings.Database.Type = DatabaseTypeEnum.Sqlite;
-            settings.Database.Filename = dbPath;
+            settings.Database = DatabaseOf(options, dbPath);
             settings.LogDirectory = Path.Combine(options.DataDirectory, "logs");
             settings.DocksDirectory = Path.Combine(options.DataDirectory, "docks");
             settings.ReposDirectory = Path.Combine(options.DataDirectory, "repos");
@@ -263,6 +267,23 @@ namespace Armada.PerfSeed
             settings.Weathertop.Enabled = false;
             settings.SyslogServers = new List<SyslogServer>();
             await settings.SaveAsync(Path.Combine(options.DataDirectory, "settings.json")).ConfigureAwait(false);
+        }
+
+        private static DatabaseSettings DatabaseOf(PerfSeedOptions options, string dbPath)
+        {
+            if (options.PostgreSql == null) return new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = dbPath };
+            Dictionary<string, string> parts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string part in options.PostgreSql.Split(';', StringSplitOptions.RemoveEmptyEntries))
+            {
+                string[] pair = part.Split('=', 2);
+                if (pair.Length == 2) parts[pair[0].Trim()] = pair[1].Trim();
+            }
+
+            return new DatabaseSettings
+            {
+                Type = DatabaseTypeEnum.Postgresql, Hostname = parts.GetValueOrDefault("Host", "127.0.0.1"), Port = Int32.Parse(parts.GetValueOrDefault("Port", "5432")),
+                Username = parts.GetValueOrDefault("Username", "postgres"), Password = parts.GetValueOrDefault("Password", ""), DatabaseName = parts.GetValueOrDefault("Database", "armada")
+            };
         }
 
         private static void Report(string what, int count, Stopwatch total)
