@@ -176,7 +176,7 @@ namespace Armada.Core.Harbor
             view.Executive = ExecutiveOf(job, display);
             view.LineageId = job.LineageId;
             view.Captain = CaptainOf(display, job.Model, job.Kind);
-            if (job.Kind == HarborJobKindEnum.AskTurn && !String.IsNullOrWhiteSpace(display.ConversationId))
+            if ((job.Kind == HarborJobKindEnum.AskTurn || job.Kind == HarborJobKindEnum.Wake) && !String.IsNullOrWhiteSpace(display.ConversationId))
             {
                 view.ConversationLabel = "conversation";
                 view.ConversationId = display.ConversationId!.Trim();
@@ -210,6 +210,7 @@ namespace Armada.Core.Harbor
         {
             if (job.Kind == HarborJobKindEnum.Mission && !String.IsNullOrWhiteSpace(display.MissionTitle)) return display.MissionTitle!.Trim();
             if (job.Kind == HarborJobKindEnum.AskTurn && !String.IsNullOrWhiteSpace(display.AskQuestion)) return "Ask turn: \"" + display.AskQuestion!.Trim() + "\"";
+            if (job.Kind == HarborJobKindEnum.Wake && !String.IsNullOrWhiteSpace(display.OrderTitle)) return "Wake: \"" + display.OrderTitle!.Trim() + "\"";
             return job.KindName();
         }
 

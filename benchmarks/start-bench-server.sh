@@ -8,7 +8,7 @@
 # a local bare git repository for benchmark vessels, puts the stub agent
 # (benchmarks/stub/agent/claude) first on PATH, and starts the Admiral on
 # 127.0.0.1:<port> (default 25160; MCP is port + 1). Prints the PID, data
-# directory and repository URL as KEY=VALUE lines, then returns once the
+# directory, repository URL and an access token as KEY=VALUE lines, then returns once the
 # server is healthy. Stop it with: kill <PID>.
 #
 # Usage:
@@ -63,7 +63,9 @@ git -C "$WORK" -c user.name=bench -c user.email=bench@example.invalid add README
 git -C "$WORK" -c user.name=bench -c user.email=bench@example.invalid commit -q -m "Benchmark seed"
 git clone -q --bare "$WORK" "$BARE"
 
-ARMADA_DATA_DIR="$DATA_DIR" ARMADA_BENCH_STUB_SECONDS="$STUB_SECONDS" PATH="$([ "$REAL_AGENTS" = 1 ] && echo "${PATH}" || echo "${SCRIPT_DIR}/stub/agent:${PATH}")" \
+# No token is known in advance from 2.0.0: an enrollment code gives this run one, printed as TOKEN.
+ENROLLMENT_CODE="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+ARMADA_ENROLLMENT_CODE="$ENROLLMENT_CODE" ARMADA_DATA_DIR="$DATA_DIR" ARMADA_BENCH_STUB_SECONDS="$STUB_SECONDS" PATH="$([ "$REAL_AGENTS" = 1 ] && echo "${PATH}" || echo "${SCRIPT_DIR}/stub/agent:${PATH}")" \
   nohup dotnet "${REPO_ROOT}/src/Armada.Server/bin/Release/${FRAMEWORK}/Armada.Server.dll" > "${DATA_DIR}/server-console.log" 2>&1 &
 PID=$!
 for i in $(seq 1 120); do
@@ -72,6 +74,10 @@ for i in $(seq 1 120); do
   sleep 0.5
   if [ "$i" -eq 120 ]; then echo "ERROR: server not healthy after 60 s" >&2; kill "$PID"; exit 1; fi
 done
+TOKEN="$(curl -fsS -X POST "http://127.0.0.1:${PORT}/api/v1/credentials/enroll" -H 'Content-Type: application/json' \
+  -d "{\"Code\":\"${ENROLLMENT_CODE}\",\"Name\":\"benchmark\"}" | python3 -c 'import json, sys; print(json.load(sys.stdin)["BearerToken"])')" \
+  || { echo "ERROR: no token for the run" >&2; kill "$PID"; exit 1; }
 echo "PID=${PID}"
 echo "DATA_DIR=${DATA_DIR}"
 echo "REPO_URL=file://${BARE}"
+echo "TOKEN=${TOKEN}"

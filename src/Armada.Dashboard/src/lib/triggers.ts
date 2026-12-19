@@ -71,6 +71,12 @@ export function webhookUrl(origin: string, trigger: Pick<Trigger, 'webhookPath'>
   return trigger.webhookPath ? `${origin.replace(/\/+$/, '')}${trigger.webhookPath}` : null;
 }
 
+/** True when only this computer or its private network reaches the address, so a service such as GitHub cannot post to it. */
+export function isPrivateAddress(url: string): boolean {
+  const host = URL.canParse(url) ? new URL(url).hostname : '';
+  return /^(localhost|\[::1\]|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(host) || host.endsWith('.local') || (host !== '' && !host.includes('.') && !host.startsWith('['));
+}
+
 /** One sentence on what a test would start, built from the fields of the result. */
 export function testResultText(t: Translate, result: TriggerTestResult): string {
   if (result.outcome !== 'Accepted') return t(FIRE_OUTCOME_TEXT[result.outcome]?.detail ?? result.explanation);

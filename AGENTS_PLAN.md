@@ -4610,12 +4610,17 @@ restart. Before this iteration an employee exists between runs only as a definit
 - [x] **AG-5.26** VS Code. Briefs and reports in the executive view; the standing order list with pause and resume.
   Parity. Evidence: `v2-mob5`: parity 987 entries, none planned; 319 of 319 on the merged tree. No VS Code window
   was opened.
-- [ ] **AG-5.27** Harbor, Proxy, Onboarding. Wakes that ran on a Harbor appear in its job list as their own kind.
+- [x] **AG-5.27** Harbor, Proxy, Onboarding. Wakes that ran on a Harbor appear in its job list as their own kind.
   The Proxy relays the webhook route, which is how GitHub reaches an Admiral at home, under the proxy's rate limit.
   The onboarding portal shows the new entitlements. The Harbor app becomes where a desktop is notified (AG-0.11):
   for the person signed in to it, the tray icon shows the count of items waiting, an operating system notification
   arrives for anything in the first tier, and each opens the dashboard at the item, all under that person's delivery
-  preferences. Evidence:
+  preferences. Evidence: Wakes are a job kind of their own on a Harbor, the proxy relays signed webhooks under a
+  rate limit, the portal shows the limits of standing orders, wakes, triggers and tool servers, and the Harbor app
+  counts Needs You and notifies under the delivery preferences. A person signs in again after each restart of the
+  Harbor app. On the merged tree of 2026-12-18: 330 of 370 targeted cases, the other 40 from one merge error in the
+  onboarding service's SQL, fixed, and `Onboarding` then 44 of 44; portal 52 of 52. Not checked: a real notification
+  on any system, a live Harbor window, the onboarding service on PostgreSQL.
 - [x] **AG-5.28** Telemetry. `armada.wakes.*`, `armada.triggers.fires.total`, `armada.inbox.depth`,
   `armada.memory.*`, `armada.messages.*` for inbox deliveries; the Wakes and triggers Grafana dashboard, and wake
   attention panels on Attention and escalations; the wake lag alert rule. Wakes and trigger fires write the
@@ -4641,15 +4646,19 @@ restart. Before this iteration an employee exists between runs only as a definit
 
 ### Iteration 5 passes and exit
 
-- [ ] **AG-5.31** UX and design pass. A day-to-day user writes a standing order in their own words and can see, the
+- [x] **AG-5.31** UX and design pass. A day-to-day user writes a standing order in their own words and can see, the
   next morning, what the executive did overnight and why it woke when it did. An administrator sets up a GitHub
   trigger from the docs. A careless user creates an order that wakes every minute and is stopped by the five minute
   floor with a message that explains it. Check that Quiet wakes are visible without being noisy, that a brief reads
   like something written for its owner and every number in it opens its source, and that pinned notes show where
-  they came from. Findings:
-- [ ] **AG-5.32** DX pass. A developer verifies a webhook signature in their own language from the docs alone, and
+  they came from. Findings: No blocker or major is open. Fixed: a waiting wake gave no reason; a trigger's page
+  offered GitHub a private address. Carried, minor: "Ask Ask Armada"; the preview names a standing order the
+  employee lacks. TUI, mobile and VS Code were not used by hand.
+- [x] **AG-5.32** DX pass. A developer verifies a webhook signature in their own language from the docs alone, and
   the test-fire button shows the payload an employee would receive. A cron expression that will never fire is
-  rejected with the reason. `armada wake list --json` is enough to build a monitor on. Findings:
+  rejected with the reason. `armada wake list --json` is enough to build a monitor on. Findings: No blocker or major
+  is open. Fixed: the test of a trigger hid the payload an employee would read. Carried, minor: an order is not
+  found by its title; `report list` shows employee IDs. Not checked: real GitHub, the C# signing sample.
 - [ ] **AG-5.33** Exit. On a fake clock and the scripted captain, then for two real days: the VP of Product's order
   wakes it, backs off through three Quiet outcomes, a GitHub issue webhook produces an objective and brings it back
   to its minimum interval, a brief is filed and pushed, and the Admiral is killed in the middle of a wake without
@@ -4772,14 +4781,18 @@ triage pass done entirely through tools) and can start a repository that does no
   `Database.` 6,283 of 6,298 with 14 skipped and one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise;
   upgrade 10 of 10 on both databases. On the join with the clients 1,981 of 1,990 with 8 skipped (targeted suites,
   SQLite) and one test corrected and rerun.
-- [ ] **AG-6.12** Capacity for organizations. Captains are one pool, and several executives now compete for it.
+- [x] **AG-6.12** Capacity for organizations. Captains are one pool, and several executives now compete for it.
   Turns have been admitted by the dispatcher since AG-2.11, and this item adds fairness between organizations.
   Waiting work is served in turn by lineage root within a priority, so one executive's forty slices do not starve
   another's two. A turn is placed ahead of missions for the captains that can run it, so an executive can still
   answer while its own voyage is running. A `Dispatch` item's parallel limit is enforced by the dispatcher, and the
   typed wait reason says what is ahead. Revisit the 1.8.0 defaults (`MaxParallelVoyages` 1,
   `MaxParallelMissionsPerVoyage` 4, `MaxParallelSlices` 2) against the AG-0.19 baseline with three executives
-  working at once, in a short run, and put any change of a default to Joel with the numbers. Evidence:
+  working at once, in a short run, and put any change of a default to Joel with the numbers. Evidence: Fairness, the
+  parallel limit and the wait reasons existed. Measured with 24 scripted missions, 10 captains and one shared
+  repository (parallel voyages/slices: all done, last executive starts): 1/2, the default, 67 s and 56 s; 2/2 41 s
+  and 29 s; 3/2 34 s and 2 s; 1/4 46 s and 39 s. Admission takes 6.9 ms, against 7 ms in 1.8.0. No default changed.
+  Merge conflicts between parallel voyages were not measured.
 - [x] **AG-6.13** Duties without code, and typed results. `DutyCatalog` gains Research (`armada_submit_report`: a
   summary, a body artifact, sources with links, a stated confidence) and Triage (`armada_submit_triage`: a
   classification, a priority, duplicates found, a routing decision). An employee can declare a JSON Schema for its
@@ -4922,15 +4935,19 @@ triage pass done entirely through tools) and can start a repository that does no
 
 ### Iteration 6 passes and exit
 
-- [ ] **AG-6.32** UX and design pass. A day-to-day user reads a plan and can say, for any slice, who will do it and
+- [x] **AG-6.32** UX and design pass. A day-to-day user reads a plan and can say, for any slice, who will do it and
   why it fits. They move a slice to another employee and see the fit mark change. They dispatch a question with no
   repository and find the answer as an artifact. A careless user grants a tool server that writes to an employee
   used in shadow runs and is told what will be refused. Check that the fit mark never needs the docs to be
-  understood, and that "no repository" does not leave empty repository fields on any screen. Findings:
-- [ ] **AG-6.33** DX pass. A v5 plan written by hand from `docs/WORK_BREAKDOWN.md` validates, and each validator
+  understood, and that "no repository" does not leave empty repository fields on any screen. Findings: No blocker or
+  major is open. Fixed: `mission show` listed empty repository fields for work without one. Carried, minor: a
+  question that names no employee goes to the Worker. TUI, mobile and VS Code were not used by hand.
+- [x] **AG-6.33** DX pass. A v5 plan written by hand from `docs/WORK_BREAKDOWN.md` validates, and each validator
   finding names the slice and the field. `armada plan fit` is usable in CI. A tool server is registered, probed and
   granted from the CLI from the docs alone, and the time is recorded. An artifact can be fetched with curl and a
-  token. Findings:
+  token. Findings: No blocker or major is open. Fixed: `plan fit` gave a wrong reason; `toolserver grant` did not
+  mention shadow runs. Carried, minor: a refused submit says to retry. A tool server is registered, probed and
+  granted in under 1 s of command time.
 - [ ] **AG-6.34** Exit. On real captains: the VP of Product's architect plans a change as slices assigned across a
   local model on Mux and Claude Code, the fit check rejects a deliberately oversized slice and the amended plan
   runs, a verifier on a different login passes the work, and the tier mix is visible afterward. A research question
@@ -6368,3 +6385,4 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-18 | AG-5, AG-6 | Server side and clients joined and merged | Open: AG-5.13 (tokens saved not measured), AG-5.27, AG-6.10, AG-6.17 and AG-6.28 (no tool servers on a Harbor yet), AG-6.12 (capacity with three executives not measured), the passes and the exits |
 | 2026-12-18 | AG-11 | Joel, 2026-12-18: targeted tests only | After a merge the suites of conflicting and changed areas run; no full run is repeated |
 | 2026-12-18 | AG-8 | The server side of Phase 8 joined and merged | Open: AG-8.5 (Codex, Cursor, Pi and Mux get no tool-server secrets), AG-8.7 (a value only a Harbor holds is not removed by value from posts or MCP), AG-8.10 (no built-in Release pipeline or employee), AG-8.12 (a publish mission still receives other environment grants, a CLI's own allow rules can bypass the prompt), AG-8.22 (releases of hosted tenants are refused), AG-8.25 (grant events are not sent), AG-8.29 to 8.33 and 8.36 to 8.39 |
+| 2026-12-18 | AG-6.12 | For Joel: `MaxParallelVoyages` 2 instead of 1 | In the scripted measurement three executives finish in 41 s instead of 67 s; merge conflicts between parallel voyages were not measured, so the default is unchanged |

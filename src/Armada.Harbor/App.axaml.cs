@@ -52,6 +52,17 @@ namespace Armada.Harbor
             get { return _Session?.Logins.Warning; }
         }
 
+        /// <inheritdoc />
+        public string NeedsYouLine
+        {
+            get
+            {
+                if (_Session == null || !_Session.Person.IsSignedIn) return "Sign In to See Needs You...";
+                int? count = _Session.NeedsYou.Count;
+                return !count.HasValue ? "Needs You" : count.Value == 0 ? "Needs You: nothing waits" : "Needs You: " + count.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+
         /// <summary>
         /// The Harbor icon for windows, or null when the asset is missing.
         /// </summary>
@@ -62,6 +73,8 @@ namespace Armada.Harbor
         #region Private-Members
 
         private const int _DiagnosticsActivityLines = 60;
+        private static readonly TimeSpan _NeedsYouInterval = TimeSpan.FromSeconds(30);
+        private int _ShownCount = 0;
 
         private HarborAppSettings? _Settings;
         private MainWindow? _Window;
@@ -144,6 +157,7 @@ namespace Armada.Harbor
 
                 _ = _Session.ResolveAdmiralAsync();
                 _Session.Logins.Start();
+                StartNeedsYou();
             }
 
             base.OnFrameworkInitializationCompleted();
@@ -195,6 +209,7 @@ namespace Armada.Harbor
                 case HarborMenuCommandEnum.Logins:
                 case HarborMenuCommandEnum.CopyHarborId:
                 case HarborMenuCommandEnum.CopyDiagnostics:
+                case HarborMenuCommandEnum.NeedsYou:
                     return _Session != null;
                 case HarborMenuCommandEnum.OpenDashboard:
                     return _Settings != null && !String.IsNullOrEmpty(_Settings.DashboardUrl);
@@ -296,6 +311,9 @@ namespace Armada.Harbor
                     if (_Settings == null || String.IsNullOrEmpty(_Settings.DashboardUrl)) break;
                     Report(PlatformShell.Open(_Settings.DashboardUrl, out string? dashboardError), "open the dashboard", dashboardError);
                     break;
+                case HarborMenuCommandEnum.NeedsYou:
+                    _ = OpenNeedsYouAsync();
+                    break;
                 case HarborMenuCommandEnum.Documentation:
                     Report(PlatformShell.Open(HarborLinks.Documentation, out string? docsError), "open the documentation", docsError);
                     break;
@@ -365,6 +383,37 @@ namespace Armada.Harbor
 
             TrayIcons icons = new TrayIcons { _TrayIcon };
             TrayIcon.SetIcons(this, icons);
+        }
+
+        private void StartNeedsYou()
+        {
+            HarborSession session = _Session!;
+            DesktopNotifier.Initialize(url => Avalonia.Threading.Dispatcher.UIThread.Post(() => OpenPage(url)));
+            Avalonia.Threading.DispatcherTimer timer = new Avalonia.Threading.DispatcherTimer { Interval = _NeedsYouInterval };
+            timer.Tick += (sender, args) => _ = ReadNeedsYouAsync();
+            timer.Start();
+            session.Person.Changed += (sender, args) => Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = ReadNeedsYouAsync());
+        }
+
+        private async Task ReadNeedsYouAsync()
+        {
+            Armada.Client.HarborNotice? notice = await _Session!.NeedsYou.RefreshAsync().ConfigureAwait(true);
+            if (notice == null) return;
+            string? url = Armada.Core.Harbor.HarborRunningJobView.DashboardPage(_Settings!.DashboardUrl, notice.Href);
+            if (!DesktopNotifier.Show(notice.Title, notice.Body, url, out string? error)) _Window?.LogInfo("Could not show a desktop notification: " + error);
+        }
+
+        private async Task OpenNeedsYouAsync()
+        {
+            if (!await HarborSignInDialog.EnsureAsync(ActiveWindow(), _Session!.Person).ConfigureAwait(true)) return;
+            if (!_Session.NeedsYou.Count.HasValue) await ReadNeedsYouAsync().ConfigureAwait(true);
+            OpenPage(Armada.Core.Harbor.HarborRunningJobView.DashboardPage(_Settings!.DashboardUrl, _Session.NeedsYou.Href));
+        }
+
+        private void OpenPage(string? url)
+        {
+            if (url == null) Report(false, "open the dashboard", "the dashboard address in Settings is not an http or https address");
+            else Report(PlatformShell.Open(url, out string? error), "open the dashboard", error);
         }
 
         private void AttachWindowMenu(Window window)
@@ -446,7 +495,14 @@ namespace Armada.Harbor
             {
                 // Windows and Linux users hover the tray icon more than they open its menu, so the login warning shows there too.
                 string? warning = WarningLine;
-                _TrayIcon.ToolTipText = "Armada Harbor - " + StatusLine + (String.IsNullOrEmpty(warning) ? "" : ". Warning: " + warning);
+                int count = _Session?.NeedsYou.Count ?? 0;
+                if (count != _ShownCount)
+                {
+                    _ShownCount = count;
+                    _TrayIcon.Icon = TrayCountIcon.Draw(TrayIconAsset(), count) ?? _TrayIcon.Icon;
+                }
+
+                _TrayIcon.ToolTipText = "Armada Harbor - " + StatusLine + (count > 0 ? ". Needs You: " + count.ToString(System.Globalization.CultureInfo.InvariantCulture) : "") + (String.IsNullOrEmpty(warning) ? "" : ". Warning: " + warning);
             }
         }
 
@@ -467,6 +523,11 @@ namespace Armada.Harbor
             {
                 // Missing asset: keep the default Dock icon.
             }
+        }
+
+        private static string TrayIconAsset()
+        {
+            return OperatingSystem.IsMacOS() ? "logo-tray-dark.png" : "logo.png";
         }
 
         private static WindowIcon? LoadIcon(string asset = "logo.png")

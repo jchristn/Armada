@@ -8065,6 +8065,14 @@
     },
     {
       "kind": "harbor",
+      "key": "menu:NeedsYou",
+      "status": "implemented",
+      "surface": "view:armadaNeedsYou",
+      "milestone": "V7",
+      "notes": ""
+    },
+    {
+      "kind": "harbor",
       "key": "menu:OpenDashboard",
       "status": "implemented",
       "surface": "command:armada.openDashboard",

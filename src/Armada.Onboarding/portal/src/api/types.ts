@@ -234,6 +234,9 @@ export interface TenantEntitlements {
   MaxToolServers?: number | null;
   MaxSecrets?: number | null;
   MaxRegistries?: number | null;
+  MaxStandingOrders?: number | null;
+  MaxWakesPerDay?: number | null;
+  MaxTriggers?: number | null;
   LastUpdateUtc?: string | null;
 }
 

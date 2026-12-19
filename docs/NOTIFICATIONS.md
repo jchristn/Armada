@@ -8,6 +8,9 @@ Added in 2.0.0. Armada tells people about work in three ways:
 
 On a phone, [MOBILE.md](MOBILE.md#push-notifications) has the same delivery preferences next to the switches of that phone.
 
+The Harbor app counts what waits in its tray and shows new decisions as [desktop notifications](HARBOR.md#desktop-notifications),
+under the same delivery preferences.
+
 This page covers the last two. Reports and briefs, which a push can announce, are in [REPORTS_AND_BRIEFS.md](REPORTS_AND_BRIEFS.md).
 
 In the dashboard both are under Settings > Notifications.

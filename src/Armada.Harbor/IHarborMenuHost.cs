@@ -18,6 +18,11 @@ namespace Armada.Harbor
         string? WarningLine { get; }
 
         /// <summary>
+        /// The item that counts what waits for the signed-in person, for example "Needs You: 3".
+        /// </summary>
+        string NeedsYouLine { get; }
+
+        /// <summary>
         /// True when the command can run now.
         /// </summary>
         /// <param name="command">Command.</param>

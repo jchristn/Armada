@@ -38,9 +38,9 @@ for count in "${COUNTS[@]}"; do
   echo "==> ${count} candidates, ${MISSIONS} missions per arm"
   OUT="$("${SCRIPT_DIR}/start-bench-server.sh" --name "admission-${count}" --port "$PORT" --stub-seconds "$STUB_SECONDS" ${BUILD_FLAG})" || { STATUS=1; continue; }
   BUILD_FLAG="--no-build"
-  PID="$(echo "$OUT" | sed -n 's/^PID=//p')"; REPO_URL="$(echo "$OUT" | sed -n 's/^REPO_URL=//p')"
+  PID="$(echo "$OUT" | sed -n 's/^PID=//p')"; REPO_URL="$(echo "$OUT" | sed -n 's/^REPO_URL=//p')"; TOKEN="$(echo "$OUT" | sed -n 's/^TOKEN=//p')"
   dotnet "${REPO_ROOT}/src/Armada.Benchmark/bin/Release/net10.0/Armada.Benchmark.dll" admission \
-    --url "http://127.0.0.1:${PORT}" --repo-url "$REPO_URL" --candidates "$count" --missions "$MISSIONS" \
+    --url "http://127.0.0.1:${PORT}" --token "$TOKEN" --repo-url "$REPO_URL" --candidates "$count" --missions "$MISSIONS" \
     --output "${SCRIPT_DIR}/results/admission-${count}.json" "${EXTRA[@]+"${EXTRA[@]}"}"
   CODE=$?
   [ "$CODE" -gt "$STATUS" ] && STATUS=$CODE

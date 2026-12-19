@@ -44,7 +44,8 @@ namespace Armada.Core.Hosting
                 HarborMenuEntry.Item("Copy Harbor ID", HarborMenuCommandEnum.CopyHarborId),
                 HarborMenuEntry.Item("Copy MCP URL", HarborMenuCommandEnum.CopyMcpUrl),
                 HarborMenuEntry.Item("Open Harbor Folder", HarborMenuCommandEnum.OpenHarborFolder),
-                HarborMenuEntry.Item("Open Dashboard", HarborMenuCommandEnum.OpenDashboard, HarborMenuKeyEnum.D)
+                HarborMenuEntry.Item("Open Dashboard", HarborMenuCommandEnum.OpenDashboard, HarborMenuKeyEnum.D),
+                HarborMenuEntry.NeedsYouLine(HarborMenuCommandEnum.NeedsYou)
             };
 
             if (isMacOS)
@@ -145,6 +146,7 @@ namespace Armada.Core.Hosting
                 HarborMenuEntry.Item("Disconnect", HarborMenuCommandEnum.Disconnect),
                 HarborMenuEntry.Item("Reconnect", HarborMenuCommandEnum.Reconnect),
                 HarborMenuEntry.Separator(),
+                HarborMenuEntry.NeedsYouLine(HarborMenuCommandEnum.NeedsYou),
                 HarborMenuEntry.Item("Open Dashboard", HarborMenuCommandEnum.OpenDashboard),
                 HarborMenuEntry.Item("Copy MCP URL", HarborMenuCommandEnum.CopyMcpUrl),
                 HarborMenuEntry.Separator(),
