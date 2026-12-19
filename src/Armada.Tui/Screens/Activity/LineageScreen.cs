@@ -5,6 +5,7 @@ namespace Armada.Tui.Screens.Activity
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Freezes;
@@ -16,7 +17,7 @@ namespace Armada.Tui.Screens.Activity
 
     /// <summary>
     /// One lineage (route <c>/lineages/:id</c>): how much work came from one request, the missions and the lineages it caused,
-    /// and what the guards did. It can be frozen and closed here. Not thread-safe.
+    /// and what the guards did; the Timeline panel shows who did what when. It can be frozen and closed here. Not thread-safe.
     /// </summary>
     public class LineageScreen : EntityDetailScreen<LineageDetail>
     {
@@ -29,14 +30,21 @@ namespace Armada.Tui.Screens.Activity
         }
 
         /// <summary>
-        /// The one panel.
+        /// The figures of the lineage and what it caused.
         /// </summary>
         public LinkDetailView Overview { get; } = new LinkDetailView();
+
+        /// <summary>
+        /// What happened, oldest first.
+        /// </summary>
+        public LineageTimelineView Timeline { get; } = new LineageTimelineView();
 
         #endregion
 
         #region Private-Members
 
+        private const int _MostEntries = 500;
+        private EnumerationResult<LineageTimelineEntry>? _Entries = null;
         private string? _Employee = null;
         private GuardsInForce? _Guards = null;
         private LineageRetrospective? _Retrospective = null;
@@ -72,6 +80,7 @@ namespace Armada.Tui.Screens.Activity
             _Guards = await TryAsync(() => Context.Client.Guards.ExplainAsync(null, null, EntityId, token)).ConfigureAwait(false);
             _Retrospective = await TryAsync(() => Context.Client.Lineages.GetRetrospectiveAsync(EntityId, token)).ConfigureAwait(false);
             _Findings = await TryAsync(() => Context.Client.Findings.EnumerateAsync(new FindingEnumerateRequest { LineageId = EntityId, MaxResults = LineageFeedback.MaxFindings }, token)).ConfigureAwait(false);
+            _Entries = await TryAsync(() => Context.Client.Lineages.EnumerateTimelineAsync(EntityId, new ArmadaPageQuery { MaxResults = _MostEntries }, token)).ConfigureAwait(false);
             string? id = entity.Lineage.RootEmployeeId;
             if (String.IsNullOrEmpty(id)) return;
             try
@@ -90,6 +99,8 @@ namespace Armada.Tui.Screens.Activity
         {
             Overview.CopyRequested += (s, v) => Context.Clipboard.Copy(v, "Value");
             AddPanel("overview", "Overview", Overview);
+            Timeline.Activated += (s, entry) => Open(entry);
+            AddPanel("timeline", "Timeline", Timeline);
         }
 
         /// <inheritdoc />
@@ -122,6 +133,7 @@ namespace Armada.Tui.Screens.Activity
         {
             Lineage lineage = detail.Lineage;
             Overview.Reset();
+            Timeline.SetEntries(_Entries?.Objects, _Entries?.TotalRecords ?? 0, Context.Clock.UtcNow);
             LineageFeedback.Hold(Context, Overview, detail);
             LineageFeedback.Counters(Context, Overview, _Guards);
             Overview.Row("Started by", T(LineageText.Root(lineage.RootKind)));
@@ -163,6 +175,29 @@ namespace Armada.Tui.Screens.Activity
             catch (ArmadaApiException)
             {
                 return null;
+            }
+        }
+
+        private void Open(LineageTimelineEntry entry)
+        {
+            switch (entry.Kind)
+            {
+                case LineageTimelineKindEnum.Mission:
+                    Context.Navigate("/missions/" + Uri.EscapeDataString(entry.Id));
+                    return;
+                case LineageTimelineKindEnum.Finding:
+                    Context.Navigate(FeedbackLinks.Finding(entry.Id));
+                    return;
+                case LineageTimelineKindEnum.Escalation:
+                    Context.Navigate(FeedbackLinks.Escalation(entry.Id));
+                    return;
+                case LineageTimelineKindEnum.Guard:
+                    Context.Navigate(FeedbackLinks.Trips(entry.LineageId));
+                    return;
+                default:
+                    // A turn and an act have no page of their own: the employee it belongs to is the closest one.
+                    if (!String.IsNullOrEmpty(entry.EmployeeId)) Context.Navigate("/employees/" + Uri.EscapeDataString(entry.EmployeeId));
+                    return;
             }
         }
 

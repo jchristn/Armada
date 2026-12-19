@@ -9,6 +9,7 @@ namespace Armada.Tui.Screens.Organization
     using Armada.Tui.Modals;
     using Armada.Tui.Screens.Configuration;
     using Armada.Tui.Screens.Entities;
+    using Armada.Tui.Screens.Insights;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
@@ -140,6 +141,14 @@ namespace Armada.Tui.Screens.Organization
             {
                 if (previous != null) Compare(Name(previous.Number), previous.Definition, Name(revision.Number), revision.Definition, revision);
             }, "Failed to load the revision.");
+        }
+
+        /// <summary>
+        /// Show the employee's work under the selected revision beside its work under the one before.
+        /// </summary>
+        public void ShowEffect()
+        {
+            if (Grid.Current != null && _Employee != null) RevisionEffects.Show(_Context, _Employee.Id, Grid.Current.Number);
         }
 
         /// <summary>

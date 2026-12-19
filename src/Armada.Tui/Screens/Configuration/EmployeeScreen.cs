@@ -12,6 +12,7 @@ namespace Armada.Tui.Screens.Configuration
     using Armada.Tui.Freezes;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Entities;
+    using Armada.Tui.Screens.Insights;
     using Armada.Tui.Screens.Feedback;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Organization;
@@ -236,6 +237,8 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("read-revision", "Read Revision", Revisions.Read, () => OnHistory() && Revisions.Grid.Current != null);
             AddAction("compare-previous", "Compare with Previous", Revisions.CompareWithPrevious, () => OnHistory() && Revisions.HasPrevious(), "p");
             AddAction("compare-current", "Compare with Current", Revisions.CompareWithCurrent, () => OnHistory() && Revisions.Grid.Current != null, "d");
+            AddAction("effect", "What it changed", Revisions.ShowEffect, () => OnHistory() && Revisions.HasPrevious(), "w");
+            AddAction("scorecard", "Scorecard", () => Context.Navigate(InsightLinks.Scorecard(Entity!.Id)), () => Entity != null && (OnOverview() || OnHistory()), "i");
             AddAction("rollback", "Roll Back", Revisions.RollBack, () => OnHistory() && CanEditEmployee() && Revisions.CanRollBack(), "b");
             AddAction("try-revision", "Try This Revision", () => { if (Revisions.Grid.Current != null) Trials.Start(Revisions.Grid.Current); }, () => OnHistory() && CanEditEmployee() && Revisions.Grid.Current?.State == EmployeeRevisionStateEnum.Draft, "T");
             AddAction("read-trial", "Read Trial", Trials.Read, () => OnHistory() && Trials.Grid.Current != null);

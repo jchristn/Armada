@@ -220,7 +220,9 @@ namespace Armada.Tui.Screens.Organization
             }
 
             // Where the selected employee came from and what the server advises about it, under the tree.
-            List<string> about = height >= _ExplanationHeight && Tree.Current != null ? TextCells.Wrap(About(Tree.Current.Employee), width).Take(2).ToList() : new List<string>();
+            // On a short screen only an employee that is not well gets the lines.
+            bool unwell = Tree.Current?.Health == ReportHealthEnum.AtRisk || Tree.Current?.Health == ReportHealthEnum.Unhealthy;
+            List<string> about = (height >= _ExplanationHeight || unwell) && Tree.Current != null ? TextCells.Wrap(About(Tree.Current), width).Take(height >= _ExplanationHeight ? 3 : 2).ToList() : new List<string>();
             Rect area = about.Count == 0 ? stack.Fill(Tree) : stack.Place(Tree, height - stack.Y - about.Count - 2);
             if (about.Count > 0) y = stack.Content(about.Count);
             for (int i = 0; i < about.Count; i++) SurfaceText.Draw(surface, 0, y + i, about[i], Theme.Muted, width);
@@ -242,10 +244,12 @@ namespace Armada.Tui.Screens.Organization
             });
         }
 
-        private string About(Employee employee)
+        private string About(OrganizationTreeNode node)
         {
+            Employee employee = node.Employee;
+            string health = Tr("Health") + ": " + Tr(ReportText.Health(node.Health)) + (node.HealthReasons.Count == 0 ? "" : ", " + String.Join(" ", node.HealthReasons.Select(r => Tr(r))).TrimEnd('.'));
             IEnumerable<string> advice = Advice.Where(a => a.EmployeeId == employee.Id).Select(a => Tr(AdviceText(a.Kind)));
-            return employee.Name + ": " + String.Join(". ", new[] { Provenance.Text(Context, employee) }.Concat(advice));
+            return employee.Name + ": " + String.Join(". ", new[] { health, Provenance.Text(Context, employee) }.Concat(advice));
         }
 
         private static string AdviceText(OrganizationAdviceKindEnum kind)

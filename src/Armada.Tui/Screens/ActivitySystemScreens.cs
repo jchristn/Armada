@@ -1,10 +1,12 @@
 namespace Armada.Tui.Screens
 {
     using System;
+    using Armada.Core.Enums;
     using Armada.Tui.Screens.Activity;
     using Armada.Tui.Screens.Admin;
     using Armada.Tui.Screens.Feedback;
     using Armada.Tui.Screens.Guards;
+    using Armada.Tui.Screens.Insights;
 
     /// <summary>
     /// Registers the ACTIVITY and SYSTEM screens (TUI_APP_PLAN.md workstream W7, plus Jobs) with the screen factory.
@@ -26,7 +28,18 @@ namespace Armada.Tui.Screens
             screens.Register("EventsScreen", (m, c) => new EventsScreen(m, c));
             screens.Register("EventScreen", (m, c) => new EventScreen(m, c));
             screens.Register("UsageLimitsScreen", (m, c) => new UsageLimitsScreen(m, c));
-            screens.Register("TokenUsageScreen", (m, c) => new TokenUsageScreen(m, c));
+            screens.Register("TokenUsageScreen", (m, c) => m.Query.ContainsKey("by") ? new InsightsScreen(m, c, "Cost by Employee", InsightViewEnum.Cost) : new TokenUsageScreen(m, c));
+            screens.Register("ConcurrencyScreen", (m, c) => new ConcurrencyScreen(m, c));
+            screens.Register("InsightsOverviewScreen", (m, c) => new InsightsOverviewScreen(m, c));
+            screens.Register("InsightsAttentionScreen", (m, c) => new InsightsScreen(m, c, "Attention", InsightViewEnum.Attention, InsightViewEnum.Escalations));
+            screens.Register("InsightsOrganizationScreen", (m, c) => new InsightsScreen(m, c, "Organization", InsightViewEnum.Organization));
+            screens.Register("InsightsPeopleScreen", (m, c) => new InsightsScreen(m, c, "People", InsightViewEnum.People));
+            screens.Register("InsightsFeedbackScreen", (m, c) => new InsightsScreen(m, c, "Feedback", InsightViewEnum.Feedback));
+            screens.Register("InsightsGuardsScreen", (m, c) => new InsightsScreen(m, c, "Guards", InsightViewEnum.Guards));
+            screens.Register("InsightsWakesScreen", (m, c) => new InsightsScreen(m, c, "Wakes", InsightViewEnum.Wakes));
+            screens.Register("InsightsA2aScreen", (m, c) => new InsightsScreen(m, c, "A2A", InsightViewEnum.A2a));
+            screens.Register("InsightsPublishingScreen", (m, c) => new InsightsScreen(m, c, "Publishing", InsightViewEnum.Publishing));
+            screens.Register("InsightsCapacityScreen", (m, c) => new InsightsScreen(m, c, "Capacity", InsightViewEnum.Capacity));
             screens.Register("ApiExplorerScreen", (m, c) => new ApiExplorerScreen(m, c));
             screens.Register("ServerSettingsScreen", (m, c) => new ServerSettingsScreen(m, c));
             screens.Register("StorageScreen", (m, c) => new StorageScreen(m, c));

@@ -71,6 +71,16 @@ namespace Armada.Tui.Widgets
         }
 
         /// <summary>
+        /// Remove every tab, without raising the event.
+        /// </summary>
+        public void Clear()
+        {
+            Keys.Clear();
+            Labels.Clear();
+            _Selected = -1;
+        }
+
+        /// <summary>
         /// Select a tab by key without raising the event.
         /// </summary>
         /// <param name="key">Key.</param>

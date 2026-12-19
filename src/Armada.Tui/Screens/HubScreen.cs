@@ -145,7 +145,8 @@ namespace Armada.Tui.Screens
         public IReadOnlyList<HubTab> VisibleTabs()
         {
             return Hub.Tabs.Where(t => (!t.GlobalAdminOnly || Context.Session.IsGlobalAdmin) && (!t.TenantAdminOnly || Context.Session.IsTenantAdmin)
-                && (!t.UpgradedOnly || Context.Session.ServerUpgraded || ReferenceEquals(t, SelectedTab))).ToList();
+                && (!t.UpgradedOnly || Context.Session.ServerUpgraded || ReferenceEquals(t, SelectedTab))
+                && (t.HiddenWithout == null || !Context.Insights.IsEmpty(t.HiddenWithout.Value) || ReferenceEquals(t, SelectedTab))).ToList();
         }
 
         /// <inheritdoc />
@@ -163,12 +164,14 @@ namespace Armada.Tui.Screens
         /// <inheritdoc />
         public override void OnActivated()
         {
+            Context.Insights.Changed += SyncTabs;
             Content.OnActivated();
         }
 
         /// <inheritdoc />
         public override void OnDeactivated()
         {
+            Context.Insights.Changed -= SyncTabs;
             Content.OnDeactivated();
         }
 
@@ -187,6 +190,17 @@ namespace Armada.Tui.Screens
             SurfaceText.FillRect(surface, new Rect(0, 0, width, height), Theme.Text);
             Scope.RenderChild(surface, Tabs, new Rect(0, 0, width, 1));
             if (height > 2) Scope.RenderChild(surface, Content, new Rect(0, 2, width, height - 2));
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private void SyncTabs()
+        {
+            Tabs.Clear();
+            foreach (HubTab tab in VisibleTabs()) Tabs.Add(tab.Key, tab.Label);
+            Tabs.SelectKey(SelectedTab.Key);
         }
 
         #endregion

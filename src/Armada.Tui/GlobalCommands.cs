@@ -62,6 +62,7 @@ namespace Armada.Tui
             }
 
             c.Register(Group(Cmd("go.approvals", "Waiting for a decision", CommandMenuEnum.Go, () => context.Navigate(TabLinks.DecisionsPath), signedIn), "Go to"));
+            c.Register(Group(Cmd("go.insights", "Insights", CommandMenuEnum.Go, () => context.Navigate("/insights"), signedIn), "Go to"));
             c.Register(Group(Cmd("go.back", "Back", CommandMenuEnum.Go, () => context.Router.Back(), signedIn, "alt+left"), "Go to"));
             c.Register(Group(Cmd("go.forward", "Forward", CommandMenuEnum.Go, () => context.Router.Forward(), signedIn, "alt+right"), "Go to"));
 
@@ -197,7 +198,8 @@ namespace Armada.Tui
         {
             RouteMatch match = Router.Resolve(target);
             if (match.Tab == null) return true;
-            return (!match.Tab.GlobalAdminOnly || context.Session.IsGlobalAdmin) && (!match.Tab.TenantAdminOnly || context.Session.IsTenantAdmin) && (!match.Tab.UpgradedOnly || context.Session.ServerUpgraded);
+            return (!match.Tab.GlobalAdminOnly || context.Session.IsGlobalAdmin) && (!match.Tab.TenantAdminOnly || context.Session.IsTenantAdmin) && (!match.Tab.UpgradedOnly || context.Session.ServerUpgraded)
+                && (match.Tab.HiddenWithout == null || !context.Insights.IsEmpty(match.Tab.HiddenWithout.Value));
         }
 
         private static void SetTheme(TuiContext context, ThemeModeEnum mode)
