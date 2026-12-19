@@ -1,12 +1,18 @@
 namespace Armada.Core.Models
 {
     using System.Collections.Generic;
+    using Armada.Core.Services;
 
     /// <summary>
     /// The Agent Cards an Admiral publishes, for the portal of the proxy that relays to it (AG-4.31).
     /// </summary>
     public class RemoteTunnelA2APublished
     {
+        /// <summary>
+        /// Most cards one answer names. The counts cover the rest.
+        /// </summary>
+        public const int MaxCards = 100;
+
         /// <summary>
         /// Whether A2A is on.
         /// </summary>
@@ -25,6 +31,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Public cards, by name, the first hundred.
         /// </summary>
+        [CollectionBound(MaxCards, Reason = "Capped by A2APublishedReader")]
         public List<RemoteTunnelA2ACard> Cards { get; set; } = new List<RemoteTunnelA2ACard>();
 
         /// <summary>
