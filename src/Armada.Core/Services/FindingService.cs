@@ -11,6 +11,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Untrusted;
     using SyslogLogging;
 
     /// <summary>
@@ -870,7 +871,7 @@ namespace Armada.Core.Services
         private static string? Clip(string? text)
         {
             string? trimmed = Blank(text);
-            return trimmed != null && trimmed.Length > MaxText ? trimmed.Substring(0, MaxText) : trimmed;
+            return trimmed != null && trimmed.Length > MaxText ? UntrustedContent.KeepBoundaries(trimmed.Substring(0, MaxText)) : trimmed;
         }
 
         #endregion

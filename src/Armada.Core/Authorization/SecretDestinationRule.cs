@@ -74,7 +74,7 @@ namespace Armada.Core.Authorization
             ArgumentNullException.ThrowIfNull(database);
             ArgumentNullException.ThrowIfNull(caller);
             if (!Applies(before, after)) return;
-            await RequirePersonAsync(database, caller, token).ConfigureAwait(false);
+            await RequireElevatedPersonAsync(database, caller, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -98,7 +98,7 @@ namespace Armada.Core.Authorization
             if (named != null && !named.NamesSecret && !(update && await HasSecretAsync(database, proposal.TenantId ?? Constants.DefaultTenantId, named, token).ConfigureAwait(false))) return null;
             try
             {
-                await RequirePersonAsync(database, caller, token).ConfigureAwait(false);
+                await RequireElevatedPersonAsync(database, caller, token).ConfigureAwait(false);
                 return null;
             }
             catch (PersonOnlyException ex)
@@ -128,7 +128,7 @@ namespace Armada.Core.Authorization
 
         #region Private-Methods
 
-        private static async Task RequirePersonAsync(DatabaseDriver database, AuthContext caller, CancellationToken token)
+        private static async Task RequireElevatedPersonAsync(DatabaseDriver database, AuthContext caller, CancellationToken token)
         {
             if (caller.IsRelayed) throw new PersonOnlyException("You cannot " + Act + " through the remote-access Proxy. Open the Admiral directly to do this.");
             PersonProof.Require(caller, Act, true);

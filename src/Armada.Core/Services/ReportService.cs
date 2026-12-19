@@ -99,12 +99,13 @@ namespace Armada.Core.Services
         /// <param name="filing">What it says.</param>
         /// <param name="turnId">The run's turn, or null.</param>
         /// <param name="lineageId">The run's lineage, or null.</param>
+        /// <param name="missionId">The run's mission, or null.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The report.</returns>
         /// <exception cref="ArgumentNullException">Thrown when employee or filing is null.</exception>
         /// <exception cref="ArgumentException">Thrown when a field is not accepted.</exception>
         /// <exception cref="InvalidOperationException">Thrown when an employee that is not a root executive files a Brief.</exception>
-        public async Task<Report> FileAsync(Employee employee, ReportFiling filing, string? turnId, string? lineageId, CancellationToken token = default)
+        public async Task<Report> FileAsync(Employee employee, ReportFiling filing, string? turnId, string? lineageId, string? missionId = null, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(employee);
             ArgumentNullException.ThrowIfNull(filing);
@@ -153,6 +154,11 @@ namespace Armada.Core.Services
                 // A root has no manager or chain above it: its report is for its owner.
                 report.Audience = ReportAudienceEnum.Owner;
             }
+            else if (await OwnerReportReads.HasAsync(_Database, tenantId, turnId, missionId, token).ConfigureAwait(false))
+            {
+                // What it read for an owner goes to that owner, whom its own organization shares, and to nobody else.
+                report.Audience = ReportAudienceEnum.Owner;
+            }
 
             await _Database.Reports.CreateAsync(report, token).ConfigureAwait(false);
             _Logging.Info(_Header + employee.Id + " filed " + report.Kind + " report " + report.Id + " (" + report.Health + ", for " + report.Audience + ")");
@@ -174,7 +180,8 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Whether a caller may read a report: a tenant admin, the root's owner, or for a report that is not for the owner,
-        /// anyone who may talk to the root executive's office. An employee's run reads as <see cref="CanEmployeeReadAsync"/> says.
+        /// anyone who may talk to the root executive's office. An employee's run reads as <see cref="CanEmployeeReadAsync"/> says,
+        /// and a report for an owner that it reads through ReadAcross is remembered for its turn (<see cref="OwnerReportReads"/>).
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="report">Report.</param>
@@ -189,7 +196,8 @@ namespace Armada.Core.Services
             {
                 Employee? reader = await _Database.Employees.ReadAsync(caller.EmployeeId, token).ConfigureAwait(false);
                 if (reader == null || !await CanEmployeeReadAsync(reader, report, token).ConfigureAwait(false)) return false;
-                return await CanReadByPositionAsync(reader, report, token).ConfigureAwait(false) || await CanAskerReadAsync(caller, report, token).ConfigureAwait(false);
+                if (await CanReadByPositionAsync(reader, report, token).ConfigureAwait(false)) return true;
+                return await ReadsAcrossAsync(caller, report, token).ConfigureAwait(false);
             }
 
             if (caller.IsAdmin) return true;
@@ -243,7 +251,7 @@ namespace Armada.Core.Services
                 EnumerationResult<Report> page = await EnumerateForEmployeeAsync(reader, request, token).ConfigureAwait(false);
                 List<Report> readable = new List<Report>();
                 foreach (Report report in page.Objects)
-                    if (await CanReadByPositionAsync(reader, report, token).ConfigureAwait(false) || await CanAskerReadAsync(caller, report, token).ConfigureAwait(false)) readable.Add(report);
+                    if (await CanReadByPositionAsync(reader, report, token).ConfigureAwait(false) || await ReadsAcrossAsync(caller, report, token).ConfigureAwait(false)) readable.Add(report);
                 page.Objects = readable;
                 return page;
             }
@@ -344,6 +352,13 @@ namespace Armada.Core.Services
             List<Employee> above = await _Tree.ReadAncestorsAsync(report.TenantId, report.EmployeeId, token).ConfigureAwait(false);
             if (report.Audience == ReportAudienceEnum.Manager) return above.Count > 0 && String.Equals(above[0].Id, reader.Id, StringComparison.Ordinal);
             return report.Audience == ReportAudienceEnum.Chain && above.Any(e => String.Equals(e.Id, reader.Id, StringComparison.Ordinal));
+        }
+
+        private async Task<bool> ReadsAcrossAsync(AuthContext caller, Report report, CancellationToken token)
+        {
+            if (!await CanAskerReadAsync(caller, report, token).ConfigureAwait(false)) return false;
+            if (report.Audience == ReportAudienceEnum.Owner) await OwnerReportReads.RecordAsync(_Database, caller, report, token).ConfigureAwait(false);
+            return true;
         }
 
         // ReadAcross is lent to the employee, not to whoever talks to it: in a person's turn it adds only what that person may

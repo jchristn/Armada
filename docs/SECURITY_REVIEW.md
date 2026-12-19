@@ -420,7 +420,7 @@ and the server defaults ([CAPTAINS.md](CAPTAINS.md#cli-tool-permissions)):
 | Cursor | `--force` | no `--force` |
 | OpenCode | `--auto` | no `--auto` |
 | pi | pi's default (no prompts, all tools) | `--exclude-tools bash,powershell` (shell refused, including the Windows `powershell` tool; file and MCP tools stay) |
-| Mux | `--yolo` | `--approval-policy deny` (an explicit Mux approval policy on the captain wins) |
+| Mux | `--yolo` | `--approval-policy deny` (the captain's own Mux approval policy cannot loosen it) |
 | ApiEndpoint | no CLI flags; the built-in `run_process` tool runs commands in-process | `run_process` refuses every call (the file tools still run) |
 
 `ApproveInArmada` is the `Refuse` launch plus a way to ask: Claude Code gets `--permission-prompt-tool

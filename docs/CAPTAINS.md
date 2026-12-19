@@ -449,7 +449,7 @@ Mux is the most configurable runtime because its per-captain options (endpoint, 
 type, temperature, max tokens, system prompt path, approval policy) are stored on the captain and passed through.
 `--mcp-config` is added whenever `mcp-servers.json` exists in the Mux config directory (`--config-dir`, then
 `MUX_CONFIG_DIR`, then `~/.mux`). An empty, `auto`, or `autoapprove` approval policy becomes `--yolo`; anything else is passed as
-`--approval-policy`. With no policy set and auto-approve off, the policy is `deny`. Mux is the only runtime with a
+`--approval-policy`. When the CLI tool permission policy resolves to `Refuse`, the policy is `deny` whatever the captain sets. Mux is the only runtime with a
 named approval policy per captain (`muxApprovalPolicy` on the captain MCP tools); the other runtimes have only the
 on/off policy. Launches keep `MUX_CONFIG_DIR` where the login puts it (it holds
 `endpoints.json`) and pass a scoped `mcp-servers.json` with `--mcp-config` and `--strict-mcp-config`; for a mission with a
@@ -601,7 +601,7 @@ These settings turn the switch off (the full resolution order is under [CLI tool
   page in the dashboard (global admins, or tenant admins of the captain's tenant). Under `Refuse`, Claude Code runs
   with `--permission-mode acceptEdits --allowedTools mcp__armada`, Codex with `--sandbox workspace-write`, Gemini with
   `--approval-mode auto_edit`, Cursor without `--force`, OpenCode without `--auto`, pi with `--exclude-tools bash,powershell`, and Mux with approval policy `deny`
-  (unless `muxApprovalPolicy` is set).
+  (a captain's `muxApprovalPolicy` can be stricter than the policy, never looser).
 - **Per employee:** the same policy on the employee, set with `PUT /api/v1/employees/{id}/cli-permission-policy`, the MCP
   tool `set_employee_cli_permission_policy`, or the employee page. It wins over the captain the employee runs on.
 - **Per vessel:** a command rule with scope `Vessel` and pattern `*`. A `Deny` rule for every tool turns a `Bypass`

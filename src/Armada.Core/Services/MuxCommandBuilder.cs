@@ -65,7 +65,8 @@ namespace Armada.Core.Services
             }
             else
             {
-                if (String.IsNullOrWhiteSpace(approvalPolicy) && refuse) approvalPolicy = "deny";
+                // The stricter one wins: a captain's own auto or ask does not loosen a Refuse (O-24).
+                if (refuse) approvalPolicy = "deny";
                 AppendApprovalArguments(args, approvalPolicy);
             }
 

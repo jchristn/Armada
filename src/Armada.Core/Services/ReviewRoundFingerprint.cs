@@ -7,6 +7,7 @@ namespace Armada.Core.Services
     using System.Text;
     using System.Text.RegularExpressions;
     using Armada.Core.Models;
+    using Armada.Core.Services.Untrusted;
 
     /// <summary>
     /// The fingerprint of a review round (AG-7.11): its findings in plain form and the hash of the diff it judged. Two rounds with
@@ -48,9 +49,10 @@ namespace Armada.Core.Services
             return Hash(String.Join("\n", lines).Trim());
         }
 
+        // The mark around outside text is not part of what it says, and its id changes when the Admiral starts again.
         internal static string Plain(string? text)
         {
-            return String.IsNullOrWhiteSpace(text) ? "" : _Space.Replace(_Lines.Replace(text, "#"), " ").Trim().ToLowerInvariant();
+            return String.IsNullOrWhiteSpace(text) ? "" : _Space.Replace(_Lines.Replace(UntrustedContent.Unwrap(text)!, "#"), " ").Trim().ToLowerInvariant();
         }
 
         internal static string Hash(string text)

@@ -116,7 +116,7 @@ namespace Armada.Server.Mcp.Tools
                     ReportFiling filing = args.HasValue ? JsonSerializer.Deserialize<ReportFiling>(args.Value, _JsonOptions) ?? new ReportFiling() : new ReportFiling();
                     Employee? employee = await database.Employees.ReadAsync(caller.EmployeeId, McpToolHelpers.CallToken).ConfigureAwait(false);
                     if (employee == null) return McpToolError.NotFound("Employee not found: " + caller.EmployeeId);
-                    return await reports.FileAsync(employee, filing, caller.TurnId, caller.LineageId, McpToolHelpers.CallToken).ConfigureAwait(false);
+                    return await reports.FileAsync(employee, filing, caller.TurnId, caller.LineageId, caller.MissionId, McpToolHelpers.CallToken).ConfigureAwait(false);
                 });
 
             register("get_report",
