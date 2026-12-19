@@ -198,7 +198,7 @@ export function chatSettingsText(link: ChatLink, t: Translate): string {
   if (chatIsFeed(link.kind)) parts.push(t('One thread for each piece of work'));
   parts.push(t(CHAT_SHOW_TEXT[link.show]));
   if (link.posters === 'NamedPeople') parts.push(t('{people, plural, one {# person may write} other {# people may write}}', { people: link.userIds.length }));
-  if (link.outsidersMayWake) parts.push(t('Everybody may wake it'));
+  if (link.outsidersMayWake) parts.push(t('People who have not linked an account may wake it'));
   return parts.join(' · ');
 }
 

@@ -317,7 +317,8 @@ namespace Armada.Tui.Screens.ChatSetup
             ScreenOps.Quiet(_Context, () => Organization.PeerDialogs.EmployeesAsync(_Context.Client), everyone =>
             {
                 if (!open) return;
-                string? chosen = employee.Value;
+                // Before the list arrives the stored employee is not a choice yet, so the field may have let it go.
+                string? chosen = String.IsNullOrEmpty(employee.Value) ? now.EmployeeId : employee.Value;
                 employee.Options = everyone.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).Select(e => new SelectOption<string>(e.Id, e.Name)).ToList();
                 employee.SetValue(chosen ?? "");
             });

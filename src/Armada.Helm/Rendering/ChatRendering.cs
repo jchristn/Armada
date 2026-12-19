@@ -48,7 +48,7 @@ namespace Armada.Helm.Rendering
         internal static string Sentence(ChatLink link, string? employee)
         {
             return ChatWords.Purpose(OrganizationWords.English, link, employee) + ". " + (ChatWords.Listens(link) ? ChatWords.Listen(link.Listen) + ". " : "") + ChatWords.Show(link.Show) + "."
-                + (link.Posters == ChatPostersEnum.NamedPeople ? " Only " + link.UserIds.Count + " named may write." : "") + (link.HasOutsidePeople ? " People from outside read it." : "") + (link.OutsidersMayWake ? " Everybody may wake it." : "");
+                + (link.Posters == ChatPostersEnum.NamedPeople ? " Only " + link.UserIds.Count + " named may write." : "") + (link.HasOutsidePeople ? " People from outside read it." : "") + (link.OutsidersMayWake ? " People who have not linked an account may wake it." : "");
         }
 
         internal static void WriteLink(ChatLink link, EntityNames names)

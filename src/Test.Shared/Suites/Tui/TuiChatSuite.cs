@@ -144,6 +144,21 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual(true, sent.OutsidersMayWake, "people who have not linked may wake it");
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "edit_keeps_executive", "Changing a linked channel shows the executive it talks to, also when the list of employees arrives after the form", () =>
+            {
+                StubHttpHandler stub = TuiChatFixtures.Server();
+                stub.Page("/api/v1/employees/enumerate", TuiStandingFixtures.List(new Employee { Id = "emp_ada", Name = "Ada" }, new Employee { Id = "emp_reviewer", Name = "Reviewer" }));
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/chat/connections/" + TuiChatFixtures.Slack);
+                AssertTrue(host.WaitForText("Acme Corporation"), "page\n" + host.Screen());
+                ((ChatConnectionScreen)host.Tui.Shell.Screen!).ShowPanel("channels");
+                AssertTrue(host.WaitForText("#builds"), "channels\n" + host.Screen());
+                host.Press("w");
+                FormModal form = TuiOutsideFixtures.Form(host);
+                SelectField<string> employee = TuiOutsideFixtures.Field<SelectField<string>>(form, "Executive or manager");
+                AssertTrue(host.PumpUntil(() => employee.Options.Count > 1), "employees");
+                AssertEqual("emp_reviewer", employee.Value, "the stored executive");
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "own_account", "A person links their own account with a code and unlinks it after a question; only an admin sets up", () =>
             {
                 StubHttpHandler stub = TuiChatFixtures.Server();
