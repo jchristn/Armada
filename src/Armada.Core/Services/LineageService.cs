@@ -96,6 +96,20 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// A lineage the caller may see, without its work.
+        /// </summary>
+        /// <param name="caller">Who asks.</param>
+        /// <param name="id">Lineage ID.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The lineage.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        /// <exception cref="KeyNotFoundException">No such lineage, or the caller may not see it.</exception>
+        public Task<Lineage> FindAsync(AuthContext caller, string id, CancellationToken token = default)
+        {
+            return ReadVisibleAsync(caller, id, token);
+        }
+
+        /// <summary>
         /// What a lineage took: stored when it closed, or counted now for an open one.
         /// </summary>
         /// <param name="caller">Who asks.</param>

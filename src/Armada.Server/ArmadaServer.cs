@@ -1065,6 +1065,7 @@ namespace Armada.Server
             ServerDeskWiring.Apply(_Components);
             WakeWiring.Apply(_Components, missionService.Lineages);
             TriggerWiring.Apply(_Components, missionService.Lineages);
+            InsightsWiring.Apply(_Components);
 
             Routes.RegisterRoutes();
             Routes.MarkExperimentalRoutes();

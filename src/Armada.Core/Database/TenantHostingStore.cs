@@ -24,7 +24,8 @@ namespace Armada.Core.Database
             using DbCommand command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = "UPDATE tenants SET state = @state, state_reason = @state_reason, state_changed_utc = @state_changed_utc, "
-                + "deletion_scheduled_utc = @deletion_scheduled_utc WHERE id = @id;";
+                + "deletion_scheduled_utc = @deletion_scheduled_utc, time_zone = COALESCE(@time_zone, time_zone) WHERE id = @id;";
+            CaptainTargetColumns.Add(command, "@time_zone", tenant.TimeZone);
             CaptainTargetColumns.Add(command, "@state", tenant.State.ToString());
             CaptainTargetColumns.Add(command, "@state_reason", tenant.StateReason);
             CaptainTargetColumns.Add(command, "@state_changed_utc", DateParameter(isoText, tenant.StateChangedUtc));
@@ -43,6 +44,8 @@ namespace Armada.Core.Database
             if (reasonOrdinal >= 0 && !reader.IsDBNull(reasonOrdinal)) tenant.StateReason = Convert.ToString(reader.GetValue(reasonOrdinal), CultureInfo.InvariantCulture);
             tenant.StateChangedUtc = ReadDate(reader, "state_changed_utc");
             tenant.DeletionScheduledUtc = ReadDate(reader, "deletion_scheduled_utc");
+            int zoneOrdinal = OrdinalOrMinus(reader, "time_zone");
+            if (zoneOrdinal >= 0 && !reader.IsDBNull(zoneOrdinal)) tenant.TimeZone = Convert.ToString(reader.GetValue(zoneOrdinal), CultureInfo.InvariantCulture);
         }
 
         internal static async Task<TenantEntitlements?> ReadEntitlementsAsync(DbConnection connection, string tenantId, CancellationToken token)

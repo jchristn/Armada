@@ -947,6 +947,11 @@ namespace Armada.Core
         public static readonly string A2ASigningKeyIdPrefix = "csk_";
 
         /// <summary>
+        /// ID prefix of the rows of the Insights rollups (employee_daily_rollups, org_daily_rollups, lineage_summaries).
+        /// </summary>
+        public static readonly string RollupIdPrefix = "rlp_";
+
+        /// <summary>
         /// ID prefix of a peer, an outside caller of A2A (AG-4.12).
         /// </summary>
         public static readonly string PeerIdPrefix = "apr_";

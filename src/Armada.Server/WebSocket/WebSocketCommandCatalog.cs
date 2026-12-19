@@ -495,6 +495,26 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Lineages and freezes", "get_lineage", "GET", "/lineages/{id}"));
             list.Add(Call("Lineages and freezes", "get_lineage_retrospective", "GET", "/lineages/{id}/retrospective"));
             list.Add(Call("Lineages and freezes", "close_lineage", "POST", "/lineages/{id}/close"));
+            list.Add(Call("Lineages and freezes", "get_lineage_summary", "GET", "/lineages/{id}/summary"));
+            list.Add(List("Lineages and freezes", "list_lineage_timeline", "/lineages/{id}/timeline"));
+
+            // Insights
+            list.Add(Call("Insights", "get_insights_attention", "GET", "/insights/attention"));
+            list.Add(Call("Insights", "get_insights_organization", "GET", "/insights/organization"));
+            list.Add(Call("Insights", "get_insights_people", "GET", "/insights/people"));
+            list.Add(Call("Insights", "get_insights_feedback", "GET", "/insights/feedback"));
+            list.Add(Call("Insights", "get_insights_escalations", "GET", "/insights/escalations"));
+            list.Add(Call("Insights", "get_insights_guards", "GET", "/insights/guards"));
+            list.Add(Call("Insights", "get_insights_wakes", "GET", "/insights/wakes"));
+            list.Add(Call("Insights", "get_insights_a2a", "GET", "/insights/a2a"));
+            list.Add(Call("Insights", "get_insights_publishing", "GET", "/insights/publishing"));
+            list.Add(Call("Insights", "get_insights_capacity", "GET", "/insights/capacity"));
+            list.Add(Call("Insights", "get_insights_cost", "GET", "/insights/cost"));
+            list.Add(Call("Insights", "get_insights_definitions", "GET", "/insights/definitions"));
+            list.Add(Call("Insights", "get_insights_status", "GET", "/insights/status"));
+            list.Add(Call("Insights", "roll_up_insights", "POST", "/insights/rollup"));
+            list.Add(Call("Insights", "set_insights_time_zone", "PUT", "/insights/time-zone"));
+            list.Add(Call("Insights", "get_employee_revision_effect", "GET", "/employees/{id}/revisions/{number}/effect"));
 
             // Consults and messages
             list.Add(Call("Consults and messages", "get_consult", "GET", "/consults/{id}"));

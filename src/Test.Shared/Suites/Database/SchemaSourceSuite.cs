@@ -149,7 +149,12 @@ namespace Test.Shared.Suites.Database
             OutwardPostsSchema.Definition,
             ReleaseWorkflowsSchema.Definition,
             HostToolchainsSchema.Definition,
-            OutwardAuthoritySchema.Definition
+            OutwardAuthoritySchema.Definition,
+            EmployeeDailyRollupsSchema.Definition,
+            OrgDailyRollupsSchema.Definition,
+            LineageSummariesSchema.Definition,
+            TenantTimeZoneSchema.Definition,
+            InsightsIndexesSchema.Definition
         };
 
         /// <summary>

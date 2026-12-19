@@ -109,6 +109,7 @@ namespace Armada.Core.Services
         /// <returns>The days, or null.</returns>
         public static int? PlanDays(TenantEntitlements? entitlements, TenantRetentionKindEnum kind)
         {
+            if (kind == TenantRetentionKindEnum.Rollups) return entitlements?.RetentionDays;
             return kind == TenantRetentionKindEnum.Findings ? entitlements?.FindingRetentionDays : entitlements?.MessageRetentionDays;
         }
 

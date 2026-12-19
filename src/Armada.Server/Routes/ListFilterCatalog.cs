@@ -157,6 +157,7 @@ namespace Armada.Server.Routes
                 Post("/conversations/{id}/work/{workId}/targets/enumerate", query),
                 Post("/inbox/enumerate", query),
                 Post("/lineages/enumerate", typeof(LineageEnumerateRequest), With(new string[] { "*", "status" }, _Dates)),
+                Get("/lineages/{id}/timeline", query),
                 Post("/consults/enumerate", typeof(ConsultEnumerateRequest), With(new string[] { "*", "status" }, _Dates)),
                 Post("/messages/enumerate", typeof(AgentMessageEnumerateRequest), With(new string[] { "*" }, _Dates)),
                 Post("/message-threads/enumerate", typeof(MessageThreadEnumerateRequest), With(new string[] { "*", "status" }, _Dates)),

@@ -438,6 +438,7 @@ namespace Armada.Core.Database.Postgresql
             EmployeeTrackRecords = new EmployeeTrackRecordMethods(new PostgresqlBlackBoxSqlDialect(this));
             AgentActs = new AgentActMethods(new PostgresqlBlackBoxSqlDialect(this));
             AttentionEvents = new AttentionEventMethods(new PostgresqlBlackBoxSqlDialect(this));
+            Insights = new InsightsMethods(new PostgresqlBlackBoxSqlDialect(this));
             IdempotencyKeys = new IdempotencyMethods(new PostgresqlBlackBoxSqlDialect(this));
             StageSubmissions = new StageSubmissionMethods(this);
             BlackBoxMigrations = new BlackBoxMigrationMethods(this);
