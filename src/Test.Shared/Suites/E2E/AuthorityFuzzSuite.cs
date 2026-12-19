@@ -29,8 +29,8 @@ namespace Test.Shared.Suites.E2E
     public sealed class AuthorityFuzzSuite : IArmadaTestSuite
     {
         private const string SuiteId = "E2E.AuthorityFuzz";
-        private const int _Seed = 20002;
-        private const int _Calls = 2500;
+        private static readonly int _Seed = Int32.TryParse(Environment.GetEnvironmentVariable("ARMADA_FUZZ_SEED"), out int chosen) ? chosen : 20002;
+        private static readonly int _Calls = Int32.TryParse(Environment.GetEnvironmentVariable("ARMADA_FUZZ_CALLS"), out int wanted) ? wanted : 2500;
         private static readonly TimeSpan _Budget = TimeSpan.FromSeconds(60);
         private static readonly string[] _Dispatching = { "dispatch", "create_mission" };
         private static readonly string[] _Changing = { "update_employee", "retire_employee", "rollback_employee" };
@@ -45,7 +45,11 @@ namespace Test.Shared.Suites.E2E
             {
                 new TestCaseDescriptor(SuiteId, "random_calls", "No random caller gets an act past the gate that a second reading of the rules refuses", async ct => await RandomCallsAsync(), tags: new List<string> { TestTags.Negative, TestTags.Database }),
                 new TestCaseDescriptor(SuiteId, "random_freezes", "Random people, tokens and runs freeze and release random scopes, and only the callers a second reading of the freeze rules allows get through", async ct => await RandomFreezesAsync(), tags: new List<string> { TestTags.Negative, TestTags.Database }),
-                new TestCaseDescriptor(SuiteId, "random_proposals", "An act outside the authority waits and runs only for an approver whose role covers it, whoever else answers first", async ct => await RandomProposalsAsync(), tags: new List<string> { TestTags.Negative, TestTags.Database })
+                new TestCaseDescriptor(SuiteId, "random_proposals", "An act outside the authority waits and runs only for an approver whose role covers it, whoever else answers first", async ct => await RandomProposalsAsync(), tags: new List<string> { TestTags.Negative, TestTags.Database }),
+                new TestCaseDescriptor(SuiteId, "every_route", "Every REST route refuses every kind of principal that has no right to it", async ct => await AuthorityFuzzLive.EveryRouteAsync(), tags: new List<string> { TestTags.Negative }),
+                new TestCaseDescriptor(SuiteId, "every_command", "Every WebSocket command refuses every kind of principal that has no right to it", async ct => await AuthorityFuzzLive.EveryCommandAsync(), tags: new List<string> { TestTags.Negative }),
+                new TestCaseDescriptor(SuiteId, "every_tool", "Every MCP tool refuses every kind of principal that has no right to it", async ct => await AuthorityFuzzLive.EveryToolAsync(), tags: new List<string> { TestTags.Negative }),
+                new TestCaseDescriptor(SuiteId, "undeclared_arguments", "A run that names its own vessel or report to a tool that takes no such argument is refused", async ct => await AuthorityFuzzLive.UndeclaredArgumentsAsync(), tags: new List<string> { TestTags.Negative })
             });
         }
 
