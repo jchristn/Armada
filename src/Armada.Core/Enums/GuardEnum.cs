@@ -66,6 +66,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Hires by one manager in a day (UTC). A hire past it becomes a hire request.
         /// </summary>
-        HireRate
+        HireRate,
+
+        /// <summary>
+        /// Hands from agent to agent in one causal chain, counted from its root.
+        /// </summary>
+        HopLimit
     }
 }

@@ -45,9 +45,11 @@ namespace Armada.Core.Services
             Activity? ambient = Activity.Current;
             try
             {
-                // The request that queued the turn ends long before it, so the turn starts a trace of its own.
+                // The request that queued the turn ends long before it, so the turn starts a trace of its own. One that another
+                // agent asked for over A2A stays in that agent's trace.
+                ActivityContext parent = ambient != null && ambient.OperationName == A2ATrace.RequestSpan ? ambient.Context : default;
                 Activity.Current = null;
-                Activity? span = _Source.StartActivity(SpanName, ActivityKind.Internal);
+                Activity? span = _Source.StartActivity(SpanName, ActivityKind.Internal, parent);
                 if (span == null) return;
                 span.SetTag("armada.turn.id", turn.Id);
                 span.SetTag("armada.turn.kind", _Office);

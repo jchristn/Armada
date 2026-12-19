@@ -210,6 +210,45 @@ namespace Armada.Tui.Screens.Organization
             }, "The card could not be read.");
         }
 
+        /// <summary>
+        /// Ask what a remote employee should do, send it as a task and open the task, where the answer arrives.
+        /// </summary>
+        /// <param name="employee">A remote employee that takes work.</param>
+        /// <returns>The form.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="employee"/> is null.</exception>
+        public FormModal SendTask(Employee employee)
+        {
+            ArgumentNullException.ThrowIfNull(employee);
+            FormView form = new FormView();
+            TextAreaField text = form.AddField("What should it do or answer?", new TextAreaField());
+            form.MarkClean();
+            form.Scope.FocusFirst();
+            FormModal modal = new FormModal(_Context.Loc.T("Send a task to {{name}}", LocalizationArgs.Of("name", employee.Name)), form, _Context, "Send")
+            {
+                Intro = _Context.Loc.T("This text leaves Armada and goes to the agent behind {{name}}. The agent sees nothing else, so write down what it needs to know. Its answer is the result of the task.", LocalizationArgs.Of("name", employee.Name))
+            };
+            AgentTask? sent = null;
+            modal.SubmitAsync = async () =>
+            {
+                // A refusal stays in the form, with what was written.
+                if (String.IsNullOrWhiteSpace(text.Value)) return "Write what it should do.";
+                try
+                {
+                    sent = await _Context.Client.AgentTasks.CreateAsync(new AgentTaskCreateRequest { Employee = employee.Id, Text = text.Value.Trim() }).ConfigureAwait(false);
+                    return sent == null ? "The task could not be sent." : null;
+                }
+                catch (ArmadaApiException ex)
+                {
+                    return ex.Message;
+                }
+            };
+            _Context.Modals.Show(modal, result =>
+            {
+                if (result is bool ok && ok && sent != null) _Context.Navigate("/agent-tasks/" + Uri.EscapeDataString(sent.Id));
+            });
+            return modal;
+        }
+
         #endregion
 
         #region Private-Methods

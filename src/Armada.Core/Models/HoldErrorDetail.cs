@@ -5,12 +5,12 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// Data of a refusal by a freeze, a guard or the rule that only a person may act.
+    /// Data of a refusal by a freeze, a guard, the rule that only a person may act, or a remote employee that takes no work.
     /// </summary>
     public class HoldErrorDetail
     {
         /// <summary>
-        /// Frozen, GuardTripped or PersonOnly.
+        /// Frozen, GuardTripped, PersonOnly or RemoteUnavailable.
         /// </summary>
         public string Code { get; set; } = FrozenException.ErrorCode;
 

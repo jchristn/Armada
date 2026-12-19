@@ -10,7 +10,7 @@ In short:
 - the proxy relays dashboard traffic for `/api/v1/*` and `/ws` through generic relay methods
 - the proxy has no feature-specific UI route families
 
-The Admiral serves only the generic relay methods (`armada.http.request` and `armada.ws.open`, `armada.ws.message`, `armada.ws.close`). The older feature-specific methods were removed; any other request method gets a `404` response with error code `unsupported_method`.
+The Admiral serves only the generic relay methods (`armada.http.request` and `armada.ws.open`, `armada.ws.message`, `armada.ws.close`) and, from 2.0.0, the A2A relay methods (`armada.a2a.request`, `armada.a2a.cancel`, `armada.a2a.published`). The older feature-specific methods were removed; any other request method gets a `404` response with error code `unsupported_method`.
 
 ## Transport Overview
 
@@ -23,11 +23,12 @@ The shipped tunnel provides:
 - proxy-maintained instance liveness and stale-state tracking
 - generic HTTP relay for dashboard REST
 - generic websocket relay for the dashboard `/ws` endpoint
+- A2A relay with streamed answers (2.0.0)
 - event publishing from Armada back to the proxy
 
 Still not shipped:
 
-- chunked or streamed relay bodies for very large payloads
+- chunked or streamed relay bodies for dashboard traffic
 - resumable subscriptions
 - delegated remote identity
 - a generic policy engine inside the tunnel itself
@@ -87,14 +88,17 @@ Representative request payload:
     "remoteControl.events",
     "remoteControl.requests",
     "dashboard.http.relay",
-    "dashboard.websocket.relay"
+    "dashboard.websocket.relay",
+    "a2a.http.relay"
   ]
 }
 ```
 
 `protocolVersion` is `Constants.RemoteTunnelProtocolVersion` (currently `2026-04-04`); `armadaVersion` is the product
-version. `capabilities` is the Admiral's capability manifest: exactly the six features above, where
-`dashboard.http.relay` and `dashboard.websocket.relay` signal the generic relay.
+version. `capabilities` is the Admiral's capability manifest: exactly the features above, where
+`dashboard.http.relay` and `dashboard.websocket.relay` signal the generic relay. `a2a.http.relay` (2.0.0) signals the A2A
+relay and is left out when `a2a.enabled` is `false`. A proxy that does not know it ignores it, and a proxy that does sends no
+A2A request to an Admiral without it.
 
 The proxy validates:
 
@@ -188,6 +192,21 @@ Current limitation:
   (`Constants.DefaultRemoteRelayMaxBodyBytes`) are rejected
 - chunking/streaming remains open work
 
+## A2A Relay
+
+The proxy sends each request of an outside A2A caller as `armada.a2a.request`. The payload is that of `armada.http.request`
+with a `streamId` the proxy made; only a canonical path under `/a2a/` is accepted. Up to 64 run at once; the next gets 503.
+
+- A plain answer is the response payload of `armada.http.request`.
+- A streamed answer (`text/event-stream`) begins with that payload, `streamed` true and no body. Its bytes follow in order as
+  events `armada.a2a.stream` with `{ "streamId": "...", "dataBase64": "...", "end": false }`; the last has `end` true.
+- `armada.a2a.cancel` with `{ "streamId": "..." }` ends an exchange whose caller left or whose time is up. The A2A task
+  goes on: only the request ends.
+- `armada.a2a.published` has no payload and answers which cards the Admiral publishes
+  ([PROXY_API.md](PROXY_API.md#get-proxy-apiv1instancesinstanceida2a)).
+
+An Admiral marks these requests as relayed like any other, so what is refused to relayed callers is refused here.
+
 ## Generic WebSocket Relay
 
 The proxy forwards the dashboard websocket through these requests, which the Admiral serves:
@@ -247,7 +266,8 @@ Current limitation:
 
 ## Unsupported Methods
 
-The Admiral answers only `armada.http.request`, `armada.ws.open`, `armada.ws.message`, and `armada.ws.close`. The
+The Admiral answers only `armada.http.request`, `armada.ws.open`, `armada.ws.message`, `armada.ws.close`, and the
+`armada.a2a.*` requests above. The
 older feature-specific request families (objective/backlog, planning, workflow, delivery, diagnostics, workspace, and
 reference methods) are no longer served. A request with any other method gets a response with status `404` and error
 code `unsupported_method`:
@@ -296,6 +316,7 @@ Useful health surfaces:
 
 ## Directional Summary
 
-- the generic dashboard relay (`armada.http.request`, `armada.ws.*`) is the whole request surface the Admiral serves
+- the generic dashboard relay (`armada.http.request`, `armada.ws.*`) and the A2A relay (`armada.a2a.*`) are the whole
+  request surface the Admiral serves
 - every other request method returns `404 unsupported_method`
 - new remote dashboard work uses the generic transport, not new feature-specific tunnel methods

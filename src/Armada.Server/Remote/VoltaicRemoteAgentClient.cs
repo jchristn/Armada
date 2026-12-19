@@ -26,21 +26,6 @@ namespace Armada.Server.Remote
     {
         #region Public-Members
 
-        /// <summary>
-        /// Metadata key of Armada's task id on a message.
-        /// </summary>
-        public const string TaskIdKey = "armada.taskId";
-
-        /// <summary>
-        /// Metadata key of the hop on a message.
-        /// </summary>
-        public const string HopKey = "armada.hop";
-
-        /// <summary>
-        /// Metadata key of the duty on a message.
-        /// </summary>
-        public const string DutyKey = "armada.duty";
-
         #endregion
 
         #region Private-Members
@@ -145,6 +130,7 @@ namespace Armada.Server.Remote
                             result.RemoteContextId ??= update.StatusUpdate.ContextId;
                             result.State = StateOf(update.StatusUpdate.Status.State);
                             if (update.StatusUpdate.Status.Message != null) AddParts(result, update.StatusUpdate.Status.Message.Parts);
+                            if (IsFinal(result.State) && result.State != AgentTaskStateEnum.Completed && result.Error == null && result.RawText != null) result.Error = Clip(result.RawText);
                         }
 
                         if (update.ArtifactUpdate != null) AddParts(result, update.ArtifactUpdate.Artifact.Parts);
@@ -235,16 +221,14 @@ namespace Armada.Server.Remote
 
         private static Message MessageFor(RemoteWorkRequest work)
         {
-            Dictionary<string, object?> metadata = new Dictionary<string, object?> { [HopKey] = work.Hop };
-            if (work.TaskId != null) metadata[TaskIdKey] = work.TaskId;
-            if (work.Duty.HasValue) metadata[DutyKey] = work.Duty.Value.ToString();
+            ChainMetadata chain = new ChainMetadata { TaskId = work.TaskId, LineageId = work.ContextId, Hop = work.Hop, Duty = work.Duty?.ToString() };
             return new Message
             {
                 Role = Role.User,
                 MessageId = Guid.NewGuid().ToString("N"),
                 ContextId = work.ContextId,
                 Parts = new List<Part> { Part.FromText(work.Text) },
-                Metadata = metadata
+                Metadata = new Dictionary<string, object?> { [ChainMetadata.Key] = chain }
             };
         }
 
@@ -273,7 +257,7 @@ namespace Armada.Server.Remote
                 result.DataJson = null;
                 if (task.Artifacts != null) foreach (Artifact artifact in task.Artifacts) AddParts(result, artifact.Parts);
                 if (task.Status.Message != null) AddParts(result, task.Status.Message.Parts);
-                if (result.State != AgentTaskStateEnum.Completed && result.Error == null && result.RawText != null) result.Error = result.RawText.Length > 500 ? result.RawText.Substring(0, 500) : result.RawText;
+                if (result.State != AgentTaskStateEnum.Completed && result.Error == null && result.RawText != null) result.Error = Clip(result.RawText);
             }
         }
 
@@ -294,12 +278,19 @@ namespace Armada.Server.Remote
             }
         }
 
+        private static string Clip(string text)
+        {
+            return text.Length > 500 ? text.Substring(0, 500) : text;
+        }
+
         private static void AddText(RemoteRunResult result, List<Part> parts)
         {
             StringBuilder sb = new StringBuilder(result.RawText ?? String.Empty);
             foreach (Part part in parts)
             {
                 if (String.IsNullOrEmpty(part.Text)) continue;
+                // An agent gives its answer as an artifact and often again as the message of the last status.
+                if (String.Equals(result.RawText, part.Text, StringComparison.Ordinal)) continue;
                 if (sb.Length > 0) sb.Append('\n');
                 sb.Append(part.Text);
             }

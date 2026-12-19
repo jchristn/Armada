@@ -81,13 +81,25 @@ namespace Armada.Core.Database
             ArgumentNullException.ThrowIfNull(binding);
             binding.LastUpdateUtc = DateTime.UtcNow;
             return _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx,
-                "UPDATE " + A2ATasksSchema.BindingsTable + " SET protocol_state = @state, proposal_id = @proposal, metadata = @metadata, last_update_utc = @updated WHERE task_id = @task;", cmd =>
+                "UPDATE " + A2ATasksSchema.BindingsTable + " SET protocol_state = @state, metadata = @metadata, last_update_utc = @updated WHERE task_id = @task;", cmd =>
                 {
                     _Sql.Add(cmd, "@task", binding.TaskId);
                     _Sql.Add(cmd, "@state", binding.ProtocolState.ToString());
-                    _Sql.Add(cmd, "@proposal", binding.ProposalId);
                     _Sql.Add(cmd, "@metadata", binding.Metadata);
                     _Sql.AddDate(cmd, "@updated", binding.LastUpdateUtc);
+                }, token), token);
+        }
+
+        /// <inheritdoc />
+        public Task SetBindingProposalAsync(string taskId, string? proposalId, CancellationToken token = default)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(taskId);
+            return _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx,
+                "UPDATE " + A2ATasksSchema.BindingsTable + " SET proposal_id = @proposal, last_update_utc = @updated WHERE task_id = @task;", cmd =>
+                {
+                    _Sql.Add(cmd, "@task", taskId);
+                    _Sql.Add(cmd, "@proposal", proposalId);
+                    _Sql.AddDate(cmd, "@updated", DateTime.UtcNow);
                 }, token), token);
         }
 

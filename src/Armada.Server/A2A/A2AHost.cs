@@ -2,6 +2,7 @@ namespace Armada.Server.A2A
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics;
     using System.Globalization;
     using System.IO;
     using System.Linq;
@@ -247,6 +248,8 @@ namespace Armada.Server.A2A
                 if (value != null) request.Headers[name] = value;
             }
 
+            using Activity? span = A2ATrace.Accept(ctx.Request.Headers.Get("traceparent"), ctx.Request.Headers.Get("tracestate"));
+            span?.SetTag("armada.employee.id", employee.Id);
             await using A2AEndpointResponse response = await _Endpoint.HandleAsync(request, token).ConfigureAwait(false);
             ctx.Response.StatusCode = response.StatusCode;
             foreach (KeyValuePair<string, string> header in response.Headers)

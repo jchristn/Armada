@@ -9024,6 +9024,7 @@ then `Warning`), then by `Title`. Every item is returned (no category is capped)
 | `failed` | `Warning` | `mission` | Mission in `Failed` |
 | `background_job_failed` | `Warning` | `job` | Latest actionable failed background task attempt within the same tenant, user, kind and name; a new attempt supersedes it |
 | `selection_blocked` | `Warning` | `mission` | A Pending mission whose latest Enforce-mode captain-selection decision has waited at least 15 minutes for a reason an operator must fix (account identity, capture configuration or failure, candidate limit, or a needed fallback permission). One item per mission; a new decision replaces it. Reserve, quota, cooldown and capacity waits are not listed |
+| `card_changed` | `Warning` | `employee` | A [remote employee](REMOTE_EMPLOYEES.md) whose changed Agent Card waits for a person to accept it; the employee takes no work until then. Listed for its owner and administrators, and gone once the card is accepted |
 | `stalled_captain` | `Warning` | `captain` | Captain in `Stalled` |
 | `merge_failed` | `Critical` | `merge_entry` | Merge queue entry in `Failed` |
 | `deployment_approval` | `Warning` | `deployment` | Deployment pending approval |
@@ -9677,13 +9678,15 @@ or `Closed`.
 
 ### Agent tasks
 
-A task (`tsk_` prefix, 2.0.0) is one piece of work a manager assigned to a direct report with the MCP tool `assign_work`.
-Assigning is an employee's act, so these routes only read. See [AGENT_TASKS.md](AGENT_TASKS.md).
+A task (`tsk_` prefix, 2.0.0) is one piece of work a manager assigned to a direct report with the MCP tool `assign_work`, or
+a question a person or another agent asked an employee. See [AGENT_TASKS.md](AGENT_TASKS.md).
 
 | Method | Route | Purpose |
 |---|---|---|
+| POST | `/api/v1/agent-tasks` | A person asks an employee. `AgentTaskCreateRequest` (`Employee`, `Text`, `Title`); answers `201` with the task. `409` with `RemoteUnavailable` when a remote employee's agent takes no work now |
 | POST | `/api/v1/agent-tasks/enumerate` | One page, newest first. `AgentTaskEnumerateRequest` |
 | GET | `/api/v1/agent-tasks/{id}` | An `AgentTaskDetail`: the task and its history, oldest step first, at most 200 steps |
+| POST | `/api/v1/agent-tasks/{id}/cancel` | Cancels a task that has not ended, with its voyage or at its remote agent |
 
 `State` uses the names of A2A: `Submitted`, `Working`, `InputRequired`, `AuthRequired`, `Completed`, `Failed`, `Canceled`,
 `Rejected`. `Kind` is `Objective`, `Voyage`, `Mission` or `Question`. A person sees the tasks they asked for or that run for

@@ -10,6 +10,7 @@ import * as vscode from 'vscode';
 import * as api from 'armada-ai-client';
 import { fetchAllPages } from 'armada-ai-client/paging';
 import type { Duty, Employee, EmployeeTemplate, HirePreview, HireRequest, MovePreview, OrganizationRefusal, RetunePreview, RetuneRequest, RetuneTrial } from 'armada-ai-client/types/models';
+import { isFinalTask, withoutOutsideMarks } from '@dashboard/lib/agentTasks';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { FormChangeHandler, FormSpec, showForm } from '../ops/formPanel';
@@ -33,6 +34,8 @@ export interface OrgChangeDeps {
   onChanged(): void;
   /** The form runner; showForm when left out. */
   form?: FormRunner;
+  /** Time between two looks at a task that was sent, in milliseconds; 2000 when left out. */
+  pollMs?: number;
 }
 
 const DUTIES = Object.keys(DUTY_TEXT) as Duty[];
@@ -283,22 +286,43 @@ async function trials(employeeId: string): Promise<void> {
   await vscode.commands.executeCommand('armada.showResult', picked.label, trialPage(trial));
 }
 
-/** True for an employee this Admiral's own captains run, so that a person can talk with it. */
-const isLocal = (employee: Pick<Employee, 'runtimeKind'>): boolean => employee.runtimeKind !== 'Remote';
-
-/** The employee when a person can talk with it; says why not for a remote one, whose work runs outside Armada. */
-async function talkable(employeeId: string): Promise<Employee | undefined> {
-  const employee = await api.getEmployee(employeeId);
-  if (isLocal(employee)) return employee;
-  void vscode.window.showWarningMessage(`Armada: ${tf(SEND_TEXT.remote, { name: employee.name })}`);
-  return undefined;
-}
+/** True for an employee whose work an agent outside Armada does: it takes tasks, and holds no conversation here. */
+const isRemote = (employee: Pick<Employee, 'runtimeKind'>): boolean => employee.runtimeKind === 'Remote';
 
 async function talk(deps: OrgChangeDeps, employeeId: string): Promise<void> {
-  const employee = await talkable(employeeId);
-  if (!employee) return;
+  const employee = await api.getEmployee(employeeId);
+  if (isRemote(employee)) return sendTask(deps, employee, undefined);
   const vesselId = await deps.workspaceVesselId();
   await deps.openConversation({ title: tf(CHANGE_TEXT.talkTitle, { name: employee.name }), employeeId, vesselId });
+}
+
+/** Asks what to send; undefined when the person left the box. */
+async function askMessage(employee: Employee, prompt: string): Promise<string | undefined> {
+  const text = await vscode.window.showInputBox({ title: tf(SEND_TEXT.title, { name: employee.name }), prompt, ignoreFocusOut: true, validateInput: (value) => (value.trim() ? undefined : t(SEND_TEXT.empty)) });
+  return text?.trim() || undefined;
+}
+
+/** Sends a remote employee a task and opens the answer. Cancelling the progress stops the watching, not the task. */
+async function sendTask(deps: OrgChangeDeps, employee: Employee, excerpt: EditorExcerpt | undefined): Promise<void> {
+  const name = employee.name;
+  const text = await askMessage(employee, excerpt ? tf(excerpt.text ? SEND_TEXT.promptOutsideSelection : SEND_TEXT.promptOutsideFile, { name, file: excerpt.file }) : tf(SEND_TEXT.promptOutside, { name }));
+  if (!text) return;
+  const sent = await api.createAgentTask({ employee: employee.id, text: messageWithExcerpt(text, excerpt), title: text.split('\n')[0].slice(0, 200) });
+  const task = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: tf(SEND_TEXT.waiting, { name }), cancellable: true }, async (_progress, token) => {
+    let current = sent;
+    while (!isFinalTask(current.state) && !token.isCancellationRequested) {
+      await new Promise((resolve) => setTimeout(resolve, deps.pollMs ?? 2000));
+      current = (await api.getAgentTask(sent.id)).task;
+    }
+    return current;
+  });
+  if (task.state === 'Completed') {
+    await vscode.commands.executeCommand('armada.showResult', tf(SEND_TEXT.answer, { name }), { note: t(SEND_TEXT.outside), answer: withoutOutsideMarks(task.resultText ?? ''), question: text, id: task.id });
+  } else if (isFinalTask(task.state)) {
+    void vscode.window.showWarningMessage(`Armada: ${tf(SEND_TEXT.failed, { name, reason: task.errorText ?? task.state })}`);
+  } else {
+    void vscode.window.showInformationMessage(`Armada: ${tf(SEND_TEXT.goesOn, { name })}`);
+  }
 }
 
 /** What goes with a message from the editor: the file, and the lines selected in it. */
@@ -331,22 +355,18 @@ function editorExcerpt(fromEditor: boolean): EditorExcerpt | undefined {
   return { file: vscode.workspace.asRelativePath(document.uri), language: document.languageId, text: selection.isEmpty ? '' : document.getText(selection), first: selection.start.line + 1, last };
 }
 
-/** Asks what to send, then sends it to the employee in a new conversation on the open vessel. */
+/** Asks what to send, then sends it: in a new conversation on the open vessel, or as a task to an employee outside Armada. */
 async function send(deps: OrgChangeDeps, arg: unknown): Promise<void> {
   const excerpt = editorExcerpt(arg instanceof vscode.Uri);
-  const employeeId = await resolveEmployee(arg, (e) => e.status !== 'Retired' && isLocal(e));
-  const employee = employeeId ? await talkable(employeeId) : undefined;
-  if (!employee) return;
-  const text = await vscode.window.showInputBox({
-    title: tf(SEND_TEXT.title, { name: employee.name }),
-    prompt: excerpt ? tf(excerpt.text ? SEND_TEXT.promptSelection : SEND_TEXT.promptFile, { file: excerpt.file }) : t(SEND_TEXT.prompt),
-    ignoreFocusOut: true,
-    validateInput: (value) => (value.trim() ? undefined : t(SEND_TEXT.empty)),
-  });
-  if (!text?.trim()) return;
+  const employeeId = await resolveEmployee(arg, (e) => e.status !== 'Retired');
+  if (!employeeId) return;
+  const employee = await api.getEmployee(employeeId);
+  if (isRemote(employee)) return sendTask(deps, employee, excerpt);
+  const text = await askMessage(employee, excerpt ? tf(excerpt.text ? SEND_TEXT.promptSelection : SEND_TEXT.promptFile, { file: excerpt.file }) : t(SEND_TEXT.prompt));
+  if (!text) return;
   const vesselId = await deps.workspaceVesselId();
-  const title = text.trim().length > 60 ? `${text.trim().slice(0, 59)}\u2026` : text.trim();
-  await deps.openConversation({ title, employeeId: employee.id, vesselId, message: messageWithExcerpt(text.trim(), excerpt) });
+  const title = text.length > 60 ? `${text.slice(0, 59)}\u2026` : text;
+  await deps.openConversation({ title, employeeId: employee.id, vesselId, message: messageWithExcerpt(text, excerpt) });
 }
 
 /** Registers the commands that change the organization: hire, move, retune, trials, talk and send. */
@@ -371,7 +391,7 @@ export function registerOrgChanges(deps: OrgChangeDeps): vscode.Disposable[] {
     register('armada.employee.retune', onEmployee((id) => retune(deps, id))),
     register('armada.employee.trials', onEmployee((id) => trials(id))),
     register('armada.employee.talk', async (arg) => {
-      const employeeId = await resolveEmployee(arg, (e) => e.status !== 'Retired' && isLocal(e));
+      const employeeId = await resolveEmployee(arg, (e) => e.status !== 'Retired');
       if (employeeId) await talk(deps, employeeId);
     }),
     register('armada.employee.send', (arg) => send(deps, arg)),

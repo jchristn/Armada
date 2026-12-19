@@ -25,5 +25,18 @@ namespace Armada.Core.Services
         /// <param name="task">The task.</param>
         /// <param name="employee">The remote employee.</param>
         void Start(AgentTask task, Employee employee);
+
+        /// <summary>
+        /// Stop following a task that was cancelled, and cancel it at the agent. Does nothing for a task that is not being sent.
+        /// </summary>
+        /// <param name="taskId">Task id.</param>
+        void Stop(string taskId);
+
+        /// <summary>
+        /// Whether this Admiral is sending or following a task now.
+        /// </summary>
+        /// <param name="taskId">Task id.</param>
+        /// <returns>True while it is.</returns>
+        bool IsSending(string taskId);
     }
 }

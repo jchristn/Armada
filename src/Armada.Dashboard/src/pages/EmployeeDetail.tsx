@@ -13,6 +13,7 @@ import RetireEmployeeDialog from '../components/employees/RetireEmployeeDialog';
 import EmployeeAuthorityTab from '../components/executives/EmployeeAuthorityTab';
 import MoveEmployeeDialog from '../components/organization/MoveEmployeeDialog';
 import RemoteAgentPanel from '../components/a2a/RemoteAgentPanel';
+import SendTaskDialog from '../components/a2a/SendTaskDialog';
 import PlaceFreezeDialog from '../components/freezes/PlaceFreezeDialog';
 import ActionMenu from '../components/shared/ActionMenu';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
@@ -27,6 +28,7 @@ import { useNotifications } from '../context/NotificationContext';
 import { buildEmployeeDuplicatePayload } from '../lib/duplicates';
 import { conversationPath, executivePath } from '../lib/askNavigation';
 import { employeeHref, jobTitle, listWorkingEmployees } from '../lib/employees';
+import { agentTaskHref } from '../lib/agentTasks';
 import { isRemote } from '../lib/remoteAgents';
 import { freezeByEmployee, FREEZES_PATH } from '../lib/freezes';
 import { loginIdentity } from '../lib/runtimeLogins';
@@ -61,6 +63,7 @@ export default function EmployeeDetail() {
   const [freezing, setFreezing] = useState(false);
   const [moving, setMoving] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [sending, setSending] = useState(false);
   const [showJson, setShowJson] = useState(false);
   const loginOptions = useRuntimeLoginOptions();
   const names = {
@@ -168,6 +171,7 @@ export default function EmployeeDetail() {
         actions={(
           <>
             {employee.hasOffice && !retired && <Link className="btn btn-sm" to={executivePath(employee.id)} title={t('Open the conversations with this executive.')}>{t('Talk')}</Link>}
+            {!retired && isRemote(employee) && <button type="button" className="btn btn-sm" onClick={() => setSending(true)} title={t('Send the agent behind this employee a task. Its answer comes back as the result.')}>{t('Send a task')}</button>}
             {!employee.hasOffice && !retired && !isRemote(employee) && <button type="button" className="btn btn-sm" onClick={() => void handleTalk()} disabled={starting} title={t('Start a conversation with this employee. It answers with its own tools, and its manager sees it.')}>{t('Talk')}</button>}
             {canChange && <button type="button" className="btn btn-primary btn-sm" onClick={() => setEditing(true)} title={t('Change this employee\'s name, manager, duties, instructions and captains.')}>{t('Edit')}</button>}
             <ActionMenu id={`employee-${employee.id}`} items={[
@@ -192,6 +196,7 @@ export default function EmployeeDetail() {
         setEmployee(saved);
         pushToast('success', t('Employee "{{name}}" saved.', { name: saved.name }));
       }} />
+      {sending && <SendTaskDialog employee={employee} onClose={() => setSending(false)} onSent={(task) => navigate(agentTaskHref(task.id))} />}
       {moving && <MoveEmployeeDialog employee={employee} onClose={() => setMoving(false)} onMoved={() => { setMoving(false); pushToast('success', t('{{name}} moved.', { name: employee.name })); void load(); }} />}
       {freezing && <PlaceFreezeDialog scopes={['Employee', 'Subtree']} scopeId={employee.id} name={employee.name} onClose={() => setFreezing(false)} onPlaced={() => { setFreezing(false); void load(); }} />}
       <RetireEmployeeDialog employee={retiring ? employee : null} onClose={() => setRetiring(false)} onRetired={(saved) => {

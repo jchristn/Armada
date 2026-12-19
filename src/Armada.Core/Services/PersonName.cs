@@ -23,5 +23,17 @@ namespace Armada.Core.Services
             int at = (user.Email ?? String.Empty).IndexOf('@', StringComparison.Ordinal);
             return at > 0 ? user.Email!.Substring(0, at) : userId;
         }
+
+        /// <summary>
+        /// Name a person in a record that people read: their name when they gave one, else their address, else their id.
+        /// </summary>
+        /// <param name="user">The person, or null when they are gone.</param>
+        /// <param name="userId">Their id.</param>
+        /// <returns>The name or address, on one line.</returns>
+        public static string InRecords(UserMaster? user, string userId)
+        {
+            if (user == null || String.IsNullOrWhiteSpace(user.FirstName + user.LastName) && !String.IsNullOrWhiteSpace(user.Email)) return user?.Email.Trim() ?? userId;
+            return Of(user, userId);
+        }
     }
 }

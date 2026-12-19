@@ -42,6 +42,7 @@ namespace Armada.Server.A2A
             ArgumentNullException.ThrowIfNull(eventQueue);
             A2ACaller caller = _Services.Callers.Of(context.Call) ?? throw new A2AProtocolException(A2AErrorCode.InvalidRequest, "Authentication required.", Code("NotAuthorized"));
             A2ATelemetry.Request("SendMessage");
+            if (!String.IsNullOrEmpty(context.TaskId)) A2ATrace.Remember(context.TaskId);
 
             if (context.IsContinuation)
             {
@@ -63,7 +64,17 @@ namespace Armada.Server.A2A
                 PeerAdmission admission = await _Services.Peers.AdmitAsync(caller, employee, token).ConfigureAwait(false);
                 if (!admission.Allowed)
                     throw new A2AProtocolException(A2AErrorCode.InvalidRequest, admission.Message ?? "This peer may not send a task now.", Code(admission.Code ?? "Forbidden"));
-                position = await _Services.Peers.PlaceAsync(caller, employee, options.Hop, context.ContextId, context.Message.ReferenceTaskIds, token).ConfigureAwait(false);
+                List<string> references = new List<string>(context.Message.ReferenceTaskIds ?? new List<string>());
+                if (!String.IsNullOrEmpty(options.Chain?.LineageId)) references.Add(options.Chain.LineageId);
+                try
+                {
+                    position = await _Services.Peers.PlaceAsync(caller, employee, options.Chain?.Hop ?? options.Hop, context.ContextId, references, token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is GuardTrippedException || ex is FrozenException)
+                {
+                    A2ATelemetry.Task("rejected");
+                    throw new A2AProtocolException(A2AErrorCode.InvalidRequest, ex.Message, Code(ex is FrozenException ? "Frozen" : "GuardTripped"));
+                }
             }
 
             string? conversationId = await EarlierConversationAsync(context, token).ConfigureAwait(false);
@@ -76,7 +87,7 @@ namespace Armada.Server.A2A
                 Text = text,
                 Title = options.Title,
                 VesselId = options.VesselId,
-                Hop = position != null ? Math.Max(0, position.Hop - 1) : Math.Max(0, options.Hop ?? 0),
+                Hop = position != null ? Math.Max(0, position.Hop - 1) : Math.Max(0, options.Chain?.Hop ?? options.Hop ?? 0),
                 LineageId = position?.LineageId,
                 Depth = position?.Depth ?? 1
             }, token).ConfigureAwait(false);
@@ -303,7 +314,7 @@ namespace Armada.Server.A2A
             }
             catch (JsonException)
             {
-                throw A2AProtocolException.InvalidParams("The message metadata is not what Armada reads: vesselId and title are strings, hop is a number.", Code("InvalidArgument"));
+                throw A2AProtocolException.InvalidParams("The message metadata is not what Armada reads: vesselId and title are strings, hop is a number, armada.dev is an object.", Code("InvalidArgument"));
             }
         }
 

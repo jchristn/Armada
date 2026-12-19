@@ -75,11 +75,13 @@ namespace Armada.Core.Services.Remote
                 Text = text,
                 Duty = task.Duty,
                 TaskId = task.Id,
-                ContextId = task.LineageId ?? task.Id,
+                ContextId = await ChainContextAsync(agent.TenantId ?? Constants.DefaultTenantId, task, token).ConfigureAwait(false),
                 Hop = task.Hop,
                 TimeoutSeconds = _Settings.RemoteEmployees.TaskTimeoutSeconds
             };
 
+            // The HTTP client sends the span's context with every request of the task.
+            using Activity? span = A2ATrace.StartRemoteTask(task);
             Stopwatch watch = Stopwatch.StartNew();
             RemoteRunResult result;
             try
@@ -104,8 +106,16 @@ namespace Armada.Core.Services.Remote
             result.Text = RemoteResultText.Wrap(Compose(result.RawText, result.DataJson), employee.Handle ?? employee.Name);
             await _Remotes.NoteReachAsync(agent, result.Unreachable ? result.Error : null, CancellationToken.None).ConfigureAwait(false);
             PeerTelemetry.RemoteTask(agent.Protocol.ToString(), result.State.ToString(), watch.Elapsed.TotalSeconds);
+            if (result.State != Enums.AgentTaskStateEnum.Completed) span?.SetStatus(ActivityStatusCode.Error);
             _Logging.Debug(_Header + "task " + task.Id + " to " + employee.Id + " ended " + result.State + (result.Error == null ? "" : ": " + result.Error));
             return result;
+        }
+
+        // The whole chain keeps one context: the one of whoever started it, so that work that comes back joins its lineage.
+        private async Task<string> ChainContextAsync(string tenantId, AgentTask task, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(task.LineageId)) return task.Id;
+            return await _Database.RemoteAgents.FindPeerContextAsync(tenantId, task.LineageId, token).ConfigureAwait(false) ?? task.LineageId;
         }
 
         private static string? Compose(string? text, string? data)

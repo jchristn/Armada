@@ -52,6 +52,10 @@ namespace Test.Shared.Suites.Services
                 Case("timeout_cancels", "An agent that does not finish in time is cancelled at the agent and counts as unreachable", TestTags.Negative, TimeoutAsync),
                 Case("consult_outside", "Sending work to a remote employee needs ConsultOutside for it, and an unavailable one refuses with RemoteUnavailable", TestTags.Negative, ConsultOutsideAsync),
                 Case("question_task", "A question to a remote report is sent to its agent and its task completes with the wrapped answer", TestTags.Positive, QuestionAsync),
+                Case("person_asks", "A person sends a remote employee a task: it completes with the wrapped answer, and its history names the person", TestTags.Positive, PersonAsksAsync),
+                Case("person_ask_refused", "A run, an unknown employee, a missing text, an agent that takes no work and an employee that runs no turns are refused, and no task is made", TestTags.Negative, PersonAskRefusedAsync),
+                Case("person_cancels", "Cancelling a task a remote agent works on cancels it at the agent, and its history names who cancelled", TestTags.Positive, PersonCancelsAsync),
+                Case("lost_task_ends", "A task no Admiral follows any more fails in the sweep and says so, and one still followed goes on", TestTags.Negative, LostTaskAsync),
                 Case("tree_guards", "Hiring a remote employee goes through the hiring service: a manager at the Span limit or one at the TreeDepth limit is refused, for an added agent and an accepted draft", TestTags.Negative, TreeGuardsAsync),
                 Case("announcement_lifetime", "A peer's announcement makes a draft a person accepts into a tree, a renewal keeps it, and a lapsed one is unavailable", TestTags.Positive, AnnouncementAsync),
                 Case("remote_stage", "A stage of a remote employee goes to its agent and completes with the wrapped report; an unavailable one waits with RemoteUnavailable", TestTags.Positive, RemoteStageAsync),
@@ -118,12 +122,19 @@ namespace Test.Shared.Suites.Services
             AssertTrue(refreshed.CardChanges.Any(c => c.Contains("deploy", StringComparison.Ordinal)), "a new skill");
             AssertFalse((refreshed.Agent.CardJson ?? "").Contains("deploys", StringComparison.Ordinal), "the old card is still the one used");
             AssertNotNull(await new RemoteTaskSender(rig.Db, rig.Sender, rig.Consult, rig.Logging).RefuseAsync(rig.Fx.Admin, refreshed.Employee, default), "no work while the change waits");
+            InboxService inbox = new InboxService(rig.Db, rig.Logging);
+            InboxItem waiting = (await inbox.EnumerateAsync(rig.Fx.Admin, new EnumerationQuery { MaxResults = 100 })).Objects.Single(i => i.Kind == InboxItemKinds.CardChanged);
+            AssertEqual("/employees/" + added.Employee.Id + "?tab=agent-card", waiting.Href, "Needs You opens the change");
+            AssertEqual("Agent Card changed: " + added.Employee.Name, waiting.Title);
+            AuthContext stranger = AuthContext.Authenticated(rig.Fx.Admin.TenantId!, "usr_stranger", false, false, "Session");
+            AssertEqual(0L, await inbox.CountAsync(stranger, new[] { InboxItemKinds.CardChanged }), "not for a person who does not own the employee");
 
             await AssertThrowsAsync<UnauthorizedAccessException>(() => rig.Remotes.AcceptCardAsync(rig.Fx.RunOf(rig.Fx.Vp), added.Employee.Id), "a run");
             RemoteEmployee accepted = await rig.Remotes.AcceptCardAsync(rig.Fx.Admin, added.Employee.Id);
             AssertEqual(RemoteAgentStateEnum.Available, accepted.Agent.State);
             AssertContains("deploys", accepted.Agent.CardJson ?? "");
             AssertNull(accepted.Agent.PendingCardJson);
+            AssertEqual(0L, await inbox.CountAsync(rig.Fx.Admin, new[] { InboxItemKinds.CardChanged }), "answered");
             await AssertThrowsAsync<InvalidOperationException>(() => rig.Remotes.AcceptCardAsync(rig.Fx.Admin, added.Employee.Id), "nothing waits");
             AssertEqual("card_changed,card_accepted", String.Join(",", changes.Select(c => c.Change)));
         }
@@ -221,6 +232,7 @@ namespace Test.Shared.Suites.Services
             RemoteEmployee remote = await rig.AddAsync(agent, DutyEnum.Judge);
             await rig.GiveManageAsync(rig.Fx.Director);
             await rig.Fx.GrantAsync(rig.Fx.Director, AuthorityKindEnum.ConsultOutside, null, new AuthorityScope(AuthorityScopeKindEnum.RemoteEmployee, remote.Employee.Id));
+            using System.Diagnostics.Activity asking = new System.Diagnostics.Activity("test.asking").Start();
             AssignWorkResult result = await rig.Tasks.AssignAsync(rig.Fx.RunOf(rig.Fx.Director), new AssignWorkRequest { Employee = remote.Employee.Id, Kind = AgentTaskKindEnum.Question, Instructions = "How far along is the release?" });
             AgentTask task = result.Task ?? throw new AssertionException("no task: " + result.Code + " " + result.Message);
             AgentTask? done = null;
@@ -235,6 +247,91 @@ namespace Test.Shared.Suites.Services
             AssertTrue(UntrustedContent.HasBlock(done!.ResultText), "the answer is wrapped");
             AssertContains("on track", done.ResultText ?? "");
             AssertContains("How far along", String.Join("|", agent.Received));
+            AssertTrue(agent.Traces.Any(t => t.Contains(asking.TraceId.ToHexString(), StringComparison.Ordinal)), "the agent gets the trace: " + String.Join(" ", agent.Traces));
+        }
+
+        private static async Task PersonAsksAsync(Rig rig)
+        {
+            using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Outside Reviewer");
+            agent.AnswerText = "The release is on track.";
+            RemoteEmployee remote = await rig.AddAsync(agent, DutyEnum.Judge);
+            UserMaster person = (await rig.Db.Users.ReadByIdAsync(rig.Fx.Admin.UserId!))!;
+            person.FirstName = "Ada";
+            person.LastName = "Park";
+            await rig.Db.Users.UpdateAsync(person);
+            AssignWorkResult result = await rig.Tasks.AskAsync(rig.Fx.Admin, new AgentTaskCreateRequest { Employee = remote.Employee.Name, Text = "Is it ready?\nLook at the notes too." });
+            AgentTask task = result.Task ?? throw new AssertionException("no task: " + result.Code + " " + result.Message);
+            AssertEqual("Is it ready?", task.Title, "the first line");
+            AssertNotNull(task.LineageId, "its own lineage");
+            AgentTask done = await rig.EndOfAsync(task.Id);
+            AssertEqual(AgentTaskStateEnum.Completed, done.State, done.ErrorText);
+            AssertEqual(AgentTaskCallerKindEnum.Person, done.CallerKind);
+            AssertTrue(UntrustedContent.HasBlock(done.ResultText), "wrapped");
+            AssertContains("Look at the notes too.", String.Join("|", agent.Received));
+            AgentTaskDetail detail = await rig.Tasks.ReadAsync(rig.Fx.Admin, task.Id);
+            AssertEqual("Ada Park asked; sent to the agent of " + remote.Employee.Name + ".", detail.Events[0].Text);
+            AssertFalse(detail.Events.Any(e => (e.Text ?? "").Contains("usr_", StringComparison.Ordinal)), "no raw user id in the history");
+        }
+
+        private static async Task PersonAskRefusedAsync(Rig rig)
+        {
+            using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Outside Reviewer");
+            RemoteEmployee remote = await rig.AddAsync(agent, DutyEnum.Judge);
+            AgentTaskCreateRequest ask = new AgentTaskCreateRequest { Employee = remote.Employee.Id, Text = "Is it ready?" };
+            AssertEqual("PersonOnly", (await rig.Tasks.AskAsync(rig.Fx.RunOf(rig.Fx.Director), ask)).Code, "a run uses assign_work");
+            AssertEqual(EmployeeWriteStatusEnum.NotFound, (await rig.Tasks.AskAsync(rig.Fx.Employees.AdminB, ask)).Status, "another tenant");
+            AssertEqual(EmployeeWriteStatusEnum.NotFound, (await rig.Tasks.AskAsync(rig.Fx.Admin, new AgentTaskCreateRequest { Employee = "Nobody", Text = "x" })).Status, "no such employee");
+            AssertEqual(EmployeeWriteStatusEnum.Invalid, (await rig.Tasks.AskAsync(rig.Fx.Admin, new AgentTaskCreateRequest { Employee = remote.Employee.Id })).Status, "no text");
+            AssertEqual(EmployeeWriteStatusEnum.Invalid, (await rig.Tasks.AskAsync(rig.Fx.Admin, new AgentTaskCreateRequest { Employee = rig.Fx.Builder.Id, Text = "x" })).Status, "runs no turns");
+            Employee mine = await rig.Fx.Employees.HireAsync(rig.Fx.Employees.UserA, "Mine");
+            AssertEqual(EmployeeWriteStatusEnum.NotFound, (await rig.Tasks.AskAsync(rig.Fx.Employees.OtherA, new AgentTaskCreateRequest { Employee = mine.Id, Text = "x" })).Status, "a private employee of someone else");
+            FreezeRegistry freezes = new FreezeRegistry(rig.Db, rig.Logging);
+            Freeze freeze = await freezes.PlaceAsync(new Freeze { TenantId = EmployeeFixture.TenantA, Scope = FreezeScopeEnum.Subtree, ScopeId = rig.Fx.Director.Id, Reason = "stop" });
+            await AssertThrowsAsync<FrozenException>(() => rig.Tasks.AskAsync(rig.Fx.Admin, ask), "a freeze on its manager's team holds what would leave");
+            AssertTrue(await freezes.ReleaseAsync(freeze, rig.Fx.Admin.UserId, "test", "go on"), "released");
+            RemoteAgent stored = (await rig.Db.RemoteAgents.ReadAsync(remote.Employee.Id))!;
+            stored.State = RemoteAgentStateEnum.CardChanged;
+            await rig.Db.RemoteAgents.UpdateAsync(stored);
+            AssertEqual("RemoteUnavailable", (await rig.Tasks.AskAsync(rig.Fx.Admin, ask)).Code, "its card waits for a person");
+            AssertEqual(0, (await rig.Db.AgentTasks.EnumerateUnfinishedAsync(50)).Count, "no task was made");
+            AssertEqual(0, agent.Received.Count, "and nothing left");
+
+            Armada.Core.Services.Ask.ConversationService conversations = new Armada.Core.Services.Ask.ConversationService(rig.Db, rig.Settings, rig.Logging);
+            await AssertThrowsAsync<ArgumentException>(() => conversations.CreateConversationAsync(rig.Fx.Admin, new ConversationCreateRequest { EmployeeId = remote.Employee.Id }), "a conversation");
+        }
+
+        private static async Task PersonCancelsAsync(Rig rig)
+        {
+            using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Slow Reviewer");
+            agent.Hang = true;
+            RemoteEmployee remote = await rig.AddAsync(agent, DutyEnum.Judge);
+            AgentTask task = (await rig.Tasks.AskAsync(rig.Fx.Admin, new AgentTaskCreateRequest { Employee = remote.Employee.Id, Text = "Take your time." })).Task!;
+            for (int i = 0; i < 200 && (await rig.Db.AgentTasks.ReadAsync(task.Id))!.State != AgentTaskStateEnum.Working; i++) await Task.Delay(100);
+            AgentTask cancelled = await rig.Tasks.CancelAsync(rig.Fx.Admin, task.Id);
+            AssertEqual(AgentTaskStateEnum.Canceled, cancelled.State);
+            AssertContains("usr_employees_admin_a@example.com cancelled it.", cancelled.ErrorText ?? "", "who, by address when they gave no name");
+            for (int i = 0; i < 200 && agent.Cancelled.IsEmpty; i++) await Task.Delay(100);
+            AssertTrue(!agent.Cancelled.IsEmpty, "the agent was told");
+            for (int i = 0; i < 200 && rig.Tasks.Remote!.IsSending(task.Id); i++) await Task.Delay(100);
+            AssertFalse(rig.Tasks.Remote!.IsSending(task.Id), "nobody follows it any more");
+            AssertEqual(AgentTaskStateEnum.Canceled, (await rig.Db.AgentTasks.ReadAsync(task.Id))!.State, "the agent's end changes nothing");
+        }
+
+        private static async Task LostTaskAsync(Rig rig)
+        {
+            using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Slow Reviewer");
+            agent.Hang = true;
+            RemoteEmployee remote = await rig.AddAsync(agent, DutyEnum.Judge);
+            AgentTask lost = await rig.TaskAsync(remote.Employee, "Lost");
+            AssertEqual(0, await rig.Tasks.SweepAsync(), "a task just made may still start");
+            rig.Tasks.LostAfter = TimeSpan.Zero;
+            AgentTask followed = (await rig.Tasks.AskAsync(rig.Fx.Admin, new AgentTaskCreateRequest { Employee = remote.Employee.Id, Text = "Take your time." })).Task!;
+            AssertEqual(1, await rig.Tasks.SweepAsync());
+            AgentTask ended = (await rig.Db.AgentTasks.ReadAsync(lost.Id))!;
+            AssertEqual(AgentTaskStateEnum.Failed, ended.State);
+            AssertContains("Ask again", ended.ErrorText ?? "");
+            AssertFalse(AgentTaskStates.IsFinal((await rig.Db.AgentTasks.ReadAsync(followed.Id))!.State), "the other goes on");
+            await rig.Tasks.CancelAsync(rig.Fx.Admin, followed.Id);
         }
 
         private static async Task TreeGuardsAsync(Rig rig)
@@ -407,6 +504,19 @@ namespace Test.Shared.Suites.Services
                 {
                     Name = name, Protocol = RemoteProtocolEnum.A2A, Endpoint = agent.BaseUrl, Duties = new List<DutyEnum> { duty }, ParentEmployeeId = Fx.Director.Id
                 });
+            }
+
+            internal async Task<AgentTask> EndOfAsync(string taskId)
+            {
+                AgentTask? task = null;
+                for (int i = 0; i < 300; i++)
+                {
+                    task = await Db.AgentTasks.ReadAsync(taskId);
+                    if (task != null && AgentTaskStates.IsFinal(task.State)) break;
+                    await Task.Delay(100);
+                }
+
+                return task!;
             }
 
             internal Task<AgentTask> TaskAsync(Employee employee, string text)

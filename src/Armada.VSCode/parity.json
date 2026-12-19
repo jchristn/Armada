@@ -1369,6 +1369,14 @@
     },
     {
       "kind": "api",
+      "key": "createAgentTask",
+      "status": "implemented",
+      "surface": "command:armada.employee.send",
+      "milestone": "V5",
+      "notes": "Agent tasks (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "createBatteryPack",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2730,10 +2738,10 @@
     {
       "kind": "api",
       "key": "getAgentTask",
-      "status": "not-applicable",
-      "surface": "",
-      "milestone": "",
-      "notes": "Tasks arrive from other agents and are followed on the dashboard, with the CLI or over MCP; a person sends work from the editor with armada.employee.send"
+      "status": "implemented",
+      "surface": "command:armada.employee.send",
+      "milestone": "V5",
+      "notes": "Agent tasks (2.0.0)"
     },
     {
       "kind": "api",
