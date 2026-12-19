@@ -74,7 +74,7 @@ namespace Test.Shared.Suites.E2E
             ChatConnection connection = (await world.Person.Chat.CreateConnectionAsync(new ChatConnectionRequest { Name = "acme", Provider = ChatProviderEnum.Slack, BotToken = "xoxb-scripted-story", AppToken = "xapp-scripted-story" }).ConfigureAwait(false))!;
             await world.Person.Chat.CreateLinkAsync(new ChatLinkRequest { ConnectionId = connection.Id, ChannelId = "C1", Kind = ChatLinkKindEnum.TeamFeed, Employee = executive.Id }).ConfigureAwait(false);
             ChatLinkCodeResult code = (await world.Person.Chat.CreateLinkCodeAsync(connection.Id).ConfigureAwait(false))!;
-            await chat.People.ClaimAsync(connection, "U1", null, code.Code, token).ConfigureAwait(false);
+            await chat.People.ClaimAsync(connection, "U1", null, code.Code, null, token).ConfigureAwait(false);
 
             world.Organization.Play(world.Captain.Name, run =>
             {
