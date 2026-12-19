@@ -41,8 +41,8 @@ namespace Armada.Server.A2A
             List<Armada.Core.Models.Artifact> stored = new List<Armada.Core.Models.Artifact>();
             List<Part> files = (message.Parts ?? new List<Part>()).Where(p => p.Raw != null).ToList();
             if (files.Count == 0) return stored;
-            if (_Artifacts == null) throw A2AProtocolException.InvalidParams("This server takes no files.", EmployeeA2AHandler.Code("InvalidArgument"));
-            if (files.Count > MaxFiles) throw A2AProtocolException.InvalidParams("A message has at most " + MaxFiles + " files.", EmployeeA2AHandler.Code("InvalidArgument"));
+            if (_Artifacts == null) throw A2AErrors.Refusal(A2AErrorCode.InvalidParams, "This server takes no files.", "InvalidArgument");
+            if (files.Count > MaxFiles) throw A2AErrors.Refusal(A2AErrorCode.InvalidParams, "A message has at most " + MaxFiles + " files.", "InvalidArgument");
             try
             {
                 for (int i = 0; i < files.Count; i++)
@@ -62,7 +62,7 @@ namespace Armada.Server.A2A
             {
                 await DiscardAsync(caller, stored).ConfigureAwait(false);
                 string code = ex is SecretContentRefusedException ? SecretContentRefusedException.ErrorCode : ex is StorageLimitExceededException ? "StorageLimitExceeded" : "InvalidArgument";
-                throw A2AProtocolException.InvalidParams(ex.Message, EmployeeA2AHandler.Code(code));
+                throw A2AErrors.Refusal(A2AErrorCode.InvalidParams, ex.Message, code);
             }
         }
 
