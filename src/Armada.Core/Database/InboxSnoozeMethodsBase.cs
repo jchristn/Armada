@@ -60,6 +60,17 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<HashSet<string>> ReadActiveKindsAsync(string userId, DateTime nowUtc, CancellationToken token = default)
+        {
+            List<string> kinds = await _Sql.QueryAsync("SELECT DISTINCT kind FROM inbox_snoozes WHERE user_id = @user_id AND until_utc > @now;", cmd =>
+            {
+                _Sql.Add(cmd, "@user_id", userId);
+                _Sql.AddDate(cmd, "@now", nowUtc);
+            }, reader => reader.GetString(0), token).ConfigureAwait(false);
+            return new HashSet<string>(kinds, StringComparer.Ordinal);
+        }
+
+        /// <inheritdoc />
         public Task<int> DeletePastAsync(DateTime nowUtc, CancellationToken token = default)
         {
             return ExecuteAsync("DELETE FROM inbox_snoozes WHERE until_utc <= @now;", cmd => _Sql.AddDate(cmd, "@now", nowUtc), token);

@@ -1,5 +1,8 @@
 namespace Armada.Core.Models
 {
+    using System;
+    using System.Collections.Generic;
+
     /// <summary>
     /// What one pass of the wake scheduler did.
     /// </summary>
@@ -44,6 +47,11 @@ namespace Armada.Core.Models
         /// Wakes that wait for the tenant's concurrency limit.
         /// </summary>
         public int Waiting { get; set; } = 0;
+
+        /// <summary>
+        /// Tenants whose concurrency limit this pass found reached, so that the other waiting wakes read nothing.
+        /// </summary>
+        internal HashSet<string> Full { get; } = new HashSet<string>(StringComparer.Ordinal);
 
         /// <summary>
         /// Running wakes settled because their turn ended without an outcome.

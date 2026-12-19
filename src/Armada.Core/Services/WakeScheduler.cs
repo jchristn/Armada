@@ -441,6 +441,12 @@ namespace Armada.Core.Services
 
         private async Task StartAsync(Wake wake, WakePass pass, CancellationToken token)
         {
+            if (pass.Full.Contains(wake.TenantId) && String.Equals(wake.ClaimedBy, Holder, StringComparison.Ordinal))
+            {
+                pass.Waiting++;
+                return;
+            }
+
             StandingOrder? order = await _Database.StandingOrders.ReadAsync(wake.StandingOrderId, token).ConfigureAwait(false);
             if (order == null)
             {
@@ -486,6 +492,7 @@ namespace Armada.Core.Services
 
             if (await _Database.Wakes.CountRunningAsync(order.TenantId, token).ConfigureAwait(false) >= _Settings.Wakes.MaxConcurrent)
             {
+                pass.Full.Add(order.TenantId);
                 pass.Waiting++;
                 return;
             }

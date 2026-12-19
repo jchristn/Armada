@@ -387,7 +387,8 @@ namespace Armada.Core.Services.Ask
         {
             RequireOwner(auth);
             EnumerationResult<Conversation> result = await _Database.Conversations.EnumerateAsync(auth.TenantId!, auth.UserId!, request ?? new ConversationEnumerateRequest(), token).ConfigureAwait(false);
-            foreach (Conversation conversation in result.Objects) await DecorateAsync(conversation, token).ConfigureAwait(false);
+            Dictionary<string, int> active = await _Database.TrackedWork.CountByConversationsAsync(auth.TenantId!, result.Objects.Select(c => c.Id).ToList(), TrackedWorkStateEnum.Active, token).ConfigureAwait(false);
+            foreach (Conversation conversation in result.Objects) await DecorateAsync(conversation, active.GetValueOrDefault(conversation.Id), token).ConfigureAwait(false);
             return result;
         }
 
@@ -1125,8 +1126,14 @@ namespace Armada.Core.Services.Ask
 
         private async Task DecorateAsync(Conversation conversation, CancellationToken token)
         {
+            long active = await _Database.TrackedWork.CountByConversationAsync(conversation.TenantId!, conversation.Id, TrackedWorkStateEnum.Active, token).ConfigureAwait(false);
+            await DecorateAsync(conversation, (int)active, token).ConfigureAwait(false);
+        }
+
+        private async Task DecorateAsync(Conversation conversation, int activeWork, CancellationToken token)
+        {
             await RefreshReadersAsync(conversation, token).ConfigureAwait(false);
-            conversation.ActiveWorkCount = (int)await _Database.TrackedWork.CountByConversationAsync(conversation.TenantId!, conversation.Id, TrackedWorkStateEnum.Active, token).ConfigureAwait(false);
+            conversation.ActiveWorkCount = activeWork;
             conversation.ActiveTurnId = ActiveTurnResolver?.Invoke(conversation.Id);
             conversation.CliPermission = await ResolveCliPermissionAsync(conversation, token).ConfigureAwait(false);
         }
