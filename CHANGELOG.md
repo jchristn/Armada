@@ -206,6 +206,18 @@ All notable changes to Armada are documented in this file.
 - Approvals name the outside agent that waits, and the exposure screens state what callers can make an employee do.
 - `PUT /api/v1/employees/{id}/exposure` and `PUT /api/v1/outbound/allowed-networks` refuse a request without their field.
 - `armada a2a send` follows the agent's card, and A2A errors carry a cause and an `armadaCode`.
+- **Employees act between requests.** A standing order wakes an employee on a schedule that backs off while nothing changes;
+  webhooks, events and GitHub can trigger it. Each employee has an inbox, notes it keeps, and a desk its manager reads.
+  See `docs/STANDING_ORDERS.md` and `docs/TRIGGERS.md`.
+- **Briefs, reports and notifications.** Executives file briefs; each person chooses what reaches them at once, what waits
+  for the next brief, and quiet hours. Signed notification endpoints receive the events they ask for.
+- **Plans say who does each slice and why it fits.** A slice too large for its captain is found before dispatch, the cheapest
+  employee that fits is chosen, and a person can give a slice to somebody else. See `docs/WORK_BREAKDOWN.md`.
+- **Work without a repository,** in a scratch workspace or none, with stored artifacts, viewers and a file browser.
+- **Tool servers** are registered once and granted to an employee, and pipelines can be composed for one piece of work. Runs
+  on a Harbor do not receive tool servers yet.
+- Work for a duty that nobody holds is refused with `NoEmployeeForDuty`, and `RemoteUnavailable` has its own recovery limit.
+- The dashboard, TUI, CLI, mobile app and VS Code show all of this in every shipped language.
 - VS Code: command titles, settings, notifications and prompts appear in every shipped language, and two commands open the
   changelog and the Discord server. The TUI can bring a retired employee back.
 
