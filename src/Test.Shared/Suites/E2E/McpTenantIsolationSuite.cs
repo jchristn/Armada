@@ -167,7 +167,7 @@ namespace Test.Shared.Suites.E2E
             "merge_queue", "employees", "memories", "prompt_templates", "pipelines", "playbooks", "workflow_profiles",
             "project_profiles", "skills", "check_runs", "vessel_import_batch", "fleet_action", "fleet_action_run",
             "inbox", "cli_permission_rules", "cli_permission_requests", "blackbox", "runtime_logins", "artifacts",
-            "scratch_workspaces", "tool_servers"
+            "scratch_workspaces", "tool_servers", "propagations", "outward_posts"
         };
 
         private SecurityTestServer? _Server;
@@ -771,6 +771,9 @@ namespace Test.Shared.Suites.E2E
                 release.Summary = _Marker;
                 release = await db.Releases.CreateAsync(release).ConfigureAwait(false);
                 _Ids["release"] = release.Id;
+
+                await db.OutwardPosts.CreateAsync(new OutwardPost { TenantId = tenant, UserId = user, VesselId = vessel.Id, ReleaseId = release.Id, Channel = "github:iso/iso/issues", Target = "1", Text = _Marker }).ConfigureAwait(false);
+                await db.Propagations.TryCreateAsync(new Propagation { TenantId = tenant, UserId = user, ReleaseId = release.Id, SourceVesselId = vessel.Id, SourceVesselName = _Marker, CauseLineageId = "lin_iso", RootLineageId = "lin_iso" }).ConfigureAwait(false);
 
                 FleetAction action = new FleetAction();
                 action.TenantId = tenant;

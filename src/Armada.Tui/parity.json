@@ -3535,6 +3535,14 @@
     },
     {
       "kind": "api",
+      "key": "getOutwardPost",
+      "status": "implemented",
+      "tui": "ArmadaClient.Releases.GetOutwardPostAsync",
+      "workstream": "W0.2",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getPeer",
       "status": "implemented",
       "tui": "ArmadaClient.A2AManagement.GetPeerAsync",
@@ -3575,6 +3583,14 @@
     },
     {
       "kind": "api",
+      "key": "getPropagation",
+      "status": "implemented",
+      "tui": "ArmadaClient.Releases.GetPropagationAsync",
+      "workstream": "W0.2",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getProxySessionContext",
       "status": "implemented",
       "tui": "ArmadaClient.Auth.GetProxySessionContextAsync",
@@ -3599,11 +3615,27 @@
     },
     {
       "kind": "api",
+      "key": "getReleaseAudit",
+      "status": "implemented",
+      "tui": "ArmadaClient.Releases.GetAuditAsync",
+      "workstream": "W0.2",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getReleaseGitHubPullRequests",
       "status": "implemented",
       "tui": "ArmadaClient.Releases.GetGitHubPullRequestsAsync",
       "workstream": "W0.2",
       "notes": "Releases"
+    },
+    {
+      "kind": "api",
+      "key": "getReleaseWorkflow",
+      "status": "implemented",
+      "tui": "ArmadaClient.Releases.GetWorkflowAsync",
+      "workstream": "W0.2",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -3980,6 +4012,14 @@
       "tui": "ArmadaClient.Vessels.GetReadinessAsync",
       "workstream": "W0.2",
       "notes": "Vessels | used by SetupWizardScreen"
+    },
+    {
+      "kind": "api",
+      "key": "getVesselRemoteProtection",
+      "status": "implemented",
+      "tui": "ArmadaClient.Vessels.GetRemoteProtectionAsync",
+      "workstream": "W0.2",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -4399,6 +4439,14 @@
     },
     {
       "kind": "api",
+      "key": "listFleetDependencies",
+      "status": "implemented",
+      "tui": "ArmadaClient.Fleets.ListDependenciesAsync",
+      "workstream": "W0.2",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listFleets",
       "status": "implemented",
       "tui": "ArmadaClient.Fleets.ListAsync",
@@ -4543,6 +4591,14 @@
     },
     {
       "kind": "api",
+      "key": "listOutwardPosts",
+      "status": "implemented",
+      "tui": "ArmadaClient.Releases.ListOutwardPostsAsync",
+      "workstream": "W0.2",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listPipelines",
       "status": "implemented",
       "tui": "ArmadaClient.Pipelines.ListAsync",
@@ -4572,6 +4628,14 @@
       "tui": "ArmadaClient.PromptTemplates.ListAsync",
       "workstream": "W0.2",
       "notes": "Prompt Templates"
+    },
+    {
+      "kind": "api",
+      "key": "listPropagations",
+      "status": "implemented",
+      "tui": "ArmadaClient.Releases.ListPropagationsAsync",
+      "workstream": "W0.2",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -4692,6 +4756,14 @@
       "tui": "ArmadaClient.ToolServers.ListAsync",
       "workstream": "W0.2",
       "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "listToolchains",
+      "status": "implemented",
+      "tui": "ArmadaClient.Harbors.ListToolchainsAsync",
+      "workstream": "W0.2",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -4863,6 +4935,14 @@
     },
     {
       "kind": "api",
+      "key": "openDependentUpdates",
+      "status": "implemented",
+      "tui": "ArmadaClient.Releases.OpenDependentUpdatesAsync",
+      "workstream": "W0.2",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "openRuntimeLoginTerminal",
       "status": "implemented",
       "tui": "ArmadaClient.RuntimeLogins.OpenTerminalAsync",
@@ -4884,6 +4964,14 @@
       "tui": "ArmadaClient.BlackBox.PinAsync",
       "workstream": "W0.2",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "postOutward",
+      "status": "implemented",
+      "tui": "ArmadaClient.Releases.PostOutwardAsync",
+      "workstream": "W0.2",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -5028,6 +5116,14 @@
       "tui": "ArmadaClient.ToolServers.ProbeAsync",
       "workstream": "W0.2",
       "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "probeToolchains",
+      "status": "implemented",
+      "tui": "ArmadaClient.Harbors.ProbeToolchainsAsync",
+      "workstream": "W0.2",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -5527,6 +5623,14 @@
     },
     {
       "kind": "api",
+      "key": "scanFleetDependencies",
+      "status": "implemented",
+      "tui": "ArmadaClient.Fleets.ScanDependenciesAsync",
+      "workstream": "W0.2",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "searchBlackBox",
       "status": "implemented",
       "tui": "ArmadaClient.BlackBox.SearchAsync",
@@ -5676,6 +5780,14 @@
       "tui": "ArmadaClient.Inbox.SnoozeAsync",
       "workstream": "W0.2",
       "notes": "Needs-you inbox"
+    },
+    {
+      "kind": "api",
+      "key": "startReleaseWorkflow",
+      "status": "implemented",
+      "tui": "ArmadaClient.Releases.StartWorkflowAsync",
+      "workstream": "W0.2",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",

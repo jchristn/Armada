@@ -5216,6 +5216,57 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/fleets/{id}/dependencies",
+      "auth": "Authenticated",
+      "resource": "Fleet:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<FleetDependency>",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "List a fleet's dependencies",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/fleets/{id}/dependencies/enumerate",
+      "auth": "Authenticated",
+      "resource": "Fleet:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<FleetDependency>",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Enumerate a fleet's dependencies",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/fleets/{id}/dependencies/scan",
+      "auth": "Authenticated",
+      "resource": "Fleet:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "FleetDependencyScanResult",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Scan a fleet's manifests",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/freezes",
       "auth": "Authenticated",
@@ -7869,6 +7920,74 @@
     },
     {
       "method": "GET",
+      "route": "/api/v1/outward-posts",
+      "auth": "Authenticated",
+      "resource": "OutwardPost:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<OutwardPost>"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "List outward posts",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/outward-posts",
+      "auth": "TenantAdmin",
+      "resource": "OutwardPost:Create",
+      "requestType": "OutwardPostRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "OutwardPost",
+        "400": "",
+        "404": "",
+        "429": "ApiErrorResponse"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Post where outsiders read",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/outward-posts/enumerate",
+      "auth": "Authenticated",
+      "resource": "OutwardPost:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<OutwardPost>"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Enumerate outward posts",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/outward-posts/{id}",
+      "auth": "Authenticated",
+      "resource": "OutwardPost:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "OutwardPost",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Get an outward post",
+      "experimental": false
+    },
+    {
+      "method": "GET",
       "route": "/api/v1/pipelines",
       "auth": "Authenticated",
       "resource": "Pipeline:Read",
@@ -8424,6 +8543,74 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/propagations",
+      "auth": "Authenticated",
+      "resource": "Propagation:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<Propagation>"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "List propagations",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/propagations",
+      "auth": "TenantAdmin",
+      "resource": "Propagation:Create",
+      "requestType": "PropagationOpenRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "Propagation",
+        "400": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Open dependent updates",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/propagations/enumerate",
+      "auth": "Authenticated",
+      "resource": "Propagation:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<Propagation>"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Enumerate propagations",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/propagations/{id}",
+      "auth": "Authenticated",
+      "resource": "Propagation:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "Propagation",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Get a propagation",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/push/devices",
       "auth": "Authenticated",
@@ -8611,6 +8798,23 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/releases/{id}/audit",
+      "auth": "Authenticated",
+      "resource": "Release:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "ReleaseAudit",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Get a release's audit record",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/releases/{id}/github/pull-requests/enumerate",
       "auth": "Authenticated",
@@ -8642,6 +8846,42 @@
         "Releases"
       ],
       "summary": "Refresh a release",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/releases/{id}/workflow",
+      "auth": "Authenticated",
+      "resource": "Release:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "ReleaseWorkflow",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Get a release's workflow",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/releases/{id}/workflow",
+      "auth": "TenantAdmin",
+      "resource": "Release:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "201": "ReleaseWorkflow",
+        "400": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Start a release's workflow",
       "experimental": false
     },
     {
@@ -11000,6 +11240,54 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/toolchains",
+      "auth": "Authenticated",
+      "resource": "Toolchain:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<HostToolchain>"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "List toolchains",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/toolchains/enumerate",
+      "auth": "Authenticated",
+      "resource": "Toolchain:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<HostToolchain>"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Enumerate toolchains",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/toolchains/probe",
+      "auth": "TenantAdmin",
+      "resource": "Toolchain:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<HostToolchain>"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Probe toolchains",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/trials/enumerate",
       "auth": "Authenticated",
@@ -12185,6 +12473,23 @@
         "Vessels"
       ],
       "summary": "Get vessel readiness",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/vessels/{id}/remote-protection",
+      "auth": "Authenticated",
+      "resource": "Vessel:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RemoteProtection",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Read a vessel's remote protection",
       "experimental": false
     },
     {
@@ -16615,6 +16920,11 @@
           "required": false
         },
         {
+          "name": "releaseId",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "rootEmployeeId",
           "type": "string",
           "required": false
@@ -16725,7 +17035,7 @@
           "required": false
         }
       ],
-      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, trials, peers, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals, secrets (the vault by name and kind, never a value), artifacts (files that are not commits), scratch_workspaces and tool_servers. Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, trials, peers, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals, secrets (the vault by name and kind, never a value), artifacts (files that are not commits), scratch_workspaces, propagations, outward_posts and tool_servers. Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
       "experimental": false
     },
     {
@@ -19775,6 +20085,25 @@
       "experimental": false
     },
     {
+      "name": "open_dependent_updates",
+      "auth": "TenantAdmin",
+      "resource": "Propagation:Create",
+      "arguments": [
+        {
+          "name": "packages",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "releaseId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Open the updates of the repositories that use what a shipped release published: in dependency order, in batches, all counted on one lineage root. Repositories that need each other, and those whose pipeline publishes, are left for a person. No update releases its repository. A release has one propagation, so calling again returns it. Never returns a secret value.",
+      "experimental": false
+    },
+    {
       "name": "open_runtime_login_terminal",
       "auth": "TenantAdmin",
       "resource": "RuntimeLogin:Execute",
@@ -19864,6 +20193,45 @@
         }
       ],
       "description": "Pin (pinned true, the default) or unpin (pinned false) a black box entry. Garbage collection never deletes a pinned entry. Name the entry with entryId (bbx_ prefix), or with missionId or voyageId for that mission's or voyage's current entry.",
+      "experimental": false
+    },
+    {
+      "name": "post_outward",
+      "auth": "TenantAdmin",
+      "resource": "OutwardPost:Create",
+      "arguments": [
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "releaseId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "target",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "vesselId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Post where outsiders read, on the vessel's GitHub repository: a comment on an issue or pull request, the notes of a release whose tag exists, or a reply in a discussion. Needs PostOutward authority for the channel, such as github:owner/repo/issues. A run that has read text from outside asks a person first unless that authority allows it. The text is redacted, recorded and counted against a rate per channel, and ends with a line that says an agent wrote it. State says Posted, Failed or Unconfirmed; look before sending an Unconfirmed one again. Never returns a secret value.",
       "experimental": false
     },
     {
@@ -22363,6 +22731,25 @@
         }
       ],
       "description": "Hide an item of your inbox for a while. Nobody else's inbox changes.",
+      "experimental": false
+    },
+    {
+      "name": "start_release_workflow",
+      "auth": "TenantAdmin",
+      "resource": "Release:Execute",
+      "arguments": [
+        {
+          "name": "releaseId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "vesselId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Publish a release through a workflow of its repository, where the vessel says a workflow publishes: starts the workflow, or pushes the tag that starts it, for exactly the version and commit a person approved. Needs Publish authority for the vessel. Armada follows the run; calling again for the same approval starts nothing twice and returns how it stands. Never returns a secret value.",
       "experimental": false
     },
     {
@@ -25082,12 +25469,16 @@
       "get_organization_advice",
       "get_organization_tree",
       "get_outbound_allowed_networks",
+      "get_outward_post",
       "get_peer",
       "get_pipeline",
       "get_playbook",
       "get_project_profile",
       "get_prompt_template",
+      "get_propagation",
       "get_release",
+      "get_release_audit",
+      "get_release_workflow",
       "get_reliability_summary",
       "get_remote_employee",
       "get_request_history",
@@ -25130,6 +25521,7 @@
       "get_vessel_import_default_prompt",
       "get_vessel_landing_preview",
       "get_vessel_readiness",
+      "get_vessel_remote_protection",
       "get_voyage",
       "get_voyage_blackbox_cascade",
       "get_voyage_blockers",
@@ -25186,6 +25578,7 @@
       "list_executive_templates",
       "list_executives",
       "list_failure_cause_rules",
+      "list_fleet_dependencies",
       "list_fleets",
       "list_gate_reports",
       "list_handoff_artifacts",
@@ -25208,7 +25601,9 @@
       "list_objectives",
       "list_office_members",
       "list_organization_advice",
+      "list_outward_posts",
       "list_prompt_templates",
+      "list_propagations",
       "list_proposals",
       "list_push_devices",
       "list_release_pull_requests",
@@ -25225,6 +25620,7 @@
       "list_tenants",
       "list_token_usage",
       "list_tool_servers",
+      "list_toolchains",
       "list_usage_missions",
       "list_usage_snapshots",
       "list_users",
@@ -25245,9 +25641,11 @@
       "migrate_blackbox_storage",
       "move_employee",
       "offer_employee_mcp_tool",
+      "open_dependent_updates",
       "open_runtime_login_terminal",
       "open_workspace_terminal",
       "pin_blackbox",
+      "post_outward",
       "preview_authority",
       "preview_captain_selection",
       "preview_employee_priorities",
@@ -25267,6 +25665,7 @@
       "preview_workflow_profile",
       "probe_harbor",
       "probe_tool_server",
+      "probe_toolchains",
       "process_merge_entry",
       "process_merge_queue",
       "purge_blackbox",
@@ -25332,6 +25731,7 @@
       "save_scratch_file",
       "save_workspace_file",
       "scaffold_vessel",
+      "scan_fleet_dependencies",
       "search_blackbox",
       "search_scratch_workspace",
       "search_workspace",
@@ -25349,6 +25749,7 @@
       "set_tenant_state",
       "set_vessel_health_override",
       "snooze_inbox_item",
+      "start_release_workflow",
       "start_runbook_execution",
       "start_trial",
       "status",
@@ -25670,12 +26071,16 @@
       "get_organization_advice": "GET /api/v1/organization/advice",
       "get_organization_tree": "GET /api/v1/organization/tree",
       "get_outbound_allowed_networks": "GET /api/v1/outbound/allowed-networks",
+      "get_outward_post": "GET /api/v1/outward-posts/{id}",
       "get_peer": "GET /api/v1/a2a/peers/{id}",
       "get_pipeline": "GET /api/v1/pipelines/{name}",
       "get_playbook": "GET /api/v1/playbooks/{id}",
       "get_project_profile": "GET /api/v1/project-profiles/{id}",
       "get_prompt_template": "GET /api/v1/prompt-templates/{name}",
+      "get_propagation": "GET /api/v1/propagations/{id}",
       "get_release": "GET /api/v1/releases/{id}",
+      "get_release_audit": "GET /api/v1/releases/{id}/audit",
+      "get_release_workflow": "GET /api/v1/releases/{id}/workflow",
       "get_reliability_summary": "GET /api/v1/reliability/summary",
       "get_remote_employee": "GET /api/v1/remote-employees/{id}",
       "get_request_history": "GET /api/v1/request-history/{id}",
@@ -25718,6 +26123,7 @@
       "get_vessel_import_default_prompt": "GET /api/v1/vessels/import/categorization/default-prompt",
       "get_vessel_landing_preview": "GET /api/v1/vessels/{id}/landing-preview",
       "get_vessel_readiness": "GET /api/v1/vessels/{id}/readiness",
+      "get_vessel_remote_protection": "GET /api/v1/vessels/{id}/remote-protection",
       "get_voyage": "GET /api/v1/voyages/{id}",
       "get_voyage_blackbox_cascade": "GET /api/v1/voyages/{id}/blackbox/cascade",
       "get_voyage_blockers": "GET /api/v1/voyages/{id}/blockers",
@@ -25774,6 +26180,7 @@
       "list_executive_templates": "GET /api/v1/executives/templates",
       "list_executives": "POST /api/v1/executives/enumerate",
       "list_failure_cause_rules": "POST /api/v1/failure-cause-rules/enumerate",
+      "list_fleet_dependencies": "POST /api/v1/fleets/{id}/dependencies/enumerate",
       "list_fleets": "POST /api/v1/fleets/enumerate",
       "list_gate_reports": "POST /api/v1/reliability/gate-reports/enumerate",
       "list_handoff_artifacts": "POST /api/v1/missions/{id}/handoff-artifacts/enumerate",
@@ -25796,7 +26203,9 @@
       "list_objectives": "POST /api/v1/objectives/enumerate",
       "list_office_members": "POST /api/v1/executives/{id}/members/enumerate",
       "list_organization_advice": "POST /api/v1/organization/advice/enumerate",
+      "list_outward_posts": "POST /api/v1/outward-posts/enumerate",
       "list_prompt_templates": "POST /api/v1/prompt-templates/enumerate",
+      "list_propagations": "POST /api/v1/propagations/enumerate",
       "list_proposals": "POST /api/v1/conversations/{id}/proposals/enumerate",
       "list_push_devices": "POST /api/v1/push/devices/enumerate",
       "list_release_pull_requests": "POST /api/v1/releases/{id}/github/pull-requests/enumerate",
@@ -25813,6 +26222,7 @@
       "list_tenants": "POST /api/v1/tenants/enumerate",
       "list_token_usage": "POST /api/v1/token-usage/enumerate",
       "list_tool_servers": "POST /api/v1/tool-servers/enumerate",
+      "list_toolchains": "POST /api/v1/toolchains/enumerate",
       "list_usage_missions": "POST /api/v1/usage/missions/enumerate",
       "list_usage_snapshots": "POST /api/v1/usage/snapshots/enumerate",
       "list_users": "POST /api/v1/users/enumerate",
@@ -25833,9 +26243,11 @@
       "migrate_blackbox_storage": "POST /api/v1/blackbox/storage/migrate",
       "move_employee": "POST /api/v1/employees/{id}/move",
       "offer_employee_mcp_tool": "PUT /api/v1/employees/{id}/mcp-tool",
+      "open_dependent_updates": "POST /api/v1/propagations",
       "open_runtime_login_terminal": "POST /api/v1/runtime-logins/{id}/open-terminal",
       "open_workspace_terminal": "POST /api/v1/workspace/vessels/{vesselId}/open-terminal",
       "pin_blackbox": "POST /api/v1/blackbox/{id}/pin",
+      "post_outward": "POST /api/v1/outward-posts",
       "preview_authority": "POST /api/v1/employees/{id}/authority/preview",
       "preview_captain_selection": "POST /api/v1/captain-selection/preview",
       "preview_employee_priorities": "POST /api/v1/captain-selection/employee-priorities/preview",
@@ -25855,6 +26267,7 @@
       "preview_workflow_profile": "GET /api/v1/workflow-profiles/preview/vessels/{vesselId}",
       "probe_harbor": "POST /api/v1/harbors/{id}/probe",
       "probe_tool_server": "POST /api/v1/tool-servers/{id}/probe",
+      "probe_toolchains": "POST /api/v1/toolchains/probe",
       "process_merge_entry": "POST /api/v1/merge-queue/{id}/process",
       "process_merge_queue": "POST /api/v1/merge-queue/process",
       "purge_blackbox": "POST /api/v1/blackbox/purge",
@@ -25919,6 +26332,7 @@
       "save_scratch_file": "PUT /api/v1/workspace/scratch/{id}/file",
       "save_workspace_file": "PUT /api/v1/workspace/vessels/{vesselId}/file",
       "scaffold_vessel": "POST /api/v1/vessels/scaffold",
+      "scan_fleet_dependencies": "POST /api/v1/fleets/{id}/dependencies/scan",
       "search_blackbox": "POST /api/v1/blackbox/search",
       "search_scratch_workspace": "GET /api/v1/workspace/scratch/{id}/search",
       "search_workspace": "GET /api/v1/workspace/vessels/{vesselId}/search",
@@ -25936,6 +26350,7 @@
       "set_tenant_state": "PUT /api/v1/tenants/{id}/state",
       "set_vessel_health_override": "PUT /api/v1/vessels/{id}/health/overrides/{criterion}",
       "snooze_inbox_item": "POST /api/v1/inbox/{id}/snooze",
+      "start_release_workflow": "POST /api/v1/releases/{id}/workflow",
       "start_runbook_execution": "POST /api/v1/runbooks/{id}/executions",
       "start_trial": "POST /api/v1/employees/{id}/trials",
       "status": "GET /api/v1/status",
@@ -28703,6 +29118,14 @@
         },
         {
           "kind": "option",
+          "name": "after-untrusted",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "continuation-token",
           "short": null,
           "valueKind": "scalar",
@@ -28779,6 +29202,14 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "rate",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
           "required": false
         },
         {
@@ -33601,6 +34032,68 @@
           "short": null,
           "valueKind": "scalar",
           "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "deps show",
+      "description": "Show which vessels of a fleet use what another vessel publishes",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "fleet",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "scan",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         },
         {
@@ -42574,6 +43067,68 @@
       ]
     },
     {
+      "command": "release audit",
+      "description": "Show or export who approved, built, verified and published a release",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "release",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "output",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "remote accept",
       "description": "Accept a changed Agent Card, or an agent a peer announced into a tree",
       "parameters": [
@@ -45218,6 +45773,68 @@
         {
           "kind": "option",
           "name": "reveal",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "toolchain list",
+      "description": "List the tools publishing relies on and their versions on each host",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "host",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "probe",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
           "short": null,
           "valueKind": "scalar",
           "type": "String",
@@ -50254,6 +50871,24 @@
       "key": "outputRepairNormalizerCaptainId",
       "type": "string",
       "default": "null",
+      "experimental": false
+    },
+    {
+      "key": "outward",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "outward.footer",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "outward.maxPostsPerHour",
+      "type": "int",
+      "default": "20",
       "experimental": false
     },
     {

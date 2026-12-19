@@ -3714,6 +3714,150 @@
    "auth": "Authenticated"
   },
   {
+   "method": "get",
+   "path": "/api/v1/fleets/{id}/dependencies",
+   "summary": "List a fleet's dependencies",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/fleets/{id}/dependencies/enumerate",
+   "summary": "Enumerate a fleet's dependencies",
+   "tag": "Publishing",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/fleets/{id}/dependencies/scan",
+   "summary": "Scan a fleet's manifests",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/outward-posts",
+   "summary": "List outward posts",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/outward-posts",
+   "summary": "Post where outsiders read",
+   "tag": "Publishing",
+   "requestType": "OutwardPostRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/outward-posts/enumerate",
+   "summary": "Enumerate outward posts",
+   "tag": "Publishing",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/outward-posts/{id}",
+   "summary": "Get an outward post",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/propagations",
+   "summary": "List propagations",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/propagations",
+   "summary": "Open dependent updates",
+   "tag": "Publishing",
+   "requestType": "PropagationOpenRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/propagations/enumerate",
+   "summary": "Enumerate propagations",
+   "tag": "Publishing",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/propagations/{id}",
+   "summary": "Get a propagation",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/releases/{id}/audit",
+   "summary": "Get a release's audit record",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/releases/{id}/workflow",
+   "summary": "Get a release's workflow",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/releases/{id}/workflow",
+   "summary": "Start a release's workflow",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/toolchains",
+   "summary": "List toolchains",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/toolchains/enumerate",
+   "summary": "Enumerate toolchains",
+   "tag": "Publishing",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/toolchains/probe",
+   "summary": "Probe toolchains",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/vessels/{id}/remote-protection",
+   "summary": "Read a vessel's remote protection",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
    "method": "post",
    "path": "/api/v1/push/devices",
    "summary": "Register or refresh a push device",

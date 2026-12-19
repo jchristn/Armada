@@ -149,6 +149,7 @@ namespace Test.Shared.Infrastructure
                 Settings.AdmiralPort = ports[0];
                 Settings.McpPort = ports[1];
                 ArmadaServer candidate = new ArmadaServer(logging, Settings, quiet: true);
+                candidate.GitHubHttpHandler = new StubHttpHandler();
                 candidate.RuntimeToolDiscoverySource = new RecordingRuntimeToolDiscoverySource();
                 candidate.PushTransport = new RecordingPushTransport();
                 try

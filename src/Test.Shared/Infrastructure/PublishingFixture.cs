@@ -19,11 +19,13 @@ namespace Test.Shared.Infrastructure
     /// </summary>
     public sealed class PublishingFixture : IReleaseApprovalReader, IDisposable
     {
+        private FleetActionRunner? _Runner = null;
+
         /// <summary>The commit that was approved.</summary>
         public const string Commit = "1111111111111111111111111111111111111111";
 
         /// <summary>Path of the repository on the stub.</summary>
-        public const string Repo = "/repos/acme/widgets";
+        public const string Repo = "/repos/Acme/Widgets";
 
         /// <summary>A token that opens nothing.</summary>
         public const string Canary = "canary-github-token-opens-nothing";
@@ -76,7 +78,9 @@ namespace Test.Shared.Infrastructure
             fx.Api = new GitHubApi(fx.Settings, fx.GitHub);
             fx.Posts = new OutwardPostService(fx.Db, fx.Settings, fx.Logging, fx.Authority.Authority, fx.Api);
             fx.Protection = new RemoteProtectionService(fx.Api);
-            PropagationService updates = new PropagationService(fx.Db, fx.Settings, fx.Logging, new LineageContext(fx.Db, fx.Settings, fx.Logging), new FleetDependencyService(fx.Db, new StubManifestReader(), fx.Logging), null);
+            fx._Runner = new FleetActionRunner(fx.Db, fx.Settings, fx.Logging, new StubFleetActionMissionDispatcher(), new LocalHostCommandExecutor(), null);
+            FleetActionService actions = new FleetActionService(fx.Db, fx.Settings, fx._Runner, new FleetActionSeedService(fx.Db, fx.Logging), fx.Logging);
+            PropagationService updates = new PropagationService(fx.Db, fx.Settings, fx.Logging, new LineageContext(fx.Db, fx.Settings, fx.Logging), new FleetDependencyService(fx.Db, new StubManifestReader(), fx.Logging), actions);
             fx.Workflows = new WorkflowReleaseService(fx.Db, fx.Logging, fx.Api, fx.Protection, updates) { Approvals = fx };
             fx.Audit = new ReleaseAuditService(fx.Db, fx.Logging) { Approvals = fx };
             fx.Vessel = await fx.Db.Vessels.CreateAsync(new Vessel("widgets", "https://github.com/Acme/Widgets.git") { TenantId = EmployeeFixture.TenantA, DefaultBranch = "main" }).ConfigureAwait(false);
@@ -133,6 +137,7 @@ namespace Test.Shared.Infrastructure
         /// <inheritdoc />
         public void Dispose()
         {
+            _Runner?.Dispose();
             Workflows.Dispose();
             Posts.Dispose();
             Api.Dispose();

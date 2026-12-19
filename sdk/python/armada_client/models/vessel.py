@@ -9,6 +9,7 @@ from attrs import field as _attrs_field
 
 from ..models.branch_cleanup_policy_enum import BranchCleanupPolicyEnum
 from ..models.landing_mode_enum import LandingModeEnum
+from ..models.release_publisher_enum import ReleasePublisherEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names, utc_text
 
@@ -43,6 +44,7 @@ _WIRE_NAMES = camel_names(
     "HotfixBranchPrefix",
     "RequirePullRequestForProtectedBranches",
     "RequireMergeQueueForReleaseBranches",
+    "ReleasePublisher",
     "Active",
     "CreatedUtc",
     "LastUpdateUtc",
@@ -66,6 +68,8 @@ _WIRE_NAMES = camel_names(
     "AuditCommand",
     "WorkerEnvelope",
     "BlackBoxRetentionDays",
+    "ReleaseWorkflow",
+    "ReleaseTagPattern",
     "DefaultPipelineId",
 )
 
@@ -98,6 +102,7 @@ class Vessel:
         hotfix_branch_prefix (str):
         require_pull_request_for_protected_branches (bool):
         require_merge_queue_for_release_branches (bool):
+        release_publisher (ReleasePublisherEnum):
         active (bool):
         created_utc (datetime.datetime):
         last_update_utc (datetime.datetime):
@@ -121,6 +126,8 @@ class Vessel:
         audit_command (None | str | Unset):
         worker_envelope (None | Unset | WorkerEnvelope):
         black_box_retention_days (int | None | Unset):
+        release_workflow (None | str | Unset):
+        release_tag_pattern (None | str | Unset):
         default_pipeline_id (None | str | Unset):
     """
 
@@ -148,6 +155,7 @@ class Vessel:
     hotfix_branch_prefix: str
     require_pull_request_for_protected_branches: bool
     require_merge_queue_for_release_branches: bool
+    release_publisher: ReleasePublisherEnum
     active: bool
     created_utc: datetime.datetime
     last_update_utc: datetime.datetime
@@ -171,6 +179,8 @@ class Vessel:
     audit_command: None | str | Unset = UNSET
     worker_envelope: None | Unset | WorkerEnvelope = UNSET
     black_box_retention_days: int | None | Unset = UNSET
+    release_workflow: None | str | Unset = UNSET
+    release_tag_pattern: None | str | Unset = UNSET
     default_pipeline_id: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -224,6 +234,8 @@ class Vessel:
         require_pull_request_for_protected_branches = self.require_pull_request_for_protected_branches
 
         require_merge_queue_for_release_branches = self.require_merge_queue_for_release_branches
+
+        release_publisher = self.release_publisher.value
 
         active = self.active
 
@@ -357,6 +369,18 @@ class Vessel:
         else:
             black_box_retention_days = self.black_box_retention_days
 
+        release_workflow: None | str | Unset
+        if isinstance(self.release_workflow, Unset):
+            release_workflow = UNSET
+        else:
+            release_workflow = self.release_workflow
+
+        release_tag_pattern: None | str | Unset
+        if isinstance(self.release_tag_pattern, Unset):
+            release_tag_pattern = UNSET
+        else:
+            release_tag_pattern = self.release_tag_pattern
+
         default_pipeline_id: None | str | Unset
         if isinstance(self.default_pipeline_id, Unset):
             default_pipeline_id = UNSET
@@ -391,6 +415,7 @@ class Vessel:
                 "HotfixBranchPrefix": hotfix_branch_prefix,
                 "RequirePullRequestForProtectedBranches": require_pull_request_for_protected_branches,
                 "RequireMergeQueueForReleaseBranches": require_merge_queue_for_release_branches,
+                "ReleasePublisher": release_publisher,
                 "Active": active,
                 "CreatedUtc": created_utc,
                 "LastUpdateUtc": last_update_utc,
@@ -436,6 +461,10 @@ class Vessel:
             field_dict["WorkerEnvelope"] = worker_envelope
         if black_box_retention_days is not UNSET:
             field_dict["BlackBoxRetentionDays"] = black_box_retention_days
+        if release_workflow is not UNSET:
+            field_dict["ReleaseWorkflow"] = release_workflow
+        if release_tag_pattern is not UNSET:
+            field_dict["ReleaseTagPattern"] = release_tag_pattern
         if default_pipeline_id is not UNSET:
             field_dict["DefaultPipelineId"] = default_pipeline_id
 
@@ -493,6 +522,8 @@ class Vessel:
         require_pull_request_for_protected_branches = d.pop("RequirePullRequestForProtectedBranches")
 
         require_merge_queue_for_release_branches = d.pop("RequireMergeQueueForReleaseBranches")
+
+        release_publisher = ReleasePublisherEnum(d.pop("ReleasePublisher"))
 
         active = d.pop("Active")
 
@@ -708,6 +739,24 @@ class Vessel:
 
         black_box_retention_days = _parse_black_box_retention_days(d.pop("BlackBoxRetentionDays", UNSET))
 
+        def _parse_release_workflow(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        release_workflow = _parse_release_workflow(d.pop("ReleaseWorkflow", UNSET))
+
+        def _parse_release_tag_pattern(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        release_tag_pattern = _parse_release_tag_pattern(d.pop("ReleaseTagPattern", UNSET))
+
         def _parse_default_pipeline_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -742,6 +791,7 @@ class Vessel:
             hotfix_branch_prefix=hotfix_branch_prefix,
             require_pull_request_for_protected_branches=require_pull_request_for_protected_branches,
             require_merge_queue_for_release_branches=require_merge_queue_for_release_branches,
+            release_publisher=release_publisher,
             active=active,
             created_utc=created_utc,
             last_update_utc=last_update_utc,
@@ -765,6 +815,8 @@ class Vessel:
             audit_command=audit_command,
             worker_envelope=worker_envelope,
             black_box_retention_days=black_box_retention_days,
+            release_workflow=release_workflow,
+            release_tag_pattern=release_tag_pattern,
             default_pipeline_id=default_pipeline_id,
         )
 

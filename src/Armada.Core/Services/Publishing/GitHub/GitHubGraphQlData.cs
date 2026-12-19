@@ -7,6 +7,7 @@ namespace Armada.Core.Services.Publishing.GitHub
     {
         public GitHubGraphQlRepository? Repository { get; set; } = null;
 
+        [System.Text.Json.Serialization.JsonPropertyName("addDiscussionComment")]
         public GitHubGraphQlAdded? AddDiscussionComment { get; set; } = null;
     }
 }

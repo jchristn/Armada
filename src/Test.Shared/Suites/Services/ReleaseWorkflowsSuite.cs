@@ -122,14 +122,14 @@ namespace Test.Shared.Suites.Services
             fx.Remote(PublishingFixture.Commit, "[]", null);
             fx.GitHub.Json("POST", _Dispatch, "", HttpStatusCode.NoContent);
             Lineage root = await fx.Db.Lineages.CreateAsync(new Lineage { TenantId = EmployeeFixture.TenantA, RootKind = LineageRootKindEnum.Person });
-            Propagation upstream = new Propagation { TenantId = EmployeeFixture.TenantA, ReleaseId = "rel_upstream", VesselId = "vsl_upstream", Version = "5.0.0", LineageId = root.Id, TargetCount = 1 };
+            Propagation upstream = new Propagation { TenantId = EmployeeFixture.TenantA, ReleaseId = "rel_upstream", SourceVesselId = "vsl_upstream", SourceVesselName = "upstream", Version = "5.0.0", CauseLineageId = root.Id, RootLineageId = root.Id, TargetCount = 1 };
             upstream.Targets.Add(new PropagationTarget { PropagationId = upstream.Id, TenantId = upstream.TenantId, VesselId = fx.Vessel.Id, VesselName = "widgets", LineageId = root.Id, State = PropagationTargetStateEnum.Running });
             AssertTrue(await fx.Db.Propagations.TryCreateAsync(upstream));
             AuthContext caller = AuthorityFixture.AsPerson(fx.Authority.Admin);
             caller.LineageId = root.Id;
             PublishingOutcome<ReleaseWorkflow> outcome = await fx.Workflows.StartAsync(caller, fx.Vessel.Id, release.Id);
-            AssertFalse(outcome.Succeeded, "an approval from before the update");
-            AssertEqual(409, outcome.StatusCode);
+            AssertFalse(outcome.Value != null, "an approval from before the update");
+            AssertEqual(409, outcome.Status);
             AssertEqual(0, fx.GitHub.CountFor("POST", _Dispatch));
         }
 
@@ -168,15 +168,15 @@ namespace Test.Shared.Suites.Services
         private static async Task<ReleaseWorkflow> StartAsync(PublishingFixture fx, Release release)
         {
             PublishingOutcome<ReleaseWorkflow> outcome = await fx.Workflows.StartAsync(fx.Authority.Admin, fx.Vessel.Id, release.Id);
-            AssertTrue(outcome.Succeeded, outcome.Message);
+            AssertTrue(outcome.Value != null, outcome.Message);
             return outcome.Value!;
         }
 
         private static async Task<string> RefusedAsync(PublishingFixture fx, Release release)
         {
             PublishingOutcome<ReleaseWorkflow> outcome = await fx.Workflows.StartAsync(fx.Authority.Admin, fx.Vessel.Id, release.Id);
-            AssertFalse(outcome.Succeeded);
-            return outcome.Message;
+            AssertFalse(outcome.Value != null);
+            return outcome.Message!;
         }
 
         private static async Task<ReleaseWorkflow> FollowAsync(PublishingFixture fx, Release release)

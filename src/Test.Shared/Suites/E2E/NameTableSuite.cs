@@ -341,6 +341,66 @@ namespace Test.Shared.Suites.E2E
                 Client = "ToolServersClient",
                 IdPrefix = "tls_"
             },
+            new NameTableRow("Fleet dependency")
+            {
+                Word = "dependencies",
+                Routes = new List<string> { "GET /api/v1/fleets/{id}/dependencies", "POST /api/v1/fleets/{id}/dependencies/enumerate", "POST /api/v1/fleets/{id}/dependencies/scan" },
+                SocketCommands = new List<string> { "list_fleet_dependencies", "scan_fleet_dependencies" },
+                Commands = new List<string> { "deps show" },
+                Client = "FleetsClient"
+            },
+            new NameTableRow("Propagation")
+            {
+                Word = "propagation",
+                Routes = new List<string> { "GET /api/v1/propagations", "POST /api/v1/propagations", "POST /api/v1/propagations/enumerate", "GET /api/v1/propagations/{id}" },
+                Tools = new List<string> { "open_dependent_updates" },
+                SocketCommands = new List<string> { "list_propagations", "get_propagation" },
+                EntityTypes = new List<string> { "propagations" },
+                Client = "ReleasesClient",
+                IdPrefix = "pgn_"
+            },
+            new NameTableRow("Outward post")
+            {
+                Word = "outward",
+                Routes = new List<string> { "GET /api/v1/outward-posts", "POST /api/v1/outward-posts", "POST /api/v1/outward-posts/enumerate", "GET /api/v1/outward-posts/{id}" },
+                Tools = new List<string> { "post_outward" },
+                SocketCommands = new List<string> { "list_outward_posts", "get_outward_post" },
+                EntityTypes = new List<string> { "outward_posts" },
+                Client = "ReleasesClient",
+                IdPrefix = "owp_"
+            },
+            new NameTableRow("Toolchain")
+            {
+                Word = "toolchain",
+                Routes = new List<string> { "GET /api/v1/toolchains", "POST /api/v1/toolchains/enumerate", "POST /api/v1/toolchains/probe" },
+                SocketCommands = new List<string> { "list_toolchains", "probe_toolchains" },
+                Commands = new List<string> { "toolchain list" },
+                Client = "HarborsClient"
+            },
+            new NameTableRow("Release workflow")
+            {
+                Word = "workflow",
+                Routes = new List<string> { "GET /api/v1/releases/{id}/workflow", "POST /api/v1/releases/{id}/workflow" },
+                Tools = new List<string> { "start_release_workflow" },
+                SocketCommands = new List<string> { "get_release_workflow" },
+                Events = new List<string> { "release.workflow_started", "release.workflow_succeeded", "release.workflow_failed" },
+                Client = "ReleasesClient"
+            },
+            new NameTableRow("Release audit")
+            {
+                Word = "audit",
+                Routes = new List<string> { "GET /api/v1/releases/{id}/audit" },
+                SocketCommands = new List<string> { "get_release_audit" },
+                Commands = new List<string> { "release audit" },
+                Client = "ReleasesClient"
+            },
+            new NameTableRow("Remote protection")
+            {
+                Word = "remote-protection",
+                Routes = new List<string> { "GET /api/v1/vessels/{id}/remote-protection" },
+                SocketCommands = new List<string> { "get_vessel_remote_protection" },
+                Client = "VesselsClient"
+            },
             new NameTableRow("Tool grant")
             {
                 Word = "employee",
