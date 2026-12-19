@@ -291,6 +291,11 @@ namespace Armada.Server
         /// </summary>
         internal Armada.Core.Services.Scaffolding.VesselScaffoldService VesselScaffolds { get; set; } = null!;
 
+        /// <summary>
+        /// Takes the calls of mission runs as signs of life.
+        /// </summary>
+        internal RunHeartbeat? RunHeartbeat { get; set; } = null;
+
         internal Armada.Core.Services.Authority.AuthorityService Authority { get; set; } = null!;
 
         internal Armada.Core.Services.Authority.AuthorityGrantService AuthorityGrants { get; set; } = null!;

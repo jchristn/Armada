@@ -120,6 +120,25 @@ namespace Test.Shared.Infrastructure
             return fixture;
         }
 
+        /// <summary>
+        /// Make the agent one that the Admiral before this one launched: recorded, and not tracked.
+        /// </summary>
+        /// <param name="db">Database driver.</param>
+        /// <param name="processId">Its process.</param>
+        /// <param name="lastHeartbeatUtc">Its last activity.</param>
+        /// <returns>The stored mission.</returns>
+        public async Task<Mission> OutliveAsync(DatabaseDriver db, int processId, DateTime lastHeartbeatUtc)
+        {
+            Mission mission = (await db.Missions.ReadAsync(Mission.Id).ConfigureAwait(false))!;
+            mission.ProcessId = processId;
+            mission.LastHeartbeatUtc = lastHeartbeatUtc;
+            await db.Missions.UpdateAsync(mission).ConfigureAwait(false);
+            DateTime started = processId == Environment.ProcessId ? System.Diagnostics.Process.GetCurrentProcess().StartTime.ToUniversalTime() : DateTime.UtcNow.AddHours(-1);
+            await db.Missions.SetProcessLaunchAsync(mission.Id, processId, started).ConfigureAwait(false);
+            await db.Captains.TrySetProcessAsync(Captain.Id, mission.Id, processId).ConfigureAwait(false);
+            return (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
+        }
+
         #endregion
     }
 }

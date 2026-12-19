@@ -157,7 +157,8 @@ namespace Test.Shared.Suites.Database
             TenantTimeZoneSchema.Definition,
             InsightsIndexesSchema.Definition,
             AttributionBackfillSchema.Definition,
-            TraceAndOrgAlertsSchema.Definition
+            TraceAndOrgAlertsSchema.Definition,
+            SessionCostSchema.Definition
         };
 
         /// <summary>

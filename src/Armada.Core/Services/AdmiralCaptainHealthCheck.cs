@@ -40,6 +40,7 @@ namespace Armada.Core.Services
         private readonly ArmadaSettings _Settings;
         private readonly TimeoutPolicyCache _Timeouts;
         private readonly ConcurrentDictionary<string, byte> _VerificationsInProgress;
+        private readonly DateTime _StartedUtc;
 
         #endregion
 
@@ -64,6 +65,7 @@ namespace Armada.Core.Services
             _Settings = admiral.Settings;
             _Timeouts = admiral.Timeouts;
             _VerificationsInProgress = admiral.VerificationsInProgress;
+            _StartedUtc = admiral.UtcNow();
         }
 
         #endregion
@@ -144,6 +146,10 @@ namespace Armada.Core.Services
             bool isAlive = false;
             int exitCode = -1;
 
+            // An agent that outlived the Admiral that launched it: its output and its exit code went to the old process, so
+            // only its calls to Armada and its process are left to judge it by.
+            bool outlived = false;
+
             if (awaitingRecoveryRelaunch)
             {
                 isAlive = true;
@@ -199,7 +205,12 @@ namespace Armada.Core.Services
                     isAlive = false;
                     exitCode = -1;
                 }
+
+                outlived = _Processes != null && mission?.ProcessStartedPid == processId;
             }
+
+            // The result it handed in through a submit tool says that it finished, where its exit code cannot.
+            if (!isAlive && exitCode < 0 && outlived && await HandedInAsync(mission!, token).ConfigureAwait(false)) exitCode = 0;
 
             string missionId = captain.Assignment?.Id ?? "unknown";
 
@@ -340,6 +351,7 @@ namespace Armada.Core.Services
                 // Check for stall (no output for too long). Until the mission's first output the first-output time
                 // applies instead of the stall threshold.
                 DateTime? outputHeartbeat = captain.LastHeartbeatUtc ?? mission?.StartedUtc;
+                if (outlived && outputHeartbeat < _StartedUtc) outputHeartbeat = _StartedUtc;
                 if (outputHeartbeat.HasValue)
                 {
                     DateTime nowUtc = _Admiral.UtcNow();
@@ -355,6 +367,8 @@ namespace Armada.Core.Services
                         awaitingFirstOutput = true;
                         stallMinutes = firstResponseMinutes;
                     }
+                    // Its work between two calls to Armada cannot be seen, so it gets the time of one quiet tool call.
+                    if (outlived) stallMinutes = Math.Max(stallMinutes, timeouts.ToolWaitHardLimitMinutes);
                     if (RuntimeToolWaitTracker.IsStalled(nowUtc, outputHeartbeat, toolStarted,
                         stallMinutes, timeouts.ToolWaitHardLimitMinutes))
                     {
@@ -604,6 +618,12 @@ namespace Armada.Core.Services
             DateTime? heartbeat = captain.LastHeartbeatUtc ?? mission?.StartedUtc;
             double idle = heartbeat.HasValue ? (_Admiral.UtcNow() - heartbeat.Value).TotalMinutes : 0;
             await FailStallRecoveryExhaustedAsync(captain, mission, StallReason(idle), heartbeat, token).ConfigureAwait(false);
+        }
+
+        private async Task<bool> HandedInAsync(Mission mission, CancellationToken token)
+        {
+            if (!mission.StartedUtc.HasValue) return false;
+            return await _Database.StageSubmissions.ReadLatestForAttemptAsync(mission.Id, HandoffArtifact.AttemptIdFor(mission.Id, mission.StartedUtc), token).ConfigureAwait(false) != null;
         }
 
         internal async Task<List<Captain>> ExpandAssignmentsAsync(Captain captain, CancellationToken token)

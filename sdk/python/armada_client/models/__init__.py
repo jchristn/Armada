@@ -357,6 +357,7 @@ if TYPE_CHECKING:
     from .containment_statement import ContainmentStatement
     from .containment_statement_reason_params_type_0 import ContainmentStatementReasonParamsType0
     from .context_length_source_enum import ContextLengthSourceEnum
+    from .continuing_mission import ContinuingMission
     from .contract_repair_kind_enum import ContractRepairKindEnum
     from .conversation import Conversation
     from .conversation_action import ConversationAction
@@ -2234,6 +2235,7 @@ _MODULES = {
     "ContainmentStatement": ".containment_statement",
     "ContainmentStatementReasonParamsType0": ".containment_statement_reason_params_type_0",
     "ContextLengthSourceEnum": ".context_length_source_enum",
+    "ContinuingMission": ".continuing_mission",
     "ContractRepairKindEnum": ".contract_repair_kind_enum",
     "Conversation": ".conversation",
     "ConversationAction": ".conversation_action",
@@ -4098,6 +4100,7 @@ __all__ = (
     "ContainmentStatement",
     "ContainmentStatementReasonParamsType0",
     "ContextLengthSourceEnum",
+    "ContinuingMission",
     "ContractRepairKindEnum",
     "Conversation",
     "ConversationAction",

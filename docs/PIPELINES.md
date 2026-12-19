@@ -470,7 +470,16 @@ A pipeline voyage halts only the failed stage's own chain: the stages after it a
 
 ### Work a captain did not commit
 
-When a captain finishes, Armada commits anything it left uncommitted in the dock (on the Harbor for Harbor docks) before taking the diff, with the message "Armada: commit work left uncommitted by <captain>". Without this, a model that edits files but never runs `git commit` produces an empty diff and the edits are deleted with the dock. Judge and Architect stages are excluded: they must not change the branch.
+What happens to uncommitted files in the dock when a captain finishes (on the Harbor for Harbor docks) depends on what it committed:
+
+| The captain | Its uncommitted changes |
+|---|---|
+| Committed nothing | Armada commits them with the message "Armada: commit work left uncommitted by <captain>", before it takes the diff. Without this, a model that edits files but never runs `git commit` produces an empty diff |
+| Committed its work | Stay off the branch: the captain chose what belongs there, and the rest is usually build output |
+
+Scratch files (`*.orig`, `*.bak`, `.DS_Store` and the like) are never committed. Whatever stays off the branch is kept, not deleted: Armada stores it in the vessel's repository under `refs/armada/left/<mission id>/<time>`, returns the dock to the commit, and writes a `mission.changes_set_aside` event that names the files and the ref. `git show --stat <ref>` in that repository shows them and `git cherry-pick <ref>` brings them back.
+
+So landing finds the dock as it was committed. Landing still refuses a dock that was changed after that, for example by a check or a person, and names the files. Judge and Architect stages are excluded, because they must not change the branch: landing removes the untracked files a reviewer left and names them in an event.
 
 ### Handoff
 

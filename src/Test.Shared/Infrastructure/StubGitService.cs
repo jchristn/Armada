@@ -274,6 +274,10 @@ namespace Test.Shared.Infrastructure
             return Task.FromResult(true);
         }
 
+        /// <summary>What SetAsideChangesAsync says it set aside, or null for a clean worktree.</summary>
+        public GitWorkingTreeStatus? SetAsideResult { get; set; } = null;
+        public Task<GitWorkingTreeStatus?> SetAsideChangesAsync(string worktreePath, string refName, string message, CancellationToken token = default) => Task.FromResult(SetAsideResult);
+
         public GitWorkingTreeStatus WorkingTreeStatusResult { get; set; } = new();
         public Task<GitWorkingTreeStatus> GetWorkingTreeStatusAsync(string repoPath, CancellationToken token = default)
             => Task.FromResult(WorkingTreeStatusResult);

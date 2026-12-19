@@ -728,7 +728,7 @@ namespace Test.Shared.Suites.Services
                 bool committed = captainCommitted;
                 cases.Add(CaseAsync(committed ? "leftover_changes_are_not_committed_after_the_captain_committed" : "leftover_changes_are_committed_for_a_captain_that_never_commits",
                     committed
-                        ? "A captain that committed its work keeps leftover build output off the branch"
+                        ? "A captain that committed its work keeps what it left out off the branch, and Armada names it"
                         : "A captain that never commits still has its edits committed by Armada",
                     TestTags.Positive, async () =>
                 {
@@ -748,7 +748,14 @@ namespace Test.Shared.Suites.Services
                     File.WriteAllText(Path.Combine(metadata, worker.DockId + ".start"), "1111111111111111111111111111111111111111\n");
                     git.HeadCommitResult = committed ? "2222222222222222222222222222222222222222" : "1111111111111111111111111111111111111111";
 
+                    GitWorkingTreeStatus left = new GitWorkingTreeStatus { UntrackedCount = 1 };
+                    left.Paths.Add("tests/test_new.py");
+                    if (committed) git.SetAsideResult = left;
+
                     await h.Missions.HandleCompletionAsync(captain, worker.Id).ConfigureAwait(false);
+                    ArmadaEvent? aside = (await db.Events.EnumerateByMissionAsync(worker.Id).ConfigureAwait(false)).SingleOrDefault(e => e.EventType == "mission.changes_set_aside");
+                    AssertEqual(committed, aside != null, "nothing is left out without a word");
+                    if (committed) AssertContains("tests/test_new.py. They are not on the branch. Armada kept them in the vessel's repository as refs/armada/left/" + worker.Id, aside!.Message);
                     AssertEqual(committed ? 0 : 1, git.CommitAllCalls.Count, committed
                         ? "nothing beyond the captain's own commits is added"
                         : "a captain that never committed has its work rescued");

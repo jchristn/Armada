@@ -68,6 +68,27 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("cancel_names_what_goes_on", "A cancel counts and names the missions that go on, the first 20 of many", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                DatabaseDriver db = testDb.Driver;
+                Voyage voyage = await db.Voyages.CreateAsync(new Voyage("cancel-names") { Status = VoyageStatusEnum.InProgress });
+                await CreateMissionAsync(db, voyage.Id, MissionStatusEnum.Pending, null);
+                await CreateMissionAsync(db, voyage.Id, MissionStatusEnum.Complete, null);
+                await CreateMissionAsync(db, voyage.Id, MissionStatusEnum.Failed, null);
+                Mission landing = await CreateMissionAsync(db, voyage.Id, MissionStatusEnum.WorkProduced, null);
+                VoyageCancelResult result = await VoyageCancellation.CancelAsync(db, CreateAdmiral(db), voyage, null);
+                AssertEqual(1, result.CancelledMissions);
+                AssertEqual(1, result.ContinuingMissions, "ended missions do not go on");
+                AssertEqual(landing.Id + " WorkProduced", String.Join(",", result.Continuing.Select(m => m.Id + " " + m.Status)));
+
+                Voyage wide = await db.Voyages.CreateAsync(new Voyage("cancel-wide") { Status = VoyageStatusEnum.InProgress });
+                for (int i = 0; i < 23; i++) await CreateMissionAsync(db, wide.Id, MissionStatusEnum.InProgress, null);
+                result = await VoyageCancellation.CancelAsync(db, CreateAdmiral(db), wide, null);
+                AssertEqual(23, result.ContinuingMissions);
+                AssertEqual(20, result.Continuing.Count, "named up to a bound");
+            }));
+
             cases.Add(CaseAsync("cancel_releases_captain_only_without_other_work", "Captain is released only when the cancelled mission was its only active work", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
@@ -149,6 +170,11 @@ namespace Test.Shared.Suites.Services
 
         private static AdmiralFleetActionMissionDispatcher CreateDispatcher(DatabaseDriver db)
         {
+            return new AdmiralFleetActionMissionDispatcher(db, CreateAdmiral(db));
+        }
+
+        private static AdmiralService CreateAdmiral(DatabaseDriver db)
+        {
             LoggingModule logging = new LoggingModule();
             logging.Settings.EnableConsole = false;
             ArmadaSettings settings = new ArmadaSettings();
@@ -159,8 +185,7 @@ namespace Test.Shared.Suites.Services
             ICaptainService captains = new CaptainService(logging, db, settings, git, docks);
             IMissionService missions = new MissionService(logging, db, settings, docks, captains);
             IVoyageService voyages = new VoyageService(logging, db);
-            AdmiralService admiral = new AdmiralService(logging, db, settings, captains, missions, voyages, docks);
-            return new AdmiralFleetActionMissionDispatcher(db, admiral);
+            return new AdmiralService(logging, db, settings, captains, missions, voyages, docks);
         }
 
         private static async Task<Mission> CreateMissionAsync(DatabaseDriver db, string voyageId, MissionStatusEnum status, string? captainId)

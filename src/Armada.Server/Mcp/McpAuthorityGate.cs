@@ -27,6 +27,15 @@ namespace Armada.Server.Mcp
 
         #endregion
 
+        #region Public-Members
+
+        /// <summary>
+        /// Takes the calls of a run as signs of life. Null in fixtures that have none.
+        /// </summary>
+        public RunHeartbeat? Heartbeat { get; set; } = null;
+
+        #endregion
+
         #region Constructors-and-Factories
 
         /// <summary>
@@ -84,6 +93,10 @@ namespace Armada.Server.Mcp
 
         private async Task<object> CallAsync(AuthContext caller, string name, JsonElement? args, Func<JsonElement?, Task<object>> handler)
         {
+            if (Heartbeat != null) await Heartbeat.TouchAsync(caller, McpToolHelpers.CallToken).ConfigureAwait(false);
+            VesselNameArgument vessel = await VesselNameArgument.ResolveAsync(_Database, caller, name, args, McpToolHelpers.CallToken).ConfigureAwait(false);
+            if (vessel.Error != null) return vessel.Error;
+            args = vessel.Args;
             AuthorityAct act = AuthorityAct.ForTool(name, args?.GetRawText());
             AuthorityDecision decision = await _Authority.EvaluateAsync(caller, act, McpToolHelpers.CallToken).ConfigureAwait(false);
             McpToolError? refused = await RefuseAsync(caller, act, decision, args).ConfigureAwait(false);
@@ -95,6 +108,9 @@ namespace Armada.Server.Mcp
 
             if (decision.ItemIds.Count > 0) AgentActScope.Allowed(decision.ItemIds[0]);
             object result = await handler(args).ConfigureAwait(false);
+
+            // A permission prompt can wait for minutes, and the run goes on only now.
+            if (Heartbeat != null) await Heartbeat.TouchAsync(caller, McpToolHelpers.CallToken).ConfigureAwait(false);
 
             // An inbox answer is carried out by the tool of its kind, which passes here again and records the use.
             if (decision.LentKind.HasValue && name != McpInboxTools.AnswerTool && !(result is McpToolError)) await _Authority.Lending.RecordUseAsync(caller, act, decision.LentKind.Value).ConfigureAwait(false);

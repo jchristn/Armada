@@ -145,6 +145,20 @@ namespace Armada.Core.Services.Interfaces
         Task<bool> CommitAllAsync(string worktreePath, string message, CancellationToken token = default);
 
         /// <summary>
+        /// Take every uncommitted change out of a worktree without losing it: store the changes, scratch files included, as a
+        /// commit on top of HEAD under a ref of its own, then return the worktree to HEAD. Ignored files stay. The branch does not
+        /// change.
+        /// </summary>
+        /// <param name="worktreePath">Worktree path.</param>
+        /// <param name="refName">Full name of the ref that keeps them, such as refs/armada/left/msn_x.</param>
+        /// <param name="message">Commit message.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What was set aside, or null when the worktree was clean.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null or empty.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when git fails. The changes are then still in the worktree.</exception>
+        Task<GitWorkingTreeStatus?> SetAsideChangesAsync(string worktreePath, string refName, string message, CancellationToken token = default);
+
+        /// <summary>
         /// Get the checked-out branch name (git symbolic-ref --short HEAD).
         /// </summary>
         /// <param name="repoPath">Repository path.</param>

@@ -132,7 +132,7 @@ namespace Armada.Client
         /// </summary>
         /// <param name="id">id.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>The cancelled voyage with CancelledMissions and NotCancelledMissions counts.</returns>
+        /// <returns>The cancelled voyage with CancelledMissions and NotCancelledMissions counts, and the missions that go on.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
         [DashboardExport("cancelVoyage")]
         public Task<VoyageCancelResult?> CancelAsync(string id, CancellationToken token = default)

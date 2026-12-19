@@ -15,7 +15,7 @@ namespace Armada.Core.Database
     /// </summary>
     internal sealed class RunSessionMethods : IRunSessionMethods
     {
-        private const string _Columns = "owner_kind, owner_id, tenant_id, captain_id, runtime, session_id, turns, last_sequence, created_utc, last_update_utc";
+        private const string _Columns = "owner_kind, owner_id, tenant_id, captain_id, runtime, session_id, turns, last_sequence, reported_cost_usd, created_utc, last_update_utc";
         private readonly BlackBoxSqlDialect _Sql;
 
         internal RunSessionMethods(BlackBoxSqlDialect sql)
@@ -38,6 +38,7 @@ namespace Armada.Core.Database
                     SessionId = reader["session_id"].ToString() ?? "",
                     Turns = (int)BlackBoxSqlDialect.ReadLong(reader["turns"], 0),
                     LastSequence = reader["last_sequence"] is DBNull || reader["last_sequence"] == null ? null : BlackBoxSqlDialect.ReadLong(reader["last_sequence"], 0),
+                    ReportedCostUsd = reader["reported_cost_usd"] is DBNull || reader["reported_cost_usd"] == null ? null : Convert.ToDouble(reader["reported_cost_usd"], System.Globalization.CultureInfo.InvariantCulture),
                     CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? DateTime.UtcNow,
                     LastUpdateUtc = _Sql.ReadDate(reader["last_update_utc"]) ?? DateTime.UtcNow
                 }, token).ConfigureAwait(false);
@@ -51,8 +52,8 @@ namespace Armada.Core.Database
             if (String.IsNullOrEmpty(session.OwnerId)) throw new ArgumentException("A session needs an owner.", nameof(session));
             await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
             {
-                await _Sql.ExecuteAsync(conn, tx, "INSERT INTO run_sessions (" + _Columns + ") VALUES (@kind, @owner, @tenant, @captain, @runtime, @session, @turns, @last_sequence, @created, @updated) "
-                    + "ON CONFLICT (owner_kind, owner_id) DO UPDATE SET tenant_id = @tenant, captain_id = @captain, runtime = @runtime, session_id = @session, turns = @turns, last_sequence = @last_sequence, last_update_utc = @updated;", cmd =>
+                await _Sql.ExecuteAsync(conn, tx, "INSERT INTO run_sessions (" + _Columns + ") VALUES (@kind, @owner, @tenant, @captain, @runtime, @session, @turns, @last_sequence, @cost, @created, @updated) "
+                    + "ON CONFLICT (owner_kind, owner_id) DO UPDATE SET tenant_id = @tenant, captain_id = @captain, runtime = @runtime, session_id = @session, turns = @turns, last_sequence = @last_sequence, reported_cost_usd = @cost, last_update_utc = @updated;", cmd =>
                 {
                     Key(cmd, session.OwnerKind, session.OwnerId);
                     _Sql.Add(cmd, "@tenant", session.TenantId);
@@ -61,6 +62,7 @@ namespace Armada.Core.Database
                     _Sql.Add(cmd, "@session", session.SessionId);
                     _Sql.Add(cmd, "@turns", session.Turns);
                     _Sql.Add(cmd, "@last_sequence", session.LastSequence);
+                    _Sql.Add(cmd, "@cost", session.ReportedCostUsd);
                     _Sql.AddDate(cmd, "@created", session.CreatedUtc);
                     _Sql.AddDate(cmd, "@updated", session.LastUpdateUtc);
                 }, token).ConfigureAwait(false);

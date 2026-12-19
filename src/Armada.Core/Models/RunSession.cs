@@ -49,6 +49,12 @@ namespace Armada.Core.Models
         public long? LastSequence { get; set; } = null;
 
         /// <summary>
+        /// What the harness last reported as the cost of the whole session in US dollars, or null when it reported none. The cost
+        /// of the next turn is what comes on top.
+        /// </summary>
+        public double? ReportedCostUsd { get; set; } = null;
+
+        /// <summary>
         /// When it started.
         /// </summary>
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;

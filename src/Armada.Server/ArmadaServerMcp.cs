@@ -258,7 +258,7 @@ namespace Armada.Server
         {
             if (!McpToolAuthorizationRegistry.TryGet(name, out AuthorizationRequirement? _))
                 _Components.Logging.Warn(_Header + "MCP tool " + name + " has no declared authorization requirement; treating it as AdminOnly");
-            return new McpAuthorityGate(_Components.Database, _Components.Authority).Wrap(name, handler);
+            return new McpAuthorityGate(_Components.Database, _Components.Authority) { Heartbeat = _Components.RunHeartbeat }.Wrap(name, handler);
         }
 
         /// <summary>

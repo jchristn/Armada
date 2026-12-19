@@ -266,8 +266,8 @@ namespace Test.Shared.Suites.Services
             Conversation thread = new Conversation { TenantId = Constants.DefaultTenantId };
             string threadSession = Guid.NewGuid().ToString();
             string orderSession = Guid.NewGuid().ToString();
-            await sessions.SaveAsync(thread, claude, threadSession, 2);
-            await sessions.SaveAsync(thread, claude, orderSession, 4, "sor_one");
+            await sessions.SaveAsync(thread, claude, threadSession, 2, null);
+            await sessions.SaveAsync(thread, claude, orderSession, 4, null, "sor_one");
             AssertEqual(threadSession, (await sessions.ResumableAsync(true, thread, claude))!.SessionId);
             AssertEqual(orderSession, (await sessions.ResumableAsync(true, thread, claude, "sor_one"))!.SessionId);
             AssertNull(await sessions.ResumableAsync(true, thread, claude, "sor_two"), "each order its own");

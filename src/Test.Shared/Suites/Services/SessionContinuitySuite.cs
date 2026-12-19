@@ -35,6 +35,7 @@ namespace Test.Shared.Suites.Services
                 Case("who_may_resume", "Only Claude Code on the Admiral's host, the same captain and the setting on continue a session", TestTags.Negative, RulesAsync),
                 Case("claude_flags", "Claude Code starts a chosen session with --session-id and continues it with --resume", TestTags.Positive, FlagsAsync),
                 Case("second_turn_resumes", "With the setting on, the second turn continues the first turn's session with a shorter prompt", TestTags.Positive, ResumesAsync),
+                Case("turn_cost", "A turn that continues a session is charged what it added to the session's running cost", TestTags.Positive, CostAsync),
                 Case("falls_back_fresh", "A session that cannot be continued runs the turn fresh with the whole prompt, in a new session", TestTags.Negative, FallsBackAsync),
                 Case("off_by_default", "With the setting off no session is chosen, and turns still record their prompt length", TestTags.Positive, OffAsync)
             };
@@ -49,10 +50,12 @@ namespace Test.Shared.Suites.Services
             await db.Driver.RunSessions.UpsertAsync(session);
             session.Turns = 2;
             session.LastSequence = 9;
+            session.ReportedCostUsd = 0.0125;
             await db.Driver.RunSessions.UpsertAsync(session);
             RunSession stored = (await db.Driver.RunSessions.ReadAsync(RunSessionOwnerEnum.Conversation, "cnv_a"))!;
             AssertEqual(2, stored.Turns);
             AssertEqual(9L, stored.LastSequence);
+            AssertEqual(0.0125, stored.ReportedCostUsd);
             AssertEqual(session.SessionId, stored.SessionId);
             AssertEqual(AgentRuntimeEnum.ClaudeCode, stored.Runtime);
             AssertNull(await db.Driver.RunSessions.ReadAsync(RunSessionOwnerEnum.StandingOrder, "cnv_a"), "owners are kept apart by kind");
@@ -99,7 +102,7 @@ namespace Test.Shared.Suites.Services
             AssertFalse(AskSessionContinuity.Starts(true, harbor, claude), "a Harbor conversation");
             AssertFalse(AskSessionContinuity.Starts(true, local, new Captain("bound") { UsageCaptureHarborId = "hbr_y" }), "a captain that launches on a Harbor");
 
-            await sessions.SaveAsync(local, claude, Guid.NewGuid().ToString(), 2);
+            await sessions.SaveAsync(local, claude, Guid.NewGuid().ToString(), 2, null);
             AssertNotNull(await sessions.ResumableAsync(true, local, claude));
             AssertNull(await sessions.ResumableAsync(false, local, claude), "setting off");
             Captain other = new Captain("other") { Runtime = AgentRuntimeEnum.ClaudeCode };
@@ -123,6 +126,31 @@ namespace Test.Shared.Suites.Services
             AssertFalse(resume.Contains("--session-id"));
             AssertTrue(runtime.SupportsResume);
             return Task.CompletedTask;
+        }
+
+        private static async Task CostAsync()
+        {
+            RunSession known = new RunSession { ReportedCostUsd = 0.5 };
+            AssertEqual(0.7, AskSessionContinuity.TurnCost(null, 0.7), "a fresh turn");
+            AssertNull(AskSessionContinuity.TurnCost(known, null), "nothing reported");
+            AssertNull(AskSessionContinuity.TurnCost(new RunSession(), 0.7), "the last total is not known");
+            AssertEqual(0.2, AskSessionContinuity.TurnCost(known, 0.2), "a harness that counts again");
+
+            using AskTestHarness h = await AskTestHarness.CreateAsync();
+            h.Settings.Executives.ResumeSessions = true;
+            AuthContext owner = AskTestHarness.User("usr_cost");
+            Captain captain = await h.Db.Driver.Captains.CreateAsync(new Captain("captain-cost") { TenantId = Constants.DefaultTenantId });
+            Conversation thread = await h.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { CaptainId = captain.Id });
+            foreach (double total in new[] { 0.25, 0.375, 0.5 })
+            {
+                h.Runner.CostUsd = total;
+                await h.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "Question at " + total });
+                await WaitAsync(h, thread.Id);
+            }
+
+            List<ConversationMessage> messages = (await h.Db.Driver.ConversationMessages.EnumerateAsync(thread.TenantId!, thread.Id, null, 20)).Messages;
+            AssertEqual("0.25,0.125,0.125", String.Join(",", messages.Where(m => m.Metrics?.CostUsd != null).OrderBy(m => m.Sequence).Select(m => m.Metrics!.CostUsd!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+            AssertEqual(0.5, (await h.Db.Driver.RunSessions.ReadAsync(RunSessionOwnerEnum.Conversation, thread.Id))!.ReportedCostUsd);
         }
 
         private static async Task ResumesAsync()

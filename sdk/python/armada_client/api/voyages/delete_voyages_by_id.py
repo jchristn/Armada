@@ -39,8 +39,9 @@ def sync(
     """Cancel a voyage
 
      Cancels a voyage and its Pending, Assigned, and Blocked missions. Returns the voyage with
-    CancelledMissions and NotCancelledMissions counts (and FirstNotCancelledReason); which missions
-    remain is read through the missions enumeration filtered by voyageId and status.
+    CancelledMissions and NotCancelledMissions counts (and FirstNotCancelledReason), and names the
+    missions that go on (ContinuingMissions, Continuing); which missions remain is read through the
+    missions enumeration filtered by voyageId and status.
 
     Args:
         id (str): Voyage ID (vyg_ prefix)
@@ -63,8 +64,9 @@ async def asyncio(
     """Cancel a voyage
 
      Cancels a voyage and its Pending, Assigned, and Blocked missions. Returns the voyage with
-    CancelledMissions and NotCancelledMissions counts (and FirstNotCancelledReason); which missions
-    remain is read through the missions enumeration filtered by voyageId and status.
+    CancelledMissions and NotCancelledMissions counts (and FirstNotCancelledReason), and names the
+    missions that go on (ContinuingMissions, Continuing); which missions remain is read through the
+    missions enumeration filtered by voyageId and status.
 
     Args:
         id (str): Voyage ID (vyg_ prefix)

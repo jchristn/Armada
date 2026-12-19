@@ -59,7 +59,9 @@ interval:
 | `Acted`, `Unreported`, `Skipped` | unchanged |
 | `Attention`, `Escalated` | the maximum, and the order is held |
 
-A turn may name its next wake (`nextWakeMinutes` or `nextWakeUtc`), inside the bounds. Three `Failed` or `Unreported`
+A turn may name its next wake (`nextWakeMinutes` or `nextWakeUtc`), inside the bounds. After `Quiet` or `Failed` on an interval
+order it can only bring the wake forward: a later time is cut to the interval the backoff reached, so one quiet look cannot put
+an order to sleep for a day. Three `Failed` or `Unreported`
 wakes in a row pause the order (an `Admiral` revision) and tell the person who requested it. A manual wake never moves the
 schedule or the interval.
 

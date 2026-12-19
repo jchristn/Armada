@@ -48,6 +48,15 @@ interrupted exit), the recovery owner decides HoldWhileFrozen, whatever allowanc
 leaves the mission Pending, where the dispatcher shows it as Frozen. Nothing is spent. Releasing the freeze lets it start
 again from that branch.
 
+An agent on the Admiral's own host goes on when the Admiral stops, and the restarted Admiral keeps it. Its output and its exit
+code are lost, because they went to the old process, so it is judged by what still reaches Armada:
+
+- A tool call or permission prompt of a mission run counts as activity, for every agent.
+- Such an agent counts as stalled only after `ToolWaitHardLimitMinutes` (60) without a call, counted from the restart at the
+  earliest, not after `StallThresholdMinutes` (10). Stage budgets and the maximum runtime apply as always.
+- When its process ends after it handed in its result with a submit tool, the stage goes on with that result. Without a result
+  it is a process exit, with that allowance.
+
 Upgrading from 1.6.0 starts every counter at 0. 1.6.0 had one shared counter, so a stage that had used its stall
 recoveries could be failed by a single restart; that is gone.
 
