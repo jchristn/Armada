@@ -24586,7 +24586,7 @@
           "required": false
         }
       ],
-      "description": "Process the merge queue: creates integration branches, runs tests, and lands passing batches",
+      "description": "Process every queued entry of your tenant, on all its vessels: creates integration branches, runs tests, and lands passing batches. For one entry use process_merge_entry.",
       "experimental": false
     },
     {

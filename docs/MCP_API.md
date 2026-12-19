@@ -8165,7 +8165,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `probe_registry` | Ask whether a package registry answers and takes its key. | `registryId`* | Authenticated |
 | `probe_tool_server` | Ask a tool server for its tools and record its health: Healthy, Unhealthy, or NotProbed for a stdio server that runs only on Harbors. | `toolServerId`* | TenantAdmin |
 | `process_merge_entry` | Process a single merge queue entry by ID: creates integration branch, runs tests, and lands if passing | `entryId`*, `idempotencyKey` | TenantAdmin |
-| `process_merge_queue` | Process the merge queue: creates integration branches, runs tests, and lands passing batches | `idempotencyKey` | TenantAdmin |
+| `process_merge_queue` | Process every queued entry of your tenant, on all its vessels: creates integration branches, runs tests, and lands passing batches. | `idempotencyKey` | TenantAdmin |
 | `propose_version` | Propose the version of a release with a reason a person can judge by, while the version is open. | `reason`*, `releaseId`*, `version`* | Authenticated |
 | `propose_withdrawal` | Ask a person to withdraw a published release, with the reason. | `reason`*, `releaseId`* | Authenticated |
 | `publish_package` | For the Publish stage of a release at a brokered registry: Armada pushes the verified files of one publish intent itself, with a key you never see. | `intentId`* | Authenticated |

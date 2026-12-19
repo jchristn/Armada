@@ -229,6 +229,47 @@ default was changed.
 Admission itself is as fast as in 1.8.0 (`benchmarks/run-start-latency.sh`, ten captains, 30 missions): 6.9 ms at the median
 against 7, and the agent process started after 1.03 s against 1.39 s.
 
+## An organization of 500 (2.0.0)
+
+`Armada.PerfSeed` also seeds an organization, and `perf-measure.py` then measures its pages:
+
+```bash
+scripts/common/perf-baseline.sh --runs 30 -- --captains 0 --selection-decisions 0 --employees 500 --executives 50 \
+  --inbox-items 20000 --standing-orders 200 --orders-due-seconds 120
+```
+
+`--captains 0` matters: the standing orders fall due while the Admiral runs, and without a captain their turns wait instead of
+starting an agent. `--postgresql "Host=...;Port=...;Username=...;Password=...;Database=..."` seeds an empty PostgreSQL database
+instead of SQLite.
+
+One short run per provider, 30 requests each, with 200 vessels and 2,000 missions, on an 18-core Mac that was busy with other
+work (load average 26 to 38 for SQLite, 20 for PostgreSQL 17 in Docker). The SQLite run came before the fixes below and the
+PostgreSQL run after them. These are advisory numbers.
+
+| What | SQLite p50 / p95 (ms) | PostgreSQL p50 / p95 (ms) |
+|---|---:|---:|
+| Organization tree, 50 executives | 13.4 / 23.5 | 13.0 / 21.5 |
+| One executive's tree | 3.8 / 4.9 | 9.8 / 13.0 |
+| Directory search (`find_employees`) | 10.6 / 164 | 9.0 / 12.1 |
+| Needs You | 7.3 / 76.5 | 27.9 / 31.3 |
+| Wake lag: 200 standing orders due at one instant, mean / longest | 589 / 650 | 5,608 / 6,442 |
+
+Wake lag is the time from the due instant to the stored claim. The scheduler sleeps up to five seconds between passes, so most
+of the PostgreSQL number is that sleep; the 200 claims themselves took 1.8 seconds there and 0.2 on SQLite.
+
+Four reads grew with the data and were fixed on the way:
+
+- The tree queries read the reports of each employee through an index of the tenant alone on SQLite, so each step read the
+  whole tenant. They now use the index of tenant and manager (0.69 ms to 0.01 ms for a team of ten among 500).
+- The list of conversations counted the tracked work of each conversation with a query of its own. One grouped query does it:
+  8 queries for a page of 50 instead of 57.
+- Needs You read what a person had put off once for each of its 23 kinds. It now reads only the kinds that have any: 49 queries
+  instead of 71.
+- A pass of the wake scheduler read eight rows for each waiting wake while the tenant's limit of running wakes was reached. It
+  now stops at the first.
+
+Still open: Needs You costs two queries for each of its kinds, and a full organization tree is 400 KB.
+
 ## Not egregious yet, worth doing
 
 These stay within budget at 5x but grow linearly, and they are the first places to look when a larger install feels
@@ -246,8 +287,6 @@ slow.
 - **The dashboard home loads every vessel, captain, and fleet** (`maxResults=9999`) to compute counts and names. That is
   450 KB at 500 vessels and 900 KB at 2,500. Count endpoints, or the summaries the page actually shows, would remove
   most of it.
-- **conversation enumeration decorates each thread with a query** for its tracked work (an N+1 bounded by the page size
-  of 25). Cheap today; one grouped count would remove it.
 
 ## Not measured here
 
