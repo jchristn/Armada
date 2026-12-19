@@ -69,6 +69,11 @@ namespace Armada.Server
         /// </summary>
         public Func<string, string, string?, string?, string?, string?, string?, string?, object?, Task>? EmitPayloadEventAsync { get; set; } = null;
 
+        /// <summary>
+        /// Hands missions the secrets their employee is granted (AG-8.5), or null when there is no vault.
+        /// </summary>
+        public MissionSecretDelivery? SecretDelivery { get; set; } = null;
+
         #region Internal-Members
 
         /// <summary>Dock placement and launch executors (R17-3.2).</summary>
@@ -575,6 +580,7 @@ namespace Armada.Server
                     StructuredProgress = true
                 };
                 Liveness.ObserveMissionRuntime(runtime, captain, mission, out _, out _);
+                SecretDelivery?.Observe(runtime, mission.Id);
                 string finalMessage = Path.Combine(_Settings.LogDirectory, "final-messages", mission.Id + ".txt");
                 _MissionFinalMessageFiles[mission.Id] = finalMessage;
                 int restoredProcess = runtime.Reattach(job.JobId, captain.ProcessId.Value, Path.Combine(_Settings.LogDirectory, "missions", mission.Id + ".log"), finalMessage, alreadyExited: job.EndedUtc.HasValue, stopRequested: job.StopRequested);
@@ -682,8 +688,11 @@ namespace Armada.Server
             int processId;
             RuntimeLogin? launchLogin = null;
             string? runTokenId = null;
+            MissionSecretLaunch? secrets = null;
             try
             {
+                if (SecretDelivery != null) secrets = await SecretDelivery.PrepareAsync(mission, runtime, captain.Runtime).ConfigureAwait(false);
+                await ReportSecretsAsync(mission, secrets, logFilePath).ConfigureAwait(false);
                 AgentLaunchPlan plan = await LaunchPlanner.PlanAsync(new AgentLaunchContext
                 {
                     Runtime = runtime,
@@ -693,14 +702,17 @@ namespace Armada.Server
                     Vessel = vessel,
                     Instructions = instructions,
                     LogFilePath = logFilePath,
-                    FinalMessageFilePath = finalMessageFilePath
+                    FinalMessageFilePath = finalMessageFilePath,
+                    Secrets = secrets
                 }).ConfigureAwait(false);
                 launchLogin = plan.Login;
                 runTokenId = plan.Mcp.RunTokenId;
+                secrets?.Attach(runtime);
                 processId = await AgentLaunchPlanStarter.StartAsync(runtime, plan).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
+                if (secrets != null) await secrets.DisposeAsync().ConfigureAwait(false);
                 if (runtime is RemoteAgentRuntime failedRemote)
                 {
                     _RemoteMissionRuntimes.TryRemove(new KeyValuePair<string, RemoteAgentRuntime>(mission.Id, failedRemote));
@@ -724,6 +736,8 @@ namespace Armada.Server
 
                 throw;
             }
+
+            if (secrets != null) await secrets.StartedAsync().ConfigureAwait(false);
 
             // Record the exact start time of a local agent process, so a local stop and liveness checks can tell it from a
             // later process that reuses its id. A Harbor or in-process launch clears any earlier local record.
@@ -764,6 +778,16 @@ namespace Armada.Server
             }
 
             return processId;
+        }
+
+        private async Task ReportSecretsAsync(Mission mission, MissionSecretLaunch? secrets, string logFilePath)
+        {
+            if (secrets == null) return;
+            foreach (string line in secrets.Describe()) LaunchPlanner.WriteMissionLogNote(logFilePath, line);
+            if (EmitPayloadEventAsync == null) return;
+            foreach (SecretWithheld missing in secrets.Missing())
+                await EmitPayloadEventAsync(SecretGrant.WithheldEventType, "Secret " + missing.SecretName + " was not given to the run: " + missing.Message, "secret_grant", missing.GrantId,
+                    null, mission.Id, mission.VesselId, mission.VoyageId, missing).ConfigureAwait(false);
         }
 
         /// <summary>

@@ -8,6 +8,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Secrets;
 
     /// <summary>
     /// Decides which of an employee's granted tool servers a run gets (AG-6.10): a server must be allowed on the run's host,
@@ -25,10 +26,11 @@ namespace Armada.Core.Services
         /// <param name="host">Where the run happens: <see cref="ToolServer.AdmiralHost"/> or a Harbor id.</param>
         /// <param name="runtime">The captain's runtime.</param>
         /// <param name="shadow">Whether it is a shadow run.</param>
+        /// <param name="secrets">What the run's tool servers are granted, or null for nothing.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The set; empty for a run with no employee.</returns>
         /// <exception cref="ArgumentNullException">Thrown when database or host is null.</exception>
-        public static async Task<ToolServerLaunchSet> PlanAsync(DatabaseDriver database, string? tenantId, string? employeeId, string host, AgentRuntimeEnum runtime, bool shadow, CancellationToken token = default)
+        public static async Task<ToolServerLaunchSet> PlanAsync(DatabaseDriver database, string? tenantId, string? employeeId, string host, AgentRuntimeEnum runtime, bool shadow, IReadOnlyList<SecretDelivery>? secrets = null, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(database);
             ArgumentNullException.ThrowIfNull(host);
@@ -40,7 +42,7 @@ namespace Armada.Core.Services
             {
                 ToolServer? server = await database.ToolServers.ReadAsync(tenantId, grant.ToolServerId, token).ConfigureAwait(false);
                 if (server == null) continue;
-                Decide(server, host, runtime, shadow, set);
+                Decide(server, host, runtime, shadow, set, secrets);
             }
 
             return set;
@@ -54,8 +56,9 @@ namespace Armada.Core.Services
         /// <param name="runtime">Runtime.</param>
         /// <param name="shadow">Whether it is a shadow run.</param>
         /// <param name="set">Set to add to.</param>
+        /// <param name="secrets">What the run's tool servers are granted, or null for nothing.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public static void Decide(ToolServer server, string host, AgentRuntimeEnum runtime, bool shadow, ToolServerLaunchSet set)
+        public static void Decide(ToolServer server, string host, AgentRuntimeEnum runtime, bool shadow, ToolServerLaunchSet set, IReadOnlyList<SecretDelivery>? secrets = null)
         {
             ArgumentNullException.ThrowIfNull(server);
             ArgumentNullException.ThrowIfNull(host);
@@ -71,8 +74,10 @@ namespace Armada.Core.Services
                 Skip(set, server, ToolServerLaunchSkipEnum.HarnessCannot, runtime + " cannot be given a tool server for one run");
             else if (server.AllowedTools.Count > 0 && !ToolServerHarness.CanFilterTools(runtime, server.ProbedTools.Count > 0))
                 Skip(set, server, ToolServerLaunchSkipEnum.HarnessCannot, runtime + " cannot be kept to the server's allowed tools" + (runtime == AgentRuntimeEnum.ClaudeCode ? " until a probe lists them" : ""));
-            else if (server.NeedsSecret)
-                Skip(set, server, ToolServerLaunchSkipEnum.NeedsSecret, "needs a secret, which a tool server is given from AG-8.4 on");
+            else if (server.NeedsSecret && !HoldsSecrets(server, secrets))
+                Skip(set, server, ToolServerLaunchSkipEnum.NeedsSecret, "needs a secret that this run is not given. Grant it to the employee for this server");
+            else if (server.NeedsSecret && !ToolServerHarness.CanCarrySecrets(runtime))
+                Skip(set, server, ToolServerLaunchSkipEnum.HarnessCannot, runtime + " cannot give a secret to a tool server without giving it to the whole run");
             else
                 set.Entries.Add(new ToolServerLaunchEntry
                 {
@@ -108,6 +113,30 @@ namespace Armada.Core.Services
             }
 
             return text.ToString();
+        }
+
+        /// <summary>
+        /// Put the values of a run into the servers it starts.
+        /// </summary>
+        /// <param name="set">The servers.</param>
+        /// <param name="secrets">The values.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static void Fill(ToolServerLaunchSet set, IReadOnlyList<ToolServerSecret> secrets)
+        {
+            ArgumentNullException.ThrowIfNull(set);
+            ArgumentNullException.ThrowIfNull(secrets);
+            foreach (ToolServerLaunchEntry entry in set.Entries)
+            {
+                foreach (ToolServerSecret secret in secrets.Where(s => s.ToolServerId == entry.ToolServerId))
+                    (secret.IsHeader ? entry.SecretHeaders : entry.SecretEnvironment)[secret.Name] = secret.Value;
+            }
+        }
+
+        private static bool HoldsSecrets(ToolServer server, IReadOnlyList<SecretDelivery>? secrets)
+        {
+            return secrets != null
+                && server.Environment.All(e => secrets.Any(s => s.ToolServerId == server.Id && !s.IsHeader && s.VariableName == e.Name))
+                && server.Headers.All(h => secrets.Any(s => s.ToolServerId == server.Id && s.IsHeader && s.VariableName == h.Name));
         }
 
         private static void Skip(ToolServerLaunchSet set, ToolServer server, ToolServerLaunchSkipEnum reason, string message)

@@ -5,10 +5,12 @@ namespace Armada.Core.Services
     using System.Diagnostics;
     using System.IO;
     using System.Linq;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Secrets;
     using SyslogLogging;
 
     /// <summary>
@@ -33,6 +35,11 @@ namespace Armada.Core.Services
         /// Says whether a freeze holds a check run, or null when there are no freezes.
         /// </summary>
         public IFreezeGate Freezes { get; set; }
+
+        /// <summary>
+        /// Gives a check the secrets its profile declares and a grant allows (AG-8.6), or null when there is no vault.
+        /// </summary>
+        public CheckRunSecrets? Secrets { get; set; } = null;
 
         private readonly string _Header = "[CheckRunService] ";
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, CheckRunStop> _Stops = new System.Collections.Concurrent.ConcurrentDictionary<string, CheckRunStop>(StringComparer.Ordinal);
@@ -195,6 +202,7 @@ namespace Armada.Core.Services
                 Status = CheckRunStatusEnum.Running,
                 EnvironmentName = request.EnvironmentName,
                 Command = command,
+                CommandOverridden = !String.IsNullOrWhiteSpace(request.CommandOverride),
                 WorkingDirectory = host.WorkingDirectory,
                 BranchName = request.BranchName,
                 CommitHash = request.CommitHash,
@@ -207,7 +215,7 @@ namespace Armada.Core.Services
             _Stops[run.Id] = stop;
             try
             {
-                return await ExecuteRunAsync(run, host, profile, stop, token).ConfigureAwait(false);
+                return await ExecuteRunAsync(run, host, profile, await DescribeSecretRunAsync(auth, run, host, profile, token).ConfigureAwait(false), stop, token).ConfigureAwait(false);
             }
             finally
             {
@@ -254,7 +262,7 @@ namespace Armada.Core.Services
             if (!finishing) throw new FrozenException(hold);
         }
 
-        private async Task<CheckRun> ExecuteRunAsync(CheckRun run, VesselHost host, WorkflowProfile? profile, CheckRunStop stop, CancellationToken token)
+        private async Task<CheckRun> ExecuteRunAsync(CheckRun run, VesselHost host, WorkflowProfile? profile, SecretRun secretRun, CheckRunStop stop, CancellationToken token)
         {
             run = await _Database.CheckRuns.CreateAsync(run, token).ConfigureAwait(false);
             OnCheckRunChanged?.Invoke(run);
@@ -280,12 +288,14 @@ namespace Armada.Core.Services
 
             Stopwatch sw = Stopwatch.StartNew();
             CommandExecutionResult execution;
+            SecretRunMaterial? secrets = null;
 
             try
             {
+                if (Secrets != null) secrets = await Secrets.PrepareAsync(secretRun, stop.Token).ConfigureAwait(false);
                 execution = host.IsHarbor
-                    ? await ExecuteOnHostAsync(host, run.Command, String.IsNullOrWhiteSpace(run.Label) ? run.Type.ToString() : run.Label!, _DefaultTimeout, stop.Token).ConfigureAwait(false)
-                    : await ExecuteCommandAsync(run.Command, run.WorkingDirectory!, _DefaultTimeout, stop.Token).ConfigureAwait(false);
+                    ? await ExecuteOnHostAsync(host, secrets, run.Command, String.IsNullOrWhiteSpace(run.Label) ? run.Type.ToString() : run.Label!, _DefaultTimeout, stop.Token).ConfigureAwait(false)
+                    : await ExecuteCommandAsync(run.Command, secrets, run.WorkingDirectory!, _DefaultTimeout, stop.Token).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -295,11 +305,19 @@ namespace Armada.Core.Services
                     Output = ex.Message
                 };
             }
+            finally
+            {
+                if (secrets != null)
+                {
+                    await secrets.DisposeAsync().ConfigureAwait(false);
+                    await Secrets!.EndAsync(run.Id, CancellationToken.None).ConfigureAwait(false);
+                }
+            }
 
             sw.Stop();
 
             run.ExitCode = execution.ExitCode;
-            run.Output = execution.Output;
+            run.Output = DeliveredSecrets.Redact(execution.Output);
             run.DurationMs = Convert.ToInt64(Math.Round(sw.Elapsed.TotalMilliseconds));
             run.CompletedUtc = DateTime.UtcNow;
             run.LastUpdateUtc = DateTime.UtcNow;
@@ -317,7 +335,7 @@ namespace Armada.Core.Services
                 run.CoverageSummary = CheckRunParsingService.ParseCoverageSummary(run.WorkingDirectory, written);
             }
 
-            run.Summary = stop.Reason ?? BuildSummary(run, profile);
+            run.Summary = DeliveredSecrets.Redact(stop.Reason ?? BuildSummary(run, profile));
 
             run = await _Database.CheckRuns.UpdateAsync(run, token).ConfigureAwait(false);
             OnCheckRunChanged?.Invoke(run);
@@ -430,8 +448,42 @@ namespace Armada.Core.Services
                 Label = prior.Label,
                 BranchName = prior.BranchName,
                 CommitHash = prior.CommitHash,
-                CommandOverride = prior.Command
+                CommandOverride = await RetryOverrideAsync(auth, prior, token).ConfigureAwait(false)
             }, token).ConfigureAwait(false);
+        }
+
+        // The profile's command runs again as the profile's, so the run keeps its secrets. Only a command that was an override is
+        // passed back as one. An older run does not say; it counts as one unless the profile still has that command.
+        private async Task<string?> RetryOverrideAsync(AuthContext auth, CheckRun prior, CancellationToken token)
+        {
+            if (prior.CommandOverridden.HasValue) return prior.CommandOverridden.Value ? prior.Command : null;
+            Vessel? vessel = String.IsNullOrWhiteSpace(prior.VesselId) ? null : await ReadAccessibleVesselAsync(auth, prior.VesselId, token).ConfigureAwait(false);
+            WorkflowProfile? profile = vessel == null ? null : await _WorkflowProfiles.ResolveForVesselAsync(auth, vessel, prior.WorkflowProfileId, token).ConfigureAwait(false);
+            string? current = profile == null ? null : _WorkflowProfiles.ResolveCommand(profile, prior.Type, prior.EnvironmentName);
+            return String.Equals(current, prior.Command, StringComparison.Ordinal) ? null : prior.Command;
+        }
+
+        // A check that a mission's run starts gets what its employee holds, one that a person starts what the profile holds. A turn
+        // gets nothing.
+        private async Task<SecretRun> DescribeSecretRunAsync(AuthContext auth, CheckRun run, VesselHost host, WorkflowProfile? profile, CancellationToken token)
+        {
+            bool fromRun = CallerKinds.IsRun(auth);
+            Mission? mission = fromRun && !String.IsNullOrEmpty(auth.MissionId) ? await _Database.Missions.ReadAsync(auth.MissionId, token).ConfigureAwait(false) : null;
+            return new SecretRun
+            {
+                TenantId = run.TenantId ?? Constants.DefaultTenantId,
+                Kind = SecretRunKindEnum.CheckRun,
+                RunId = run.Id,
+                MissionId = mission?.Id,
+                EmployeeId = mission?.EmployeeId,
+                Duty = mission == null ? null : DutyResolver.Of(mission),
+                VesselId = run.VesselId,
+                WorkflowProfileId = profile?.Id,
+                HarborId = host.HarborId,
+                StartedByPerson = !fromRun,
+                CommandOverridden = run.CommandOverridden == true,
+                Declared = CheckRunSecrets.Declared(profile, run.EnvironmentName)
+            };
         }
 
         private CheckRunQuery BuildScopeQuery(AuthContext auth)
@@ -539,7 +591,7 @@ namespace Armada.Core.Services
             return await _Database.Vessels.ReadAsync(auth.TenantId!, auth.UserId!, vesselId, token).ConfigureAwait(false);
         }
 
-        private async Task<CommandExecutionResult> ExecuteCommandAsync(string command, string workingDirectory, TimeSpan timeout, CancellationToken token)
+        private async Task<CommandExecutionResult> ExecuteCommandAsync(string command, SecretRunMaterial? secrets, string workingDirectory, TimeSpan timeout, CancellationToken token)
         {
             bool isWindows = OperatingSystem.IsWindows();
 
@@ -563,6 +615,10 @@ namespace Armada.Core.Services
                 startInfo.ArgumentList.Add("-lc");
                 startInfo.ArgumentList.Add(command);
             }
+
+            // Armada's variables stay with the Admiral (AG-8.5). What a grant gives is added for this command alone.
+            LaunchEnvironment.Strip(startInfo.Environment);
+            foreach (KeyValuePair<string, string> variable in secrets?.Environment ?? new Dictionary<string, string>()) startInfo.Environment[variable.Key] = variable.Value;
 
             using Process process = new Process
             {
@@ -641,12 +697,14 @@ namespace Armada.Core.Services
         /// <summary>
         /// Run the check command through the host's login shell in the checkout (a Harbor, over its link).
         /// </summary>
-        private async Task<CommandExecutionResult> ExecuteOnHostAsync(VesselHost host, string command, string label, TimeSpan timeout, CancellationToken token)
+        private async Task<CommandExecutionResult> ExecuteOnHostAsync(VesselHost host, SecretRunMaterial? secrets, string command, string label, TimeSpan timeout, CancellationToken token)
         {
             int timeoutMs = Convert.ToInt32(Math.Min(timeout.TotalMilliseconds, Int32.MaxValue));
             HostCommandRequest request = host.BuildShellCommand(command, timeoutMs, true);
             request.Kind = HostCommandKindEnum.CheckRun;
             request.Label = label;
+            if (host.IsHarbor) request.Secrets = secrets?.ForHarbor.ToList();
+            else request.SecretMaterial = secrets;
             HostCommandResult result = await host.Commands.RunAsync(request, token).ConfigureAwait(false);
             if (result.TimedOut)
             {

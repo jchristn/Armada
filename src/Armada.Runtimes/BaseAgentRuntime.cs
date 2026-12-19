@@ -349,6 +349,7 @@ namespace Armada.Runtimes
                     }
 
                     File.WriteAllText(absolutePath, file.Contents);
+                    if (!OperatingSystem.IsWindows() && !file.RelativeToWorkingDirectory) File.SetUnixFileMode(absolutePath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
                 }
 
                 AppendLaunchArguments(args, isolationPlan.ExtraArguments);

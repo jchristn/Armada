@@ -10,6 +10,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Secrets;
     using SyslogLogging;
 
     /// <summary>
@@ -61,6 +62,7 @@ namespace Armada.Core.Services
         private readonly DatabaseDriver _Database;
         private readonly WorkflowProfileService _WorkflowProfiles;
         private readonly LoggingModule _Logging;
+        private WorkflowInputCheck _Inputs = null!;
 
         /// <summary>
         /// Instantiate.
@@ -70,6 +72,17 @@ namespace Armada.Core.Services
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _WorkflowProfiles = workflowProfiles ?? throw new ArgumentNullException(nameof(workflowProfiles));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
+            Inputs = new WorkflowInputCheck(database, null);
+        }
+
+        /// <summary>
+        /// Looks for the inputs that a workflow profile declares. The server gives it the vault's providers.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">Thrown when set to null.</exception>
+        public WorkflowInputCheck Inputs
+        {
+            get { return _Inputs; }
+            set { _Inputs = value ?? throw new ArgumentNullException(nameof(Inputs)); }
         }
 
         /// <summary>
@@ -302,18 +315,41 @@ namespace Armada.Core.Services
 
             foreach (WorkflowInputReference input in FilterRelevantInputs(profile.RequiredInputs, requestedCheckType, requestedEnvironmentName))
             {
-                InputReferenceResolutionResult inputResolution = ResolveInputReference(input);
-                if (inputResolution.Exists)
+                string? problem = await Inputs.FindProblemAsync(vessel.TenantId ?? Constants.DefaultTenantId, input, harborHost, token).ConfigureAwait(false);
+                if (problem == null)
+                {
+                    if (await Inputs.IsGrantedAsync(vessel.TenantId ?? Constants.DefaultTenantId, profile.Id, input, token).ConfigureAwait(false)) continue;
+                    AddIssue(
+                        result,
+                        "input_secret_not_granted",
+                        ReadinessSeverityEnum.Warning,
+                        "Secret not granted to the profile",
+                        "The workflow profile declares the secret '" + input.Key + "' but holds no grant of it, so a check that a person starts runs without it. Grant it to the profile in the Vault.",
+                        FormatInputReferenceDisplay(input));
+                    result.Issues[result.Issues.Count - 1].InputProvider = input.Provider;
                     continue;
+                }
 
                 AddIssue(
                     result,
                     "required_input_missing",
                     checkSpecific ? ReadinessSeverityEnum.Error : ReadinessSeverityEnum.Warning,
                     "Required input missing",
-                    BuildInputReferenceMessage(input, inputResolution.Message),
+                    BuildInputReferenceMessage(input, problem),
                     FormatInputReferenceDisplay(input));
                 result.Issues[result.Issues.Count - 1].InputProvider = input.Provider;
+            }
+
+            if (profile.RequiredInputs.Count == 0)
+            {
+                AddIssue(
+                    result,
+                    "check_inherits_host_environment",
+                    ReadinessSeverityEnum.Info,
+                    "Checks use the host's environment",
+                    "The workflow profile declares no inputs, so its checks run with whatever variables the account has on "
+                        + (harborHost == null ? "the Admiral's host" : "Harbor " + harborHost.HarborName) + ". Armada's own variables are taken out. Declare the secrets a check needs to have them delivered by grant.",
+                    profile.Name);
             }
 
             Dictionary<string, bool> commandProbeCache = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
@@ -601,25 +637,6 @@ namespace Armada.Core.Services
             return inputs
                 .Where(input => String.IsNullOrWhiteSpace(input.EnvironmentName))
                 .ToList();
-        }
-
-        private static InputReferenceResolutionResult ResolveInputReference(WorkflowInputReference input)
-        {
-            return input.Provider switch
-            {
-                WorkflowInputReferenceProviderEnum.EnvironmentVariable => ResolveEnvironmentVariableInput(input),
-                WorkflowInputReferenceProviderEnum.FilePath => ResolveFileInput(input),
-                WorkflowInputReferenceProviderEnum.DirectoryPath => ResolveDirectoryInput(input),
-                WorkflowInputReferenceProviderEnum.AwsSecretsManager => ResolveAwsSecretInput(input),
-                WorkflowInputReferenceProviderEnum.AzureKeyVaultSecret => ResolveAzureKeyVaultInput(input),
-                WorkflowInputReferenceProviderEnum.HashiCorpVault => ResolveHashiCorpVaultInput(input),
-                WorkflowInputReferenceProviderEnum.OnePassword => ResolveOnePasswordInput(input),
-                _ => new InputReferenceResolutionResult
-                {
-                    Exists = false,
-                    Message = "Required input '" + input.Key + "' uses an unknown provider."
-                }
-            };
         }
 
         private static bool EnvironmentExists(WorkflowProfile profile, string environmentName)
@@ -1209,147 +1226,6 @@ namespace Armada.Core.Services
             }
         }
 
-        private static InputReferenceResolutionResult ResolveEnvironmentVariableInput(WorkflowInputReference input)
-        {
-            bool exists = !String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(input.Key));
-            return new InputReferenceResolutionResult
-            {
-                Exists = exists,
-                Message = exists ? null : "Environment variable '" + input.Key + "' is not set for the Armada process."
-            };
-        }
-
-        private static InputReferenceResolutionResult ResolveFileInput(WorkflowInputReference input)
-        {
-            bool exists = File.Exists(input.Key);
-            return new InputReferenceResolutionResult
-            {
-                Exists = exists,
-                Message = exists ? null : "File path '" + input.Key + "' does not exist."
-            };
-        }
-
-        private static InputReferenceResolutionResult ResolveDirectoryInput(WorkflowInputReference input)
-        {
-            bool exists = Directory.Exists(input.Key);
-            return new InputReferenceResolutionResult
-            {
-                Exists = exists,
-                Message = exists ? null : "Directory path '" + input.Key + "' does not exist."
-            };
-        }
-
-        private static InputReferenceResolutionResult ResolveAwsSecretInput(WorkflowInputReference input)
-        {
-            bool hasRegion = HasAnyEnvironmentValue("AWS_REGION", "AWS_DEFAULT_REGION");
-            bool hasProfile = HasAnyEnvironmentValue("AWS_PROFILE");
-            bool hasKeyPair = !String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("AWS_ACCESS_KEY_ID"))
-                && (!String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("AWS_SECRET_ACCESS_KEY"))
-                    || !String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("AWS_SESSION_TOKEN")));
-
-            if (hasRegion && (hasProfile || hasKeyPair))
-            {
-                return new InputReferenceResolutionResult
-                {
-                    Exists = true
-                };
-            }
-
-            return new InputReferenceResolutionResult
-            {
-                Exists = false,
-                Message = "AWS Secrets Manager reference '" + input.Key + "' is configured, but the host is missing AWS region or credentials."
-            };
-        }
-
-        private static InputReferenceResolutionResult ResolveAzureKeyVaultInput(WorkflowInputReference input)
-        {
-            bool hasTenant = HasAnyEnvironmentValue("AZURE_TENANT_ID");
-            bool hasClient = HasAnyEnvironmentValue("AZURE_CLIENT_ID");
-            bool hasCredential = HasAnyEnvironmentValue(
-                "AZURE_CLIENT_SECRET",
-                "AZURE_FEDERATED_TOKEN_FILE",
-                "AZURE_CLIENT_CERTIFICATE_PATH");
-
-            if (hasTenant && hasClient && hasCredential)
-            {
-                return new InputReferenceResolutionResult
-                {
-                    Exists = true
-                };
-            }
-
-            return new InputReferenceResolutionResult
-            {
-                Exists = false,
-                Message = "Azure Key Vault reference '" + input.Key + "' is configured, but the host is missing Azure service-principal or federated credentials."
-            };
-        }
-
-        private static InputReferenceResolutionResult ResolveHashiCorpVaultInput(WorkflowInputReference input)
-        {
-            bool hasAddress = HasAnyEnvironmentValue("VAULT_ADDR");
-            bool hasToken = HasAnyEnvironmentValue("VAULT_TOKEN");
-            bool hasAppRole = HasAnyEnvironmentValue("VAULT_ROLE_ID") && HasAnyEnvironmentValue("VAULT_SECRET_ID");
-
-            if (hasAddress && (hasToken || hasAppRole))
-            {
-                return new InputReferenceResolutionResult
-                {
-                    Exists = true
-                };
-            }
-
-            return new InputReferenceResolutionResult
-            {
-                Exists = false,
-                Message = "HashiCorp Vault reference '" + input.Key + "' is configured, but the host is missing Vault address or authentication settings."
-            };
-        }
-
-        private static InputReferenceResolutionResult ResolveOnePasswordInput(WorkflowInputReference input)
-        {
-            bool hasServiceAccount = HasAnyEnvironmentValue("OP_SERVICE_ACCOUNT_TOKEN");
-            bool hasConnect = HasAnyEnvironmentValue("OP_CONNECT_HOST") && HasAnyEnvironmentValue("OP_CONNECT_TOKEN");
-            bool hasSession = false;
-            IDictionary variables = Environment.GetEnvironmentVariables();
-            foreach (object key in variables.Keys)
-            {
-                string keyString = key?.ToString() ?? String.Empty;
-                if (keyString.StartsWith("OP_SESSION_", StringComparison.OrdinalIgnoreCase)
-                    && !String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(keyString)))
-                {
-                    hasSession = true;
-                    break;
-                }
-            }
-
-            if (hasServiceAccount || hasConnect || hasSession)
-            {
-                return new InputReferenceResolutionResult
-                {
-                    Exists = true
-                };
-            }
-
-            return new InputReferenceResolutionResult
-            {
-                Exists = false,
-                Message = "1Password reference '" + input.Key + "' is configured, but the host is missing an OP service-account, Connect, or CLI session credential."
-            };
-        }
-
-        private static bool HasAnyEnvironmentValue(params string[] variableNames)
-        {
-            foreach (string variableName in variableNames)
-            {
-                if (!String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(variableName)))
-                    return true;
-            }
-
-            return false;
-        }
-
         private static VesselDeploymentMetadata BuildDeploymentMetadata(WorkflowProfile profile)
         {
             List<WorkflowEnvironmentProfile> environments = profile.Environments ?? new List<WorkflowEnvironmentProfile>();
@@ -1381,12 +1257,6 @@ namespace Armada.Core.Services
             if (!result.Success)
                 throw new InvalidOperationException(String.IsNullOrWhiteSpace(result.StandardError) ? "git failed." : result.StandardError.Trim());
             return result.StandardOutput;
-        }
-
-        private sealed class InputReferenceResolutionResult
-        {
-            public bool Exists { get; set; } = false;
-            public string? Message { get; set; } = null;
         }
     }
 }

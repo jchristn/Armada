@@ -358,7 +358,7 @@ namespace Armada.Core.Services
                 await RequireMissionTargetAsync(caller, artifact.TenantId, targetId, caller.LineageId, token).ConfigureAwait(false);
             else if (kind == ArtifactAttachmentKindEnum.A2AFilePart)
                 await RequireTaskTargetAsync(caller, artifact.TenantId ?? Constants.DefaultTenantId, targetId.Trim(), token).ConfigureAwait(false);
-            await _Database.Artifacts.AttachAsync(new ArtifactAttachment { ArtifactId = artifact.Id, TenantId = artifact.TenantId, Kind = kind, TargetId = targetId.Trim(), CreatedUtc = _Time.GetUtcNow().UtcDateTime }, token).ConfigureAwait(false);
+            await _Database.Artifacts.AttachAsync(new ArtifactAttachment { ArtifactId = artifact.Id, TenantId = artifact.TenantId ?? Constants.DefaultTenantId, Kind = kind, TargetId = targetId.Trim(), CreatedUtc = _Time.GetUtcNow().UtcDateTime }, token).ConfigureAwait(false);
             artifact.Attachments = await _Database.Artifacts.ReadAttachmentsAsync(artifact.Id, token).ConfigureAwait(false);
             return artifact;
         }

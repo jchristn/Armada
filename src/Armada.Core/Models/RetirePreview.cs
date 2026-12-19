@@ -49,7 +49,7 @@ namespace Armada.Core.Models
         public List<string> StandingOrders { get; set; } = new List<string>();
 
         /// <summary>
-        /// Secret grants it holds. Empty until secret grants exist (Phase 4).
+        /// Secret grants (sgr_) it holds, which are revoked with it.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxLinkedIds)]
         public List<string> SecretGrants { get; set; } = new List<string>();

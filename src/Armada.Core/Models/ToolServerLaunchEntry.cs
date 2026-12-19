@@ -1,6 +1,8 @@
 namespace Armada.Core.Models
 {
+    using System;
     using System.Collections.Generic;
+    using System.Text.Json.Serialization;
     using Armada.Core.Enums;
     using Armada.Core.Services;
 
@@ -57,5 +59,19 @@ namespace Armada.Core.Models
         /// What its tools can do.
         /// </summary>
         public ToolServerEffectClassEnum EffectClass { get; set; } = ToolServerEffectClassEnum.ReadOnly;
+
+        /// <summary>
+        /// Variables that hold granted secrets. They go to the server alone, in a configuration file private to the run.
+        /// </summary>
+        [JsonIgnore]
+        [CollectionBound(ToolServer.MaxListItems, Reason = "Copied from one tool server")]
+        public Dictionary<string, string> SecretEnvironment { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Headers that hold granted secrets.
+        /// </summary>
+        [JsonIgnore]
+        [CollectionBound(ToolServer.MaxListItems, Reason = "Copied from one tool server")]
+        public Dictionary<string, string> SecretHeaders { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
     }
 }

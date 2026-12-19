@@ -163,7 +163,8 @@ namespace Armada.Server
         {
             Mission mission = launch.Mission;
             string host = remote?.HarborId ?? ToolServer.AdmiralHost;
-            ToolServerLaunchSet set = await ToolServerLaunchPlanner.PlanAsync(_Handler.Database, mission.TenantId, mission.EmployeeId, host, launch.Captain.Runtime, shadow).ConfigureAwait(false);
+            ToolServerLaunchSet set = await ToolServerLaunchPlanner.PlanAsync(_Handler.Database, mission.TenantId, mission.EmployeeId, host, launch.Captain.Runtime, shadow, launch.Secrets?.Material.Delivered).ConfigureAwait(false);
+            if (launch.Secrets != null) ToolServerLaunchPlanner.Fill(set, launch.Secrets.Material.ToolServers);
             if (remote != null && set.Entries.Count > 0)
             {
                 // The Harbor writes its run's configuration itself and is not told of tool servers before AG-6.28.
@@ -338,7 +339,7 @@ namespace Armada.Server
         /// Append an Armada note (for example the CLI tool permission policy and where to change it) to a mission log
         /// before the captain starts, so a refused tool in the log has its explanation above it.
         /// </summary>
-        private void WriteMissionLogNote(string logFilePath, string note)
+        internal void WriteMissionLogNote(string logFilePath, string note)
         {
             if (String.IsNullOrEmpty(logFilePath) || String.IsNullOrEmpty(note)) return;
             try

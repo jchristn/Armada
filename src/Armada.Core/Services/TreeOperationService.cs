@@ -200,6 +200,7 @@ namespace Armada.Core.Services
                 preview.OpenWork.Add(new OpenWorkItem { Kind = "inbox", Id = item.Id, Title = item.Kind.ToString(), Status = item.State.ToString() });
             foreach (AuthorityItem item in (await _Database.AuthorityItems.EnumerateHeldAsync(tenantId, employee.Id, token).ConfigureAwait(false)).Where(i => i.RevokedUtc == null))
                 preview.Authority.Add(Change(item, employee, "It stops with " + employee.Name + "."));
+            preview.SecretGrants = (await _Database.SecretGrants.ListByEmployeeAsync(tenantId, employee.Id, token).ConfigureAwait(false)).Select(g => g.Id).Take(CollectionLimits.MaxLinkedIds).ToList();
             return preview;
         }
 
@@ -233,6 +234,10 @@ namespace Armada.Core.Services
             {
                 if (await _Database.AuthorityItems.RevokeAsync(tenantId, change.ItemId, caller.UserId, DateTime.UtcNow, token).ConfigureAwait(false)) result.AuthorityRevoked.Add(change);
             }
+
+            // Bringing the employee back does not bring its secrets back: a person grants them again.
+            foreach (SecretGrant grant in await _Database.SecretGrants.ListByEmployeeAsync(tenantId, retired.Id, token).ConfigureAwait(false))
+                await _Database.SecretGrants.RevokeAsync(tenantId, grant.Id, caller.UserId, null, DateTime.UtcNow, token).ConfigureAwait(false);
 
             if (Cards != null) await Cards.WithdrawAsync(tenantId, retired.Id, request?.Reason, token).ConfigureAwait(false);
             return result;

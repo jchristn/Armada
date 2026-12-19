@@ -112,7 +112,8 @@ namespace Test.Shared.Suites.Database
             SecretGrantsSchema.Definition,
             SecretUsesSchema.Definition,
             PublishingHostSchema.Definition,
-            WorkflowInputsSchema.Definition
+            WorkflowInputsSchema.Definition,
+            CheckRunOverrideSchema.Definition
         };
 
         /// <summary>

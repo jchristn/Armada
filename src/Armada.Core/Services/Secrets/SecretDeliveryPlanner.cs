@@ -78,6 +78,24 @@ namespace Armada.Core.Services.Secrets
             return requirement;
         }
 
+        /// <summary>
+        /// Judge one run by a grant that is not stored yet. The host does not count, because the run may still be placed.
+        /// </summary>
+        /// <param name="run">Run.</param>
+        /// <param name="grant">The draft.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Null when the run would receive the secret, else why not.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        internal async Task<SecretWithheld?> JudgeDraftAsync(SecretRun run, SecretGrant grant, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(run);
+            ArgumentNullException.ThrowIfNull(grant);
+            SecretDeliveryPlan plan = new SecretDeliveryPlan { Run = run };
+            Employee? employee = run.EmployeeId == null ? null : await _Database.Employees.ReadAsync(run.TenantId, run.EmployeeId, token).ConfigureAwait(false);
+            await JudgeAsync(plan, grant, employee, true, token).ConfigureAwait(false);
+            return plan.Withheld.FirstOrDefault();
+        }
+
         #endregion
 
         #region Private-Methods
