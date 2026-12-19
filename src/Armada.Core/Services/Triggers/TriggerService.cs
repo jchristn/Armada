@@ -12,6 +12,7 @@ namespace Armada.Core.Services.Triggers
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Chat;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
 
@@ -131,7 +132,7 @@ namespace Armada.Core.Services.Triggers
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(request);
             EnsurePerson(caller);
-            if (request.Kind == null) throw new ArgumentException("Kind is required: Webhook, Event or GitHub.", nameof(request));
+            if (request.Kind == null) throw new ArgumentException("Kind is required: Webhook, Event, GitHub or Chat.", nameof(request));
             if (request.TargetKind == null) throw new ArgumentException("TargetKind is required: StandingOrder, Employee, Pipeline or IntakeRule.", nameof(request));
             await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, caller.TenantId, TenantLimitKindEnum.Triggers, token).ConfigureAwait(false);
 
@@ -146,7 +147,7 @@ namespace Armada.Core.Services.Triggers
             await ApplyAsync(trigger, request, token).ConfigureAwait(false);
 
             string? value = null;
-            if (trigger.Kind != TriggerKindEnum.Event)
+            if (trigger.TakesDeliveries)
             {
                 value = NewSecretValue();
                 Secret secret = await _Secrets.CreateAsync(trigger.TenantId, SecretName(trigger), SecretKindEnum.WebhookSecret, value, "Signing secret of trigger " + trigger.Name, caller.UserId, token).ConfigureAwait(false);
@@ -194,7 +195,7 @@ namespace Armada.Core.Services.Triggers
             string? value = null;
             if (request.RotateSecret)
             {
-                if (trigger.Kind == TriggerKindEnum.Event) throw new ArgumentException("An Event trigger has no signing secret.", nameof(request));
+                if (!trigger.TakesDeliveries) throw new ArgumentException("An " + (trigger.Kind == TriggerKindEnum.Event ? "Event" : "Chat") + " trigger has no signing secret.", nameof(request));
                 value = NewSecretValue();
                 Secret? existing = trigger.SecretId == null ? null : await _Secrets.ReadAsync(trigger.TenantId, trigger.SecretId, token).ConfigureAwait(false);
                 if (existing != null) await _Secrets.UpdateAsync(existing, null, null, value, caller.UserId, token).ConfigureAwait(false);
@@ -332,7 +333,7 @@ namespace Armada.Core.Services.Triggers
             EnumerationResult<Trigger> page = await _Database.Triggers.EnumerateAsync(query, tenantId, new TriggerCriteria { Enabled = true }, token).ConfigureAwait(false);
             foreach (Trigger trigger in page.Objects)
             {
-                if (trigger.Kind != TriggerKindEnum.Event && !trigger.HasSigningSecret)
+                if (trigger.TakesDeliveries && !trigger.HasSigningSecret)
                 {
                     problems.Add(trigger.Name + " (" + trigger.Id + ") has no signing secret: every delivery is refused. Rotate its secret.");
                     continue;
@@ -416,6 +417,7 @@ namespace Armada.Core.Services.Triggers
             if (request.IntakeAction != null) trigger.IntakeAction = request.IntakeAction;
             if (request.EventTypes != null) trigger.EventTypes = request.EventTypes.Select(e => (e ?? "").Trim()).Where(e => e.Length > 0).Distinct(StringComparer.Ordinal).ToList();
             if (request.Filter != null) trigger.Filter = Blank(request.Filter);
+            await ApplyChatAsync(trigger, request, token).ConfigureAwait(false);
             if (request.LabelMappings != null) trigger.LabelMappings = request.LabelMappings.ToList();
             if (request.RatePerMinute != null) trigger.RatePerMinute = request.RatePerMinute.Value;
             if (request.AuthorityKinds != null) trigger.AuthorityKinds = request.AuthorityKinds.Distinct().ToList();
@@ -428,6 +430,32 @@ namespace Armada.Core.Services.Triggers
                 if (missing.Count > 0)
                     throw new TriggerRefusedException("AuthorityNotHeld", 400, "The employee does not hold " + String.Join(", ", missing) + ". A trigger names only part of the authority its employee holds. Give the employee the authority first, or leave the kind out: the work then asks a person before such an act.");
             }
+        }
+
+        // A Chat trigger reads a channel that an admin linked as an office, and under the rules of that link.
+        private async Task ApplyChatAsync(Trigger trigger, TriggerWriteRequest request, CancellationToken token)
+        {
+            if (trigger.Kind != TriggerKindEnum.Chat)
+            {
+                if (!String.IsNullOrWhiteSpace(request.ChatLinkId) || !String.IsNullOrWhiteSpace(request.ChatSender)) throw new ArgumentException("ChatLinkId and ChatSender are for the kind Chat.", nameof(request));
+                return;
+            }
+
+            if (request.ChatLinkId != null)
+            {
+                ChatLink? link = await ChatVoice.FindLinkAsync(_Database, trigger.TenantId, request.ChatLinkId, token).ConfigureAwait(false)
+                    ?? throw new ArgumentException("No linked channel " + request.ChatLinkId + " in the tenant. List the chat links to see their ids; a name must be of one channel only.", nameof(request));
+                if (link.Kind != ChatLinkKindEnum.Office || link.ChannelId == ChatLink.Direct) throw new ArgumentException("A Chat trigger takes the messages of a channel that is linked as an Office. Feeds, Needs You and direct messages start none.", nameof(request));
+                trigger.ChatLinkId = link.Id;
+            }
+
+            if (String.IsNullOrEmpty(trigger.ChatLinkId)) throw new ArgumentException("ChatLinkId is required for a Chat trigger: the linked channel whose messages it takes.", nameof(request));
+            if (request.ChatSender == null) return;
+            string? sender = Blank(request.ChatSender);
+            if (sender != null && sender.Length > MaxFilterLength) throw new ArgumentException("ChatSender has at most " + MaxFilterLength + " characters.", nameof(request));
+            if (sender != null && sender.StartsWith(Constants.UserIdPrefix, StringComparison.Ordinal) && await _Database.Users.ReadAsync(trigger.TenantId, sender, token).ConfigureAwait(false) == null)
+                throw new ArgumentException("No user " + sender + " in the tenant.", nameof(request));
+            trigger.ChatSender = sender;
         }
 
         // The wake runs as the order's employee, whose authority the trigger narrows, so the two must be one employee.
@@ -469,6 +497,8 @@ namespace Armada.Core.Services.Triggers
             }
 
             if (trigger.Kind == TriggerKindEnum.Webhook && trigger.EventTypes.Count > 0) throw new ArgumentException("A Webhook trigger takes every delivery and names no event types.");
+            if (trigger.Kind == TriggerKindEnum.Chat && trigger.EventTypes.Count > 0) throw new ArgumentException("A Chat trigger takes messages and names no event types.");
+            if (trigger.Kind == TriggerKindEnum.Chat && trigger.TargetKind == TriggerTargetKindEnum.Pipeline) throw new ArgumentException("A Chat trigger wakes an employee, which decides what to do. It dispatches no pipeline by itself.");
             if (trigger.Filter != null && trigger.Filter.Length > MaxFilterLength) throw new ArgumentException("Filter has at most " + MaxFilterLength + " characters.");
             if (trigger.LabelMappings.Count > Trigger.MaxLabelMappings) throw new ArgumentException("LabelMappings has at most " + Trigger.MaxLabelMappings + " entries.");
             foreach (TriggerLabelMapping mapping in trigger.LabelMappings)
@@ -512,6 +542,15 @@ namespace Armada.Core.Services.Triggers
                 if (!String.IsNullOrEmpty(eventName)) sample.EventType = eventName;
                 sample.TenantId = trigger.TenantId;
                 return TriggerDeliveryReader.ReadEvent(trigger, sample);
+            }
+
+            if (trigger.Kind == TriggerKindEnum.Chat)
+            {
+                return TriggerDeliveryReader.ReadChat(trigger, new ChatEvent
+                {
+                    Id = "sample", TenantId = trigger.TenantId, LinkId = trigger.ChatLinkId, Text = payload, AccountName = "Sample sender", AccountId = trigger.ChatSender,
+                    UserId = trigger.ChatSender
+                });
             }
 
             return TriggerDeliveryReader.ReadWebhook(body);

@@ -151,9 +151,9 @@ namespace Armada.Core.Services
 
         private static string DeliveryText(Trigger trigger)
         {
-            string what = trigger.Kind == TriggerKindEnum.GitHub ? "GitHub" : trigger.Kind == TriggerKindEnum.Event ? "Armada events" : "webhook calls";
+            string what = trigger.Kind == TriggerKindEnum.GitHub ? "GitHub" : trigger.Kind == TriggerKindEnum.Event ? "Armada events" : trigger.Kind == TriggerKindEnum.Chat ? "messages in a chat channel" : "webhook calls";
             if (trigger.EventTypes.Count > 0) what += " (" + String.Join(", ", trigger.EventTypes) + ")";
-            if (!String.IsNullOrWhiteSpace(trigger.Filter)) what += " of " + trigger.Filter;
+            if (!String.IsNullOrWhiteSpace(trigger.Filter)) what += (trigger.Kind == TriggerKindEnum.Chat ? " with " : " of ") + trigger.Filter;
             return what + ", through the trigger " + trigger.Name + (trigger.TargetKind == TriggerTargetKindEnum.IntakeRule ? ", kept as backlog objectives" : "");
         }
 

@@ -91,6 +91,7 @@ namespace Armada.Tui.Screens.Organization
                 case WakeSourceEnum.Webhook: return "A webhook";
                 case WakeSourceEnum.Event: return "An event in Armada";
                 case WakeSourceEnum.GitHub: return "GitHub";
+                case WakeSourceEnum.Chat: return "Messages in a chat channel";
                 default: return source.ToString();
             }
         }

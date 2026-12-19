@@ -275,17 +275,20 @@ namespace Armada.Tui.Screens.ChatSetup
             SelectField<string>? kind = link != null ? null : fields.Choose("What is it for?", now.Kind.ToString(), fields.Options<ChatLinkKindEnum>(ChatWords.Kind));
             SelectField<string> employee = fields.Choose("Executive or manager", now.EmployeeId, new[] { fields.Option("", "None") });
             InputField lineage = fields.Line("Lineage", now.LineageId, "Its ID, from the page of the work.", "lin_");
-            SelectField<string> listen = fields.Choose("It listens to", now.Listen.ToString(), fields.Options<ChatListenEnum>(ChatWords.Listen));
+            SelectField<string> listen = fields.Choose("It listens to", now.Listen.ToString(), fields.Options<ChatListenEnum>(ChatWords.Listen), "With every message it reads the channel a few messages at a time and decides itself whether to answer.");
             SelectField<string> show = fields.Choose("It shows", now.Show.ToString(), fields.Options<ChatShowEnum>(ChatWords.Show));
             SelectField<string> posters = fields.Choose("Who may write", now.Posters.ToString(), fields.Options<ChatPostersEnum>(ChatWords.Posters));
             MultiSelectField<string> people = fields.ChooseMany("People", now.UserIds, now.UserIds.Select(id => new SelectOption<string>(id, _Context.Names.Person(id) ?? id)));
             ToggleField outside = fields.Toggle("People from outside the organization read this channel", now.HasOutsidePeople, "They can read everything that is posted here.");
+            ToggleField strangers = fields.Toggle("People who have not linked an account may wake it", now.OutsidersMayWake, "It reads what they write as information, never as an order.");
 
             void Follow()
             {
                 string chosen = kind == null ? now.Kind.ToString() : kind.Value ?? "";
                 employee.Visible = chosen == nameof(ChatLinkKindEnum.Office) || chosen == nameof(ChatLinkKindEnum.TeamFeed);
                 lineage.Visible = chosen == nameof(ChatLinkKindEnum.Lineage);
+                listen.Visible = chosen == nameof(ChatLinkKindEnum.Office) && now.ChannelId != ChatLink.Direct;
+                strangers.Visible = listen.Visible;
                 people.Visible = posters.Value == nameof(ChatPostersEnum.NamedPeople);
             }
 
@@ -304,7 +307,8 @@ namespace Armada.Tui.Screens.ChatSetup
                     Show = Enum.Parse<ChatShowEnum>(show.Value ?? nameof(ChatShowEnum.Summaries)),
                     Posters = Enum.Parse<ChatPostersEnum>(posters.Value ?? nameof(ChatPostersEnum.LinkedPeople)),
                     UserIds = people.Visible ? people.Values.ToList() : null,
-                    HasOutsidePeople = outside.Value
+                    HasOutsidePeople = outside.Value,
+                    OutsidersMayWake = strangers.Visible ? strangers.Value : null
                 };
                 if (employee.Visible && request.Employee == null) return "Choose an employee.";
                 if (lineage.Visible && request.LineageId == null) return "Enter the ID of the lineage.";
@@ -343,7 +347,8 @@ namespace Armada.Tui.Screens.ChatSetup
             ScreenOps.Quiet(_Context, () => Organization.PeerDialogs.EmployeesAsync(_Context.Client), everyone =>
             {
                 if (!open) return;
-                string? chosen = employee.Value;
+                // Before the list arrives the stored employee is not a choice yet, so the field may have let it go.
+                string? chosen = String.IsNullOrEmpty(employee.Value) ? now.EmployeeId : employee.Value;
                 employee.Options = everyone.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).Select(e => new SelectOption<string>(e.Id, e.Name)).ToList();
                 employee.SetValue(chosen ?? "");
             });

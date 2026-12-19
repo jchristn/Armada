@@ -42,7 +42,7 @@ namespace Armada.Server.Mcp.Tools
             {
                 triggerId = _TriggerId,
                 name = new { type = "string" },
-                kind = new { type = "string", @enum = Enum.GetNames<TriggerKindEnum>(), description = "Webhook (a signed POST), Event (Armada events) or GitHub (a GitHub webhook). Fixed once made." },
+                kind = new { type = "string", @enum = Enum.GetNames<TriggerKindEnum>(), description = "Webhook (a signed POST), Event (Armada events), GitHub (a GitHub webhook) or Chat (messages in a linked Slack or Teams channel). Fixed once made." },
                 enabled = new { type = "boolean" },
                 targetKind = new { type = "string", @enum = Enum.GetNames<TriggerTargetKindEnum>() },
                 employee = new { type = "string", description = "The employee the work runs as: ID (emp_ prefix) or name" },
@@ -52,14 +52,16 @@ namespace Armada.Server.Mcp.Tools
                 intakeAction = new { type = "string", @enum = Enum.GetNames<TriggerIntakeActionEnum>() },
                 authorityKinds = new { type = "array", items = new { type = "string", @enum = Enum.GetNames<AuthorityKindEnum>() }, description = "The part of the employee's authority what it starts may use; each must be one the employee holds" },
                 eventTypes = new { type = "array", items = new { type = "string" }, description = "Event: the Armada event types, prefix.* for a family. GitHub: a subset of issues, pull_request, issue_comment, release, workflow_run" },
-                filter = new { type = "string", description = "Event: only events of this vessel ID. GitHub: only deliveries of this repository (owner/name)" },
+                filter = new { type = "string", description = "Event: only events of this vessel ID. GitHub: only deliveries of this repository (owner/name). Chat: only messages with one of these words or phrases, with commas between them" },
+                chatLinkId = new { type = "string", description = "Chat: the channel, linked as an Office (chl_ prefix, or its name)" },
+                chatSender = new { type = "string", description = "Chat: only messages of this person (usr_ prefix) or of this account at the chat service. Left out, everybody whom the link allows" },
                 labelMappings = new { type = "array", items = new { type = "object", properties = new { label = new { type = "string" }, kind = new { type = "string", @enum = Enum.GetNames<ObjectiveKindEnum>() }, priority = new { type = "string", @enum = Enum.GetNames<ObjectivePriorityEnum>() } } } },
                 ratePerMinute = new { type = "integer", description = "Deliveries accepted per minute, 1 to 600" },
                 rotateSecret = new { type = "boolean", description = "Replace the signing secret; the answer shows the new one once" }
             };
 
             register("create_trigger",
-                "Create a trigger: what starts work when a webhook, an Armada event or GitHub delivers something. A person's act; your call becomes a proposal for a person to approve. The answer shows a Webhook or GitHub trigger's signing secret once.",
+                "Create a trigger: what starts work when a webhook, an Armada event, GitHub or a chat channel delivers something. A person's act; your call becomes a proposal for a person to approve. The answer shows a Webhook or GitHub trigger's signing secret once.",
                 new { type = "object", properties = fields, required = new[] { "name", "kind", "targetKind", "employee" } },
                 async args =>
                 {

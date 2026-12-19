@@ -17,7 +17,7 @@ namespace Armada.Core.Database
     internal sealed class TriggerMethods : ITriggerMethods
     {
         private const string _Table = TriggersSchema.Table;
-        private const string _Columns = "id, tenant_id, name, kind, enabled, target_kind, employee_id, standing_order_id, pipeline_id, vessel_id, intake_action, filter_value, secret_id, rate_per_minute, created_by_user_id, updated_by_user_id, last_fired_utc, last_outcome, created_utc, last_update_utc";
+        private const string _Columns = "id, tenant_id, name, kind, enabled, target_kind, employee_id, standing_order_id, pipeline_id, vessel_id, intake_action, filter_value, chat_link_id, chat_sender, secret_id, rate_per_minute, created_by_user_id, updated_by_user_id, last_fired_utc, last_outcome, created_utc, last_update_utc";
         private readonly BlackBoxSqlDialect _Sql;
 
         internal TriggerMethods(BlackBoxSqlDialect sql)
@@ -31,7 +31,7 @@ namespace Armada.Core.Database
             ArgumentNullException.ThrowIfNull(trigger);
             await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
             {
-                await _Sql.ExecuteAsync(conn, tx, "INSERT INTO " + _Table + " (" + _Columns + ") VALUES (@id, @tenant_id, @name, @kind, @enabled, @target_kind, @employee_id, @standing_order_id, @pipeline_id, @vessel_id, @intake_action, @filter_value, @secret_id, @rate_per_minute, @created_by_user_id, @updated_by_user_id, @last_fired_utc, @last_outcome, @created_utc, @last_update_utc);",
+                await _Sql.ExecuteAsync(conn, tx, "INSERT INTO " + _Table + " (" + _Columns + ") VALUES (@id, @tenant_id, @name, @kind, @enabled, @target_kind, @employee_id, @standing_order_id, @pipeline_id, @vessel_id, @intake_action, @filter_value, @chat_link_id, @chat_sender, @secret_id, @rate_per_minute, @created_by_user_id, @updated_by_user_id, @last_fired_utc, @last_outcome, @created_utc, @last_update_utc);",
                     cmd => Bind(cmd, trigger), token).ConfigureAwait(false);
                 await WriteChildrenAsync(conn, tx, trigger, token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
@@ -46,7 +46,7 @@ namespace Armada.Core.Database
             await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
             {
                 await _Sql.ExecuteAsync(conn, tx, "UPDATE " + _Table + " SET name = @name, enabled = @enabled, target_kind = @target_kind, employee_id = @employee_id, standing_order_id = @standing_order_id, "
-                    + "pipeline_id = @pipeline_id, vessel_id = @vessel_id, intake_action = @intake_action, filter_value = @filter_value, secret_id = @secret_id, rate_per_minute = @rate_per_minute, "
+                    + "pipeline_id = @pipeline_id, vessel_id = @vessel_id, intake_action = @intake_action, filter_value = @filter_value, chat_link_id = @chat_link_id, chat_sender = @chat_sender, secret_id = @secret_id, rate_per_minute = @rate_per_minute, "
                     + "updated_by_user_id = @updated_by_user_id, last_update_utc = @last_update_utc WHERE id = @id AND tenant_id = @tenant_id;", cmd => Bind(cmd, trigger), token).ConfigureAwait(false);
                 await DeleteChildrenAsync(conn, tx, trigger.Id, token).ConfigureAwait(false);
                 await WriteChildrenAsync(conn, tx, trigger, token).ConfigureAwait(false);
@@ -236,6 +236,8 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@vessel_id", trigger.VesselId);
             _Sql.Add(cmd, "@intake_action", trigger.IntakeAction?.ToString());
             _Sql.Add(cmd, "@filter_value", trigger.Filter);
+            _Sql.Add(cmd, "@chat_link_id", trigger.ChatLinkId);
+            _Sql.Add(cmd, "@chat_sender", trigger.ChatSender);
             _Sql.Add(cmd, "@secret_id", trigger.SecretId);
             _Sql.Add(cmd, "@rate_per_minute", trigger.RatePerMinute);
             _Sql.Add(cmd, "@created_by_user_id", trigger.CreatedByUserId);
@@ -263,6 +265,8 @@ namespace Armada.Core.Database
                 VesselId = BlackBoxSqlDialect.ReadString(reader["vessel_id"]),
                 IntakeAction = BlackBoxSqlDialect.ReadNullableEnum<TriggerIntakeActionEnum>(reader["intake_action"]),
                 Filter = BlackBoxSqlDialect.ReadString(reader["filter_value"]),
+                ChatLinkId = BlackBoxSqlDialect.ReadString(reader["chat_link_id"]),
+                ChatSender = BlackBoxSqlDialect.ReadString(reader["chat_sender"]),
                 SecretId = secretId,
                 HasSigningSecret = !String.IsNullOrEmpty(secretId),
                 RatePerMinute = (int)BlackBoxSqlDialect.ReadLong(reader["rate_per_minute"], Trigger.DefaultRatePerMinute),

@@ -36,6 +36,12 @@ namespace Armada.Core.Enums
         /// <summary>
         /// A one-time wake: the employee asked to be woken once, or a person asked it for the employee.
         /// </summary>
-        Once
+        Once,
+
+        /// <summary>
+        /// Messages in a chat channel: those the employee listens to, without a standing order, or those a trigger of the kind
+        /// Chat took.
+        /// </summary>
+        Chat
     }
 }

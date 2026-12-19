@@ -46,6 +46,7 @@ namespace Armada.Tui.Screens.Organization
         private string? _Employee = null;
         private string? _Vessel = null;
         private string? _Pipeline = null;
+        private string? _Channel = null;
         private IDisposable? _Changes = null;
 
         #endregion
@@ -129,6 +130,7 @@ namespace Armada.Tui.Screens.Organization
                 _Employee = (await Context.Client.Employees.GetAsync(entity.EmployeeId, token).ConfigureAwait(false))?.Name;
                 string? vesselId = entity.Kind == TriggerKindEnum.Event && String.IsNullOrEmpty(entity.VesselId) ? entity.Filter : entity.VesselId;
                 _Vessel = String.IsNullOrEmpty(vesselId) ? null : (await Context.Client.Vessels.GetAsync(vesselId, token).ConfigureAwait(false))?.Name;
+                _Channel = String.IsNullOrEmpty(entity.ChatLinkId) ? null : await ChatSetup.ChatWords.ChannelAsync(Context, entity.ChatLinkId, token).ConfigureAwait(false);
                 _Pipeline = String.IsNullOrEmpty(entity.PipelineId) ? null : (await EntityLookups.PipelinesAsync(Context.Client, token).ConfigureAwait(false)).Find(p => p.Id == entity.PipelineId)?.Name;
             }
             catch (ArmadaApiException)
@@ -153,7 +155,7 @@ namespace Armada.Tui.Screens.Organization
             AddAction("edit", "Edit", () => Dialogs().Open(Entity!, _ => Reload()), Changeable, "e");
             AddAction("switch", "Turn off", () => Dialogs().Switch(Entity!, Reload), () => Changeable() && Entity!.Enabled, "p");
             AddAction("switch-on", "Turn on", () => Dialogs().Switch(Entity!, Reload), () => Changeable() && !Entity!.Enabled, "p");
-            AddAction("rotate", "New signing secret", () => Dialogs().Rotate(Entity!, Reload), () => Changeable() && Entity!.Kind != TriggerKindEnum.Event, "N");
+            AddAction("rotate", "New signing secret", () => Dialogs().Rotate(Entity!, Reload), () => Changeable() && Entity!.TakesDeliveries, "N");
             AddAction("read", "Read the delivery", Read, () => ActivePanel == "fires" && Fires.Current != null);
             AddAction("started", "Open what it started", OpenStarted, () => ActivePanel == "fires" && Fires.Current != null && TriggerText.StartedAt(Fires.Current, Entity?.EmployeeId) != null, "o");
             AddAction("delete", "Delete", () => Dialogs().Delete(Entity!, () => Context.Navigate(TabLinks.TriggersPath)), Changeable, "delete");
@@ -178,8 +180,11 @@ namespace Armada.Tui.Screens.Organization
             bool gitHub = trigger.Kind == TriggerKindEnum.GitHub;
             Overview.Reset();
             Overview.Row("Listens to", T(TriggerText.Kind(trigger.Kind)));
-            if (trigger.Kind != TriggerKindEnum.Webhook) Overview.Row("Events", trigger.EventTypes.Count == 0 ? T("All of them") : String.Join(", ", trigger.EventTypes));
-            if (!String.IsNullOrEmpty(trigger.Filter)) Overview.Row(gitHub ? "Only this repository" : "Only about this vessel", gitHub ? trigger.Filter : _Vessel ?? trigger.Filter);
+            if (gitHub || trigger.Kind == TriggerKindEnum.Event) Overview.Row("Events", trigger.EventTypes.Count == 0 ? T("All of them") : String.Join(", ", trigger.EventTypes));
+            if (!String.IsNullOrEmpty(trigger.ChatLinkId)) Overview.Row("Channel", _Channel ?? trigger.ChatLinkId);
+            if (!String.IsNullOrEmpty(trigger.ChatSender)) Overview.Row("Person", Context.Names.Person(trigger.ChatSender) ?? trigger.ChatSender);
+            if (trigger.Kind == TriggerKindEnum.Chat && !String.IsNullOrEmpty(trigger.Filter)) Overview.Row("Words", trigger.Filter);
+            else if (!String.IsNullOrEmpty(trigger.Filter)) Overview.Row(gitHub ? "Only this repository" : "Only about this vessel", gitHub ? trigger.Filter : _Vessel ?? trigger.Filter);
             Overview.Row("Does", T(TriggerText.Target(trigger.TargetKind)) + (trigger.IntakeAction.HasValue ? ": " + T(TriggerText.Intake(trigger.IntakeAction.Value)) : ""));
             if (!String.IsNullOrEmpty(trigger.StandingOrderId)) Overview.Link("Standing order", _Order?.Definition.Title ?? trigger.StandingOrderId, () => Context.Navigate(TabLinks.StandingOrder(trigger.StandingOrderId)));
             if (!String.IsNullOrEmpty(trigger.PipelineId)) Overview.Row("Pipeline", _Pipeline ?? trigger.PipelineId);

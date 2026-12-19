@@ -199,6 +199,7 @@ export function chatSettingsText(link: ChatLink, t: Translate): string {
   if (chatIsFeed(link.kind)) parts.push(t('One thread for each piece of work'));
   parts.push(t(CHAT_SHOW_TEXT[link.show]));
   if (link.posters === 'NamedPeople') parts.push(t('{people, plural, one {# person may write} other {# people may write}}', { people: link.userIds.length }));
+  if (link.outsidersMayWake) parts.push(t('People who have not linked an account may wake it'));
   return parts.join(' · ');
 }
 
@@ -216,6 +217,7 @@ export interface ChatLinkForm {
   posters: ChatPosters;
   userIds: string[];
   hasOutsidePeople: boolean;
+  outsidersMayWake: boolean;
 }
 
 /** What a page that adds a link knows already. */
@@ -225,7 +227,7 @@ export function chatLinkForm(link?: ChatLink, start: ChatLinkStart = {}): ChatLi
   return {
     connectionId: link?.connectionId ?? start.connectionId ?? '', direct: link ? link.channelId === DIRECT_CHANNEL : start.direct ?? false, channel: '', kind: link?.kind ?? start.kind ?? 'Office',
     employeeId: link?.employeeId ?? start.employeeId ?? '', lineageId: link?.lineageId ?? start.lineageId ?? '', listen: link?.listen ?? 'Mentions', show: link?.show ?? 'Summaries',
-    posters: link?.posters ?? 'LinkedPeople', userIds: link?.userIds ?? [], hasOutsidePeople: link?.hasOutsidePeople ?? false,
+    posters: link?.posters ?? 'LinkedPeople', userIds: link?.userIds ?? [], hasOutsidePeople: link?.hasOutsidePeople ?? false, outsidersMayWake: link?.outsidersMayWake ?? false,
   };
 }
 
@@ -246,7 +248,7 @@ export function chatLinkBody(form: ChatLinkForm, provider: ChatProvider | undefi
   return {
     ...(stored || !provider ? {} : { connectionId: form.connectionId, channelId: form.direct ? DIRECT_CHANNEL : chatChannelId(provider, form.channel) ?? '', kind: form.kind }),
     ...(form.kind === 'Office' || form.kind === 'TeamFeed' ? { employee: form.employeeId } : {}), ...(form.kind === 'Lineage' ? { lineageId: form.lineageId } : {}),
-    listen: form.listen, show: form.show, posters: form.posters, ...(form.posters === 'NamedPeople' ? { userIds: form.userIds } : {}), hasOutsidePeople: !chatIsFeed(form.kind) && form.hasOutsidePeople,
+    listen: form.listen, show: form.show, posters: form.posters, ...(form.posters === 'NamedPeople' ? { userIds: form.userIds } : {}), hasOutsidePeople: !chatIsFeed(form.kind) && form.hasOutsidePeople, ...(form.kind === 'Office' && !form.direct ? { outsidersMayWake: form.outsidersMayWake } : {}),
   };
 }
 

@@ -21,7 +21,7 @@ namespace Test.Shared.Suites.Services
 
         internal Armada.Core.Database.DatabaseDriver Db => Fx.Db;
 
-        internal SettableTimeProvider Clock { get; } = new SettableTimeProvider();
+        internal SettableTimeProvider Clock { get; }
 
         internal ArmadaSettings Settings { get; } = new ArmadaSettings();
 
@@ -41,8 +41,9 @@ namespace Test.Shared.Suites.Services
 
         internal DateTime Now => Clock.GetUtcNow().UtcDateTime;
 
-        internal WakeRig(AuthorityFixture fx)
+        internal WakeRig(AuthorityFixture fx, SettableTimeProvider? clock = null)
         {
+            Clock = clock ?? new SettableTimeProvider();
             Fx = fx;
             Logging = new LoggingModule();
             Logging.Settings.EnableConsole = false;

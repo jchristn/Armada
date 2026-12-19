@@ -6,7 +6,8 @@
 import * as vscode from 'vscode';
 import { cancelWake, enumerateWakes, getNextWake, getWake, scheduleWake } from 'armada-ai-client';
 import type { NextWake, Wake } from 'armada-ai-client/types/models';
-import { idleOrdersText, intervalText, nextWakeText, ONE_TIME_DELAYS, oneTimeWakeBody, oneTimeWakeError, oneTimeWakeForm, oneTimeWakeNote } from '@dashboard/lib/standingOrders';
+import { wakeWord } from '@dashboard/lib/executiveRecords';
+import { idleOrdersText, intervalText, isListeningWake, nextWakeText, ONE_TIME_DELAYS, oneTimeWakeBody, oneTimeWakeError, oneTimeWakeForm, oneTimeWakeNote, WAKE_SOURCE_TEXT } from '@dashboard/lib/standingOrders';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { listEmployees } from '../organization/employeeSpec';
@@ -90,11 +91,27 @@ async function cancel(arg: unknown, hooks: OneTimeWakeHooks): Promise<void> {
   hooks.onChanged(id);
 }
 
-async function next(arg: unknown): Promise<void> {
+/** The latest wakes for what was written in the channels an employee listens to; the one that is picked opens. */
+async function heard(employee: Target, hooks: OneTimeWakeHooks): Promise<void> {
+  const title = t(WAKE_SOURCE_TEXT.Chat);
+  const wakes = ((await enumerateWakes({ employeeId: employee.id, source: 'Chat', maxResults: WAITING_SHOWN })).objects ?? []).filter(isListeningWake);
+  if (!wakes.length) {
+    void vscode.window.showInformationMessage(`${employee.name}: ${t('No wake yet')}`);
+    return;
+  }
+  const picked = await vscode.window.showQuickPick(wakes.map((wake) => ({ label: relative(wake.startedUtc ?? wake.dueUtc), description: t(wakeWord(wake).text), detail: wake.condition ?? wake.summary ?? '', id: wake.id })), { title: `${employee.name}: ${title}`, matchOnDetail: true });
+  if (picked) await hooks.openWake(picked.id);
+}
+
+async function next(arg: unknown, hooks: OneTimeWakeHooks): Promise<void> {
   const employee = await resolveEmployee(arg, t('When it wakes'));
   if (!employee) return;
   const once = t('Wake it once');
-  if ((await vscode.window.showInformationMessage(`${employee.name}: ${wakesNext(await getNextWake(employee.id))}`, once)) === once) await vscode.commands.executeCommand('armada.wake.schedule', employee.id);
+  const found = await getNextWake(employee.id);
+  const written = t(WAKE_SOURCE_TEXT.Chat);
+  const chosen = await vscode.window.showInformationMessage(`${employee.name}: ${wakesNext(found)}`, ...(found.channels > 0 ? [once, written] : [once]));
+  if (chosen === written) await heard(employee, hooks);
+  if (chosen === once) await vscode.commands.executeCommand('armada.wake.schedule', employee.id);
 }
 
 /** Registers the commands of one-time wakes. */
@@ -110,6 +127,6 @@ export function registerOneTimeWakes(hooks: OneTimeWakeHooks): vscode.Disposable
     register('armada.wake.schedule', (arg) => schedule(arg, hooks)),
     register('armada.wake.waiting', () => waiting(hooks)),
     register('armada.wake.cancel', (arg) => cancel(arg, hooks)),
-    register('armada.wake.next', next),
+    register('armada.wake.next', (arg) => next(arg, hooks)),
   ];
 }

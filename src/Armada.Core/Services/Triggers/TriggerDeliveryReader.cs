@@ -134,6 +134,44 @@ namespace Armada.Core.Services.Triggers
         }
 
         /// <summary>
+        /// Read a message of a chat and decide whether a Chat trigger takes it, by its channel, its sender and its words.
+        /// </summary>
+        /// <param name="trigger">The trigger.</param>
+        /// <param name="message">The message.</param>
+        /// <returns>What it says.</returns>
+        /// <exception cref="ArgumentNullException">An argument is null.</exception>
+        public static TriggerDelivery ReadChat(Trigger trigger, ChatEvent message)
+        {
+            ArgumentNullException.ThrowIfNull(trigger);
+            ArgumentNullException.ThrowIfNull(message);
+            string writer = message.AccountName ?? message.AccountId ?? "somebody";
+            TriggerDelivery delivery = new TriggerDelivery
+            {
+                EventName = message.UserId != null ? "message" : "unlinked_message",
+                SourceId = message.Id,
+                Body = message.Text,
+                Source = UntrustedSourceEnum.ChatMessage,
+                Summary = Clip(writer + ": " + message.Text, MaxSummaryLength)
+            };
+            if (!String.Equals(trigger.ChatLinkId, message.LinkId, StringComparison.Ordinal)) return Ignore(delivery, "A message of another channel.");
+            if (!String.IsNullOrEmpty(trigger.ChatSender) && !String.Equals(trigger.ChatSender, message.UserId, StringComparison.Ordinal) && !String.Equals(trigger.ChatSender, message.AccountId, StringComparison.Ordinal))
+                return Ignore(delivery, "A message of another sender.");
+            return HasWords(trigger.Filter, message.Text) ? delivery : Ignore(delivery, "It has none of the words.");
+        }
+
+        /// <summary>
+        /// Whether a text has one of some words or phrases, whole and in any case.
+        /// </summary>
+        /// <param name="words">Words or phrases, separated by commas; null or empty takes every text.</param>
+        /// <param name="text">Text.</param>
+        /// <returns>True when it has one.</returns>
+        public static bool HasWords(string? words, string? text)
+        {
+            List<string> wanted = (words ?? String.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+            return wanted.Count == 0 || wanted.Any(w => HasWord(text ?? String.Empty, w));
+        }
+
+        /// <summary>
         /// Read the body of a webhook. A webhook trigger takes every delivery; the body is passed on as it is.
         /// </summary>
         /// <param name="body">The body.</param>
@@ -191,6 +229,26 @@ namespace Armada.Core.Services.Triggers
         #endregion
 
         #region Private-Methods
+
+        // Scripts without spaces between words have no edges to look for, so only letters of the Latin kind need one.
+        private static bool HasWord(string text, string word)
+        {
+            for (int at = text.IndexOf(word, StringComparison.OrdinalIgnoreCase); at >= 0; at = text.IndexOf(word, at + 1, StringComparison.OrdinalIgnoreCase))
+            {
+                int end = at + word.Length;
+                bool starts = at == 0 || !IsSpacedLetter(text[at - 1]) || !IsSpacedLetter(word[0]);
+                bool ends = end >= text.Length || !IsSpacedLetter(text[end]) || !IsSpacedLetter(word[word.Length - 1]);
+                if (starts && ends) return true;
+            }
+
+            return false;
+        }
+
+        // Letters and digits below the East Asian scripts, whose words are written with spaces.
+        private static bool IsSpacedLetter(char letter)
+        {
+            return letter < 0x2E80 && Char.IsLetterOrDigit(letter);
+        }
 
         private static void FromItem(TriggerDelivery delivery, GitHubWebhookItem item, string repo, bool pullRequest)
         {
