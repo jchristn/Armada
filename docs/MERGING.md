@@ -6,7 +6,7 @@ Armada includes a built-in merge queue that serializes branch merges into a targ
 
 The merge queue is managed through MCP tools (`enqueue_merge`, `process_merge_queue`, `enumerate` with entityType 'merge_queue', etc.), the REST API, the dashboard (**Missions > Merge Queue** tab, with a detail page per entry at `/merge-queue/:id`), and operates on the bare repository clones that Armada maintains for each vessel.
 
-The Admiral drives the queue automatically: after every health check (every `HeartbeatIntervalSeconds`) it runs a processing pass, so entries auto-enqueued by the `MergeQueue` landing mode land without a manual trigger. `process_merge_queue` and `process_merge_entry` remain available to run a pass immediately.
+The Admiral drives the queue automatically: after every health check (every `HeartbeatIntervalSeconds`) it runs a processing pass, so entries auto-enqueued by the `MergeQueue` landing mode land without a manual trigger. `process_merge_queue` and `process_merge_entry` remain available to run a pass immediately. A pass that a person or an employee asks for covers the entries of its own tenant.
 
 ---
 
