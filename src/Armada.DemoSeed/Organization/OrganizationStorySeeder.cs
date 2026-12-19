@@ -64,6 +64,7 @@ namespace Armada.DemoSeed.Organization
                 // The captains of the first part exist for their pages only: new work goes to those that can do it.
                 foreach (Captain captain in before)
                 {
+                    if (captain.Runtime != AgentRuntimeEnum.ApiEndpoint) captain.LoginId = null;
                     captain.AllowedDuties = new List<DutyEnum> { DutyEnum.Research };
                     await _Db.Captains.UpdateAsync(captain).ConfigureAwait(false);
                 }

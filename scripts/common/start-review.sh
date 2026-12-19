@@ -186,4 +186,12 @@ for _ in $(seq 1 120); do
     sleep 0.5
 done
 [ "${READY:-0}" = 1 ] || die "The Admiral does not answer. Its log: ${LOG}"
+if [ ! -f "${DIR}/.played" ]; then
+    # The stand-ins start a release and a hire, which then wait for an answer. Real captains start nothing by themselves.
+    if [ "$REVIEW_CAPTAINS" != real ]; then
+        say "Letting the stand-ins work for a moment..."
+        ARMADA_DEMO_ADMIN_PASSWORD="$REVIEW_PASSWORD" "$DOTNET" "${DIR}/seeder/Armada.DemoSeed.dll" live "http://127.0.0.1:${REVIEW_PORT}" || say "That did not finish. Everything else is there."
+    fi
+    touch "${DIR}/.played"
+fi
 describe

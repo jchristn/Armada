@@ -116,7 +116,9 @@ namespace Armada.DemoSeed.Organization
             await _Story.Rows.AddAsync("missions", new Row
             {
                 ["id"] = id, ["title"] = title, ["description"] = title + ".", ["status"] = status, ["priority"] = 100, ["captain_id"] = _Story.Captains[captain].Id, ["vessel_id"] = vessel, ["branch_name"] = "armada/" + id.Substring(4), ["depends_on_mission_id"] = reviewed,
-                ["commit_hash"] = status == MissionStatusEnum.Failed || reviewed != null ? null : Hash(id), ["agent_output"] = output, ["rework_round"] = rounds, ["total_runtime_ms"] = worked, ["hop"] = reviewed == null ? 2 : 3, ["duty"] = duty,
+                ["commit_hash"] = status == MissionStatusEnum.Failed || reviewed != null ? null : Hash(id), ["agent_output"] = output,
+                // A person saw it and stopped it, so it asks for nothing any more.
+                ["failure_kind"] = status == MissionStatusEnum.Failed ? MissionFailureKindEnum.OperatorAction : null, ["failure_reason"] = status == MissionStatusEnum.Failed ? "Stopped by a person after the build failed." : null, ["rework_round"] = rounds, ["total_runtime_ms"] = worked, ["hop"] = reviewed == null ? 2 : 3, ["duty"] = duty,
                 ["created_utc"] = begun, ["started_utc"] = begun, ["completed_utc"] = done
             }, by).ConfigureAwait(false);
         }

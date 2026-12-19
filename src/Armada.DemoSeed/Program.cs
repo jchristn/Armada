@@ -5,6 +5,7 @@ namespace Armada.DemoSeed
     using System.IO;
     using System.Text.Json;
     using System.Threading.Tasks;
+    using Armada.Client;
     using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -32,6 +33,8 @@ namespace Armada.DemoSeed
         public static async Task<int> Main(string[] args)
         {
             if (args.Length > 1 && args[0] == "stand-in") return await StandInCaptain.RunAsync(args[1], args[2..]).ConfigureAwait(false);
+
+            if (args.Length == 2 && args[0] == "live") return await PlayLiveAsync(args[1]).ConfigureAwait(false);
 
             DemoSeedOptions options;
             try
@@ -87,6 +90,21 @@ namespace Armada.DemoSeed
                 return 0;
             }
             catch (Exception ex)
+            {
+                Console.Error.WriteLine("ERROR: " + ex.Message);
+                return 1;
+            }
+        }
+
+        private static async Task<int> PlayLiveAsync(string baseUrl)
+        {
+            try
+            {
+                string password = Environment.GetEnvironmentVariable(DemoSeedOptions.AdminPasswordVariable) ?? throw new InvalidOperationException("Set " + DemoSeedOptions.AdminPasswordVariable + ".");
+                await new LiveStory(baseUrl, password).PlayAsync().ConfigureAwait(false);
+                return 0;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or ArmadaApiException or System.Net.Http.HttpRequestException)
             {
                 Console.Error.WriteLine("ERROR: " + ex.Message);
                 return 1;

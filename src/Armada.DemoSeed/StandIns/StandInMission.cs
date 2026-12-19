@@ -21,7 +21,12 @@ namespace Armada.DemoSeed.StandIns
         private static readonly Regex _Intent = new Regex(@"pin_[A-Za-z0-9_]+", RegexOptions.Compiled);
         private static readonly Regex _Proposed = new Regex(@"Proposed: ([0-9.]+)\. ", RegexOptions.Compiled);
 
+        private static readonly Regex _Short = new Regex(@"Mission: (.+?) Branch: ", RegexOptions.Compiled);
+        private static readonly Regex _Role = new Regex(@"You are an Armada (architect|product manager|test engineer|linter|judge|usability engineer|worker) agent", RegexOptions.Compiled);
+        private static readonly Regex _Tool = new Regex(@"armada_submit_(plan|verdict|result|triage|release|report)\b", RegexOptions.Compiled);
+
         private readonly string _Prompt;
+        private readonly string _Instructions;
         private readonly StandInTools _Tools;
         private readonly StandInVoice _Voice;
 
@@ -34,6 +39,7 @@ namespace Armada.DemoSeed.StandIns
         public StandInMission(string prompt, StandInTools tools, StandInVoice voice)
         {
             _Prompt = prompt ?? throw new ArgumentNullException(nameof(prompt));
+            _Instructions = prompt + String.Concat(new[] { "CLAUDE.md", "AGENTS.md", "GEMINI.md", "MUX.md" }.Where(File.Exists).Select(f => "\n" + File.ReadAllText(f)));
             _Tools = tools ?? throw new ArgumentNullException(nameof(tools));
             _Voice = voice ?? throw new ArgumentNullException(nameof(voice));
         }
@@ -46,8 +52,7 @@ namespace Armada.DemoSeed.StandIns
         {
             // Long enough to watch the stages go by.
             await Task.Delay(3000).ConfigureAwait(false);
-            string? named = Environment.GetEnvironmentVariable("ARMADA_SUBMIT_DUTY");
-            DutyEnum duty = Enum.TryParse(named, true, out DutyEnum parsed) ? parsed : _Tools.Connected ? DutyEnum.Record : DutyEnum.ReviewUsability;
+            DutyEnum duty = Duty();
             switch (duty)
             {
                 case DutyEnum.Plan: await PlanAsync().ConfigureAwait(false); break;
@@ -71,6 +76,29 @@ namespace Armada.DemoSeed.StandIns
             _Voice.Say("[ARMADA:RESULT] COMPLETE");
         }
 
+        // A CLI is told its duty in words only: in the prompt, and in the file of instructions that its worktree holds.
+        private DutyEnum Duty()
+        {
+            if (Enum.TryParse(Environment.GetEnvironmentVariable("ARMADA_SUBMIT_DUTY"), true, out DutyEnum named)) return named;
+            string role = _Role.Match(_Prompt) is Match found && found.Success ? found.Groups[1].Value : "";
+            switch (role)
+            {
+                case "architect": return DutyEnum.Plan;
+                case "product manager": return DutyEnum.Specify;
+                case "test engineer": return DutyEnum.Test;
+                case "linter": return DutyEnum.Lint;
+                case "judge": return DutyEnum.Judge;
+                case "usability engineer": return DutyEnum.ReviewUsability;
+                default: break;
+            }
+
+            Match tool = _Tool.Match(_Instructions);
+            return tool.Success ? tool.Groups[1].Value switch
+            {
+                "triage" => DutyEnum.Triage, "release" => DutyEnum.Release, "report" => DutyEnum.Research, "verdict" => DutyEnum.Judge, "plan" => DutyEnum.Plan, _ => DutyEnum.Build
+            } : DutyEnum.Record;
+        }
+
         private async Task PlanAsync()
         {
             string file = FileFor(Title());
@@ -91,7 +119,7 @@ namespace Armada.DemoSeed.StandIns
 
         private async Task BuildAsync()
         {
-            string file = _Owned.Matches(_Prompt).Select(m => m.Value).LastOrDefault(v => v == "src/checkout.js" || v.StartsWith("docs/changes/", StringComparison.Ordinal)) ?? FileFor(Title());
+            string file = _Owned.Matches(_Instructions).Select(m => m.Value).LastOrDefault(v => v == "src/checkout.js" || v.StartsWith("docs/changes/", StringComparison.Ordinal)) ?? FileFor(Title());
             Change(file, file == "src/checkout.js"
                 ? "import { cart, total } from './cart.js';\n\nexport function open() {\n  if (cart.length === 0) return { message: 'Your cart is empty. Choose something first.' };\n  return { items: cart, total: total(), first: cart[0].name };\n}\n"
                 : "# " + Title() + "\n\nA stand-in captain wrote this file. A real one would have changed the code.\n");
@@ -118,18 +146,25 @@ namespace Armada.DemoSeed.StandIns
         // A release is prepared and published by one employee: first it checks the version, later it runs what Armada wrote for it.
         private async Task ReleaseAsync()
         {
-            if (_Prompt.Contains("Check the proposed version", StringComparison.Ordinal))
+            if (_Instructions.Contains("Check the proposed version", StringComparison.Ordinal))
             {
-                string version = _Proposed.Match(_Prompt).Groups[1].Value;
+                string version = _Proposed.Match(_Instructions).Groups[1].Value;
                 await SubmitAsync("armada_submit_release", new { version, versionReason = "New features, and nothing that breaks who uses the package.", notes = "- A button can be wide.\n- The focus ring is easier to see.", summary = "The version fits the changes.", artifacts = Array.Empty<object>(), evidence = Array.Empty<string>() }).ConfigureAwait(false);
                 return;
             }
 
             List<string> evidence = new List<string>();
-            foreach (string script in _Script.Matches(_Prompt).Select(m => m.Value).Distinct()) evidence.Add(Run("/bin/sh", script));
-            if (_Prompt.Contains("publish_package", StringComparison.Ordinal))
+            foreach (string script in _Script.Matches(_Instructions).Select(m => m.Value).Distinct())
             {
-                foreach (string intent in _Intent.Matches(_Prompt).Select(m => m.Value).Distinct())
+                // Only the commands of the release run here, and each is asked for.
+                await _Tools.CallAsync("cli_permission_prompt", new { tool_name = "Bash", input = new { command = script } }).ConfigureAwait(false);
+                evidence.Add(Run("/bin/sh", script));
+            }
+
+
+            if (_Instructions.Contains("publish_package", StringComparison.Ordinal))
+            {
+                foreach (string intent in _Intent.Matches(_Instructions).Select(m => m.Value).Distinct())
                     evidence.Add(Armada.Runtimes.Mcp.McpToolClient.RenderResultText(await _Tools.CallAsync("publish_package", new { intentId = intent }).ConfigureAwait(false)));
             }
 
@@ -178,11 +213,10 @@ namespace Armada.DemoSeed.StandIns
 
         private string Title()
         {
-            Match found = _Title.Match(_Prompt);
-            string title = found.Success ? found.Groups[1].Value.Trim() : "The change";
-            // A stage of a pipeline is called after the stage as well.
-            int tail = title.LastIndexOf(" [", StringComparison.Ordinal);
-            return tail > 0 ? title.Substring(0, tail) : title;
+            Match found = _Title.Match(_Instructions);
+            if (!found.Success) found = _Short.Match(_Prompt);
+            // A stage of a pipeline is called after whoever does it: "[Engineer] The change".
+            return found.Success ? Regex.Replace(found.Groups[1].Value.Trim(), @"^\[[^\]]+\]\s*", "") : "The change";
         }
 
         private static string FileFor(string title)

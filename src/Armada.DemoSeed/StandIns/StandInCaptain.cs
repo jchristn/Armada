@@ -19,6 +19,8 @@ namespace Armada.DemoSeed.StandIns
         /// </summary>
         public const string PromptsVariable = "STAND_IN_PROMPTS";
 
+        private static readonly System.Text.RegularExpressions.Regex _Role = new System.Text.RegularExpressions.Regex("^Role: You are ", System.Text.RegularExpressions.RegexOptions.Multiline);
+
         /// <summary>
         /// Run once.
         /// </summary>
@@ -50,7 +52,7 @@ namespace Armada.DemoSeed.StandIns
             voice.Begin();
             try
             {
-                if (mission || InRepository()) await new StandInMission(prompt, tools, voice).PlayAsync().ConfigureAwait(false);
+                if (mission || InRepository() || _Role.IsMatch(prompt)) await new StandInMission(prompt, tools, voice).PlayAsync().ConfigureAwait(false);
                 else await new StandInTurn(prompt, tools, voice).PlayAsync().ConfigureAwait(false);
                 voice.End();
                 return 0;
