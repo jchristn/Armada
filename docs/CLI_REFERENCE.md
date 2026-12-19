@@ -69,6 +69,7 @@ takes them says so. A list without them prints every record.
 | [`notify`](#armada-notify) | Notification endpoints: addresses Armada posts signed JSON events to |
 | [`order`](#armada-order) | Standing orders: what an employee looks after, and when it wakes |
 | [`org`](#armada-org) | The organization: who reports to whom, and the connections between teams |
+| [`password`](#armada-password) | Change your password (ends your other sessions) |
 | [`pipeline`](#armada-pipeline) | Pipelines: who runs each stage |
 | [`plan`](#armada-plan) | Plans: check a draft before it is dispatched |
 | [`playbook`](#armada-playbook) | Manage reusable markdown playbooks |
@@ -3946,6 +3947,14 @@ armada org tree
 armada org tree "Ask Armada" --json
 ```
 
+## armada password
+
+Change your password (ends your other sessions)
+
+```
+armada password
+```
+
 ## armada pipeline
 
 Pipelines: who runs each stage
@@ -4821,7 +4830,7 @@ armada secret grant <SECRET> [options]
 | `--preview` | Say what it would do and grant nothing |
 | `--registry <VALUE>` | Registry it may publish to (repeatable; required for a registry key) |
 | `--tool-server <VALUE>` | Tool server of that employee that receives it instead, by name or id |
-| `--variable <VALUE>` | Variable that holds the value, or the path of its file with --file |
+| `--variable <VALUE>` | Variable that holds the value, or the path of its file with --file (default: the name of the secret in capitals) |
 | `--vessel <VALUE>` | Vessel it may be used on, by name or id, or * for every vessel (repeatable) |
 | `--workflow-profile <VALUE>` | Workflow profile (wfp_ prefix) whose checks receive it when a person starts them |
 

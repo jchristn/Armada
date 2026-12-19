@@ -33,7 +33,7 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 709 | 0 |
 | WebSocket event types | 108 | 0 |
-| CLI commands | 321 | 0 |
+| CLI commands | 322 | 0 |
 | Settings keys | 559 | 12 |
 | A2A protocol endpoints | 15 | 0 |
 
@@ -1650,6 +1650,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada org export` | `<name>` | `--json`, `--manifest-name`, `--output\|-o`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada org revert` | `<id>*` | `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada org tree` | `<name>` | `--continuation-token`, `--include-retired`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada password` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada pipeline compose` |  | `--description`, `--json`, `--preview`, `--profile`, `--server`, `--stage\|-s`, `--token`, `--verbose` |
 | `armada pipeline parallel-slices` | `<limit>` `<pipeline>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada pipeline slice-cap` | `<cap>` `<pipeline>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
