@@ -28,7 +28,8 @@ namespace Armada.Core.Harbor
             { HarborCapabilityFlags.ModelWarmup, "warming the model before the first turn" },
             { HarborCapabilityFlags.RuntimeLogins, "running captains as their own runtime logins" },
             { HarborCapabilityFlags.RuntimeLoginTerminal, "opening a sign-in terminal for a runtime login from the Admiral" },
-            { HarborCapabilityFlags.SecretDelivery, "handing a run its granted secrets" }
+            { HarborCapabilityFlags.SecretDelivery, "handing a run its granted secrets" },
+            { HarborCapabilityFlags.HeldSecrets, "keeping secrets on this computer only" }
         };
 
         #endregion

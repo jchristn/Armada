@@ -135,6 +135,13 @@ namespace Armada.Core.Services
         }
 
         /// <inheritdoc />
+        public Task<string?> FindOwnerAsync(Secret secret, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(secret);
+            return EntitySecrets.FindOwnerAsync(_Database, secret, token);
+        }
+
+        /// <inheritdoc />
         public async Task<bool> RecordHeldAsync(Secret secret, DateTime valueSetUtc, DateTime? expiresUtc, string? userId, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(secret);

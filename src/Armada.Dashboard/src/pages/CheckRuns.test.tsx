@@ -137,7 +137,6 @@ describe('CheckRuns', () => {
         publishArtifactCommand: null,
         releaseVersioningCommand: null,
         changelogGenerationCommand: null,
-        requiredSecrets: [],
         requiredInputs: [],
         expectedArtifacts: [],
         environments: [],

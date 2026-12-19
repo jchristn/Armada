@@ -159,7 +159,7 @@ export interface Reveal {
 }
 
 /** What a secret in the vault is. */
-export type SecretKind = 'Token' | 'Password' | 'SigningKey' | 'WebhookSecret' | 'PeerCredential' | 'Other';
+export type SecretKind = 'Token' | 'Password' | 'SigningKey' | 'WebhookSecret' | 'PeerCredential' | 'RegistryKey' | 'File' | 'KeyPair' | 'Other';
 
 /** Where a mission runs: a git worktree, a plain directory, or nowhere (it answers with text). */
 export type WorkspaceKind = 'Dock' | 'Scratch' | 'None';
@@ -254,8 +254,19 @@ export interface Secret {
   hasValue: boolean;
   /** The last four characters of a value of twelve or more, or null. */
   valuePreview: string | null;
-  /** Where the value lives; `Admiral` in this version. */
+  /** Where the value lives: `Admiral`, `Harbor`, `Host`, `Provider` or `Lease`. Only the first can be revealed through the Admiral. */
   location: string;
+  provider: SecretProvider;
+  /** The Harbor on whose host the value is, or null for the Admiral and its host. */
+  harborId: string | null;
+  /** What the provider looks up. Null for a stored secret. */
+  referenceKey: string | null;
+  referenceField: string | null;
+  lease: SecretLeaseOptions | null;
+  expiresUtc: string | null;
+  expiryStage: SecretExpiryStage;
+  /** Who wrote the value and when, newest first, when one secret is read. Never a value. */
+  valueChanges?: SecretValueChange[] | null;
   createdByUserId: string | null;
   valueSetByUserId: string | null;
   valueSetUtc: string | null;
@@ -271,7 +282,59 @@ export interface SecretWriteRequest {
   name?: string;
   kind?: SecretKind;
   description?: string;
+  /** Only for a secret the Admiral stores, at least 8 characters. */
   value?: string;
+  provider?: SecretProvider;
+  harborId?: string;
+  referenceKey?: string;
+  referenceField?: string;
+  lease?: SecretLeaseOptions;
+  expiresUtc?: string;
+  removeExpiry?: boolean;
+}
+
+/** Where a secret's value comes from. */
+export type SecretProvider =
+  | 'Stored'
+  | 'EnvironmentVariable'
+  | 'FilePath'
+  | 'AwsSecretsManager'
+  | 'AzureKeyVaultSecret'
+  | 'HashiCorpVault'
+  | 'OnePassword'
+  | 'LeaseCommand'
+  | 'LeaseTokenExchange';
+
+/** How close a secret is to its expiry. */
+export type SecretExpiryStage = 'None' | 'Notice' | 'Urgent' | 'Expired';
+
+/** How a leased credential is minted and revoked. */
+export interface SecretLeaseOptions {
+  lifetimeSeconds?: number;
+  arguments?: string[];
+  revokeCommand?: string | null;
+  revokeArguments?: string[];
+  subjectProvider?: SecretProvider;
+  subjectKey?: string | null;
+  audience?: string | null;
+  scope?: string | null;
+  revocationUrl?: string | null;
+}
+
+/** One write of a secret's value: when and by whom, never what. */
+export interface SecretValueChange {
+  changeNumber: number;
+  setByUserId: string | null;
+  harborId: string | null;
+  setUtc: string;
+}
+
+/** What a change of the master key did. */
+export interface MasterKeyChange {
+  secrets: number;
+  tokens: number;
+  unreadable: number;
+  location: string;
 }
 
 /** The value of a secret, read back once. */
@@ -1638,7 +1701,6 @@ export interface WorkflowProfile {
   publishArtifactCommand: string | null;
   releaseVersioningCommand: string | null;
   changelogGenerationCommand: string | null;
-  requiredSecrets: string[];
   requiredInputs: WorkflowInputReference[];
   expectedArtifacts: string[];
   environments: WorkflowEnvironmentProfile[];

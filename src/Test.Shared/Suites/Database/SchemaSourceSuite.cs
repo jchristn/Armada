@@ -109,10 +109,10 @@ namespace Test.Shared.Suites.Database
             SecretPlacementSchema.Definition,
             EntitySecretsSchema.Definition,
             VaultEntitlementsSchema.Definition,
+            WorkflowInputsSchema.Definition,
             SecretGrantsSchema.Definition,
             SecretUsesSchema.Definition,
             PublishingHostSchema.Definition,
-            WorkflowInputsSchema.Definition,
             CheckRunOverrideSchema.Definition
         };
 

@@ -58,6 +58,15 @@ namespace Armada.Core.Services.Interfaces
         Task<Secret> UpdateAsync(Secret secret, SecretChange change, string? userId, CancellationToken token = default);
 
         /// <summary>
+        /// The endpoint or vessel a secret is the key of, for a person, or null. Such a secret is renamed and deleted only with it.
+        /// </summary>
+        /// <param name="secret">The secret as read.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>For example "API key of model endpoint Local models", or null.</returns>
+        /// <exception cref="System.ArgumentNullException">The secret is missing.</exception>
+        Task<string?> FindOwnerAsync(Secret secret, CancellationToken token = default);
+
+        /// <summary>
         /// Record that a Harbor wrote the value of a secret it holds. The value itself never comes here.
         /// </summary>
         /// <param name="secret">The secret as read.</param>

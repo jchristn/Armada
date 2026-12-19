@@ -43,6 +43,8 @@ namespace Armada.Harbor
                 return RunRegistration(registration);
             }
 
+            if (HarborSecretCommand.TryRun(args, out int secretExit)) return secretExit;
+
             StartMinimized = Array.Exists(args, a => String.Equals(a, RegistrationDefaults.HarborMinimizedFlag, StringComparison.Ordinal));
 
             // Started from Finder, the Dock, or a login item, Harbor has launchd's minimal PATH, without the folders agent

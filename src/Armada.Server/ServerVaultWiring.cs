@@ -34,7 +34,17 @@ namespace Armada.Server
             });
             components.SettingsSecrets = new SettingsSecretService(components.Settings, store, components.SecretProviders, components.Logging);
             components.SettingsSecrets.OnValueChanged = path => Apply(components, path);
-            store.OnChanged = components.SettingsSecrets.OnSecretChangedAsync;
+            HeldSecretService held = new HeldSecretService(components.Database, store, components.Logging)
+            {
+                OnRevealed = reveal => components.WebSocketHub?.BroadcastSecretRevealed(reveal),
+                Send = (harborId, list, token) => components.HarborConnectionManager?.SendHeldSecretListAsync(harborId, list, token) ?? Task.CompletedTask
+            };
+            components.HeldSecrets = held;
+            store.OnChanged = async (secret, token) =>
+            {
+                await components.SettingsSecrets.OnSecretChangedAsync(secret, token).ConfigureAwait(false);
+                await held.ChangedAsync(secret, token).ConfigureAwait(false);
+            };
             components.MasterKeyChange = new MasterKeyChangeService(components.Database, ((SecretProtector)components.Secrets).Keys, components.Logging);
             components.RevealScopes = new RevealScopeService(components.Database, components.Settings) { AccountChanges = components.AccountChanges };
             components.SecretReveals = new SecretRevealService(components.Database, components.SecretStore, components.Elevation, components.RevealScopes, components.Settings, components.Logging)

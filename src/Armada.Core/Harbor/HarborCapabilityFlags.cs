@@ -82,13 +82,18 @@ namespace Armada.Core.Harbor
         public const string SecretDelivery = "secret-delivery-v1";
 
         /// <summary>
+        /// Holds secrets on its own computer and reports them without their values (2.0.0).
+        /// </summary>
+        public const string HeldSecrets = "held-secrets-v1";
+
+        /// <summary>
         /// Every flag name this class declares, whether or not this build implements it yet.
         /// </summary>
         public static IReadOnlyList<string> All { get; } = new List<string>
         {
             InferenceStreaming, SubmitTool, ToolScope, CompletionLine, CliFinalMessageHygiene, TextToolCallRecovery, MalformedCallRetry,
             RepetitionGuard, ReasoningHygiene, ToolLimitsScaled, EditEncodingPreserve, EditLinePrefixGuard, ContextDiscovery, ModelWarmup,
-            RuntimeLogins, RuntimeLoginTerminal, SecretDelivery
+            RuntimeLogins, RuntimeLoginTerminal, SecretDelivery, HeldSecrets
         };
 
         /// <summary>
@@ -98,7 +103,7 @@ namespace Armada.Core.Harbor
         public static IReadOnlyList<string> Advertised { get; } = new List<string>
         {
             SubmitTool, ToolScope, CompletionLine, CliFinalMessageHygiene, TextToolCallRecovery, RepetitionGuard, ToolLimitsScaled, EditEncodingPreserve,
-            EditLinePrefixGuard, ContextDiscovery, MalformedCallRetry, ReasoningHygiene, ModelWarmup, RuntimeLogins, SecretDelivery
+            EditLinePrefixGuard, ContextDiscovery, MalformedCallRetry, ReasoningHygiene, ModelWarmup, RuntimeLogins, SecretDelivery, HeldSecrets
         };
 
         #endregion
