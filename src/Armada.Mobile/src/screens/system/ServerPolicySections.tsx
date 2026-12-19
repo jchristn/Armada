@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { CliPermissionPolicy, VesselHealthCriterion } from 'armada-ai-client/types/models';
+import type { CliPermissionPolicy, RetentionSettingsData, VesselHealthCriterion } from 'armada-ai-client/types/models';
 import { bypassWarning, policyLabel, PROMPT_TIMEOUT_RANGE } from '@dashboard/lib/cliPermissions';
 import { criterionLabel, formatCount, HEALTH_CRITERIA } from '@dashboard/lib/health/healthText';
 import {
@@ -17,6 +17,7 @@ import {
   REPOSITORY_HEALTH_THRESHOLD_FIELDS,
   repositoryHealthCrossErrors,
   RETENTION_DEFAULTS,
+  RETENTION_FIELDS,
   RETENTION_RANGE,
   validateAskDraft,
   validateRange,
@@ -131,13 +132,8 @@ export function RetentionSettingsSection({ settings, locked, onSaved }: SectionP
   const { t } = useLocale();
   const rangeText = useRangeText();
   const s = { ...RETENTION_DEFAULTS, ...(settings.retention ?? {}) };
-  const draft = useDraft<RetentionDraft>({
-    conversationArchiveAfterDays: String(s.conversationArchiveAfterDays),
-    conversationDeleteAfterDays: String(s.conversationDeleteAfterDays),
-    jobRetentionDays: String(s.jobRetentionDays),
-    importBatchRetentionDays: String(s.importBatchRetentionDays),
-    cliPermissionRequestRetentionDays: String(s.cliPermissionRequestRetentionDays),
-  });
+  // The server replaces the whole group on a save, so every field travels, also one this screen does not show.
+  const draft = useDraft<RetentionDraft>(Object.fromEntries(RETENTION_FIELDS.map((key) => [key, String(s[key])])) as RetentionDraft);
   const { save, saving } = useSettingsSave(onSaved);
   const v = draft.value;
   const errors = validateRetentionDraft(v);
@@ -160,13 +156,7 @@ export function RetentionSettingsSection({ settings, locked, onSaved }: SectionP
         onDiscard={draft.reset}
         onSave={async () => {
           const ok = await save({
-            retention: {
-              conversationArchiveAfterDays: Number(v.conversationArchiveAfterDays),
-              conversationDeleteAfterDays: Number(v.conversationDeleteAfterDays),
-              jobRetentionDays: Number(v.jobRetentionDays),
-              importBatchRetentionDays: Number(v.importBatchRetentionDays),
-              cliPermissionRequestRetentionDays: Number(v.cliPermissionRequestRetentionDays),
-            },
+            retention: Object.fromEntries(RETENTION_FIELDS.map((key) => [key, Number(v[key])])) as unknown as RetentionSettingsData,
           }, t('Retention settings saved and applied.'));
           if (ok) draft.reset();
         }}

@@ -15,11 +15,11 @@ def _get_kwargs(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
-    conversation_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
     captain_id: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
+    conversation_id: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
 
@@ -31,8 +31,6 @@ def _get_kwargs(
 
     params["continuationToken"] = continuation_token
 
-    params["conversationId"] = conversation_id
-
     params["status"] = status
 
     params["missionId"] = mission_id
@@ -40,6 +38,8 @@ def _get_kwargs(
     params["captainId"] = captain_id
 
     params["vesselId"] = vessel_id
+
+    params["conversationId"] = conversation_id
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -74,11 +74,11 @@ def sync(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
-    conversation_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
     captain_id: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
+    conversation_id: str | Unset = UNSET,
 ) -> EnumerationResultOfCliPermissionRequest:
     """Enumerate CLI permission requests
 
@@ -95,11 +95,11 @@ def sync(
             continuationToken
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
-        conversation_id (str | Unset): Filter: conversationId
         status (str | Unset): Filter: status
         mission_id (str | Unset): Filter: missionId
         captain_id (str | Unset): Filter: captainId
         vessel_id (str | Unset): Filter: vesselId
+        conversation_id (str | Unset): Filter: conversationId
         body (CliPermissionRequestEnumerateRequest | Unset):
 
     """
@@ -110,11 +110,11 @@ def sync(
             max_results=max_results,
             skip=skip,
             continuation_token=continuation_token,
-            conversation_id=conversation_id,
             status=status,
             mission_id=mission_id,
             captain_id=captain_id,
             vessel_id=vessel_id,
+            conversation_id=conversation_id,
         ),
         _parse_response,
     )
@@ -127,11 +127,11 @@ async def asyncio(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
-    conversation_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
     captain_id: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
+    conversation_id: str | Unset = UNSET,
 ) -> EnumerationResultOfCliPermissionRequest:
     """Enumerate CLI permission requests
 
@@ -148,11 +148,11 @@ async def asyncio(
             continuationToken
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
-        conversation_id (str | Unset): Filter: conversationId
         status (str | Unset): Filter: status
         mission_id (str | Unset): Filter: missionId
         captain_id (str | Unset): Filter: captainId
         vessel_id (str | Unset): Filter: vesselId
+        conversation_id (str | Unset): Filter: conversationId
         body (CliPermissionRequestEnumerateRequest | Unset):
 
     """
@@ -163,11 +163,11 @@ async def asyncio(
             max_results=max_results,
             skip=skip,
             continuation_token=continuation_token,
-            conversation_id=conversation_id,
             status=status,
             mission_id=mission_id,
             captain_id=captain_id,
             vessel_id=vessel_id,
+            conversation_id=conversation_id,
         ),
         _parse_response,
     )

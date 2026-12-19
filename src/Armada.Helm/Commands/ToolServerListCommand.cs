@@ -3,6 +3,7 @@ namespace Armada.Helm.Commands
     using System;
     using System.Collections.Generic;
     using System.ComponentModel;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Spectre.Console;
@@ -34,9 +35,10 @@ namespace Armada.Helm.Commands
             }
 
             Table table = TableRenderer.CreateTable("Tool servers (" + servers.Count + ")", null);
-            foreach (string column in new[] { "Name", "Transport", "Effect", "Hosts", "Health", "Last probe", "Id" }) table.AddColumn(column);
+            table.AddColumn(ListNotes.NamedColumn("Name", servers.Select(s => s.Id)));
+            foreach (string column in new[] { "Reached by", "Effect", "Hosts", "Health", "Last probe" }) table.AddColumn(column);
             foreach (ToolServer server in servers)
-                table.AddRow(Markup.Escape(server.Name), server.Transport.ToString(), server.EffectClass.ToString(), Markup.Escape(String.Join(", ", server.Hosts)), server.Health.ToString(), server.LastProbeUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "never", Markup.Escape(server.Id));
+                table.AddRow(ListNotes.Named(server.Name, server.Id), server.Transport.ToString(), server.EffectClass.ToString(), Markup.Escape(String.Join(", ", server.Hosts)), server.Health.ToString(), server.LastProbeUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "never");
             AnsiConsole.Write(table);
             return 0;
         }

@@ -24,8 +24,8 @@ def _get_kwargs(
     source: PostWakesEnumerateSource | Unset = UNSET,
     employee_id: str | Unset = UNSET,
     standing_order_id: str | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     order: PostWakesEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
@@ -56,9 +56,9 @@ def _get_kwargs(
 
     params["standingOrderId"] = standing_order_id
 
-    params["lineageId"] = lineage_id
-
     params["status"] = status
+
+    params["lineageId"] = lineage_id
 
     json_order: str | Unset = UNSET
     if not isinstance(order, Unset):
@@ -113,8 +113,8 @@ def sync(
     source: PostWakesEnumerateSource | Unset = UNSET,
     employee_id: str | Unset = UNSET,
     standing_order_id: str | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     order: PostWakesEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
@@ -136,8 +136,8 @@ def sync(
         source (PostWakesEnumerateSource | Unset): Filter: source
         employee_id (str | Unset): Filter: employeeId
         standing_order_id (str | Unset): Filter: standingOrderId
-        lineage_id (str | Unset): Filter: lineageId
         status (str | Unset): Filter: status
+        lineage_id (str | Unset): Filter: lineageId
         order (PostWakesEnumerateOrder | Unset): CreatedDescending (default) or CreatedAscending
         created_after (datetime.datetime | Unset): Only records created after this time (ISO 8601)
         created_before (datetime.datetime | Unset): Only records created before this time (ISO
@@ -156,8 +156,8 @@ def sync(
             source=source,
             employee_id=employee_id,
             standing_order_id=standing_order_id,
-            lineage_id=lineage_id,
             status=status,
+            lineage_id=lineage_id,
             order=order,
             created_after=created_after,
             created_before=created_before,
@@ -177,8 +177,8 @@ async def asyncio(
     source: PostWakesEnumerateSource | Unset = UNSET,
     employee_id: str | Unset = UNSET,
     standing_order_id: str | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     order: PostWakesEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
@@ -200,8 +200,8 @@ async def asyncio(
         source (PostWakesEnumerateSource | Unset): Filter: source
         employee_id (str | Unset): Filter: employeeId
         standing_order_id (str | Unset): Filter: standingOrderId
-        lineage_id (str | Unset): Filter: lineageId
         status (str | Unset): Filter: status
+        lineage_id (str | Unset): Filter: lineageId
         order (PostWakesEnumerateOrder | Unset): CreatedDescending (default) or CreatedAscending
         created_after (datetime.datetime | Unset): Only records created after this time (ISO 8601)
         created_before (datetime.datetime | Unset): Only records created before this time (ISO
@@ -220,8 +220,8 @@ async def asyncio(
             source=source,
             employee_id=employee_id,
             standing_order_id=standing_order_id,
-            lineage_id=lineage_id,
             status=status,
+            lineage_id=lineage_id,
             order=order,
             created_after=created_after,
             created_before=created_before,

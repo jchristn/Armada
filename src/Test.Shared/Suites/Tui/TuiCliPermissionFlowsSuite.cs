@@ -374,6 +374,12 @@ namespace Test.Shared.Suites.Tui
                     SettingsData body = stub.LastBody<SettingsData>("PUT", "/api/v1/settings");
                     AssertEqual(14, body.Retention!.CliPermissionRequestRetentionDays, "retention days");
                     AssertEqual(45, body.Retention.JobRetentionDays, "other retention values kept");
+                    AssertEqual(screen.RetentionWakes.Value, body.Retention.WakeRetentionDays.ToString(), "wakes kept");
+                    AssertEqual("90,90,90,90,90,0", String.Join(",", new[] { screen.RetentionWakes, screen.RetentionFires, screen.RetentionInbox, screen.RetentionDeliveries, screen.RetentionReportArchive, screen.RetentionReportDelete }.Select(f => f.Value)), "each value the server knows has a field");
+                    screen.Form.Scope.Focus(screen.RetentionReportDelete);
+                    host.Press("ctrl+u").Type("400").Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("PUT", "/api/v1/settings") == 2), "second PUT");
+                    AssertEqual(400, stub.LastBody<SettingsData>("PUT", "/api/v1/settings").Retention!.ReportDeleteAfterDays, "reports");
                 }
             }));
 

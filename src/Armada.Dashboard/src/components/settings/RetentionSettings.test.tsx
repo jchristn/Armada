@@ -27,6 +27,12 @@ const draft = (overrides: Partial<Record<keyof typeof RETENTION_DEFAULTS, string
   jobRetentionDays: '30',
   importBatchRetentionDays: '90',
   cliPermissionRequestRetentionDays: '90',
+  inboxItemRetentionDays: '90',
+  wakeRetentionDays: '90',
+  triggerFireRetentionDays: '90',
+  notificationDeliveryRetentionDays: '90',
+  reportArchiveAfterDays: '90',
+  reportDeleteAfterDays: '0',
   ...overrides,
 });
 
@@ -68,7 +74,7 @@ describe('RetentionSettings', () => {
 
     await waitFor(() => expect(updateSettings).toHaveBeenCalledTimes(1));
     expect(updateSettings).toHaveBeenCalledWith({
-      retention: { conversationArchiveAfterDays: 30, conversationDeleteAfterDays: 365, jobRetentionDays: 30, importBatchRetentionDays: 90, cliPermissionRequestRetentionDays: 14 },
+      retention: { conversationArchiveAfterDays: 30, conversationDeleteAfterDays: 365, jobRetentionDays: 30, importBatchRetentionDays: 90, cliPermissionRequestRetentionDays: 14, inboxItemRetentionDays: 90, wakeRetentionDays: 90, triggerFireRetentionDays: 90, notificationDeliveryRetentionDays: 90, reportArchiveAfterDays: 90, reportDeleteAfterDays: 0 },
     });
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
     expect(notify).toHaveBeenCalledWith('success', 'Retention settings saved and applied.');

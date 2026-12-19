@@ -205,6 +205,24 @@ namespace Armada.Tui.Screens.Admin
         /// <summary>Retention: decided CLI tool permission requests.</summary>
         public InputField RetentionCliPermissions { get; } = new InputField();
 
+        /// <summary>Retention: wakes.</summary>
+        public InputField RetentionWakes { get; } = new InputField();
+
+        /// <summary>Retention: what arrived at triggers.</summary>
+        public InputField RetentionFires { get; } = new InputField();
+
+        /// <summary>Retention: handled incoming items.</summary>
+        public InputField RetentionInbox { get; } = new InputField();
+
+        /// <summary>Retention: sent notifications.</summary>
+        public InputField RetentionDeliveries { get; } = new InputField();
+
+        /// <summary>Retention: archive reports after.</summary>
+        public InputField RetentionReportArchive { get; } = new InputField();
+
+        /// <summary>Retention: delete reports after.</summary>
+        public InputField RetentionReportDelete { get; } = new InputField();
+
         /// <summary>Black box retention: days until an unpinned entry expires.</summary>
         public InputField BlackBoxRetentionDays { get; } = new InputField();
 
@@ -1242,6 +1260,12 @@ namespace Armada.Tui.Screens.Admin
             AddNumber(g, "Job retention (days)", RetentionJobs, "Finished background jobs older than this are deleted; the latest of each kind is kept (0-3650, default 30).", range);
             AddNumber(g, "Import history retention (days)", RetentionImports, "Finished vessel import batches older than this are deleted; imported vessels are not affected (0-3650, default 90).", range);
             AddNumber(g, "CLI permission request retention (days)", RetentionCliPermissions, "Decided, expired, and cancelled CLI tool permission requests older than this are deleted; pending ones are kept (0-3650, default 90).", range);
+            AddNumber(g, "Wake retention (days)", RetentionWakes, "Wakes of standing orders older than this are deleted (0-3650, default 90).", range);
+            AddNumber(g, "Trigger log retention (days)", RetentionFires, "What arrived at a trigger longer ago than this is deleted (0-3650, default 90).", range);
+            AddNumber(g, "Incoming item retention (days)", RetentionInbox, "Handled items that came in for an employee are deleted after this (0-3650, default 90).", range);
+            AddNumber(g, "Notification log retention (days)", RetentionDeliveries, "What was sent to a notification address longer ago than this is deleted (0-3650, default 90).", range);
+            AddNumber(g, "Archive reports after (days)", RetentionReportArchive, "Reports and briefs older than this leave the lists (0-3650, default 90).", range);
+            AddNumber(g, "Delete reports after (days)", RetentionReportDelete, "Reports and briefs older than this are deleted (0-3650, default 0).", range);
             AddButtons(g);
         }
 
@@ -1673,6 +1697,12 @@ namespace Armada.Tui.Screens.Admin
                 RetentionJobs.Value = Num(r.JobRetentionDays);
                 RetentionImports.Value = Num(r.ImportBatchRetentionDays);
                 RetentionCliPermissions.Value = Num(r.CliPermissionRequestRetentionDays);
+                RetentionWakes.Value = Num(r.WakeRetentionDays);
+                RetentionFires.Value = Num(r.TriggerFireRetentionDays);
+                RetentionInbox.Value = Num(r.InboxItemRetentionDays);
+                RetentionDeliveries.Value = Num(r.NotificationDeliveryRetentionDays);
+                RetentionReportArchive.Value = Num(r.ReportArchiveAfterDays);
+                RetentionReportDelete.Value = Num(r.ReportDeleteAfterDays);
             });
             Apply("blackBox", force, () =>
             {
@@ -2048,6 +2078,12 @@ namespace Armada.Tui.Screens.Admin
                 r.JobRetentionDays = IntOf(RetentionJobs);
                 r.ImportBatchRetentionDays = IntOf(RetentionImports);
                 r.CliPermissionRequestRetentionDays = IntOf(RetentionCliPermissions);
+                r.WakeRetentionDays = IntOf(RetentionWakes);
+                r.TriggerFireRetentionDays = IntOf(RetentionFires);
+                r.InboxItemRetentionDays = IntOf(RetentionInbox);
+                r.NotificationDeliveryRetentionDays = IntOf(RetentionDeliveries);
+                r.ReportArchiveAfterDays = IntOf(RetentionReportArchive);
+                r.ReportDeleteAfterDays = IntOf(RetentionReportDelete);
                 r.AgentAuditRetentionDays = Settings?.Retention?.AgentAuditRetentionDays ?? r.AgentAuditRetentionDays;
                 SettingsData d = new SettingsData();
                 d.Retention = r;

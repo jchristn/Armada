@@ -217,6 +217,7 @@ namespace Armada.Tui.Routing
             r.Add(Screen("/reports/:id", "Report", "ReportScreen", "AG-5.23"));
             foreach (KeyValuePair<string, string> retired in RetiredAddresses.Paths) r.Add(Redirect(retired.Key, retired.Value));
             r.Add(Redirect("/pipelines", "/configuration?tab=pipelines"));
+            r.Add(Screen("/pipelines/compose", "Put a pipeline together", "PipelineComposeScreen", "AG-6.24"));
             r.Add(Screen("/pipelines/:name", "Pipeline", "PipelineScreen", "W6.5"));
             r.Add(Redirect("/prompt-templates", "/configuration?tab=prompts"));
             r.Add(Screen("/prompt-templates/create", "Create Prompt Template", "PromptTemplateScreen", "W6.6"));

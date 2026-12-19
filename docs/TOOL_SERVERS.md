@@ -91,4 +91,5 @@ A `Stdio` command runs with the rights of the harness. Register only a program y
 | Probe | `POST .../{id}/probe` | `probe_tool_server` | `toolserver probe` |
 | Grants of an employee | `GET`, `POST /api/v1/employees/{id}/tool-grants`, `DELETE .../{serverId}` | `grant_tool_server`, `revoke_tool_server_grant` | `toolserver grant`, `revoke` |
 
-The WebSocket has a command for each, and the SDKs have a `ToolServers` group ([REST_API.md](REST_API.md#tool-servers-200)).
+The dashboard has Tool Servers under Configuration and the grants in the Definition group of an employee's page; before a
+grant it says in which runs the server is left out. The WebSocket has a command for each, and the SDKs have a `ToolServers` group ([REST_API.md](REST_API.md#tool-servers-200)).

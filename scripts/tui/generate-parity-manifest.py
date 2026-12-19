@@ -104,41 +104,42 @@ def main():
         add("setting", field, "planned", "ServerSettingsScreen", "W7.7", "")
     for route in ["/setup"]:
         add("route", route, "extension", "", "", "TUI-only route")
-    # Pages and tabs the TUI has before the dashboard does; once the dashboard has one, its own entry above stands.
-    later = " (the dashboard page comes with AG-4.28)"
-    phase6 = " (the dashboard page comes with AG-6.25)"
-    phase5 = " (the dashboard page comes with AG-5.24)"
+    # Addresses and tabs that only the TUI has, with where the dashboard shows the same thing. Once the dashboard has one
+    # of them, its own entry above stands.
+    tab = " (the dashboard opens the tab itself)"
+    mission = " (the dashboard shows it on the page of the mission, lineage or conversation)"
+    executives = " (the dashboard shows it on the Executives page)"
     for key, screen, workstream, notes in [
-            ("/agent-tasks", "AgentTasksScreen", "AG-4.27", "Opens the Tasks tab of Activity" + later),
-            ("/agent-tasks/:id", "AgentTaskScreen", "AG-4.27", "One agent task: who asked, the answer, its steps and artifacts" + later),
-            ("/peers", "PeersScreen", "AG-4.27", "Opens the Peers tab of Organization" + later),
-            ("/peers/:id", "PeerScreen", "AG-4.27", "One peer: the employees it reaches and its rates" + later),
-            ("/plans/:id", "PlanReviewScreen", "AG-6.24", "Plan review: who does each slice, why it fits, and giving a slice to somebody else" + phase6),
-            ("/artifacts", "ArtifactsScreen", "AG-6.24", "The files work was given or handed in, also of one mission, lineage or conversation" + phase6),
-            ("/artifacts/:id", "ArtifactScreen", "AG-6.24", "One artifact: a text preview, its details, saving and deleting" + phase6),
-            ("/tool-servers", "ToolServersScreen", "AG-6.24", "Opens the Tool Servers tab of Configuration" + phase6),
-            ("/tool-servers/:id", "ToolServerScreen", "AG-6.24", "One tool server: what its tools can do, its last check, and giving it to an employee" + phase6),
-            ("/workspace/scratch/:id", "ScratchWorkspaceScreen", "AG-6.24", "One scratch workspace: its files, search, editing and cleaning up" + phase6),
-            ("/standing-orders", "StandingOrdersScreen", "AG-5.23", "Opens the Standing Orders tab of Organization" + phase5),
-            ("/standing-orders/:id", "StandingOrderScreen", "AG-5.23", "One standing order: its next look, its wakes with the interval drawn over time, and its revisions" + phase5),
-            ("/wakes", "WakesScreen", "AG-5.23", "Opens the Wakes tab of Organization" + phase5),
-            ("/wakes/:id", "WakeScreen", "AG-5.23", "One wake: what it found, what it said and why it woke" + phase5),
-            ("/triggers", "TriggersScreen", "AG-5.23", "Opens the Triggers tab of Organization" + phase5),
-            ("/triggers/:id", "TriggerScreen", "AG-5.23", "One trigger: how the sender is set up, and the log of what arrived" + phase5),
-            ("/reports", "ReportsScreen", "AG-5.23", "Opens the Reports tab of Organization" + phase5),
-            ("/reports/:id", "ReportScreen", "AG-5.23", "One report or brief, with the records behind each figure" + phase5)]:
+            ("/agent-tasks", "AgentTasksScreen", "AG-4.27", "Opens the Tasks tab of Activity" + tab),
+            ("/agent-tasks/:id", "AgentTaskScreen", "AG-4.27", "One agent task: who asked, the answer, its steps and artifacts" + tab),
+            ("/peers", "PeersScreen", "AG-4.27", "Opens the Peers tab of Organization" + tab),
+            ("/peers/:id", "PeerScreen", "AG-4.27", "One peer: the employees it reaches and its rates" + tab),
+            ("/plans/:id", "PlanReviewScreen", "AG-6.24", "Plan review: who does each slice, why it fits, and giving a slice to somebody else" + mission),
+            ("/artifacts", "ArtifactsScreen", "AG-6.24", "The files work was given or handed in, also of one mission, lineage or conversation" + mission),
+            ("/artifacts/:id", "ArtifactScreen", "AG-6.24", "One artifact: a text preview, its details, saving and deleting" + tab),
+            ("/tool-servers", "ToolServersScreen", "AG-6.24", "Opens the Tool Servers tab of Configuration" + tab),
+            ("/tool-servers/:id", "ToolServerScreen", "AG-6.24", "One tool server: what its tools can do, its last check, and giving it to an employee" + tab),
+            ("/workspace/scratch/:id", "ScratchWorkspaceScreen", "AG-6.24", "One scratch workspace: its files, search, editing and cleaning up" + tab),
+            ("/standing-orders", "StandingOrdersScreen", "AG-5.23", "Opens the Standing Orders tab of Organization" + tab),
+            ("/standing-orders/:id", "StandingOrderScreen", "AG-5.23", "One standing order: its next look, its wakes with the interval drawn over time, and its revisions" + tab),
+            ("/wakes", "WakesScreen", "AG-5.23", "Opens the Wakes tab of Organization" + tab),
+            ("/wakes/:id", "WakeScreen", "AG-5.23", "One wake: what it found, what it said and why it woke" + tab),
+            ("/triggers", "TriggersScreen", "AG-5.23", "Opens the Triggers tab of Organization" + tab),
+            ("/triggers/:id", "TriggerScreen", "AG-5.23", "One trigger: how the sender is set up, and the log of what arrived" + tab),
+            ("/reports", "ReportsScreen", "AG-5.23", "Opens the Reports tab of Organization" + executives),
+            ("/reports/:id", "ReportScreen", "AG-5.23", "One report or brief, with the records behind each figure" + executives)]:
         if not any(e["kind"] == "route" and e["key"] == key for e in entries):
             add("route", key, "extension", screen, workstream, notes)
     for key, screen, workstream, notes in [
             ("OrganizationHub:directory", "DirectoryScreen", "AG-3.23", "Directory: find employees by words, duty, skill or tag, with how to reach each (the dashboard tab comes with AG-3.24)"),
-            ("OrganizationHub:peers", "PeersScreen", "AG-4.27", "Peers: agent systems of others that may send tasks, what each may ask for" + later),
-            ("Activity:tasks", "AgentTasksScreen", "AG-4.27", "Tasks employees were given, with who asked and where each stands" + later),
-            ("ServerHub:vault", "VaultScreen", "AG-4.27", "Vault: secrets by name and kind; a value is shown after a reason" + later),
-            ("ServerHub:a2a", "A2AScreen", "AG-4.27", "The keys that sign Agent Cards" + later),
-            ("OrganizationHub:orders", "StandingOrdersScreen", "AG-5.23", "Standing Orders: what employees look after by themselves, and when they look next. Wakes and Triggers are views of the same tab" + phase5),
-            ("Configuration:tool-servers", "ToolServersScreen", "AG-6.24", "Tool Servers: programs that give employees more tools" + phase6),
-            ("OrganizationHub:reports", "ReportsScreen", "AG-5.23", "Reports and briefs" + phase5),
-            ("ServerHub:notifications", "NotificationsScreen", "AG-5.23", "Notifications: what reaches you, webhooks and their deliveries" + phase5)]:
+            ("OrganizationHub:peers", "PeersScreen", "AG-4.27", "Peers: agent systems of others that may send tasks, what each may ask for" + tab),
+            ("Activity:tasks", "AgentTasksScreen", "AG-4.27", "Tasks employees were given, with who asked and where each stands" + tab),
+            ("ServerHub:vault", "VaultScreen", "AG-4.27", "Vault: secrets by name and kind; a value is shown after a reason" + tab),
+            ("ServerHub:a2a", "A2AScreen", "AG-4.27", "The keys that sign Agent Cards" + tab),
+            ("OrganizationHub:orders", "StandingOrdersScreen", "AG-5.23", "Standing Orders: what employees look after by themselves, and when they look next. Wakes and Triggers are views of the same tab" + tab),
+            ("Configuration:tool-servers", "ToolServersScreen", "AG-6.24", "Tool Servers: programs that give employees more tools" + tab),
+            ("OrganizationHub:reports", "ReportsScreen", "AG-5.23", "Reports and briefs" + executives),
+            ("ServerHub:notifications", "NotificationsScreen", "AG-5.23", "Notifications: what reaches you, webhooks and their deliveries" + tab)]:
         if not any(e["kind"] == "tab" and e["key"] == key for e in entries):
             add("tab", key, "extension", screen, workstream, notes)
     for name in ["Support.GetI18nCatalogAsync", "Support.GetOpenApiDocumentAsync", "SendRawAsync"]:

@@ -8,11 +8,13 @@ namespace Test.Shared.Suites.Tui
     using System.Net.Http.Headers;
     using System.Text;
     using Armada.Client;
+    using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Modals;
     using Armada.Tui.Screens.Kit;
     using Test.Shared.Infrastructure;
+    using Test.Shared.Infrastructure.ApiSurface;
 
     /// <summary>
     /// An Admiral with a waiting plan, artifacts, tool servers, a scratch workspace and a mission without a repository.
@@ -196,6 +198,14 @@ namespace Test.Shared.Suites.Tui
         internal static string Tree(params WorkspaceTreeEntry[] entries)
         {
             return ArmadaJson.Serialize(new WorkspaceTreeResult { Entries = entries.ToList(), TotalRecords = entries.Length });
+        }
+
+        // The whole catalog, as the server sends it, in a language whose words are longer than the English ones.
+        internal static void InGerman(TuiTestHost host)
+        {
+            string path = System.IO.Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "src", "Armada.Core", "Resources", "i18n", "armada.json");
+            host.Tui.Context.Loc.SetCatalog(ArmadaJson.Deserialize<I18nCatalog>(System.IO.File.ReadAllText(path)));
+            host.Tui.Context.Loc.SetLocale("de");
         }
 
         internal static ConfirmDialog Confirmation(TuiTestHost host, string title)

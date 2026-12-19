@@ -55,11 +55,15 @@ def tabs():
     return out
 
 
+# Lists of event names that a person picks in a form (notification endpoints, event triggers), not socket events handled.
+EVENT_CHOICE_FILES = ("deliveryPreferences.ts", "triggers.ts")
+
+
 def events():
     found = set()
     for dp, dn, fn in os.walk(DASH):
         for f in fn:
-            if not (f.endswith(".ts") or f.endswith(".tsx")) or ".test." in f:
+            if not (f.endswith(".ts") or f.endswith(".tsx")) or ".test." in f or f in EVENT_CHOICE_FILES:
                 continue
             for m in EVENT_RE.finditer(read(os.path.join(dp, f))):
                 value = m.group(1)

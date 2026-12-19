@@ -7,6 +7,11 @@ import type { Captain, Harbor, LandingPreviewResult, Mission } from 'armada-ai-c
 import { blackBoxEntryFixture } from '../test/fixtures/blackbox';
 
 vi.mock('armada-ai-client', () => ({
+  apiErrorMessage: (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback),
+  enumerateArtifacts: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0 })),
+  enumerateScratchWorkspaces: vi.fn(() => Promise.resolve({ objects: [] })),
+  explainAssignment: vi.fn(() => Promise.reject(new Error('not found'))),
+  ApiError: class ApiError extends Error {},
   getMission: vi.fn(),
   getMissionAttempts: vi.fn(() => Promise.reject(new Error('not found'))),
   listMissionSubmissions: vi.fn(() => Promise.resolve([])),

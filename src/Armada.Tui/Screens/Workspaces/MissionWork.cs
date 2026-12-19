@@ -88,6 +88,7 @@ namespace Armada.Tui.Screens.Workspaces
         public void Load(Mission mission)
         {
             ArgumentNullException.ThrowIfNull(mission);
+            _Context.Names.ReadEmployees();
             ScreenOps.Quiet(_Context, () => _Context.Client.Artifacts.EnumerateAsync(new EnumerationQuery { MissionId = _MissionId, MaxResults = MaxListed }), page =>
             {
                 Artifacts = page?.Objects ?? new List<Artifact>();

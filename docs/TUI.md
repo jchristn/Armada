@@ -397,6 +397,15 @@ An employee's page has a Size and Tools panel (`?tab=limits`). Largest task it d
 beside the one Armada measured, and how often such work passed the first time: `n` sets a size, `w` changes it, `a` takes
 over the measured one after a confirmation, and `x` removes it.
 
+### Put a pipeline together
+
+`o` on Configuration > Pipelines opens `/pipelines/compose`, for a pipeline made for one piece of work. `n` adds a step
+(employee, duty, and whether a person approves it), `Enter` changes one, `Del` removes it and `Alt+Up` or `Alt+Down` moves
+it. What speaks against a step stands beside it and is read again after every change; the selected step's objection is below
+the list in full. `g` suggests pipelines by how similar work went with them and starts from the one you pick, `w` changes the
+description of the work, and `t` sets the Judge strength. `u` takes the pipeline to Dispatch for this work only, and `k`
+keeps it under a name.
+
 ### Work without a repository
 
 A question, a report or a comparison needs no repository. Press `N` on Missions, or `Alt+N` on Dispatch, to send one: say

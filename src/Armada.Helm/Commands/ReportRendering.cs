@@ -13,6 +13,7 @@ namespace Armada.Helm.Commands
         /// Write a report: its heading, figures, issues, decisions and body.
         /// </summary>
         /// <param name="report">Report.</param>
+        /// <param name="server">Address of the Admiral, for links, or null to leave them out.</param>
         /// <exception cref="ArgumentNullException">Thrown when report is null.</exception>
         public static void Write(Report report, string? server = null)
         {

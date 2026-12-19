@@ -47,6 +47,14 @@ describe('AgentActs', () => {
     expect(permission).toHaveAttribute('href', '/employees/emp_1?tab=authority&item=aut_1');
   });
 
+  it('opens the acts that a number in a brief counted', async () => {
+    render(<MemoryRouter initialEntries={['/activity?source=agent-acts&employee=emp_1&decision=Refused&createdAfter=2026-12-17T08:00:00Z']}><AgentActs /></MemoryRouter>);
+    await waitFor(() => expect(api.enumerateAgentActs).toHaveBeenCalledWith(expect.objectContaining({ decision: 'Refused', employeeId: 'emp_1', createdAfter: '2026-12-17T08:00:00Z' })));
+    const note = screen.getByText(/Only the acts since 2026-12-17T08:00:00Z/);
+    await userEvent.click(within(note).getByRole('button', { name: 'Show all' }));
+    await waitFor(() => expect(api.enumerateAgentActs).toHaveBeenLastCalledWith(expect.objectContaining({ createdAfter: null })));
+  });
+
   it('reads also what was only read, and takes a permission back', async () => {
     render(<MemoryRouter><AgentActs /></MemoryRouter>);
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Also what it only read' }));

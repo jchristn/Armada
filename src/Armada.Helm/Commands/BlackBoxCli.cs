@@ -147,7 +147,7 @@ namespace Armada.Helm.Commands
         }
 
         /// <summary>
-        /// A byte count in B, KB, or MB.
+        /// A byte count in B, KB, MB, or GB.
         /// </summary>
         /// <param name="bytes">Bytes.</param>
         /// <returns>Text.</returns>
@@ -155,6 +155,7 @@ namespace Armada.Helm.Commands
         {
             if (bytes < 1024) return bytes.ToString(CultureInfo.InvariantCulture) + " B";
             if (bytes < 1024 * 1024) return (bytes / 1024.0).ToString("0.0", CultureInfo.InvariantCulture) + " KB";
+            if (bytes >= 1024L * 1024 * 1024) return (bytes / (1024.0 * 1024.0 * 1024.0)).ToString("0.0", CultureInfo.InvariantCulture) + " GB";
             return (bytes / (1024.0 * 1024.0)).ToString("0.0", CultureInfo.InvariantCulture) + " MB";
         }
 

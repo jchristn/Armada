@@ -108,6 +108,7 @@ namespace Armada.Client
         /// <param name="token">Cancellation token.</param>
         /// <returns>Every entry, directories first, then files.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("listScratchDirectory")]
         public async Task<List<WorkspaceTreeEntry>> ListDirectoryAsync(string id, string? path = null, CancellationToken token = default)
         {
             List<WorkspaceTreeEntry> entries = new List<WorkspaceTreeEntry>();

@@ -10,6 +10,7 @@ export const dashboardHubs = [
       { key: 'employees', label: 'Employees' },
       { key: 'directory', label: 'Directory' },
       { key: 'templates', label: 'Templates' },
+      { key: 'orders', label: 'Standing Orders' },
       { key: 'peers', label: 'Peers' },
     ],
   },
@@ -46,6 +47,7 @@ export const dashboardHubs = [
       { key: 'endpoints', label: 'Endpoints' },
       { key: 'harbors', label: 'Harbors' },
       { key: 'memory', label: 'Memory' },
+      { key: 'tool-servers', label: 'Tool Servers' },
     ],
   },
   {
@@ -103,6 +105,7 @@ export const dashboardHubs = [
       { key: 'vault', label: 'Vault' },
       { key: 'a2a', label: 'Outside Agents' },
       { key: 'guards', label: 'Guards' },
+      { key: 'notifications', label: 'Notifications' },
       { key: 'what-changed', label: 'What Changed' },
     ],
   },
@@ -143,6 +146,9 @@ export const dashboardCollections: Record<string, { label: string; to: string }>
   conversations: { label: 'Executives', to: '/executives' },
   'agent-tasks': { label: 'Tasks', to: '/activity?source=tasks' },
   peers: { label: 'Peers', to: '/organization?tab=peers' },
+  'standing-orders': { label: 'Standing Orders', to: '/organization?tab=orders' },
+  wakes: { label: 'Standing Orders', to: '/organization?tab=orders' },
+  triggers: { label: 'Standing Orders', to: '/organization?tab=orders' },
   lineages: { label: 'Lineages', to: '/activity?source=lineages' },
   employees: { label: 'Employees', to: '/organization?tab=employees' },
   'employee-templates': { label: 'Templates', to: '/organization?tab=templates' },
@@ -151,6 +157,9 @@ export const dashboardCollections: Record<string, { label: string; to: string }>
   playbooks: { label: 'Playbooks', to: '/configuration?tab=playbooks' },
   'workflow-profiles': { label: 'Workflow Profiles', to: '/configuration?tab=workflow-profiles' },
   'project-profiles': { label: 'Project Profiles', to: '/configuration?tab=project-profiles' },
+  'tool-servers': { label: 'Tool Servers', to: '/configuration?tab=tool-servers' },
+  // An artifact has no list of its own: it is reached from the work that made it.
+  artifacts: { label: 'Missions', to: '/missions' },
   skills: { label: 'Skills', to: '/configuration?tab=skills' },
 };
 
@@ -204,6 +213,7 @@ export const dashboardBreadcrumbRoutes = [
   "/vessels/:id",
   "/vessels/:id/onboarding",
   "/vessels/:id/history",
+  "/workspace/scratch/:id",
   "/workspace/:vesselId",
   "/workspace/:vesselId/:panel",
   "/captains",
@@ -231,6 +241,12 @@ export const dashboardBreadcrumbRoutes = [
   "/lineages/:id",
   "/agent-tasks/:id",
   "/peers/:id",
+  "/artifacts/:id",
+  "/tool-servers/:id",
+  "/pipelines/compose",
+  "/standing-orders/:id",
+  "/wakes/:id",
+  "/triggers/:id",
   "/pipelines/:name",
   "/prompt-templates/create",
   "/prompt-templates/:name",
@@ -284,8 +300,10 @@ export function dashboardBreadcrumbs(pathname: string, search = '', t: Translate
   const collection = dashboardCollections[section];
   let trail = collectionTrail(collection?.to ?? `/${section}`, t);
   if (section === 'fleet-actions') trail = [home(t), { label: t('Fleet Actions'), to: '/fleet-actions' }, { label: t('Runs'), to: '/fleet-actions?tab=runs' }];
-  if (section === 'workspace') {
-    trail.push({ label: match.params.vesselId ?? t('Workspace') });
+  if (pattern === '/pipelines/compose') {
+    trail.push({ label: t('Compose') });
+  } else if (section === 'workspace') {
+    trail.push({ label: pattern === '/workspace/scratch/:id' ? t('Scratch directory') : match.params.vesselId ?? t('Workspace') });
   } else if (match.params.id || match.params.name || match.params.conversationId || match.params.operationId) {
     const id = match.params.id ?? match.params.name ?? match.params.conversationId ?? match.params.operationId!;
     trail.push({ label: id });

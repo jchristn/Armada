@@ -33,7 +33,7 @@ namespace Armada.Helm.Commands
             }
 
             AnsiConsole.Write(measured);
-            foreach (EnvelopeMeasurement row in view.Measured) AnsiConsole.MarkupLine("[dim]" + Markup.Escape(row.Summary) + "[/]");
+            foreach (EnvelopeMeasurement row in view.Measured) AnsiConsole.MarkupLine("[dim]" + Markup.Escape((row.Duty?.ToString() ?? "every duty") + ", " + (row.Tier?.ToString() ?? "any tier") + ": " + row.Summary) + "[/]");
         }
 
         private static string Number(int? value)

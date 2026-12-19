@@ -35,7 +35,7 @@
       "status": "extension",
       "tui": "AgentTasksScreen",
       "workstream": "AG-4.27",
-      "notes": "Opens the Tasks tab of Activity (the dashboard page comes with AG-4.28)"
+      "notes": "Opens the Tasks tab of Activity (the dashboard opens the tab itself)"
     },
     {
       "kind": "route",
@@ -67,15 +67,15 @@
       "status": "extension",
       "tui": "ArtifactsScreen",
       "workstream": "AG-6.24",
-      "notes": "The files work was given or handed in, also of one mission, lineage or conversation (the dashboard page comes with AG-6.25)"
+      "notes": "The files work was given or handed in, also of one mission, lineage or conversation (the dashboard shows it on the page of the mission, lineage or conversation)"
     },
     {
       "kind": "route",
       "key": "/artifacts/:id",
-      "status": "extension",
+      "status": "implemented",
       "tui": "ArtifactScreen",
       "workstream": "AG-6.24",
-      "notes": "One artifact: a text preview, its details, saving and deleting (the dashboard page comes with AG-6.25)"
+      "notes": "One artifact: a text preview, its details, saving and deleting"
     },
     {
       "kind": "route",
@@ -363,7 +363,7 @@
       "status": "extension",
       "tui": "PeersScreen",
       "workstream": "AG-4.27",
-      "notes": "Opens the Peers tab of Organization (the dashboard page comes with AG-4.28)"
+      "notes": "Opens the Peers tab of Organization (the dashboard opens the tab itself)"
     },
     {
       "kind": "route",
@@ -399,6 +399,14 @@
     },
     {
       "kind": "route",
+      "key": "/pipelines/compose",
+      "status": "implemented",
+      "tui": "PipelineComposeScreen",
+      "workstream": "AG-6.24",
+      "notes": "Put a pipeline together for one piece of work"
+    },
+    {
+      "kind": "route",
       "key": "/planning",
       "status": "implemented",
       "tui": "Router",
@@ -419,7 +427,7 @@
       "status": "extension",
       "tui": "PlanReviewScreen",
       "workstream": "AG-6.24",
-      "notes": "Plan review: who does each slice, why it fits, and giving a slice to somebody else (the dashboard page comes with AG-6.25)"
+      "notes": "Plan review: who does each slice, why it fits, and giving a slice to somebody else (the dashboard shows it on the page of the mission, lineage or conversation)"
     },
     {
       "kind": "route",
@@ -475,7 +483,7 @@
       "status": "extension",
       "tui": "ReportsScreen",
       "workstream": "AG-5.23",
-      "notes": "Opens the Reports tab of Organization (the dashboard page comes with AG-5.24)"
+      "notes": "Opens the Reports tab of Organization (the dashboard shows it on the Executives page)"
     },
     {
       "kind": "route",
@@ -483,7 +491,7 @@
       "status": "extension",
       "tui": "ReportScreen",
       "workstream": "AG-5.23",
-      "notes": "One report or brief, with the records behind each figure (the dashboard page comes with AG-5.24)"
+      "notes": "One report or brief, with the records behind each figure (the dashboard shows it on the Executives page)"
     },
     {
       "kind": "route",
@@ -547,15 +555,15 @@
       "status": "extension",
       "tui": "StandingOrdersScreen",
       "workstream": "AG-5.23",
-      "notes": "Opens the Standing Orders tab of Organization (the dashboard page comes with AG-5.24)"
+      "notes": "Opens the Standing Orders tab of Organization (the dashboard opens the tab itself)"
     },
     {
       "kind": "route",
       "key": "/standing-orders/:id",
-      "status": "extension",
+      "status": "implemented",
       "tui": "StandingOrderScreen",
       "workstream": "AG-5.23",
-      "notes": "One standing order: its next look, its wakes with the interval drawn over time, and its revisions (the dashboard page comes with AG-5.24)"
+      "notes": "One standing order: its next look, its wakes with the interval drawn over time, and its revisions"
     },
     {
       "kind": "route",
@@ -563,15 +571,15 @@
       "status": "extension",
       "tui": "ToolServersScreen",
       "workstream": "AG-6.24",
-      "notes": "Opens the Tool Servers tab of Configuration (the dashboard page comes with AG-6.25)"
+      "notes": "Opens the Tool Servers tab of Configuration (the dashboard opens the tab itself)"
     },
     {
       "kind": "route",
       "key": "/tool-servers/:id",
-      "status": "extension",
+      "status": "implemented",
       "tui": "ToolServerScreen",
       "workstream": "AG-6.24",
-      "notes": "One tool server: what its tools can do, its last check, and giving it to an employee (the dashboard page comes with AG-6.25)"
+      "notes": "One tool server: what its tools can do, its last check, and giving it to an employee"
     },
     {
       "kind": "route",
@@ -579,15 +587,15 @@
       "status": "extension",
       "tui": "TriggersScreen",
       "workstream": "AG-5.23",
-      "notes": "Opens the Triggers tab of Organization (the dashboard page comes with AG-5.24)"
+      "notes": "Opens the Triggers tab of Organization (the dashboard opens the tab itself)"
     },
     {
       "kind": "route",
       "key": "/triggers/:id",
-      "status": "extension",
+      "status": "implemented",
       "tui": "TriggerScreen",
       "workstream": "AG-5.23",
-      "notes": "One trigger: how the sender is set up, and the log of what arrived (the dashboard page comes with AG-5.24)"
+      "notes": "One trigger: how the sender is set up, and the log of what arrived"
     },
     {
       "kind": "route",
@@ -659,15 +667,15 @@
       "status": "extension",
       "tui": "WakesScreen",
       "workstream": "AG-5.23",
-      "notes": "Opens the Wakes tab of Organization (the dashboard page comes with AG-5.24)"
+      "notes": "Opens the Wakes tab of Organization (the dashboard opens the tab itself)"
     },
     {
       "kind": "route",
       "key": "/wakes/:id",
-      "status": "extension",
+      "status": "implemented",
       "tui": "WakeScreen",
       "workstream": "AG-5.23",
-      "notes": "One wake: what it found, what it said and why it woke (the dashboard page comes with AG-5.24)"
+      "notes": "One wake: what it found, what it said and why it woke"
     },
     {
       "kind": "route",
@@ -696,10 +704,10 @@
     {
       "kind": "route",
       "key": "/workspace/scratch/:id",
-      "status": "extension",
+      "status": "implemented",
       "tui": "ScratchWorkspaceScreen",
       "workstream": "AG-6.24",
-      "notes": "One scratch workspace: its files, search, editing and cleaning up (the dashboard page comes with AG-6.25)"
+      "notes": "One scratch workspace: its files, search, editing and cleaning up"
     },
     {
       "kind": "tab",
@@ -920,10 +928,10 @@
     {
       "kind": "tab",
       "key": "Configuration:tool-servers",
-      "status": "extension",
+      "status": "implemented",
       "tui": "ToolServersScreen",
       "workstream": "AG-6.24",
-      "notes": "Tool Servers: programs that give employees more tools (the dashboard page comes with AG-6.25)"
+      "notes": "Tool Servers: programs that give employees more tools"
     },
     {
       "kind": "tab",
@@ -1072,10 +1080,10 @@
     {
       "kind": "tab",
       "key": "OrganizationHub:orders",
-      "status": "extension",
+      "status": "implemented",
       "tui": "StandingOrdersScreen",
       "workstream": "AG-5.23",
-      "notes": "Standing Orders: what employees look after by themselves, and when they look next (the dashboard page comes with AG-5.24)"
+      "notes": "Standing Orders: what employees look after by themselves, and when they look next"
     },
     {
       "kind": "tab",
@@ -1091,7 +1099,7 @@
       "status": "extension",
       "tui": "ReportsScreen",
       "workstream": "AG-5.23",
-      "notes": "Reports and briefs (the dashboard page comes with AG-5.24)"
+      "notes": "Reports and briefs (the dashboard shows it on the Executives page)"
     },
     {
       "kind": "tab",
@@ -1144,10 +1152,10 @@
     {
       "kind": "tab",
       "key": "ServerHub:notifications",
-      "status": "extension",
+      "status": "implemented",
       "tui": "NotificationsScreen",
       "workstream": "AG-5.23",
-      "notes": "Notifications: what reaches you, webhooks and their deliveries (the dashboard page comes with AG-5.24)"
+      "notes": "Notifications: what reaches you, webhooks and their deliveries"
     },
     {
       "kind": "tab",
@@ -4999,6 +5007,14 @@
     },
     {
       "kind": "api",
+      "key": "listScratchDirectory",
+      "status": "implemented",
+      "tui": "ArmadaClient.ScratchWorkspaces.ListDirectoryAsync",
+      "workstream": "W0.2",
+      "notes": "Workspace"
+    },
+    {
+      "kind": "api",
       "key": "listScratchWorkspaces",
       "status": "implemented",
       "tui": "ArmadaClient.ScratchWorkspaces.ListAsync",
@@ -7351,10 +7367,58 @@
     },
     {
       "kind": "setting",
+      "key": "settings.retention.inboxItemRetentionDays",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "AG-6.24",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
       "key": "settings.retention.jobRetentionDays",
       "status": "implemented",
       "tui": "ServerSettingsScreen",
       "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.notificationDeliveryRetentionDays",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "AG-6.24",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.reportArchiveAfterDays",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "AG-6.24",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.reportDeleteAfterDays",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "AG-6.24",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.triggerFireRetentionDays",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "AG-6.24",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.wakeRetentionDays",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "AG-6.24",
       "notes": ""
     },
     {

@@ -15,6 +15,7 @@ namespace Armada.Tui.Screens.Plans
     using Armada.Tui.Screens.Entities;
     using Armada.Tui.Screens.Organization;
     using Armada.Tui.Services;
+    using Armada.Tui.Text;
     using Armada.Tui.Widgets;
 
     /// <summary>
@@ -177,7 +178,9 @@ namespace Armada.Tui.Screens.Plans
             Slices.EmptyText = "This plan has no slices.";
             Slices.AddColumn(new GridColumn<SliceFit>("slice", "#", s => s.Slice.ToString(CultureInfo.InvariantCulture)) { Width = 3, Pinned = true });
             Slices.AddColumn(new GridColumn<SliceFit>("title", "Slice", s => TitleOf(s)) { Weight = 4, MinWidth = 14, Primary = true });
-            Slices.AddColumn(new GridColumn<SliceFit>("fit", "Fit", s => T(PlanSliceText.Fit(s.Result))) { Width = 23, CompactWidth = 11, CompactValue = s => T(PlanSliceText.ShortFit(s.Result)), Style = (s, t) => StatusBadge.Style(PlanSliceText.Severity(s.Result), t) });
+            // The mark is never cut, in any language: it is what the person looks for.
+            int mark = Math.Max(11, Enum.GetValues<SliceFitResultEnum>().Max(r => TextCells.Width(T(PlanSliceText.ShortFit(r)))));
+            Slices.AddColumn(new GridColumn<SliceFit>("fit", "Fit", s => T(PlanSliceText.Fit(s.Result))) { Width = 23, CompactWidth = mark, CompactValue = s => T(PlanSliceText.ShortFit(s.Result)), Style = (s, t) => StatusBadge.Style(PlanSliceText.Severity(s.Result), t) });
             Slices.AddColumn(new GridColumn<SliceFit>("employee", "Who", s => PlanSliceText.Who(Context.Loc, s)) { Weight = 2, MinWidth = 9 });
             Slices.AddColumn(new GridColumn<SliceFit>("captain", "Captain", CaptainOf) { Weight = 2, MinWidth = 9 });
             Slices.AddColumn(new GridColumn<SliceFit>("tier", "Tier", s => s.Tier.HasValue ? T(s.Tier.Value.ToString()) : "-") { Width = 8 });

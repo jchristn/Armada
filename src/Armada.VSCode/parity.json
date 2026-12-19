@@ -57,6 +57,14 @@
     },
     {
       "kind": "route",
+      "key": "/artifacts/:id",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/ask",
       "status": "implemented",
       "surface": "view:armadaAsk",
@@ -369,6 +377,14 @@
     },
     {
       "kind": "route",
+      "key": "/pipelines/compose",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V5",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/planning",
       "status": "implemented",
       "surface": "command:armada.ask.open",
@@ -481,6 +497,30 @@
     },
     {
       "kind": "route",
+      "key": "/standing-orders/:id",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/tool-servers/:id",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/triggers/:id",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/vessels",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -545,6 +585,14 @@
     },
     {
       "kind": "route",
+      "key": "/wakes/:id",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/workflow-profiles/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -564,6 +612,14 @@
       "key": "/workspace/:vesselId/:panel",
       "status": "implemented",
       "surface": "command:armada.vessel.openWorkspace",
+      "milestone": "V3",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/workspace/scratch/:id",
+      "status": "planned",
+      "surface": "",
       "milestone": "V3",
       "notes": ""
     },
@@ -785,6 +841,14 @@
     },
     {
       "kind": "tab",
+      "key": "Configuration:tool-servers",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V5",
+      "notes": "Tool Servers"
+    },
+    {
+      "kind": "tab",
       "key": "Configuration:workflow-profiles",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -929,6 +993,14 @@
     },
     {
       "kind": "tab",
+      "key": "OrganizationHub:orders",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Standing Orders"
+    },
+    {
+      "kind": "tab",
       "key": "OrganizationHub:peers",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -982,6 +1054,14 @@
       "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": "Guards"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:notifications",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V1",
+      "notes": "Notifications"
     },
     {
       "kind": "tab",
@@ -4833,6 +4913,14 @@
     },
     {
       "kind": "api",
+      "key": "listScratchDirectory",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Workspace"
+    },
+    {
+      "kind": "api",
       "key": "listScratchWorkspaces",
       "status": "planned",
       "surface": "",
@@ -7161,9 +7249,57 @@
     },
     {
       "kind": "setting",
+      "key": "settings.retention.inboxItemRetentionDays",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
       "key": "settings.retention.jobRetentionDays",
       "status": "implemented",
       "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.notificationDeliveryRetentionDays",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.reportArchiveAfterDays",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.reportDeleteAfterDays",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.triggerFireRetentionDays",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.wakeRetentionDays",
+      "status": "planned",
+      "surface": "",
       "milestone": "V6",
       "notes": ""
     },
@@ -7241,6 +7377,14 @@
     },
     {
       "kind": "tui",
+      "key": "route:/artifacts",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only route: The files work was given or handed in, also of one mission, lineage or conversation (the dashboard shows it on the page of the mission, lineage or conversation)"
+    },
+    {
+      "kind": "tui",
       "key": "route:/peers",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -7249,11 +7393,75 @@
     },
     {
       "kind": "tui",
+      "key": "route:/plans/:id",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only route: Plan review: who does each slice, why it fits, and giving a slice to somebody else (the dashboard shows it on the page of the mission, lineage or conversation)"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/reports",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Reports tab of Organization (the dashboard shows it on the Executives page)"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/reports/:id",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only route: One report or brief, with the records behind each figure (the dashboard shows it on the Executives page)"
+    },
+    {
+      "kind": "tui",
       "key": "route:/setup",
       "status": "implemented",
       "surface": "command:armada.connect",
       "milestone": "V6",
       "notes": "TUI-only route: TUI-only route"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/standing-orders",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Standing Orders tab of Organization (the dashboard opens the tab itself)"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/tool-servers",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Tool Servers tab of Configuration (the dashboard opens the tab itself)"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/triggers",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Triggers tab of Organization (the dashboard opens the tab itself)"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/wakes",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Wakes tab of Organization (the dashboard opens the tab itself)"
+    },
+    {
+      "kind": "tui",
+      "key": "tab:OrganizationHub:reports",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "TUI-only tab: Reports and briefs (the dashboard shows it on the Executives page)"
     },
     {
       "kind": "harbor",

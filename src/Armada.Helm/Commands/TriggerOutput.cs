@@ -15,6 +15,7 @@ namespace Armada.Helm.Commands
         /// <param name="trigger">The trigger.</param>
         /// <param name="secret">Its signing secret, or null.</param>
         /// <param name="server">Address of the Admiral, for the endpoint a sender posts to.</param>
+        /// <param name="employeeName">Name of the employee the trigger wakes, or null to show its id.</param>
         internal static void Write(Trigger trigger, string? secret, string server, string? employeeName)
         {
             AnsiConsole.MarkupLine("[bold]" + Markup.Escape(trigger.Name) + "[/] " + Markup.Escape(trigger.Id) + (trigger.Enabled ? "" : " [yellow](off)[/]"));

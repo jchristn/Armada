@@ -141,6 +141,8 @@ wakes the employee once. A sender can retry a `429` or a `5xx` safely: a replay 
 2. In the repository on GitHub, open **Settings**, **Webhooks**, **Add webhook**. Set **Payload URL** to the Admiral's
    address followed by the `Post to` path, **Content type** to `application/json`, and **Secret** to the signing secret.
    Choose the events the trigger takes, and save. GitHub sends a `ping` that the Admiral records as ignored.
+   In the dashboard, add the trigger under Organization > Standing Orders > Triggers. Its page shows the full address and
+   these steps.
 3. Open an issue. `armada trigger fires acme-issues` lists the delivery, and the backlog has an objective whose source
    is `acme/web#<number>`, owned by the employee, with its kind and priority from the labels.
 
@@ -176,7 +178,8 @@ armada trigger test acme-issues --event issues --payload-file issue.json
 ```
 
 answers what the payload would start, for whom and with which authority, and starts nothing. `--fire` fires it as a test
-fire, at once and outside any batch. A test fire is marked `IsTest` and is not the trigger's last fire.
+fire, at once and outside any batch. The dashboard's Test button does the same: Preview shows what the employee would
+read and starts nothing, and Fire it for real fires it. A test fire is marked `IsTest` and is not the trigger's last fire.
 
 ## Reading fires
 

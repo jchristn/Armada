@@ -62,6 +62,7 @@ namespace Test.Shared.Suites.Client
             ["getEntity"] = "Generic lookup: the path's entity segment comes from a type map, so it has no single literal route",
             ["getFleet"] = "Unwraps getFleetDetail, which is checked itself",
             ["listWorkspaceDirectory"] = "Walks getWorkspaceTree pages, which is checked itself",
+            ["listScratchDirectory"] = "Walks getScratchTree pages, which is checked itself",
             ["listAllWorkspaceChanges"] = "Walks getWorkspaceChanges pages, which is checked itself",
             ["listAllWorkspaceActiveMissions"] = "Walks listWorkspaceActiveMissions pages, which is checked itself",
             ["browseAllVesselImport"] = "Walks browseVesselImport pages, which is checked itself",

@@ -109,7 +109,6 @@ namespace Test.Shared.Infrastructure
             { "*Exception", "a programming error, which the log keeps in English" },
             { "Contains", "text looked for" },
             { "TryGetValue", "lookup key" },
-            { "Equals", "text compared with" },
             { "ToString", "number or date format" },
             { "Of", "argument names" },
             { "Meta", "lookup key" }

@@ -38,6 +38,7 @@ WORKSTREAMS = {
     "executives": "AG-2.40", "conversations": "AG-2.40", "lineages": "AG-2.40",
     "organization": "AG-1.30", "employees": "AG-1.30", "employee-templates": "AG-3.24", "personas": "AG-1.30",
     "peers": "AG-4.29", "agent-tasks": "AG-4.29",
+    "standing-orders": "AG-5.25", "wakes": "AG-5.25", "triggers": "AG-5.25",
     "activity": "W4.3", "requests": "W4.3",
     "api-explorer": "W4.4", "server": "W4.4",
 }

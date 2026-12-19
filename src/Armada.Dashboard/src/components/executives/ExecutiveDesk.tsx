@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { enumerateConversations, enumerateFreezes, enumerateLineages, getInbox, getObjective, getOrganizationSubtree } from 'armada-ai-client';
-import type { Employee, Freeze, InboxItem, Objective, OrganizationTreeNode } from 'armada-ai-client/types/models';
+import { enumerateConversations, enumerateFreezes, enumerateLineages, getEmployeeDesk, getInbox, getObjective, getOrganizationSubtree } from 'armada-ai-client';
+import type { Desk as ServerDesk, Employee, Freeze, InboxItem, Objective, OrganizationTreeNode, WakeOutcome } from 'armada-ai-client/types/models';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { executivePath } from '../../lib/askNavigation';
 import { canRelease, FREEZE_SCOPE_TEXT, FREEZES_PATH } from '../../lib/freezes';
+import { healthReasonText, reportHref } from '../../lib/reports';
+import { WAKE_OUTCOME_TEXT, wakeHref } from '../../lib/standingOrders';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import PendingApprovals, { isCardItem } from '../approvals/PendingApprovals';
 import EmployeeRef from '../employees/EmployeeRef';
 import PlaceFreezeDialog from '../freezes/PlaceFreezeDialog';
 import ReleaseFreezeDialog from '../freezes/ReleaseFreezeDialog';
+import ReportHealth from '../reports/ReportHealth';
 import { ErrorState, LoadingState } from '../shared/StateBlocks';
 import StatusBadge from '../shared/StatusBadge';
 
@@ -38,6 +41,8 @@ interface Desk {
   freezes: Freeze[];
   objectives: Objective[];
   team: Employee[];
+  /** The desk the server builds for the executive itself; null when the viewer may not read it. */
+  own: ServerDesk | null;
 }
 
 function Panel({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
@@ -46,7 +51,7 @@ function Panel({ title, action, children }: { title: string; action?: ReactNode;
 
 /** An executive's desk: what waits for an answer, whether its work is frozen, its objectives and its team. */
 export default function ExecutiveDesk({ executive }: { executive: Employee }) {
-  const { t } = useLocale();
+  const { t, formatRelativeTime } = useLocale();
   const viewer = useAuth();
   const { pushToast } = useNotifications();
   const [desk, setDesk] = useState<Desk | null>(null);
@@ -56,8 +61,8 @@ export default function ExecutiveDesk({ executive }: { executive: Employee }) {
 
   const load = useCallback(async () => {
     try {
-      const [inbox, freezes, objectives, tree] = await Promise.all([
-        getInbox(), enumerateFreezes({ status: 'Active', maxResults: 100 }), readObjectives(executive.id), getOrganizationSubtree(executive.id),
+      const [inbox, freezes, objectives, tree, own] = await Promise.all([
+        getInbox(), enumerateFreezes({ status: 'Active', maxResults: 100 }), readObjectives(executive.id), getOrganizationSubtree(executive.id), getEmployeeDesk(executive.id).catch(() => null),
       ]);
       const team = everybody(tree);
       const ids = new Set(team.map((employee) => employee.id));
@@ -66,6 +71,7 @@ export default function ExecutiveDesk({ executive }: { executive: Employee }) {
         freezes: freezes.objects.filter((freeze) => freeze.scope === 'Tenant' || freeze.scope === 'Server' || (!!freeze.scopeId && ids.has(freeze.scopeId))),
         objectives,
         team: team.slice(1),
+        own,
       });
       setFailed(false);
     } catch {
@@ -73,7 +79,7 @@ export default function ExecutiveDesk({ executive }: { executive: Employee }) {
     }
   }, [executive.id]);
   useEffect(() => { setDesk(null); void load(); }, [load]);
-  useLiveRefresh(['proposal.', 'cli_permission.', 'freeze.', 'employee.'], () => { void load(); });
+  useLiveRefresh(['proposal.', 'cli_permission.', 'freeze.', 'employee.', 'wake.', 'report.'], () => { void load(); });
 
   const names = useMemo(() => new Map([executive, ...(desk?.team ?? [])].map((employee) => [employee.id, employee.name])), [executive, desk]);
   if (!desk) return failed ? <ErrorState message={t('The desk could not be read.')} onRetry={() => void load()} /> : <LoadingState />;
@@ -85,6 +91,21 @@ export default function ExecutiveDesk({ executive }: { executive: Employee }) {
       <Panel title={`${t('Waiting for an answer')} (${desk.requests.length})`}>
         {desk.requests.length > 0 ? <PendingApprovals items={desk.requests} onChanged={() => void load()} /> : <p className="text-dim">{t('Nothing waits for you here.')}</p>}
       </Panel>
+      {desk.own && (
+        <Panel title={t('How it goes')} action={<ReportHealth health={desk.own.health} />}>
+          <ul>{desk.own.healthReasons.map((reason, index) => <li key={index}>{healthReasonText(t, reason)}</li>)}</ul>
+          <p>{desk.own.lastBrief ? <>{t('Latest brief')}: <Link to={reportHref({ id: desk.own.lastBrief.id, employeeId: executive.id })}>{desk.own.lastBrief.text}</Link> <span className="text-dim">{formatRelativeTime(desk.own.lastBrief.utc)}</span></> : <span className="text-dim">{t('No brief yet')}</span>}</p>
+        </Panel>
+      )}
+      {desk.own && (
+        <Panel title={t('Recent wakes')} action={<Link className="btn btn-sm" to={executivePath(executive.id, 'orders')}>{t('Open Standing Orders')}</Link>}>
+          {desk.own.wakes.length === 0 ? <p className="text-dim">{t('No wakes yet')}</p> : (
+            <ul className="executive-rows">
+              {desk.own.wakes.map((wake) => <li key={wake.id} className={wake.state === 'Quiet' ? 'is-quiet-row' : undefined}><span><Link to={wakeHref(wake.id)}>{formatRelativeTime(wake.utc)}</Link>{wake.text && ` ${wake.text}`}</span>{wake.state && <StatusBadge status={wake.state} title={t(WAKE_OUTCOME_TEXT[wake.state as WakeOutcome] ?? '')} />}</li>)}
+            </ul>
+          )}
+        </Panel>
+      )}
       <Panel title={t('Freezes')} action={canFreeze && <button type="button" className="btn btn-sm" onClick={() => setPlacing(true)} title={t('Hold its work back until a person releases it.')}>{t('Freeze')}</button>}>
         {desk.freezes.length === 0 ? <p className="text-dim">{t('Not frozen. Its work goes on.')}</p> : (
           <ul className="executive-rows">

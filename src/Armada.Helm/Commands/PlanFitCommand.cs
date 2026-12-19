@@ -8,6 +8,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Helm.Infrastructure;
+    using Armada.Tui.Screens.Plans;
     using Spectre.Console;
     using Spectre.Console.Cli;
 
@@ -50,10 +51,11 @@ namespace Armada.Helm.Commands
             {
                 string on = slice.CaptainTarget != null ? CaptainTargetText.Describe(slice.CaptainTarget) : slice.Tier.HasValue ? slice.Tier.Value + " or above" + (slice.TierFromEnvelope ? " (cheapest that fits)" : "") : "any captain";
                 string estimate = slice.Estimate == null ? "-" : EnvelopeScopes.DescribeLimits(slice.Estimate.Files, slice.Estimate.Steps, slice.Estimate.ContextTokens);
-                table.AddRow(slice.Slice.ToString(), Markup.Escape(slice.Title ?? ""), Markup.Escape(slice.EmployeeName ?? "(the stage's employee)"), Markup.Escape(on), Markup.Escape(estimate), slice.Result.ToString());
+                table.AddRow(slice.Slice.ToString(), Markup.Escape(slice.Title ?? ""), Markup.Escape(slice.EmployeeName ?? "(the stage's employee)"), Markup.Escape(on), Markup.Escape(estimate), PlanSliceText.Fit(slice.Result));
             }
 
             AnsiConsole.Write(table);
+            foreach (SliceFit slice in report.Slices.Where(s => PlanSliceText.Blocks(s.Result) && s.Reasons.Count > 0)) AnsiConsole.MarkupLine("Slice " + slice.Slice + ": " + Markup.Escape(String.Join("; ", slice.Reasons.Select(r => r.TrimEnd('.')))));
             foreach (PlanSliceFinding finding in report.Findings) HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(finding.ToString()) + "[/]");
             foreach (string error in report.ContractErrors) HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(error) + "[/]");
             AnsiConsole.MarkupLine((report.Fits ? "[green]Fits.[/] " : "[red]Does not fit.[/] ") + Markup.Escape(report.Summary));

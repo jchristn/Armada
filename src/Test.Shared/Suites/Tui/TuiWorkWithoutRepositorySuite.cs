@@ -45,7 +45,7 @@ namespace Test.Shared.Suites.Tui
                 TuiOutsideFixtures.Field<MultilineField>(form, "What to do").Value = "Which offer costs less?\nRead both.";
                 SelectField<string> employee = TuiOutsideFixtures.Field<SelectField<string>>(form, "Who does it");
                 AssertTrue(host.PumpUntil(() => employee.Options.Count == 4), "employees");
-                CheckField keeps = (CheckField)form.Form.Rows.Last().Field;
+                CheckField keeps = (CheckField)form.Form.Rows.Last().Field!;
                 AssertFalse(keeps.Visible, "a kept directory needs an employee");
                 employee.Choose(employee.Options.First(o => o.Value == "emp_res"));
                 AssertTrue(keeps.Visible, "now offered");
@@ -254,6 +254,21 @@ namespace Test.Shared.Suites.Tui
                 using TuiTestHost failed = TuiEntityFixtures.Open(stub, "/artifacts", 80, 24);
                 AssertTrue(failed.WaitForText("F5 Retry"), "retry\n" + failed.Screen());
             }, TestTags.Negative));
+
+            cases.Add(TuiCase.Sync(Suite, "artifacts_of_one_thing", "The artifacts of a lineage and of a conversation ask for those only, and d offers to save one", () =>
+            {
+                foreach (KeyValuePair<string, string> of in new Dictionary<string, string> { { "lineage=lin_1", "lin_1" }, { "conversation=ath_1", "ath_1" } })
+                {
+                    StubHttpHandler stub = TuiPlanningFixtures.Server();
+                    using TuiTestHost host = TuiEntityFixtures.Open(stub, "/artifacts?" + of.Key, 80, 24);
+                    AssertTrue(host.WaitForText("answer.md") || host.WaitForText("offers.csv"), "list\n" + host.Screen());
+                    EnumerationQuery sent = stub.LastBody<EnumerationQuery>("POST", "/api/v1/artifacts/enumerate");
+                    AssertEqual(of.Value, sent.LineageId ?? sent.ConversationId, of.Key);
+                    host.Press("d");
+                    TuiOutsideFixtures.Form(host);
+                    TuiCase.Contains(host.Screen(), "Save the artifact", "where to");
+                }
+            }));
 
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI work without a repository", cases: cases);
         }

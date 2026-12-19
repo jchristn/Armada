@@ -268,6 +268,7 @@ export default function Pipelines() {
         subtitle={t('Multi-stage workflows combining different employees')}
         actions={(
           <>
+            <button type="button" className="btn btn-sm" onClick={() => navigate('/pipelines/compose')} title={t('Put a pipeline together for one piece of work, with objections shown as you build it.')}>{t('Compose')}</button>
             <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create a pipeline: an ordered list of employee stages, such as Architect then Worker then Judge, that a dispatch runs through.')}>+ {t('Pipeline')}</button>
           </>
         )}

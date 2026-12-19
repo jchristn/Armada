@@ -135,6 +135,30 @@ namespace Test.Shared.Suites.Tui
                 }));
             }
 
+            cases.Add(TuiCase.Sync(Suite, "german_80x24", "The same screens and forms in German at 80 columns", () =>
+            {
+                using TuiTestHost host = TuiEntityFixtures.Open(TuiPlanningFixtures.Server(), "/artifacts", 80, 24);
+                TuiPlanningFixtures.InGerman(host);
+                foreach (KeyValuePair<string, string> page in new Dictionary<string, string>
+                {
+                    { "/plans/" + TuiPlanningFixtures.PlanId, "w" }, { "/missions/" + TuiPlanningFixtures.QuestionId, "" }, { "/missions", "N" }, { "/artifacts", "" }, { "/artifacts/atf_table", "" },
+                    { "/configuration?tab=tool-servers", "n" }, { "/tool-servers/tsv_docs", "" }, { "/employees/emp_eng?tab=limits", "n" }, { "/vessels?tab=workspace&section=scratch", "" }, { "/workspace/scratch/swk_1", "" }
+                })
+                {
+                    host.Tui.Context.Navigate(page.Key);
+                    host.SettleRequests();
+                    string name = "de" + Regex.Replace(page.Key, "[^a-z0-9]+", "-");
+                    string frame = TuiUxCaptureSuite.Save(host, name);
+                    foreach (string english in new[] { "Loading", "Employee", "Nothing", "Failed" }) TuiCase.NotContains(frame, english, page.Key);
+                    if (page.Value.Length == 0) continue;
+                    host.Press(page.Value);
+                    TuiOutsideFixtures.Form(host);
+                    host.SettleRequests();
+                    TuiCase.NotContains(TuiUxCaptureSuite.Save(host, name + "-form"), "Save", page.Key + " form");
+                    host.Press("esc");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "words_translated", "Every phrase of these screens is in every catalog locale with its placeholders", () =>
             {
                 string path = Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "src", "Armada.Core", "Resources", "i18n", "armada.json");
@@ -145,7 +169,7 @@ namespace Test.Shared.Suites.Tui
                 {
                     foreach (string phrase in Spoken())
                     {
-                        string? text = locale.Value.Phrases.TryGetValue(phrase, out string? own) ? own : locale.Value.Terms.TryGetValue(phrase, out string? term) ? term : null;
+                        string? text = locale.Value.Phrases?.GetValueOrDefault(phrase) ?? locale.Value.Terms?.GetValueOrDefault(phrase);
                         if (String.IsNullOrWhiteSpace(text)) missing.Add(locale.Key + ": " + phrase);
                         else if (Placeholders(phrase) != Placeholders(text)) missing.Add(locale.Key + " (placeholders): " + phrase);
                     }
