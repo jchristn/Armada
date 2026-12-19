@@ -3207,6 +3207,14 @@
     },
     {
       "kind": "api",
+      "key": "getEmployeeTrackRecord",
+      "status": "implemented",
+      "tui": "ArmadaClient.Employees.GetTrackRecordAsync",
+      "workstream": "W0.2",
+      "notes": "Employees and the organization (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getEntity",
       "status": "implemented",
       "tui": "ArmadaClient.Entities.GetAsync",

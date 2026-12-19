@@ -745,16 +745,17 @@ namespace Armada.Core.Services
             if (dispatched.Mission == null)
                 return Failed(dispatched.FailureReason ?? "No mission was created.", "Dispatch failed.");
 
-            // A reviewer's answer is its words, not a worktree. A review that rejects the change ends its mission Failed and gives its
-            // dock back, so it is graded from the verdict it gave before either is read.
-            if (task.Grader?.Type == BatteryGraderTypeEnum.SeededSet && pack.ToolchainFor(task).Count == 0 && !dispatched.TimedOut && dispatched.Mission.Status != MissionStatusEnum.Cancelled)
+            // A reviewer's answer is its words, so it needs no worktree. A review that rejects the change ends its mission Failed and
+            // gives its dock back, and it is graded by the verdict it gave all the same.
+            bool words = task.Grader?.Type == BatteryGraderTypeEnum.SeededSet && pack.ToolchainFor(task).Count == 0;
+            if (words && !dispatched.TimedOut && dispatched.Mission.Status != MissionStatusEnum.Cancelled)
             {
                 BatteryGrade review = await BatteryTaskGrader.GradeAsync(pack, task, StageSubmissionText.EffectiveOutput(dispatched.Mission), null).ConfigureAwait(false);
                 if (review.Details.Verdict != null) return review;
             }
 
             // A worktree that is gone (reclaimed dock, unreachable Harbor) cannot be graded: that is not the model's fault.
-            IBatteryWorkspace? workspace = dispatched.Workspace;
+            IBatteryWorkspace? workspace = words ? null : dispatched.Workspace;
             if (workspace != null && !await workspace.ExistsAsync().ConfigureAwait(false))
             {
                 return new BatteryGrade

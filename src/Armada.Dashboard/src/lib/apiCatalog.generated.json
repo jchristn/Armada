@@ -258,6 +258,14 @@
    "auth": "Authenticated"
   },
   {
+   "method": "post",
+   "path": "/api/v1/battery/reviewer-runs",
+   "summary": "Measure whether the reviewers catch defects",
+   "tag": "Battery",
+   "requestType": "ReviewerBatteryRequest",
+   "auth": "TenantAdmin"
+  },
+  {
    "method": "get",
    "path": "/api/v1/battery/runs",
    "summary": "List battery runs",
@@ -1927,6 +1935,14 @@
    "summary": "Roll an employee back",
    "tag": "Employees",
    "requestType": "EmployeeChangeNote",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/employees/{id}/track-record",
+   "summary": "Get an employee's track record",
+   "tag": "Employees",
+   "requestType": "",
    "auth": "Authenticated"
   },
   {

@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from ..models.usage_capture_settings import UsageCaptureSettings
     from ..models.usage_selection_capabilities import UsageSelectionCapabilities
     from ..models.usage_selection_settings import UsageSelectionSettings
+    from ..models.verification_settings import VerificationSettings
     from ..models.vessel_import_settings import VesselImportSettings
     from ..models.weathertop_settings import WeathertopSettings
 
@@ -85,6 +86,7 @@ _WIRE_NAMES = camel_names(
     "MaxParallelSlices",
     "TierUpOnOpenEndpointBreaker",
     "RoutingData",
+    "Verification",
     "RuntimeLogins",
     "RemoteControl",
     "Import",
@@ -158,6 +160,7 @@ class ServerSettings:
         max_parallel_slices (int):
         tier_up_on_open_endpoint_breaker (bool):
         routing_data (RoutingDataSettings):
+        verification (VerificationSettings):
         runtime_logins (RuntimeLoginSettings):
         remote_control (RemoteControlSettings):
         import_ (VesselImportSettings):
@@ -226,6 +229,7 @@ class ServerSettings:
     max_parallel_slices: int
     tier_up_on_open_endpoint_breaker: bool
     routing_data: RoutingDataSettings
+    verification: VerificationSettings
     runtime_logins: RuntimeLoginSettings
     remote_control: RemoteControlSettings
     import_: VesselImportSettings
@@ -344,6 +348,8 @@ class ServerSettings:
 
         routing_data = self.routing_data.to_dict()
 
+        verification = self.verification.to_dict()
+
         runtime_logins = self.runtime_logins.to_dict()
 
         remote_control = self.remote_control.to_dict()
@@ -443,6 +449,7 @@ class ServerSettings:
                 "MaxParallelSlices": max_parallel_slices,
                 "TierUpOnOpenEndpointBreaker": tier_up_on_open_endpoint_breaker,
                 "RoutingData": routing_data,
+                "Verification": verification,
                 "RuntimeLogins": runtime_logins,
                 "RemoteControl": remote_control,
                 "Import": import_,
@@ -487,6 +494,7 @@ class ServerSettings:
         from ..models.usage_capture_settings import UsageCaptureSettings  # noqa: PLC0415
         from ..models.usage_selection_capabilities import UsageSelectionCapabilities  # noqa: PLC0415
         from ..models.usage_selection_settings import UsageSelectionSettings  # noqa: PLC0415
+        from ..models.verification_settings import VerificationSettings  # noqa: PLC0415
         from ..models.vessel_import_settings import VesselImportSettings  # noqa: PLC0415
         from ..models.weathertop_settings import WeathertopSettings  # noqa: PLC0415
 
@@ -588,6 +596,8 @@ class ServerSettings:
         tier_up_on_open_endpoint_breaker = d.pop("TierUpOnOpenEndpointBreaker")
 
         routing_data = RoutingDataSettings.from_dict(d.pop("RoutingData"))
+
+        verification = VerificationSettings.from_dict(d.pop("Verification"))
 
         runtime_logins = RuntimeLoginSettings.from_dict(d.pop("RuntimeLogins"))
 
@@ -694,6 +704,7 @@ class ServerSettings:
             max_parallel_slices=max_parallel_slices,
             tier_up_on_open_endpoint_breaker=tier_up_on_open_endpoint_breaker,
             routing_data=routing_data,
+            verification=verification,
             runtime_logins=runtime_logins,
             remote_control=remote_control,
             import_=import_,

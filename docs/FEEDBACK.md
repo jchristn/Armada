@@ -63,8 +63,8 @@ planner gets its run, or the finding is rejected and the slices go on.
 
 ## Review rounds that run out
 
-When the work had all its rounds, or two rounds found the same in the same change, every blocking finding that is still open
-becomes a dispute. The work goes on when the last one is decided. A review that named no finding raises an escalation.
+When the work had all its rounds, when a review keeps finding the same and no other captain can take the work, or when two
+rounds found the same in the same change, every blocking finding that is still open becomes a dispute. The work goes on when the last one is decided. A review that named no finding raises an escalation.
 
 Two employees that answer and reopen one finding without anything new are stopped by the `PingPong` guard
 ([GUARDS.md](GUARDS.md)). A person may still answer or close it.

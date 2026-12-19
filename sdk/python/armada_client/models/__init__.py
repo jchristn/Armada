@@ -455,6 +455,8 @@ if TYPE_CHECKING:
     from .employee_tool import EmployeeTool
     from .employee_tool_request import EmployeeToolRequest
     from .employee_tool_withdrawal import EmployeeToolWithdrawal
+    from .employee_track_record import EmployeeTrackRecord
+    from .employee_track_record_report import EmployeeTrackRecordReport
     from .employee_update_request import EmployeeUpdateRequest
     from .endpoint_health_status_enum import EndpointHealthStatusEnum
     from .enroll_request import EnrollRequest
@@ -617,6 +619,7 @@ if TYPE_CHECKING:
     from .finding_event import FindingEvent
     from .finding_state_enum import FindingStateEnum
     from .finding_subject_kind_enum import FindingSubjectKindEnum
+    from .finding_tally import FindingTally
     from .finding_verification_enum import FindingVerificationEnum
     from .finding_verify_request import FindingVerifyRequest
     from .first_response_observation import FirstResponseObservation
@@ -1201,6 +1204,10 @@ if TYPE_CHECKING:
     from .revealed_credential import RevealedCredential
     from .revealed_secret import RevealedSecret
     from .review_deny_action_enum import ReviewDenyActionEnum
+    from .reviewer_battery_request import ReviewerBatteryRequest
+    from .reviewer_battery_result import ReviewerBatteryResult
+    from .reviewer_battery_run import ReviewerBatteryRun
+    from .reviewer_detection import ReviewerDetection
     from .routing_data_settings import RoutingDataSettings
     from .routing_data_settings_input import RoutingDataSettingsInput
     from .run_approval_options import RunApprovalOptions
@@ -1356,6 +1363,8 @@ if TYPE_CHECKING:
     from .tenant_state_enum import TenantStateEnum
     from .tenant_state_request import TenantStateRequest
     from .tenant_usage_summary import TenantUsageSummary
+    from .tier_rate_settings import TierRateSettings
+    from .tier_rate_settings_input import TierRateSettingsInput
     from .timeout_policy import TimeoutPolicy
     from .timeout_source_enum import TimeoutSourceEnum
     from .token_usage_bucket import TokenUsageBucket
@@ -1366,6 +1375,7 @@ if TYPE_CHECKING:
     from .token_usage_synthetic_record import TokenUsageSyntheticRecord
     from .token_usage_synthetic_request import TokenUsageSyntheticRequest
     from .token_usage_synthetic_result import TokenUsageSyntheticResult
+    from .track_record_rate import TrackRecordRate
     from .tracked_entity_type_enum import TrackedEntityTypeEnum
     from .tracked_work import TrackedWork
     from .tracked_work_mission_snapshot import TrackedWorkMissionSnapshot
@@ -1423,6 +1433,8 @@ if TYPE_CHECKING:
     from .usage_window_reset_kind_enum import UsageWindowResetKindEnum
     from .user_master import UserMaster
     from .user_upsert_request import UserUpsertRequest
+    from .verification_settings import VerificationSettings
+    from .verification_settings_input import VerificationSettingsInput
     from .vessel import Vessel
     from .vessel_browse_entry import VesselBrowseEntry
     from .vessel_browse_result import VesselBrowseResult
@@ -1988,6 +2000,8 @@ _MODULES = {
     "EmployeeTool": ".employee_tool",
     "EmployeeToolRequest": ".employee_tool_request",
     "EmployeeToolWithdrawal": ".employee_tool_withdrawal",
+    "EmployeeTrackRecord": ".employee_track_record",
+    "EmployeeTrackRecordReport": ".employee_track_record_report",
     "EmployeeUpdateRequest": ".employee_update_request",
     "EndpointHealthStatusEnum": ".endpoint_health_status_enum",
     "EnrollRequest": ".enroll_request",
@@ -2148,6 +2162,7 @@ _MODULES = {
     "FindingEvent": ".finding_event",
     "FindingStateEnum": ".finding_state_enum",
     "FindingSubjectKindEnum": ".finding_subject_kind_enum",
+    "FindingTally": ".finding_tally",
     "FindingVerificationEnum": ".finding_verification_enum",
     "FindingVerifyRequest": ".finding_verify_request",
     "FirstResponseObservation": ".first_response_observation",
@@ -2724,6 +2739,10 @@ _MODULES = {
     "RevealedCredential": ".revealed_credential",
     "RevealedSecret": ".revealed_secret",
     "ReviewDenyActionEnum": ".review_deny_action_enum",
+    "ReviewerBatteryRequest": ".reviewer_battery_request",
+    "ReviewerBatteryResult": ".reviewer_battery_result",
+    "ReviewerBatteryRun": ".reviewer_battery_run",
+    "ReviewerDetection": ".reviewer_detection",
     "RoutingDataSettings": ".routing_data_settings",
     "RoutingDataSettingsInput": ".routing_data_settings_input",
     "RunApprovalOptions": ".run_approval_options",
@@ -2877,6 +2896,8 @@ _MODULES = {
     "TenantStateEnum": ".tenant_state_enum",
     "TenantStateRequest": ".tenant_state_request",
     "TenantUsageSummary": ".tenant_usage_summary",
+    "TierRateSettings": ".tier_rate_settings",
+    "TierRateSettingsInput": ".tier_rate_settings_input",
     "TimeoutPolicy": ".timeout_policy",
     "TimeoutSourceEnum": ".timeout_source_enum",
     "TokenUsageBucket": ".token_usage_bucket",
@@ -2887,6 +2908,7 @@ _MODULES = {
     "TokenUsageSyntheticRecord": ".token_usage_synthetic_record",
     "TokenUsageSyntheticRequest": ".token_usage_synthetic_request",
     "TokenUsageSyntheticResult": ".token_usage_synthetic_result",
+    "TrackRecordRate": ".track_record_rate",
     "TrackedEntityTypeEnum": ".tracked_entity_type_enum",
     "TrackedWork": ".tracked_work",
     "TrackedWorkMissionSnapshot": ".tracked_work_mission_snapshot",
@@ -2944,6 +2966,8 @@ _MODULES = {
     "UsageWindowResetKindEnum": ".usage_window_reset_kind_enum",
     "UserMaster": ".user_master",
     "UserUpsertRequest": ".user_upsert_request",
+    "VerificationSettings": ".verification_settings",
+    "VerificationSettingsInput": ".verification_settings_input",
     "Vessel": ".vessel",
     "VesselBrowseEntry": ".vessel_browse_entry",
     "VesselBrowseResult": ".vessel_browse_result",
@@ -3510,6 +3534,8 @@ __all__ = (
     "EmployeeTool",
     "EmployeeToolRequest",
     "EmployeeToolWithdrawal",
+    "EmployeeTrackRecord",
+    "EmployeeTrackRecordReport",
     "EmployeeUpdateRequest",
     "EndpointHealthStatusEnum",
     "EnrollRequest",
@@ -3670,6 +3696,7 @@ __all__ = (
     "FindingEvent",
     "FindingStateEnum",
     "FindingSubjectKindEnum",
+    "FindingTally",
     "FindingVerificationEnum",
     "FindingVerifyRequest",
     "FirstResponseObservation",
@@ -4246,6 +4273,10 @@ __all__ = (
     "RevealScope",
     "RevealScopeRequest",
     "ReviewDenyActionEnum",
+    "ReviewerBatteryRequest",
+    "ReviewerBatteryResult",
+    "ReviewerBatteryRun",
+    "ReviewerDetection",
     "RoutingDataSettings",
     "RoutingDataSettingsInput",
     "RunApprovalOptions",
@@ -4399,6 +4430,8 @@ __all__ = (
     "TenantStateEnum",
     "TenantStateRequest",
     "TenantUsageSummary",
+    "TierRateSettings",
+    "TierRateSettingsInput",
     "TimeoutPolicy",
     "TimeoutSourceEnum",
     "TokenUsageBucket",
@@ -4416,6 +4449,7 @@ __all__ = (
     "TrackedWorkSnapshotCounts",
     "TrackedWorkStateEnum",
     "TrackedWorkTargetSnapshot",
+    "TrackRecordRate",
     "TreeOperationKindEnum",
     "TreeOperationResult",
     "TrialEnumerateRequest",
@@ -4466,6 +4500,8 @@ __all__ = (
     "UsageWindowResetKindEnum",
     "UserMaster",
     "UserUpsertRequest",
+    "VerificationSettings",
+    "VerificationSettingsInput",
     "Vessel",
     "VesselBrowseEntry",
     "VesselBrowseResult",

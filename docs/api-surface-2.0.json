@@ -636,6 +636,26 @@
       "experimental": false
     },
     {
+      "method": "POST",
+      "route": "/api/v1/battery/reviewer-runs",
+      "auth": "TenantAdmin",
+      "resource": "BatteryRun:Execute",
+      "requestType": "ReviewerBatteryRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "ReviewerBatteryResult",
+        "201": "ReviewerBatteryResult",
+        "400": "",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Battery"
+      ],
+      "summary": "Measure whether the reviewers catch defects",
+      "experimental": false
+    },
+    {
       "method": "GET",
       "route": "/api/v1/battery/runs",
       "auth": "Authenticated",
@@ -4312,6 +4332,26 @@
         "Skills"
       ],
       "summary": "Set the skills of an employee",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/employees/{id}/track-record",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EmployeeTrackRecordReport",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": ""
+      },
+      "tags": [
+        "Employees"
+      ],
+      "summary": "Get an employee's track record",
       "experimental": false
     },
     {
@@ -17676,6 +17716,20 @@
       "experimental": false
     },
     {
+      "name": "get_employee_track_record",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "arguments": [
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Get the track record of one employee: its work per duty, captain, model and revision; the findings it raised and how many were upheld; and for an employee that verifies, its detection rate and false positive rate on seeded changes, each with its counts and its 95 percent interval. Detection is empty until run_reviewer_battery has measured the employee.",
+      "experimental": false
+    },
+    {
       "name": "get_escalation",
       "auth": "Authenticated",
       "resource": "Escalation:Read",
@@ -21648,6 +21702,50 @@
       "experimental": false
     },
     {
+      "name": "run_reviewer_battery",
+      "auth": "Authenticated",
+      "resource": "BatteryRun:Execute",
+      "arguments": [
+        {
+          "name": "captainIds",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "createFixtureVessel",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "employees",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "packs",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "preview",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "runCount",
+          "type": "integer",
+          "required": false
+        }
+      ],
+      "description": "Measure whether the reviewers catch defects: queue one battery run for each verifying employee on each captain it uses. Each run reviews changes with seeded defects mixed with clean ones. What each review found enters the employee's track record (get_employee_track_record) as its detection rate and false positive rate. With no employees named it takes every verifying employee, and with no captains named the ones each employee uses. preview true starts nothing and says which runs it would start. The runs use real captains and their model allowance. Needs a global admin or a tenant admin. Poll each run with get_battery_run.",
+      "experimental": false
+    },
+    {
       "name": "search_blackbox",
       "auth": "Authenticated",
       "resource": "BlackBox:Read",
@@ -24648,6 +24746,7 @@
       "get_employee_skills",
       "get_employee_template",
       "get_employee_template_library_entry",
+      "get_employee_track_record",
       "get_environment",
       "get_escalation",
       "get_event",
@@ -24925,6 +25024,7 @@
       "run_check",
       "run_conversation_action",
       "run_fleet_action",
+      "run_reviewer_battery",
       "run_saved_fleet_action",
       "run_workspace_command",
       "save_workspace_file",
@@ -25227,6 +25327,7 @@
       "get_employee_skills": "GET /api/v1/employees/{id}/skills",
       "get_employee_template": "GET /api/v1/employee-templates/{id}",
       "get_employee_template_library_entry": "GET /api/v1/employee-templates/library/{name}",
+      "get_employee_track_record": "GET /api/v1/employees/{id}/track-record",
       "get_environment": "GET /api/v1/environments/{id}",
       "get_escalation": "GET /api/v1/escalations/{id}",
       "get_event": "GET /api/v1/events/{id}",
@@ -25503,6 +25604,7 @@
       "run_check": "POST /api/v1/check-runs",
       "run_conversation_action": "POST /api/v1/conversations/{id}/actions",
       "run_fleet_action": "POST /api/v1/fleet-actions/run",
+      "run_reviewer_battery": "POST /api/v1/battery/reviewer-runs",
       "run_saved_fleet_action": "POST /api/v1/fleet-actions/{id}/run",
       "run_workspace_command": "POST /api/v1/workspace/vessels/{vesselId}/exec",
       "save_workspace_file": "PUT /api/v1/workspace/vessels/{vesselId}/file",
@@ -51384,6 +51486,36 @@
         "CredentialStore",
         "File"
       ]
+    },
+    {
+      "key": "verification",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "verification.minDetectionRate",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "verification.minDetectionRate.economy",
+      "type": "double?",
+      "default": "null",
+      "experimental": false
+    },
+    {
+      "key": "verification.minDetectionRate.premium",
+      "type": "double?",
+      "default": "null",
+      "experimental": false
+    },
+    {
+      "key": "verification.minDetectionRate.standard",
+      "type": "double?",
+      "default": "null",
+      "experimental": false
     },
     {
       "key": "verifyAllStageRuntimes",

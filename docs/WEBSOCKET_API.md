@@ -1550,7 +1550,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-579 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+581 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1939,6 +1939,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `update_employee` | `PUT /api/v1/employees/{id}` | `id` | `EmployeeUpdateRequest` | Authenticated |
 | `retire_employee` | `DELETE /api/v1/employees/{id}` | `id` |  | Authenticated |
 | `get_employee_duties` | `GET /api/v1/employees/{id}/duties` | `id` |  | Authenticated |
+| `get_employee_track_record` | `GET /api/v1/employees/{id}/track-record` | `id` |  | Authenticated |
 | `get_employee_revision` | `GET /api/v1/employees/{id}/revisions/{number}` | `id`, `path.number` |  | Authenticated |
 | `rollback_employee` | `POST /api/v1/employees/{id}/revisions/{number}/rollback` | `id`, `path.number` | `EmployeeChangeNote` | Authenticated |
 | `list_authority` | `POST /api/v1/employees/{id}/authority/enumerate` | `id` | `EnumerationQuery` | Authenticated |
@@ -2293,6 +2294,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `list_battery_runs` | `POST /api/v1/battery/runs/enumerate` |  | `BatteryRunQuery` | Authenticated |
 | `get_battery_run` | `GET /api/v1/battery/runs/{id}` | `id` |  | Authenticated |
 | `run_battery` | `POST /api/v1/battery/runs` |  | `BatteryRunRequest` | TenantAdmin |
+| `run_reviewer_battery` | `POST /api/v1/battery/reviewer-runs` |  | `ReviewerBatteryRequest` | TenantAdmin |
 | `cancel_battery_run` | `POST /api/v1/battery/runs/{id}/cancel` | `id` | `BatteryRunCancelRequest` | TenantAdmin |
 | `list_battery_results` | `POST /api/v1/battery/runs/{id}/results/enumerate` | `id` | `EnumerationQuery` | Authenticated |
 | `get_reliability_summary` | `GET /api/v1/reliability/summary` |  |  | Authenticated |

@@ -119,3 +119,11 @@ it and how much is left.
 
 The metric `armada_guards_trips_total` counts trips by guard and action. The Grafana dashboard Armada Guards and Freezes shows
 them, and the alert `ArmadaGuardTripsHigh` fires when they pile up. See [Telemetry](TELEMETRY.md).
+
+## How this is tested
+
+`E2E.AdversarialOrganization` runs scripted captains that behave as badly as they can: they always reply, never pass a review,
+always escalate, consult in a ring, hire without stopping, flip a definition, reopen a frozen lineage as an objective, raise a
+decided dispute again, escalate downward, approve their own proposal, call each other from two Admirals, and send work as a peer
+without lineage metadata. Each has to stop inside its limit and launch nothing afterward. A decided dispute, an escalation
+downward and an employee's own proposal are refused by a rule and not by a guard, so they leave a refusal and no trip.
