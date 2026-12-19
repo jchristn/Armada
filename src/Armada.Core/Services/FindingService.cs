@@ -479,7 +479,7 @@ namespace Armada.Core.Services
             try
             {
                 StageSubmissionEnvelope? submission = StageSubmissionText.Read(stage.AgentOutput, duty, out string? submissionId);
-                await ApplyVerificationsAsync(stage, token).ConfigureAwait(false);
+                HashSet<string> reopenedFiles = await ApplyVerificationsAsync(stage, token).ConfigureAwait(false);
 
                 // Headings in the free text of a verifier that passed are its report, not findings.
                 if (duty != DutyEnum.Judge && submission == null && !VerifierContract.IsBlocked(StageSubmissionText.EffectiveOutput(stage))) return;
@@ -489,6 +489,8 @@ namespace Armada.Core.Services
                 foreach (HandoffFinding entry in artifact.Findings)
                 {
                     if (entry.FindingId != null || String.IsNullOrWhiteSpace(entry.Summary)) continue;
+                    // A review that blocks has to show its case. When it blocks for a finding it reopened, the case is that finding.
+                    if (entry.FromAffectedCase && entry.File != null && reopenedFiles.Contains(entry.File)) continue;
                     Finding finding = OfReview(stage, entry, submission, source + ":" + entry.Number);
                     finding.SubjectMissionId = work?.Id ?? stage.DependsOnMissionId;
                     finding.SubjectSlice = work?.ArchitectPlanIndex + 1;
@@ -531,10 +533,12 @@ namespace Armada.Core.Services
             return stage.Status != MissionStatusEnum.Failed && JudgeVerdictParser.Parse(StageSubmissionText.EffectiveOutput(stage)) == JudgeVerdictEnum.Pass;
         }
 
-        private async Task ApplyVerificationsAsync(Mission stage, CancellationToken token)
+        // Returns the files of the findings it reopened.
+        private async Task<HashSet<string>> ApplyVerificationsAsync(Mission stage, CancellationToken token)
         {
+            HashSet<string> reopenedFiles = new HashSet<string>(StringComparer.Ordinal);
             List<Finding> check = await Contract.ToVerifyAsync(stage, token).ConfigureAwait(false);
-            if (check.Count == 0) return;
+            if (check.Count == 0) return reopenedFiles;
             FindingAnswers answers = FindingAnswers.Read(stage.AgentOutput, DutyResolver.OfOrBuild(stage));
             bool passed = DutyResolver.Of(stage) == DutyEnum.Judge && Passed(stage);
             foreach (Finding finding in check)
@@ -546,7 +550,10 @@ namespace Armada.Core.Services
                 if (said == null && !passed) continue;
                 string? evidence = said != null && !String.IsNullOrWhiteSpace(said.Evidence) ? said.Evidence : passed ? "The review passed the work." : reopened ? "No evidence was given." : null;
                 await CheckAsync(finding, !reopened || (passed && finding.Severity == HandoffFindingSeverityEnum.Blocking), evidence, FindingActor.Of(stage), token).ConfigureAwait(false);
+                if (reopened && finding.File != null) reopenedFiles.Add(finding.File);
             }
+
+            return reopenedFiles;
         }
 
         private async Task<Finding> CheckAsync(Finding finding, bool agree, string? evidence, FindingActor actor, CancellationToken token)

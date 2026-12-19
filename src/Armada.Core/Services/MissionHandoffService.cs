@@ -127,16 +127,6 @@ namespace Armada.Core.Services
                 // A completion still being processed prepares its own handoff; re-driving it here would run the handoff twice.
                 if (_Service.IsCompletionInFlight(produced.Id)) continue;
 
-                // Recovery never bypasses the gates completion applies: a Judge's work moves on only with a substantiated PASS.
-                if (DutyResolver.Of(produced) == DutyEnum.Judge
-                    && (JudgeVerdictParser.Parse(StageSubmissionText.EffectiveOutput(produced)) != JudgeVerdictEnum.Pass || !_Context.StageCompletionHandler.TryValidateJudgePassOutput(StageSubmissionText.EffectiveOutput(produced), out _)))
-                {
-                    // Recovery runs every health cycle; say this once per mission, not every few seconds.
-                    if (_RefusedHandoffWarnings.TrySetFirst(produced.Id))
-                        _Logging.Warn(_Header + "not re-driving handoff for Judge mission " + produced.Id + ": its recorded output is not a substantiated PASS");
-                    continue;
-                }
-
                 List<Mission> voyageMissions = await _Database.Missions.EnumerateByVoyageAsync(produced.VoyageId, token).ConfigureAwait(false);
                 List<Mission> pendingDependents = voyageMissions
                     .Where(m => m.DependsOnMissionId == produced.Id && m.Status == MissionStatusEnum.Pending)
@@ -145,6 +135,18 @@ namespace Armada.Core.Services
 
                 bool anyUnprepared = pendingDependents.Any(dep => !IsPipelineHandoffPrepared(dep, produced));
                 if (!anyUnprepared) continue;
+
+                // Recovery never bypasses the gates completion applies: a Judge's work moves on only with a substantiated PASS.
+                // The rework of a rejected review is no step forward: it is how the work goes back, and it needs the branch too.
+                if (DutyResolver.Of(produced) == DutyEnum.Judge
+                    && !pendingDependents.All(m => m.ReworkRound > 0 && DutyResolver.Of(m) == DutyEnum.Build)
+                    && (JudgeVerdictParser.Parse(StageSubmissionText.EffectiveOutput(produced)) != JudgeVerdictEnum.Pass || !_Context.StageCompletionHandler.TryValidateJudgePassOutput(StageSubmissionText.EffectiveOutput(produced), out _)))
+                {
+                    // Recovery runs every health cycle; say this once per mission, not every few seconds.
+                    if (_RefusedHandoffWarnings.TrySetFirst(produced.Id))
+                        _Logging.Warn(_Header + "not re-driving handoff for Judge mission " + produced.Id + ": its recorded output is not a substantiated PASS");
+                    continue;
+                }
 
                 _Logging.Warn(_Header + "re-driving dangling pipeline handoff for WorkProduced mission " + produced.Id +
                     " (" + pendingDependents.Count + " pending dependent(s) not prepared)");

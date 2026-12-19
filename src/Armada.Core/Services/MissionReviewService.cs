@@ -438,6 +438,10 @@ namespace Armada.Core.Services
             if (rework == null)
                 throw new InvalidOperationException("The rework Worker for blocked " + verifier.EmployeeName + " stage " + verifier.Id + " was not found after scheduling.");
 
+            // No completion follows that would hand the branch over, and recovery hands over only work a Judge passed.
+            await _Context.MissionHandoffService.TryHandoffToNextStageAsync(verifier, token).ConfigureAwait(false);
+            rework = await _Database.Missions.ReadAsync(rework.Id, token).ConfigureAwait(false) ?? rework;
+
             _Logging.Info(_Header + "restart of blocked " + verifier.EmployeeName + " mission " + verifier.Id + " sent the work back to Worker mission "
                 + rework.Id + " (rework round " + rework.ReworkRound + ", re-verification " + nextReviewerId + ")");
             return await TryDispatchRestartedMissionAsync(rework, token).ConfigureAwait(false);

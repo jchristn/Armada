@@ -413,6 +413,10 @@ namespace Armada.Core.Services
 
             string instructionsFileName = GetInstructionsFileName(captain.Runtime.ToString());
 
+            // Only a Publish stage is a Release mission in a scratch workspace. Whatever is not its own script is refused there,
+            // also a command that would read the instructions file.
+            string? brief = mission.WorkspaceKind == WorkspaceKindEnum.Scratch && DutyResolver.Of(mission) == DutyEnum.Release && !String.IsNullOrWhiteSpace(mission.Description)
+                ? ImportedObjectiveText.Guard(mission.Description.Trim(), importedObjectives ?? Array.Empty<Objective>()) : null;
             List<string> sections = new List<string>();
             sections.Add("Role: " + StageOutputContract.RoleSummary(DutyResolver.Of(mission)));
             sections.Add("Mission: " + ImportedObjectiveText.Guard(mission.Title, importedObjectives ?? Array.Empty<Objective>()));
@@ -427,7 +431,7 @@ namespace Armada.Core.Services
                     "It contains the objective, repository context, and mission-format requirements. " +
                     "Do not ask for more input. Read the file immediately and respond only with the plan its Output Contract section describes.");
             }
-            else
+            else if (brief == null)
             {
                 sections.Add(
                     "Read " + instructionsFileName + " in the working directory. " +
@@ -435,6 +439,7 @@ namespace Armada.Core.Services
             }
 
             string prompt = String.Join(" ", sections.Select(s => s.Replace("\r", " ").Replace("\n", " ").Trim())).Trim();
+            if (brief != null) prompt += "\n\nYour brief follows. It is complete: you cannot read a file in this stage, because only the commands it names run. Do not ask for more input.\n\n" + brief;
             prompt = UntrustedContent.WithGuidance(prompt);
             if (prompt.Length <= MaxLaunchPromptChars)
                 return Task.FromResult(prompt);

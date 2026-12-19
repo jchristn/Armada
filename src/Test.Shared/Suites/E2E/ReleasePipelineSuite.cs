@@ -156,6 +156,12 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(42, missions.Single(m => m.Id == ended.VerifyMissionId).StageBudgetMinutes);
             AssertEqual(43, missions.Single(m => m.Title.StartsWith("Publish", StringComparison.Ordinal)).StageBudgetMinutes);
             AssertEqual(auditor.Id, missions.Single(m => m.Id == ended.VerifyMissionId).EmployeeId, "the stage names who verifies");
+            string brief = missions.Single(m => m.Id == ended.VerifyMissionId).Description ?? "";
+            string notes = (await rig.Server.Server!.Database.Releases.ReadAsync(ended.ReleaseId, null).ConfigureAwait(false))!.Notes ?? "";
+            AssertTrue(notes.Length > 0);
+            AssertContains(notes.Trim(), brief, "whoever must judge the notes is given them");
+            AssertContains("get_artifact", brief, "and is told how to read the files");
+            AssertContains("`package/package.json`, ", brief, "and what is in them, so that it need not unpack them");
         }
 
         private static async Task HostedAsync(ReleaseRig rig)

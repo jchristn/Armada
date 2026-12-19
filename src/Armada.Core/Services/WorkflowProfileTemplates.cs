@@ -135,7 +135,9 @@ namespace Armada.Core.Services
                     profile.Name = vessel.Name + ": Node.js";
                     profile.LanguageHints = new List<string> { "JavaScript", "TypeScript" };
                     profile.LintCommand = "npm run lint --if-present";
-                    profile.BuildCommand = "npm ci && npm run build --if-present";
+                    // npm ci refuses a repository without a lock file.
+                    bool locked = layout == null || layout.HasRootFile("package-lock.json") || layout.HasRootFile("npm-shrinkwrap.json");
+                    profile.BuildCommand = (locked ? "npm ci" : "npm install --no-package-lock") + " && npm run build --if-present";
                     profile.UnitTestCommand = "npm test --if-present";
                     profile.PackageCommand = "npm pack";
                     profile.Description = "Created by Armada for a Node.js repository (package.json)" + evidence + ". Edit the commands to match this project's scripts.";

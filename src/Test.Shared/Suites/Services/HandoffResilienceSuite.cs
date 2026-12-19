@@ -643,6 +643,14 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, redriven, "no handoff without a substantiated PASS");
                 Mission? untouched = await db.Missions.ReadAsync(recorder.Id).ConfigureAwait(false);
                 AssertNull(untouched!.BranchName, "the Recorder was not prepared with the unreviewed branch");
+
+                await db.Missions.DeleteAsync(recorder.Id).ConfigureAwait(false);
+                Mission rework = await db.Missions.CreateAsync(new Mission("[Worker] Rework 1: Build", "Answer the review")
+                {
+                    VoyageId = voyage.Id, EmployeeName = "Worker", DependsOnMissionId = judge.Id, ReworkRound = 1
+                }).ConfigureAwait(false);
+                AssertEqual(1, await h.Missions.RecoverDanglingHandoffsAsync().ConfigureAwait(false), "work that goes back is handed over");
+                AssertEqual("armada/recovery", (await db.Missions.ReadAsync(rework.Id).ConfigureAwait(false))!.BranchName);
             }));
 
             cases.Add(CaseAsync("spec_conflict_goes_to_a_person", "A Judge that reports an unsatisfiable criterion sends the stage to review instead of spending the rework budget", TestTags.Positive, async () =>

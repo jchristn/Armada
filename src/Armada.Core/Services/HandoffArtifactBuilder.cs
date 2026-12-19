@@ -54,7 +54,7 @@ namespace Armada.Core.Services
         private static readonly Regex _Heading = new Regex(@"^\s*#{1,6}\s+(?<title>.+?)\s*#*\s*$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
         private static readonly Regex _FindingSectionTitle = new Regex(
-            @"^(?:\*\*|__|`)?(?:affected\s+cases?|(?:blocking\s+|unresolved\s+|non-?blocking\s+)?findings|issues)\b",
+            @"^(?:\*\*|__|`)?(?:affected\s+cases?|(?:blocking\s+|unresolved\s+|non[-_ ]?blocking\s+)?findings|issues)\b",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
         private static readonly Regex _Field = new Regex(
@@ -203,7 +203,12 @@ namespace Armada.Core.Services
                 if (block == null) return;
                 HandoffFinding? finding = ToFinding(block, blockingVerdict, sectionNonBlocking, findings.Count + 1);
                 if (finding != null) findings.Add(finding);
-                if (finding != null && inCase) cases.Add(finding);
+                if (finding != null && inCase)
+                {
+                    finding.FromAffectedCase = true;
+                    cases.Add(finding);
+                }
+
                 block = null;
             }
 
@@ -219,7 +224,7 @@ namespace Armada.Core.Services
                     string title = heading.Groups["title"].Value.Trim();
                     inSection = _FindingSectionTitle.IsMatch(title);
                     inCase = inSection && title.StartsWith(JudgeContract.AffectedCaseSection, StringComparison.OrdinalIgnoreCase);
-                    sectionNonBlocking = inSection && Regex.IsMatch(title, @"non-?blocking|optional", RegexOptions.IgnoreCase);
+                    sectionNonBlocking = inSection && Regex.IsMatch(title, @"non[-_ ]?blocking|optional", RegexOptions.IgnoreCase);
                     continue;
                 }
 
@@ -365,7 +370,7 @@ namespace Armada.Core.Services
             HandoffFinding finding = new HandoffFinding { Number = number, Summary = summary };
             string? fileValue = null;
             List<string> fix = new List<string>();
-            foreach (string line in block)
+            foreach (string line in block.SelectMany(ReviewFieldLines.Split))
             {
                 Match field = _Field.Match(line);
                 if (!field.Success) continue;
@@ -387,7 +392,7 @@ namespace Armada.Core.Services
 
             if (finding.Severity == HandoffFindingSeverityEnum.Unknown)
             {
-                if (sectionNonBlocking || Regex.IsMatch(summary, @"\b(?:non-?blocking|optional|nit)\b", RegexOptions.IgnoreCase))
+                if (sectionNonBlocking || Regex.IsMatch(summary, @"\b(?:non[-_ ]?blocking|optional|nit)\b", RegexOptions.IgnoreCase))
                     finding.Severity = HandoffFindingSeverityEnum.NonBlocking;
                 else if (blockingVerdict || Regex.IsMatch(summary, @"\bblocking\b", RegexOptions.IgnoreCase))
                     finding.Severity = HandoffFindingSeverityEnum.Blocking;
@@ -396,7 +401,7 @@ namespace Armada.Core.Services
             return finding;
         }
 
-        private static readonly Regex _NonBlockingSeverity = new Regex(@"\bnon-?blocking\b|\boptional\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        private static readonly Regex _NonBlockingSeverity = new Regex(@"\bnon[-_ ]?blocking\b|\boptional\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
         private static readonly Regex _BlockingSeverity = new Regex(@"\bblocking\b|\bblocker\b|\bhigh\b|\bcritical\b|\bmajor\b|\bmedium\b|\bsevere\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 

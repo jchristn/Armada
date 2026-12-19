@@ -227,6 +227,8 @@ namespace Armada.Core.Services
             string? findingsSection = await _Context.Findings.Contract.PromptSectionAsync(mission, token).ConfigureAwait(false);
             if (findingsSection != null) sections.Add(new InstructionSection("findings", "\n" + findingsSection));
             bool amendsPlan = DutyResolver.Of(mission) == DutyEnum.Plan && findingsSection != null;
+            string? answersSection = await UpstreamAnswersSection.BuildAsync(_Database, mission, token).ConfigureAwait(false);
+            if (answersSection != null) sections.Add(new InstructionSection("answers", "\n" + answersSection));
 
             // R17-5.1, R17-5.3: an Architect plans against what the size probe measured in its dock and the slice cap.
             if (DutyResolver.Of(mission) == DutyEnum.Plan)

@@ -105,7 +105,11 @@ namespace Armada.Core.Services
             if (caller.LineageId == null) return null;
             // A run whose own place is not known counts from the furthest point of its lineage, so it never starts over.
             Lineage? lineage = await _Database.Lineages.ReadAsync(caller.LineageId, token).ConfigureAwait(false);
-            return lineage == null ? null : new LineagePosition { LineageId = lineage.Id, Hop = lineage.HighestHop, Depth = lineage.GreatestDepth };
+            if (lineage == null) return null;
+            // The stages of a release are sent by Armada, each after the one before it, and no agent hands them on. A stage that
+            // a person starts again would otherwise bring the release to the hop limit.
+            if (lineage.RootKind == LineageRootKindEnum.Release && caller.TurnId == null && caller.MissionId == null) return new LineagePosition { LineageId = lineage.Id, Hop = lineage.OriginHop, Depth = lineage.OriginDepth };
+            return new LineagePosition { LineageId = lineage.Id, Hop = lineage.HighestHop, Depth = lineage.GreatestDepth };
         }
 
         /// <summary>

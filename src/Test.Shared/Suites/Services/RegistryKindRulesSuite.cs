@@ -81,6 +81,8 @@ namespace Test.Shared.Suites.Services
                     PackageRegistry npm = new PackageRegistry { Kind = RegistryKindEnum.Npm, Url = "https://registry.example" };
                     string template = RegistryKindRules.For(RegistryKindEnum.Npm).PublishCommand;
                     AssertContains("\"./widgets-1.0.0.tgz\"", RegistryKindRules.Fill(template, npm, "widgets", "1.0.0", "widgets-1.0.0.tgz"));
+                    AssertFalse(RegistryKindRules.Fill(template, npm, "widgets", "1.0.0+a-b", "a.tgz").Contains("--tag", StringComparison.Ordinal), "a release is the latest one");
+                    AssertContains("--ignore-scripts --tag next", RegistryKindRules.Fill(template, npm, "widgets", "1.1.0-rc.1", "a.tgz"), "npm refuses a prerelease without a tag");
                     foreach (string bad in new[] { "a\"; rm -rf x", "$(id)", "`id`", "a b", "a\nb", "-rf", "a&b", "a|b", "a'b", "a>b", "a;b" })
                         AssertTrue(Catch(() => RegistryKindRules.Fill(template, npm, "widgets", "1.0.0", bad)) is ArgumentException, bad);
                     return Task.CompletedTask;

@@ -435,6 +435,7 @@ namespace Armada.Core.BlackBox
         private async Task<List<Mission>> ReadActiveMissionsAsync(Vessel vessel, string? excludeMissionId, VesselOverlapContext context, CancellationToken token)
         {
             List<Mission> missions = new List<Mission>();
+            Dictionary<string, bool> ended = new Dictionary<string, bool>(StringComparer.Ordinal);
             foreach (MissionStatusEnum status in VesselGitInspector.ActiveMissionStatuses.OrderBy(s => (int)s))
             {
                 if (missions.Count >= BlackBoxInsightLimits.MaxActiveMissions) { context.ActiveMissionsTruncated = true; break; }
@@ -446,11 +447,23 @@ namespace Armada.Core.BlackBox
                     if (m.Status != status) continue;
                     if (excludeMissionId != null && String.Equals(m.Id, excludeMissionId, StringComparison.Ordinal)) continue;
                     if (vessel.TenantId != null && m.TenantId != null && !String.Equals(m.TenantId, vessel.TenantId, StringComparison.Ordinal)) continue;
+                    if (status == MissionStatusEnum.WorkProduced && await EndedWithoutLandingAsync(m, ended, token).ConfigureAwait(false)) continue;
                     missions.Add(m);
                 }
             }
             if (missions.Count > BlackBoxInsightLimits.MaxActiveMissions) context.ActiveMissionsTruncated = true;
             return missions.OrderByDescending(m => m.CreatedUtc).ThenByDescending(m => m.Id, StringComparer.Ordinal).Take(BlackBoxInsightLimits.MaxActiveMissions).ToList();
+        }
+
+        // Work that a failed or cancelled voyage left behind stays WorkProduced and never lands. Nothing may wait for it.
+        private async Task<bool> EndedWithoutLandingAsync(Mission mission, Dictionary<string, bool> known, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(mission.VoyageId)) return false;
+            if (known.TryGetValue(mission.VoyageId, out bool ended)) return ended;
+            Voyage? voyage = await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
+            ended = voyage != null && (voyage.Status == VoyageStatusEnum.Failed || voyage.Status == VoyageStatusEnum.Cancelled);
+            known[mission.VoyageId] = ended;
+            return ended;
         }
 
         private void CacheBranchPaths(string key, List<string> paths)

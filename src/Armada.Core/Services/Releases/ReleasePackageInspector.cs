@@ -95,6 +95,33 @@ namespace Armada.Core.Services.Releases
             return problems;
         }
 
+        /// <summary>
+        /// What a package holds, one line for each file with its size and SHA-256, so that whoever verifies can compare it with
+        /// the commit without unpacking it. The SHA-256 of a file that was too large to read is left out.
+        /// </summary>
+        /// <param name="data">The file.</param>
+        /// <param name="max">Most files to name, 1 or more.</param>
+        /// <returns>The lines, and a last one that counts the rest. Empty when the file is no archive.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="data"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="max"/> is below 1.</exception>
+        public static List<string> Contents(byte[] data, int max)
+        {
+            ArgumentNullException.ThrowIfNull(data);
+            ArgumentOutOfRangeException.ThrowIfLessThan(max, 1);
+            List<string> lines = new List<string>();
+            int files = 0;
+            foreach (KeyValuePair<string, byte[]?> file in Files(data))
+            {
+                if (++files > MaxFiles) break;
+                if (files > max) continue;
+                string name = new string(file.Key.Select(c => Char.IsControl(c) || c == '`' ? '?' : c).ToArray());
+                lines.Add("`" + name + "`, " + (file.Value == null ? "too large to read" : file.Value.Length + " bytes, SHA-256 " + ReleaseArtifactDigests.Sha256(file.Value)));
+            }
+
+            if (files > max) lines.Add("and " + (files > MaxFiles ? "more than " + (MaxFiles - max) : (files - max).ToString(System.Globalization.CultureInfo.InvariantCulture)) + " more");
+            return lines;
+        }
+
         #endregion
 
         #region Private-Methods

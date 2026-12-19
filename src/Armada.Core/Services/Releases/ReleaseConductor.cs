@@ -529,7 +529,10 @@ namespace Armada.Core.Services.Releases
                 foreach (string id in release?.CheckRunIds ?? new List<string>())
                     if (await _Database.CheckRuns.ReadAsync(id, null, token).ConfigureAwait(false) is CheckRun check) checks.Add(check);
                 VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, await _Git.ReopenAsync(vessel, run.HarborId, run.TenantId, token).ConfigureAwait(false), run.ReleaseCommit, token).ConfigureAwait(false);
-                await _Missions.VerifyAsync(run, vessel, settings, checks, token).ConfigureAwait(false);
+                Dictionary<string, List<string>> contents = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+                foreach (string id in run.Packages.Where(p => p.ArtifactId != null).Select(p => p.ArtifactId!).Distinct())
+                    if (await _Database.Artifacts.ReadAsync(run.TenantId, id, token).ConfigureAwait(false) is Artifact artifact) contents[id] = await _Builder.ContentsAsync(artifact, token).ConfigureAwait(false);
+                await _Missions.VerifyAsync(run, vessel, settings, checks, contents, release?.Notes, token).ConfigureAwait(false);
                 await WaitAsync(run, TimeSpan.FromMinutes(1), "Another employee verifies what was built.", token).ConfigureAwait(false);
                 return false;
             }

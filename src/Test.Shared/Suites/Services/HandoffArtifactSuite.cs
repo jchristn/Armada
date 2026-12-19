@@ -44,6 +44,21 @@ namespace Test.Shared.Suites.Services
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
+            cases.Add(CaseAsync("contract_form_findings", "Findings written as the output contract shows them keep their severity, place and fix", TestTags.Positive, () =>
+            {
+                string output = String.Join("\n", "## Affected Case", "File: `parcel/duration.py:15`. For an empty text it returns 0; the rule asks for an error.", "## Findings",
+                    "1. Severity: blocking. File: `parcel/duration.py:15`. Scenario: an empty text returns 0. Required fix: raise the error.",
+                    "2. Severity: non_blocking. File: tests/test_duration.py:29. Scenario: the message is not checked. Required fix: check it.",
+                    "## Verdict", "[ARMADA:VERDICT] FAIL");
+                AssertTrue(JudgeContract.ExhibitsAffectedCase(output), "a sentence may follow the file");
+                AssertEqual("file:parcel/duration.py", JudgeContract.AffectedCaseKey(output), "without the line, which moves");
+                AssertFalse(JudgeContract.ExhibitsAffectedCase("## Affected Case\nFile: the parser, e.g. its first branch"), "prose is no file");
+                List<HandoffFinding> findings = HandoffArtifactBuilder.ExtractFindings(output, true);
+                AssertEqual("Blocking parcel/duration.py 15 raise the error.|NonBlocking tests/test_duration.py 29 check it.",
+                    String.Join("|", findings.Select(f => f.Severity + " " + f.File + " " + f.Line + " " + f.RequiredFix)));
+                return Task.CompletedTask;
+            }));
+
             cases.Add(CaseAsync("severity_words_match_whole_words", "Severity text is read by whole words: High, Blocking, and Critical stay blocking even when the sentence contains low, info, or minor inside other words", TestTags.Negative, () =>
             {
                 string output = "## Findings\n"

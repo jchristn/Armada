@@ -1960,7 +1960,7 @@ stage of each pipeline mission. It returns `MissionDispatchAdvice` (OverlapWarni
 SerializedAfterMissionId). When `Vessel.SerializeOverlappingMissions` is true and the mission has no
 `DependsOnMissionId`, it sets it to the suggestion and marks that warning `Serialized`; the mission then waits for the
 overlapping one with the semantics of an explicit dependency (in the same voyage that includes the pipeline handoff
-rules). An explicit dependency is never replaced. The Admiral copies the advice onto the created mission
+rules). An explicit dependency is never replaced. Work that a failed or cancelled voyage left `WorkProduced` does not count as active. The Admiral copies the advice onto the created mission
 (`Mission.OverlapWarnings`, `Mission.BriefLintWarnings`, each warning's `MissionId` set) and collects a voyage's onto
 `Voyage.OverlapWarnings` and `Voyage.BriefLintWarnings` (at most 50 each). Both are transient (`JsonIgnore` when null,
 never stored) and appear on REST `POST /api/v1/missions` and `POST /api/v1/voyages`, MCP `create_mission` and

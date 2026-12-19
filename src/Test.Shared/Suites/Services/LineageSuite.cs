@@ -148,6 +148,12 @@ namespace Test.Shared.Suites.Services
             LineagePosition position = await fx.Lineages.AttachAsync(new LineageAttachment { Caller = run, TenantId = Constants.DefaultTenantId });
             AssertEqual(8, position.Hop);
             AssertEqual(4, position.Depth);
+
+            Lineage release = await fx.OpenAsync(fx.Executive.Id, LineageRootKindEnum.Release, new LineagePosition { LineageId = lineage.Id, Hop = 2, Depth = 1 });
+            AuthContext armada = new AuthContext { IsAuthenticated = true, TenantId = Constants.DefaultTenantId, LineageId = release.Id };
+            for (int stage = 0; stage < 12; stage++) AssertEqual(3, (await fx.Lineages.AttachAsync(new LineageAttachment { Caller = armada, TenantId = Constants.DefaultTenantId })).Hop, "the stages of a release are not handed on");
+            run.LineageId = release.Id;
+            AssertEqual(4, (await fx.Lineages.AttachAsync(new LineageAttachment { Caller = run, TenantId = Constants.DefaultTenantId })).Hop, "a run in it is");
             AssertNull(await fx.Lineages.PositionOfAsync(fx.Admin), "a person has no place");
         }
 

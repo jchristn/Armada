@@ -27,7 +27,8 @@ up, nor decide a dispute; the answer is `409` `Frozen`. Nobody answers for a per
   up by itself. A question that reached a person waits as long as it takes.
 - **The same question again.** While the question is open, asking again returns the open one. After an answer it goes back to
   whoever answered. When it was answered twice and is asked again, it skips that level.
-- **The answer** is filed as a note for the employee that asked. A blocked mission starts again with it.
+- **The answer** is filed as a note for the employee that asked. A blocked mission starts again with it. The stages
+  that follow it read the question and the answer too, so a reviewer need not ask again.
 - **Cancelled work.** When the mission that asked is cancelled or ended, the question is cancelled.
 
 The people who may answer are the executive's owner, the approvers of its office and tenant administrators.

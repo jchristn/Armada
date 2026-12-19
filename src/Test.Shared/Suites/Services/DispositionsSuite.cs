@@ -148,7 +148,7 @@ namespace Test.Shared.Suites.Services
         private static async Task VerifyAsync(FindingRig rig)
         {
             List<Mission> chain = await rig.ReviewedAsync();
-            Finding finding = await rig.FindingAsync(chain[1], chain[0]);
+            Finding finding = await rig.FindingAsync(chain[1], chain[0], change: f => f.File = "src/Parser.cs");
             await rig.Findings.DisposeAsync(rig.RunOf(rig.Fx.Builder, chain[2]), finding.Id, new FindingDisposeRequest { Disposition = FindingDispositionEnum.Fixed, CommitHash = "2222222" });
             Mission next = await rig.MissionAsync(rig.Fx.Vp, DutyEnum.Judge, m => { m.Status = MissionStatusEnum.InProgress; m.DependsOnMissionId = chain[2].Id; m.StartedUtc = DateTime.UtcNow; });
             AssertEqual(finding.Id, (await rig.Findings.Contract.ToVerifyAsync(next)).Single().Id);
@@ -164,12 +164,16 @@ namespace Test.Shared.Suites.Services
 
             next.Status = MissionStatusEnum.Failed;
             next.AgentOutput = "[ARMADA:FINDING] " + finding.Id + " REOPENED Whitespace still passes.\n[ARMADA:VERDICT] FAIL";
-            await rig.Findings.RecordReviewAsync(next, new HandoffArtifact { MissionId = next.Id });
+            next.AgentOutput = "## Affected Case\nFile: src/Parser.cs:42\nScenario: a text of three blanks is accepted.\n\n## Findings\n1. File: src/Other.cs:7 Severity: blocking - a new one.\n\n" + next.AgentOutput;
+            HandoffArtifact artifact = new HandoffArtifact { MissionId = next.Id, Findings = HandoffArtifactBuilder.ExtractFindings(next.AgentOutput, true) };
+            AssertEqual(2, artifact.Findings.Count);
+            await rig.Findings.RecordReviewAsync(next, artifact);
+            AssertEqual("src/Other.cs", artifact.Findings.Single(f => f.FindingId != null).File, "the case behind a reopened finding is not a finding of its own");
             Finding reopened = (await rig.Db.Findings.ReadAsync(finding.Id))!;
             AssertEqual(FindingStateEnum.Reopened, reopened.State);
             AssertContains("Whitespace", reopened.VerificationEvidence ?? "");
             Mission second = await rig.MissionAsync(rig.Fx.Builder, DutyEnum.Build, m => { m.DependsOnMissionId = next.Id; m.ReworkRound = 2; });
-            AssertEqual(finding.Id, (await rig.Findings.Contract.OwedAsync(second)).Single().Id, "the next rework owes it again");
+            AssertTrue((await rig.Findings.Contract.OwedAsync(second)).Any(f => f.Id == finding.Id), "the next rework owes it again");
         }
 
         private static async Task SilentAsync(FindingRig rig)

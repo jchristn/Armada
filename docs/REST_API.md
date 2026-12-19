@@ -11373,7 +11373,7 @@ Workflow profiles define how a vessel or fleet builds, tests, versions, deploys,
 | `SourceTemplate` | Recognized by (checked in this order) | Lint / build / unit test / package |
 |---|---|---|
 | `dotnet` | any `.sln`, `.slnx`, `.csproj`, or `.fsproj` (the shallowest is the target) | `dotnet format "<target>" --verify-no-changes` / `dotnet build "<target>" -c Release` / `dotnet test "<target>" -c Release` / `dotnet pack "<target>" -c Release -o artifacts` |
-| `node` | `package.json` at the root | `npm run lint --if-present` / `npm ci && npm run build --if-present` / `npm test --if-present` / `npm pack` |
+| `node` | `package.json` at the root | `npm run lint --if-present` / `npm ci && npm run build --if-present` (`npm install --no-package-lock` without a lock file) / `npm test --if-present` / `npm pack` |
 | `go` | `go.mod` at the root | `go vet ./...` / `go build ./...` / `go test ./...` / none |
 | `rust` | `Cargo.toml` at the root | `cargo clippy` / `cargo build --release` / `cargo test` / `cargo package` |
 | `maven` | `pom.xml` at the root | none / `mvn -B package -DskipTests` / `mvn -B test` / `mvn -B package` |
