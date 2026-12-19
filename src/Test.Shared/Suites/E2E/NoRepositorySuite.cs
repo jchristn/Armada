@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.E2E
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -33,6 +34,7 @@ namespace Test.Shared.Suites.E2E
             {
                 Case("research_in_scratch", "A Research mission without a vessel works in a scratch workspace; its report names a stored artifact, which ArtifactPresent finds", TestTags.Positive, ResearchAsync),
                 Case("triage_needs_nothing", "A Triage mission without a vessel runs with no workspace of its own and its decision is stored", TestTags.Positive, TriageAsync),
+                Case("duty_nobody_has", "A mission and a voyage with a Triage stage nobody can do are refused with NoEmployeeForDuty over REST and MCP, and nothing is created", TestTags.Negative, NobodyAsync),
                 Case("mission_writes_a_repository", "Instructions for a new repository start a scratch mission seeded from the template, and what it writes is pushed and registered", TestTags.Positive, ScaffoldAsync)
             });
         }
@@ -62,6 +64,33 @@ namespace Test.Shared.Suites.E2E
                 AssertContains("true", accepted.ToLowerInvariant());
             }, token).ConfigureAwait(false);
             AssertContains("It crashes.", done.AgentOutput ?? "");
+        }
+
+        private async Task NobodyAsync(E2EServerFixture fx, ArmadaClient admin, CancellationToken token)
+        {
+            string name = "nobody-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            HttpResponseMessage mission = await fx.AuthClient.PostAsync("/api/v1/missions", JsonHelper.ToJsonContent(new { Title = name, Description = "Sort it.", Duty = "Triage" }), token).ConfigureAwait(false);
+            string answer = await mission.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+            AssertEqual(400, (int)mission.StatusCode, answer);
+            AssertContains("NoEmployeeForDuty", answer);
+            AssertContains("Triage", answer);
+
+            Vessel vessel = await fx.Server.Database.Vessels.CreateAsync(new Vessel(name, "https://example.invalid/" + name + ".git") { TenantId = Constants.DefaultTenantId }, token).ConfigureAwait(false);
+            Pipeline pipeline = (await admin.Pipelines.CreateAsync(new Pipeline(name) { Stages = new List<PipelineStage> { new PipelineStage(1, "Sort") { Duty = DutyEnum.Triage }, new PipelineStage(2, "Worker") { Duty = DutyEnum.Build } } }).ConfigureAwait(false))!;
+            HttpResponseMessage voyage = await fx.AuthClient.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new
+            {
+                Title = name, VesselId = vessel.Id, PipelineId = pipeline.Id, Missions = new[] { new { Title = name, Description = "Sort it." } }
+            }), token).ConfigureAwait(false);
+            answer = await voyage.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+            AssertEqual(400, (int)voyage.StatusCode, answer);
+            AssertContains("NoEmployeeForDuty", answer);
+
+            using McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", fx.AdminToken);
+            await mcp.InitializeAsync(token).ConfigureAwait(false);
+            AssertContains("NoEmployeeForDuty", await mcp.CallToolAsync("create_mission", "{\"title\":\"" + name + "\",\"description\":\"Sort it.\",\"duty\":\"Triage\"}", token).ConfigureAwait(false));
+            AssertContains("NoEmployeeForDuty", await mcp.CallToolAsync("dispatch", "{\"title\":\"" + name + "\",\"vesselId\":\"" + vessel.Id + "\",\"pipelineId\":\"" + pipeline.Id + "\",\"missions\":[{\"title\":\"" + name + "\",\"description\":\"Sort it.\"}]}", token).ConfigureAwait(false));
+            AssertFalse((await fx.Server.Database.Missions.EnumerateAsync(token).ConfigureAwait(false)).Any(m => m.Title.Contains(name, StringComparison.Ordinal)), "no mission was made");
+            AssertFalse((await fx.Server.Database.Voyages.EnumerateAsync(token).ConfigureAwait(false)).Any(v => v.Title == name), "no voyage was made");
         }
 
         private async Task ScaffoldAsync(E2EServerFixture fx, ArmadaClient admin, CancellationToken token)

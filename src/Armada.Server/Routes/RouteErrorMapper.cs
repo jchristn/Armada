@@ -119,6 +119,11 @@ namespace Armada.Server.Routes
                 req.Http.Response.StatusCode = 400;
                 return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = secret.Message, Data = SecretContentErrorDetail.FromException(secret) };
             }
+            if (ex is NoEmployeeForDutyException nobody)
+            {
+                req.Http.Response.StatusCode = 400;
+                return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = nobody.Message, Data = NoEmployeeForDutyErrorDetail.FromException(nobody) };
+            }
             if (ex is HostedModeRefusedException hosted)
             {
                 req.Http.Response.StatusCode = 409;

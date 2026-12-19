@@ -163,7 +163,7 @@ namespace Armada.Server.Mcp.Tools
                     if (request.VoyageId != null)
                         mission.VoyageId = request.VoyageId;
                     try { await new StageEmployeeResolver(database).AssignRequestedAsync(mission, request.Employee, request.Duty).ConfigureAwait(false); }
-                    catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex)); }
+                    catch (ArgumentException ex) { return (object)McpToolError.FromException(ex); }
                     WorkspaceKindDefaults.Settle(mission);
                     if (String.IsNullOrWhiteSpace(request.VesselId) && mission.WorkspaceKind == WorkspaceKindEnum.Dock)
                         return (object)McpToolError.InvalidArgument("vesselId is required for a mission that works in a dock; set workspaceKind to Scratch or None for work without a repository.");
@@ -287,7 +287,7 @@ namespace Armada.Server.Mcp.Tools
                     try { await new MissionHierarchyValidator(database, settings ?? new ArmadaSettings()).NormalizeAsync(mission, true, previousParent).ConfigureAwait(false); }
                     catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex)); }
                     try { await new StageEmployeeResolver(database).ReassignAsync(mission, request.Employee, request.Duty).ConfigureAwait(false); }
-                    catch (ArgumentException ex) { return (object)McpToolError.InvalidArgument(UserFacingExceptionMessage.For(ex)); }
+                    catch (ArgumentException ex) { return (object)McpToolError.FromException(ex); }
                     catch (InvalidOperationException ex) { return (object)McpToolError.Conflict(ex.Message); }
                     if (!String.IsNullOrWhiteSpace(request.Mode) && Enum.TryParse<MissionModeEnum>(request.Mode.Trim(), true, out MissionModeEnum updatedMode))
                         mission.Mode = updatedMode;

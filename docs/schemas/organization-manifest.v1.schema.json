@@ -100,7 +100,9 @@
               "Judge",
               "Record",
               "Manage",
-              "Converse"
+              "Converse",
+              "Research",
+              "Triage"
             ]
           },
           "uniqueItems": true

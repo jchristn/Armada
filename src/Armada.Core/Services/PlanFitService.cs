@@ -610,7 +610,9 @@ namespace Armada.Core.Services
         {
             if (scope.StageEmployees != null) return scope.StageEmployees.TryGetValue(number, out List<Employee>? staged) ? staged.ToList() : new List<Employee>();
             if (duty == DutyEnum.Build && scope.BuildEmployees != null) return scope.BuildEmployees.ToList();
-            StageEmployeeResolution resolution = await _Resolver.ResolveAsync(new StageEmployeeRequest { TenantId = scope.TenantId, UserId = scope.OwnerUserId, Duty = duty, DispatchingEmployeeId = scope.ExecutiveId }, token).ConfigureAwait(false);
+            StageEmployeeResolution resolution;
+            try { resolution = await _Resolver.ResolveAsync(new StageEmployeeRequest { TenantId = scope.TenantId, UserId = scope.OwnerUserId, Duty = duty, DispatchingEmployeeId = scope.ExecutiveId }, token).ConfigureAwait(false); }
+            catch (NoEmployeeForDutyException) { return new List<Employee>(); }
             return resolution.Employee == null ? new List<Employee>()
                 : await _Resolver.EnumerateConsideredAsync(scope.TenantId, scope.OwnerUserId, scope.ExecutiveId, duty, resolution.Employee, token).ConfigureAwait(false);
         }

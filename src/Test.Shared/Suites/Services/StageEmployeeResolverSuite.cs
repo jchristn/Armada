@@ -49,6 +49,7 @@ namespace Test.Shared.Suites.Services
             Row(cases, "assignment_before_nearest", new StageEmployeeFacts { AssignedName = "Assigned", Assigned = _Assigned, AssignedDuty = DutyEnum.Build, Nearest = _Nearest }, StageEmployeeSourceEnum.Assignment, "Assigned", DutyEnum.Build);
             cases.Add(new TestCaseDescriptor(_Suite, "nearest_in_the_organization", "AG-3.14: with an employee dispatching, the nearest employee below it with the duty does the stage, by levels and then name; else a shared one; executives, built-in and retired employees are passed over; without a dispatcher nothing changes", NearestAsync, tags: new List<string> { TestTags.Positive, TestTags.Database }));
             cases.Add(new TestCaseDescriptor(_Suite, "stored_employees", "Stored employees: an id and a name resolve, a retired stage employee gives way to the built-in one, and a retired, unknown or unfit assignment is refused", StoredAsync, tags: new List<string> { TestTags.Positive, TestTags.Database }));
+            cases.Add(new TestCaseDescriptor(_Suite, "duty_without_a_built_in", "AG-6.13: a Research or Triage stage goes to a shared employee with the duty, also when a person dispatches, and is refused with a code when nobody has it", NoBuiltInAsync, tags: new List<string> { TestTags.Negative, TestTags.Database }));
             return new TestSuiteDescriptor(_Suite, "Who does a stage (AG-1.12, AG-3.14)", cases);
         }
 
@@ -75,6 +76,40 @@ namespace Test.Shared.Suites.Services
             await EmployeeStore.UpdateAsync(db.Employees, own, ct);
             AssertEqual(builtIn.Id, (await ResolveAsync(resolver, null, null, stage, ct)).Employee!.Id, "a retired stage employee gives way");
             await RefusedAsync(resolver, own.Id, null, "is retired", ct);
+        }
+
+        private static async Task NoBuiltInAsync(CancellationToken ct)
+        {
+            using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("stagenobuiltin", token: ct);
+            LoggingModule logging = new LoggingModule();
+            logging.Settings.EnableConsole = false;
+            using DatabaseDriver db = DatabaseDriverFactory.Create(isolated.Settings, logging);
+            await db.InitializeAsync(ct);
+            StageEmployeeResolver resolver = new StageEmployeeResolver(db);
+            Employee head = await StoreAsync(db, "Head", DutyEnum.General, null, ct, e => e.HasOffice = true);
+            foreach (DutyEnum duty in new[] { DutyEnum.Research, DutyEnum.Triage })
+            {
+                PipelineStage stage = new PipelineStage(1, duty.ToString()) { Duty = duty };
+                Employee own = await StoreAsync(db, "Own " + duty, duty, null, ct);
+                foreach (Func<Task<StageEmployeeResolution>> ask in new Func<Task<StageEmployeeResolution>>[]
+                {
+                    () => ResolveAsync(resolver, null, duty, null, ct), () => ResolveAsync(resolver, null, null, stage, ct), () => DispatchAsync(resolver, head.Id, stage, ct)
+                })
+                {
+                    NoEmployeeForDutyException? refused = null;
+                    try { await ask(); }
+                    catch (NoEmployeeForDutyException ex) { refused = ex; }
+                    AssertEqual(duty, refused?.Duty, "one that is neither shared nor below the dispatcher is not chosen");
+                }
+
+                AssertEqual(own.Id, (await ResolveAsync(resolver, own.Id, duty, null, ct)).Employee!.Id, "it can be named");
+                Employee shared = await StoreAsync(db, "Shared " + duty, duty, null, ct, e => e.Shared = true);
+                StageEmployeeResolution found = await ResolveAsync(resolver, null, null, stage, ct);
+                AssertEqual(StageEmployeeSourceEnum.Shared, found.Source, found.Explanation);
+                AssertEqual(shared.Id, found.Employee!.Id, "a person's stage");
+                AssertEqual(shared.Id, (await ResolveAsync(resolver, null, duty, null, ct)).Employee!.Id, "a person's mission");
+                AssertEqual(shared.Id, (await DispatchAsync(resolver, head.Id, stage, ct)).Employee!.Id, "an executive's stage");
+            }
         }
 
         private static async Task NearestAsync(CancellationToken ct)

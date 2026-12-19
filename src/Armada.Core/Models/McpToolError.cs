@@ -225,6 +225,8 @@ namespace Armada.Core.Models
                 return new McpToolError(McpToolErrorCodeEnum.Conflict, storage.Message, code ?? StorageLimitExceededException.ErrorCode);
             if (ex is SecretContentRefusedException secret)
                 return new McpToolError(McpToolErrorCodeEnum.InvalidArgument, secret.Message, code ?? SecretContentRefusedException.ErrorCode);
+            if (ex is NoEmployeeForDutyException nobody)
+                return new McpToolError(McpToolErrorCodeEnum.InvalidArgument, nobody.Message, code ?? NoEmployeeForDutyException.ErrorCode);
             if (ex is StandingOrderRefusedException refused)
                 return new McpToolError(refused.IsConflict ? McpToolErrorCodeEnum.Conflict : McpToolErrorCodeEnum.InvalidArgument, refused.Message, code ?? refused.Code);
             if (ex is Armada.Core.Services.Triggers.TriggerRefusedException trigger)

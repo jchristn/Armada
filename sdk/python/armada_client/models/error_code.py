@@ -89,6 +89,7 @@ class ErrorCode(OpenStrEnum):
     NO_CAPTAINS = "NoCaptains"
     NO_CAPTAIN_IN_ALLOWED_SET = "NoCaptainInAllowedSet"
     NO_ELIGIBLE_CAPTAIN = "NoEligibleCaptain"
+    NO_EMPLOYEE_FOR_DUTY = "NoEmployeeForDuty"
     NO_FITTING_DUTY = "NoFittingDuty"
     NO_IDLE_CAPTAIN = "NoIdleCaptain"
     NO_MEMBERS = "NoMembers"

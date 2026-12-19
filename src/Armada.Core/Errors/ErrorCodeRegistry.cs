@@ -48,6 +48,7 @@ namespace Armada.Core.Errors
             Refusal("HostedModeRefused", "The act is off while the Admiral runs in hosted mode.", "Use the way the message names."),
             Refusal("ManifestInvalid", "The organization manifest does not validate. Data.Errors names the line of each error.", "Fix the lines named, preview again, then apply."),
             Refusal("PlanDoesNotFit", "The slices of the dispatch do not pass the plan validator or the fit check. Data.Report names the slice and the field of each finding.", "Fix the slices named, or run preview_fit until the plan fits, then dispatch again."),
+            Refusal("NoEmployeeForDuty", "The work asks for a duty no built-in employee holds (Research, Triage), and no employee that could be chosen has it. Data.Duty names it.", "Name an employee that has the duty, share one, or hire one."),
             Refusal("OutboundUrlRefused", "The address is private or otherwise not allowed.", "Use an address the Admiral may call."),
             Refusal("ManagerNotFound", "The manager or successor named is not in the tenant, or the caller cannot see it.", "Check the employee id."),
             Refusal("ManagerRetired", "The manager or successor named is retired.", "Name an active employee."),
