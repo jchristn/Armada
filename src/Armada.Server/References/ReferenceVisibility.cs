@@ -42,7 +42,6 @@ namespace Armada.Server.References
             {
                 case ReferenceKindEnum.Captain: return await _Database.Captains.ReadAsync(tenant, id, token).ConfigureAwait(false) != null;
                 case ReferenceKindEnum.Deployment: return Same(caller, (await _Database.Deployments.ReadAsync(id, null, token).ConfigureAwait(false))?.TenantId);
-                case ReferenceKindEnum.Dock: return await _Database.Docks.ReadAsync(tenant, id, token).ConfigureAwait(false) != null;
                 case ReferenceKindEnum.Employee: return await _Database.Employees.ReadAsync(tenant, id, token).ConfigureAwait(false) != null;
                 case ReferenceKindEnum.Environment: return Same(caller, (await _Database.Environments.ReadAsync(id, null, token).ConfigureAwait(false))?.TenantId);
                 case ReferenceKindEnum.Fleet: return await _Database.Fleets.ReadAsync(tenant, id, token).ConfigureAwait(false) != null;
@@ -56,10 +55,6 @@ namespace Armada.Server.References
                 case ReferenceKindEnum.ModelEndpoint:
                     ModelEndpoint? endpoint = await _Database.ModelEndpoints.ReadAsync(tenant, id, token).ConfigureAwait(false);
                     return endpoint != null && ScopedVisibility.CanView(caller, endpoint.Scope, endpoint.TenantId, endpoint.UserId);
-                case ReferenceKindEnum.ModelProfile:
-                    // A profile without a tenant ships with the product or belongs to the whole server.
-                    ModelProfile? measured = await _Database.ModelProfiles.ReadAsync(id, token).ConfigureAwait(false);
-                    return measured != null && (measured.TenantId == null || Same(caller, measured.TenantId));
                 case ReferenceKindEnum.Pipeline:
                     Pipeline? pipeline = await _Database.Pipelines.ReadAsync(id, token).ConfigureAwait(false);
                     return pipeline != null && ScopedVisibility.CanView(caller, pipeline.Scope, pipeline.TenantId, pipeline.UserId);

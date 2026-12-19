@@ -13,8 +13,7 @@ namespace Armada.Server.References
     {
         private const string Incident = "EnvironmentId=Environment DeploymentId=Deployment ReleaseId=Release VesselId=Vessel MissionId=Mission VoyageId=Voyage RollbackDeploymentId=Deployment RescueMissionIds=Mission";
         private const string Memory = "SourceVoyageId=Voyage SourceMissionId=Mission SourceVesselId=Vessel VesselId=Vessel";
-        private const string Mission = "RequestedCaptainId=Captain DependsOnMissionId=Mission SelectedPlaybooks.PlaybookId=Playbook CaptainId=Captain DockId=Dock AssignedHarborId=Harbor"
-            + " ArchitectSourceMissionId=Mission TieredUpFromCaptainId=Captain TieredUpFromLoginId=Login";
+        private const string Mission = "RequestedCaptainId=Captain DependsOnMissionId=Mission SelectedPlaybooks.PlaybookId=Playbook CaptainId=Captain";
         private const string Objective = "SuggestedPipelineId=Pipeline SuggestedPlaybooks.PlaybookId=Playbook";
         private const string ProjectProfile = "FleetId=Fleet VesselId=Vessel DefaultPipelineId=Pipeline WorkflowProfileId=WorkflowProfile EmployeeOverrides.EmployeeId=Employee";
         private const string Routing = "CaptainPriorities.CaptainId=Captain CaptainPriorities.LoginId=Login";
@@ -25,8 +24,8 @@ namespace Armada.Server.References
         private static readonly Dictionary<string, Dictionary<string, ReferenceKindEnum>> _Fields = Parse(new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["POST /api/v1/captain-selection/employee-priorities/preview"] = Routing,
-            ["POST /api/v1/captains"] = "ModelEndpointId=ModelEndpoint ModelProfileId=ModelProfile",
-            ["PUT /api/v1/captains/{id}"] = "ModelEndpointId=ModelEndpoint ModelProfileId=ModelProfile",
+            ["POST /api/v1/captains"] = "ModelEndpointId=ModelEndpoint",
+            ["PUT /api/v1/captains/{id}"] = "ModelEndpointId=ModelEndpoint",
             ["POST /api/v1/captains/{id}/evaluate"] = "ModelEndpointId=ModelEndpoint EvaluatorCaptainId=Captain",
             ["POST /api/v1/model-endpoints/{id}/evaluate"] = "CaptainId=Captain EvaluatorCaptainId=Captain",
             ["POST /api/v1/check-runs"] = Check + " WorkflowProfileId=WorkflowProfile",

@@ -15,6 +15,7 @@ namespace Test.Shared.Suites.E2E
     using Armada.Core.Models;
     using Armada.Core.Settings;
     using Test.Shared.Infrastructure;
+    using SyslogLogging;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
 
@@ -1275,36 +1276,18 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(HttpStatusCode.Created, voyageResponse.StatusCode, "bare voyage is created: " + voyageBody);
                 Voyage voyage = JsonHelper.Deserialize<Voyage>(voyageBody);
 
-                HttpResponseMessage blockedResponse = await fx.AuthClient.PostAsync("/api/v1/missions",
-                    JsonHelper.ToJsonContent(new
-                    {
-                        Title = "CancelBroadcastBlocked-" + suffix,
-                        Description = "Mission cancelled with the voyage",
-                        VesselId = vesselId,
-                        VoyageId = voyage.Id,
-                        Status = "Blocked"
-                    })).ConfigureAwait(false);
-                string blockedBody = await blockedResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.Created, blockedResponse.StatusCode, "blocked mission is created: " + blockedBody);
-                Mission blockedMission = ReadCreatedMission(blockedBody);
-                AssertEqual(voyage.Id, blockedMission.VoyageId, "the cancelled mission belongs to the voyage");
-                AssertEqual(vesselId, blockedMission.VesselId, "the cancelled mission belongs to the vessel");
-                AssertEqual(MissionStatusEnum.Blocked, blockedMission.Status, "the cancelled mission is Blocked");
-
-                HttpResponseMessage runningResponse = await fx.AuthClient.PostAsync("/api/v1/missions",
-                    JsonHelper.ToJsonContent(new
-                    {
-                        Title = "CancelBroadcastRunning-" + suffix,
-                        Description = "Mission left running during voyage cancellation",
-                        VesselId = vesselId,
-                        VoyageId = voyage.Id,
-                        Status = "InProgress"
-                    })).ConfigureAwait(false);
-                string runningBody = await runningResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
-                AssertEqual(HttpStatusCode.Created, runningResponse.StatusCode, "running mission is created: " + runningBody);
-                Mission runningMission = ReadCreatedMission(runningBody);
-                AssertEqual(voyage.Id, runningMission.VoyageId, "the running mission belongs to the voyage");
-                AssertEqual(MissionStatusEnum.InProgress, runningMission.Status, "the running mission is InProgress");
+                // A created mission takes no status from the request, so both are written as the server would have left them.
+                LoggingModule quiet = new LoggingModule();
+                quiet.Settings.EnableConsole = false;
+                using DatabaseDriver db = DatabaseDriverFactory.Create(fx.Settings.Database, quiet);
+                Mission blockedMission = await db.Missions.CreateAsync(new Mission("CancelBroadcastBlocked-" + suffix)
+                {
+                    TenantId = voyage.TenantId, UserId = voyage.UserId, VesselId = vesselId, VoyageId = voyage.Id, Status = MissionStatusEnum.Blocked
+                }).ConfigureAwait(false);
+                Mission runningMission = await db.Missions.CreateAsync(new Mission("CancelBroadcastRunning-" + suffix)
+                {
+                    TenantId = voyage.TenantId, UserId = voyage.UserId, VesselId = vesselId, VoyageId = voyage.Id, Status = MissionStatusEnum.InProgress
+                }).ConfigureAwait(false);
 
                 using (WebSocketTestClient subscriber = await WebSocketTestClient.ConnectAsync(fx.RestPort, null,
                     new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }).ConfigureAwait(false))

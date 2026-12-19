@@ -90,7 +90,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "mem-default", true).ConfigureAwait(false);
                 using HttpClient a = admin.CreateClient(fx.BaseUrl);
-                string vessel = "vsl_memdefault_" + Guid.NewGuid().ToString("N");
+                string vessel = await CreateVesselAsync(a, "mem-default-" + Guid.NewGuid().ToString("N")).ConfigureAwait(false);
                 Memory lowOld = await CreateAsync(a, new { Content = "low old", Salience = 0.2, VesselId = vessel }).ConfigureAwait(false);
                 Memory highOld = await CreateAsync(a, new { Content = "high old", Salience = 0.9, VesselId = vessel }).ConfigureAwait(false);
                 Memory lowNew = await CreateAsync(a, new { Content = "low new", Salience = 0.2, VesselId = vessel }).ConfigureAwait(false);
@@ -174,9 +174,9 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "mem-ids", true).ConfigureAwait(false);
                 using HttpClient a = admin.CreateClient(fx.BaseUrl);
-                string vessel = "vsl_mem_" + Guid.NewGuid().ToString("N");
-                string voyage = "vyg_mem_" + Guid.NewGuid().ToString("N");
-                string mission = "msn_mem_" + Guid.NewGuid().ToString("N");
+                string vessel = await CreateVesselAsync(a, "mem-ids-" + Guid.NewGuid().ToString("N")).ConfigureAwait(false);
+                string voyage = (await PostAsync<Voyage>(a, "/api/v1/voyages", new { Title = "mem-ids" }).ConfigureAwait(false)).Id;
+                string mission = (await PostAsync<Mission>(a, "/api/v1/missions", new { Title = "mem-ids" }).ConfigureAwait(false)).Id;
                 Memory direct = await CreateAsync(a, new { Content = "direct", VesselId = vessel }).ConfigureAwait(false);
                 Memory sourced = await CreateAsync(a, new { Content = "sourced", SourceVesselId = vessel, SourceVoyageId = voyage }).ConfigureAwait(false);
                 Memory fromMission = await CreateAsync(a, new { Content = "mission", SourceVoyageId = voyage, SourceMissionId = mission }).ConfigureAwait(false);
@@ -347,6 +347,13 @@ namespace Test.Shared.Suites.E2E
         private static Task<EnumerationResult<Memory>> FilterAsync(HttpClient client, object body)
         {
             return EnumerateAsync(client, body);
+        }
+
+        private static async Task<T> PostAsync<T>(HttpClient client, string path, object body)
+        {
+            using HttpResponseMessage response = await client.PostAsync(path, JsonHelper.ToJsonContent(body)).ConfigureAwait(false);
+            AssertEqual(HttpStatusCode.Created, response.StatusCode, path);
+            return await JsonHelper.DeserializeAsync<T>(response).ConfigureAwait(false);
         }
 
         private static async Task<string> CreateVesselAsync(HttpClient client, string name)

@@ -12,8 +12,6 @@ namespace Armada.Server.References
         Captain,
         /// <summary>A deployment.</summary>
         Deployment,
-        /// <summary>A dock.</summary>
-        Dock,
         /// <summary>An employee.</summary>
         Employee,
         /// <summary>A deployment environment.</summary>
@@ -30,8 +28,6 @@ namespace Armada.Server.References
         Mission,
         /// <summary>A model endpoint.</summary>
         ModelEndpoint,
-        /// <summary>A model profile.</summary>
-        ModelProfile,
         /// <summary>A pipeline.</summary>
         Pipeline,
         /// <summary>A playbook.</summary>
