@@ -9957,7 +9957,11 @@ export interface RemoteEmployee {
   agent: RemoteAgent;
   /** The changes of a refreshed card that waits for a person, one line each. */
   cardChanges: string[];
+  /** Names the changed card that waits. Send it back to accept that card. */
+  pendingCardHash?: string | null;
 }
+
+export interface RemoteCardAcceptRequest { pendingCardHash?: string | null }
 
 export interface RemoteEmployeeRequest {
   name?: string | null;

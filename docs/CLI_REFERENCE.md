@@ -4419,6 +4419,7 @@ armada remote accept <employee> [options]
 | Argument or option | What it does |
 |---|---|
 | `employee` | Remote employee, by ID or name |
+| `--card <HASH>` | For accept, the changed card you read, as remote refresh names it. Without it, you are shown the changes and asked |
 | `--duty <DUTY>` | For an agent a peer announced: a duty; repeat for more |
 | `--manager <EMPLOYEE>` | For an agent a peer announced: the manager to accept it under, by ID or name |
 
@@ -4455,6 +4456,7 @@ armada remote refresh <employee> [options]
 | Argument or option | What it does |
 |---|---|
 | `employee` | Remote employee, by ID or name |
+| `--card <HASH>` | For accept, the changed card you read, as remote refresh names it. Without it, you are shown the changes and asked |
 | `--duty <DUTY>` | For an agent a peer announced: a duty; repeat for more |
 | `--manager <EMPLOYEE>` | For an agent a peer announced: the manager to accept it under, by ID or name |
 

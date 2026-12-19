@@ -62,7 +62,9 @@ def sync(
     Suppressed within it. CredentialSecret names a secret of the vault, sent as a bearer token. Armada
     makes the signing secret and returns it here once: each request carries X-Armada-Signature: t=<unix
     seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">, X-Armada-Event and X-Armada-Delivery. Tenant admins
-    only.
+    only. Naming a secret, or changing the address or a command of a record that has one, takes a
+    signed-in person with an elevation: a token is refused (403 PersonOnly, ElevationRequired or
+    AccountHeld).
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -97,7 +99,9 @@ async def asyncio(
     Suppressed within it. CredentialSecret names a secret of the vault, sent as a bearer token. Armada
     makes the signing secret and returns it here once: each request carries X-Armada-Signature: t=<unix
     seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">, X-Armada-Event and X-Armada-Delivery. Tenant admins
-    only.
+    only. Naming a secret, or changing the address or a command of a record that has one, takes a
+    signed-in person with an elevation: a token is refused (403 PersonOnly, ElevationRequired or
+    AccountHeld).
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

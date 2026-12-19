@@ -584,7 +584,7 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <summary>
-        /// Wake the release that a mission belongs to, once the mission ended.
+        /// Wake the release that a mission belongs to, once the mission ended or the gate refused to start it.
         /// </summary>
         /// <param name="mission">A mission that changed.</param>
         /// <param name="token">Cancellation token.</param>
@@ -592,7 +592,7 @@ namespace Armada.Core.Services.Releases
         public async Task MissionChangedAsync(Mission mission, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(mission);
-            if (!ReleaseMissions.Ended(mission)) return;
+            if (!ReleaseMissions.Ended(mission) && !(mission.Status == MissionStatusEnum.Pending && Parts.Gate.HasRefusal(mission.Id))) return;
             ReleaseRun? run = await Parts.Database.ReleaseRuns.ReadByMissionAsync(mission.Id, token).ConfigureAwait(false);
             if (run != null && run.State == ReleaseRunStateEnum.Running) await Wake(run.ReleaseId).ConfigureAwait(false);
         }

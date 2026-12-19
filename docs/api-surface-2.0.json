@@ -10291,7 +10291,8 @@
       "requestRequired": true,
       "responses": {
         "201": "PackageRegistry",
-        "400": ""
+        "400": "",
+        "403": "ApiErrorResponse"
       },
       "tags": [
         "Registries"
@@ -10324,6 +10325,7 @@
       "requestRequired": false,
       "responses": {
         "204": "",
+        "403": "ApiErrorResponse",
         "404": "",
         "409": "ApiErrorResponse"
       },
@@ -10360,6 +10362,7 @@
       "responses": {
         "200": "PackageRegistry",
         "400": "",
+        "403": "ApiErrorResponse",
         "404": "",
         "409": "ApiErrorResponse"
       },
@@ -10939,8 +10942,8 @@
       "route": "/api/v1/remote-employees/{id}/accept-card",
       "auth": "Authenticated",
       "resource": "RemoteEmployee:Update",
-      "requestType": null,
-      "requestRequired": false,
+      "requestType": "RemoteCardAcceptRequest",
+      "requestRequired": true,
       "responses": {
         "200": "RemoteEmployee",
         "400": "",
@@ -13273,6 +13276,7 @@
       "responses": {
         "201": "ToolServer",
         "400": "",
+        "403": "ApiErrorResponse",
         "409": "ApiErrorResponse"
       },
       "tags": [
@@ -13341,6 +13345,7 @@
       "responses": {
         "200": "ToolServer",
         "400": "",
+        "403": "ApiErrorResponse",
         "404": "",
         "409": "ApiErrorResponse"
       },
@@ -15218,7 +15223,8 @@
       "requestRequired": true,
       "responses": {
         "201": "WorkflowProfile",
-        "400": ""
+        "400": "",
+        "403": "ApiErrorResponse"
       },
       "tags": [
         "WorkflowProfiles"
@@ -15353,6 +15359,7 @@
       "responses": {
         "200": "WorkflowProfile",
         "400": "",
+        "403": "ApiErrorResponse",
         "404": ""
       },
       "tags": [
@@ -52905,6 +52912,14 @@
         },
         {
           "kind": "option",
+          "name": "card",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "duty",
           "short": null,
           "valueKind": "vector",
@@ -53074,6 +53089,14 @@
           "valueKind": "scalar",
           "type": "String",
           "required": true
+        },
+        {
+          "kind": "option",
+          "name": "card",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
         },
         {
           "kind": "option",

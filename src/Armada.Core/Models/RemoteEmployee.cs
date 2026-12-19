@@ -24,5 +24,11 @@ namespace Armada.Core.Models
         /// </summary>
         [CollectionBound(RemoteCards.MaxChanges)]
         public List<string> CardChanges { get; set; } = new List<string>();
+
+        /// <summary>
+        /// When a changed card waits, what names it: the SHA-256 of the card and of whether its signature was verified. Send it
+        /// back to accept this card. Null otherwise.
+        /// </summary>
+        public string? PendingCardHash { get; set; } = null;
     }
 }

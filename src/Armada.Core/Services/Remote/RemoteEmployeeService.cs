@@ -3,6 +3,8 @@ namespace Armada.Core.Services.Remote
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Security.Cryptography;
+    using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Authorization;
@@ -176,19 +178,23 @@ namespace Armada.Core.Services.Remote
         /// </summary>
         /// <param name="caller">The person.</param>
         /// <param name="id">Employee id or name.</param>
+        /// <param name="pendingCardHash"><see cref="RemoteEmployee.PendingCardHash"/> of the card the person read.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The remote employee.</returns>
         /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
         /// <exception cref="KeyNotFoundException">Thrown when the caller has no such remote employee.</exception>
-        /// <exception cref="InvalidOperationException">Thrown when no changed card waits.</exception>
+        /// <exception cref="ArgumentException">Thrown when no hash is given.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when no changed card waits, or another one than the person read.</exception>
         /// <exception cref="UnauthorizedAccessException">Thrown when the caller is no person.</exception>
-        public async Task<RemoteEmployee> AcceptCardAsync(AuthContext caller, string? id, CancellationToken token = default)
+        public async Task<RemoteEmployee> AcceptCardAsync(AuthContext caller, string? id, string? pendingCardHash, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
             if (!String.IsNullOrEmpty(caller.EmployeeId) || !String.IsNullOrEmpty(caller.MissionId)) throw new UnauthorizedAccessException("Accepting a changed Agent Card is a person's act.");
             RemoteEmployee remote = await ReadAsync(caller, id, token).ConfigureAwait(false);
             RemoteAgent agent = remote.Agent;
             if (agent.PendingCardJson == null) throw new InvalidOperationException("No changed Agent Card of " + remote.Employee.Name + " waits to be accepted.");
+            if (String.IsNullOrWhiteSpace(pendingCardHash)) throw new ArgumentException("PendingCardHash is required: send the one that was read with the changes of the card.", nameof(pendingCardHash));
+            if (!String.Equals(pendingCardHash.Trim(), PendingHash(agent), StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("The Agent Card of " + remote.Employee.Name + " changed again after you read it. Read the new changes, then accept them.");
             // The credential goes to the addresses the card names, so a change of them is as much as naming the credential again.
             SecretDestination from = SecretDestination.Of(agent, RemoteCards.Addresses(agent.CardJson));
             SecretDestination to = SecretDestination.Of(agent, RemoteCards.Addresses(agent.PendingCardJson));
@@ -512,8 +518,14 @@ namespace Armada.Core.Services.Remote
             {
                 Employee = employee,
                 Agent = agent,
-                CardChanges = agent.PendingCardJson == null ? new List<string>() : RemoteCards.Diff(agent.CardJson, agent.PendingCardJson)
+                CardChanges = agent.PendingCardJson == null ? new List<string>() : RemoteCards.Diff(agent.CardJson, agent.PendingCardJson),
+                PendingCardHash = PendingHash(agent)
             };
+        }
+
+        private static string? PendingHash(RemoteAgent agent)
+        {
+            return agent.PendingCardJson == null ? null : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes((agent.PendingCardVerified ? "verified\n" : "unverified\n") + agent.PendingCardJson))).ToLowerInvariant();
         }
 
         private void Changed(RemoteAgent agent, string change)

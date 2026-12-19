@@ -50,7 +50,9 @@ def sync(
 
      Tenant admins. Replaces the registry and its packages. Its kind never changes, and its address does
     not change while a release publishes there. A new value of the key is stored in the vault and keeps
-    every grant; nothing changes here for it but when it ends.
+    every grant; nothing changes here for it but when it ends. Naming a secret, or changing the address
+    or a command of a record that has one, takes a signed-in person with an elevation: a token is
+    refused (403 PersonOnly, ElevationRequired or AccountHeld).
 
     Args:
         id (str): Registry ID (reg_ prefix)
@@ -77,7 +79,9 @@ async def asyncio(
 
      Tenant admins. Replaces the registry and its packages. Its kind never changes, and its address does
     not change while a release publishes there. A new value of the key is stored in the vault and keeps
-    every grant; nothing changes here for it but when it ends.
+    every grant; nothing changes here for it but when it ends. Naming a secret, or changing the address
+    or a command of a record that has one, takes a signed-in person with an elevation: a token is
+    refused (403 PersonOnly, ElevationRequired or AccountHeld).
 
     Args:
         id (str): Registry ID (reg_ prefix)

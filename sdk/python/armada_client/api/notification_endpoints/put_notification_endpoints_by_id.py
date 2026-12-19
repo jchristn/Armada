@@ -49,7 +49,9 @@ def sync(
     """Change a notification endpoint
 
      A field left out is kept. CredentialSecret "" removes the credential. RotateSecret true makes a new
-    signing secret, returned once; the old one stops signing at once.
+    signing secret, returned once; the old one stops signing at once. Naming a secret, or changing the
+    address or a command of a record that has one, takes a signed-in person with an elevation: a token
+    is refused (403 PersonOnly, ElevationRequired or AccountHeld).
 
     Args:
         id (str): Notification endpoint ID (nep_ prefix)
@@ -75,7 +77,9 @@ async def asyncio(
     """Change a notification endpoint
 
      A field left out is kept. CredentialSecret "" removes the credential. RotateSecret true makes a new
-    signing secret, returned once; the old one stops signing at once.
+    signing secret, returned once; the old one stops signing at once. Naming a secret, or changing the
+    address or a command of a record that has one, takes a signed-in person with an elevation: a token
+    is refused (403 PersonOnly, ElevationRequired or AccountHeld).
 
     Args:
         id (str): Notification endpoint ID (nep_ prefix)

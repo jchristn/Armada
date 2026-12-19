@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
 from ..wire import camel_names
 
 if TYPE_CHECKING:
@@ -19,6 +20,7 @@ _WIRE_NAMES = camel_names(
     "Employee",
     "Agent",
     "CardChanges",
+    "PendingCardHash",
 )
 
 
@@ -29,11 +31,13 @@ class RemoteEmployee:
         employee (Employee):
         agent (RemoteAgent):
         card_changes (list[str]):
+        pending_card_hash (None | str | Unset):
     """
 
     employee: Employee
     agent: RemoteAgent
     card_changes: list[str]
+    pending_card_hash: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -42,6 +46,12 @@ class RemoteEmployee:
         agent = self.agent.to_dict()
 
         card_changes = self.card_changes
+
+        pending_card_hash: None | str | Unset
+        if isinstance(self.pending_card_hash, Unset):
+            pending_card_hash = UNSET
+        else:
+            pending_card_hash = self.pending_card_hash
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -52,6 +62,8 @@ class RemoteEmployee:
                 "CardChanges": card_changes,
             }
         )
+        if pending_card_hash is not UNSET:
+            field_dict["PendingCardHash"] = pending_card_hash
 
         return field_dict
 
@@ -67,10 +79,20 @@ class RemoteEmployee:
 
         card_changes = cast(list[str], d.pop("CardChanges"))
 
+        def _parse_pending_card_hash(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        pending_card_hash = _parse_pending_card_hash(d.pop("PendingCardHash", UNSET))
+
         remote_employee = cls(
             employee=employee,
             agent=agent,
             card_changes=card_changes,
+            pending_card_hash=pending_card_hash,
         )
 
         remote_employee.additional_properties = d
