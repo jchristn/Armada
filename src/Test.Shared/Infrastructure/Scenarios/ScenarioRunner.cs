@@ -88,7 +88,7 @@ namespace Test.Shared.Infrastructure.Scenarios
             try
             {
                 runner.Admiral.Organization.Install(runner.Admiral.Server.Server!, _ScriptedRuntimes);
-                runner.Player = new ScenarioPlayer(runner.Db, runner.Scenario.Captains);
+                runner.Player = new ScenarioPlayer(name, runner.Db, runner.Scenario.Captains);
                 runner.Admiral.Organization.Otherwise = runner.Player.Choose;
                 await runner.PrepareAsync().ConfigureAwait(false);
                 foreach (string beside in runner.Scenario.Beside.Append(name)) await runner.ApplyAsync(beside).ConfigureAwait(false);
@@ -124,6 +124,18 @@ namespace Test.Shared.Infrastructure.Scenarios
             await CheckEndAsync().ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// Clone what a repository holds now.
+        /// </summary>
+        /// <param name="vessel">Repository, by its name in the scenario.</param>
+        /// <returns>The folder.</returns>
+        public string Clone(string vessel)
+        {
+            string folder = Path.Combine(TestTemp.NewDirectory("org-result"), vessel);
+            AssertEqual(0, LiveServerSetup.Git(null, out string output, "clone", "--branch", "main", _Repositories[vessel].BarePath, folder), output);
+            return folder;
+        }
+
         /// <inheritdoc />
         public void Dispose()
         {
@@ -137,7 +149,7 @@ namespace Test.Shared.Infrastructure.Scenarios
             foreach (string fleet in Scenario.Fleets) fleets[fleet] = (await Admiral.Person.Fleets.CreateAsync(new Fleet { Name = fleet }).ConfigureAwait(false))!;
             foreach (ScenarioVessel row in Scenario.Vessels)
             {
-                Vessel vessel = new Vessel { Name = row.Name, FleetId = fleets[row.Fleet].Id, DefaultBranch = "main", LandingMode = LandingModeEnum.LocalMerge };
+                Vessel vessel = new Vessel { Name = row.Name, FleetId = fleets[row.Fleet].Id, DefaultBranch = "main", LandingMode = row.LandingMode };
                 if (row.GitHub != null)
                 {
                     vessel.RepoUrl = "https://github.com/" + row.GitHub + ".git";
@@ -148,7 +160,7 @@ namespace Test.Shared.Infrastructure.Scenarios
                     vessel.RepoUrl = TestGitRepoHelper.CreateBareRepoCopy();
                     vessel.WorkingDirectory = Path.Combine(TestTemp.NewDirectory("org-checkout"), "work");
                     AssertEqual(0, LiveServerSetup.Git(null, out string output, "clone", vessel.RepoUrl, vessel.WorkingDirectory), output);
-                    CommitFiles(vessel.WorkingDirectory, row.Files);
+                    CommitFiles(vessel.WorkingDirectory, row.FilesFrom == null ? row.Files : OrganizationLibrary.Files(_Name, row.FilesFrom));
                 }
 
                 Vessel made = (await Admiral.Person.Vessels.CreateAsync(vessel).ConfigureAwait(false))!;

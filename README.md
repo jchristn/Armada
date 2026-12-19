@@ -59,6 +59,7 @@ Other places to start:
 | You want | Start from |
 |---|---|
 | Another role: a CEO, a security engineer, a data analyst, a support engineer | 31 job descriptions in the [library](examples/employee-templates), under **Organization** in the dashboard or `armada employee-template library` ([docs/HIRING.md](docs/HIRING.md)) |
+| A team that builds a small to-do app from one sentence, to see it work from start to end | [Product development](docs/walkthroughs/product-development.md), one of [fourteen example organizations](examples/organizations/README.md) |
 | A whole team at once | An organization in one YAML file: `armada org apply examples/organizations/platform-team.yaml --dry-run` ([docs/ORG_MANIFESTS.md](docs/ORG_MANIFESTS.md)) |
 | Work that has no repository, such as a report or an analysis | A [workspace](docs/WORKSPACES.md), with the result kept as an [artifact](docs/ARTIFACTS.md) |
 | An employee that acts when nobody writes to it | A [standing order](docs/STANDING_ORDERS.md) or a [trigger](docs/TRIGGERS.md) |

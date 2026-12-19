@@ -96,7 +96,7 @@ thirty days. Switch between **Outline** and **Chart**. Click a name to open that
 employee. Or press the arrow keys to select one and **M** to see what a move would change; cancel it.
 
 **Export** writes the organization as a file; **Apply a manifest** reads one and shows the difference first. The files of
-this one and of twelve others are in [examples/organizations](../examples/organizations).
+this one and of thirteen others are in [examples/organizations](../examples/organizations).
 
 Elsewhere: `armada org tree`, and `armada org advice` for what could be better.
 
@@ -220,6 +220,13 @@ requests and the values are not theirs, and they cannot release a freeze.
 
 Run `armada tui`. `Ctrl+K` goes anywhere, `?` explains the keys of a screen, and `Ctrl+Q` leaves. Answer something in Needs
 You and see it change in the browser at the same moment. Some answers, the first one for example, ask for the password.
+
+## After the tour: have an app built
+
+This needs real models, so it spends tokens, and the stand-ins cannot do it. Start over with
+`scripts/common/reset-review.sh --real-captains`, run `~/armada-review/armada login`, apply
+[Product development](../examples/organizations/product-development/README.md#apply-it) with the commands of its page, and tell
+the **To-do VP**: `Build the to-do app that REQUEST.md describes.`
 
 ## When something is wrong
 

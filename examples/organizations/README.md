@@ -10,6 +10,7 @@ repository without you, except the VP of Product, which may land by pull request
 | Organization | What it does | Asks for |
 |---|---|---|
 | [VP of Product](vp-of-product/README.md) | A product organization for the repositories of one fleet. | Dispatch, ChoosePipeline, ChooseCaptain, Hire, Retune, OpenPullRequest, Land |
+| [Product development](product-development/README.md) | A VP of Product and a team of four who build one simple app, a to-do list, from your first sentence to something you can start. | Dispatch, ChoosePipeline |
 | [Release engineering](release-engineering/README.md) | A release desk that tells you each working day what has landed and was not released, and which keys end soon. | nothing |
 | [Customer support](customer-support/README.md) | A support desk for issues that strangers write. | Dispatch |
 | [Site reliability](site-reliability-org/README.md) | An alert wakes the On-call Engineer. | Dispatch, ChoosePipeline |
@@ -28,3 +29,5 @@ repository without you, except the VP of Product, which may land by pull request
 Seven of the executives are also [templates](../../docs/EXECUTIVES.md#creating-an-executive): `armada executive create "Support" --template SupportDesk`
 makes the executive alone, with its instructions and without its team or authority.
 
+Product development is an example of Armada's own, and the simplest one to try. For people who know Garrison: its example `gerbil` has no
+counterpart here, and only the name of its `product-development` is the same.
