@@ -139,7 +139,7 @@ The app has three windows, and every entry point opens the same ones:
   use; see **Running now** below), and **Activity** (the link's recent work, with
   Show details, Copy, Clear, and All Logs; see **The Activity log** below). **Dashboard**, **Status**, and
   **Settings** are in the header. Closing the window keeps Harbor running in the tray.
-- **Armada Harbor - Status**, with **Overview**, **Activity**, **Logins**, and **Logs** tabs.
+- **Armada Harbor - Status**, with **Overview**, **Activity**, **Employees**, **Logins**, **Secrets**, **Toolchains**, and **Logs** tabs.
 - **Armada Harbor - Settings**, with **General**, **Repositories**, and **Admiral** tabs.
 
 **Running now.** Each job running on this machine is one row, shown in the main window and on the Status window's
@@ -170,6 +170,9 @@ Overview:
 - A job whose work a freeze holds gets an amber dot and a line that says so. It finishes, and nothing follows until a person
   releases the freeze (see [FREEZES.md](FREEZES.md)). The mark follows a freeze, or its release, within two heartbeats (30
   seconds by default).
+- While a freeze holds work here, a banner above the rows says so: how many of the jobs are frozen and whose work they are,
+  or "All work is frozen" when the freeze covers everything this Harbor's tenant could send here, which shows also while
+  nothing runs. **See Freezes** opens the dashboard's list, where a person releases it. The Harbor app cannot.
 - A turn that a standing order or a trigger started is a job of its own kind: "Wake:" and the order's title, with the
   conversation it runs in.
 - The `>` line is the captain's latest activity (a tool call with its command or path, text it wrote, or reasoning),
@@ -222,6 +225,7 @@ The Status window:
 |---|---|
 | **Overview** | This computer (Harbor name and id, connection, MCP URL, Harbor's log file, and the jobs running now), **Last 24 hours** (three small charts of this Harbor from the Admiral: jobs, slot usage against the capacity, and link health, each with a one-line caption; **Open Activity** opens the full charts; refreshed every 60 seconds while shown), the Admiral server's health, version, uptime, and ports (refreshed every 5 seconds while shown), captains, missions, and voyages, and, when the Admiral is on this machine, the disk used by each item in the Armada data directory. |
 | **Activity** | This Harbor's charts from the Admiral (see [Harbor metrics](#harbor-metrics)) over the last hour, 24 hours, or 7 days: totals (finished, failed, running, peak slots, share of time connected, median round trip), **Jobs over time** (stacked bars: missions finished and failed, interactive finished and failed), **Slot usage** (peak and average concurrent jobs against a dashed line at the capacity; the value axis tops out at the capacity, `MaxConcurrentJobs`, with whole-number ticks), **Link health** (a strip of connected, reconnecting, and down stretches, disconnects, the reconnects Harbor reported, and the heartbeat round trip), **Token usage** (totals, stacked bars of tokens by type, and a table of totals per runtime and model; see below), and **Launch speed** (per runtime: jobs, median and p95 time to first output and total runtime, and a trend sparkline). Token bars stack uncached input, cached input, and output, and hovering a bar shows each part and the total. Recorded input already includes cache reads (Claude Code's input is input plus cache read plus cache creation; Codex's cached input is part of its input), so uncached input is input minus cached and each bar adds up to input plus output, the recorded total, without counting cached tokens twice. Refreshes every 30 seconds while the tab is shown and stops when it is hidden. |
+| **Employees** | Who the jobs on this computer worked for, over the last hour, 24 hours, or 7 days: **Seats in use** and **Tokens** (stacked bars, the five employees with the most seat time apart in the same color in both, the others in gray) and **By employee** (per employee: jobs, running now, seat time, peak seats, tokens, median and p95 time to first output with its trend; the p95 says "Too few" below five launches). A seat is one of this Harbor's slots, held from a job's start until it ends. "No employee" is work that ran as nobody, such as a model check. The frozen-work banner shows here too. Refreshes like **Activity**. |
 | **Logins** | This computer's harness logins, grouped by harness, with status and account. See [The Logins tab](#the-logins-tab). |
 | **Logs** | Always: **Harbor** (Harbor's own log) and **Jobs on this machine** (the output of every job this Harbor ran, see below). When the Admiral runs on this machine, also its groups: **Admiral: Server log**, Missions, Captains, Diffs, Instructions, Final messages, and Docks. **Open a mission's log** takes a mission (`msn_`) id, or a captain (`cpt_`) id for a local Admiral: the Admiral's log when it is local (it holds the whole transcript), else this machine's job log. The viewer shows the last 256 KB of a file, follows it as it grows, filters by level (continuation lines such as stack traces stay with their line), and finds text. |
 
@@ -454,6 +458,7 @@ buckets, the default, and 7d in 3-hour buckets, aligned to the UTC clock and end
 | `slots` | Peak and time-weighted average of concurrent jobs per bucket, against the Harbor's `maxConcurrentJobs`. A job holds a slot from its start until it ends. | `harbor_jobs` |
 | `launchSpeed` | Per runtime, over the jobs that ended in the window: count, median and p95 time to first output, median and p95 total runtime, and the median time to first output per bucket (a sparkline). | `harbor_jobs` |
 | `link` | A timeline of `Connected`, `Reconnecting`, `Down`, and `Unknown` stretches, the share of time connected, link drops in the window, heartbeat round trip per bucket (average and largest) and its median, and the reconnect count and last reconnect the Harbor reported. | `harbor_link_events`, `harbor_link_samples` |
+| `employees` | Jobs, seats (seat time, peak, average per bucket), tokens and time to first output per employee, most seat time first. The entries add up to the Harbor's jobs, seats and tokens. | `harbor_jobs`, `token_usage` |
 | `tokens` | Tokens per bucket and over the window by runtime and model, for captains that ran on this Harbor. Armada records token counts, not prices, so there is no cost series. | `token_usage` rows with this `harbor_id` |
 
 How the Admiral records them:
@@ -473,7 +478,10 @@ How the Admiral records them:
 
 Anyone who can read a Harbor can read its metrics (the same tenant scoping as `GET /api/v1/harbors/{id}`). Token usage
 follows the token-usage rules: an admin, a tenant admin, or the Harbor's owner sees every record on the Harbor in the
-tenant; another user sees only their own. Harbor metrics follow `retention.jobRetentionDays` (default 30 days; 0 keeps
+tenant; another user sees only their own. `employees` is for people of the Harbor's own tenant: the Harbor itself, its owner
+and a tenant admin see every name, another user the teams Insights shows them, and the rest is counted under "Others" without
+names. Anyone of another tenant, the installation's administrator included, gets no entries, and `employeesWithheld` says why.
+Harbor metrics follow `retention.jobRetentionDays` (default 30 days; 0 keeps
 them): job records that ended, minute samples, and link events older than that are pruned, keeping each Harbor's latest
 link event so its timeline still knows the state it opens with. The 7d range needs at least 7 days of retention.
 
@@ -481,8 +489,8 @@ The dashboard shows the charts on the Harbors page (pick a Harbor below the tabl
 a 1h/24h/7d selector; the mobile app shows them on the Harbor detail screen; the TUI shows them under the Harbors
 table for the selected Harbor (see [TUI.md](TUI.md)).
 
-**In the Harbor app.** The Status window's Overview shows the last 24 hours in three small charts and its Activity tab
-shows every series (see [the Status window](#managing-harbor-and-armada-from-the-app)). Harbor asks the Admiral for its
+**In the Harbor app.** The Status window's Overview shows the last 24 hours in three small charts, its Activity tab
+shows every series but `employees`, and its Employees tab shows that one (see [the Status window](#managing-harbor-and-armada-from-the-app)). Harbor asks the Admiral for its
 own ID with its own credential (the access key in Settings > General). The charts are drawn by the app itself and follow the light and dark color scheme; hovering a bar,
 point, or stretch shows its time and values, and each chart's accessible name summarizes what it shows (for example
 "Jobs over time, last 24 hours: Missions finished 51, Missions failed 5, ..."). When the Admiral cannot answer, the tab

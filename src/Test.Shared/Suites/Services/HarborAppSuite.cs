@@ -241,6 +241,24 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("12m 34s", mission.Elapsed(started.AddSeconds(754)));
             }));
 
+            cases.Add(Case("freeze_notice", "The banner says what is frozen here, whose work it is and that a person releases it", TestTags.Positive, () =>
+            {
+                HarborJobInfo riley = new HarborJobInfo { JobId = "a", Held = true, Display = new HarborLaunchDisplay { EmployeeName = "Riley" } };
+                HarborJobInfo quinn = new HarborJobInfo { JobId = "b" };
+                AssertNull(HarborFreezeNotice.For(new[] { quinn }, false, null), "nothing frozen, no banner");
+
+                HarborFreezeNotice some = HarborFreezeNotice.For(new[] { riley, quinn }, false, "http://127.0.0.1:1/dashboard/")!;
+                AssertEqual("1 of 2 jobs running here is frozen", some.Title);
+                AssertContains("Work of Riley.", some.Detail);
+                AssertEqual("http://127.0.0.1:1/dashboard/server?tab=guards", some.DashboardLink);
+                AssertEqual("The job running here is frozen", HarborFreezeNotice.For(new[] { riley }, false, null)!.Title);
+
+                HarborFreezeNotice all = HarborFreezeNotice.For(new List<HarborJobInfo>(), true, "not a url")!;
+                AssertEqual("All work is frozen", all.Title);
+                AssertEqual("Nothing new starts on this computer until a person releases the freeze.", all.Detail, "also when nothing runs");
+                AssertNull(all.DashboardLink);
+            }));
+
             cases.Add(Case("launch_request_carries_job_kind", "The job kind, mission, and captain travel on the launch message and are optional", TestTags.Positive, () =>
             {
                 HarborLaunchRequest sent = new HarborLaunchRequest { JobId = "j", Runtime = "ClaudeCode", JobKind = HarborJobKindEnum.Mission.ToString(), MissionId = "msn_m", CaptainId = "cpt_c" };

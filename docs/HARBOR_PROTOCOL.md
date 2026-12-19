@@ -154,7 +154,8 @@ predates them ignores them.
 A `heartbeatAck` also carries `heldJobIds`: the Harbor's running jobs whose work a freeze holds. It is the state as of the
 heartbeat before, so the lookup does not delay the acknowledgement, and it replaces what the Harbor knew. The Harbor only shows
 it; the Admiral enforces the freeze. It is absent before the first lookup and from an Admiral that does not send it, and a Harbor
-that does not know it ignores it.
+that does not know it ignores it. Next to it, `allWorkHeld` is true while a freeze covers all work of the Harbor's tenant, so the
+Harbor can say so also while nothing runs; it is absent in the same cases.
 
 The Admiral accumulates heartbeats per Harbor per minute (heartbeat count, round-trip count, total, and largest, and the
 latest reconnect counters) and writes one `harbor_link_samples` row per Harbor per minute. It also records the link's

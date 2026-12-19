@@ -7,7 +7,7 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// Charts for one Harbor over a window (GET /api/v1/harbors/{id}/metrics): jobs over time, slot usage, launch speed per runtime, link health, and token usage. Every series shares the same buckets (FromUtc, BucketMinutes, BucketCount), so a client can line them up by index. The Admiral computes every number, so every surface shows the same data.
+    /// Charts for one Harbor over a window (GET /api/v1/harbors/{id}/metrics): jobs over time, slot usage, launch speed per runtime, link health, token usage, and slots, tokens and launch speed by employee. Every series shares the same buckets (FromUtc, BucketMinutes, BucketCount), so a client can line them up by index. The Admiral computes every number, so every surface shows the same data.
     /// </summary>
     public class HarborMetrics
     {
@@ -83,6 +83,18 @@ namespace Armada.Core.Models
         /// Tokens used by captains run on this Harbor, per bucket, by runtime and model.
         /// </summary>
         public HarborTokenMetrics Tokens { get; set; } = new HarborTokenMetrics();
+
+        /// <summary>
+        /// Slots, tokens and launch speed by employee, most slot time first. The entries add up to the jobs and tokens above.
+        /// Empty when <see cref="EmployeesWithheld"/> says why. New in 2.0.0.
+        /// </summary>
+        [CollectionBound(HarborMetricsRanges.MaxEmployees, Reason = "Busiest employees; the rest, and those the caller may not see by name, aggregated into one IsOther entry")]
+        public List<HarborEmployeeMetrics> Employees { get; set; } = new List<HarborEmployeeMetrics>();
+
+        /// <summary>
+        /// Why the caller gets no breakdown by employee, or null. New in 2.0.0.
+        /// </summary>
+        public string? EmployeesWithheld { get; set; } = null;
 
         #endregion
 

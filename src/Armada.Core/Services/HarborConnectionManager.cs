@@ -1423,7 +1423,7 @@ namespace Armada.Core.Services
                     {
                         try
                         {
-                            await connection!.SendAsync(new HarborHeartbeatAck { Sequence = heartbeat.Sequence.Value, LastJobSequence = LastJobSequence(harborId), HeldJobIds = HeldJobs?.Current(harborId) }, token).ConfigureAwait(false);
+                            await connection!.SendAsync(new HarborHeartbeatAck { Sequence = heartbeat.Sequence.Value, LastJobSequence = LastJobSequence(harborId), HeldJobIds = HeldJobs?.Current(harborId), AllWorkHeld = HeldJobs?.AllHeld(harborId) }, token).ConfigureAwait(false);
                         }
                         catch (Exception e) when (!(e is OperationCanceledException))
                         {
@@ -1437,7 +1437,7 @@ namespace Armada.Core.Services
                     TrackReportedJobs(harborId, heartbeat.LiveJobIds ?? new List<string>(), now);
                 }
 
-                if (linked && HeldJobs != null) await HeldJobs.RefreshAsync(harborId, heartbeat.LiveJobIds ?? new List<string>(), token).ConfigureAwait(false);
+                if (linked && HeldJobs != null) await HeldJobs.RefreshAsync(harborId, heartbeat.LiveJobIds ?? new List<string>(), connection!.TenantId, token).ConfigureAwait(false);
                 if (linked && heartbeat.StorageReport != null) StorageReportReceived?.Invoke(harborId, heartbeat.StorageReport);
                 if (Metrics != null) await Metrics.OnHeartbeatAsync(harborId, heartbeat, token).ConfigureAwait(false);
 

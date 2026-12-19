@@ -6520,11 +6520,12 @@ Inspect one registered Harbor (host runner) by ID, including its advertised capa
 Charts for one Harbor over a window, the same `HarborMetrics` that `GET /api/v1/harbors/{id}/metrics` returns: jobs
 finished and failed per bucket (missions and other launches apart), slot usage (peak and average concurrent jobs
 against capacity), launch speed per runtime (median and p95 time to first output and total runtime), link health
-(connected, reconnecting, and down stretches, and heartbeat round trips), and token usage by runtime and model. See
+(connected, reconnecting, and down stretches, and heartbeat round trips), token usage by runtime and model, and
+seats, tokens and launch speed by employee (`Employees`, or `EmployeesWithheld` with the reason there are none). See
 [REST_API.md](REST_API.md#get-apiv1harborsidmetrics) for the response shape and [HARBOR.md](HARBOR.md#harbor-metrics)
 for how the numbers are recorded. Visibility and token scoping are the same as over REST. Every list is bounded: per-bucket
 series at most 60 entries, `LaunchSpeed` at most 16 (the 15 busiest runtimes plus one `IsOther` aggregate), token
-`Series` at most 20 (the top 19 runtime and model pairs plus one `IsOther` aggregate), and `Link.Segments` at most 1000
+`Series` at most 20 (the top 19 runtime and model pairs plus one `IsOther` aggregate), `Employees` at most 20 (19 plus one `IsOther`), and `Link.Segments` at most 1000
 (coalesced to bucket resolution with `SegmentsCoalesced` above that).
 
 **Input Schema:**

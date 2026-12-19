@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.Metrics
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
@@ -177,6 +178,48 @@ namespace Test.Shared.Suites.Metrics
                 AssertEqual(110L, two.InputTokens);
                 AssertEqual(1, two.Series.Count);
                 AssertEqual(2, tokens.Buckets[Index(14, 20)].Series.Count);
+            }));
+
+            cases.Add(Case("by_employee", "The breakdown by employee adds up to the Harbor's jobs, seats and tokens; work of nobody is apart and names the caller may not see are counted as Others", TestTags.Positive, () =>
+            {
+                HarborMetricsInput input = SeededInput();
+                input.Jobs[0].EmployeeId = input.Jobs[1].EmployeeId = input.TokenRecords[0].EmployeeId = "emp_riley";
+                input.Jobs[2].EmployeeId = input.TokenRecords[2].EmployeeId = "emp_hidden";
+                input.Jobs[3].EmployeeId = "emp_gone";
+                input.Employees.Names["emp_riley"] = "Riley";
+                HarborMetrics metrics = HarborMetricsBuilder.Build(input);
+                AssertEqual(3, metrics.Employees.Count);
+                HarborEmployeeMetrics riley = metrics.Employees[0];
+                AssertEqual("emp_riley", riley.EmployeeId, "most seat time first");
+                AssertEqual("Riley", riley.EmployeeName);
+                AssertEqual(2, riley.JobCount);
+                AssertEqual(964000L, riley.SeatMs, "10:25 and 5:39, side by side");
+                AssertEqual(2, riley.PeakSeats);
+                AssertEqual(2.0, riley.AverageSeatsByBucket[Index(14, 7)], "both held a seat");
+                AssertEqual(150L, riley.TotalTokens);
+                AssertEqual(150L, riley.TotalTokensByBucket[Index(14, 2)]);
+                AssertEqual((long?)4000, riley.FirstOutputMedianMs);
+                AssertNull(riley.FirstOutputP95Ms, "two launches are too few for a 95th percentile");
+                HarborEmployeeMetrics nobody = metrics.Employees[1];
+                AssertTrue(nobody.IsUnattributed && nobody.EmployeeId == null, "the running job has no employee");
+                AssertEqual(1, nobody.Running);
+                HarborEmployeeMetrics others = metrics.Employees[2];
+                AssertTrue(others.IsOther && others.EmployeeId == null, "no id of a hidden employee");
+                AssertEqual("Others", others.EmployeeName);
+                AssertEqual(2, others.EmployeeCount);
+                AssertEqual(1200L, others.TotalTokens);
+                AssertEqual(metrics.Tokens.TotalTokens, metrics.Employees.Sum(e => e.TotalTokens), "tokens add up");
+                AssertEqual(4, metrics.Employees.Sum(e => e.JobCount), "jobs add up");
+                for (int i = 0; i < metrics.BucketCount; i++)
+                    AssertTrue(Math.Abs(metrics.Slots.Buckets[i].Average - metrics.Employees.Sum(e => e.AverageSeatsByBucket[i])) < 0.02, "seats add up in bucket " + i);
+
+                input.Employees.IncludesUnattributed = false;
+                AssertFalse(HarborMetricsBuilder.Build(input).Employees.Any(e => e.IsUnattributed), "counted as Others");
+                input.Employees.Withheld = "Not yours.";
+                metrics = HarborMetricsBuilder.Build(input);
+                AssertEqual(0, metrics.Employees.Count);
+                AssertEqual("Not yours.", metrics.EmployeesWithheld);
+                AssertEqual(1395L, metrics.Tokens.TotalTokens, "the Harbor's own totals stay");
             }));
 
             return new TestSuiteDescriptor(SuiteId, "Harbor Metrics Builder", cases);

@@ -33,6 +33,12 @@ namespace Armada.Core.Metrics.Charts
         public bool Dashed { get; set; } = false;
 
         /// <summary>
+        /// What the legend and the accessible summary say for the series, when the sum of its values means nothing (averages),
+        /// or null for the sum or the highest value.
+        /// </summary>
+        public string? TotalText { get; set; } = null;
+
+        /// <summary>
         /// One value per bucket, oldest first. Never null.
         /// </summary>
         public List<double?> Values

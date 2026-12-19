@@ -173,7 +173,7 @@ namespace Armada.Harbor
             _McpValue.IsVisible = hasMcp;
             _McpNote.IsVisible = !hasMcp;
             List<HarborJobInfo> jobs = _Session.Window.LiveJobs();
-            _Jobs.Update(jobs, DateTime.UtcNow, settings.DashboardUrl);
+            _Jobs.Update(jobs, DateTime.UtcNow, settings.DashboardUrl, _Session.Window.AllWorkHeld);
             _JobsValue.Text = jobs.Count + " of " + settings.MaxConcurrentJobs + " slots in use";
             string? harborLog = new HarborLogPaths(HarborAppSettings.LogDirectory()).FindLatestHarborLog();
             _HarborLogValue.Text = harborLog ?? HarborAppSettings.LogDirectory() + " (no log yet)";

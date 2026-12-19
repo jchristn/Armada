@@ -238,7 +238,8 @@ namespace Armada.Core.Metrics.Charts
                 List<string> parts = new List<string>();
                 foreach (ChartSeriesData series in _Series)
                 {
-                    if (Kind == BucketChartKindEnum.StackedBar) parts.Add(series.Name + " " + ChartFormat.Value(series.Total(), Format));
+                    if (series.TotalText != null) parts.Add(series.Name + " " + series.TotalText);
+                    else if (Kind == BucketChartKindEnum.StackedBar) parts.Add(series.Name + " " + ChartFormat.Value(series.Total(), Format));
                     else parts.Add(series.Name + " highest " + ChartFormat.Value(series.Max(), Format));
                 }
 

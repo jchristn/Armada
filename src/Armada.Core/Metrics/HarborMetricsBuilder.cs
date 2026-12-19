@@ -46,6 +46,8 @@ namespace Armada.Core.Metrics
             metrics.LaunchSpeed = BuildLaunchSpeed(layout, jobs);
             metrics.Link = BuildLink(layout, input);
             metrics.Tokens = BuildTokens(layout, input.TokenRecords ?? new List<TokenUsageRecord>());
+            metrics.Employees = HarborEmployeeBreakdown.Build(layout, jobs, input.TokenRecords ?? new List<TokenUsageRecord>(), input.Employees, input.NowUtc);
+            metrics.EmployeesWithheld = input.Employees.Withheld;
             return metrics;
         }
 
@@ -238,7 +240,7 @@ namespace Armada.Core.Metrics
             return result;
         }
 
-        private static HarborLaunchSpeed BuildSpeed(TimeBucketLayout layout, string runtime, List<HarborJobRecord> jobs)
+        internal static HarborLaunchSpeed BuildSpeed(TimeBucketLayout layout, string runtime, List<HarborJobRecord> jobs)
         {
             List<long> firstOutput = new List<long>();
             List<long> durations = new List<long>();

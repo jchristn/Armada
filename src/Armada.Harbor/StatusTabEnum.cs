@@ -20,6 +20,11 @@ namespace Armada.Harbor
         Activity,
 
         /// <summary>
+        /// Seats, tokens and launch speed by employee on this Harbor, over the last hour, 24 hours, or 7 days.
+        /// </summary>
+        Employees,
+
+        /// <summary>
         /// This computer's harness logins: status and account per harness, with Sign in, Verify and Adopt.
         /// </summary>
         Logins,

@@ -8567,13 +8567,17 @@ Charts for one Harbor over a window, computed by the Admiral from what the Harbo
 
 **Permission:** Authenticated. The caller must be able to read the Harbor (tenant scoping as for `GET /api/v1/harbors/{id}`).
 Token usage follows the token-usage scope: an admin, a tenant admin, or the Harbor's owner sees every record on the
-Harbor in the tenant; another user only their own.
+Harbor in the tenant; another user only their own. `Employees` names an employee only to people of the Harbor's own tenant who
+may see it: the Harbor's own credential, its owner and a tenant admin see all, another user the scope of `GET /api/v1/insights`,
+with the rest under `Others`. For a caller of another tenant, a global admin included, `Employees` is empty and
+`EmployeesWithheld` says why.
 
 - Query: `range` = `1h` (60 one-minute buckets), `24h` (48 thirty-minute buckets, the default), or `7d` (56 three-hour buckets)
 - Response: `200 OK` - `HarborMetrics`
 - Bounds: every per-bucket series has at most 60 entries. `LaunchSpeed` lists at most 16 runtimes: the 15 busiest one by
   one and the rest in one entry with `IsOther` (`Runtime` "Other", `RuntimeCount`). Token `Series` (overall and in each
   bucket) list at most 20 runtime and model pairs: the window's top 19 and one `IsOther` aggregate (`SeriesCount`).
+  `Employees` lists at most 20: the 19 with the most seat time and one `IsOther` entry (`EmployeeCount`).
   `Link.Segments` holds at most 1000 stretches; a window with more is shown at bucket resolution with
   `SegmentsCoalesced` true and `RawSegmentCount` (ConnectedPercent still uses every stretch). Aggregates carry the
   totals, so nothing is dropped.
@@ -8616,10 +8620,24 @@ Harbor in the tenant; another user only their own.
     "Series": [{ "Runtime": "ClaudeCode", "Model": "claude-sonnet-4", "TotalTokens": 400336 }],
     "InputTokens": 878800, "OutputTokens": 293000, "CachedTokens": 351500, "TotalTokens": 1171806,
     "RecordCount": 129, "EstimatedCount": 50
-  }
+  },
+  "Employees": [{
+    "EmployeeId": "emp_...", "EmployeeName": "Riley", "IsUnattributed": false, "IsOther": false, "EmployeeCount": 1,
+    "JobCount": 21, "Running": 1,
+    "SeatMs": 4560000, "PeakSeats": 3, "AverageSeatsByBucket": [0, 0.77, 1],
+    "TokenRecordCount": 21, "EstimatedCount": 0,
+    "InputTokens": 300000, "OutputTokens": 90000, "CachedTokens": 120000, "TotalTokens": 390000,
+    "TotalTokensByBucket": [0, 62000, 0],
+    "FirstOutputCount": 20, "FirstOutputMedianMs": 4200, "FirstOutputP95Ms": 7200,
+    "FirstOutputMedianMsByBucket": [null, 4100, null]
+  }],
+  "EmployeesWithheld": null
 }
 ```
 
+- `Employees`: every job and token record is in exactly one entry, so the entries add up to the Harbor's seats and to `Tokens`.
+  `IsUnattributed` is work that ran as no employee ("No employee"), `IsOther` the employees past the limit and those the caller
+  may not see. `FirstOutputP95Ms` is null below 5 measured launches.
 - `Jobs` counts a job in the bucket in which it ended; `Succeeded` and `Stopped` count as finished, `Failed` and `Lost`
   as failed. Interactive means every launch that is not a mission (conversation turns and chat, planning, refinement, context
   builds, other).

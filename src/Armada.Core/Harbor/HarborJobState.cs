@@ -22,12 +22,22 @@ namespace Armada.Core.Harbor
         /// </summary>
         public HarborJobOutbox Outbox { get; } = new HarborJobOutbox();
 
+        /// <summary>
+        /// Whether a freeze holds all work the Admiral could send here, as it last said.
+        /// </summary>
+        public bool AllWorkHeld
+        {
+            get => _AllWorkHeld;
+            set => _AllWorkHeld = value;
+        }
+
         #endregion
 
         #region Private-Members
 
         private readonly Dictionary<string, HarborJobInfo> _LiveJobs = new Dictionary<string, HarborJobInfo>(StringComparer.Ordinal);
         private readonly object _JobLock = new object();
+        private volatile bool _AllWorkHeld = false;
         private readonly ConcurrentDictionary<string, Action<RuntimeActivity>> _ActivityHandlers = new ConcurrentDictionary<string, Action<RuntimeActivity>>(StringComparer.Ordinal);
         private readonly HashSet<IHarborJobProgressSource> _Attached = new HashSet<IHarborJobProgressSource>();
 

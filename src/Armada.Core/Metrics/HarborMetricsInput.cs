@@ -62,6 +62,11 @@ namespace Armada.Core.Metrics
         /// </summary>
         public List<TokenUsageRecord> TokenRecords { get; set; } = new List<TokenUsageRecord>();
 
+        /// <summary>
+        /// The employees the caller may see by name.
+        /// </summary>
+        public HarborEmployeeNames Employees { get; set; } = new HarborEmployeeNames();
+
         #endregion
     }
 }

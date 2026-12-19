@@ -9,7 +9,7 @@ namespace Armada.Harbor
     /// The jobs running on this computer, one <see cref="JobListRow"/> each: what each is (a mission's title, an Ask turn's
     /// question), its runtime and elapsed time, its vessel and voyage, captain and stage, branch and IDs, its latest
     /// activity, and Open in Dashboard and View Output. A click on a row shows its last output lines. Shows a one-line
-    /// note when nothing runs.
+    /// note when nothing runs, and a banner above the rows while a freeze holds work here.
     /// </summary>
     public class JobListView : UserControl
     {
@@ -31,6 +31,7 @@ namespace Armada.Harbor
 
         private readonly StackPanel _Rows = new StackPanel { Spacing = 2 };
         private readonly TextBlock _Empty;
+        private readonly HarborFreezeBanner _Freeze = new HarborFreezeBanner { Margin = new Avalonia.Thickness(0, 0, 0, 8) };
         private readonly HashSet<string> _Expanded = new HashSet<string>(StringComparer.Ordinal);
 
         #endregion
@@ -46,7 +47,12 @@ namespace Armada.Harbor
             StackPanel root = new StackPanel();
             root.Children.Add(_Empty);
             root.Children.Add(_Rows);
-            Content = new ScrollViewer { Content = root, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+            _Freeze.OpenLink += link => OpenLink?.Invoke(link);
+            DockPanel.SetDock(_Freeze, Dock.Top);
+            DockPanel panel = new DockPanel();
+            panel.Children.Add(_Freeze);
+            panel.Children.Add(new ScrollViewer { Content = root, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled });
+            Content = panel;
         }
 
         #endregion
@@ -59,10 +65,13 @@ namespace Armada.Harbor
         /// <param name="jobs">Running jobs, oldest first.</param>
         /// <param name="nowUtc">Current time, UTC, for the elapsed times.</param>
         /// <param name="dashboardUrl">The dashboard address from Harbor's settings, for Open in Dashboard, or null.</param>
-        public void Update(List<HarborJobInfo> jobs, DateTime nowUtc, string? dashboardUrl)
+        /// <param name="allWorkHeld">Whether a freeze holds all work the Admiral could send here.</param>
+        public void Update(List<HarborJobInfo> jobs, DateTime nowUtc, string? dashboardUrl, bool allWorkHeld = false)
         {
             if (jobs == null) throw new ArgumentNullException(nameof(jobs));
+            _Freeze.Show(HarborFreezeNotice.For(jobs, allWorkHeld, dashboardUrl));
             _Empty.IsVisible = jobs.Count == 0;
+            _Empty.Text = allWorkHeld ? "Nothing is running." : "Nothing is running. Work the Admiral sends to this computer appears here.";
 
             // Rebuild only when the set of jobs changed; otherwise refresh each row in place (elapsed time, activity,
             // output), so an expanded row stays expanded.

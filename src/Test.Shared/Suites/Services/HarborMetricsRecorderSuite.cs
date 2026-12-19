@@ -211,6 +211,13 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, ack.HeldJobIds?.Count, "released");
                 state.SetHeld(ack.HeldJobIds!);
                 AssertFalse(state.LiveJobs().Any(j => j.Held));
+                AssertEqual((bool?)false, ack.AllWorkHeld, "a frozen lineage is not everything");
+
+                await freezes.PlaceAsync(new Freeze { TenantId = Armada.Core.Constants.DefaultTenantId, Scope = FreezeScopeEnum.Tenant, Reason = "Stop" }).ConfigureAwait(false);
+                await manager.OnMessageAsync("hbr_held", new HarborHeartbeat { Sequence = 5 }).ConfigureAwait(false);
+                await manager.OnMessageAsync("hbr_held", new HarborHeartbeat { Sequence = 6 }).ConfigureAwait(false);
+                AssertEqual((bool?)true, sent.OfType<HarborHeartbeatAck>().Last().AllWorkHeld, "also while nothing runs");
+                AssertEqual(frozen.Id, (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job_frozen").ConfigureAwait(false))!.LineageId, "the record names the work of the launch");
             }));
 
             cases.Add(CaseAsync("heartbeat_ack_and_samples", "A sequenced heartbeat is acknowledged; heartbeats become one sample per minute", TestTags.Positive, async () =>

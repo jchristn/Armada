@@ -153,6 +153,26 @@ namespace Test.Shared.Suites.Services
                 CollectionBounds.Validate(metrics);
             }));
 
+            cases.Add(Case("harbor_metrics_employees_aggregate", "Twenty-five employees list the 19 busiest and one Others entry with the totals preserved", () =>
+            {
+                HarborMetricsInput input = MetricsInput();
+                for (int i = 0; i < 25; i++)
+                {
+                    string id = "emp_" + i.ToString("00");
+                    input.Employees.Names[id] = "Employee " + i;
+                    input.Jobs.Add(new HarborJobRecord { JobId = "j_" + i, HarborId = "hbr_m", EmployeeId = id, Runtime = "Codex", LaunchedUtc = _Now.AddMinutes(-30), EndedUtc = _Now.AddMinutes(-29 + i), Outcome = HarborJobOutcomeEnum.Succeeded });
+                    input.TokenRecords.Add(new TokenUsageRecord { EmployeeId = id, Runtime = "Codex", Model = "m", CreatedUtc = _Now.AddMinutes(-10), InputTokens = 10, TotalTokens = 10 });
+                }
+
+                HarborMetrics metrics = HarborMetricsBuilder.Build(input);
+                AssertEqual(HarborMetricsRanges.MaxEmployees, metrics.Employees.Count, "bounded");
+                AssertTrue(metrics.Employees.Last().IsOther, "aggregate last");
+                AssertEqual(6, metrics.Employees.Last().EmployeeCount, "six employees aggregated");
+                AssertEqual(25, metrics.Employees.Sum(e => e.JobCount), "no job dropped");
+                AssertEqual(metrics.Tokens.TotalTokens, metrics.Employees.Sum(e => e.TotalTokens), "total preserved");
+                CollectionBounds.Validate(metrics);
+            }));
+
             cases.Add(Case("harbor_metrics_token_series_aggregate", "Twenty-five runtime and model pairs list the top 19 and one other entry, overall and per bucket, with the token totals preserved", () =>
             {
                 HarborMetricsInput input = MetricsInput();

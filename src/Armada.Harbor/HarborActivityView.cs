@@ -76,8 +76,8 @@ namespace Armada.Harbor
 
         #region Private-Members
 
-        private static readonly string[] _Ranges = new string[] { "1h", "24h", "7d" };
-        private static readonly string[] _RangeLabels = new string[] { "Last hour", "Last 24 hours", "Last 7 days" };
+        internal static readonly string[] Ranges = new string[] { "1h", "24h", "7d" };
+        internal static readonly string[] RangeLabels = new string[] { "Last hour", "Last 24 hours", "Last 7 days" };
 
         private readonly HarborSession _Session;
         private readonly HarborMetricsRefresher _Refresher;
@@ -118,11 +118,11 @@ namespace Armada.Harbor
             _Refresher.Loaded += (sender, result) => Dispatcher.UIThread.Post(() => Apply(result));
 
             StackPanel rangeButtons = HarborUi.ButtonRow();
-            for (int i = 0; i < _Ranges.Length; i++)
+            for (int i = 0; i < Ranges.Length; i++)
             {
-                string range = _Ranges[i];
-                ToggleButton button = new ToggleButton { Content = _RangeLabels[i], IsChecked = range == _Range };
-                AutomationProperties.SetName(button, "Show the " + _RangeLabels[i].ToLowerInvariant());
+                string range = Ranges[i];
+                ToggleButton button = new ToggleButton { Content = RangeLabels[i], IsChecked = range == _Range };
+                AutomationProperties.SetName(button, "Show the " + RangeLabels[i].ToLowerInvariant());
                 button.Click += (sender, args) => SetRange(range);
                 _RangeButtons.Add(button);
                 rangeButtons.Children.Add(button);
@@ -182,9 +182,9 @@ namespace Armada.Harbor
         /// <param name="range">1h, 24h, or 7d.</param>
         public void SetRange(string range)
         {
-            if (Array.IndexOf(_Ranges, range) < 0) return;
+            if (Array.IndexOf(Ranges, range) < 0) return;
             _Range = range;
-            for (int i = 0; i < _Ranges.Length; i++) _RangeButtons[i].IsChecked = _Ranges[i] == range;
+            for (int i = 0; i < Ranges.Length; i++) _RangeButtons[i].IsChecked = Ranges[i] == range;
             _Updated.Text = "Loading the " + ChartFormat.RangeName(range) + "...";
             if (VisualRoot != null) _Refresher.SetRange(range);
         }
@@ -236,7 +236,7 @@ namespace Armada.Harbor
             }
         }
 
-        private static StackPanel Stack(params Control[] children)
+        internal static StackPanel Stack(params Control[] children)
         {
             StackPanel panel = new StackPanel();
             foreach (Control child in children) panel.Children.Add(child);
@@ -352,10 +352,10 @@ namespace Armada.Harbor
             }
 
             AutomationProperties.SetName(grid, "Launch speed per runtime");
-            _SpeedPanel.Children.Add(grid);
+            _SpeedPanel.Children.Add(HarborUi.WideTable(grid));
         }
 
-        private static int AddRow(Grid grid, string[] cells, bool header)
+        internal static int AddRow(Grid grid, string[] cells, bool header)
         {
             int row = grid.RowDefinitions.Count;
             grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
@@ -363,7 +363,14 @@ namespace Armada.Harbor
             {
                 TextBlock cell = new TextBlock { Text = cells[i], VerticalAlignment = VerticalAlignment.Center };
                 if (header) cell.FontWeight = FontWeight.SemiBold;
-                else if (i == 0) cell.FontWeight = FontWeight.SemiBold;
+                else if (i == 0)
+                {
+                    // A long name ends in an ellipsis and is read in full on hover.
+                    cell.FontWeight = FontWeight.SemiBold;
+                    cell.TextTrimming = TextTrimming.CharacterEllipsis;
+                    cell.HorizontalAlignment = HorizontalAlignment.Left;
+                    ToolTip.SetTip(cell, cells[i]);
+                }
                 else HarborUi.Secondary(cell);
                 if (!header && i > 0) cell.HorizontalAlignment = HorizontalAlignment.Right;
                 Grid.SetRow(cell, row);
@@ -374,7 +381,7 @@ namespace Armada.Harbor
             return row;
         }
 
-        private static void AddStat(WrapPanel panel, string value, string label, string? valueBrush)
+        internal static void AddStat(WrapPanel panel, string value, string label, string? valueBrush)
         {
             StackPanel stat = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(0, 0, 22, 4) };
             TextBlock valueBlock = new TextBlock { Text = value, FontWeight = FontWeight.SemiBold, FontSize = 15, VerticalAlignment = VerticalAlignment.Bottom };
@@ -384,7 +391,7 @@ namespace Armada.Harbor
             panel.Children.Add(stat);
         }
 
-        private static string Number(int value)
+        internal static string Number(int value)
         {
             return value.ToString("N0", CultureInfo.CurrentCulture);
         }
