@@ -58,7 +58,7 @@ export default function FindingDetail() {
       <PageHeader breadcrumb={breadcrumb} title={title} subtitle={t(FINDING_STATE_HELP_TEXT[finding.state] ?? '')}
         actions={(
           <>
-            {canAnswer && <button type="button" className="btn btn-sm btn-primary" onClick={() => setOpen('answer')}>{t('Answer')}</button>}
+            {canAnswer && <button type="button" className="btn btn-sm btn-primary" onClick={() => setOpen('answer')}>{t('Answer this finding')}</button>}
             {canCheck && <button type="button" className="btn btn-sm btn-primary" onClick={() => setOpen('accept')}>{t('Accept the answer')}</button>}
             {canCheck && <button type="button" className="btn btn-sm" onClick={() => setOpen('reopen')}>{t('Still wrong')}</button>}
           </>

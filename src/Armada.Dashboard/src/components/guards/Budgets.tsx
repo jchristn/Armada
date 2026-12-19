@@ -50,7 +50,7 @@ export default function Budgets() {
   const columns: DataTableColumn<Budget>[] = [
     {
       key: 'scope', label: t('For'), required: true,
-      render: (row) => <>{t(BUDGET_SCOPE_TEXT[row.scope])}{row.scopeId && <div>{row.scope === 'Lineage' ? <Link to={lineageHref(row.scopeId)}>{t('Open')}</Link> : <EmployeeRef name={employeeName(row.scopeId) ?? row.scopeId} id={row.scopeId} />}</div>}</>,
+      render: (row) => <>{t(BUDGET_SCOPE_TEXT[row.scope])}{row.scopeId && <div>{row.scope === 'Lineage' ? <Link to={lineageHref(row.scopeId)}>{t('Open it')}</Link> : <EmployeeRef name={employeeName(row.scopeId) ?? row.scopeId} id={row.scopeId} />}</div>}</>,
     },
     { key: 'limit', label: t('Budget'), required: true, render: (row) => <><strong>{budgetAmount(locale, row.measure, row.limit)}</strong><div className="text-dim">{t(BUDGET_MEASURE_TEXT[row.measure])}, {t(BUDGET_PERIOD_TEXT[row.period])}</div></> },
     {
@@ -62,7 +62,7 @@ export default function Budgets() {
     { key: 'reason', label: t('Note'), defaultHidden: true, render: (row) => row.reason ?? '-' },
     {
       key: 'actions', label: t('Actions'), fixed: true, interactive: true, className: 'text-right',
-      render: (row) => <span className="row-actions"><button type="button" className="btn btn-sm" onClick={() => setEditing(draftOf(row))}>{t('Change')}</button><button type="button" className="btn btn-sm btn-danger" onClick={() => setClearing(row)}>{t('Remove')}</button></span>,
+      render: (row) => <span className="row-actions"><button type="button" className="btn btn-sm" onClick={() => setEditing(draftOf(row))}>{t('Edit')}</button><button type="button" className="btn btn-sm btn-danger" onClick={() => setClearing(row)}>{t('Remove')}</button></span>,
     },
   ];
 

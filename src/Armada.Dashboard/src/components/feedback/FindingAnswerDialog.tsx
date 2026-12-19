@@ -40,7 +40,7 @@ export default function FindingAnswerDialog({ finding, onClose, onAnswered }: { 
       footer={(
         <>
           <button type="button" className="btn" onClick={onClose} disabled={busy}>{t('Cancel')}</button>
-          <button type="submit" form={id} className="btn btn-primary" disabled={busy || !ready}>{busy ? t('Sending...') : t('Answer')}</button>
+          <button type="submit" form={id} className="btn btn-primary" disabled={busy || !ready}>{busy ? t('Sending...') : t('Send the answer')}</button>
         </>
       )}>
       <form id={id} className="dialog-stack" onSubmit={(event) => void send(event)}>

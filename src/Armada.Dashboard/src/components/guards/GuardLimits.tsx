@@ -66,7 +66,7 @@ export default function GuardLimits() {
   }
 
   const columns: DataTableColumn<LimitRow>[] = [
-    { key: 'guard', label: t('Limit'), required: true, render: (row) => <><div className="feedback-cell"><strong>{name(row)}</strong></div><div className="text-dim">{t(GUARD_HELP_TEXT[row.guard.guard] ?? row.guard.counts)}</div></> },
+    { key: 'guard', label: t('Limit'), required: true, render: (row) => <><div className="feedback-cell is-whole"><strong>{name(row)}</strong></div><div className="text-dim">{t(GUARD_HELP_TEXT[row.guard.guard] ?? row.guard.counts)}</div></> },
     { key: 'value', label: t('Now'), required: true, cellClassName: 'cell-nowrap', render: (row) => <strong>{guardLimitText(t, row.limit, format)}</strong> },
     {
       key: 'used', label: t('Used'), headerTitle: t('How much of the limit is used now, where that can be counted.'),
@@ -78,7 +78,7 @@ export default function GuardLimits() {
       key: 'actions', label: t('Actions'), fixed: true, interactive: true, className: 'text-right',
       render: (row) => mayChange && (
         <span className="row-actions">
-          <button type="button" className="btn btn-sm" aria-label={t('Change {{name}}', { name: name(row) })} onClick={() => setChanging(row)}>{t('Change')}</button>
+          <button type="button" className="btn btn-sm" aria-label={t('Edit {{name}}', { name: name(row) })} onClick={() => setChanging(row)}>{t('Edit')}</button>
           {isSetHere(row) && <button type="button" className="btn btn-sm" onClick={() => setResetting(row)} title={t('Remove the number that was set here.')}>{t('Undo change')}</button>}
         </span>
       ),

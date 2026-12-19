@@ -81,6 +81,7 @@ namespace Test.Shared.Suites.E2E
             ["MergeQueueFailure"] = "Merge queue failure facts, stored as mission.landing_failed event Payload JSON (an event string field)",
             ["RemoteTunnelHandshakePayload"] = "Remote tunnel protocol frame (proxy link), not a REST or MCP response",
             ["RemoteTunnelHandshakeResponse"] = "Remote tunnel protocol frame (proxy link), not a REST or MCP response",
+            ["RemoteTunnelA2ARequest"] = "Remote tunnel protocol frame (proxy link), not a REST or MCP response",
             ["RemoteTunnelHttpRelayRequest"] = "Remote tunnel protocol frame (proxy link), not a REST or MCP response",
             ["RemoteTunnelHttpRelayResponse"] = "Remote tunnel protocol frame (proxy link), not a REST or MCP response",
             ["ShellCommandSplit"] = "Parser output for CLI permission matching",

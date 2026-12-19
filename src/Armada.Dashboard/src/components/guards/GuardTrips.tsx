@@ -32,7 +32,7 @@ export default function GuardTrips() {
     { key: 'what', label: t('What happened'), required: true, render: (row) => guardTripText(t, row, format) },
     { key: 'action', label: t('What Armada did'), render: (row) => t(GUARD_ACTION_TEXT[row.action] ?? row.action) },
     { key: 'who', label: t('Employee'), render: (row) => (row.employeeId ? <>{who(row.employeeId)}{row.otherEmployeeId && <>, {who(row.otherEmployeeId)}</>}</> : '-') },
-    { key: 'lineage', label: t('Work'), interactive: true, render: (row) => (row.lineageId ? <Link to={lineageHref(row.lineageId)}>{t('Open')}</Link> : '-') },
+    { key: 'lineage', label: t('Work'), interactive: true, render: (row) => (row.lineageId ? <Link to={lineageHref(row.lineageId)}>{t('Open it')}</Link> : '-') },
     { key: 'when', label: t('When'), cellClassName: 'text-dim cell-nowrap', cellTitle: (row) => formatDateTime(row.createdUtc), render: (row) => formatRelativeTime(row.createdUtc) },
     { key: 'actions', label: t('Actions'), fixed: true, interactive: true, className: 'text-right', render: (row) => <button type="button" className="btn btn-sm" onClick={() => setOpen(row)}>{t('Details')}</button> },
   ];

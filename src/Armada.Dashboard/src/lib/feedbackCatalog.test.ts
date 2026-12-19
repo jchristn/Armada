@@ -7,11 +7,11 @@ const SOURCES = import.meta.glob<string>([
   '/src/components/feedback/*.tsx', '/src/components/guards/*.tsx', '/src/components/lineages/*.tsx', '/src/components/inbox/*.tsx', '/src/components/approvals/SnoozeButton.tsx',
   '/src/components/employees/ContactEmployee.tsx', '/src/components/employees/LeaveMessageDialog.tsx', '/src/components/freezes/*.tsx',
   '/src/pages/Feedback.tsx', '/src/pages/FindingDetail.tsx', '/src/pages/EscalationDetail.tsx', '/src/pages/ConsultDetail.tsx', '/src/pages/MessageThreadDetail.tsx', '/src/pages/Guards.tsx', '/src/pages/LineageDetail.tsx', '/src/pages/Inbox.tsx',
-  '/src/pages/MissionsHub.tsx', '/src/pages/ServerHub.tsx', '/src/lib/feedback.ts', '/src/lib/guards.ts', '/src/lib/budgets.ts', '/src/lib/freezes.ts', '/src/lib/hands.ts', '/src/lib/agentTasks.ts', '/src/lib/navModel.ts',
+  '/src/pages/MissionsHub.tsx', '/src/pages/ServerHub.tsx', '/src/lib/feedback.ts', '/src/lib/guards.ts', '/src/lib/budgets.ts', '/src/lib/freezes.ts', '/src/lib/hands.ts', '/src/lib/agentTasks.ts', '/src/lib/navModel.ts', '/src/lib/inboxKinds.ts',
   '!/src/**/*.test.tsx', '!/src/**/*.test.ts',
 ], { eager: true, query: '?raw', import: 'default' });
 
-const S = "'((?:[^'\\\\]|\\\\.)*)'";
+const S = "'((?:[^'\\\\\n]|\\\\.)*)'";
 const PATTERNS = [
   new RegExp(`\\bt\\(\\s*${S}`, 'g'),
   // A choice between two texts inside t().

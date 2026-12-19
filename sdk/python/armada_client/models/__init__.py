@@ -1050,6 +1050,8 @@ if TYPE_CHECKING:
     from .post_freezes_enumerate_order import PostFreezesEnumerateOrder
     from .post_freezes_enumerate_placed_by import PostFreezesEnumeratePlacedBy
     from .post_freezes_enumerate_scope import PostFreezesEnumerateScope
+    from .post_guards_events_enumerate_guard import PostGuardsEventsEnumerateGuard
+    from .post_guards_events_enumerate_order import PostGuardsEventsEnumerateOrder
     from .post_harbors_by_id_jobs_enumerate_order import PostHarborsByIdJobsEnumerateOrder
     from .post_harbors_enumerate_order import PostHarborsEnumerateOrder
     from .post_hire_requests_enumerate_order import PostHireRequestsEnumerateOrder
@@ -2577,6 +2579,8 @@ _MODULES = {
     "PostFreezesEnumerateOrder": ".post_freezes_enumerate_order",
     "PostFreezesEnumeratePlacedBy": ".post_freezes_enumerate_placed_by",
     "PostFreezesEnumerateScope": ".post_freezes_enumerate_scope",
+    "PostGuardsEventsEnumerateGuard": ".post_guards_events_enumerate_guard",
+    "PostGuardsEventsEnumerateOrder": ".post_guards_events_enumerate_order",
     "PostHarborsByIdJobsEnumerateOrder": ".post_harbors_by_id_jobs_enumerate_order",
     "PostHarborsEnumerateOrder": ".post_harbors_enumerate_order",
     "PostHireRequestsEnumerateOrder": ".post_hire_requests_enumerate_order",
@@ -4097,6 +4101,8 @@ __all__ = (
     "PostFreezesEnumerateOrder",
     "PostFreezesEnumeratePlacedBy",
     "PostFreezesEnumerateScope",
+    "PostGuardsEventsEnumerateGuard",
+    "PostGuardsEventsEnumerateOrder",
     "PostHarborsByIdJobsEnumerateOrder",
     "PostHarborsEnumerateOrder",
     "PostHireRequestsEnumerateOrder",

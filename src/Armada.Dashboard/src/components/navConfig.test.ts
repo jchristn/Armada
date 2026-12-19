@@ -58,7 +58,7 @@ describe('navConfig', () => {
   });
 
   it('keeps the folded pages searchable in the command palette, pointing at their new tabs', () => {
-    expect(commands.slice(-12)).toEqual([
+    expect(commands.slice(-14)).toEqual([
       { to: '/missions?tab=blackbox', label: 'Black Box', section: 'OPERATIONS' },
       { to: '/server?tab=storage', label: 'Storage', section: 'SYSTEM' },
       { to: '/activity?source=agent-acts', label: 'Agent Acts', section: 'OPERATIONS' },

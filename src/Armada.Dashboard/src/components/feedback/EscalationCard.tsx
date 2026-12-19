@@ -35,7 +35,7 @@ export default function EscalationCard({ escalation, highlighted, onChanged }: E
 
   return (
     <ApprovalFrame id={`item-${shown.id}`} name={t('Question: {{question}}', { question: shown.question })} kind="escalation" status={open ? 'pending' : 'allowed'} statusLabel={t(ESCALATION_STATE_TEXT[shown.state])} pending={open} highlighted={highlighted}
-      headerExtra={<Link className="btn btn-sm" to={escalationHref(shown.id)}>{t('Open')}</Link>}>
+      headerExtra={<Link className="btn btn-sm" to={escalationHref(shown.id)}>{t('Open it')}</Link>}>
       <p id={questionId} className="feedback-lead">{shown.question}</p>
       {shown.context && <p className="feedback-text">{shown.context}</p>}
       <ApprovalFacts facts={facts} />

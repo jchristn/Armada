@@ -3,6 +3,7 @@ namespace Armada.Core.Models
     using System;
     using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// A question one employee asked another, answered in a read-only turn of the answerer (AG-7.4). The attribution names the answerer as the employee, and the lineage and the executive of the asker, which carry the cost.
@@ -67,6 +68,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// IDs and paths the question points to.
         /// </summary>
+        [CollectionBound(ConsultService.MaxReferences, Reason = "ConsultService refuses more")]
         public List<string> References { get; set; } = new List<string>();
 
         /// <summary>

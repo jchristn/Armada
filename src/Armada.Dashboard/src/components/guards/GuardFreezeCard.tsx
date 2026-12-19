@@ -75,7 +75,7 @@ export default function GuardFreezeCard({ item, highlighted, onChanged }: { item
   const raiseReady = Number.isInteger(Number(limit)) && Number(limit) > highest;
 
   return (
-    <ApprovalFrame id={`item-${freezeId}`} name={renewal ? t('Should this work go on?') : sentence} kind="guard" status={done ? 'allowed' : 'pending'} statusLabel={done || t('Waits for you')} pending={!done} highlighted={highlighted}>
+    <ApprovalFrame id={`item-${freezeId}`} name={renewal ? t('Should this work go on?') : sentence} kind="guard" status={done ? 'allowed' : 'pending'} statusLabel={done ? t('Settled') : t('Waits for you')} pending={!done} highlighted={highlighted}>
       <p id={id} className="feedback-lead">{sentence}</p>
       <p className="feedback-text">{renewal ? t('Nothing went wrong. Work that runs this long needs a person to say that it should go on.') : t('Armada stopped it to be safe. Nothing more starts until you decide.')}</p>
       <ApprovalFacts facts={facts} />
