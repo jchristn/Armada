@@ -36,7 +36,7 @@ namespace Armada.Helm.Commands
             if (remote.Agent.CardSigned) AnsiConsole.MarkupLine("  Card signature: " + (remote.Agent.CardVerified ? "[green]verified[/]" : "[red]not verified[/]"));
             if (remote.CardChanges.Count > 0)
             {
-                AnsiConsole.MarkupLine("  [gold1]Its card changed.[/] Accept it with [bold]armada remote accept " + Markup.Escape(remote.Employee.Id) + "[/]:");
+                AnsiConsole.MarkupLine("  [gold1]Its card changed.[/] Accept it with [bold]armada remote accept " + Markup.Escape(remote.Employee.Id) + " --card " + Markup.Escape(remote.PendingCardHash ?? "") + "[/]:");
                 foreach (string change in remote.CardChanges) AnsiConsole.MarkupLine("    " + Markup.Escape(change));
             }
 

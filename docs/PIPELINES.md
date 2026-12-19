@@ -110,19 +110,19 @@ fields are in [EMPLOYEES.md](EMPLOYEES.md#fields).
 
 **Mission**:
 - `EmployeeName`, `EmployeeId` and `Duty`: who does the mission and which duty it carries. A mission without an employee counts as `Build`.
-- `DependsOnMissionId` (string?) -- Mission ID this mission depends on. Cannot be assigned until dependency completes.
-- `RequiresReview` / `ReviewDenyAction` -- Copied from the owning pipeline stage when the mission is created.
-- `WaitForVoyageWorkers` (bool) -- Set by an Architect plan to defer a worker until the voyage's other workers settle.
-- `ParentMissionId` (string?), `BranchStrategy`, `OwnedPaths`, `Depth` -- The mission hierarchy (v1.3.0); see [Mission hierarchy](#mission-hierarchy).
+- `DependsOnMissionId` (string?): Mission ID this mission depends on. Cannot be assigned until dependency completes.
+- `RequiresReview` / `ReviewDenyAction`: Copied from the owning pipeline stage when the mission is created.
+- `WaitForVoyageWorkers` (bool): Set by an Architect plan to defer a worker until the voyage's other workers settle.
+- `ParentMissionId` (string?), `BranchStrategy`, `OwnedPaths`, `Depth`: The mission hierarchy (v1.3.0); see [Mission hierarchy](#mission-hierarchy).
 
 **Captain**:
 - `AllowedDuties` (list): duties this captain may do. Empty means every duty.
 
 **Voyage**:
-- `PipelineId` (string?) -- The pipeline the voyage ran (2.0.0). Voyages created before 2.0.0 have none.
+- `PipelineId` (string?): The pipeline the voyage ran (2.0.0). Voyages created before 2.0.0 have none.
 
 **Fleet / Vessel**:
-- `DefaultPipelineId` (string?) -- Default pipeline for dispatches to this fleet/vessel.
+- `DefaultPipelineId` (string?): Default pipeline for dispatches to this fleet/vessel.
 
 ---
 
@@ -132,7 +132,7 @@ fields are in [EMPLOYEES.md](EMPLOYEES.md#fields).
 
 | Name | Template | Description |
 |------|----------|-------------|
-| Worker | `employee.worker` | Standard mission executor -- writes code, makes changes, commits |
+| Worker | `employee.worker` | Standard mission executor: writes code, makes changes, commits |
 | Architect | `employee.architect` | Plans work, decomposes goals into missions in one `armada-plan` JSON block (contract version 4) |
 | Product Manager | `employee.product_manager` | Shapes the product picture, clarifies user outcomes, turns work into durable requirements |
 | Usability Engineer | `employee.usability_engineer` | Improves usability, edge-case experience, and consistency with the surrounding product |
@@ -214,7 +214,7 @@ replaces the stage employee.
 
 ## 5. Pipeline Resolution
 
-The Admiral resolves which pipeline to use in `ResolvePipelineAsync`. Resolution follows a strict precedence order -- **highest priority wins**:
+The Admiral resolves which pipeline to use in `ResolvePipelineAsync`. Resolution follows a strict precedence order, **highest priority first**:
 
 | Priority | Source | How to Set |
 |----------|--------|------------|
@@ -225,8 +225,8 @@ The Admiral resolves which pipeline to use in `ResolvePipelineAsync`. Resolution
 
 ```
 1. If pipelineId is provided (explicit dispatch override):
-   a. Try ReadAsync(pipelineId)      -- lookup by ID
-   b. Try ReadByNameAsync(pipelineId) -- lookup by name (convenience)
+   a. Try ReadAsync(pipelineId): lookup by ID
+   b. Try ReadByNameAsync(pipelineId): lookup by name (convenience)
    c. If found, use it (highest priority)
    d. If not found: reject the dispatch (PipelineNotFoundException; REST and MCP
       validation report PipelineNotFound first). The defaults below are NOT used.
@@ -323,7 +323,7 @@ if (!String.IsNullOrEmpty(mission.DependsOnMissionId))
     Mission? dependency = await _Database.Missions.ReadAsync(mission.DependsOnMissionId);
     if (dependency == null) return false;
     if (dependency.Status != Complete && dependency.Status != WorkProduced)
-        return false;  // Dependency not satisfied -- skip assignment
+        return false;  // Dependency not satisfied: skip assignment
     if (dependency.Status == WorkProduced && !IsPipelineHandoffPrepared(mission, dependency))
         return false;  // Handoff (branch + context) not written yet
 }
@@ -504,15 +504,15 @@ When a mission reaches `WorkProduced` status (and is not waiting at a review gat
 ### Stage-lag branch hardening
 
 Before handing off, the handoff force-advances the shared branch to the prior
-stage's produced commit. A stage's dock can end on a **detached HEAD** -- its
+stage's produced commit. A stage's dock can end on a **detached HEAD**: its
 commit lives at the dock's live `HEAD` but the shared branch ref still points at
 the older commit. Because the next stage reuses that same branch, it would
 otherwise check out stale code and miss the prior stage's work.
 
 `HardenStageBranchAsync` resolves the completed stage's dock's live `HEAD`
 (`IGitService.GetHeadCommitHashAsync`) and lifts it onto the branch ref via
-`IGitService.ForceAdvanceBranchAsync` (a `git update-ref`, which -- unlike
-`git branch -f` -- tolerates a branch that is checked out or detached in a
+`IGitService.ForceAdvanceBranchAsync` (a `git update-ref`, which, unlike
+`git branch -f`, tolerates a branch that is checked out or detached in a
 worktree sharing the repository). The step is best-effort: a git failure is
 logged and the handoff continues. Architect fan-out does not use it, because the
 worker missions it produces start on fresh branches.
@@ -548,8 +548,7 @@ Every stage's output contract comes from one place, `StageOutputContract` (Armad
 the sections the Test Engineer, Linter, Usability Engineer and Product Manager report, the Judge's sections and
 accepted verdict lines (generated from `JudgeVerdictEnum`, including `SPEC_CONFLICT`), and the Architect's contract
 version 4 plan with a complete JSON example and a field table generated from the plan models. The mission instructions
-state it once, under `## Output Contract`, at the end of the file (since RS-6.11; RS-6.1 placed it after the employee
-prompt); employee templates (Current, Lean and Compact),
+state it once, under `## Output Contract`, at the end of the file. Employee templates (Current, Lean and Compact),
 captain instructions and the runtime signals list no longer repeat it, and markers are shown on their own lines rather
 than in backticks. The launch prompt's one-line role summary and the format repair turn use the same source.
 
@@ -560,7 +559,7 @@ sentence states it twice; remove that sentence from the template to state it onc
 ### How the instructions file is composed
 
 Every launch kind (a first run, a rework round, an output repair rerun and a rescue) builds its instructions file the
-same way (`InstructionsComposer`, RS-6.11). The employee template is chosen first and its declared slots decide where the
+same way (`InstructionsComposer`). The employee template is chosen first and its declared slots decide where the
 prior stage's handoff goes: a template that contains `{PreviousStageOutput}` (Judge, Test Engineer, Linter) carries the
 evidence, and the description's prior-stage section gets a note instead of a second copy; a template without the slot
 (for example an operator-edited one) gets the evidence in the description, or, when the description has no prior-stage
@@ -867,20 +866,20 @@ Every route above has a command, such as `create_employee`, `enumerate_pipelines
 
 ### Pages
 
-- **Employees** (**Organization > Employees**, `/organization?tab=employees`; detail at `/employees/{id}`) -- List, create, edit, retire. Prompt template name is a dropdown.
-- **Pipelines** (**Configuration > Pipelines**, `/configuration?tab=pipelines`; detail at `/pipelines/{name}`) -- List, create, edit with up/down stage reordering. Employee name is a dropdown, and each stage has review-gate and deny-action settings; the stage chain shows `[review]` on gated stages.
-- **Compose a pipeline** (`/pipelines/compose`, from **Pipelines**) -- Put steps together for one piece of work, see the policy's objections beside each step, then use the result in Dispatch or save it under a name.
-- **Prompt Templates** (**Configuration > Prompts**, `/configuration?tab=prompts`) -- List with a category filter. Click to open the two-column editor.
-- **Prompt Template Editor** (`/prompt-templates/{name}`) -- Monospace editor + parameter reference panel with click-to-insert.
+- **Employees** (**Organization > Employees**, `/organization?tab=employees`; detail at `/employees/{id}`): List, create, edit, retire. Prompt template name is a dropdown.
+- **Pipelines** (**Configuration > Pipelines**, `/configuration?tab=pipelines`; detail at `/pipelines/{name}`): List, create, edit with up/down stage reordering. Employee name is a dropdown, and each stage has review-gate and deny-action settings; the stage chain shows `[review]` on gated stages.
+- **Compose a pipeline** (`/pipelines/compose`, from **Pipelines**): Put steps together for one piece of work, see the policy's objections beside each step, then use the result in Dispatch or save it under a name.
+- **Prompt Templates** (**Configuration > Prompts**, `/configuration?tab=prompts`): List with a category filter. Click to open the two-column editor.
+- **Prompt Template Editor** (`/prompt-templates/{name}`): Monospace editor + parameter reference panel with click-to-insert.
 
 ### Pipeline fields on other pages
 
-- **Vessel Detail** -- `Default Pipeline` dropdown (not a text field)
-- **Fleet Detail** -- `Default Pipeline` dropdown
-- **Captain Detail** -- the allowed duties
-- **Mission Detail** -- `Employee` field, `Depends On` link to dependency mission, **Resolve Review** for a mission waiting at a review gate
-- **Dispatch** -- Pipeline dropdown showing stage names
-- **Voyage Create** -- Pipeline dropdown
+- **Vessel Detail**: `Default Pipeline` dropdown (not a text field)
+- **Fleet Detail**: `Default Pipeline` dropdown
+- **Captain Detail**: the allowed duties
+- **Mission Detail**: `Employee` field, `Depends On` link to dependency mission, **Resolve Review** for a mission waiting at a review gate
+- **Dispatch**: Pipeline dropdown showing stage names
+- **Voyage Create**: Pipeline dropdown
 
 ### Navigation
 
@@ -901,7 +900,7 @@ Set a default pipeline on a vessel so all dispatches to it use a specific workfl
 
 ### Per-Fleet Default
 
-Set at the fleet level -- applies to all vessels in the fleet unless overridden:
+Set at the fleet level. It applies to all vessels in the fleet unless overridden:
 
 ```jsonc
 // update_fleet

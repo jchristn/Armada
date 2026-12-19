@@ -217,7 +217,7 @@ reason.
 ### What is taken out of what a run says
 
 While a run lasts and for a day after, Armada replaces every value that was handed out with `[REDACTED]` in captain output and
-logs, check output, tool arguments, events, messages, memories, signals, missions and their diffs, agent tasks, the black box,
+logs, check output, tool arguments, events, messages, memories, missions and their diffs, agent tasks, the black box,
 socket broadcasts, trace attributes, text sent to other Admirals, and what a Harbor sends. It finds the value whole or split over
 pieces of output, each line of a value with several lines, and its base64, URL, JSON, HTML and hex forms. A binary artifact that
 contains a value is refused.

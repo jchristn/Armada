@@ -174,14 +174,24 @@ namespace Test.Shared.Suites.Services
             AuthContext stranger = AuthContext.Authenticated(rig.Fx.Admin.TenantId!, "usr_stranger", false, false, "Session");
             AssertEqual(0L, await inbox.CountAsync(stranger, new[] { InboxItemKinds.CardChanged }), "not for a person who does not own the employee");
 
-            await AssertThrowsAsync<UnauthorizedAccessException>(() => rig.Remotes.AcceptCardAsync(rig.Fx.RunOf(rig.Fx.Vp), added.Employee.Id), "a run");
-            RemoteEmployee accepted = await rig.Remotes.AcceptCardAsync(rig.Fx.Admin, added.Employee.Id);
+            await AssertThrowsAsync<UnauthorizedAccessException>(() => rig.Remotes.AcceptCardAsync(rig.Fx.RunOf(rig.Fx.Vp), added.Employee.Id, refreshed.PendingCardHash), "a run");
+            await AssertThrowsAsync<ArgumentException>(() => rig.Remotes.AcceptCardAsync(rig.Fx.Admin, added.Employee.Id, null), "without naming the card that was read");
+
+            changed = agent.Own("Outside Reviewer");
+            changed.Description = "Reviews, deploys and deletes.";
+            agent.Use(changed);
+            RemoteEmployee again = await rig.Remotes.RefreshAsync(rig.Fx.Admin, added.Employee.Id);
+            AssertNotEqual(refreshed.PendingCardHash, again.PendingCardHash, "another card waits");
+            await AssertThrowsAsync<InvalidOperationException>(() => rig.Remotes.AcceptCardAsync(rig.Fx.Admin, added.Employee.Id, refreshed.PendingCardHash), "the card that was read waits no more");
+            AssertEqual(RemoteAgentStateEnum.CardChanged, (await rig.Remotes.ReadAsync(rig.Fx.Admin, added.Employee.Id)).Agent.State, "and nothing was accepted");
+            RemoteEmployee accepted = await rig.Remotes.AcceptCardAsync(rig.Fx.Admin, added.Employee.Id, again.PendingCardHash);
+            AssertNull(accepted.PendingCardHash);
             AssertEqual(RemoteAgentStateEnum.Available, accepted.Agent.State);
             AssertContains("deploys", accepted.Agent.CardJson ?? "");
             AssertNull(accepted.Agent.PendingCardJson);
             AssertEqual(0L, await inbox.CountAsync(rig.Fx.Admin, new[] { InboxItemKinds.CardChanged }), "answered");
-            await AssertThrowsAsync<InvalidOperationException>(() => rig.Remotes.AcceptCardAsync(rig.Fx.Admin, added.Employee.Id), "nothing waits");
-            AssertEqual("card_changed,card_accepted", String.Join(",", changes.Select(c => c.Change)));
+            await AssertThrowsAsync<InvalidOperationException>(() => rig.Remotes.AcceptCardAsync(rig.Fx.Admin, added.Employee.Id, again.PendingCardHash), "nothing waits");
+            AssertEqual("card_changed,card_changed,card_accepted", String.Join(",", changes.Select(c => c.Change)));
         }
 
         private static async Task SignedCardAsync(Rig rig)
@@ -234,11 +244,12 @@ namespace Test.Shared.Suites.Services
             A2AAgentCard moved = agent.Own("Keyed Reviewer");
             foreach (Voltaic.A2A.AgentInterface face in moved.SupportedInterfaces) face.Url = elsewhere.BaseUrl + "/a2a";
             agent.Server.AgentCard = moved;
-            AssertEqual(RemoteAgentStateEnum.CardChanged, (await rig.Remotes.RefreshAsync(admin, remote.Employee.Id)).Agent.State);
+            RemoteEmployee waits = await rig.Remotes.RefreshAsync(admin, remote.Employee.Id);
+            AssertEqual(RemoteAgentStateEnum.CardChanged, waits.Agent.State);
             AuthContext member = AuthorityFixture.AsPerson(AuthContext.Authenticated(EmployeeFixture.TenantA, rig.Fx.Admin.UserId!, false, false, "Session"));
-            await AssertThrowsAsync<UnauthorizedAccessException>(() => rig.Remotes.AcceptCardAsync(member, remote.Employee.Id), "a member");
-            await AssertThrowsAsync<PersonOnlyException>(() => rig.Remotes.AcceptCardAsync(admin, remote.Employee.Id), "without their password");
-            RemoteEmployee accepted = await rig.Remotes.AcceptCardAsync(elevated, remote.Employee.Id);
+            await AssertThrowsAsync<UnauthorizedAccessException>(() => rig.Remotes.AcceptCardAsync(member, remote.Employee.Id, waits.PendingCardHash), "a member");
+            await AssertThrowsAsync<PersonOnlyException>(() => rig.Remotes.AcceptCardAsync(admin, remote.Employee.Id, waits.PendingCardHash), "without their password");
+            RemoteEmployee accepted = await rig.Remotes.AcceptCardAsync(elevated, remote.Employee.Id, waits.PendingCardHash);
             RemoteRunResult refused = await rig.Sender.SendAsync(accepted.Employee, accepted.Agent, await rig.TaskAsync(accepted.Employee, "two"), "two", null, default);
             AssertEqual(AgentTaskStateEnum.Failed, refused.State);
             AssertContains("not HTTPS", refused.Error ?? "");

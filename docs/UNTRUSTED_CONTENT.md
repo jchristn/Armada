@@ -45,7 +45,6 @@ mark, Armada adds the explanation while it builds the prompt. The stored templat
 | `mission.instructions`, `mission.launch_prompt` | An imported issue or pull request in a mission's title or description |
 | `mission.resume_note`, `mission.rescue_brief` | Output of the check that failed |
 | `mission.tier_up_note` | The end of the last attempt's output, and the output of its failed check |
-| `objective.refinement`, `planning.session` | An imported backlog item |
 | `fleet.categorization` | The start of each repository's README |
 | `blackbox.summary`, `blackbox.brief` | Failure reasons, exception messages, command output, git errors |
 | `ask.work_report` | Output of a failed check |
@@ -87,7 +86,8 @@ the event list by type to find the runs that read outside text:
 curl -H "Authorization: Bearer $TOKEN" "$ADMIRAL/api/v1/events?type=mission.untrusted_input"
 ```
 
-The event is a record. Nothing is refused because of it yet.
+Work that read such text asks a person before it posts where outsiders read, unless its authority says `AfterUntrusted`
+([PUBLISHING.md](PUBLISHING.md#outward-posts)).
 
 ## Add an entry point
 

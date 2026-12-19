@@ -74,7 +74,8 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 #### Work
 
 - **Plans say who does each slice and why it fits.** A slice too large for its captain is found before dispatch, and you can
-  give a slice to somebody else. See `docs/WORK_BREAKDOWN.md`.
+  give a slice to somebody else. A builder that finds its slice wrong waits until the planner has changed the plan. See
+  `docs/WORK_BREAKDOWN.md`.
 - **Work without a repository**, in a scratch workspace or none, with stored artifacts. See `docs/WORKSPACES.md` and
   `docs/ARTIFACTS.md`.
 - **Tool servers** are registered once and granted to employees, and run on the Admiral or on a Harbor. See
@@ -127,9 +128,12 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   2.0.
 - **`/openapi.json` is OpenAPI 3.1** with a schema for every request and answer, and nearly every route has a WebSocket
   command. [ERRORS.md](docs/ERRORS.md) and [CLI_REFERENCE.md](docs/CLI_REFERENCE.md) list every error code and command.
+- **A place to try 2.0.** `docs/REVIEW_2.0.md` starts an Admiral with sample data by one command, with stand-ins for the agent
+  CLIs, and walks through the version.
 - **Safe retries.** Calls that create something take an `Idempotency-Key` header, or `idempotencyKey` over MCP.
 - **Tool lists stay inside a token budget.** A caller sees the MCP tools it may use and is likely to need; `find_tools`
-  searches and calls the rest. A model whose context window cannot hold its prompt and tools is refused before it starts.
+  searches the rest, and `call_read_tool` and `call_acting_tool` run what it finds. A person's list always holds every tool that
+  deletes, approves or publishes. A model whose context window cannot hold its prompt and tools is refused before it starts.
 - **TypeScript and Python clients** in `sdk/typescript` and `sdk/python`. Neither is in a public registry yet. See
   `docs/SDKS.md`.
 
@@ -155,6 +159,8 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   row, so nothing repeats or goes missing while rows arrive. See `docs/ENUMERATION.md`.
 - **What a list cannot read is refused (breaking).** An unknown filter answers `UnknownFilter`, and an unknown status, date or
   order answers `FilterValueInvalid`. 1.x ignored it or returned an empty list.
+- **A voyage needs a vessel and a mission (breaking).** `POST /api/v1/voyages` without them answers `400`, unless `Draft`
+  (`draft` over MCP) is true. 1.x made an empty voyage and dropped the missions of a request that named no vessel.
 - **More requests are checked (breaking).** A mission on its own refuses the fields of a voyage and needs a title or a
   description. A stage for an employee or a duty that nobody has is refused instead of running without a check.
   `POST /api/v1/blackbox/storage/migrate` needs `To`. A vessel's `RepoUrl` may not start with `-` or hold spaces.
@@ -203,6 +209,19 @@ Nothing. What 1.x had deprecated is removed.
 
 - A deployment approved twice at once could run twice, and one whose call was cut off stayed Running. The second call is now
   refused, and the cut-off one ends as Failed.
+- A mission whose run had ended when the Admiral stopped could stay unfinished, because its checks never ran. They run again
+  after the restart, before anything lands.
+- A pull request was opened against the repository's default branch, whatever default branch the vessel names. A landing that
+  was cut off after it opened one failed when it ran again; it now uses the open pull request.
+- With more than ten open pull requests, the others were never checked for a merge.
+- Cancelling a merge queue entry while it was being pushed could mark landed work as Cancelled, and a long merge queue test held
+  up dispatch and recovery.
+- A landing deleted the mission branch before it stored the result, so one that was cut off there could not run again.
+- A fleet action cut off while it dispatched a repository could dispatch it twice. That repository now ends as Failed and says to
+  check for a voyage first.
+- Retry Failed on a voyage made new missions beside the failed ones. It now starts the failed missions again, with the stages that
+  waited for them.
+- A memory search did not look at the key or the summary of a memory.
 - Cancelling a mission at the moment it started could report a cancel that did not happen.
 - A captain with a runtime login could be sent to a Harbor without that login. It now waits for its login's Harbor.
 - A Claude Code permission prompt ended after 300 seconds whatever the setting said.

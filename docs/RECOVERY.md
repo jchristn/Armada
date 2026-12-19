@@ -59,16 +59,13 @@ code are lost, because they went to the old process, so it is judged by what sti
 - When its process ends after it handed in its result with a submit tool, the stage goes on with that result. Without a result
   it is a process exit, with that allowance.
 
-Upgrading from 1.6.0 starts every counter at 0. 1.6.0 had one shared counter, so a stage that had used its stall
-recoveries could be failed by a single restart; that is gone.
-
 ## Stage time budgets
 
 A stage can carry a **first-response timeout** (how long one model call may take to start answering) and a **stage
 budget** (the wall-clock minutes the stage may run on one captain, across relaunches, not counting time it waits for
 a captain; a reroute or tier-up for time starts the next captain with the full budget). Both
 resolve narrowest first: pipeline stage, employee, captain, model endpoint (first response only), server default. A
-stage with neither set behaves as in 1.6.0. Two first-response timeouts on one captain
+stage with neither set at any level has no such limit. Two first-response timeouts on one captain
 (`FirstResponseTimeoutsPerOverrun`) count as an overrun.
 
 The overrun action decides what happens next:
@@ -91,6 +88,12 @@ proposal), `AwaitingAnswer` (an escalation) or `AwaitingAmendment` (a changed pl
 holds no captain, so a restart, a lost Harbor or a timeout does not touch it and spends no allowance. The worktree is kept for
 `waiting.dockKeepMinutes` (30) and then given back. The answer returns the stage to `Pending`. A cancelled mission or voyage
 ends it. See [CAPTAINS.md](CAPTAINS.md#when-nobody-answers) and [ESCALATIONS.md](ESCALATIONS.md#waiting-work).
+
+## Finished runs that Armada had not handled yet
+
+When Armada stops after a run ended, and before its checks, its review or its landing were done, it goes on with them after the
+restart. The run is not repeated. The same holds for a review that a person had decided. After three restarts in the middle of
+the same mission the mission fails with the category `Infra`, and you can restart it.
 
 ## Turns
 

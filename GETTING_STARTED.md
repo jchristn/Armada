@@ -52,7 +52,7 @@ shows it and `armada server stop` stops it. The password of `admin@armada` is ma
 `~/.armada/first-sign-in.txt` until somebody signs in with it. Choose your own instead by setting
 `ARMADA_INITIAL_ADMIN_PASSWORD` before the first start. You sign in once: the CLI and the terminal UI share the session.
 
-If you want Armada managed as a local deployment on your machine instead of a foreground terminal process, use the source-deployment scripts:
+To start Armada when you sign in to the computer, use the deployment scripts of a source checkout:
 
 | Task | Linux | macOS | Windows |
 |------|-------|-------|---------|
@@ -67,12 +67,6 @@ The scripts build for `net10.0`, the only framework Armada targets; .NET 8 is no
 These scripts publish `Armada.Server` into `~/.armada/bin` on Linux and macOS, or `%USERPROFILE%\.armada\bin` on Windows, and deploy dashboard assets into `~/.armada/dashboard` or `%USERPROFILE%\.armada\dashboard`.
 
 The remove scripts unregister the user-scoped startup entry or service, but they do not delete the published files under `~/.armada` or `%USERPROFILE%\.armada`.
-
-Repo-relative deployment script paths:
-
-- Linux: `scripts/linux/install-startup.sh`, `scripts/linux/update-startup.sh`, `scripts/linux/healthcheck-server.sh`
-- macOS: `scripts/macos/install-startup.sh`, `scripts/macos/update-startup.sh`, `scripts/macos/healthcheck-server.sh`
-- Windows: `scripts/windows/install-startup.bat`, `scripts/windows/update-startup.bat`, `scripts/windows/healthcheck-server.bat`
 
 ## Your first executive's answer
 
@@ -261,7 +255,7 @@ git remote add origin https://github.com/you/bookshelf.git
 git push -u origin main
 ```
 
-A local-only repo works fine too - agents work in local worktrees.
+A local-only repo works too: agents work in local worktrees.
 
 ### Launch the orchestrator
 
@@ -307,7 +301,7 @@ Each running mission takes one captain slot. A CLI captain such as Claude Code h
 
 > Check voyage status.
 
-You'll see each mission's status - Pending, InProgress, or Complete.
+You'll see each mission's status: Pending, InProgress, or Complete.
 
 > Show the diff for the book CRUD mission.
 
@@ -332,7 +326,7 @@ Armada tests and merges each branch into main in order. Your project is built.
 ## When a mission fails
 
 Every failed mission or voyage gets a black box entry that says where it failed, how, why, and what to do next. Open
-the mission in the dashboard and read its Black box panel; **Copy FIX THIS** copies a brief you can paste straight into
+the mission in the dashboard and read its Black box panel; **Copy Markdown** copies a brief you can paste straight into
 a coding agent, and **Ask an Executive About This Failure** opens a conversation with an executive, with the question already written. Without the
 dashboard, `curl -H "Authorization: Bearer <token>" "http://localhost:7890/api/v1/missions/msn_mvu1fjp0_9Wd6Uuyp262/blackbox/brief"`
 returns the same brief as Markdown, and from Claude Code you can ask:
@@ -380,7 +374,7 @@ armada log captain-1
 
 ## Next Steps
 
-**CLI** - The most used commands. Every command is in [docs/CLI_REFERENCE.md](docs/CLI_REFERENCE.md).
+**CLI.** The most used commands. Every command is in [docs/CLI_REFERENCE.md](docs/CLI_REFERENCE.md).
 
 ```
 armada login                   Sign in
@@ -416,24 +410,24 @@ armada model-profile list|show|update
 armada battery  runs|cancel|report
 ```
 
-**Configuration** - `armada config show` to see all settings. Key ones: `MaxCaptains` (concurrent agents), `StallThresholdMinutes` (stall detection), `LandingMode`, `DefaultRuntime`.
+**Configuration.** `armada config show` to see all settings. Key ones: `MaxCaptains` (concurrent agents), `StallThresholdMinutes` (stall detection), `LandingMode`, `DefaultRuntime`.
 
-**Web dashboard** - Built-in web UI with live dashboards, diff viewer, log viewer, and settings editor. Served by the Admiral server at `http://localhost:7890/dashboard/`.
+**Web dashboard.** Built-in web UI with live dashboards, diff viewer, log viewer, and settings editor. Served by the Admiral server at `http://localhost:7890/dashboard/`.
 
-**REST API** - Full CRUD on port 7890 under `/api/v1/`. See [docs/REST_API.md](docs/REST_API.md).
+**REST API.** Full CRUD on port 7890 under `/api/v1/`. See [docs/REST_API.md](docs/REST_API.md).
 
-**MCP tools** - Tools for fleets, vessels, voyages, missions, employees, executives, authority, the merge queue, the backlog and the rest of Armada. Any MCP client can orchestrate Armada. See [docs/MCP_API.md](docs/MCP_API.md) and [docs/CLAUDE_CODE_AS_ORCHESTRATOR.md](docs/CLAUDE_CODE_AS_ORCHESTRATOR.md).
+**MCP tools.** Tools for fleets, vessels, voyages, missions, employees, executives, authority, the merge queue, the backlog and the rest of Armada. Any MCP client can orchestrate Armada. See [docs/MCP_API.md](docs/MCP_API.md) and [docs/CLAUDE_CODE_AS_ORCHESTRATOR.md](docs/CLAUDE_CODE_AS_ORCHESTRATOR.md).
 
-**Open models in the same pipeline** - Run Qwen3.8 or another open model through an `ApiEndpoint` captain next to
+**Open models in the same pipeline.** Run Qwen3.8 or another open model through an `ApiEndpoint` captain next to
 Opus and GPT-6.1. Give an employee a ladder so stuck work moves up to a stronger model, and keep the
 pipeline's Judge strength rule on so a weak Judge cannot approve strong work. See [docs/OPEN_MODELS.md](docs/OPEN_MODELS.md).
 
-**More than one account per CLI** - Bind captains to runtime logins to run three Claude subscriptions, or a Codex
+**More than one account per CLI.** Bind captains to runtime logins to run three Claude subscriptions, or a Codex
 subscription next to a Codex API key, on one machine. Each captain runs as its own account, a usage limit pauses only
 the captains on that account, and a dispatch can ask for the login with the most headroom. Captains without a login
 keep using the machine's default sign-in. See [docs/RUNTIME_LOGINS.md](docs/RUNTIME_LOGINS.md).
 
-**Remote Admiral** - Run the Admiral on a server and use it from other machines: `armada profile add prod --server https://armada.example.com --token <bearer>`, then `--profile prod` (or `armada profile use prod`) on any command, `armada tui --profile prod`, and `armada mcp install --profile prod` for MCP clients. See [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md).
+**Remote Admiral.** Run the Admiral on a server and use it from other machines: `armada profile add prod --server https://armada.example.com --token <bearer>`, then `--profile prod` (or `armada profile use prod`) on any command, `armada tui --profile prod`, and `armada mcp install --profile prod` for MCP clients. See [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md).
 
 ---
 
@@ -481,7 +475,7 @@ The effective access tiers are:
 - `IsAdmin = false`, `IsTenantAdmin = true`: full access within the user's tenant, including user and credential management in that tenant.
 - `IsAdmin = false`, `IsTenantAdmin = false`: regular-user access limited to tenant-scoped visibility plus self-service on that user's own account and credentials.
 
-Operational records are owned by both tenant and user. Armada persists and indexes those ownership columns consistently across SQLite and PostgreSQL.
+Operational records are owned by both tenant and user.
 
 `IsProtected` is server-controlled for tenants, users, and credentials. Protected objects cannot be deleted directly, and immutable fields such as IDs, ownership columns, and creation timestamps are preserved by the API on update.
 

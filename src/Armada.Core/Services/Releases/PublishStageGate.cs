@@ -85,6 +85,16 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <summary>
+        /// Whether the launch of a mission was refused and its release has not taken that up yet.
+        /// </summary>
+        /// <param name="missionId">Mission.</param>
+        /// <returns>True when a refusal waits.</returns>
+        public bool HasRefusal(string missionId)
+        {
+            return _Refusals.ContainsKey(missionId);
+        }
+
+        /// <summary>
         /// Why the launch of a mission was refused, once.
         /// </summary>
         /// <param name="missionId">Mission.</param>

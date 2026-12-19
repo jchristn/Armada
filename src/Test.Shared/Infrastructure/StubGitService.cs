@@ -124,7 +124,7 @@ namespace Test.Shared.Infrastructure
             return Task.CompletedTask;
         }
 
-        public Task<string> CreatePullRequestAsync(string worktreePath, string title, string body, CancellationToken token = default)
+        public Task<string> CreatePullRequestAsync(string worktreePath, string title, string body, string? baseBranch = null, CancellationToken token = default)
         {
             if (ShouldThrowOnCreatePr) throw new InvalidOperationException("Simulated PR creation failure");
             PrCalls.Add(title);

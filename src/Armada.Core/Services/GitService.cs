@@ -333,14 +333,29 @@ namespace Armada.Core.Services
         /// <summary>
         /// Create a pull request using the gh CLI.
         /// </summary>
-        public async Task<string> CreatePullRequestAsync(string worktreePath, string title, string body, CancellationToken token = default)
+        public async Task<string> CreatePullRequestAsync(string worktreePath, string title, string body, string? baseBranch = null, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(worktreePath)) throw new ArgumentNullException(nameof(worktreePath));
             if (String.IsNullOrEmpty(title)) throw new ArgumentNullException(nameof(title));
 
             _Logging.Debug(_Header + "creating PR: " + title);
 
-            string createOutput = await Processes.RunProcessAsync(worktreePath, _GhExecutable, "pr", "create", "--title", title, "--body", body ?? "").ConfigureAwait(false);
+            List<string> create = new List<string> { "pr", "create", "--title", title, "--body", body ?? "" };
+            if (!String.IsNullOrWhiteSpace(baseBranch)) create.AddRange(new[] { "--base", baseBranch });
+            string createOutput;
+            try
+            {
+                createOutput = await Processes.RunProcessAsync(worktreePath, _GhExecutable, create.ToArray()).ConfigureAwait(false);
+            }
+            catch (GitCommandException)
+            {
+                // An earlier landing that was cut off may have opened it.
+                GitProcessResult existing = await Processes.ExecuteProcessAsync(worktreePath, _GhExecutable, _NoMatch, token, "pr", "view", "--json", "url,state").ConfigureAwait(false);
+                GhPullRequestView? open = existing.Succeeded ? DeserializeGh(existing.StandardOutput) : null;
+                if (open == null || !String.Equals(open.State, "OPEN", StringComparison.OrdinalIgnoreCase) || !IsAbsoluteHttpUrl(open.Url)) throw;
+                _Logging.Info(_Header + "the branch has an open PR already: " + open.Url);
+                return open.Url!.Trim();
+            }
 
             // Read the URL back as structured data rather than from the create command's console text.
             string? prUrl = null;

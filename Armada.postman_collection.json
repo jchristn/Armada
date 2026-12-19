@@ -650,6 +650,10 @@
             "value": ""
         },
         {
+            "key": "pendingCardHash",
+            "value": ""
+        },
+        {
             "key": "remoteAgentUrl",
             "value": "http://127.0.0.1:4919"
         },
@@ -30684,7 +30688,19 @@
                             "raw": "{}"
                         }
                     },
-                    "response": []
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const card = pm.response.json().PendingCardHash;",
+                                    "if (card) pm.collectionVariables.set('pendingCardHash', card);"
+                                ]
+                            }
+                        }
+                    ]
                 },
                 {
                     "name": "Accept the Changed Card",
@@ -30709,10 +30725,10 @@
                                 "accept-card"
                             ]
                         },
-                        "description": "Use the changed card. A person's act; 409 when no change waits.",
+                        "description": "Use the changed card that was read, named by its PendingCardHash. A person's act; 409 when no change waits or the card changed again.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{}"
+                            "raw": "{\"PendingCardHash\":\"{{pendingCardHash}}\"}"
                         }
                     },
                     "response": [],

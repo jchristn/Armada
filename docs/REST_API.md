@@ -7752,7 +7752,7 @@ is null unless an administrator sets it, and null means the global setting appli
 applied (six with `TierUpAfterResumes`), plus `ModelProfileId`. Stall recovery of a captain whose process stopped reporting keeps using
 `MaxRecoveryAttempts`.
 
-`Timeouts` holds per-model timeout overrides (RS-8.8). Each value is null unless set:
+`Timeouts` holds per-model timeout overrides. Each value is null unless set:
 
 | Field | Range | Overrides | Effect |
 |---|---|---|---|
@@ -7813,7 +7813,7 @@ curl "http://localhost:7890/api/v1/model-profiles/mdl_abc123/scorecard?employee=
 
 ## Model Alerts
 
-**Model alerts** (docs/MODEL_HETEROGENEITY.md, Alerts, Phase 5 item 3) turn the [Model scorecard](#model-scorecard) into
+**Model alerts** ([MODEL_HETEROGENEITY.md](MODEL_HETEROGENEITY.md)) turn the [Model scorecard](#model-scorecard) into
 inbox items. An evaluation pass (every `ModelAlerts.IntervalMinutes`, default 60, while `ModelAlerts.Enabled`; or on
 demand) computes the scorecard of every (model profile, employee) with production attempts in the last 30 days - and, with
 `ModelAlerts.IncludeVessels`, of each vessel on its own - and checks every revision group against the employee's
@@ -7884,7 +7884,7 @@ captain for every stage, and uses landing mode `None`. Each task is graded per i
 - `Mutation`: the tests must pass and kill every mutant.
 - `SeededSet`: findings matched against seeded defects; false positives are counted, and an expected Judge verdict
   can be required.
-- `Rubric`: recorded as `PendingEvaluation` with the raw output for the evaluator (Phase 5), after an optional
+- `Rubric`: recorded as `PendingEvaluation` with the raw output for the evaluator, after an optional
   `armada-plan` schema check.
 
 A task whose toolchain the Harbor lacks is `CouldNotRun`, never `Failed`, and later tasks of the run that need the
@@ -10061,7 +10061,7 @@ code `Frozen`, `ThreadClosed` or `GuardTripped`. The state filter of consults ta
 | POST | `/api/v1/remote-employees` | Fetch an agent's card and hire it as an employee (`RemoteEmployeeRequest`). Needs Hire for the manager |
 | GET | `/api/v1/remote-employees/{id}` | A `RemoteEmployee`: the employee, its agent and the changes of a card that waits |
 | POST | `/api/v1/remote-employees/{id}/refresh` | Fetch the card again |
-| POST | `/api/v1/remote-employees/{id}/accept-card` | Accept the changed card. A person's act; `409` when no card waits |
+| POST | `/api/v1/remote-employees/{id}/accept-card` | Accept the changed card that was read (`RemoteCardAcceptRequest`: the `PendingCardHash` of the `RemoteEmployee`). A person's act; `409` when no card waits or it changed again since |
 | POST | `/api/v1/remote-employees/{id}/hire` | Accept an announced draft into a tree (`RemoteHireRequest`) |
 | POST | `/api/v1/remote-employees/announcements` | A peer announces an agent with a lifetime (`RemoteAnnouncement`); its bearer token is the peer credential, `401` without one |
 | GET | `/api/v1/employees/{id}/mcp-tool` | The `EmployeeTool` the employee is offered as; `404` when it is not |
@@ -10136,7 +10136,7 @@ change only those. An employee the caller may not see, another tenant's included
 
 Each priority has optional Runtime (AgentRuntimeEnum), Model (exact case-insensitive identifier, maximum 1024 characters), Endpoint (Mux endpoint name, case-insensitive, when Runtime is Mux; exact case-sensitive managed inference endpoint ID matching Captain.ModelEndpointId when Runtime is ApiEndpoint; maximum 1024 characters), MinimumTier (Economy, Standard, Premium), CaptainId (an exact captain, 1.6.0) and LoginId (an exact runtime login, 1.6.0). At least one field is required. Entries combine their fields with AND; array order defines priority. Other runtimes cannot specify Endpoint. For example, `{ "Runtime": "ApiEndpoint", "Endpoint": "mep_your_endpoint" }` restricts the priority to captains bound to that endpoint. Runtime ApiEndpoint without Endpoint preserves the legacy any-API-captain match. Invalid routing returns 400.
 
-`Ladder` (RS-5.6) lists captain classes, lowest rung first, that a work stage of this employee moves up when
+`Ladder` lists captain classes, lowest rung first, that a work stage of this employee moves up when
 its captain cannot finish: after its resumes are spent (or after the model profile's `TierUpAfterResumes`), after an
 `Unclassified` exit past its resume, after two unparsable tool calls in a row, after two iteration-limit stops in a row, after repeated no-op completions, or when
 the Judge rejects the work past the rework budget. The mission goes, on the same branch with the work so far, to the
@@ -10435,7 +10435,7 @@ Create a new pipeline with stages.
 | `Name` | string | yes | Pipeline name |
 | `Description` | string | no | Pipeline description |
 | `Stages` | array | yes | Ordered list of pipeline stages |
-| `JudgeStrength` | string | no | Judge strength rule (RS-8.7): `Wait` (default when omitted), `ProceedAndFlag` or `Off`. A Judge must be at least the highest tier among the stages it reviews; `Wait` holds it with a `judge_strength` blocker until such a captain is free, `ProceedAndFlag` runs the best available Judge and records a `mission.judge_strength_exception` event |
+| `JudgeStrength` | string | no | Judge strength rule: `Wait` (default when omitted), `ProceedAndFlag` or `Off`. A Judge must be at least the highest tier among the stages it reviews; `Wait` holds it with a `judge_strength` blocker until such a captain is free, `ProceedAndFlag` runs the best available Judge and records a `mission.judge_strength_exception` event |
 | `MaxArchitectSlices` | int | no | Most slices the pipeline's Architect may plan (1.7.0): 0 is unlimited (the 1.6.0 behavior), 1 to 50 caps it. Null or omitted uses the size probe's recommendation for the request (server defaults 1, 2 and 4 for Small, Medium and Large; see [OPERATIONS.md](OPERATIONS.md#sizing-the-plan)). A value outside 0 to 50 is 400 |
 | `MaxParallelSlices` | int | no | Most slices of one plan that run at once (1.7.0): 0 is no slice limit, 1 to 20 limits it. Null or omitted uses the server's `MaxParallelSlices` (default 2). Slices run together only when they are disjoint (see [PIPELINES.md](PIPELINES.md#parallel-slices)). A value outside 0 to 20 is 400 |
 
@@ -15040,7 +15040,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | POST | `/api/v1/remote-employees` | Add a remote employee | `RemoteEmployeeRequest` | Authenticated |
 | POST | `/api/v1/remote-employees/announcements` | Announce an agent | `RemoteAnnouncement` | NoAuthRequired |
 | GET | `/api/v1/remote-employees/{id}` | Get a remote employee |  | Authenticated |
-| POST | `/api/v1/remote-employees/{id}/accept-card` | Accept a changed Agent Card |  | Authenticated |
+| POST | `/api/v1/remote-employees/{id}/accept-card` | Accept a changed Agent Card | `RemoteCardAcceptRequest` | Authenticated |
 | POST | `/api/v1/remote-employees/{id}/hire` | Accept an announced remote employee | `RemoteHireRequest` | Authenticated |
 | POST | `/api/v1/remote-employees/{id}/refresh` | Refresh a remote employee's Agent Card |  | Authenticated |
 | POST | `/api/v1/reports/enumerate` | Enumerate reports | `ReportEnumerateRequest` | Authenticated |
@@ -15456,10 +15456,6 @@ Existing event reads expose `concurrency.limit_exceeded` from health-tick observ
 Global occupancy counts Assigned/InProgress in a single SQL snapshot. Runtime and endpoint accounting match admission, including staged legacy Working-state compatibility and normalized shared endpoint URLs. Different alias limits are ambiguous and stay unknown. Unchanged observations are deduplicated within the process; startup resets the baseline. Observation does not preempt running work.
 
 `mission.admission_stuck` is scoped to its mission and links to that mission. Its payload contains `ReadyObservations` (3), `MissionVersionUtc`, `BlockedSinceUtc` (when the mission first waited for this reason), and `LastResult` (the last dispatch result summary). It is raised when the same Pending version was attempted by three consecutive heartbeat dispatch passes and every admission gate was open each time, yet no captain claim landed (for example a lost claim, a lock timeout, or an assignment error). The monitor reads the typed result each dispatch attempt records and never evaluates admission itself, so it claims, launches and persists nothing. Dependency, capacity, memory, launch-policy, placement and launch-failure waits are typed blockers and do not count. It is an investigation signal, not an automatic retry or cancel. Unchanged episodes are deduplicated; a version change, a blocker, or a pass that skips the mission resets the count. Event endpoints and response fields remain unchanged.
-
-## v1.3.0 exclusive session ownership
-
-(2.0.0 removed planning and refinement sessions; this note is history.) Planning and backlog refinement reserved a captain atomically before provisioning or activating the session. They require an active idle captain with no execution slots; spare mission capacity does not permit an exclusive session. Competing creation keeps the existing REST conflict response (409) or MCP tool error and cannot release the winner. Runtime updates and stop/failure cleanup are scoped to the session id. Recovery reclaims an available captain or its matching owner; if another session or mission owns it, the recovering session fails with an ownership explanation while that work is preserved. Pending waiting links use the recorded session owner. No request fields or response shapes change.
 
 ## v1.3.0 mission worktree isolation
 

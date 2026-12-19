@@ -322,7 +322,9 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(expectedAtCrash, (await db.Missions.ReadAsync(dependent.Id).ConfigureAwait(false))!.BranchName, dependent.EmployeeName + " at the crash");
 
             MissionService after = CreateMissionService(db, settings, git);
+            await after.ResumeInterruptedCompletionsAsync().ConfigureAwait(false);
             await after.RecoverDanglingHandoffsAsync().ConfigureAwait(false);
+            AssertFalse((await db.Docks.ReadAsync(dock.Id).ConfigureAwait(false))!.Active, "the worker's dock no longer holds the branch the next stage needs");
 
             foreach (Mission dependent in new[] { testEngineer, judge })
             {
@@ -386,6 +388,7 @@ namespace Test.Shared.Suites.Services
 
             MissionService after = CreateMissionService(db, settings, git);
             after.OnGetMissionOutput = _ => plan;
+            await after.ResumeInterruptedCompletionsAsync().ConfigureAwait(false);
             await after.RecoverDanglingHandoffsAsync().ConfigureAwait(false);
             await after.RecoverDanglingHandoffsAsync().ConfigureAwait(false);
 

@@ -643,7 +643,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | POST | `/api/v1/remote-employees` | Authenticated | `RemoteEmployeeRequest` | 201 `RemoteEmployee`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/remote-employees/announcements` | NoAuthRequired | `RemoteAnnouncement` | 200 `RemoteAnnouncementResult`, 400, 401 `ApiErrorResponse` |  |
 | GET | `/api/v1/remote-employees/{id}` | Authenticated |  | 200 `RemoteEmployee`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
-| POST | `/api/v1/remote-employees/{id}/accept-card` | Authenticated |  | 200 `RemoteEmployee`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/remote-employees/{id}/accept-card` | Authenticated | `RemoteCardAcceptRequest` | 200 `RemoteEmployee`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/remote-employees/{id}/hire` | Authenticated | `RemoteHireRequest` (optional) | 200 `RemoteEmployee`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/remote-employees/{id}/refresh` | Authenticated |  | 200 `RemoteEmployee`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
 | POST | `/api/v1/reports/enumerate` | Authenticated | `ReportEnumerateRequest` (optional) | 200 `EnumerationResult<Report>`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
@@ -1679,9 +1679,9 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada release start` | `<VESSEL>*` | `--dry-run`, `--employee`, `--json`, `--profile`, `--server`, `--title`, `--token`, `--verbose` |
 | `armada release status` | `<RELEASE>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada release withdraw` | `<RELEASE>*` | `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
-| `armada remote accept` | `<employee>*` | `--duty`, `--json`, `--manager`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada remote accept` | `<employee>*` | `--card`, `--duty`, `--json`, `--manager`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada remote add` | `<endpoint>*` | `--credential-secret`, `--duty`, `--json`, `--manager`, `--mcp-tool`, `--name`, `--profile`, `--protocol`, `--server`, `--token`, `--verbose` |
-| `armada remote refresh` | `<employee>*` | `--duty`, `--json`, `--manager`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada remote refresh` | `<employee>*` | `--card`, `--duty`, `--json`, `--manager`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada report list` |  | `--below`, `--continuation-token`, `--employee`, `--health`, `--json`, `--kind`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada report show` | `<id>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada reset` |  | `--force\|-f`, `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
