@@ -186,8 +186,8 @@ namespace Armada.Server.Routes
                 Post("/hire-requests/enumerate", typeof(HireRequestEnumerateRequest), "*", "order"),
                 Post("/a2a/peers/enumerate", typeof(A2APeerEnumerateRequest), With(new string[] { "*", "state" }, _Dates)),
                 Post("/audit/agents/enumerate", typeof(AgentActQuery), "*"),
-                Pair("/memories", typeof(MemoryEnumerateRequest), With(new string[] { "*", "-memoryScope", "-employeeId", "-pinned", "vesselId", "voyageId", "missionId" }, _Owner, _Dates)),
-                Pair("/employees/{id}/memory", typeof(EmployeeMemoryEnumerateRequest), With(new string[] { "*", "-employeeId", "-scope", "vesselId" }, _Dates)),
+                Pair("/memories", typeof(MemoryEnumerateRequest), With(new string[] { "*", "-memoryScope", "-employeeId", "-pinned", "search", "vesselId", "voyageId", "missionId" }, _Owner, _Dates)),
+                Pair("/employees/{id}/memory", typeof(EmployeeMemoryEnumerateRequest), With(new string[] { "*", "-employeeId", "-scope", "search", "vesselId" }, _Dates)),
 
                 // Configuration
                 Pair("/pipelines", query, _Dates),
