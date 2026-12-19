@@ -171,7 +171,7 @@ body {
 }
 
 .sidebar-logo { height: 24px; width: auto; filter: none; }
-.sidebar-brand h1 {
+.sidebar-brand .sidebar-label {
     font-size: 1.1rem;
     font-weight: 700;
     letter-spacing: -0.02em;
@@ -7925,7 +7925,7 @@ tr.row-muted td { opacity: 0.72; }
 
 /* Empty states */
 .empty-state { padding: 1.25rem 1.4rem; margin: 0.5rem 0 1rem; }
-.empty-state-title { margin: 0 0 0.4rem; font-size: 1rem; }
+.empty-state-title { margin: 0 0 0.4rem; font-size: 1rem; font-weight: 600; }
 .empty-state-body { font-size: 0.875rem; }
 .empty-state-body p { margin: 0 0 0.4rem; }
 .empty-state-actions { margin-top: 0.75rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
@@ -9703,7 +9703,7 @@ td .row-actions { flex-wrap: nowrap; }
 .choice-list input[type="search"] { width: 100%; margin-bottom: 0.35rem; }
 .form-error { color: var(--red); font-size: 0.82rem; margin: 0.3rem 0 0; }
 .authority-preview { font-size: 0.85rem; }
-.authority-preview h4 { margin: 0.9rem 0 0.35rem; }
+.authority-preview h3 { margin: 0.9rem 0 0.35rem; font-size: 1em; }
 .authority-preview p { margin: 0 0 0.4rem; }
 .authority-preview-list { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; }
 .authority-preview-limits { display: block; }

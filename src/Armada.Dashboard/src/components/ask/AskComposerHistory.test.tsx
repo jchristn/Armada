@@ -30,7 +30,7 @@ function renderComposer() {
       onTextChange={onTextChange}
     />,
   );
-  const box = screen.getByRole('combobox', { name: 'Message' }) as HTMLTextAreaElement;
+  const box = screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
   return { box, onSend, onTextChange };
 }
 
@@ -202,7 +202,7 @@ describe('AskComposer prompt history', () => {
     const { box } = renderComposer();
     send(box, '/new');
     expect(stored()).toEqual(['/new']);
-    await screen.findByRole('combobox', { name: 'Message' });
+    await screen.findByRole('textbox', { name: 'Message' });
   });
 
   it('caps the history and survives a remount', () => {
