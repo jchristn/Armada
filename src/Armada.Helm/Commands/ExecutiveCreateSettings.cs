@@ -44,6 +44,13 @@ namespace Armada.Helm.Commands
         public string? Template { get; set; }
 
         /// <summary>
+        /// Start the standing order of the template at once (default: it is kept as a draft).
+        /// </summary>
+        [Description("Start the standing order of the template at once (default: it is kept as a draft)")]
+        [CommandOption("--start-order")]
+        public bool StartOrder { get; set; }
+
+        /// <summary>
         /// Starting point: ask-first (default, no authority), dispatch, run-a-team or ship.
         /// </summary>
         [Description("Starting point: ask-first (default, no authority), dispatch, run-a-team or ship")]

@@ -1633,6 +1633,14 @@
     },
     {
       "kind": "api",
+      "key": "cancelWake",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/useCancelWake.tsx",
+      "workstream": "AG-16.11",
+      "notes": ""
+    },
+    {
+      "kind": "api",
       "key": "captureCaptainUsage",
       "status": "implemented",
       "mobile": "src/screens/usage/UsageView.tsx",
@@ -4329,6 +4337,14 @@
     },
     {
       "kind": "api",
+      "key": "getNextWake",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/EmployeeWakes.tsx",
+      "workstream": "AG-16.12",
+      "notes": ""
+    },
+    {
+      "kind": "api",
       "key": "getNotificationEndpoint",
       "status": "not-applicable",
       "mobile": "",
@@ -6790,6 +6806,14 @@
       "mobile": "",
       "workstream": "AG-8.31",
       "notes": "Dependents and their updates are started at a desk; the phone shows them on the release page (listPropagations)"
+    },
+    {
+      "kind": "api",
+      "key": "scheduleWake",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/ScheduleWakeSheet.tsx",
+      "workstream": "AG-16.11",
+      "notes": ""
     },
     {
       "kind": "api",

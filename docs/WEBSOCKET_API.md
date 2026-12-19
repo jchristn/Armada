@@ -785,8 +785,8 @@ number of slices and findings. A preview broadcasts nothing. See [WORK_BREAKDOWN
 
 ### wake.changed, trigger.fired and report.filed
 
-Broadcast (2.0.0) to the sockets of the tenant: `wake.changed` when a wake of a standing order is claimed, starts or ends, and
-when its order changes state with it; `trigger.fired` when a trigger receives a delivery and when what it started is known;
+Broadcast (2.0.0) to the sockets of the tenant: `wake.changed` when a wake is claimed, starts or ends, when a one-time
+wake is set or cancelled, and when its order changes state with it; `trigger.fired` when a trigger receives a delivery and when what it started is known;
 `report.filed` when an employee files a report or a brief. The payloads carry ids and states only, never the text of a report or
 the payload of a delivery. See [STANDING_ORDERS.md](STANDING_ORDERS.md), [TRIGGERS.md](TRIGGERS.md) and
 [REPORTS_AND_BRIEFS.md](REPORTS_AND_BRIEFS.md).
@@ -1686,7 +1686,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-709 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+712 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2354,6 +2354,9 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `wake_standing_order` | `POST /api/v1/standing-orders/{id}/wake` | `id` | `StandingOrderActRequest` | Authenticated |
 | `enumerate_standing_order_revisions` | `POST /api/v1/standing-orders/{id}/revisions/enumerate` | `id` | `EnumerationQuery` | Authenticated |
 | `get_wake` | `GET /api/v1/wakes/{id}` | `id` |  | Authenticated |
+| `get_next_wake` | `GET /api/v1/employees/{id}/next-wake` | `id` |  | Authenticated |
+| `schedule_wake` | `POST /api/v1/wakes` |  | `ScheduleWakeRequest` | Authenticated |
+| `cancel_wake` | `POST /api/v1/wakes/{id}/cancel` | `id` |  | Authenticated |
 
 ### Budgets
 

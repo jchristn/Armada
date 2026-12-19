@@ -33,6 +33,11 @@ namespace Armada.Core.Models
         public List<string> HealthReasons { get; set; } = new List<string>();
 
         /// <summary>
+        /// When it wakes by itself next and why, or that nothing wakes it. Null where a tree is read without it.
+        /// </summary>
+        public NextWake? NextWake { get; set; } = null;
+
+        /// <summary>
         /// Direct reports, by name.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxDirectReports, Reason = "Refused at the hire or move that would exceed it; a read that includes retired employees is rejected above it")]

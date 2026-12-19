@@ -40,6 +40,7 @@ import { OpsStore } from './surfaces/ops/opsStore';
 import { CaptainsTreeProvider, FleetTreeProvider, MergeQueueTreeProvider, MissionsTreeProvider, NEEDS_YOU_MORE_COMMAND, NeedsYouTreeProvider, OPS_VIEW_IDS, VoyagesTreeProvider } from './surfaces/ops/opsTrees';
 import { answerProposal, ProposalAnswer } from './surfaces/ask/proposalAnswers';
 import { REPORT_EVENT, ReportsTreeProvider, registerReports } from './surfaces/executive/reportsTree';
+import { registerOneTimeWakes } from './surfaces/executive/oneTimeWakes';
 import { registerStandingOrders, StandingOrdersTreeProvider } from './surfaces/executive/standingOrdersTree';
 import { registerReleases, RELEASE_EVENTS, ReleasesTreeProvider } from './surfaces/releases/releasesTree';
 import { OPEN_EXECUTIVE_COMMAND } from './surfaces/dashboard/protocol';
@@ -264,6 +265,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
       void ops.refresh('inbox');
     },
   }));
+  context.subscriptions.push(...registerOneTimeWakes({ requireConnected, openWake: (id) => details.open('wake', id), onChanged: (id) => details.reload('wake', id) }));
   // Releases: reloaded when one moves, asks for its version or changes at a registry.
   const releases = new ReleasesTreeProvider(() => connection.connected);
   const releasesChanged = (): void => {

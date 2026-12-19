@@ -121,10 +121,9 @@ namespace Test.Shared.Infrastructure.OpenApi
             {
                 "POST notification-endpoints/{id}/test"
             } },
-            { "It starts a wake turn of an employee, which runs a captain, or reads the wake that one wrote. E2E.StandingOrders calls them on the scripted captain.", new string[]
+            { "It starts a wake turn of an employee, which runs a captain. E2E.StandingOrders calls them on the scripted captain.", new string[]
             {
-                "POST standing-orders/{id}/wake",
-                "GET wakes/{id}"
+                "POST standing-orders/{id}/wake"
             } },
             { "A fire needs a signed delivery or a test that fires, which wakes an employee; the tour only asks what a test would start. E2E.Triggers posts signed deliveries and reads their fires.", new string[]
             {

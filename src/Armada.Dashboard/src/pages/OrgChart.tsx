@@ -10,6 +10,7 @@ import HireEmployeeDialog from '../components/organization/HireEmployeeDialog';
 import ManifestApplyDialog from '../components/organization/ManifestApplyDialog';
 import ManifestExportDialog from '../components/organization/ManifestExportDialog';
 import MoveEmployeeDialog from '../components/organization/MoveEmployeeDialog';
+import NextWakeLine from '../components/orders/NextWakeLine';
 import NodeHealth, { HealthDot } from '../components/organization/NodeHealth';
 import OrgChartBoxes from '../components/organization/OrgChartBoxes';
 import { useProvenance } from '../components/organization/useProvenance';
@@ -156,7 +157,8 @@ export default function OrgChart() {
   }
 
   const managers = useMemo(() => managerIds(trees), [trees]);
-  const focused = rows.find((row) => row.node.employee.id === activeId)?.node.employee ?? null;
+  const focusedNode = rows.find((row) => row.node.employee.id === activeId)?.node ?? null;
+  const focused = focusedNode?.employee ?? null;
   const { ask } = provenance;
   useEffect(() => { if (focused) ask(focused); }, [focused, ask]);
   const moved = (name: string) => {
@@ -224,6 +226,7 @@ export default function OrgChart() {
                               <DutyBadges duties={employee.duties} />
                               <HealthDot {...health} />
                               <NodeHealth {...health} />
+                              {employee.status !== 'Retired' && row.node.nextWake && (employee.hasOffice || row.node.nextWake.dueUtc) && <NextWakeLine next={row.node.nextWake} />}
                               {row.depth === 0 && !employee.parentEmployeeId && <span className="text-dim">{t('answers to a person')}</span>}
                               {row.depth === 0 && employee.parentEmployeeId && <span className="text-dim">{t('reports to somebody you may not see')}</span>}
                               {team > 0 && !row.expanded && <span className="text-dim">{t('{count, plural, one {# below} other {# below}}', { count: team })}</span>}
@@ -233,7 +236,7 @@ export default function OrgChart() {
                         );
                       })}
                     </ul>
-                    {focused && <EmployeeFocusBar employee={focused} provenance={provenance.text(focused)} advice={adviceOf.get(focused.id) ?? []} freeze={freezeOf.get(focused.id)}
+                    {focused && <EmployeeFocusBar employee={focused} provenance={provenance.text(focused)} advice={adviceOf.get(focused.id) ?? []} freeze={freezeOf.get(focused.id)} nextWake={focusedNode?.nextWake}
                       onMove={() => setMoving({ employee: focused })} onHire={() => setHiring({ managerId: focused.id })} onRetire={() => setRetiring(focused)} />}
                   </>
                 )}

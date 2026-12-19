@@ -123,8 +123,11 @@ def sync(
 
      One page of the wakes of the employees the caller can see, newest first. A wake is one row per
     standing order and due instant: Claimed, Running, then Ended with Quiet, Acted, Attention,
-    Escalated, Failed, Skipped or Unreported. Filters: Status (the state), Outcome, Source, EmployeeId,
-    StandingOrderId, LineageId and the created-time range. Query string values override the body.
+    Escalated, Failed, Skipped or Unreported. A one-time wake has no order, its source is Once, and it
+    is Waiting until it is due. The note and the outcome text of one that was asked for in another
+    person's conversation are left out (IsPrivate). Filters: Status (the state), Outcome, Source,
+    EmployeeId, StandingOrderId, LineageId and the created-time range. Query string values override the
+    body.
 
     Args:
         max_results (int | Unset): Most records to return, 1 to 1000 (default 10)
@@ -187,8 +190,11 @@ async def asyncio(
 
      One page of the wakes of the employees the caller can see, newest first. A wake is one row per
     standing order and due instant: Claimed, Running, then Ended with Quiet, Acted, Attention,
-    Escalated, Failed, Skipped or Unreported. Filters: Status (the state), Outcome, Source, EmployeeId,
-    StandingOrderId, LineageId and the created-time range. Query string values override the body.
+    Escalated, Failed, Skipped or Unreported. A one-time wake has no order, its source is Once, and it
+    is Waiting until it is due. The note and the outcome text of one that was asked for in another
+    person's conversation are left out (IsPrivate). Filters: Status (the state), Outcome, Source,
+    EmployeeId, StandingOrderId, LineageId and the created-time range. Query string values override the
+    body.
 
     Args:
         max_results (int | Unset): Most records to return, 1 to 1000 (default 10)

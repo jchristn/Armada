@@ -99,6 +99,37 @@ namespace Armada.Core.Services
             return text.ToString();
         }
 
+        /// <summary>
+        /// Build the text of a one-time wake: when and by whom it was asked for, the note, and how to end it.
+        /// </summary>
+        /// <param name="wake">The wake.</param>
+        /// <returns>The text.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when wake is null.</exception>
+        public static string BuildOnce(Wake wake)
+        {
+            ArgumentNullException.ThrowIfNull(wake);
+            // The employee's own note is its own words. A person's is shown as what they say, as a manual wake's is.
+            bool own = String.Equals(wake.SourceReference, wake.EmployeeId, StringComparison.Ordinal);
+            StringBuilder text = new StringBuilder();
+            text.Append("Wake ").Append(wake.Id).Append(", asked for once on ").Append(Stamp(wake.AskedUtc ?? wake.CreatedUtc)).Append(" by ").Append(own ? "yourself" : "a person")
+                .Append(", due ").Append(Stamp(wake.DueUtc)).Append('.');
+            if (!String.IsNullOrEmpty(wake.MissionId)) text.Append(" You asked for it in mission ").Append(wake.MissionId).Append('.');
+            text.Append("\n\n").Append(own ? "Your note to yourself:\n" : "The person who asked for it says:\n")
+                .Append(own ? UntrustedContent.KeepBoundaries(wake.Note ?? "") : UntrustedContent.Wrap(UntrustedSourceEnum.CommandOutput, wake.Note ?? "", wake.SourceReference)).Append('\n');
+            text.Append("\nDo what it says now. Act only within your authority; what it does not cover becomes a proposal. ")
+                .Append(!String.IsNullOrEmpty(wake.ConversationId)
+                    ? "Your reply goes to the conversation you asked from, so tell the person there what you found and did. "
+                    : "Nobody reads your reply as you write it, so report what a person has to know with file_report or the outcome Attention. ")
+                .Append("To look again later, call ").Append(OneTimeWakeService.ScheduleTool).Append(": this wake does not come back by itself.\n")
+                .Append("\nThen call armada_submit_wake_outcome once, with wakeId \"").Append(wake.Id).Append("\", an outcome and a short summary:\n")
+                .Append("- Quiet: there was nothing to do.\n")
+                .Append("- Acted: you did what the note asked.\n")
+                .Append("- Attention: a person needs to look. Give the condition; the person this is for is told.\n")
+                .Append("- Escalated: you raised it with your manager. Give the condition.\n")
+                .Append("- Failed: you could not do it.");
+            return text.ToString();
+        }
+
         #endregion
 
         #region Private-Methods

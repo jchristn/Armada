@@ -1561,6 +1561,14 @@
     },
     {
       "kind": "api",
+      "key": "cancelWake",
+      "status": "implemented",
+      "surface": "command:armada.wake.cancel",
+      "milestone": "V5",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "captureCaptainUsage",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4257,6 +4265,14 @@
     },
     {
       "kind": "api",
+      "key": "getNextWake",
+      "status": "implemented",
+      "surface": "command:armada.wake.next",
+      "milestone": "V5",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getNotificationEndpoint",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -6686,6 +6702,14 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "scheduleWake",
+      "status": "implemented",
+      "surface": "command:armada.wake.schedule",
+      "milestone": "V5",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",

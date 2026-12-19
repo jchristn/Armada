@@ -271,7 +271,7 @@ namespace Armada.Server.Mcp
             McpLineageTools.Register(register, lineages);
             McpInsightTools.Register(register, insights ?? InsightsFor(database, settings, logging), lineages);
             McpGuardTools.Register(register, guards);
-            McpAuthorityTools.Register(register, authorityGrants, new ExecutiveCreationService(database, employees, authorityGrants), askActions?.Decisions);
+            McpAuthorityTools.Register(register, authorityGrants, new ExecutiveCreationService(database, employees, authorityGrants) { Orders = standingOrders }, askActions?.Decisions);
             McpOrganizationTools.Register(register,
                 manifests ?? new Armada.Core.Services.Organization.OrganizationManifestService(database, employees, authorityGrants, new Armada.Core.Services.Authority.AuthorityService(database), treeOperations),
                 advice ?? Armada.Core.Services.Organization.SpanLimitAdvice.Registered(Armada.Core.Services.Organization.AgentCardLintAdvice.Registered(new Armada.Core.Services.Organization.OrganizationAdviceService(database), new AgentCardService(database, settings)), settings ?? new ArmadaSettings()),

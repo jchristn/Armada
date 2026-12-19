@@ -4455,6 +4455,27 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/employees/{id}/next-wake",
+      "auth": "Authenticated",
+      "resource": "Wake:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "NextWake",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Wakes"
+      ],
+      "summary": "Get the next wake of an employee",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/employees/{id}/restore",
       "auth": "Authenticated",
@@ -15142,6 +15163,27 @@
     },
     {
       "method": "POST",
+      "route": "/api/v1/wakes",
+      "auth": "Authenticated",
+      "resource": "Wake:Create",
+      "requestType": "ScheduleWakeRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "Wake",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Wakes"
+      ],
+      "summary": "Ask for a one-time wake",
+      "experimental": false
+    },
+    {
+      "method": "POST",
       "route": "/api/v1/wakes/enumerate",
       "auth": "Authenticated",
       "resource": "Wake:Read",
@@ -15180,6 +15222,27 @@
         "Wakes"
       ],
       "summary": "Get a wake",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/wakes/{id}/cancel",
+      "auth": "Authenticated",
+      "resource": "Wake:Update",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "Wake",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Wakes"
+      ],
+      "summary": "Cancel a one-time wake",
       "experimental": false
     },
     {
@@ -16649,7 +16712,7 @@
           "required": false
         }
       ],
-      "description": "End your wake: call it once, from the wake's turn, when you have checked what the standing order names. Quiet: all is healthy and you did nothing, so the next wake comes later. Acted: you found something and dealt with it. Attention: a person needs to look; give the condition. Escalated: you raised it with your manager; give the condition. Failed: you could not check. Attention and Escalated hold the order until the item is answered. nextWakeMinutes asks for the next wake, kept within the order's interval; after Quiet or Failed it can only bring it forward.",
+      "description": "End your wake: call it once, from the wake's turn, when you have checked what it names. Quiet: all is healthy and you did nothing, so the next wake comes later. Acted: you found something and dealt with it. Attention: a person needs to look; give the condition. Escalated: you raised it with your manager; give the condition. Failed: you could not check. Attention and Escalated hold the order until the item is answered. nextWakeMinutes asks for the next wake, kept within the order's interval; after Quiet or Failed it can only bring it forward.",
       "experimental": false
     },
     {
@@ -16909,6 +16972,20 @@
         }
       ],
       "description": "Cancel an entire voyage and its Pending, Assigned, and Blocked missions. Missions that are running, in review or landing go on. Returns the voyage with the counts CancelledMissions, NotCancelledMissions and ContinuingMissions, and Continuing, which names the first 20 that go on; cancel_mission stops one.",
+      "experimental": false
+    },
+    {
+      "name": "cancel_wake",
+      "auth": "Authenticated",
+      "resource": "OneTimeWake:Update",
+      "arguments": [
+        {
+          "name": "wakeId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Cancel a one-time wake of yours that still waits.",
       "experimental": false
     },
     {
@@ -26272,6 +26349,40 @@
       "experimental": false
     },
     {
+      "name": "schedule_wake",
+      "auth": "Authenticated",
+      "resource": "OneTimeWake:Create",
+      "arguments": [
+        {
+          "name": "afterMinutes",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "atUtc",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Be woken once, 1 minute to 30 days from now, to check or do something. List yours with enumerate: wakes, status Waiting.",
+      "experimental": false
+    },
+    {
       "name": "search_blackbox",
       "auth": "Authenticated",
       "resource": "BlackBox:Read",
@@ -29740,6 +29851,7 @@
       "cancel_release",
       "cancel_turn",
       "cancel_voyage",
+      "cancel_wake",
       "capture_captain_usage",
       "categorize_vessel_import",
       "chat_with_captain",
@@ -29991,6 +30103,7 @@
       "get_model_profile",
       "get_model_scorecard",
       "get_mux_endpoint",
+      "get_next_wake",
       "get_notification_endpoint",
       "get_objective",
       "get_organization_advice",
@@ -30301,6 +30414,7 @@
       "save_workspace_file",
       "scaffold_vessel",
       "scan_fleet_dependencies",
+      "schedule_wake",
       "search_blackbox",
       "search_scratch_workspace",
       "search_workspace",
@@ -30450,6 +30564,7 @@
       "cancel_release": "POST /api/v1/releases/{id}/cancel",
       "cancel_turn": "POST /api/v1/conversations/{id}/cancel",
       "cancel_voyage": "DELETE /api/v1/voyages/{id}",
+      "cancel_wake": "POST /api/v1/wakes/{id}/cancel",
       "capture_captain_usage": "POST /api/v1/captains/{id}/usage/capture",
       "categorize_vessel_import": "POST /api/v1/vessels/import/batches/{id}/categorize",
       "chat_with_captain": "POST /api/v1/captains/{id}/chat",
@@ -30700,6 +30815,7 @@
       "get_model_profile": "GET /api/v1/model-profiles/{id}",
       "get_model_scorecard": "GET /api/v1/model-profiles/{id}/scorecard",
       "get_mux_endpoint": "GET /api/v1/runtimes/mux/endpoints/{name}",
+      "get_next_wake": "GET /api/v1/employees/{id}/next-wake",
       "get_notification_endpoint": "GET /api/v1/notification-endpoints/{id}",
       "get_objective": "GET /api/v1/objectives/{id}",
       "get_organization_advice": "GET /api/v1/organization/advice",
@@ -31009,6 +31125,7 @@
       "save_workspace_file": "PUT /api/v1/workspace/vessels/{vesselId}/file",
       "scaffold_vessel": "POST /api/v1/vessels/scaffold",
       "scan_fleet_dependencies": "POST /api/v1/fleets/{id}/dependencies/scan",
+      "schedule_wake": "POST /api/v1/wakes",
       "search_blackbox": "POST /api/v1/blackbox/search",
       "search_scratch_workspace": "GET /api/v1/workspace/scratch/{id}/search",
       "search_workspace": "GET /api/v1/workspace/vessels/{vesselId}/search",
@@ -43073,6 +43190,14 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "start-order",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
           "required": false
         },
         {
@@ -59794,6 +59919,84 @@
       ]
     },
     {
+      "command": "wake cancel",
+      "description": "Cancel a one-time wake that still waits",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "wake",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "wake list",
       "description": "List wakes",
       "parameters": [
@@ -59883,6 +60086,108 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "wake schedule",
+      "description": "Wake an employee once, at a time or after a delay",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "argument",
+          "name": "note",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "after",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "at",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
           "required": false
         },
         {
@@ -63527,6 +63832,12 @@
       "key": "wakes.maxIntervalHours",
       "type": "int",
       "default": "24",
+      "experimental": false
+    },
+    {
+      "key": "wakes.maxWaitingPerEmployee",
+      "type": "int",
+      "default": "10",
       "experimental": false
     },
     {

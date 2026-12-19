@@ -128,5 +128,43 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>The number deleted.</returns>
         Task<int> DeleteEndedBeforeAsync(DateTime beforeUtc, int keepPerOrder, int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// Write a one-time wake that waits, unless its employee has as many waiting as it may. Counts and writes in one
+        /// transaction.
+        /// </summary>
+        /// <param name="wake">The wake, in the state Waiting.</param>
+        /// <param name="maxWaiting">The most that may wait for one employee.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when there is no place.</returns>
+        Task<bool> TryAddWaitingAsync(Wake wake, int maxWaiting, CancellationToken token = default);
+
+        /// <summary>
+        /// The one-time wakes of every tenant that wait and have come due, by their time.
+        /// </summary>
+        /// <param name="nowUtc">Now.</param>
+        /// <param name="after">The last wake of the page before, or null for the first page.</param>
+        /// <param name="limit">At most this many.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The wakes.</returns>
+        Task<List<Wake>> EnumerateWaitingDueAsync(DateTime nowUtc, Wake? after, int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// Claim a one-time wake that waits. Only one caller succeeds, and one that was cancelled is never claimed.
+        /// </summary>
+        /// <param name="wake">The wake, with its new holder, attribution and creation time set.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when it no longer waits.</returns>
+        Task<bool> TryClaimWaitingAsync(Wake wake, CancellationToken token = default);
+
+        /// <summary>
+        /// What wakes the employees of a tenant next: the earliest of their orders and one-time wakes, and how many triggers,
+        /// drafts and paused orders they have. An employee that has none of these is left out.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="employeeId">Only this employee, or null for all.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>One entry for each employee.</returns>
+        Task<List<NextWake>> EnumerateNextAsync(string tenantId, string? employeeId = null, CancellationToken token = default);
     }
 }

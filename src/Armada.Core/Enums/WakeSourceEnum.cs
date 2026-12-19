@@ -31,6 +31,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// A GitHub trigger fired.
         /// </summary>
-        GitHub
+        GitHub,
+
+        /// <summary>
+        /// A one-time wake: the employee asked to be woken once, or a person asked it for the employee.
+        /// </summary>
+        Once
     }
 }

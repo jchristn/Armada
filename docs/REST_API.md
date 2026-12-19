@@ -5849,7 +5849,7 @@ conversation turns fail the same way: the reason becomes the turn's error messag
 | Method | Path | Body | Response |
 |---|---|---|---|
 | POST | `/api/v1/executives/enumerate` | `EmployeeEnumerateRequest` | `200` `EnumerationResult<Employee>`: the employees with an office the caller may see |
-| GET | `/api/v1/executives/templates` | | `200` `ExecutiveTemplateList`: `Templates`, each with `Id`, `Title`, `Description`, `PromptTemplateName`. A template carries no authority |
+| GET | `/api/v1/executives/templates` | | `200` `ExecutiveTemplateList`: `Templates`, each with `Id`, `Title`, `Description`, `PromptTemplateName` and `StandingOrder`, the draft it brings. A template carries no authority |
 | POST | `/api/v1/executives/preview` | `ExecutiveCreateRequest`, the name may be missing | `200` `ExecutivePreview`. Writes nothing |
 | POST | `/api/v1/executives` | `ExecutiveCreateRequest` | `201` `Employee`. The executive and its authority are stored together or not at all |
 | GET | `/api/v1/executives/{id}` | | `200` `Employee`; `404` for an employee without an office |
@@ -10014,6 +10014,9 @@ wakes the employee (`wak_` prefix). See [STANDING_ORDERS.md](STANDING_ORDERS.md)
 | POST | `/api/v1/standing-orders/{id}/revisions/enumerate` | Its revisions, newest first |
 | POST | `/api/v1/wakes/enumerate` | One page of wakes. `WakeEnumerateRequest` |
 | GET | `/api/v1/wakes/{id}` | One wake |
+| POST | `/api/v1/wakes` | Wake an employee once. `ScheduleWakeRequest`: `EmployeeId`, `Note`, and either `AfterMinutes` or `AtUtc`; `201` with the `Waiting` wake. `WakeTimeOutOfBounds` answers `400`, `WakeLimitReached` `409`. Takes `Idempotency-Key` |
+| POST | `/api/v1/wakes/{id}/cancel` | Cancel a one-time wake that still waits. `409` once it has started |
+| GET | `/api/v1/employees/{id}/next-wake` | A `NextWake`: when the employee wakes next and why, or what could wake it and does not |
 
 A person sees the orders of the employees they can see. A schedule out of bounds answers `400` with `Code`
 `ScheduleOutOfBounds` or `CronNeverFires`.
@@ -14438,7 +14441,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 
 <!-- BEGIN GENERATED: routes (scripts/common/generate-api-surface.sh) -->
 
-863 routes.
+866 routes.
 
 | Method | Route | What it does | Body | Auth |
 |---|---|---|---|---|
@@ -14684,6 +14687,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | PUT | `/api/v1/employees/{id}/memory/{memoryId}` | Change a note | `MemoryNoteRequest` | Authenticated |
 | POST | `/api/v1/employees/{id}/move` | Move an employee | `MoveRequest` | Authenticated |
 | POST | `/api/v1/employees/{id}/move/preview` | Preview a move | `MoveRequest` | Authenticated |
+| GET | `/api/v1/employees/{id}/next-wake` | Get the next wake of an employee |  | Authenticated |
 | POST | `/api/v1/employees/{id}/restore` | Restore a retired employee | `RestoreRequest` | Authenticated |
 | POST | `/api/v1/employees/{id}/retire` | Retire an employee | `RetireRequest` | Authenticated |
 | POST | `/api/v1/employees/{id}/retire/preview` | Preview a retirement | `RetireRequest` | Authenticated |
@@ -15272,8 +15276,10 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | GET | `/api/v1/voyages/{id}/blockers` | Why a voyage is not finished |  | Authenticated |
 | DELETE | `/api/v1/voyages/{id}/purge` | Permanently delete a voyage |  | TenantAdmin |
 | GET | `/api/v1/voyages/{id}/tree` | Get a voyage's mission tree |  | Authenticated |
+| POST | `/api/v1/wakes` | Ask for a one-time wake | `ScheduleWakeRequest` | Authenticated |
 | POST | `/api/v1/wakes/enumerate` | Enumerate wakes | `WakeEnumerateRequest` | Authenticated |
 | GET | `/api/v1/wakes/{id}` | Get a wake |  | Authenticated |
+| POST | `/api/v1/wakes/{id}/cancel` | Cancel a one-time wake |  | Authenticated |
 | GET | `/api/v1/whoami` | Get current identity |  | Authenticated |
 | GET | `/api/v1/workflow-profiles` | List workflow profiles |  | Authenticated |
 | POST | `/api/v1/workflow-profiles` | Create a workflow profile | `WorkflowProfile` | TenantAdmin |

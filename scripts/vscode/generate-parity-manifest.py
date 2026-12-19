@@ -190,6 +190,10 @@ IMPLEMENTED_API = {
     "wakeStandingOrder": "command:armada.order.wake",
     "enumerateWakes": "view:armadaStandingOrders",
     "getWake": "command:armada.wake.open",
+    # One-time wakes, and when an employee wakes next (AG-16.11, AG-16.12).
+    "scheduleWake": "command:armada.wake.schedule",
+    "cancelWake": "command:armada.wake.cancel",
+    "getNextWake": "command:armada.wake.next",
     # Phase 5 on the dashboard's pages: an order's form and revisions, triggers, notes, the desk and incoming of an
     # employee, and the notification settings.
     **{name: "view:armadaNav" for name in (

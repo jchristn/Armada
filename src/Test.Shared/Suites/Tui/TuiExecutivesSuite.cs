@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Tui
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Screens;
@@ -159,6 +160,35 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual("*", sent.Reach.Single().Value, "everywhere");
                     AssertEqual(0, sent.Authority.Count, "a starting point sends no single permissions");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.FullPath == "/employees/emp_9?tab=authority"), "its Authority tab");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "new_executive_order", "The template's standing order is shown before the executive is created, in this computer's time zone, and starts only when asked", () =>
+            {
+                StubHttpHandler stub = TuiFixtures.SignedInServer();
+                stub.Json("GET", "/api/v1/executives/templates", ArmadaJson.Serialize(new ExecutiveTemplateList
+                {
+                    Templates = new List<ExecutiveTemplate> { new ExecutiveTemplate { Id = "Desk", Title = "Release desk", Description = "Ships.", StandingOrder = new StandingOrderDefinition { Title = "What waits to ship", Objective = "Know what landed.", Schedule = StandingOrderScheduleEnum.Cron, CronExpression = "0 7 * * 1-5" } } }
+                }));
+                stub.Json("POST", "/api/v1/executives/preview", "{\"Lines\":[],\"NotCovered\":[]}");
+                stub.Json("POST", "/api/v1/executives", "{\"Id\":\"emp_9\",\"Name\":\"Scout\"}");
+                using (TuiTestHost host = TuiCase.SignedIn(100, 30, "/executives/new", stub))
+                {
+                    ExecutiveCreateScreen screen = (ExecutiveCreateScreen)host.Tui.Shell.Screen!;
+                    AssertFalse(screen.StartOrder.Visible, "a blank one has no order");
+                    AssertTrue(host.PumpUntil(() => screen.Template.Options.Count == 2), "templates");
+                    screen.Template.Choose(screen.Template.Options.First(o => o.Value == "Desk"));
+                    host.Pump();
+                    AssertTrue(screen.StartOrder.Visible, "offered");
+                    screen.Name.Value = "Scout";
+                    screen.Create();
+                    AssertTrue(host.WaitForText("What waits to ship"), "the confirmation names it\n" + host.Screen());
+                    TuiCase.Contains(host.Screen(), "draft", "and says that it does not start");
+                    host.Press("y");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/executives") == 1), "created");
+                    ExecutiveCreateRequest sent = stub.LastBody<ExecutiveCreateRequest>("POST", "/api/v1/executives");
+                    AssertFalse(sent.StartStandingOrder, "a draft");
+                    AssertFalse(String.IsNullOrEmpty(sent.StandingOrder?.TimeZone), "the person's time zone");
                 }
             }));
 

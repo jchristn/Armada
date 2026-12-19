@@ -4,6 +4,7 @@ import { getInsightsOrganization, getOrganizationAdvice, getOrganizationTree } f
 import { fetchAllPages } from 'armada-ai-client/paging';
 import { jobTitle } from '@dashboard/lib/employees';
 import { ADVICE_KIND_TEXT, adviceByEmployee } from '@dashboard/lib/organization';
+import { nextWakeText } from '@dashboard/lib/standingOrders';
 import { firstPassByEmployee, OrganizationHealth } from '../../components/insights/OrganizationHealth';
 import { MasterDetail, useSelection } from '../../components/resource/Hub';
 import { ResourceList } from '../../components/resource/ResourceList';
@@ -26,7 +27,7 @@ import { collapseOrgChart, orgChartGroups, orgChartRows, searchOrgChart, TOP_GRO
  * employee is not shown, because its reports moved on.
  */
 export function OrgChartTab() {
-  const { t } = useLocale();
+  const { t, formatRelativeTime } = useLocale();
   const selection = useSelection(employeePath);
   const [search, setSearch] = useState('');
   const { data, loading, refreshing, error, reload, refresh } = useLoad(
@@ -105,7 +106,7 @@ export function OrgChartTab() {
           <ResourceRow
             testID={`org-row-${employee.name}`}
             title={employee.name}
-            subtitle={[jobTitle(employee), dutyNames(employee.duties, t), reviewed.get(employee.id)].filter(Boolean).join(' \u2022 ')}
+            subtitle={[jobTitle(employee), dutyNames(employee.duties, t), reviewed.get(employee.id), row.nextWake && (employee.hasOffice || row.nextWake.dueUtc) ? nextWakeText(t, row.nextWake, formatRelativeTime) : null].filter(Boolean).join(' \u2022 ')}
             badge={employee.status === 'Active' ? null : employeeStatusBadge(t, employee.status)}
             meta={[row.reports > 0 ? t('{count, plural, one {# direct report} other {# direct reports}}', { count: row.reports }) : '', ...notes].filter(Boolean).join(' \u2022 ') || null}
             selected={selection.selected === employee.id}

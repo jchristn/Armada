@@ -265,6 +265,16 @@ namespace Armada.Tui.Screens.Organization
             }
         }
 
+        /// <summary>
+        /// The time zone of this computer, as an IANA name.
+        /// </summary>
+        /// <returns>Time zone.</returns>
+        internal static string LocalZone()
+        {
+            string id = TimeZoneInfo.Local.Id;
+            return TimeZoneInfo.TryConvertWindowsIdToIanaId(id, out string? iana) ? iana : id;
+        }
+
         #endregion
 
         #region Private-Methods
@@ -301,12 +311,6 @@ namespace Armada.Tui.Screens.Organization
         private static string? Text(string value, StandingOrder? order)
         {
             return order == null && String.IsNullOrWhiteSpace(value) ? null : value.Trim();
-        }
-
-        private static string LocalZone()
-        {
-            string id = TimeZoneInfo.Local.Id;
-            return TimeZoneInfo.TryConvertWindowsIdToIanaId(id, out string? iana) ? iana : id;
         }
 
         #endregion

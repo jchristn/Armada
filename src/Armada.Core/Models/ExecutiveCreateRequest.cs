@@ -88,6 +88,17 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
+        /// Changes to the standing order of the template, or the order of an executive without one. A field left out stays as the
+        /// template has it. EmployeeId and State are not used.
+        /// </summary>
+        public StandingOrderRequest? StandingOrder { get; set; } = null;
+
+        /// <summary>
+        /// Start the standing order now. Without it the order is kept as a draft, which wakes nobody until a person resumes it.
+        /// </summary>
+        public bool StartStandingOrder { get; set; } = false;
+
+        /// <summary>
         /// Why it is created, kept on its first revision and on each grant.
         /// </summary>
         public string? Reason { get; set; } = null;

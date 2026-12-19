@@ -561,8 +561,8 @@ namespace Armada.Core.Services.Authority
         {
             if (requirement.ActionClass == null || requirement.Audience == ToolAudienceEnum.PeopleOnly) return false;
             if (IsDutyTool(employee, name)) return true;
-            // Every employee may ask another one and write to it.
-            if (requirement.ResourceType == "Consult" || requirement.ResourceType == "AgentMessage") return true;
+            // Every employee may ask another one, write to it, and ask to be woken itself.
+            if (requirement.ResourceType == "Consult" || requirement.ResourceType == "AgentMessage" || requirement.ResourceType == "OneTimeWake") return true;
             if (requirement.Audience == ToolAudienceEnum.RunsOnly) return IsRunToolShown(actor, employee, requirement);
 
             if (requirement.Audience == ToolAudienceEnum.Holder) return employee.Directs;

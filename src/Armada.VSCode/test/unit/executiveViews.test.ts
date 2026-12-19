@@ -1,6 +1,7 @@
 import * as assert from 'assert';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import type { Report, StandingOrder, StandingOrderDetail, Wake } from 'armada-ai-client/types/models';
+import { registerOneTimeWakes } from '../../src/surfaces/executive/oneTimeWakes';
 import { orderPage, reportPage, wakePage } from '../../src/surfaces/executive/executivePages';
 import { registerReports, reportItem, ReportsTreeProvider } from '../../src/surfaces/executive/reportsTree';
 import { orderItem, registerStandingOrders, StandingOrdersTreeProvider } from '../../src/surfaces/executive/standingOrdersTree';
@@ -18,7 +19,7 @@ const order = (over: Partial<StandingOrder> = {}): StandingOrder => ({
 });
 
 const wake = (id: string, over: Partial<Wake> = {}): Wake => ({
-  id, tenantId: 'ten_1', standingOrderId: 'sor_1', employeeId: 'emp_1', dueUtc: inMinutes(-60), source: 'Schedule', sourceReference: null, note: null, state: 'Ended', outcome: 'Quiet', summary: null, condition: null,
+  id, tenantId: 'ten_1', standingOrderId: 'sor_1', employeeId: 'emp_1', dueUtc: inMinutes(-60), source: 'Schedule', sourceReference: null, note: null, askedUtc: null, conversationId: null, missionId: null, isPrivate: false, state: 'Ended', outcome: 'Quiet', summary: null, condition: null,
   requestedNextUtc: null, attempt: 1, claimedBy: null, inboxItemId: null, turnId: null, voyageId: null, lineageId: null, requestedByUserId: null, intervalMinutes: 30, createdUtc: inMinutes(-60), startedUtc: inMinutes(-60), endedUtc: inMinutes(-59), lastUpdateUtc: inMinutes(-59), ...over,
 });
 
@@ -151,5 +152,47 @@ describe('standing orders view', () => {
     assert.deepStrictEqual(orderPage(detail).actions.map((a) => a.label), ['Resume the order', 'Pause the order']);
     const woken = renderDetailContent(wakePage(wake('wak_5', { source: 'GitHub', note: 'Run 12 failed', lineageId: 'lin_1' }), 'Keep the build green'));
     assert.ok(woken.includes('GitHub: Run 12 failed') && woken.includes('/lineages/lin_1'));
+  });
+});
+
+describe('one-time wakes', () => {
+  beforeEach(() => fake.reset());
+  afterEach(() => useMock(new MockFetch()));
+  const ada = { id: 'emp_ada', name: 'Ada', title: 'Executive', duties: [], status: 'Active', runtimeKind: 'Captain' };
+  const once = (over: Partial<Wake> = {}): Wake => wake('wak_9', { source: 'Once', state: 'Waiting', outcome: null, standingOrderId: '', employeeId: 'emp_ada', sourceReference: 'emp_ada', note: 'Check release 4.', startedUtc: null, endedUtc: null, conversationId: 'cnv_1', ...over });
+
+  it('are set with a note and a delay, found again and cancelled; the employee says what wakes it', async () => {
+    const changed: string[] = [];
+    const opened: string[] = [];
+    const mock = new MockFetch().on('POST', '/api/v1/employees/enumerate', { json: page([ada]) }).on('POST', '/api/v1/wakes/enumerate', { json: page([once()]) })
+      .on('POST', '/api/v1/wakes', { json: once() }).on('GET', '/api/v1/wakes/wak_9', { json: once() }).on('POST', '/api/v1/wakes/wak_9/cancel', { json: once({ state: 'Ended', outcome: 'Skipped' }) })
+      .on('GET', '/api/v1/employees/emp_ada/next-wake', { json: { employeeId: 'emp_ada', dueUtc: null, source: null, standingOrderId: null, title: null, wakeId: null, frozen: false, triggers: 0, drafts: 1, paused: 0 } });
+    useMock(mock);
+    const commands = registerOneTimeWakes({ requireConnected: async () => true, openWake: async (id) => { opened.push(id); }, onChanged: (id) => changed.push(id) });
+    const run = (command: string, arg?: unknown): Promise<unknown> => fake.registered.get(command)!(arg);
+    fake.inputBox.push(undefined);
+    await run('armada.wake.schedule', 'emp_ada');
+    assert.strictEqual(mock.calls('POST', '/api/v1/wakes').length, 0, 'Escape sets nothing');
+    fake.inputBox.push(' Check release 4. ');
+    fake.quickPick.push((items: Array<{ after: string }>) => items.find((i) => i.after === '180'));
+    await run('armada.wake.schedule', 'emp_ada');
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(mock.calls('POST', '/api/v1/wakes')[0].body)), { employeeId: 'emp_ada', note: 'Check release 4.', afterMinutes: 180 });
+    fake.quickPick.push((items: unknown[]) => items[0]);
+    await run('armada.wake.waiting');
+    assert.deepStrictEqual(opened, ['wak_9']);
+    await run('armada.wake.next', 'emp_ada');
+    assert.match(fake.messages[fake.messages.length - 1].text, /Ada: Nothing wakes it\. It works only when somebody asks\. 1 standing order is a draft/);
+    fake.warning.push('Cancel the wake');
+    await run('armada.wake.cancel', 'wak_9');
+    assert.strictEqual(mock.calls('POST', '/api/v1/wakes/wak_9/cancel').length, 1);
+    assert.deepStrictEqual(changed, ['wak_9', 'wak_9']);
+    commands.forEach((command) => command.dispose());
+  });
+
+  it('read as a page without a standing order', () => {
+    const detail = wakePage(once());
+    assert.deepStrictEqual(detail.actions.map((a) => a.label), ['Cancel the wake']);
+    const html = renderDetailContent(detail);
+    assert.ok(html.includes('One-time wake') && html.includes('It asked for this itself: Check release 4.') && html.includes('/conversations/cnv_1'));
   });
 });

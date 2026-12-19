@@ -10,7 +10,7 @@ import type { MasterKeyChange, OutboundAllowedNetworks, RevealScope, RevealedSec
 import type { A2AMessageRequest, A2APeer, A2APeerQuery, A2APeerRegistration, A2APeerRequest, EmployeeTool, EmployeeToolRequest, EmployeeToolWithdrawal, RemoteAnnouncement, RemoteAnnouncementResult, RemoteEmployee, RemoteEmployeeRequest, RemoteHireRequest, A2AStreamUpdate } from '../types/models.ts';
 import type { EmployeeMemoryQuery, MemoryNoteRequest } from '../types/models.ts';
 import type { DeliveryPreferences, Desk, EmployeeInboxItem, EmployeeInboxQuery, NotificationDelivery, NotificationDeliveryQuery, NotificationEndpoint, NotificationEndpointRequest, NotificationEndpointWriteResult, NotificationEventDefinition, NotificationTestResult, Report, ReportQuery } from '../types/models.ts';
-import type { StandingOrder, StandingOrderDetail, StandingOrderQuery, StandingOrderRequest, StandingOrderRevision, Wake, WakeQuery } from '../types/models.ts';
+import type { NextWake, ScheduleWakeRequest, StandingOrder, StandingOrderDetail, StandingOrderQuery, StandingOrderRequest, StandingOrderRevision, Wake, WakeQuery } from '../types/models.ts';
 import type { Trigger, TriggerFire, TriggerQuery, TriggerTestResult, TriggerWriteRequest, TriggerWriteResult } from '../types/models.ts';
 import type { AgentCardDetail, AgentCardLint, AgentCardOverrides, DirectoryEntry, DirectorySearchQuery, EmployeeSkills, TeamConnection, TeamConnectionQuery, TeamConnectionRequest } from '../types/models.ts';
 import type { MissionAssignmentExplanation, PipelineComposeRequest, PipelineComposition, PipelineSuggestions, PipelineSuggestRequest } from '../types/models.ts';
@@ -4154,3 +4154,9 @@ export const enumerateWakes = (query: WakeQuery = {}, opts?: RequestOptions) =>
   post<EnumerationResult<Wake>>('/api/v1/wakes/enumerate', query, opts);
 /** A wake. */
 export const getWake = (id: string, opts?: RequestOptions) => get<Wake>(`/api/v1/wakes/${encodeURIComponent(id)}`, opts);
+/** When an employee wakes by itself next and why, or that nothing wakes it. */
+export const getNextWake = (employeeId: string, opts?: RequestOptions) => get<NextWake>(`/api/v1/employees/${encodeURIComponent(employeeId)}/next-wake`, opts);
+/** Ask for a one-time wake of an employee, at a time or after a delay. */
+export const scheduleWake = (req: ScheduleWakeRequest) => post<Wake>('/api/v1/wakes', req);
+/** Cancel a one-time wake that still waits. */
+export const cancelWake = (id: string) => post<Wake>(`/api/v1/wakes/${encodeURIComponent(id)}/cancel`, {});

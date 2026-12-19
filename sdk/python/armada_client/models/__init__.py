@@ -1070,6 +1070,7 @@ if TYPE_CHECKING:
     from .mux_endpoint_info_headers import MuxEndpointInfoHeaders
     from .mux_endpoint_page import MuxEndpointPage
     from .mux_endpoint_show_result import MuxEndpointShowResult
+    from .next_wake import NextWake
     from .notification_delivery import NotificationDelivery
     from .notification_delivery_query import NotificationDeliveryQuery
     from .notification_delivery_state_enum import NotificationDeliveryStateEnum
@@ -1516,6 +1517,7 @@ if TYPE_CHECKING:
     from .runtime_login_terminal_result import RuntimeLoginTerminalResult
     from .runtime_login_usage import RuntimeLoginUsage
     from .runtime_login_usage_summary import RuntimeLoginUsageSummary
+    from .schedule_wake_request import ScheduleWakeRequest
     from .scope_enum import ScopeEnum
     from .scratch_workspace import ScratchWorkspace
     from .scratch_workspace_kind_enum import ScratchWorkspaceKindEnum
@@ -2954,6 +2956,7 @@ _MODULES = {
     "MuxEndpointInfoHeaders": ".mux_endpoint_info_headers",
     "MuxEndpointPage": ".mux_endpoint_page",
     "MuxEndpointShowResult": ".mux_endpoint_show_result",
+    "NextWake": ".next_wake",
     "NotificationDelivery": ".notification_delivery",
     "NotificationDeliveryQuery": ".notification_delivery_query",
     "NotificationDeliveryStateEnum": ".notification_delivery_state_enum",
@@ -3388,6 +3391,7 @@ _MODULES = {
     "RuntimeLoginTerminalResult": ".runtime_login_terminal_result",
     "RuntimeLoginUsage": ".runtime_login_usage",
     "RuntimeLoginUsageSummary": ".runtime_login_usage_summary",
+    "ScheduleWakeRequest": ".schedule_wake_request",
     "ScopeEnum": ".scope_enum",
     "ScratchWorkspace": ".scratch_workspace",
     "ScratchWorkspaceKindEnum": ".scratch_workspace_kind_enum",
@@ -4827,6 +4831,7 @@ __all__ = (
     "MuxEndpointInfoHeaders",
     "MuxEndpointPage",
     "MuxEndpointShowResult",
+    "NextWake",
     "NotificationDelivery",
     "NotificationDeliveryQuery",
     "NotificationDeliveryStateEnum",
@@ -5261,6 +5266,7 @@ __all__ = (
     "RuntimeLoginTerminalResult",
     "RuntimeLoginUsage",
     "RuntimeLoginUsageSummary",
+    "ScheduleWakeRequest",
     "ScopeEnum",
     "ScratchWorkspace",
     "ScratchWorkspaceKindEnum",

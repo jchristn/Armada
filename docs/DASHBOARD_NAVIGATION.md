@@ -87,7 +87,8 @@ The same numbers stand where the work is:
 ## Standing orders, triggers, reports and notifications
 
 Standing Orders is a tab of Organization, for everybody's orders, and of each executive's office
-(`/executives/{id}?tab=orders`), for that executive's. Inside it are Orders and Triggers (`&view=triggers`). The list
+(`/executives/{id}?tab=orders`), for that executive's. Inside it are Orders, Triggers (`&view=triggers`) and One-time wakes
+(`&view=once`), where an employee is woken once, later, and a waiting wake is cancelled. The list
 shows each order's schedule, its next wake and a strip of its recent outcomes, in which a quiet wake is only a dot.
 
 | Page | Address | Trail |

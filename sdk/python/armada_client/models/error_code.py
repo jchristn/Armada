@@ -170,4 +170,6 @@ class ErrorCode(OpenStrEnum):
     WAITING_FOR_CAPACITY = "WaitingForCapacity"
     WAITING_FOR_VOYAGE_WORKERS = "WaitingForVoyageWorkers"
     WAITING_ON_DEPENDENCY = "WaitingOnDependency"
+    WAKE_LIMIT_REACHED = "WakeLimitReached"
     WAKE_OUTCOME_REFUSED = "WakeOutcomeRefused"
+    WAKE_TIME_OUT_OF_BOUNDS = "WakeTimeOutOfBounds"
