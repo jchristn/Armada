@@ -17,7 +17,6 @@ namespace Armada.Server
     /// </summary>
     internal sealed class A2APublishedReader
     {
-        private const int _MaxCards = 100;
         private readonly DatabaseDriver _Database;
         private readonly ArmadaSettings _Settings;
         private readonly RemoteTunnelManager _Tunnel;
@@ -54,7 +53,7 @@ namespace Armada.Server
             List<Employee> open = exposed.Where(e => e.Exposure == EmployeeExposureEnum.Public).OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
             published.PublicCount = open.Count;
             published.TenantCount = exposed.Count - open.Count;
-            published.Cards = open.Take(_MaxCards).Select(e => new RemoteTunnelA2ACard
+            published.Cards = open.Take(RemoteTunnelA2APublished.MaxCards).Select(e => new RemoteTunnelA2ACard
             {
                 Name = e.Name, Path = "/a2a/" + Uri.EscapeDataString(e.TenantId ?? Constants.DefaultTenantId) + "/" + Uri.EscapeDataString(e.Handle!)
             }).ToList();
