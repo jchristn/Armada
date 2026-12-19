@@ -346,6 +346,13 @@ example `ask-cpt_abc-20261008T093000Z.log`). The newest 200 job logs are kept. T
 launch is through the optional `jobKind`, `missionId`, and `captainId` fields of the `launch` message (see
 [HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md)).
 
+### Secrets this computer holds
+
+The **Secrets** tab of the Status window lists the secrets of the Admiral that live on this computer, and whether each has a value here. Enter or
+replace a value there, or pipe it in with `armada-harbor --set-secret NAME`. The value is encrypted on this computer and never
+sent to the Admiral. Showing a value asks for a reason and for your fingerprint, face or password, and the reveal is recorded.
+See [VAULT.md](VAULT.md#where-a-value-lives).
+
 ### Admiral settings
 
 The Admiral side is configured in `settings.json`. The Harbor link endpoint is always registered; there is no switch
