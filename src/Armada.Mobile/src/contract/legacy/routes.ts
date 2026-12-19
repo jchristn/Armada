@@ -19,6 +19,9 @@ export const LEGACY_MISSION_TABS: readonly string[] = ['missions', 'voyages'];
 /** Where the app opens, and where a link to a screen that needs 2.0 ends up. */
 export const LEGACY_HOME = '/inbox';
 
+/** What the Work tab shows in place of Home. */
+export const LEGACY_WORK = '/missions';
+
 /** Pure: whether a route of the tab stacks works against a 1.x Admiral. */
 export function legacyRouteWorks(routeName: string): boolean {
   return LEGACY_ROUTES.includes(routeName);
@@ -28,5 +31,6 @@ export function legacyRouteWorks(routeName: string): boolean {
 export function legacyPathWorks(path: string): boolean {
   const pathname = path.split(/[?#]/)[0].replace(/\/+$/, '');
   if (pathname === '/notification-center') return true;
+  if (pathname === '/voyages/create') return false;
   return LEGACY_ROUTES.some((route) => new RegExp(`^/${route.replace(/\/index$/, '').replace(/\[\w+\]/g, '[^/]+')}$`).test(pathname));
 }

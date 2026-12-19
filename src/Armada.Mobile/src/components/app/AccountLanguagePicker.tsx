@@ -2,17 +2,19 @@ import { useState } from 'react';
 import { localeOptionLabel } from '@dashboard/i18n/catalog';
 import { ACCOUNT_LANGUAGE_HELP, ACCOUNT_LANGUAGE_LABEL, ACCOUNT_LANGUAGE_NONE, saveAccountLanguage } from '@dashboard/lib/accountLanguage';
 import { useAuth } from '../../auth/AuthContext';
+import { useLegacyServer } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
 import { BottomSheet, Icon, ListRow, Section } from '../ui';
 
-/** The signed-in person's language on the connected server: what employees write to them in. Hidden when signed out. */
+/** The signed-in person's language on the connected server: what employees write to them in. Hidden when signed out, and on a 1.x Admiral, which has none. */
 export function AccountLanguagePicker() {
   const { user, refresh } = useAuth();
   const { supportedLocales, t } = useLocale();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const legacy = useLegacyServer();
   const account = user?.user;
-  if (!account) return null;
+  if (!account || legacy) return null;
   const current = supportedLocales.find((item) => item.code === account.locale);
 
   async function choose(code: string) {

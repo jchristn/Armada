@@ -10,7 +10,7 @@ import { isOpen, isPendingProposal } from '../../approvals/decisions';
 import { useNames } from '../../approvals/names';
 import { organizationRequestKind } from '../../approvals/organizationRequests';
 import { useAuth } from '../../auth/AuthContext';
-import { contractMode } from '../../contract/serverContract';
+import { useLegacyServer } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useApprovals } from '../../notifications/ApprovalsContext';
 import { useTheme } from '../../theme/ThemeContext';
@@ -56,9 +56,9 @@ function Fact({ label, text, testID }: { label: string; text: string; testID?: s
 export function ProposalCard({ proposal, onDecided, compact, argumentsOpen, detail: given }: ProposalCardProps) {
   const { t, formatRelativeTime } = useLocale();
   const { colors } = useTheme();
-  const { contract, user } = useAuth();
+  const { user } = useAuth();
   const { decide, decisionFor } = useApprovals();
-  const legacy = contractMode(contract) === 'legacy';
+  const legacy = useLegacyServer();
   const [detail, setDetail] = useState<InboxItemDetail | null>(given ?? null);
   const [denying, setDenying] = useState(false);
   const [allowing, setAllowing] = useState(false);

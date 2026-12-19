@@ -3,6 +3,7 @@ import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { serverWords, type ServerWords } from '@dashboard/lib/serverWords';
 import { appPathFromLink, isRootLink } from '../navigation/deepLinks';
 import { matchRoute } from '../navigation/routeMatch';
+import { LEGACY_PUSH_KINDS } from '../contract/legacy/push';
 import { pushCategories, type PushCategory } from './types';
 
 /**
@@ -48,9 +49,6 @@ export const ACTIONABLE_KINDS: readonly PushKind[] = ['proposal', 'cli_permissio
 
 /** App-only screens a link may open besides the dashboard routes (same list as app/+native-intent.tsx). */
 export const APP_ONLY_ROUTES = ['/approvals', '/inbox', '/notification-center', '/more', '/preferences', '/profiles'];
-
-/** What an Admiral on 1.x calls a kind that 2.0 renamed. */
-const LEGACY_KINDS: Record<string, PushKind> = { escalated: 'tiered_up', ask_proposal: 'proposal' };
 
 export interface PushPayload {
   kind: PushKind;
@@ -115,7 +113,7 @@ export function appPathForPushLink(link: unknown): string | null {
 export function parsePushData(data: unknown): PushPayload | null {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
   const record = data as Record<string, unknown>;
-  const kind = typeof record.kind === 'string' ? LEGACY_KINDS[record.kind] ?? record.kind : null;
+  const kind = typeof record.kind === 'string' ? LEGACY_PUSH_KINDS[record.kind] ?? record.kind : null;
   if (typeof kind !== 'string' || !(PUSH_KINDS as readonly string[]).includes(kind)) return null;
   const words = parseWords(record.messageKey, record.messageParams);
   const category = record.category === 'Test' ? 'Test' : pushCategories([record.category])[0] ?? null;

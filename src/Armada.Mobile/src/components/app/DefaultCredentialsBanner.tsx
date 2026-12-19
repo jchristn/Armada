@@ -1,6 +1,6 @@
 import type { WhoAmIResult } from 'armada-ai-client/types/models';
 import { useAuth } from '../../auth/AuthContext';
-import { contractMode } from '../../contract/serverContract';
+import { useLegacyServer } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
 import { Banner } from '../ui';
 
@@ -9,10 +9,11 @@ import { Banner } from '../ui';
  * changing the default password, keep the risk visible. 2.0 has no default password.
  */
 export function DefaultCredentialsBanner() {
-  const { user: me, passwordChangeSkipped, contract } = useAuth();
+  const { user: me, passwordChangeSkipped } = useAuth();
+  const legacy = useLegacyServer();
   const user = me as (WhoAmIResult & { defaultCredentialsInUse?: boolean }) | null;
   const { t } = useLocale();
-  if (contractMode(contract) !== 'legacy') return null;
+  if (!legacy) return null;
   if (!user?.defaultCredentialsInUse && !(passwordChangeSkipped && user?.passwordChangeRequired)) return null;
   return (
     <Banner

@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { getUpgradeReport } from 'armada-ai-client';
 import { useAuth } from '../../auth/AuthContext';
 import { HubScreen, type HubTab } from '../../components/resource/Hub';
-import { isLegacyServer } from '../../contract/serverContract';
 import { useLocale } from '../../i18n/LocaleContext';
 import { CliPermissionsTab } from './CliPermissionsHub';
 import { CredentialsTab } from './CredentialsTab';
@@ -41,7 +40,7 @@ export function ServerHub() {
     { key: 'tenants', label: 'Tenants', hidden: !isAdmin, render: () => <TenantsTab /> },
     { key: 'users', label: 'Users', hidden: !admin, render: () => <UsersTab /> },
     { key: 'access', label: 'Access', render: () => <CredentialsTab /> },
-    { key: 'vault', label: 'Vault', hidden: isLegacyServer(), render: () => <VaultTab /> },
+    { key: 'vault', label: 'Vault', render: () => <VaultTab /> },
     { key: 'guards', label: 'Guards', render: () => <FreezesTab /> },
     { key: 'what-changed', label: 'What Changed', hidden: !upgraded && tab !== 'what-changed', render: () => <WhatChangedTab /> },
   ];

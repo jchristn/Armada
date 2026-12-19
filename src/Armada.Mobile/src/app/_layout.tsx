@@ -12,7 +12,8 @@ import { PrivacyOverlay } from '../components/app/PrivacyOverlay';
 import { ToastHost } from '../components/app/ToastHost';
 import { UpdateAppScreen } from '../contract/UpdateAppScreen';
 import { contractMode } from '../contract/serverContract';
-import { modernRecord } from '../contract/legacyRecords';
+import { modernRecord } from '../contract/legacy/records';
+import { useLegacyServer } from '../contract/legacy/server';
 import { IconButton } from '../components/ui';
 import { LocaleProvider, useLocale } from '../i18n/LocaleContext';
 import { navigationTheme } from '../navigation/navigationTheme';
@@ -25,7 +26,7 @@ import { createProxySocketFactory } from '../proxy/proxySocket';
 import { PushPermissionPrompt } from '../push/PushPermissionPrompt';
 import { PushResponseHandler } from '../push/PushResponseHandler';
 import { PushProvider, createPushAuthHooks, defaultPushDeps } from '../push/PushContext';
-import { SocketProvider } from '../socket/SocketContext';
+import { SocketProvider, useSocket } from '../socket/SocketContext';
 import { ThemeProvider, useTheme } from '../theme/ThemeContext';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -36,8 +37,8 @@ const sessionAuthHooks = combineAuthHooks(createNotificationAuthHooks(), createP
 
 /** Session-scoped services: language (with the server catalog once signed in), socket, notifications, badge. */
 function SessionProviders({ children }: { children: ReactNode }) {
-  const { status, activeProfile, sessionToken, proxyToken, requestHeaders, user, contract } = useAuth();
-  const legacy = contractMode(contract) === 'legacy';
+  const { status, activeProfile, sessionToken, proxyToken, requestHeaders, user } = useAuth();
+  const legacy = useLegacyServer();
   const signedIn = status === 'signedIn';
   const userId = user?.user?.id ?? null;
   const historyScope = signedIn && activeProfile && userId ? notificationScope(activeProfile.id, userId) : null;
@@ -63,7 +64,8 @@ function SessionProviders({ children }: { children: ReactNode }) {
 }
 
 function RootNavigator() {
-  const { status, mustChangePassword, savePasswordOffer, contract } = useAuth();
+  const { status, mustChangePassword, savePasswordOffer, contract, recheckContract } = useAuth();
+  const { reconnectCount } = useSocket();
   const { colors, dark } = useTheme();
   const { t } = useLocale();
   const router = useRouter();
@@ -73,6 +75,11 @@ function RootNavigator() {
   useEffect(() => {
     if (status !== 'loading') void SplashScreen.hideAsync().catch(() => undefined);
   }, [status]);
+
+  // A server that was away may come back as another version.
+  useEffect(() => {
+    if (reconnectCount > 0) void recheckContract();
+  }, [reconnectCount, recheckContract]);
 
   // Links that arrive before the session is ready are kept for the index route (app/index.tsx) to open.
   useEffect(() => {

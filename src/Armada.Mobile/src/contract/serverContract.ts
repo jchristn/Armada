@@ -1,10 +1,10 @@
 import { configureClient, getHealth } from 'armada-ai-client';
 import { compareContract, type ContractProblem } from 'armada-ai-client/contract';
-import { legacyRequest, modernRecord } from './legacyRecords';
+import { legacyRequest, modernRecord } from './legacy/records';
 
 /**
  * The app checks the Admiral's contract itself instead of letting the shared client refuse the first call, because an
- * Admiral on 1.x keeps the essentials (contract/legacyRoutes.ts). That bridge goes in the first 2.x minor after 2.0.0.
+ * Admiral on 1.x keeps the essentials. That bridge goes in the first 2.x minor after 2.0.0: contract/legacy/server.ts says how.
  */
 
 /** 'legacy': an Admiral older than this app, with the essentials only. 'updateApp': one this app is too old for. */
