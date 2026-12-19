@@ -33,6 +33,7 @@ namespace Test.Shared.Suites.Services
                 Case("order_change_is_retune", "A manager's change of a report's order obeys the person's lock and is told as a retune; a schedule change is WakeTuning", TestTags.Negative, RetuneAsync),
                 Case("notification_occurrences", "Hires, retunes, trials, releases and keys write their event once, and what did not happen writes none", TestTags.Positive, OccurrencesAsync),
                 Case("retention_rules", "Old reports are archived and then deleted as the settings say, and old fires and deliveries pruned", TestTags.Positive, RetentionAsync),
+                Case("plan_escalation", "A plan that did not fit twice reaches the dispatching executive as an escalation that starts a turn, once", TestTags.Positive, PlanEscalationAsync),
                 Case("order_session", "A standing order keeps its session apart from the thread its wakes run in", TestTags.Positive, SessionAsync)
             });
         }
@@ -61,6 +62,22 @@ namespace Test.Shared.Suites.Services
             TriggerWakeResult paused = await rig.Scheduler.WakeFromTriggerAsync(new TriggerWakeRequest { TenantId = order.TenantId, EmployeeId = order.EmployeeId, StandingOrderId = order.Id, TriggerId = trigger.Id, Digest = "x" });
             AssertTrue(paused.Skipped, "a paused order is not woken by name");
             AssertContains("Paused", paused.Reason ?? "");
+        }
+
+        private static async Task PlanEscalationAsync(WakeRig rig)
+        {
+            PlanFitService plans = new PlanFitService(rig.Db) { Inbox = new EmployeeInboxService(rig.Db, rig.Logging, rig.Clock) { Turns = rig.Turns } };
+            Mission architect = new Mission("Plan", "Plan the change") { TenantId = rig.Fx.Director.TenantId, RequestedByEmployeeId = rig.Fx.Director.Id };
+            PlanFitReport report = new PlanFitReport { Summary = "slice 2 is too large" };
+            AssertTrue(await plans.EscalateAsync(architect, report, default), "told");
+            EmployeeInboxItem item = rig.Turns.Filed.Single();
+            AssertEqual(InboxItemKindEnum.Escalation, item.Kind);
+            AssertEqual(rig.Fx.Director.Id, item.EmployeeId);
+            AssertEqual(architect.Id, item.SubjectId);
+            await plans.EscalateAsync(architect, report, default);
+            AssertEqual(1, (await rig.Db.EmployeeInbox.EnumerateOpenByEmployeeAsync(rig.Fx.Director.TenantId!, rig.Fx.Director.Id, 10)).Count, "once");
+            architect.RequestedByEmployeeId = null;
+            AssertFalse(await plans.EscalateAsync(architect, report, default), "without an executive a person decides");
         }
 
         private static async Task TellAsync(WakeRig rig)

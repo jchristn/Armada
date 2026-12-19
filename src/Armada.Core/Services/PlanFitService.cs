@@ -41,6 +41,12 @@ namespace Armada.Core.Services
         public Action<ArmadaEvent>? OnPlanFit { get; set; } = null;
 
         /// <summary>
+        /// The inbox a plan that did not fit twice is escalated through, which starts a turn of the executive. Null files the
+        /// escalation for the executive's next turn.
+        /// </summary>
+        public EmployeeInboxService? Inbox { get; set; } = null;
+
+        /// <summary>
         /// The envelope service the check reads employee envelopes through.
         /// </summary>
         public EmployeeEnvelopeService Envelopes { get; }
@@ -343,17 +349,29 @@ namespace Armada.Core.Services
             Voyage? voyage = String.IsNullOrEmpty(architect.VoyageId) ? null : await _Database.Voyages.ReadAsync(architect.VoyageId, token).ConfigureAwait(false);
             string? executiveId = voyage?.RequestedByEmployeeId ?? architect.RequestedByEmployeeId;
             if (String.IsNullOrEmpty(executiveId)) return false;
-            EmployeeInboxItem note = new EmployeeInboxItem
+            string body = "The plan of " + architect.Id + (voyage == null ? "" : " (voyage " + voyage.Title + ")") + " did not fit twice and was not dispatched. "
+                + "Dispatch the work again in smaller pieces, or raise an employee's envelope with set_employee_envelope when it does the size reliably.\n" + RepairNote(report);
+            EmployeeInboxItem item = new EmployeeInboxItem
             {
                 TenantId = architect.TenantId ?? Constants.DefaultTenantId,
                 EmployeeId = executiveId,
-                Kind = InboxItemKindEnum.Note,
+                Kind = InboxItemKindEnum.Escalation,
+                SenderEmployeeId = architect.EmployeeId,
+                SubjectId = architect.Id,
                 LineageId = architect.LineageId,
                 DedupeKey = "plan-fit:" + architect.Id,
-                Body = "The plan of " + architect.Id + (voyage == null ? "" : " (voyage " + voyage.Title + ")") + " did not fit twice and was not dispatched. "
-                    + "Dispatch the work again in smaller pieces, or raise an employee's envelope with set_employee_envelope when it does the size reliably.\n" + RepairNote(report)
+                Body = body.Length > EmployeeInboxService.MaxBodyLength ? body.Substring(0, EmployeeInboxService.MaxBodyLength) : body
             };
-            await _Database.EmployeeInbox.TryCreateAsync(note, token).ConfigureAwait(false);
+            EmployeeInboxService? inbox = Inbox;
+            Employee? executive = inbox == null ? null : await _Database.Employees.ReadAsync(executiveId, token).ConfigureAwait(false);
+            if (inbox != null && executive != null && executive.Status != EmployeeStatusEnum.Retired)
+            {
+                // Through the inbox the escalation starts a turn of the executive and raises its notification.
+                await inbox.FileAsync(executive, item, token).ConfigureAwait(false);
+                return true;
+            }
+
+            await _Database.EmployeeInbox.TryCreateAsync(item, token).ConfigureAwait(false);
             return true;
         }
 

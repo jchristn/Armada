@@ -12,6 +12,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
     using Armada.Server.Mcp.Tools;
     using Armada.Server.Routes;
@@ -42,6 +43,7 @@ namespace Test.Shared.Suites.Services
                 Case("refuses_over_a_limit", "The artifact, lineage and tenant limits each refuse by name, and deleting frees the space", TestTags.Negative, LimitsAsync),
                 Case("refuses_a_bad_request", "A missing name, two contents, bad base64, a bad type, retention or mission is refused", TestTags.Negative, BadRequestAsync),
                 Case("a_run_stays_in_its_lineage", "A run stores for its own mission, reads and lists its lineage, attaches only within it and deletes nothing", TestTags.Negative, RunAsync),
+                Case("turns_and_reports", "A run attaches to its own turn and report only, and the manager that reads a report reads its artifacts", TestTags.Negative, TurnsAndReportsAsync),
                 Case("tenants_are_apart", "Another tenant neither reads, lists, attaches nor deletes; a colleague reads and does not delete", TestTags.Negative, TenantsAsync),
                 Case("expires", "An artifact with a retention is deleted when it runs out, one without is kept", TestTags.Positive, ExpiryAsync),
                 Case("stores_outside_the_database", "With disk storage the bytes lie on disk beside the black box prefix and go with the record", TestTags.Positive, DiskAsync),
@@ -174,6 +176,43 @@ namespace Test.Shared.Suites.Services
             AssertEqual(2, (await service.AttachAsync(Person("usr_a"), theirs.Id, ArtifactAttachmentKindEnum.Mission, first.MissionId!).ConfigureAwait(false)).Attachments!.Count, "a person may hand it over");
             AssertNotNull(await service.ReadAsync(first, theirs.Id).ConfigureAwait(false), "and the mission then reads it");
             await ThrowsAsync<UnauthorizedAccessException>(() => service.DeleteAsync(first, made.Id)).ConfigureAwait(false);
+        }
+
+        private static async Task TurnsAndReportsAsync()
+        {
+            using AuthorityFixture fx = await AuthorityFixture.CreateAsync().ConfigureAwait(false);
+            ArtifactService service = new ArtifactService(fx.Db, new ArmadaSettings(), Quiet());
+            Turn turn = await fx.Db.Turns.CreateAsync(new Turn { TenantId = EmployeeFixture.TenantA, EmployeeId = fx.Builder.Id, ConversationId = "cnv_a" }).ConfigureAwait(false);
+            Turn foreign = await fx.Db.Turns.CreateAsync(new Turn { TenantId = EmployeeFixture.TenantA, EmployeeId = fx.Vp.Id, ConversationId = "cnv_b" }).ConfigureAwait(false);
+            Report report = await fx.Db.Reports.CreateAsync(new Report { TenantId = EmployeeFixture.TenantA, EmployeeId = fx.Builder.Id, Title = "Status", Audience = ReportAudienceEnum.Manager }).ConfigureAwait(false);
+            AuthContext builder = RunOfTurn(fx, fx.Builder, turn.Id, "lin_build");
+            AuthContext manager = RunOfTurn(fx, fx.Director, "trn_director", "lin_direct");
+            AuthContext stranger = RunOfTurn(fx, fx.Vp, foreign.Id, "lin_vp");
+
+            Artifact made = await service.PutAsync(builder, new ArtifactPutRequest { Name = "table.csv", Text = "a,b", AttachTo = ArtifactAttachmentKindEnum.Turn, AttachToId = turn.Id }).ConfigureAwait(false);
+            AssertEqual(turn.Id, made.Attachments!.Single().TargetId);
+            AssertNull(await service.ReadAsync(manager, made.Id).ConfigureAwait(false), "not the manager's lineage");
+            await ThrowsAsync<KeyNotFoundException>(() => service.AttachAsync(builder, made.Id, ArtifactAttachmentKindEnum.Turn, foreign.Id)).ConfigureAwait(false);
+            await ThrowsAsync<KeyNotFoundException>(() => service.AttachAsync(fx.Admin, made.Id, ArtifactAttachmentKindEnum.Turn, "trn_none")).ConfigureAwait(false);
+            await ThrowsAsync<KeyNotFoundException>(() => service.AttachAsync(builder, made.Id, ArtifactAttachmentKindEnum.Report, "rpt_none")).ConfigureAwait(false);
+            await ThrowsAsync<KeyNotFoundException>(() => service.PutAsync(stranger, new ArtifactPutRequest { Name = "x.txt", Text = "x", AttachTo = ArtifactAttachmentKindEnum.Report, AttachToId = report.Id })).ConfigureAwait(false);
+
+            await service.AttachAsync(builder, made.Id, ArtifactAttachmentKindEnum.Report, report.Id).ConfigureAwait(false);
+            AssertNotNull(await service.ReadAsync(manager, made.Id).ConfigureAwait(false), "the manager reads what the report refers to");
+            AssertNull(await service.ReadAsync(stranger, made.Id).ConfigureAwait(false), "the report is for its manager only");
+
+            await service.RecordReadAsync(builder, made).ConfigureAwait(false);
+            ArmadaEvent recorded = (await fx.Db.Events.EnumerateByTypeAsync(UntrustedInputRecorder.TurnEventType, 10).ConfigureAwait(false)).Single();
+            AssertEqual(turn.Id, recorded.EntityId, "a turn that reads an artifact is recorded too");
+        }
+
+        private static AuthContext RunOfTurn(AuthorityFixture fx, Employee employee, string turnId, string lineageId)
+        {
+            AuthContext run = fx.RunOf(employee);
+            run.RunTokenId ??= "rtk_" + turnId;
+            run.TurnId = turnId;
+            run.LineageId = lineageId;
+            return run;
         }
 
         private static async Task TenantsAsync()

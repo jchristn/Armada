@@ -16,6 +16,7 @@ namespace Test.Shared.Suites.E2E
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Untrusted;
     using Armada.Core.Services.Triggers;
     using Armada.Core.Settings;
     using Test.Shared.Infrastructure;
@@ -86,6 +87,9 @@ namespace Test.Shared.Suites.E2E
             AssertContains("Payments cannot reproduce the checkout bug", turn.Prompt, "what arrived");
             AssertContains("Checkout problems go to the payments team first", turn.Prompt, "the pinned note");
             AssertEqual(turn.Prompt.IndexOf(EmployeeNotesSection.PromptHeading, StringComparison.Ordinal), turn.Prompt.LastIndexOf(EmployeeNotesSection.PromptHeading, StringComparison.Ordinal), "the notes are said once");
+            ArmadaEvent untrusted = (await world.Db.Events.EnumerateByTypeAsync(UntrustedInputRecorder.TurnEventType, 10).ConfigureAwait(false)).First();
+            AssertEqual(world.Executive.Id, untrusted.EmployeeId, "the wake is recorded as having read outside text");
+            AssertEqual(wake.LineageId, untrusted.LineageId);
             AssertEqual("", String.Join("; ", turn.Calls.Where(c => c.IsError).Select(c => c.Tool + ": " + c.Text)), "every call was taken");
             AssertContains(told.Id, turn.Calls[0].Text, "its inbox");
             AssertContains(note.Id, turn.Calls[1].Text, "its notes");

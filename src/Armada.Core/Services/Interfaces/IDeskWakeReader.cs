@@ -6,8 +6,8 @@ namespace Armada.Core.Services.Interfaces
     using Armada.Core.Models;
 
     /// <summary>
-    /// The last wake outcomes of an employee, for its desk (AG-5.4). The wake scheduler (AG-5.6) implements it over the wakes it
-    /// stores; until it does, a desk shows no wakes.
+    /// The last wake outcomes of an employee, for its desk (AG-5.4). <see cref="DeskWakeReader"/> reads them from
+    /// the stored wakes.
     /// </summary>
     public interface IDeskWakeReader
     {

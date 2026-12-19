@@ -596,6 +596,7 @@ namespace Armada.Server.Ask
                 CaptainChatTurnOptions options = new CaptainChatTurnOptions();
                 await ApplyCliPermissionsAsync(options, current, captain, true).ConfigureAwait(false);
                 string fullPrompt = await _Builder.BuildAsync(handle.Turn, current, captain, history, note, handle.Cancellation.Token).ConfigureAwait(false);
+                await UntrustedInputRecorder.RecordAsync(_Database, _Logging, handle.Turn, "prompt", UntrustedInputRecorder.SourcesOf(fullPrompt), handle.Cancellation.Token).ConfigureAwait(false);
                 bool resumeSessions = _Settings.Executives.ResumeSessions;
                 RunSession? session = await _Sessions.ResumableAsync(resumeSessions, current, captain, standingOrderId, handle.Cancellation.Token).ConfigureAwait(false);
                 List<ConversationMessage>? unseen = session == null ? null : AskSessionContinuity.Unseen(session, history);

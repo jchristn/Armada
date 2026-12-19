@@ -74,11 +74,13 @@ namespace Armada.Server
             };
             inbox.OnChanged = item => Stale(components, item.TenantId);
             components.EmployeeInbox = inbox;
+            components.PlanFit.Inbox = inbox;
             components.AskTurns.Queue.Returns = inbox;
 
             ReportService reports = new ReportService(components.Database, components.Logging, components.Time) { Notifications = notifications, Settings = components.Settings };
             reports.OnFiled = report => Filed(components, report);
             components.Reports = reports;
+            components.Artifacts.Reports = reports;
 
             DeliveryPreferenceService preferences = new DeliveryPreferenceService(components.Database);
             components.DeliveryPreferences = preferences;
