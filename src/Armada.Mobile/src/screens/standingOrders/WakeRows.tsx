@@ -11,7 +11,7 @@ import { useLocale } from '../../i18n/LocaleContext';
 import { wakePath } from '../../navigation/hubLinks';
 
 /** One wake: what came of it, why it started, and when. */
-function WakeRow({ wake }: { wake: Wake }) {
+export function WakeRow({ wake }: { wake: Wake }) {
   const { t, formatRelativeTime } = useLocale();
   const router = useRouter();
   const word = wakeWord(wake);

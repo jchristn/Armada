@@ -139,7 +139,7 @@ namespace Armada.Core.Services.Triggers
                     if (_Retries.TryGetValue(group.Key, out StartRetry? retry) && now < retry.NextUtc) continue;
                     try
                     {
-                        if (await TargetIsAwakeAsync(group.Key, token).ConfigureAwait(false)) continue;
+                        if (await TargetIsAwakeAsync(group.Key, token).ConfigureAwait(false) || await ChatWaitsAsync(group.Key, token).ConfigureAwait(false)) continue;
                         await StartBatchAsync(group.Key, fires, token).ConfigureAwait(false);
                         _Retries.Remove(group.Key);
                         started++;
@@ -196,6 +196,15 @@ namespace Armada.Core.Services.Triggers
             if (trigger.TargetKind == TriggerTargetKindEnum.IntakeRule && trigger.IntakeAction == TriggerIntakeActionEnum.FileMessage) return false;
             StandingOrder? order = await WakeTarget.FindAsync(_Database, trigger.TenantId, trigger.TargetKind == TriggerTargetKindEnum.StandingOrder ? trigger.StandingOrderId : null, trigger.EmployeeId, token).ConfigureAwait(false);
             return order != null && await _Database.Wakes.ReadOpenAsync(order.Id, token).ConfigureAwait(false) != null;
+        }
+
+        // What people wrote in a chat waits for an employee that a freeze, a budget or a limit keeps asleep. Nobody sends it again.
+        private async Task<bool> ChatWaitsAsync(string triggerId, CancellationToken token)
+        {
+            if (Wakes == null) return false;
+            Trigger? trigger = await _Database.Triggers.ReadByIdAsync(triggerId, token).ConfigureAwait(false);
+            if (trigger == null || !trigger.Enabled || trigger.Kind != TriggerKindEnum.Chat) return false;
+            return await Wakes.WhyAsleepAsync(trigger.TenantId, trigger.EmployeeId, token).ConfigureAwait(false) != null;
         }
 
         private async Task StartBatchAsync(string triggerId, List<TriggerFire> fires, CancellationToken token)
@@ -417,6 +426,21 @@ namespace Armada.Core.Services.Triggers
                 }
 
                 if (armadaEvent != null) return TriggerDeliveryReader.ReadEvent(trigger, armadaEvent);
+            }
+
+            if (trigger.Kind == TriggerKindEnum.Chat)
+            {
+                ChatEvent? message = null;
+                try
+                {
+                    message = JsonSerializer.Deserialize<ChatEvent>(body, _Json);
+                }
+                catch (JsonException)
+                {
+                    message = null;
+                }
+
+                if (message != null) return TriggerDeliveryReader.ReadChat(trigger, message);
             }
 
             TriggerDelivery delivery = TriggerDeliveryReader.ReadWebhook(body);

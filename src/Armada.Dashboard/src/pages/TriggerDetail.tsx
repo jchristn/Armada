@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ApiError, apiErrorMessage, deleteTrigger, getClientBaseUrl, getStandingOrder, getTrigger, updateTrigger } from 'armada-ai-client';
-import type { StandingOrder, Trigger } from 'armada-ai-client/types/models';
+import { ApiError, apiErrorMessage, deleteTrigger, getChatLink, getClientBaseUrl, getStandingOrder, getTrigger, updateTrigger } from 'armada-ai-client';
+import type { ChatLink, StandingOrder, Trigger } from 'armada-ai-client/types/models';
 import EmployeeRef from '../components/employees/EmployeeRef';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import CopyButton from '../components/shared/CopyButton';
@@ -17,11 +17,13 @@ import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { permissionName } from '../lib/approvals';
+import { chatChannelName, chatConnectionHref } from '../lib/chat';
 import { standingOrderHref, TRIGGERS_PATH } from '../lib/standingOrders';
-import { GITHUB_EVENTS, INTAKE_ACTION_TEXT, TRIGGER_KIND_TEXT, TRIGGER_TARGET_TEXT, isPrivateAddress, webhookUrl } from '../lib/triggers';
+import { GITHUB_EVENTS, hasEvents, INTAKE_ACTION_TEXT, TRIGGER_KIND_TEXT, TRIGGER_TARGET_TEXT, isPrivateAddress, webhookUrl } from '../lib/triggers';
 import { useEmployeeName } from '../lib/useEmployeeNames';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { usePlaceNames } from '../lib/usePlaceNames';
+import { useUserNames } from '../lib/useUserNames';
 
 /** One trigger: the address to send to, what it starts, how much that work may do, and everything that arrived. */
 export default function TriggerDetail() {
@@ -32,6 +34,8 @@ export default function TriggerDetail() {
   const { pushToast } = useNotifications();
   const [trigger, setTrigger] = useState<Trigger | null>(null);
   const [order, setOrder] = useState<StandingOrder | null>(null);
+  const [channel, setChannel] = useState<ChatLink | null>(null);
+  const userName = useUserNames();
   const [problem, setProblem] = useState<'missing' | string | null>(null);
   const [editing, setEditing] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -61,6 +65,14 @@ export default function TriggerDetail() {
     getStandingOrder(orderId).then((detail) => { if (active) setOrder(detail.order); }).catch(() => undefined);
     return () => { active = false; };
   }, [orderId]);
+  const linkId = trigger?.chatLinkId ?? null;
+  useEffect(() => {
+    setChannel(null);
+    if (!linkId) return undefined;
+    let active = true;
+    getChatLink(linkId).then((found) => { if (active) setChannel(found); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [linkId]);
 
   const breadcrumb = [{ label: t('Triggers'), to: TRIGGERS_PATH }, { label: trigger?.name ?? id }];
   if (!trigger) {
@@ -135,8 +147,10 @@ export default function TriggerDetail() {
         <h3 id="trigger-starts">{t('What this trigger does')}</h3>
         <dl className="approval-facts">
           <div><dt>{t('Status')}</dt><dd><StatusBadge status={trigger.enabled ? 'Active' : 'Disabled'} title={trigger.enabled ? t('It starts work when something arrives.') : t('It starts nothing until somebody turns it on.')} /></dd></div>
-          {trigger.kind !== 'Webhook' && <div><dt>{t('Events')}</dt><dd>{events.join(', ') || t('All of them')}</dd></div>}
-          {trigger.filter && <div><dt>{trigger.kind === 'GitHub' ? t('Repository') : t('Vessel')}</dt><dd>{placeName({ kind: 'Vessel', value: trigger.filter }) ?? trigger.filter}</dd></div>}
+          {hasEvents(trigger.kind) && <div><dt>{t('Events')}</dt><dd>{events.join(', ') || t('All of them')}</dd></div>}
+          {trigger.chatLinkId && <div><dt>{t('Channel')}</dt><dd>{channel ? <Link to={chatConnectionHref(channel.connectionId)}>{chatChannelName(channel, t)}</Link> : trigger.chatLinkId}</dd></div>}
+          {trigger.chatSender && <div><dt>{t('Person')}</dt><dd>{userName(trigger.chatSender) ?? trigger.chatSender}</dd></div>}
+          {trigger.filter && <div><dt>{trigger.kind === 'GitHub' ? t('Repository') : trigger.kind === 'Chat' ? t('Words') : t('Vessel')}</dt><dd>{trigger.kind === 'Chat' ? trigger.filter : placeName({ kind: 'Vessel', value: trigger.filter }) ?? trigger.filter}</dd></div>}
           <div><dt>{t('Starts')}</dt><dd>{t(TRIGGER_TARGET_TEXT[trigger.targetKind]?.name ?? trigger.targetKind)}{trigger.intakeAction && `: ${t(INTAKE_ACTION_TEXT[trigger.intakeAction])}`}{trigger.standingOrderId && <>: <Link to={standingOrderHref(trigger.standingOrderId)}>{order?.definition.title ?? trigger.standingOrderId}</Link></>}</dd></div>
           <div><dt>{t('Employee')}</dt><dd><EmployeeRef name={employeeName ?? trigger.employeeId} id={trigger.employeeId} /></dd></div>
           {trigger.vesselId && <div><dt>{t('Vessel')}</dt><dd><Link to={`/vessels/${encodeURIComponent(trigger.vesselId)}`}>{placeName({ kind: 'Vessel', value: trigger.vesselId }) ?? trigger.vesselId}</Link></dd></div>}

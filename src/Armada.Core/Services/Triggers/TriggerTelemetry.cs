@@ -27,7 +27,7 @@ namespace Armada.Core.Services.Triggers
         /// The label of a kind.
         /// </summary>
         /// <param name="kind">Kind.</param>
-        /// <returns>webhook, event or github.</returns>
+        /// <returns>webhook, event, github or chat.</returns>
         public static string KindLabel(TriggerKindEnum kind)
         {
             switch (kind)
@@ -35,6 +35,7 @@ namespace Armada.Core.Services.Triggers
                 case TriggerKindEnum.Webhook: return "webhook";
                 case TriggerKindEnum.Event: return "event";
                 case TriggerKindEnum.GitHub: return "github";
+                case TriggerKindEnum.Chat: return "chat";
                 default: return TelemetryLabel.Other;
             }
         }

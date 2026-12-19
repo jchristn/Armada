@@ -685,7 +685,32 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(VerifierContract.Applies(DutyEnum.Test) && VerifierContract.Applies(DutyEnum.Lint) && VerifierContract.Applies(DutyEnum.ReviewUsability));
             }));
 
-            cases.Add(CaseAsync("judge_revision_sends_work_back", "An ungated Judge asking for concrete revisions sends the work back to a Worker on the same branch, then to a new Judge, and the rest of the pipeline follows the new Judge; after two rounds it tiers up to an alternative captain even without a planner", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("blocked_verifier_without_affected_case_and_no_repair_left_fails", "A verifier reporting BLOCKED without a concrete affected case, with no output repair left, fails the stage instead of passing it on as finished work", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                Harness h = new Harness(testDb, new DirCreatingGitService());
+                h.Missions.OnGetMissionOutput = _ => "## Code Style\nSomething looks off.\n" + VerifierContract.BlockedMarker;
+                int landingCalls = 0;
+                h.Missions.OnMissionComplete = (m, d) => { landingCalls++; return Task.CompletedTask; };
+                Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
+                Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("pipeline") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+                Mission worker = await testDb.Driver.Missions.CreateAsync(new Mission("Feature [Worker]", "Do it.") { VesselId = vessel.Id, VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/flow/lint" }).ConfigureAwait(false);
+                Captain claude = await CreateCaptainAsync(testDb, "Claude", AgentRuntimeEnum.ClaudeCode, CaptainStateEnum.Working).ConfigureAwait(false);
+                Mission linter = await CreateRunningMissionAsync(testDb, h, vessel, voyage, claude, "Linter", false).ConfigureAwait(false);
+                linter.DependsOnMissionId = worker.Id;
+                linter.OutputRepairAttempts = 50;
+                await testDb.Driver.Missions.UpdateAsync(linter).ConfigureAwait(false);
+
+                await h.Missions.HandleCompletionAsync(claude, linter.Id).ConfigureAwait(false);
+
+                Mission? after = await testDb.Driver.Missions.ReadAsync(linter.Id).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Failed, after!.Status, "the unsubstantiated block stops the stage: " + after.FailureReason);
+                AssertEqual(MissionFailureKindEnum.JudgeRejected, after.FailureKind);
+                AssertContains("without a concrete affected case", after.FailureReason ?? "");
+                AssertEqual(0, landingCalls, "work a verifier blocked is never landed");
+            }));
+
+            cases.Add(CaseAsync("judge_revision_sends_work_back","An ungated Judge asking for concrete revisions sends the work back to a Worker on the same branch, then to a new Judge, and the rest of the pipeline follows the new Judge; after two rounds it tiers up to an alternative captain even without a planner", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 Harness h = new Harness(testDb, new DirCreatingGitService());

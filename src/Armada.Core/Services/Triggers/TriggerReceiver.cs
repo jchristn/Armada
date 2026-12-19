@@ -88,7 +88,7 @@ namespace Armada.Core.Services.Triggers
         {
             ArgumentNullException.ThrowIfNull(inbound);
             Trigger? trigger = String.IsNullOrWhiteSpace(triggerId) ? null : await _Database.Triggers.ReadByIdAsync(triggerId.Trim(), token).ConfigureAwait(false);
-            if (trigger == null || trigger.Kind == TriggerKindEnum.Event)
+            if (trigger == null || !trigger.TakesDeliveries)
                 return new TriggerReceipt { Outcome = TriggerFireOutcomeEnum.Ignored, StatusCode = 404, Message = "No trigger receives deliveries at this address." };
 
             string eventName = trigger.Kind == TriggerKindEnum.GitHub ? Clip(inbound.GitHubEvent, 64) ?? "unknown" : "webhook";
@@ -153,6 +153,34 @@ namespace Armada.Core.Services.Triggers
             if (!_Rate.TryAcquire(trigger, _Settings.HostedMode))
                 return await RefuseAsync(trigger, armadaEvent.EventType, payload.Length, TriggerFireOutcomeEnum.RateLimited, 429, "SlowDown", "The trigger received more than its rate of events this minute.", token).ConfigureAwait(false);
             return await AcceptAsync(trigger, delivery, armadaEvent.Id, payload, Encoding.UTF8.GetByteCount(payload), false, null, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Receive a message of a chat for a Chat trigger. A trigger receives each message once.
+        /// </summary>
+        /// <param name="trigger">The trigger.</param>
+        /// <param name="message">The message, as stored.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when the trigger took it, now or before.</returns>
+        /// <exception cref="ArgumentNullException">An argument is null.</exception>
+        public async Task<bool> ReceiveChatAsync(Trigger trigger, ChatEvent message, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(trigger);
+            ArgumentNullException.ThrowIfNull(message);
+            if (!trigger.Enabled || trigger.Kind != TriggerKindEnum.Chat) return false;
+            if (!String.Equals(trigger.TenantId, message.TenantId, StringComparison.Ordinal)) return false;
+            TriggerDelivery delivery = TriggerDeliveryReader.ReadChat(trigger, message);
+            if (delivery.IgnoredBecause != null) return false;
+            if (await _Database.TriggerFires.ExistsDeliveryAsync(trigger.Id, message.Id, token).ConfigureAwait(false)) return true;
+            string payload = JsonSerializer.Serialize(message, _Json);
+            if (!_Rate.TryAcquire(trigger, _Settings.HostedMode))
+            {
+                await RefuseAsync(trigger, "message", payload.Length, TriggerFireOutcomeEnum.RateLimited, 429, "SlowDown", "The trigger received more than its rate of messages this minute.", token).ConfigureAwait(false);
+                return false;
+            }
+
+            await AcceptAsync(trigger, delivery, message.Id, payload, Encoding.UTF8.GetByteCount(payload), false, null, token).ConfigureAwait(false);
+            return true;
         }
 
         /// <summary>

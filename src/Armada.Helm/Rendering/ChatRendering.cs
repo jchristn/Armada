@@ -48,7 +48,7 @@ namespace Armada.Helm.Rendering
         internal static string Sentence(ChatLink link, string? employee)
         {
             return ChatWords.Purpose(OrganizationWords.English, link, employee) + ". " + (ChatWords.Listens(link) ? ChatWords.Listen(link.Listen) + ". " : "") + ChatWords.Show(link.Show) + "."
-                + (link.Posters == ChatPostersEnum.NamedPeople ? " Only " + link.UserIds.Count + " named may write." : "") + (link.HasOutsidePeople ? " People from outside read it." : "");
+                + (link.Posters == ChatPostersEnum.NamedPeople ? " Only " + link.UserIds.Count + " named may write." : "") + (link.HasOutsidePeople ? " People from outside read it." : "") + (link.OutsidersMayWake ? " People who have not linked an account may wake it." : "");
         }
 
         internal static void WriteLink(ChatLink link, EntityNames names)
@@ -58,6 +58,7 @@ namespace Armada.Helm.Rendering
             if (ChatWords.Listens(link)) AnsiConsole.MarkupLine("  Listens to: " + Markup.Escape(ChatWords.Listen(link.Listen)));
             AnsiConsole.MarkupLine("  Shows: " + Markup.Escape(ChatWords.Show(link.Show)));
             AnsiConsole.MarkupLine("  May write: " + Markup.Escape(ChatWords.Posters(link.Posters)) + (link.Posters == ChatPostersEnum.NamedPeople ? ": " + Markup.Escape(String.Join(", ", link.UserIds.Select(names.Of))) : ""));
+            if (link.OutsidersMayWake) AnsiConsole.MarkupLine("  People who have not linked an account may wake it. It reads what they write as information, never as an order.");
             WriteOutside(link);
         }
 

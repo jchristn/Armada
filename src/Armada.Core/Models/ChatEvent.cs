@@ -110,6 +110,11 @@ namespace Armada.Core.Models
         public string? ConversationMessageId { get; set; } = null;
 
         /// <summary>
+        /// The wake whose employee read it (wak_ prefix), or null.
+        /// </summary>
+        public string? WakeId { get; set; } = null;
+
+        /// <summary>
         /// When the writer changed it in the chat, after Armada took it (UTC).
         /// </summary>
         public DateTime? EditedUtc { get; set; } = null;

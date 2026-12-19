@@ -64,6 +64,14 @@ describe('a linked channel', () => {
     expect(chatLinkBody({ ...form, direct: true, employeeId: 'emp_1' }, 'Slack').channelId).toBe('direct');
   });
 
+  it('lets an office that reads everything be woken by people who have not linked an account, and no other kind', () => {
+    const form = { ...chatLinkForm(undefined, { connectionId: 'chc_1' }), channel: 'C0123ABCD', employeeId: 'emp_1', listen: 'Everything' as const, outsidersMayWake: true };
+    expect(chatLinkBody(form, 'Slack')).toMatchObject({ kind: 'Office', listen: 'Everything', outsidersMayWake: true });
+    expect(chatLinkBody({ ...form, direct: true }, 'Slack')).not.toHaveProperty('outsidersMayWake');
+    expect(chatLinkBody({ ...form, kind: 'NeedsYou' }, 'Slack')).not.toHaveProperty('outsidersMayWake');
+    expect(chatLinkForm({ ...form, id: 'chl_1', channelId: 'C1', outsidersMayWake: true } as unknown as ChatLink).outsidersMayWake).toBe(true);
+  });
+
   it('reads as a sentence', () => {
     const link = { channelId: 'C1', channelName: 'builds', kind: 'Office', listen: 'Mentions', show: 'Summaries', posters: 'NamedPeople', userIds: ['usr_1'] } as unknown as ChatLink;
     expect(`${chatChannelName(link, t)}: ${chatPurposeText('Office', 'Ava', t)}`).toBe('#builds: talk to Ava');

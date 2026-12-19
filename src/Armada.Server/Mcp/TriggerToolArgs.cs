@@ -75,6 +75,16 @@ namespace Armada.Server.Mcp
         public string? Filter { get; set; } = null;
 
         /// <summary>
+        /// The linked channel, for the kind Chat.
+        /// </summary>
+        public string? ChatLinkId { get; set; } = null;
+
+        /// <summary>
+        /// The one sender, for the kind Chat.
+        /// </summary>
+        public string? ChatSender { get; set; } = null;
+
+        /// <summary>
         /// Label mappings.
         /// </summary>
         public List<TriggerLabelMapping>? LabelMappings { get; set; } = null;
@@ -114,7 +124,7 @@ namespace Armada.Server.Mcp
             {
                 Name = Name, Kind = Kind, Enabled = Enabled, TargetKind = TargetKind, Employee = Employee, StandingOrderId = StandingOrderId,
                 Pipeline = Pipeline, VesselId = VesselId, IntakeAction = IntakeAction, AuthorityKinds = AuthorityKinds, EventTypes = EventTypes,
-                Filter = Filter, LabelMappings = LabelMappings, RatePerMinute = RatePerMinute, RotateSecret = RotateSecret ?? false
+                Filter = Filter, ChatLinkId = ChatLinkId, ChatSender = ChatSender, LabelMappings = LabelMappings, RatePerMinute = RatePerMinute, RotateSecret = RotateSecret ?? false
             };
         }
     }

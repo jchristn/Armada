@@ -73,6 +73,15 @@ namespace Armada.Core.BlackBox
             };
         }
 
+        /// <summary>
+        /// Instantiate with the built-in rules followed by more (a seam for tests of a rule that runs out of time).
+        /// </summary>
+        /// <param name="extraRules">Rules applied after the built-in ones.</param>
+        internal BlackBoxRedactor(IEnumerable<BlackBoxRedactionRule> extraRules) : this()
+        {
+            _Rules.AddRange(extraRules ?? throw new ArgumentNullException(nameof(extraRules)));
+        }
+
         #endregion
 
         #region Public-Methods
@@ -101,7 +110,8 @@ namespace Armada.Core.BlackBox
             if (String.IsNullOrEmpty(text)) return text;
             string result = DeliveredSecrets.Redact(text, out bool delivered, Armada.Core.Enums.RedactionStreamEnum.BlackBox);
             if (delivered) Record(report, KnownSecretRule, 1);
-            foreach (string secret in _KnownSecrets.Keys)
+            // Longest first: a registered value that is the start of a longer one would otherwise leave the longer one's rest.
+            foreach (string secret in _KnownSecrets.Keys.OrderByDescending(k => k.Length).ThenBy(k => k, StringComparer.Ordinal))
             {
                 int count = Count(result, secret);
                 if (count > 0)
@@ -124,8 +134,9 @@ namespace Armada.Core.BlackBox
                 }
                 catch (RegexMatchTimeoutException)
                 {
+                    // Fail closed: text a rule could not finish reading may still hold what it looks for, so none of it is kept.
                     Record(report, rule.Name + "Timeout", 1);
-                    continue;
+                    return Marker;
                 }
                 if (count > 0) Record(report, rule.Name, count);
             }
@@ -192,7 +203,13 @@ namespace Armada.Core.BlackBox
         private void Walk(object? node, BlackBoxRedaction report, int depth, HashSet<object> seen)
         {
             if (node == null || depth > 12 || !seen.Add(node)) return;
-            if (node is BlackBoxRedaction || node is BlackBoxTruncation) return;
+            if (node is BlackBoxRedaction) return;
+            if (node is BlackBoxTruncation truncation)
+            {
+                // Its counters are not text, but its notes carry exception messages (a git URL with a token, for one).
+                for (int i = 0; i < truncation.Notes.Count; i++) truncation.Notes[i] = Redact(truncation.Notes[i], report) ?? String.Empty;
+                return;
+            }
             foreach (PropertyInfo prop in node.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
                 if (prop.GetIndexParameters().Length > 0 || !prop.CanRead) continue;

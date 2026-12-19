@@ -77,7 +77,7 @@ with `resume` (the order goes back to its schedule at the shortest interval) or 
 ## A wake
 
 A wake (`wak_` prefix, table `wakes`) is `Claimed`, then `Running`, then `Ended` with one outcome. Its source is
-`Schedule`, `Manual`, `Once` (a [one-time wake](#one-time-wakes)), or the trigger that fired it (`Webhook`, `Event`, `GitHub`). A message, an assignment, finished work, an
+`Schedule`, `Manual`, `Once` (a [one-time wake](#one-time-wakes)), `Chat` with no order (a [listening wake](#listening-wakes)), or the trigger that fired it (`Webhook`, `Event`, `GitHub`, `Chat`). A message, an assignment, finished work, an
 answered escalation or a task over A2A wakes the employee too, but with a turn of its own from its inbox, not with a wake of an
 order.
 A `Running` wake whose turn still waits for a captain says so in its `Summary`, with the reason.
@@ -130,10 +130,22 @@ through `Claimed`, `Running` and `Ended` like every other wake, and it runs once
 
 Cancelling a wake that has started or ended is refused, because nothing is left to cancel.
 
+## Listening wakes
+
+An executive whose office channel listens to everything ([CHAT.md](CHAT.md#listening-to-a-channel)) is woken by what people
+write there. Such a wake has the source `Chat`, no standing order, and the link (`chl_`) as its `SourceReference`. The
+scheduler adds it, under its own lease and with no second scheduler: one wake per channel, 10 seconds after the channel went
+quiet or 60 seconds after the first waiting message at the latest. Its turn reads the messages as untrusted content and
+reports with `armada_submit_wake_outcome` like any wake.
+
+It counts for `wakeRate` and `MaxWakesPerDay`, but a freeze or a limit holds it (`Waiting`, with the reason) instead of
+skipping it, so no message is lost. It cannot be cancelled, it takes no place of the one-time wakes
+(`wakes.maxWaitingPerEmployee`), and after an Admiral restart the next one goes on with what was heard, nobody woken twice.
+
 ## What wakes an employee next
 
 `GET /api/v1/employees/{id}/next-wake` says when the employee wakes next and why: the earliest of its active orders and its
-one-time wakes. When nothing is due it says what is left: a trigger that can wake it, orders that are drafts or paused, a
+one-time wakes. `Channels` counts the chat channels it listens to, where a message wakes it. When nothing is due it says what is left: a trigger that can wake it, orders that are drafts or paused, a
 freeze that holds it, or that nothing wakes it and it works only when somebody asks. The employee's page, the Org Chart and
 `armada employee show` say it in a sentence.
 

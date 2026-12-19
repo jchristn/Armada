@@ -43,10 +43,14 @@ namespace Armada.Core.Services.Chat
         public ChatNames? Names { get; set; } = null;
 
         /// <summary>
+        /// Starts the triggers of the kind Chat, or null when there are none.
+        /// </summary>
+        public IChatTriggers? Triggers { get; set; } = null;
+
+        /// <summary>
         /// Longest text that is kept. Both providers send less.
         /// </summary>
         public const int MaxTextLength = 32000;
-
 
         /// <summary>
         /// What somebody from outside is told.
@@ -69,6 +73,7 @@ namespace Armada.Core.Services.Chat
         private readonly ChatOutbox _Outbox;
         private readonly TimeProvider _Time;
         private readonly LoggingModule _Logging;
+        private readonly OfficeService _Offices;
 
         #endregion
 
@@ -90,6 +95,7 @@ namespace Armada.Core.Services.Chat
             _Outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
             _Time = time ?? TimeProvider.System;
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
+            _Offices = new OfficeService(database);
         }
 
         #endregion
@@ -120,7 +126,7 @@ namespace Armada.Core.Services.Chat
             if (await _Database.ChatPosts.IsOwnAsync(connection.Id, incoming.ChannelId, incoming.MessageId, token).ConfigureAwait(false)) return null;
             string? code = incoming.IsDirect ? ChatPeopleService.ReadCode(incoming.Text) : null;
             ChatLink? link = await FindLinkAsync(connection.Id, incoming.ChannelId, incoming.IsDirect, token).ConfigureAwait(false);
-            if (code == null && !Listens(link, incoming) && !await IsInFeedThreadAsync(link, incoming, token).ConfigureAwait(false)) return null;
+            if (code == null && !Listens(link, incoming) && !await IsInFeedThreadAsync(link, incoming, token).ConfigureAwait(false) && !await HasTriggersAsync(link, incoming, token).ConfigureAwait(false)) return null;
 
             ChatEvent chatEvent = new ChatEvent
             {
@@ -134,9 +140,9 @@ namespace Armada.Core.Services.Chat
                 chatEvent.State = ChatEventStateEnum.Handled;
                 chatEvent.HandledUtc = now;
             }
-            else if (link != null && await IsFrozenAsync(link, token).ConfigureAwait(false))
+            else if (link != null && await IsFrozenAsync(link, token).ConfigureAwait(false) && !await IsHeardAsync(connection, link, chatEvent, token).ConfigureAwait(false))
             {
-                // A freeze stops listening: what is written meanwhile is not kept and never handled later.
+                // What is said to Armada during a freeze is not kept and never done later. What an employee only hears waits for it.
                 chatEvent.State = ChatEventStateEnum.Refused;
                 chatEvent.Text = String.Empty;
                 chatEvent.Note = "A freeze stopped listening.";
@@ -194,11 +200,11 @@ namespace Armada.Core.Services.Chat
                     _Logging.Warn(_Header + "event " + chatEvent.Id + " failed: " + ex.ToString());
                     chatEvent.State = ChatEventStateEnum.Refused;
                     chatEvent.Note = "Armada could not handle it.";
-                    await ReplyAsync(connection, chatEvent, "failed:" + chatEvent.Id, "Armada could not take this message. Look in Armada before you write it again.", token).ConfigureAwait(false);
+                    if (chatEvent.IsDirect || chatEvent.Mentioned || chatEvent.ThreadId != null) await ReplyAsync(connection, chatEvent, "failed:" + chatEvent.Id, "Armada could not take this message. Look in Armada before you write it again.", token).ConfigureAwait(false);
                 }
 
                 if (chatEvent.State == ChatEventStateEnum.Handling) chatEvent.State = ChatEventStateEnum.Handled;
-                chatEvent.HandledUtc = _Time.GetUtcNow().UtcDateTime;
+                chatEvent.HandledUtc = chatEvent.State == ChatEventStateEnum.Heard ? null : _Time.GetUtcNow().UtcDateTime;
                 await _Database.ChatEvents.UpdateAsync(chatEvent, CancellationToken.None).ConfigureAwait(false);
                 ChatTelemetry.Received(connection.Provider, chatEvent);
                 handled++;
@@ -209,7 +215,8 @@ namespace Armada.Core.Services.Chat
 
         /// <summary>
         /// Settle the events that an Admiral had begun to handle when it stopped. They are not handled again, because what they
-        /// asked for may have been started. Their writers are told.
+        /// asked for may have been started. Their writers are told. What an employee only hears starts nothing twice, so it is
+        /// looked at again.
         /// </summary>
         /// <param name="connection">Connection.</param>
         /// <param name="token">Cancellation token.</param>
@@ -221,6 +228,17 @@ namespace Armada.Core.Services.Chat
             List<ChatEvent> cut = await _Database.ChatEvents.EnumerateHandlingAsync(connection.Id, token).ConfigureAwait(false);
             foreach (ChatEvent chatEvent in cut)
             {
+                if (chatEvent.ConversationMessageId == null && !chatEvent.IsDirect)
+                {
+                    ChatLink? link = await FindLinkAsync(connection.Id, chatEvent.ChannelId, false, token).ConfigureAwait(false);
+                    if (link == null && !chatEvent.Mentioned || link != null && await IsHeardAsync(connection, link, chatEvent, token).ConfigureAwait(false))
+                    {
+                        chatEvent.State = ChatEventStateEnum.Received;
+                        await _Database.ChatEvents.UpdateAsync(chatEvent, token).ConfigureAwait(false);
+                        continue;
+                    }
+                }
+
                 chatEvent.HandledUtc = _Time.GetUtcNow().UtcDateTime;
                 if (chatEvent.ConversationMessageId != null)
                 {
@@ -312,7 +330,8 @@ namespace Armada.Core.Services.Chat
                 return;
             }
 
-            await handler.HandleAsync(connection, link, chatEvent, speaker, token).ConfigureAwait(false);
+            if (await IsHeardAsync(connection, link, chatEvent, token).ConfigureAwait(false)) await HearAsync(link, chatEvent, speaker, token).ConfigureAwait(false);
+            else await handler.HandleAsync(connection, link, chatEvent, speaker, token).ConfigureAwait(false);
             if (speaker != null) await _Database.ChatPeople.TouchAsync(speaker.Person.Id, _Time.GetUtcNow().UtcDateTime, chatEvent.IsDirect ? chatEvent.ChannelId : null, token).ConfigureAwait(false);
         }
 
@@ -340,6 +359,13 @@ namespace Armada.Core.Services.Chat
         private async Task MarkAsync(ChatConnection connection, ChatIncoming incoming, DateTime now, CancellationToken token)
         {
             ChatEvent? original = await _Database.ChatEvents.ReadMessageAsync(connection.Id, incoming.ChannelId, incoming.MessageId, token).ConfigureAwait(false);
+            if (original != null && original.State == ChatEventStateEnum.Heard)
+            {
+                string? text = incoming.Kind == ChatEventKindEnum.Deleted ? null : Clip(incoming.Text);
+                if (text == null || !String.Equals(text, original.Text, StringComparison.Ordinal)) await _Database.ChatEvents.TryEditHeardAsync(original.Id, text, now, token).ConfigureAwait(false);
+                return;
+            }
+
             if (original == null || original.State != ChatEventStateEnum.Handled || original.ConversationMessageId == null) return;
             if (incoming.Kind == ChatEventKindEnum.Deleted)
             {
@@ -366,6 +392,51 @@ namespace Armada.Core.Services.Chat
         private static bool Listens(ChatLink? link, ChatIncoming incoming)
         {
             return link != null && link.Enabled && (incoming.IsDirect || incoming.Mentioned || link.Listen == ChatListenEnum.Everything);
+        }
+
+        // A channel that is linked for mentions only is read in full when a trigger names it.
+        private async Task<bool> HasTriggersAsync(ChatLink? link, ChatIncoming incoming, CancellationToken token)
+        {
+            return Triggers != null && link != null && link.Enabled && link.Kind == ChatLinkKindEnum.Office && !incoming.IsDirect && await Triggers.AnyAsync(link, token).ConfigureAwait(false);
+        }
+
+        // Whether the employee of an office only hears a message: nobody said it to Armada, or somebody did who is not linked and
+        // whom the link lets wake the employee. A reply of a linked person in the thread of a conversation goes on in it, and one
+        // to what Armada posted is said to Armada.
+        private async Task<bool> IsHeardAsync(ChatConnection connection, ChatLink link, ChatEvent chatEvent, CancellationToken token)
+        {
+            if (!link.Enabled || link.Kind != ChatLinkKindEnum.Office || chatEvent.IsDirect || chatEvent.Kind != ChatEventKindEnum.Message) return false;
+            bool linked = await _People.FindAsync(connection, chatEvent.AccountId, token).ConfigureAwait(false) != null;
+            if (chatEvent.Mentioned) return !linked && link.OutsidersMayWake;
+            if (!linked || chatEvent.ThreadId == null) return true;
+            ChatThread? thread = await _Database.ChatThreads.ReadAsync(connection.Id, chatEvent.ChannelId, chatEvent.ThreadId, token).ConfigureAwait(false);
+            if (thread?.ConversationId != null && thread.LinkId == link.Id) return false;
+            return !await _Database.ChatPosts.IsOwnAsync(connection.Id, chatEvent.ChannelId, chatEvent.ThreadId, token).ConfigureAwait(false);
+        }
+
+        // What the link does not allow is not kept, and nobody is told: it was not said to Armada.
+        private async Task HearAsync(ChatLink link, ChatEvent chatEvent, ChatSpeaker? speaker, CancellationToken token)
+        {
+            bool allowed = link.OutsidersMayWake
+                || (speaker != null && ChatLinkService.MayPost(link, speaker.Person.UserId) && await _Offices.ReadConversableAsync(speaker.Caller, link.EmployeeId, token).ConfigureAwait(false) != null);
+            if (!allowed || (chatEvent.Text.Length == 0 && !chatEvent.HasFiles))
+            {
+                Ignore(chatEvent, allowed ? "It has no text." : "The link does not let this person wake the employee.");
+                return;
+            }
+
+            bool listens = link.Listen == ChatListenEnum.Everything || chatEvent.Mentioned;
+            ChatTriggerResult fired = Triggers == null ? new ChatTriggerResult() : await Triggers.FireAsync(link, chatEvent, token).ConfigureAwait(false);
+            if (listens && !fired.WakesListener) chatEvent.State = ChatEventStateEnum.Heard;
+            else if (!fired.Any) Ignore(chatEvent, "No trigger takes it.");
+            if (fired.Any) chatEvent.Note = "It fired a trigger.";
+        }
+
+        private static void Ignore(ChatEvent chatEvent, string note)
+        {
+            chatEvent.State = ChatEventStateEnum.Ignored;
+            chatEvent.Text = String.Empty;
+            chatEvent.Note = note;
         }
 
         // In a feed the thread says who is meant, so an answer there needs no mention.

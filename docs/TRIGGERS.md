@@ -8,12 +8,13 @@ run. It replaces the escalation rules of 1.x: see [UPGRADING.md](UPGRADING.md#es
 
 | Field | Meaning |
 |---|---|
-| `Kind` | `Webhook` (a signed POST from anything), `Event` (an Armada event) or `GitHub` (a GitHub webhook). Fixed once created |
+| `Kind` | `Webhook` (a signed POST from anything), `Event` (an Armada event) or `GitHub` (a GitHub webhook) or `Chat` (messages in a linked Slack or Teams channel). Fixed once created |
 | `TargetKind` | `StandingOrder` (wake the order named in `StandingOrderId`, which must belong to `Employee`), `Employee` (wake the employee), `Pipeline` (dispatch a voyage on `VesselId`), or `IntakeRule` (GitHub only, see below) |
 | `Employee` | The employee whose work it starts, by id or name. Required, except for a `StandingOrder` target, where it is the order's employee. The work runs as that employee. A [remote employee](REMOTE_EMPLOYEES.md) is refused with `RemoteNotWakeable` |
 | `AuthorityKinds` | The part of the employee's authority that work may use. Empty means none: the work can read, report and propose, and every act asks a person |
 | `EventTypes` | Event: the event types it takes, `mission.failed` or `pool.*`. GitHub: a subset of `issues`, `pull_request`, `issue_comment`, `release`, `workflow_run` (empty takes all five). Webhook: none |
-| `Filter` | Event: only events of this vessel id. GitHub: only deliveries of this repository (`owner/name`) |
+| `Filter` | Event: only events of this vessel id. GitHub: only deliveries of this repository (`owner/name`). Chat: only messages with one of these words or phrases, with commas between them |
+| `ChatLinkId`, `ChatSender` | Chat: the linked channel (`chl_` or its name), and optionally the one sender whose messages count (`usr_` or the account's id at the service) |
 | `LabelMappings` | GitHub intake: an issue label that sets the objective's `Kind` or `Priority` |
 | `RatePerMinute` | Deliveries accepted per minute, 1 to 600, 60 by default. In hosted mode a tenant also has 600 a minute across its triggers |
 | `Enabled` | A trigger turned off answers `403 TriggerDisabled` and records the delivery |
@@ -177,6 +178,24 @@ An Event trigger takes the Admiral's own events of its tenant (`mission.failed`,
 secret and no address. The Admiral reads new events every two seconds and never fires on a `trigger.*` event, so a
 trigger cannot start itself. A restart goes on from where it stopped.
 
+## Chat triggers
+
+A Chat trigger takes the messages of a channel that a tenant admin linked as an executive's office
+([CHAT.md](CHAT.md#listening-to-a-channel)). It has no secret and no address, names no event types, and starts no
+pipeline: it wakes an employee or a standing order, which decides what to do.
+
+```bash
+armada trigger create --name outages --kind Chat --channel "#ops" --filter "down, outage" --target Employee --employee "SRE Lead"
+```
+
+- **What counts.** What the link lets in: linked people the office allows, and people who have not linked an account only
+  when the link has `OutsidersMayWake`. A stranger's message starts work with the trigger's authority alone, never a person's.
+  Armada's own posts and other bots fire nothing.
+- **A burst fires once.** Messages that arrive while what the trigger started is awake wait and start together when it ends.
+- **Freezes and limits.** What fired waits while the employee is frozen or over `wakeRate`, and starts once after.
+- **The link's own executive.** A Chat trigger that wakes the executive of the link replaces the listening wake for that
+  message, so it is not woken twice.
+
 ## Outside text
 
 A payload, an issue's title and body, and a comment are outside text. The digest an employee is woken with wraps each of
@@ -211,6 +230,6 @@ Deliveries that arrive while the order is awake wait and start together when tha
 
 ## Telemetry
 
-`armada_triggers_fires_total{kind, outcome}` counts deliveries: `kind` is `webhook`, `event` or `github`, `outcome` one
+`armada_triggers_fires_total{kind, outcome}` counts deliveries: `kind` is `webhook`, `event`, `github` or `chat`, `outcome` one
 of `accepted`, `bad_signature`, `replayed`, `too_large`, `rate_limited`, `disabled`, `ignored`. The socket event
 `trigger.fired` tells the tenant of each fire.

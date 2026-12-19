@@ -27,5 +27,10 @@ namespace Armada.Tui.Screens.Organization
         /// Standing orders.
         /// </summary>
         public List<StandingOrder> Orders { get; set; } = new List<StandingOrder>();
+
+        /// <summary>
+        /// Linked chat channels where people talk to an executive.
+        /// </summary>
+        public List<ChatLink> Channels { get; set; } = new List<ChatLink>();
     }
 }

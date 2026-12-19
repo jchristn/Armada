@@ -1241,7 +1241,43 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("handle_process_exit_async_fails_when_redispatch_budget_exhausted", "HandleProcessExitAsync fails an interruption terminally once the re-dispatch budget is exhausted", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("handle_process_exit_async_never_relaunches_a_release_stage", "An interrupted Release stage (exit -1) fails with allowance left, as the recovery table says, and is not started again", TestTags.Negative, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    DatabaseDriver db = testDb.Driver;
+                    StubGitService git = new StubGitService();
+                    ArmadaSettings settings = CreateSettings();
+                    settings.LogDirectory = Path.Combine(Path.GetTempPath(), "armada_test_logs_" + Guid.NewGuid().ToString("N"));
+                    AdmiralService service = CreateAdmiralService(CreateLogging(), db, settings, git);
+
+                    Voyage voyage = new Voyage("Release Voyage");
+                    voyage.Status = VoyageStatusEnum.InProgress;
+                    await db.Voyages.CreateAsync(voyage);
+
+                    Mission mission = new Mission("Publish 2.0.0");
+                    mission.VoyageId = voyage.Id;
+                    mission.Duty = DutyEnum.Release;
+                    mission.Status = MissionStatusEnum.InProgress;
+                    mission.ProcessId = 5152;
+                    await db.Missions.CreateAsync(mission);
+
+                    Captain captain = new Captain("interrupted-release");
+                    captain.State = CaptainStateEnum.Working;
+                    captain.Assignment = mission;
+                    captain.ProcessId = 5152;
+                    await CaptainAssignmentFixture.CreateAsync(db, captain);
+
+                    await service.HandleProcessExitAsync(5152, -1, captain.Id, mission.Id).ConfigureAwait(false);
+
+                    Mission? updated = await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.Failed, updated!.Status, "a release stage is never started again as it was");
+                    AssertContains("release stage is never started again", updated.FailureReason ?? "");
+                    AssertEqual(0, updated.ProcessExitRecoveries, "no allowance was spent");
+                }
+            }));
+
+            cases.Add(CaseAsync("handle_process_exit_async_fails_when_redispatch_budget_exhausted","HandleProcessExitAsync fails an interruption terminally once the re-dispatch budget is exhausted", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {

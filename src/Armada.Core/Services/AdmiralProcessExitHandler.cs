@@ -352,6 +352,15 @@ namespace Armada.Core.Services
                 return;
             }
 
+            // A Fail is carried out here too (a Release stage whatever allowance is left, AG-8.13: it may have published), so
+            // no caller starts the stage again from an allowance count alone.
+            if (held.Action == WorkRecoveryActionEnum.Fail)
+            {
+                await HandleTerminalProcessExitFailureAsync(captain, mission, missionId, held.Reason!, RuntimeFailureKindEnum.Transient, token,
+                    step: BlackBoxStepEnum.Interrupted).ConfigureAwait(false);
+                return;
+            }
+
             // The caller asked the recovery owner (R17-2.3); carrying the action out counts it against the cause only.
             UnlandedWorkRecovery.Spend(mission, cause);
             Dock? interruptedDock = String.IsNullOrEmpty(mission.DockId) ? null : await _Database.Docks.ReadAsync(mission.DockId, token).ConfigureAwait(false);

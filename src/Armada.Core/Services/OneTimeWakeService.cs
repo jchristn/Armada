@@ -154,6 +154,7 @@ namespace Armada.Core.Services
             bool itself = !String.IsNullOrEmpty(caller.EmployeeId);
             if (itself ? !String.Equals(caller.EmployeeId, wake.EmployeeId, StringComparison.Ordinal) : !StandingOrderService.MayAnswer(caller, OneTimeWakeOrder.Of(wake), employee))
                 throw new UnauthorizedAccessException(itself ? "An employee cancels only its own wakes." : "Only the person the wake was asked for, the owner of its employee or a tenant admin may cancel it.");
+            if (wake.IsListening) throw new InvalidOperationException("Wake " + wake.Id + " is for messages in a chat channel. Change the link of the channel to stop listening there.");
             if (!wake.IsOnce) throw new InvalidOperationException("Wake " + wake.Id + " belongs to a standing order. Pause the order to stop its wakes.");
 
             string summary = "Cancelled by " + (itself ? "the employee." : "a person.");

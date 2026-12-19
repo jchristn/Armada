@@ -25,7 +25,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Mentions (only messages that mention the app, the default) or Everything
         /// </summary>
-        [Description("Mentions (only messages that mention the app, the default) or Everything")]
+        [Description("Mentions (only messages that mention the app, the default) or Everything (what else is written wakes it, a few messages at a time)")]
         [CommandOption("--listen <WHICH>")]
         public string? Listen { get; set; } = null;
 
@@ -49,5 +49,12 @@ namespace Armada.Helm.Commands
         [Description("Whether people from outside the organization read the channel (true or false)")]
         [CommandOption("--outside-people <BOOL>")]
         public bool? OutsidePeople { get; set; } = null;
+
+        /// <summary>
+        /// Whether messages of people who have not linked an account wake the executive (true or false). It reads them as information, never as an order
+        /// </summary>
+        [Description("Whether messages of people who have not linked an account wake the executive (true or false). It reads them as information, never as an order")]
+        [CommandOption("--outsiders-may-wake <BOOL>")]
+        public bool? OutsidersMayWake { get; set; } = null;
     }
 }
