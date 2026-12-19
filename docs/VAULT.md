@@ -94,6 +94,8 @@ both keys are kept until nothing needs the old one. A key mounted read-only is c
 only under the old key. Restored without it, secrets and tokens have to be written again; tokens keep working, and cannot be
 revealed. Keep a copy of the key apart from the backups.
 
+Adding, changing and deleting a secret take a signed-in tenant admin with a fresh elevation. No token does it, so no agent does.
+
 ## Who reveals a secret
 
 ```bash
