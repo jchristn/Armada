@@ -193,12 +193,14 @@
       "armada": [
         {
           "id": "armadaNeedsYou",
+          "size": 3,
           "name": "%view.armadaNeedsYou%",
           "icon": "media/icon.png",
           "contextualTitle": "%view.armadaNeedsYou.contextualTitle%"
         },
         {
           "id": "armadaAsk",
+          "size": 6,
           "name": "%view.armadaAsk%",
           "type": "webview",
           "contextualTitle": "Armada",
@@ -206,6 +208,7 @@
         },
         {
           "id": "armadaConversations",
+          "size": 2,
           "name": "%view.armadaConversations%",
           "icon": "media/icon.png",
           "contextualTitle": "%view.armadaConversations.contextualTitle%"
@@ -247,9 +250,11 @@
         },
         {
           "id": "armadaNav",
+          "size": 3,
           "name": "%view.armadaNav%",
           "icon": "media/icon.png",
-          "contextualTitle": "%view.armadaNav.contextualTitle%"
+          "contextualTitle": "%view.armadaNav.contextualTitle%",
+          "visibility": "collapsed"
         }
       ],
       "explorer": [

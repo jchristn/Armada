@@ -531,7 +531,13 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     this._Error = null;
     let conversationId = this._State.conversationId;
     if (!conversationId) {
-      let created = await createConversation({ employeeId: this._Executive?.id ?? null, captainId: this.draftCaptainId() ?? null, harborId: this.draftHarborId() || null, workingDirectory: this.draftFolder() || null });
+      let created;
+      try {
+        created = await createConversation({ employeeId: this._Executive?.id ?? null, captainId: this.draftCaptainId() ?? null, harborId: this.draftHarborId() || null, workingDirectory: this.draftFolder() || null });
+      } catch (err) {
+        this.notSent(text, err);
+        return;
+      }
       this.noteLocationSupport(created, { harborId: this.draftHarborId(), workingDirectory: this.draftFolder() });
       if (this._DraftCliPolicy) created = await setConversationCommandPolicy(created.id, this._DraftCliPolicy);
       conversationId = created.id;
@@ -548,10 +554,15 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
       this.dispatch({ type: 'confirmUser', localId, messageId: result?.messageId ?? null, turnId: result?.turnId ?? null, queued: !!result?.queuePosition });
     } catch (err) {
       this.dispatch({ type: 'dropOptimistic', localId });
-      this._Error = `${t('The message could not be sent.')} ${describeError(err)}`;
-      this.render();
-      this.prefill(text);
+      this.notSent(text, err);
     }
+  }
+
+  /** Says why and puts the text back in the box, which emptied it on Enter. */
+  private notSent(text: string, err: unknown): void {
+    this._Error = `${t('The message could not be sent.')} ${describeError(err)}`;
+    this.render();
+    this.prefill(text);
   }
 
   private async decide(kind: 'proposal' | 'cli', id: string, answer: ProposalAnswer): Promise<void> {
@@ -592,7 +603,11 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     const event = parseAskEvent(raw);
     if (!event || event.conversationId !== conversationId) return;
     this.dispatch({ type: 'event', event });
-    if (event.type === 'turn.changed' && event.state !== 'started') void this.refreshLatest(event.conversationId);
+    if (event.type === 'turn.changed' && event.state !== 'started') {
+      void this.refreshLatest(event.conversationId);
+      // A reply that arrives in front of the person is read.
+      if (this._SideView?.visible || this._Panel?.visible) void markConversationRead(event.conversationId).catch(() => undefined);
+    }
   }
 
   private dispatch(action: ConversationReducerAction): void {
@@ -669,8 +684,9 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
   private draftCaptainId(): string | undefined {
     if (this._DraftCaptainId !== undefined) return this._DraftCaptainId || undefined;
     const stored = this._Deps.globalState.get<string>(CAPTAIN_KEY);
-    if (stored && this._Captains.some((c) => c.id === stored)) return stored;
-    return this._Captains[0]?.id;
+    // Without a choice the executive takes a captain it may use, as on the dashboard. The first by name may be one that
+    // cannot answer at all.
+    return stored && this._Captains.some((c) => c.id === stored) ? stored : undefined;
   }
 
   private async loadCaptains(): Promise<void> {
@@ -841,7 +857,11 @@ header .title { flex: 1; margin: 0; font-size: 1em; font-weight: normal; white-s
 .controls select { max-width: 220px; color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, var(--vscode-panel-border)); border-radius: 2px; padding: 1px 4px; font: inherit; }
 .controls .effective { font-size: 0.9em; }
 #messages { flex: 1; overflow-y: auto; padding: 8px 10px 4px; display: flex; flex-direction: column; }
-.controls.location code { font-family: var(--vscode-editor-font-family); color: var(--vscode-foreground); overflow-wrap: anywhere; }
+.controls.location code { font-family: var(--vscode-editor-font-family); color: var(--vscode-foreground); }
+.controls .folder { display: flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; }
+/* One line that keeps the end of the path, which names the folder. */
+.controls .folder code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; }
+.controls .folder .link { flex: none; }
 button.link { background: none; border: none; padding: 0 2px; color: var(--vscode-textLink-foreground); cursor: pointer; font: inherit; }
 button.link:hover { text-decoration: underline; }
 .metrics { font-size: 0.78em; color: var(--vscode-descriptionForeground); margin-top: 3px; font-variant-numeric: tabular-nums; }
@@ -901,7 +921,7 @@ textarea { resize: none; border: none; background: transparent; color: var(--vsc
   <h1 class="title" id="title"></h1>
   <button class="icon" id="desk" data-w-title="desk" hidden>&#9432;</button>
   ${inEditor ? '' : '<button class="icon" id="openInEditor" data-w-title="openInEditor">⧉</button>'}
-  <button class="icon" id="quick" data-w-title="quick">⚡&#xFE0E;</button>
+  <button class="icon" id="quick" data-w-title="quick"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 1.5 3.5 9h4l-1 5.5 6-7.5h-4z"/></svg></button>
   <button class="icon" id="history" data-w-title="history">⟲</button>
   <button class="icon" id="new" data-w-title="newConversation">＋</button>
 </header>
@@ -1021,7 +1041,7 @@ function render() {
     if (focused) Array.from(box.querySelectorAll('button, a[href]')).find((el) => keyOf(el) === focused)?.focus();
   }
   if ($('progress')) $('progress').textContent = progress;
-  if (atBottom || view.turnActive) box.scrollTop = box.scrollHeight;
+  if ((atBottom && view.messages.length) || view.turnActive) box.scrollTop = box.scrollHeight;
   $('error').hidden = !view.error;
   $('error').textContent = view.error || '';
   $('stop').hidden = !view.turnActive;
@@ -1088,7 +1108,8 @@ function renderControls(c) {
   if (runOptions !== runOnOptions) { $('runon').innerHTML = runOptions; runOnOptions = runOptions; }
   $('runon').value = c.harborId || '';
   $('runon').disabled = !!(view && view.turnActive);
-  $('folder').textContent = c.folder || w('noFolder');
+  $('folder').textContent = '\u200E' + (c.folder || w('noFolder')) + '\u200E';
+  $('folder').title = c.folder || '';
   $('clearFolder').hidden = !c.folder;
 }
 let runOnOptions = '';
