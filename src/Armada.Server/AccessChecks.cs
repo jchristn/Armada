@@ -25,6 +25,7 @@ namespace Armada.Server
         private readonly ArmadaSettings _Settings;
         private readonly ContainmentService? _Containment;
         private readonly ToolServerService? _ToolServers;
+        private readonly Armada.Core.Services.Publishing.ToolchainService? _Toolchains;
 
         /// <summary>
         /// Instantiate.
@@ -33,9 +34,11 @@ namespace Armada.Server
         /// <param name="settings">Server settings.</param>
         /// <param name="containment">What separates captains from the Admiral, or null when it is not known.</param>
         /// <param name="toolServers">Probes tool servers, or null to leave that row out.</param>
-        public AccessChecks(DatabaseDriver database, ArmadaSettings settings, ContainmentService? containment, ToolServerService? toolServers = null)
+        /// <param name="toolchains">Knows the tools of each host, or null to leave that row out.</param>
+        public AccessChecks(DatabaseDriver database, ArmadaSettings settings, ContainmentService? containment, ToolServerService? toolServers = null, Armada.Core.Services.Publishing.ToolchainService? toolchains = null)
         {
             _ToolServers = toolServers;
+            _Toolchains = toolchains;
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Containment = containment;
@@ -57,7 +60,28 @@ namespace Armada.Server
             if (caller.IsAdmin) rows.Add(ReadKeyHolders(level));
             if (caller.IsAdmin || caller.IsTenantAdmin) rows.Add(await ReadExecutivesAsync(caller, token).ConfigureAwait(false));
             if (_ToolServers != null && (caller.IsAdmin || caller.IsTenantAdmin)) rows.Add(await ReadToolServersAsync(_ToolServers, caller, token).ConfigureAwait(false));
+            if (_Toolchains != null && (caller.IsAdmin || caller.IsTenantAdmin)) rows.Add(await ReadToolchainsAsync(_Toolchains, caller, token).ConfigureAwait(false));
             return rows;
+        }
+
+        // A vessel counts once a release of it was recorded: the others publish nothing, and their commands are the readiness check's.
+        private async Task<DoctorCheckResult> ReadToolchainsAsync(Armada.Core.Services.Publishing.ToolchainService toolchains, AuthContext caller, CancellationToken token)
+        {
+            ReleaseQuery query = new ReleaseQuery { TenantId = caller.IsAdmin && !_Settings.HostedMode ? null : caller.TenantId, MaxResults = CollectionLimits.MaxPageSize };
+            EnumerationResult<Release> releases = await _Database.Releases.EnumerateAsync(query, token).ConfigureAwait(false);
+            List<string> missing = new List<string>();
+            foreach (string vesselId in releases.Objects.Select(r => r.VesselId).OfType<string>().Distinct(StringComparer.Ordinal).Take(_MaxNamed))
+            {
+                Vessel? vessel = await _Database.Vessels.ReadAsync(vesselId, token).ConfigureAwait(false);
+                if (vessel != null) missing.AddRange((await toolchains.UnfitHostsAsync(vessel, null, token).ConfigureAwait(false)).Values);
+            }
+
+            return new DoctorCheckResult
+            {
+                Name = DoctorCheckNames.Toolchains,
+                Status = missing.Count == 0 ? DoctorCheckStatusEnum.Pass : DoctorCheckStatusEnum.Warn,
+                Message = missing.Count == 0 ? "No host that answered lacks a tool that a released vessel's commands name." : Join(missing) + ". A release of the vessel does not run there; install the tool, or see armada toolchain list."
+            };
         }
 
         // Probes the granted servers now, at most a few, so the row says what answers rather than what once did.

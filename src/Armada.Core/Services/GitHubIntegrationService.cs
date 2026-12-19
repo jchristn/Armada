@@ -14,6 +14,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Publishing.GitHub;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -786,18 +787,33 @@ namespace Armada.Core.Services
             };
         }
 
+        // The address and token of a vessel's repository, under the same rules as every other call: the hosted Admiral's hosts and
+        // whose token may be lent. Outward posts, remote protection and release workflows use it (AG-8.18 to AG-8.20).
+        internal static GitHubRepositoryAddress AddressOf(Vessel vessel, ArmadaSettings settings)
+        {
+            HostedModePolicy policy = new HostedModePolicy(settings);
+            GitHubRepositoryReference reference = ParseRepositoryReference(Normalize(vessel.RepoUrl) ?? throw new InvalidOperationException("The vessel has no repository URL."));
+            RequireAllowedApiBase(policy, reference.ApiBaseUrl);
+            return new GitHubRepositoryAddress(reference.Owner, reference.Repository, reference.ApiBaseUrl, () => ResolveToken(policy, settings, vessel));
+        }
+
         private string ResolveToken(Vessel vessel)
+        {
+            return ResolveToken(_Policy, _Settings, vessel);
+        }
+
+        private static string ResolveToken(HostedModePolicy policy, ArmadaSettings settings, Vessel vessel)
         {
             // A hosted Admiral (2.0.0) lends its own GitHub token only to the default tenant; every other tenant sets a
             // token on its vessel.
-            if (!_Policy.MayUseGlobalGitHubToken(vessel.TenantId))
+            if (!policy.MayUseGlobalGitHubToken(vessel.TenantId))
             {
                 if (String.IsNullOrWhiteSpace(vessel.GitHubTokenOverride))
                     throw new InvalidOperationException("No GitHub token is configured for this vessel. Set the vessel's GitHub token; this hosted Admiral does not lend its own.");
                 return vessel.GitHubTokenOverride!.Trim();
             }
 
-            string? tokenValue = _Settings.ResolveGitHubToken(vessel);
+            string? tokenValue = settings.ResolveGitHubToken(vessel);
             if (String.IsNullOrWhiteSpace(tokenValue))
                 throw new InvalidOperationException("No GitHub token is configured for this vessel or server.");
             return tokenValue.Trim();
@@ -853,7 +869,12 @@ namespace Armada.Core.Services
         // URL could be any address, and the request carries a token.
         private void RequireAllowedApiBase(string apiBaseUrl)
         {
-            if (!_Policy.IsHosted) return;
+            RequireAllowedApiBase(_Policy, apiBaseUrl);
+        }
+
+        private static void RequireAllowedApiBase(HostedModePolicy policy, string apiBaseUrl)
+        {
+            if (!policy.IsHosted) return;
             if (String.Equals(apiBaseUrl, _GitHubApiBaseUrl, StringComparison.OrdinalIgnoreCase)) return;
             throw HostedModeRefusedException.WithMessage(
                 "The GitHub integration",
