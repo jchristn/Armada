@@ -18,6 +18,7 @@ namespace Armada.Server.Ask
     using Armada.Core.Services;
     using Armada.Core.Services.Ask;
     using Armada.Core.Services.Authority;
+    using Armada.Core.Services.Hiring;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using Armada.Server.Mcp;
@@ -433,6 +434,10 @@ namespace Armada.Server.Ask
                     return "Grant tool server " + Str("toolServerId") + " to employee " + Str("employeeId");
                 case "revoke_tool_server_grant":
                     return "Revoke tool server " + Str("toolServerId") + " from employee " + Str("employeeId");
+                case "hire_employee":
+                    return "Hire " + Str("name") + (Str("title").Length > 0 && !String.Equals(Str("title"), Str("name"), StringComparison.OrdinalIgnoreCase) ? " as " + Str("title") : String.Empty);
+                case "create_release":
+                    return "Draft release \"" + Str("title") + "\"" + (Str("vesselId").Length > 0 ? " of vessel " + Vessel("vesselId") : String.Empty);
                 case "dispatch":
                     return "Dispatch voyage \"" + Str("title") + "\"" + (Str("vesselId").Length > 0 ? " to vessel " + Vessel("vesselId") : String.Empty) + " with " + Count("missions") + " mission(s)";
                 case "scaffold_vessel":
@@ -654,6 +659,18 @@ namespace Armada.Server.Ask
             catch (Exception ex) { _Logging.Warn(_Header + "could not park mission " + proposal.MissionId + " on " + proposal.Id + ": " + ex.Message); }
         }
 
+        // A hire that names no manager is for the employee that asked. Run as the person who approved it, it would report to nobody.
+        private static string ArgumentsOf(Proposal proposal)
+        {
+            if (!String.Equals(proposal.ToolName, HiringService.Tool, StringComparison.Ordinal) || String.IsNullOrEmpty(proposal.EmployeeId)) return proposal.ArgumentsText;
+            if (JsonNode.Parse(proposal.ArgumentsText) is not JsonObject args) return proposal.ArgumentsText;
+            KeyValuePair<string, JsonNode?> named = args.FirstOrDefault(a => String.Equals(a.Key, "parentEmployeeId", StringComparison.OrdinalIgnoreCase));
+            if (!String.IsNullOrWhiteSpace(named.Value?.ToString())) return proposal.ArgumentsText;
+            if (named.Key != null) args.Remove(named.Key);
+            args["parentEmployeeId"] = proposal.EmployeeId;
+            return args.ToJsonString();
+        }
+
         internal async Task<Proposal> ExecuteProposalAsync(Conversation? conversation, Proposal proposal, AuthContext caller, CancellationToken token)
         {
             AskExecutionOutcome outcome;
@@ -661,7 +678,7 @@ namespace Armada.Server.Ask
             {
                 outcome = RunsDryRunThenConfirm(proposal.ToolName, proposal.ArgumentsText)
                     ? await DryRunThenConfirmAsync(proposal.ArgumentsText, a => ExecuteAsync(proposal.ToolName, ArgumentsText(a), caller, proposal.LineageId)).ConfigureAwait(false)
-                    : await ExecuteAsync(proposal.ToolName, proposal.ArgumentsText, caller, proposal.LineageId).ConfigureAwait(false);
+                    : await ExecuteAsync(proposal.ToolName, ArgumentsOf(proposal), caller, proposal.LineageId).ConfigureAwait(false);
             }
             catch (ArgumentException ex)
             {

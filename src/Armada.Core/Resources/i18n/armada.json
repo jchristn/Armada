@@ -19518,7 +19518,10 @@
         "Kill the captain's process and return it to Idle. A mission it is running is marked Failed. You confirm first.": "Finaliza el proceso del capitán y lo devuelve a Idle. Una misión que esté ejecutando se marca como Failed. Primero confirmas.",
         "Items in the ReadyForPlanning stage: scoped well enough to plan.": "Elementos en la etapa ReadyForPlanning: con alcance suficiente para planificarlos.",
         "Open History filtered to this item: every mission, release and other event linked to it.": "Abre Historial filtrado por este elemento: cada misión, release y otro evento vinculado a él.",
-        "Show items in the ReadyForPlanning stage, scoped well enough to plan.": "Muestra los elementos en la etapa ReadyForPlanning, con un alcance suficiente para planificarlos."
+        "Show items in the ReadyForPlanning stage, scoped well enough to plan.": "Muestra los elementos en la etapa ReadyForPlanning, con un alcance suficiente para planificarlos.",
+        "This captain can answer but cannot propose actions.": "Este capitán puede responder, pero no puede proponer acciones.",
+        "Some choices could not be loaded.": "No se pudieron cargar algunas opciones.",
+        "Needs You could not be read. This is the last known list.": "No se pudo leer Requiere tu atención. Esta es la última lista conocida."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -38579,7 +38582,10 @@
         "Kill the captain's process and return it to Idle. A mission it is running is marked Failed. You confirm first.": "终止船长的进程并使其恢复为 Idle。它正在运行的任务会被标记为 Failed。会先要求你确认。",
         "Items in the ReadyForPlanning stage: scoped well enough to plan.": "处于 ReadyForPlanning 阶段的事项：范围已足够明确，可以开始规划。",
         "Open History filtered to this item: every mission, release and other event linked to it.": "打开按此事项筛选的“历史”：与其关联的每个任务、发布版本和其他事件。",
-        "Show items in the ReadyForPlanning stage, scoped well enough to plan.": "显示处于 ReadyForPlanning 阶段、范围已足够明确可以开始规划的事项。"
+        "Show items in the ReadyForPlanning stage, scoped well enough to plan.": "显示处于 ReadyForPlanning 阶段、范围已足够明确可以开始规划的事项。",
+        "This captain can answer but cannot propose actions.": "此队长可以回答问题,但无法提出操作。",
+        "Some choices could not be loaded.": "部分选项无法加载。",
+        "Needs You could not be read. This is the last known list.": "无法读取待你处理。这是最后已知的列表。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -57618,7 +57624,10 @@
         "Kill the captain's process and return it to Idle. A mission it is running is marked Failed. You confirm first.": "終止船長的處理程序並回到 Idle。它正在執行的任務會標示為 Failed。會先要求你確認。",
         "Items in the ReadyForPlanning stage: scoped well enough to plan.": "位於 ReadyForPlanning 階段的項目：範圍已足夠明確，可以開始規劃。",
         "Open History filtered to this item: every mission, release and other event linked to it.": "開啟篩選為此項目的「歷程」：所有與它相關聯的任務、發行版本與其他事件。",
-        "Show items in the ReadyForPlanning stage, scoped well enough to plan.": "顯示處於 ReadyForPlanning 階段的項目，其範圍已足以開始規劃。"
+        "Show items in the ReadyForPlanning stage, scoped well enough to plan.": "顯示處於 ReadyForPlanning 階段的項目，其範圍已足以開始規劃。",
+        "This captain can answer but cannot propose actions.": "此隊長可以回答，但無法提出操作。",
+        "Some choices could not be loaded.": "部分選項無法載入。",
+        "Needs You could not be read. This is the last known list.": "無法讀取待你處理。這是最後已知的清單。"
       },
       "sections": {}
     },
@@ -76642,7 +76651,10 @@
         "Kill the captain's process and return it to Idle. A mission it is running is marked Failed. You confirm first.": "終止船長嘅程序，返回閒置。佢執行緊嘅任務會標記為 Failed。會先要求你確認。",
         "Items in the ReadyForPlanning stage: scoped well enough to plan.": "喺 ReadyForPlanning 階段嘅項目：範圍已經夠清楚，可以開始規劃。",
         "Open History filtered to this item: every mission, release and other event linked to it.": "打開按呢個項目篩選嘅「歷史」：所有連結到佢嘅任務、發行同其他事件。",
-        "Show items in the ReadyForPlanning stage, scoped well enough to plan.": "顯示處於 ReadyForPlanning 階段、範圍已經夠清楚可以開始規劃嘅項目。"
+        "Show items in the ReadyForPlanning stage, scoped well enough to plan.": "顯示處於 ReadyForPlanning 階段、範圍已經夠清楚可以開始規劃嘅項目。",
+        "This captain can answer but cannot propose actions.": "呢位隊長可以回答，但係提出唔到操作。",
+        "Some choices could not be loaded.": "有啲選項載入唔到。",
+        "Needs You could not be read. This is the last known list.": "讀取唔到等你處理。呢個係最後已知嘅清單。"
       },
       "sections": {}
     },
@@ -95672,7 +95684,10 @@
         "Kill the captain's process and return it to Idle. A mission it is running is marked Failed. You confirm first.": "キャプテンのプロセスを強制終了し、Idle に戻します。実行中のミッションは Failed になります。先に確認を求めます。",
         "Items in the ReadyForPlanning stage: scoped well enough to plan.": "ReadyForPlanning ステージの項目: 計画できるほど範囲が定まっています。",
         "Open History filtered to this item: every mission, release and other event linked to it.": "この項目で絞り込んだ「履歴」を開きます。この項目にリンクされたすべてのミッション、リリース、その他のイベントが表示されます。",
-        "Show items in the ReadyForPlanning stage, scoped well enough to plan.": "ReadyForPlanning ステージの項目を表示します。計画できる程度に範囲が定まっています。"
+        "Show items in the ReadyForPlanning stage, scoped well enough to plan.": "ReadyForPlanning ステージの項目を表示します。計画できる程度に範囲が定まっています。",
+        "This captain can answer but cannot propose actions.": "このキャプテンは回答できますが、アクションを提案できません。",
+        "Some choices could not be loaded.": "一部の選択肢を読み込めませんでした。",
+        "Needs You could not be read. This is the last known list.": "要対応を読み込めませんでした。これは最後に取得した一覧です。"
       },
       "sections": {}
     },
@@ -114698,7 +114713,10 @@
         "Kill the captain's process and return it to Idle. A mission it is running is marked Failed. You confirm first.": "Den Prozess des Captains beenden und ihn auf Idle zurücksetzen. Eine laufende Mission wird als Failed markiert. Vorher ist eine Bestätigung nötig.",
         "Items in the ReadyForPlanning stage: scoped well enough to plan.": "Elemente in der Phase ReadyForPlanning: ausreichend eingegrenzt, um sie zu planen.",
         "Open History filtered to this item: every mission, release and other event linked to it.": "Verlauf gefiltert auf dieses Element öffnen: jede Mission, jedes Release und jedes andere damit verknüpfte Ereignis.",
-        "Show items in the ReadyForPlanning stage, scoped well enough to plan.": "Einträge in der Phase ReadyForPlanning anzeigen, die gut genug umrissen sind, um sie zu planen."
+        "Show items in the ReadyForPlanning stage, scoped well enough to plan.": "Einträge in der Phase ReadyForPlanning anzeigen, die gut genug umrissen sind, um sie zu planen.",
+        "This captain can answer but cannot propose actions.": "Dieser Captain kann antworten, aber keine Aktionen vorschlagen.",
+        "Some choices could not be loaded.": "Einige Auswahlmöglichkeiten konnten nicht geladen werden.",
+        "Needs You could not be read. This is the last known list.": "Braucht Sie konnte nicht gelesen werden. Dies ist die zuletzt bekannte Liste."
       },
       "sections": {}
     },
@@ -133722,7 +133740,10 @@
         "Kill the captain's process and return it to Idle. A mission it is running is marked Failed. You confirm first.": "Arrête le processus du capitaine et le remet à l'état Idle. Une mission en cours est marquée Failed. Vous confirmez d'abord.",
         "Items in the ReadyForPlanning stage: scoped well enough to plan.": "Éléments à l'étape ReadyForPlanning : suffisamment cadrés pour être planifiés.",
         "Open History filtered to this item: every mission, release and other event linked to it.": "Ouvre l'historique filtré sur cet élément : chaque mission, release et autre événement qui y est lié.",
-        "Show items in the ReadyForPlanning stage, scoped well enough to plan.": "Affiche les éléments à l'étape ReadyForPlanning, suffisamment cadrés pour être planifiés."
+        "Show items in the ReadyForPlanning stage, scoped well enough to plan.": "Affiche les éléments à l'étape ReadyForPlanning, suffisamment cadrés pour être planifiés.",
+        "This captain can answer but cannot propose actions.": "Ce capitaine peut répondre, mais ne peut pas proposer d'actions.",
+        "Some choices could not be loaded.": "Certains choix n'ont pas pu être chargés.",
+        "Needs You could not be read. This is the last known list.": "À votre attention n'a pas pu être lu. Voici la dernière liste connue."
       },
       "sections": {}
     },
@@ -152746,7 +152767,10 @@
         "Kill the captain's process and return it to Idle. A mission it is running is marked Failed. You confirm first.": "Termina il processo del capitano e riportalo in Idle. Una missione in esecuzione viene contrassegnata come Failed. Prima confermi.",
         "Items in the ReadyForPlanning stage: scoped well enough to plan.": "Elementi nella fase ReadyForPlanning: definiti abbastanza bene da poterli pianificare.",
         "Open History filtered to this item: every mission, release and other event linked to it.": "Apri la Cronologia filtrata su questo elemento: ogni missione, release e altro evento collegato.",
-        "Show items in the ReadyForPlanning stage, scoped well enough to plan.": "Mostra gli elementi nella fase ReadyForPlanning, definiti abbastanza bene da poterli pianificare."
+        "Show items in the ReadyForPlanning stage, scoped well enough to plan.": "Mostra gli elementi nella fase ReadyForPlanning, definiti abbastanza bene da poterli pianificare.",
+        "This captain can answer but cannot propose actions.": "Questo capitano può rispondere, ma non può proporre azioni.",
+        "Some choices could not be loaded.": "Non è stato possibile caricare alcune opzioni.",
+        "Needs You could not be read. This is the last known list.": "Impossibile leggere Richiede la tua attenzione. Questo è l'ultimo elenco noto."
       },
       "sections": {}
     }

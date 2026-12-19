@@ -53,3 +53,19 @@ export function PersonaRedirect() {
   if (found?.name === name) return <Redirect href={found.target as Href} />;
   return <LoadingState label={t('Loading...')} />;
 }
+
+/**
+ * Pure: the phone has no Insights page (docs/MOBILE.md), but a report, the weekly digest and a pasted dashboard link name it.
+ * They open the screen that shows those numbers.
+ */
+export function insightsRedirectTarget(params: Params): string {
+  const tab = first(params.tab);
+  if (tab === 'cost') return '/activity?source=tokens';
+  if (tab === 'capacity') return '/activity?source=usage-limits';
+  return '/organization?tab=chart';
+}
+
+/** /insights. */
+export function InsightsRedirect() {
+  return <Redirect href={insightsRedirectTarget(useLocalSearchParams<Record<string, string>>()) as Href} />;
+}

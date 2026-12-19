@@ -138,6 +138,8 @@ export interface AuthState {
   logout: (options?: LogoutOptions) => Promise<void>;
   /** The last sign-out could not reach the server, so the session there stays open until it expires. */
   sessionLeftOpen: boolean;
+  /** The server ended the session (it expired or was revoked), so the sign-in screen says why it shows. */
+  sessionExpired: boolean;
   /** The user signed out in this app session (the sign-in screen then does not prompt for Face ID on its own). */
   signedOutByUser: boolean;
   /**
@@ -271,6 +273,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
   const [proxyExpired, setProxyExpired] = useState(false);
   const [signedOutByUser, setSignedOutByUser] = useState(false);
   const [sessionLeftOpen, setSessionLeftOpen] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [savePasswordOffer, setSavePasswordOffer] = useState<SavePasswordOffer | null>(null);
 
   const profileStateRef = useRef(profileState);
@@ -537,6 +540,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
   const logout = useCallback(async (options?: LogoutOptions) => {
     const profile = activeProfileRef.current;
     setSignedOutByUser(true);
+    setSessionExpired(false);
     await endAdmiralSession(true);
     if (profile && options?.forgetSavedPassword) await forgetSavedPassword(profile.id);
   }, [endAdmiralSession, forgetSavedPassword]);
@@ -561,6 +565,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
         }
       }
       setSignedOutByUser(false);
+      setSessionExpired(true);
       await endAdmiralSession(false);
     } finally {
       handlingUnauthorizedRef.current = false;
@@ -664,6 +669,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     setProxyStage(null);
     setSignedOutByUser(false);
     setSessionLeftOpen(false);
+    setSessionExpired(false);
     // The user just proved who they are with a password or key: no biometric prompt on top in this foreground.
     lockSatisfiedRef.current = profile.id;
     setStatus('signedIn');
@@ -807,6 +813,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     const next = { ...state, activeId: id };
     await persist(next);
     setSignedOutByUser(false);
+    setSessionExpired(false);
     lockSatisfiedRef.current = null;
     setStatus('loading');
     await restore(next.profiles.find((p) => p.id === id) ?? null, false);
@@ -947,6 +954,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     logout,
     signedOutByUser,
     sessionLeftOpen,
+    sessionExpired,
     readSavedPassword,
     readSavedProxyPassword,
     forgetSavedPassword,
@@ -971,7 +979,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     proxyChangeInstance,
     proxySignOut,
   }), [status, contract, profileState.profiles, activeProfile, sessionToken, user, isAuthenticated, isAdmin, isTenantAdmin,
-    passwordChangeSkipped, skipPasswordChange, login, logout, signedOutByUser, sessionLeftOpen, readSavedPassword, readSavedProxyPassword,
+    passwordChangeSkipped, skipPasswordChange, login, logout, signedOutByUser, sessionLeftOpen, sessionExpired, readSavedPassword, readSavedProxyPassword,
     forgetSavedPassword, updateSavedPassword, savePasswordOffer, acceptSavePasswordOffer, declineSavePasswordOffer, refresh, unlock, retry, checkContract, saveProfile, deleteProfile, selectProfile,
     proxyStage, proxyToken, proxyExpired, requestHeaders, proxySignIn, proxyListInstances, proxySelectInstance,
     proxyChangeInstance, proxySignOut]);

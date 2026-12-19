@@ -29,7 +29,8 @@ export interface ComposerProps {
   turnActive: boolean;
   stopping: boolean;
   onStop: () => void;
-  onSend: (text: string) => void;
+  /** Sends a message. False means it was not sent: the text comes back. */
+  onSend: (text: string) => void | Promise<boolean>;
   /** Runs a quick action; resolves true when it succeeded so the form can close. */
   onQuickAction: (action: ConversationAction, args: Record<string, unknown>) => Promise<boolean>;
   /** Runs a local command (/new, /summarize, ...); `/help` is handled here. */
@@ -166,9 +167,12 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       return;
     }
     if (!canSendText) return;
-    onSend(messageText(input));
+    const typed = input;
+    const sent = onSend(messageText(input));
     setText('');
     setHint(null);
+    // What was typed meanwhile stays.
+    if (sent) void sent.then((ok) => { if (!ok) setInput((current) => current || typed); });
   }
 
   function measureInput(event: LayoutChangeEvent) {

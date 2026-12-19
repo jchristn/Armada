@@ -1,6 +1,6 @@
 import type { ConversationMessage } from 'armada-ai-client/types/models';
 import { describe, expect, it } from 'vitest';
-import { readFirstReply, setupCaptains } from './firstAnswer';
+import { conversationCaptain, readFirstReply, setupCaptains } from './firstAnswer';
 
 const message = (sequence: number, role: string, kind: string, contentText: string) => ({ id: `m${sequence}`, conversationId: 'c', sequence, role, kind, contentText }) as ConversationMessage;
 const read = (...messages: ConversationMessage[]) => readFirstReply({ messages, hasMore: false }, 'm2');
@@ -17,5 +17,13 @@ describe('firstAnswer', () => {
   it('offers idle captains, those that can answer first', () => {
     const captain = (id: string, runtime: string, state: string, active = true) => ({ id, name: id, runtime, state, active }) as never;
     expect(setupCaptains([captain('a', 'Custom', 'Idle'), captain('b', 'Codex', 'Idle'), captain('c', 'Codex', 'Working'), captain('d', 'Codex', 'Idle', false)]).map((c) => c.id)).toEqual(['b', 'a']);
+  });
+
+  it('starts a conversation with an idle captain that can act for an executive', () => {
+    const captain = (id: string, runtime: string, state: string, active = true) => ({ id, name: id, runtime, state, active }) as never;
+    expect(conversationCaptain([captain('a', 'Antigravity', 'Idle'), captain('b', 'ClaudeCode', 'Working'), captain('c', 'Codex', 'Idle', false), captain('d', 'Codex', 'Idle')])?.id).toBe('d');
+    expect(conversationCaptain([captain('a', 'Antigravity', 'Idle'), captain('b', 'ClaudeCode', 'Working')])?.id).toBe('b');
+    expect(conversationCaptain([captain('a', 'ClaudeCode', 'Quarantined'), captain('b', 'ClaudeCode', 'Working')])?.id).toBe('b');
+    expect(conversationCaptain([captain('a', 'Antigravity', 'Idle')])?.id).toBe('a');
   });
 });

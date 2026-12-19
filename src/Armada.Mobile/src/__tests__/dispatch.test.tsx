@@ -58,6 +58,17 @@ describe('dispatch links', () => {
 });
 
 describe('Dispatch', () => {
+  it('a picker that could not be filled says so, and Retry fills it', async () => {
+    api.listVessels.mockRejectedValueOnce(new Error('gateway down'));
+    await renderScreen(<DispatchForm prefill={null} />);
+    expect(await screen.findByText('Some choices could not be loaded.')).toBeTruthy();
+    expect(screen.getByText('gateway down')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('picker-load-error-retry'));
+    await waitFor(() => expect(screen.queryByTestId('picker-load-error')).toBeNull());
+    await fireEvent.press(screen.getByTestId('dispatch-vessel'));
+    expect(await screen.findByTestId('dispatch-vessel-option-vsl_b')).toBeTruthy();
+  });
+
   it('preselects the vessel from a vessel link, shows readiness, and dispatches a voyage', async () => {
     setMockParams({ from: 'vessel', vesselId: 'vsl_a' });
     const scheduled: (() => void)[] = [];

@@ -139,7 +139,12 @@ export function MissionsList({ onSelect, selectedId, onOpenTab }: MissionsListPr
     return [
       { key: 'detail', label: t('View Detail'), icon: 'open-outline', onPress: () => onSelect(m.id) },
       { key: 'edit', label: t('Edit'), icon: 'create-outline', onPress: () => onSelect(m.id) },
-      { key: 'restart', label: t('Restart'), icon: 'refresh-outline', onPress: () => void act(() => restartMission(m.id), t('Mission "{{title}}" restarted.', { title: m.title }), t('Restart failed.')) },
+      { key: 'restart', label: t('Restart'), icon: 'refresh-outline', onPress: () => confirm({
+        title: t('Restart Mission'),
+        message: t('Restart mission "{{title}}"? This will reset the mission to Pending status.', { title: m.title }),
+        confirmLabel: t('Restart'),
+        onConfirm: () => act(() => restartMission(m.id), t('Mission "{{title}}" restarted.', { title: m.title }), t('Restart failed.')),
+      }) },
       ...(canRetryLanding(m.status) ? [{
         key: 'retry-landing',
         label: t('Retry Landing'),

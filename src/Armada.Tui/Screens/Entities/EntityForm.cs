@@ -65,7 +65,7 @@ namespace Armada.Tui.Screens.Entities
         /// </summary>
         /// <param name="label">English label.</param>
         /// <param name="value">Initial value.</param>
-        /// <param name="placeholder">Placeholder (shown as typed, for example "mis_...").</param>
+        /// <param name="placeholder">Placeholder (shown as typed, for example "msn_...").</param>
         /// <param name="required">Required.</param>
         /// <param name="hint">English hint, or null.</param>
         /// <param name="validator">Extra validator returning an English error or null.</param>

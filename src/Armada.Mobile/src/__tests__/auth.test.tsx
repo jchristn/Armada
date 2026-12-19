@@ -141,6 +141,9 @@ describe('server profiles and secure storage', () => {
     await act(async () => { await result.current.login('tok_1', { method: 'token' }); });
     await act(async () => { api.__fireUnauthorized(); });
     await waitFor(() => expect(result.current.status).toBe('signedOut'));
+    expect(result.current.sessionExpired).toBe(true);
+    await act(async () => { await result.current.login('tok_2', { method: 'token' }); });
+    expect(result.current.sessionExpired).toBe(false);
   });
 
   it('switching profiles restores each profile its own session', async () => {

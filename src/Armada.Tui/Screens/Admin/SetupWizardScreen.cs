@@ -259,7 +259,7 @@ namespace Armada.Tui.Screens.Admin
         /// <summary>
         /// The question for the executive.
         /// </summary>
-        public MultilineField Question { get; } = new MultilineField();
+        public MultilineField Question { get; } = new MultilineField() { WordWrap = true };
 
         /// <summary>
         /// The first question and its answer.
@@ -344,6 +344,7 @@ namespace Armada.Tui.Screens.Admin
             ["MergeQueue"] = "Finished work is queued; processing the merge queue tests and merges it.",
         };
 
+        private const int _RoomyRows = 24;
         private readonly List<SetupWizardPanel> _Panels = new List<SetupWizardPanel>();
         private readonly MarkdownView _AnswerText = new MarkdownView();
         private readonly FormView _QuestionForm = new FormView();
@@ -536,6 +537,7 @@ namespace Armada.Tui.Screens.Admin
             if (FleetName.Value.Trim().Length == 0)
             {
                 SetResult(SetupWizardResultKindEnum.Error, L("Fleet name is required."));
+                ShowField(FleetName);
                 return;
             }
 
@@ -582,12 +584,14 @@ namespace Armada.Tui.Screens.Admin
             if (VesselName.Value.Trim().Length == 0)
             {
                 SetResult(SetupWizardResultKindEnum.Error, L("Vessel name is required."));
+                ShowField(VesselName);
                 return;
             }
 
             if (RepoUrl.Value.Trim().Length == 0)
             {
                 SetResult(SetupWizardResultKindEnum.Error, L("Repository URL is required."));
+                ShowField(RepoUrl);
                 return;
             }
 
@@ -595,6 +599,7 @@ namespace Armada.Tui.Screens.Admin
             if (landing == "LocalMerge" && WorkingDirectory.Value.Trim().Length == 0)
             {
                 SetResult(SetupWizardResultKindEnum.Error, L("Local Merge needs a working directory to merge into."));
+                ShowField(WorkingDirectory);
                 return;
             }
 
@@ -653,6 +658,7 @@ namespace Armada.Tui.Screens.Admin
             if (CaptainName.Value.Trim().Length == 0)
             {
                 SetResult(SetupWizardResultKindEnum.Error, L("Captain name is required."));
+                ShowField(CaptainName);
                 return;
             }
 
@@ -862,6 +868,12 @@ namespace Armada.Tui.Screens.Admin
         /// <inheritdoc />
         public override bool HandleKey(KeyEvent key)
         {
+            if (Current == 0 && key.Code == KeyCode.Character && (key.Modifiers & KeyModifiers.Ctrl) != 0 && Char.ToLowerInvariant((char)key.Rune) == 's')
+            {
+                GoTo(1);
+                return true;
+            }
+
             return Scope.HandleKey(key);
         }
 
@@ -893,16 +905,17 @@ namespace Armada.Tui.Screens.Admin
                 px += SurfaceText.Draw(surface, px, 1, chip, style, width - px) + 2;
             }
 
-            SurfaceText.Draw(surface, 0, 2, T(StepSummaries[Current]), Theme.Muted, width);
-            int y = 3;
+            // A short window keeps its rows for the form: what the step is for is in its heading.
+            bool roomy = height >= _RoomyRows;
+            if (roomy) SurfaceText.Draw(surface, 0, 2, T(StepSummaries[Current]), Theme.Muted, width);
             IReadOnlyList<string> highlights = Highlights;
-            if (highlights.Count > 0)
+            if (roomy && highlights.Count > 0)
             {
                 string related = T("Related") + ": " + String.Join(", ", highlights.Select(h => T(NavLabel(h))));
-                SurfaceText.Draw(surface, 0, y, related, Theme.Info, width);
+                SurfaceText.Draw(surface, 0, 3, related, Theme.Info, width);
             }
 
-            y = 5;
+            int y = roomy ? 5 : 2;
             int navHeight = Math.Max(1, Navigation.HeightFor(width));
             bool loadingLine = Loading && Current == 0;
             int resultLines = (ResultMessage != null ? 1 : 0) + (loadingLine ? 1 : 0);
@@ -998,6 +1011,13 @@ namespace Armada.Tui.Screens.Admin
         private Captain? ActiveCaptain()
         {
             return Captains.FirstOrDefault(c => c.Id == ActiveCaptainId);
+        }
+
+        // The message is about this field: show it and put the cursor in it.
+        private void ShowField(TUIKit.Widgets.IWidget field)
+        {
+            Scope.Focus(_Panels[Current]);
+            if (_Panels[Current].Body is FormView form && _Panels[Current].Scope.Focus(form)) form.FocusField(field);
         }
 
         private void SetResult(SetupWizardResultKindEnum kind, string message)
@@ -1220,7 +1240,10 @@ namespace Armada.Tui.Screens.Admin
             AddChild(_Panels[Current]);
             AddChild(Navigation);
             _Panels[Current].FocusBody();
-            Scope.Focus(_Panels[Current]);
+            UpdateButtons();
+            // The first step has nothing to fill in, so Enter starts the setup.
+            if (Current == 0 && Navigation.Scope.Focus(_Next)) Scope.Focus(Navigation);
+            else Scope.Focus(_Panels[Current]);
             if (active) Scope.SetActive(true);
         }
 
@@ -1522,7 +1545,7 @@ namespace Armada.Tui.Screens.Admin
             ArmadaWidget body = state == SetupFirstAnswerStateEnum.Idle ? _QuestionForm : _AnswerText;
             if (!ReferenceEquals(panel.Body, body)) panel.SetBody(body);
 
-            bool hadFocus = panel.Scope.Focused == panel.Actions;
+            bool hadFocus = panel.Scope.Focused == panel.Actions || state == SetupFirstAnswerStateEnum.Answered;
             panel.Actions.Clear();
             if (state == SetupFirstAnswerStateEnum.Idle) panel.Actions.Add("Ask", SubmitQuestion);
             if (state == SetupFirstAnswerStateEnum.Failed)
@@ -1540,7 +1563,11 @@ namespace Armada.Tui.Screens.Admin
                 panel.Actions.Add("Finish", Finish);
             }
 
-            if (hadFocus && panel.Actions.Buttons.Count > 0) panel.Actions.Scope.Focus(panel.Actions.Buttons[0]);
+            if (hadFocus && panel.Actions.Buttons.Count > 0)
+            {
+                panel.Scope.Focus(panel.Actions);
+                panel.Actions.Scope.Focus(panel.Actions.Buttons[0]);
+            }
         }
 
         private string AnswerMarkdown(SetupFirstAnswerStateEnum state)

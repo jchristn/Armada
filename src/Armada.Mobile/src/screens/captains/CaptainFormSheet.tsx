@@ -27,6 +27,8 @@ import { CliPermissionPolicyField } from '../../components/cliPermissions/CliPer
 import { AppText, BottomSheet, Button, FormActions, TextField } from '../../components/ui';
 import { Banner } from '../../components/ui/Banner';
 import { SelectField, type SelectOption } from '../../components/ui/SelectSheet';
+import { usePickerData } from '../../data/usePickerData';
+import { PickerLoadError } from '../../components/app/PickerLoadError';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { UsageCaptureFields } from '../usage/UsageCaptureFields';
@@ -72,11 +74,12 @@ export function CaptainFormSheet({ open, captain, onClose, onSaved }: CaptainFor
     setForm(captain ? captainFormFromCaptain(captain, { withEndpoint: true, withLogin: true }) : { ...emptyCaptainForm(), loginId: '' });
     setDuties(captain?.allowedDuties ?? []);
     setError(null);
-    // A picker needs every endpoint: read the pages explicitly (bounded by listAll's safety stop).
-    listAll(enumerateModelEndpoints)
-      .then((result) => setEndpoints((result?.objects ?? []).filter((e) => e.kind === 'Inference')))
-      .catch(() => setEndpoints([]));
   }, [open, captain]);
+
+  // A picker needs every endpoint: read the pages explicitly (bounded by listAll's safety stop).
+  const pickers = usePickerData(() => (open
+    ? [listAll(enumerateModelEndpoints).then((result) => setEndpoints((result?.objects ?? []).filter((e) => e.kind === 'Inference')))]
+    : []), t('Request failed.'), [open]);
 
   const patch = (next: Partial<CaptainFormState>) => setForm((current) => ({ ...current, ...next }));
 
@@ -129,6 +132,7 @@ export function CaptainFormSheet({ open, captain, onClose, onSaved }: CaptainFor
       )}
     >
       {error ? <Banner tone="danger" title={error} testID="captain-form-error" /> : null}
+      <PickerLoadError data={pickers} />
       <TextField label={t('Name')} value={form.name} onChangeText={(v) => patch({ name: v })} autoCapitalize="none" testID="captain-form-name" />
       <SelectField label={t('Runtime')} value={form.runtime} options={runtimeOptions} onChange={(v) => {
         // A login belongs to one runtime: changing the runtime drops a login of the old one.

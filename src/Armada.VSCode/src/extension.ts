@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { createConversation, getInsightsAttention, listMissionSummaries } from 'armada-ai-client';
+import { createConversation, getInsightsAttention, listMissionSummaries, setOnUnauthorized } from 'armada-ai-client';
 import { readSettings } from './config';
 import { describeError } from './transport/errors';
 import { loadCatalog, t, tf, useOfflineWords } from './i18n';
@@ -93,7 +93,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   // Until an Admiral answers, the words of the connection itself come with the extension.
   useOfflineWords(displayLanguage());
   const connection = new ConnectionManager({ secrets: context.secrets, globalState: context.globalState, log: output });
-  context.subscriptions.push(connection, installPasswordPrompt());
+  context.subscriptions.push(connection, installPasswordPrompt(), { dispose: () => setOnUnauthorized(() => undefined) });
+  setOnUnauthorized(() => void connection.sessionEnded());
   const requireConnection = (): CommandConnection => connection.requireActive();
 
   const initial = readSettings();

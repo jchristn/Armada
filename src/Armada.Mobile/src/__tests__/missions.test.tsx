@@ -109,6 +109,8 @@ describe('Missions list', () => {
 
     await fireEvent.press(menu());
     await fireEvent.press(screen.getByTestId('mission-row-actions-restart'));
+    expect(api.restartMission).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('missions-confirm-confirm'));
     await waitFor(() => expect(api.restartMission).toHaveBeenCalledWith('msn_1'));
 
     await fireEvent.press(menu());
