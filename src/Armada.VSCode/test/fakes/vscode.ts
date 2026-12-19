@@ -152,6 +152,7 @@ export class FileSystemError extends Error {
 }
 
 export enum StatusBarAlignment { Left = 1, Right = 2 }
+export enum QuickPickItemKind { Separator = -1, Default = 0 }
 
 /** A status bar item that records what the extension shows. */
 export class FakeStatusBarItem {

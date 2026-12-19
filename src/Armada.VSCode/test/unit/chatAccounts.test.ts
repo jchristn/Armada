@@ -24,7 +24,7 @@ describe('Slack and Teams', () => {
     assert.deepStrictEqual(accountPicks({ ...connection, state: 'Connected' } as ChatConnection, [], false).map((p) => p.act), ['code']);
     assert.deepStrictEqual(accountPicks(connection, [], false), []);
     assert.deepStrictEqual(accountPicks(connection, [mine], true).map((p) => p.act), ['dashboard', 'unlink']);
-    assert.deepStrictEqual(accountPicks(connection, [mine], false, [{ id: 'chl_1', channel: '#builds', purpose: 'Follow the team of Ava' }]).map((p) => [p.label, p.description])[0], ['#builds', 'Follow the team of Ava']);
+    assert.deepStrictEqual(accountPicks(connection, [mine], false, [{ id: 'chl_1', channel: '#builds', purpose: 'Follow the team of Ava' }]).map((p) => [p.label, p.description, p.act]).slice(0, 2), [['Channels', '', 'heading'], ['#builds', 'Follow the team of Ava', 'dashboard']]);
   });
 
   it('opens the dashboard for the setup', async () => {

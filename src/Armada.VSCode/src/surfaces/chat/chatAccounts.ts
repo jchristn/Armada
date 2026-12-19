@@ -10,7 +10,7 @@ import { describeError } from '../../transport/errors';
 /** The words of these dialogs as the caller gives them: a name in braces is filled in. */
 const translate = (text: string, params?: Record<string, string | number | null | undefined>): string => tf(text, params ?? {});
 
-export interface ChatPick { label: string; description: string; detail?: string; connection?: ChatConnection; person?: ChatPerson; act: 'connection' | 'setup' | 'code' | 'unlink' | 'dashboard' }
+export interface ChatPick { label: string; description: string; detail?: string; kind?: vscode.QuickPickItemKind; connection?: ChatConnection; person?: ChatPerson; act: 'connection' | 'setup' | 'code' | 'unlink' | 'dashboard' | 'heading' }
 
 /** The first list: every connection with its state, and the way to set one up. A row shows one line, so it says only that a permission is missing. */
 export function connectionPicks(connections: ChatConnection[], admin: boolean): ChatPick[] {
@@ -27,8 +27,10 @@ export function connectionPicks(connections: ChatConnection[], admin: boolean): 
 export function accountPicks(connection: ChatConnection, own: ChatPerson[], admin: boolean, channels: ChatChannelLine[] = []): ChatPick[] {
   const picks: ChatPick[] = [];
   if (!own.length && connection.state === 'Connected') picks.push({ label: t('Get a code'), description: '', detail: t('Link your chat account. Until then, Armada treats what you write there as text from a stranger.'), connection, act: 'code' });
+  if (channels.length) picks.push({ label: t('Channels'), description: '', kind: vscode.QuickPickItemKind.Separator, act: 'heading' });
   for (const line of channels) picks.push({ label: line.channel, description: line.purpose, connection, act: 'dashboard' });
   if (admin) {
+    if (channels.length && connection.missingPermissions?.length) picks.push({ label: '', description: '', kind: vscode.QuickPickItemKind.Separator, act: 'heading' });
     for (const row of connection.missingPermissions ?? []) picks.push({ label: `$(warning) ${row.permission}`, description: t('Missing permission'), detail: t(row.effect), connection, act: 'dashboard' });
     picks.push({ label: t('Open on the dashboard'), description: '', connection, act: 'dashboard' });
   }
