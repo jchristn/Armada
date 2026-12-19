@@ -140,6 +140,15 @@ namespace Armada.Core.Database.Interfaces
         Task<List<string>> EnumerateIdsAsync(string? tenantId, string? rootLineageId, List<string>? rootEmployeeIds, CancellationToken token = default);
 
         /// <summary>
+        /// Every lineage under a root, the root and closed ones included.
+        /// </summary>
+        /// <param name="rootLineageId">The root.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The ids.</returns>
+        /// <exception cref="ArgumentNullException">rootLineageId is null or empty.</exception>
+        Task<List<string>> EnumerateIdsUnderRootAsync(string rootLineageId, CancellationToken token = default);
+
+        /// <summary>
         /// Lineages that an organization opened by itself.
         /// </summary>
         /// <param name="tenantId">Tenant id.</param>

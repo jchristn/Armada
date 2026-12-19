@@ -727,6 +727,7 @@ namespace Armada.Core.Services
             finally
             {
                 _CompletionRuns.Exit(missionId);
+                await _Context.ReviewResumption.OnCompletionEndedAsync(missionId, token).ConfigureAwait(false);
             }
         }
 

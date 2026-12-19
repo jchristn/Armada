@@ -373,7 +373,7 @@ namespace Test.Shared.Suites.Services
                 {
                     using ContactFixture fx = await ContactFixture.CreateAsync(false).ConfigureAwait(false);
                     await fx.Messages.SendAsync(fx.Fx.RunOf(fx.Fx.Director), new MessageSendRequest { To = new List<string> { "Builder" }, Subject = _Title, Body = _Hostile }).ConfigureAwait(false);
-                    return fx.Turns.Filed.Single().Body;
+                    return fx.Turns.Filed.Single().Body!;
                 },
                 ["consult.question"] = async () =>
                 {
@@ -397,7 +397,7 @@ namespace Test.Shared.Suites.Services
                     await fx.WaitForEndAsync(id).ConfigureAwait(false);
                     DateTime until = DateTime.UtcNow.AddSeconds(20);
                     while (fx.Turns.Filed.Count == 0 && DateTime.UtcNow < until) await Task.Delay(20).ConfigureAwait(false);
-                    return fx.Turns.Filed.Single().Body;
+                    return fx.Turns.Filed.Single().Body!;
                 },
                 ["mcp.contacts"] = McpContactsAsync,
                 ["mcp.results"] = McpResultsAsync,

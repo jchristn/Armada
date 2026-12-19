@@ -254,6 +254,13 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public Task<List<string>> EnumerateIdsUnderRootAsync(string rootLineageId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(rootLineageId)) throw new ArgumentNullException(nameof(rootLineageId));
+            return _Sql.QueryAsync("SELECT id FROM lineages WHERE root_lineage_id = @root ORDER BY id;", cmd => _Sql.Add(cmd, "@root", rootLineageId), reader => reader["id"].ToString()!, token);
+        }
+
+        /// <inheritdoc />
         public Task<long> CountOpenedAsync(string? tenantId, string rootEmployeeId, DateTime sinceUtc, CancellationToken token = default)
         {
             return CountAsync("SELECT COUNT(*) FROM lineages WHERE root_employee_id = @employee_id AND tenant_id = @tenant_id AND created_utc >= @since AND (root_kind <> 'Person' OR caused_by_lineage_id IS NOT NULL);", tenantId, rootEmployeeId, sinceUtc, token);

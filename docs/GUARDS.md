@@ -67,8 +67,8 @@ explain`. The limit is the setting to change.
 | `ShadowReplays` | `shadowReplays` 20 | Missions replayed in one shadow run | Refuses the run |
 | `Budget` | Set with budgets | Tokens, cost or allowance of a scope | Freezes the scope |
 
-Some of these count acts that arrive with later parts of 2.0.0 (consults, message threads, escalations, standing orders,
-parallel assignments, peers and budgets). Their limits are in force from the moment the act exists.
+Two of these count acts that arrive with later parts of 2.0.0: wakes from standing orders, and parallel assignments. Their
+limits are in force from the moment the act exists.
 
 **Nothing new.** Two review rounds are the same when their findings say the same and the diff they judged is the same. Line
 numbers, capitals, spacing and the order of the findings do not count. Exchanges between two employees start over only when

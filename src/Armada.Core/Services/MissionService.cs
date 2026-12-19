@@ -673,8 +673,12 @@ namespace Armada.Core.Services
             finally
             {
                 _CompletionRuns.Exit(missionId);
+                await _Context.ReviewResumption.OnCompletionEndedAsync(missionId, token).ConfigureAwait(false);
             }
         }
+
+        // The completions that still run, for tests that hold one open.
+        internal CompletionRunTracker CompletionRuns => _CompletionRuns;
 
         /// <inheritdoc />
         public bool IsCompletionInFlight(string missionId)

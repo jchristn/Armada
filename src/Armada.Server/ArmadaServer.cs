@@ -563,6 +563,7 @@ namespace Armada.Server
                 ? ArmadaMcpConfigBuilder.GetMcpUrl(_Components.Settings.McpPort, ArmadaMcpConfigBuilder.ClientHostFor(_Components.Settings.Rest.Hostname))
                 : _Components.Settings.Harbor.AdvertisedMcpBaseUrl!;
             _Components.HarborConnectionManager = new HarborConnectionManager(_Components.HarborService, _Components.Logging, harborMcpUrl);
+            _Components.HarborConnectionManager.HeldJobs = new HarborHeldJobs(_Components.Database, _Components.Logging);
             _Components.TenantProvisioning.HarborLinks = _Components.HarborConnectionManager;
             // API keys go to the login's host (the local writer, or runtimeLoginSetSecret to its Harbor); a deleted login's
             // scoped Claude Keychain item is removed on its host (locally, or runtimeLoginCleanup).

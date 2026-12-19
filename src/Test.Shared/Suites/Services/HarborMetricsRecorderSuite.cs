@@ -172,6 +172,47 @@ namespace Test.Shared.Suites.Services
                 AssertNull(ended.TimeToFirstOutputMs, "Foreign output must not contaminate durable timing metrics.");
             }));
 
+            cases.Add(CaseAsync("held_jobs", "A Harbor is told which of its jobs a freeze holds, and that they are free again after the release", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                LoggingModule logging = new LoggingModule();
+                logging.Settings.EnableConsole = false;
+                HarborConnectionManager manager = CreateManager(testDb.Driver, new ManualUtcClock(_Start), out HarborMetricsRecorder _);
+                manager.HeldJobs = new HarborHeldJobs(testDb.Driver, logging);
+                ConcurrentQueue<HarborMessage> sent = new ConcurrentQueue<HarborMessage>();
+                await manager.OnHandshakeAsync(Handshake("hbr_held"), null, null, (message, token) => { sent.Enqueue(message); return Task.CompletedTask; }).ConfigureAwait(false);
+                Lineage frozen = await testDb.Driver.Lineages.CreateAsync(new Lineage { TenantId = Armada.Core.Constants.DefaultTenantId }).ConfigureAwait(false);
+                Lineage open = await testDb.Driver.Lineages.CreateAsync(new Lineage { TenantId = Armada.Core.Constants.DefaultTenantId }).ConfigureAwait(false);
+                await manager.LaunchAsync("hbr_held", new HarborLaunchRequest { JobId = "job_frozen", Runtime = "Codex", JobKind = "Consult", LineageId = frozen.Id }, new RecordingHarborJobListener()).ConfigureAwait(false);
+                await manager.LaunchAsync("hbr_held", new HarborLaunchRequest { JobId = "job_open", Runtime = "Codex", LineageId = open.Id }, new RecordingHarborJobListener()).ConfigureAwait(false);
+                FreezeRegistry freezes = new FreezeRegistry(testDb.Driver, logging);
+                Freeze freeze = await freezes.PlaceAsync(new Freeze { TenantId = Armada.Core.Constants.DefaultTenantId, Scope = FreezeScopeEnum.Lineage, ScopeId = frozen.Id, Reason = "Look at this first" }).ConfigureAwait(false);
+
+                List<string> live = new List<string> { "job_frozen", "job_open" };
+                await manager.OnMessageAsync("hbr_held", new HarborHeartbeat { Sequence = 1, LiveJobIds = live }).ConfigureAwait(false);
+                AssertNull(sent.OfType<HarborHeartbeatAck>().Last().HeldJobIds, "the first acknowledgement does not wait for the lookup");
+                await manager.OnMessageAsync("hbr_held", new HarborHeartbeat { Sequence = 2, LiveJobIds = live }).ConfigureAwait(false);
+                HarborHeartbeatAck ack = (HarborHeartbeatAck)HarborProtocol.Deserialize(HarborProtocol.Serialize(sent.OfType<HarborHeartbeatAck>().Last()))!;
+                AssertEqual("job_frozen", ack.HeldJobIds?.Single(), "only the job of the frozen lineage");
+
+                HarborJobState state = new HarborJobState();
+                state.AddLiveJob(HarborJobInfo.FromLaunch(new HarborLaunchRequest { JobId = "job_frozen", JobKind = "Consult", Display = new HarborLaunchDisplay { AskQuestion = "Which port?" } }, _Start));
+                state.AddLiveJob(HarborJobInfo.FromLaunch(new HarborLaunchRequest { JobId = "job_open" }, _Start));
+                state.SetHeld(ack.HeldJobIds!);
+                HarborRunningJobView held = HarborRunningJobView.From(state.LiveJobs().Single(j => j.JobId == "job_frozen"), _Start, null);
+                AssertEqual("Consult: \"Which port?\"", held.Title);
+                AssertContains("freeze", held.Held);
+                AssertNull(HarborRunningJobView.From(state.LiveJobs().Single(j => j.JobId == "job_open"), _Start, null).Held);
+
+                await freezes.ReleaseAsync(freeze, null, null, "fine").ConfigureAwait(false);
+                await manager.OnMessageAsync("hbr_held", new HarborHeartbeat { Sequence = 3, LiveJobIds = live }).ConfigureAwait(false);
+                await manager.OnMessageAsync("hbr_held", new HarborHeartbeat { Sequence = 4, LiveJobIds = live }).ConfigureAwait(false);
+                ack = sent.OfType<HarborHeartbeatAck>().Last();
+                AssertEqual(0, ack.HeldJobIds?.Count, "released");
+                state.SetHeld(ack.HeldJobIds!);
+                AssertFalse(state.LiveJobs().Any(j => j.Held));
+            }));
+
             cases.Add(CaseAsync("heartbeat_ack_and_samples", "A sequenced heartbeat is acknowledged; heartbeats become one sample per minute", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

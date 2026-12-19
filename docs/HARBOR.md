@@ -164,6 +164,9 @@ Overview:
 - When the launch names a lineage, the row also says which executive the work is for ("Executive Ada"), or "Direct" for
   work a person started without one, and shows the lineage ID with a copy button. A freeze or a closed lineage names the
   same IDs, so you can tell which jobs it reaches.
+- A job whose work a freeze holds gets an amber dot and a line that says so. It finishes, and nothing follows until a person
+  releases the freeze (see [FREEZES.md](FREEZES.md)). The mark follows a freeze, or its release, within two heartbeats (30
+  seconds by default).
 - The `>` line is the captain's latest activity (a tool call with its command or path, text it wrote, or reasoning),
   read from the runtime's structured output (Claude Code stream-json, Codex exec --json) and refreshed every second.
   Missions stream it (see [Mission progress streaming](CAPTAINS.md#mission-progress-streaming)); Ask and chat turns,
@@ -420,7 +423,7 @@ buckets, the default, and 7d in 3-hour buckets, aligned to the UTC clock and end
 How the Admiral records them:
 
 - **Jobs.** Every captain launch the Admiral sends to a Harbor gets a `harbor_jobs` row: kind (`Mission`, `AskTurn`,
-  `ContextBuild`, `Other`; 2.0.0 removed `Planning` and `Refinement`, whose work is a conversation turn in a reading
+  `Consult`, `ContextBuild`, `ModelProbe`, `Other`; 2.0.0 removed `Planning` and `Refinement`, whose work is a conversation turn in a reading
   dock), runtime, model, mission, and captain, with the launch time. The
   row is updated when the Harbor reports `started` and `exited` (exit code, the Harbor's measured runtime and time to
   first output) or an `error` for the job (a refused launch fails). A job the Admiral asked to stop counts as Stopped.

@@ -252,7 +252,7 @@ namespace Armada.Server
                     {
                         CaptainLaunchContext launch = new CaptainLaunchContext(captain, "chat turn")
                         {
-                            Kind = Armada.Core.Harbor.HarborJobKindEnum.AskTurn,
+                            Kind = options.HarborJobKind,
                             Display = options.Display,
                             TenantId = options.TenantId ?? captain.TenantId,
                             UserId = options.UserId,

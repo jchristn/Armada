@@ -30,6 +30,12 @@ namespace Armada.Core.Harbor
         AskTurn,
 
         /// <summary>
+        /// A turn that answers another employee's consult. It only reads.
+        /// </summary>
+        [EnumMember(Value = "Consult")]
+        Consult,
+
+        /// <summary>
         /// A vessel's model context build.
         /// </summary>
         [EnumMember(Value = "ContextBuild")]

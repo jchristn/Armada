@@ -27,6 +27,7 @@ namespace Test.Shared.Suites.Services
                 Case("upheld", "A rejected finding that is reopened goes to the common manager, whose decision binds both; the same finding is refused afterwards", TestTags.Positive, UpheldAsync),
                 Case("upheld_rework", "Upheld over a failed review: the work goes back to its builder with the finding to fix", TestTags.Positive, ReworkAsync),
                 Case("overruled_review", "Overruled over a failed review: the review runs again and reads the decision", TestTags.Positive, OverruledAsync),
+                Case("decided_early", "A decision made while the review still completes is carried out when the completion ends", TestTags.Positive, EarlyAsync),
                 Case("last_dispute_first", "Work goes on only when no other finding of the review is in dispute", TestTags.Negative, LastAsync),
                 Case("amend_plan", "A decision that the plan is at fault files a blocking finding about the plan and starts its amendment", TestTags.Positive, AmendPlanAsync),
                 Case("amend_without_plan", "Without a plan that decision is refused before it is stored", TestTags.Negative, AmendNothingAsync),
@@ -98,6 +99,19 @@ namespace Test.Shared.Suites.Services
             string prompt = (await rig.Findings.Contract.PromptSectionAsync(review)) ?? "";
             AssertContains("Findings a manager decided", prompt);
             AssertContains("overruled", prompt);
+        }
+
+        private static async Task EarlyAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync();
+            Finding finding = await rig.DisputedAsync(chain);
+            rig.Base.Missions.CompletionRuns.Enter(chain[3].Id);
+            await rig.Disputes.DecideAsync(rig.Fx.Admin, finding.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Overrule, Reason = "AC-2 allows it." });
+            AssertEqual(FindingStateEnum.Closed, (await rig.Db.Findings.ReadAsync(finding.Id))!.State, "the decision binds at once");
+            AssertEqual(MissionStatusEnum.Failed, (await rig.Db.Missions.ReadAsync(chain[3].Id))!.Status, "the rest of the completion would undo a restart");
+            rig.Base.Missions.CompletionRuns.Exit(chain[3].Id);
+            await rig.Base.Missions.HandleCompletionAsync(new Captain("reviewer"), chain[3].Id);
+            AssertEqual(MissionStatusEnum.Pending, (await rig.Db.Missions.ReadAsync(chain[3].Id))!.Status, "the review runs again");
         }
 
         private static async Task LastAsync(Rig rig)

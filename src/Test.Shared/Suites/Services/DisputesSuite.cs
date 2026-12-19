@@ -105,7 +105,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(DisputeStateEnum.Decided, decided.State);
             AssertEqual(rig.Fx.Director.Id, decided.DecidedByEmployeeId);
             AssertEqual("fnd_one", outcomes.Applied.Single().Id);
-            AssertEqual(2, rig.Turns.Filed.Count(n => n.DedupeKey.StartsWith("dispute-decided:", StringComparison.Ordinal)), "both are told");
+            AssertEqual(2, rig.Turns.Filed.Count(n => n.DedupeKey!.StartsWith("dispute-decided:", StringComparison.Ordinal)), "both are told");
             AssertEqual(2, changes.Count);
             DisputeDecidedException? refused = null;
             try { await rig.Disputes.DecideAsync(rig.Fx.Admin, opened.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Overrule, Reason = "no" }); }

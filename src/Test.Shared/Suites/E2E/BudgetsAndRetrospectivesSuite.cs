@@ -50,7 +50,7 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(created.Id, (await SendAsync(person, request, 200).ConfigureAwait(false)).Id);
 
             await fx.Server.Components.Database.TokenUsage.CreateAsync(new TokenUsageRecord { TenantId = admin.TenantId, Model = "m", Source = "mission", TotalTokens = 2500 }).ConfigureAwait(false);
-            AssertTrue(await fx.Server.Components.LineageContext.Guard.CheckBudgetsAsync().ConfigureAwait(false) >= 1, "it trips");
+            AssertTrue(await fx.Server.Components.LineageContext!.Guard.CheckBudgetsAsync().ConfigureAwait(false) >= 1, "it trips");
             using ArmadaClient client = Client(fx, admin.BearerToken);
             Budget read = (await client.Budgets.GetAsync(created.Id).ConfigureAwait(false))!;
             AssertEqual(2500m, read.Status!.Used);

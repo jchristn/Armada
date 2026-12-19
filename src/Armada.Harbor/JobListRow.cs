@@ -77,12 +77,15 @@ namespace Armada.Harbor
         private readonly TextBlock _LineageLabel = new TextBlock { Text = "Lineage", FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
         private readonly CopyableIdText _Lineage = new CopyableIdText(null, "Lineage ID");
         private readonly WrapPanel _IdLine = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 6 };
+        private readonly TextBlock _Held = new TextBlock { FontSize = 12, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
+        private readonly Ellipse _Dot = new Ellipse { Width = 10, Height = 10, Margin = new Thickness(0, 5, 0, 0), VerticalAlignment = VerticalAlignment.Top };
         private readonly TextBlock _Activity = new TextBlock { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly TextBlock _Recent = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap, IsVisible = false };
         private readonly Button _OpenDashboard;
         private readonly Button _ViewOutput;
         private HarborRunningJobView? _View = null;
         private bool _IsExpanded = false;
+        private IDisposable? _DotFill = null;
 
         #endregion
 
@@ -103,9 +106,7 @@ namespace Armada.Harbor
             Cursor = new Cursor(StandardCursorType.Hand);
             this.Bind(BorderBrushProperty, this.GetResourceObservable("HarborBorderBrush"));
 
-            Ellipse dot = new Ellipse { Width = 10, Height = 10, Margin = new Thickness(0, 5, 0, 0), VerticalAlignment = VerticalAlignment.Top };
-            dot.Bind(Shape.FillProperty, dot.GetResourceObservable("HarborSuccessBrush"));
-            ToolTip.SetTip(dot, "Running");
+            _Held.Bind(TextBlock.ForegroundProperty, _Held.GetResourceObservable("HarborWarningBrush"));
 
             _Runtime.Bind(TextBlock.ForegroundProperty, _Runtime.GetResourceObservable("HarborAccentSoftTextBrush"));
             Border runtime = new Border
@@ -175,7 +176,7 @@ namespace Armada.Harbor
             Grid body = new Grid
             {
                 ColumnDefinitions = new ColumnDefinitions("*,Auto"),
-                RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,Auto,Auto"),
+                RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"),
                 ColumnSpacing = 10,
                 RowSpacing = 2
             };
@@ -185,15 +186,16 @@ namespace Armada.Harbor
             Place(body, _Elapsed, 1, 1, 1);
             Place(body, _CaptainLine, 2, 0, 2);
             Place(body, _IdLine, 3, 0, 2);
-            Place(body, _Activity, 4, 0, 2);
+            Place(body, _Held, 4, 0, 2);
+            Place(body, _Activity, 5, 0, 2);
             Border recent = new Border { Child = _Recent, Padding = new Thickness(8, 4), CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 4, 0, 0) };
             recent.Bind(Border.BackgroundProperty, recent.GetResourceObservable("HarborLogBrush"));
             recent.Bind(IsVisibleProperty, _Recent.GetObservable(IsVisibleProperty));
-            Place(body, recent, 5, 0, 2);
-            Place(body, actions, 6, 0, 2);
+            Place(body, recent, 6, 0, 2);
+            Place(body, actions, 7, 0, 2);
 
             Grid row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 10 };
-            row.Children.Add(dot);
+            row.Children.Add(_Dot);
             Grid.SetColumn(body, 1);
             row.Children.Add(body);
             Child = row;
@@ -258,6 +260,12 @@ namespace Armada.Harbor
             _Lineage.Id = view.LineageId;
             _Lineage.IsVisible = view.LineageId != null;
             _IdLine.IsVisible = view.Branch != null || view.MissionId != null || showCaptainId || view.LineageId != null;
+
+            _Held.Text = view.Held ?? String.Empty;
+            _Held.IsVisible = view.Held != null;
+            _DotFill?.Dispose();
+            _DotFill = _Dot.Bind(Shape.FillProperty, _Dot.GetResourceObservable(view.Held != null ? "HarborWarningBrush" : "HarborSuccessBrush"));
+            ToolTip.SetTip(_Dot, view.Held != null ? "Running, held by a freeze" : "Running");
 
             _Activity.Text = view.Activity ?? String.Empty;
             ToolTip.SetTip(_Activity, view.Activity);

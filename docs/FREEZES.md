@@ -36,7 +36,7 @@ While a scope is frozen it gets no new turns, missions or message deliveries:
 | Work | While frozen |
 |---|---|
 | Queued mission, also one created later | Waits with the reason `Frozen`, and starts after the release |
-| Running mission | Finishes, and its landing waits for the release. With cancel it ends `Cancelled`, and what it did stays on its branch. It does not start again by itself: restart it when you want it |
+| Running mission | Finishes, and its landing waits for the release. With cancel it ends `Cancelled`, and what it did stays on its branch. It does not start again by itself: restart it when you want it. A Harbor that runs it marks it as held |
 | A message to a frozen executive | Waits in the conversation's queue, and the turn starts after the release |
 | Check run, fleet action run, battery run | A new one is refused with `409` `Frozen`. One that runs finishes, or stops with cancel |
 | A dispatch by an agent | Refused with `409` `Frozen`. A person's own dispatch is accepted and waits |

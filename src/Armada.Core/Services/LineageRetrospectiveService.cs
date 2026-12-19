@@ -151,7 +151,7 @@ namespace Armada.Core.Services
         {
             if (Feedback == null) return new LineageFeedback { Recorded = false };
             List<string> ids = lineage.Id == lineage.RootLineageId
-                ? await _Database.Lineages.EnumerateIdsAsync(lineage.TenantId, lineage.Id, null, token).ConfigureAwait(false)
+                ? await _Database.Lineages.EnumerateIdsUnderRootAsync(lineage.Id, token).ConfigureAwait(false)
                 : new List<string> { lineage.Id };
             return await Feedback.ReadAsync(lineage.TenantId, ids, token).ConfigureAwait(false);
         }

@@ -100,6 +100,11 @@ namespace Armada.Core.Harbor
         public string? CaptainId { get; set; } = null;
 
         /// <summary>
+        /// What it means that a freeze holds the job's work, or null when none does.
+        /// </summary>
+        public string? Held { get; set; } = null;
+
+        /// <summary>
         /// The latest activity as "&gt; " and its summary, or null when the job has reported none.
         /// </summary>
         public string? Activity { get; set; } = null;
@@ -151,6 +156,7 @@ namespace Armada.Core.Harbor
                 MissionId = job.MissionId,
                 CaptainId = job.CaptainId,
                 Branch = Blank(display.BranchName),
+                Held = !job.Held ? null : job.Kind == HarborJobKindEnum.Mission ? "Held by a freeze. This run finishes, and its work waits for a person to release the freeze." : "Held by a freeze. This run finishes, and nothing follows until a person releases the freeze.",
                 Activity = job.Activity != null && !String.IsNullOrWhiteSpace(job.Activity.Summary) ? "> " + job.Activity.Summary : null,
                 RecentLines = new List<string>(job.RecentLines),
                 LogPath = job.LogPath
@@ -197,6 +203,7 @@ namespace Armada.Core.Harbor
         {
             if (job.Kind == HarborJobKindEnum.Mission && !String.IsNullOrWhiteSpace(display.MissionTitle)) return display.MissionTitle!.Trim();
             if (job.Kind == HarborJobKindEnum.AskTurn && !String.IsNullOrWhiteSpace(display.AskQuestion)) return "Ask turn: \"" + display.AskQuestion!.Trim() + "\"";
+            if (job.Kind == HarborJobKindEnum.Consult && !String.IsNullOrWhiteSpace(display.AskQuestion)) return "Consult: \"" + display.AskQuestion!.Trim() + "\"";
             return job.KindName();
         }
 

@@ -112,6 +112,7 @@ namespace Armada.Server.Ask
                     TenantId = turn.TenantId,
                     UserId = turn.UserId,
                     EmployeeId = turn.EmployeeId,
+                    HarborJobKind = Armada.Core.Harbor.HarborJobKindEnum.Consult,
                     Display = HarborLaunchDisplayBuilder.ForAskTurn(String.Empty, consult.QuestionText, captain),
                     TimeoutMs = (int)Math.Min(minutes * 60000L, 7200000L)
                 };

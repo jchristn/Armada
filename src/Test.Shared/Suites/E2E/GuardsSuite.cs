@@ -107,7 +107,7 @@ namespace Test.Shared.Suites.E2E
 
             // Work an executive runs, counted as the server counts its turns.
             Employee executive = (await client.Executives.EnumerateAsync().ConfigureAwait(false))!.Objects.First();
-            LineageContext context = fx.Server.Components.LineageContext;
+            LineageContext context = fx.Server.Components.LineageContext!;
             LineageOpening opening = new LineageOpening { TenantId = admin.TenantId, RootKind = LineageRootKindEnum.Schedule, RootEmployeeId = executive.Id };
             opening.UserIds.Add(admin.UserId);
             Lineage lineage = await context.OpenAsync(opening).ConfigureAwait(false);

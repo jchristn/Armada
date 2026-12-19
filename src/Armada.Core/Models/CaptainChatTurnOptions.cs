@@ -103,6 +103,11 @@ namespace Armada.Core.Models
         public Action<CaptainToolActivity>? OnTool { get; set; } = null;
 
         /// <summary>
+        /// What a Harbor that runs the turn calls it in its job list, its log names and its metrics.
+        /// </summary>
+        public Armada.Core.Harbor.HarborJobKindEnum HarborJobKind { get; set; } = Armada.Core.Harbor.HarborJobKindEnum.AskTurn;
+
+        /// <summary>
         /// What the turn is about (the conversation and the user's question), sent to a Harbor that runs it for its
         /// Running now list; null for none.
         /// </summary>

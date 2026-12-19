@@ -138,7 +138,13 @@ namespace Armada.Core.Services
 
             MissionStatusEnum restartFrom = mission.Status;
             ResetForRestart(mission, keptBranch);
-            if (!await _Service.Transitions.TryTransitionAsync(mission, new[] { restartFrom }, MissionStatusEnum.Pending, null, token).ConfigureAwait(false)) return mission;
+            // First the voyage: the dispatcher cancels a Pending mission of a settled voyage.
+            await ReopenVoyageAsync(mission, token).ConfigureAwait(false);
+            if (!await _Service.Transitions.TryTransitionAsync(mission, new[] { restartFrom }, MissionStatusEnum.Pending, null, token).ConfigureAwait(false))
+            {
+                await _Context.MissionHandoffService.UpdateVoyageTerminalStatusAsync(mission.VoyageId, token).ConfigureAwait(false);
+                return mission;
+            }
 
             List<string> restoredIds = new List<string>();
             if (!String.IsNullOrEmpty(mission.VoyageId))
@@ -328,9 +334,10 @@ namespace Armada.Core.Services
             return landed ?? mission;
         }
 
-        private async Task<List<string>> ReopenVoyageAndRestoreDependentsAsync(Mission mission, HashSet<string> seedIds, CancellationToken token)
+        private async Task ReopenVoyageAsync(Mission mission, CancellationToken token)
         {
-            Voyage? voyage = await _Database.Voyages.ReadAsync(mission.VoyageId!, token).ConfigureAwait(false);
+            if (String.IsNullOrEmpty(mission.VoyageId)) return;
+            Voyage? voyage = await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
             if (voyage != null && (voyage.Status == VoyageStatusEnum.Failed || voyage.Status == VoyageStatusEnum.Cancelled || voyage.Status == VoyageStatusEnum.Complete))
             {
                 voyage.Status = VoyageStatusEnum.InProgress;
@@ -339,6 +346,11 @@ namespace Armada.Core.Services
                 await _Database.Voyages.UpdateAsync(voyage, token).ConfigureAwait(false);
                 _Logging.Info(_Header + "reopened voyage " + voyage.Id + " for restarted mission " + mission.Id);
             }
+        }
+
+        private async Task<List<string>> ReopenVoyageAndRestoreDependentsAsync(Mission mission, HashSet<string> seedIds, CancellationToken token)
+        {
+            await ReopenVoyageAsync(mission, token).ConfigureAwait(false);
 
             // Restore the stages cancelled because this one failed (the chain hanging off it), and a final integration
             // slice stopped because of it, which keeps its branch: its own dependency was not restarted.
@@ -389,11 +401,15 @@ namespace Armada.Core.Services
         {
             string? unavailable = null;
             string? nextReviewerId = null;
+            await ReopenVoyageAsync(verifier, token).ConfigureAwait(false);
             bool scheduled = await _Context.MissionReworkService.TryScheduleReworkAsync(verifier, token, reason => unavailable = reason,
                 operatorRestart: true, onReviewerCreated: id => nextReviewerId = id, operatorGuidance: guidance).ConfigureAwait(false);
             if (!scheduled || nextReviewerId == null)
+            {
+                await _Context.MissionHandoffService.UpdateVoyageTerminalStatusAsync(verifier.VoyageId, token).ConfigureAwait(false);
                 throw new InvalidOperationException("The blocked " + verifier.EmployeeName + " stage " + verifier.Id + " cannot be sent back to its Worker: "
                     + (unavailable ?? "no rework chain was written") + " Restarting the " + verifier.EmployeeName + " alone would re-verify the unchanged product code.");
+            }
 
             // The blocked stage has done its job (it found the defect), exactly as when automatic rework was available:
             // it stays as produced work and the new chain hangs off it.

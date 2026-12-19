@@ -81,6 +81,11 @@ namespace Armada.Core.Services
         /// <summary>Admin inventory sink for reports bound to an authenticated Harbor link.</summary>
         public Action<string, StorageHostReport>? StorageReportReceived { get; set; }
 
+        /// <summary>
+        /// Which running jobs a freeze holds, told to each Harbor with its heartbeats, or null to say nothing.
+        /// </summary>
+        public HarborHeldJobs? HeldJobs { get; set; } = null;
+
         #region Private-Members
 
         private readonly string _Header = "[HarborConnectionManager] ";
@@ -898,6 +903,7 @@ namespace Armada.Core.Services
 
             _JobListeners[request.JobId] = listener;
             _JobOwners[request.JobId] = harborId;
+            HeldJobs?.OnLaunch(request);
 
             // Record before sending, so a Harbor that starts the job at once finds the record.
             if (Metrics != null) await Metrics.OnLaunchAsync(harborId, connection!.TenantId, request, token).ConfigureAwait(false);
@@ -1372,7 +1378,7 @@ namespace Armada.Core.Services
                     {
                         try
                         {
-                            await connection!.SendAsync(new HarborHeartbeatAck { Sequence = heartbeat.Sequence.Value, LastJobSequence = LastJobSequence(harborId) }, token).ConfigureAwait(false);
+                            await connection!.SendAsync(new HarborHeartbeatAck { Sequence = heartbeat.Sequence.Value, LastJobSequence = LastJobSequence(harborId), HeldJobIds = HeldJobs?.Current(harborId) }, token).ConfigureAwait(false);
                         }
                         catch (Exception e) when (!(e is OperationCanceledException))
                         {
@@ -1386,6 +1392,7 @@ namespace Armada.Core.Services
                     TrackReportedJobs(harborId, heartbeat.LiveJobIds ?? new List<string>(), now);
                 }
 
+                if (linked && HeldJobs != null) await HeldJobs.RefreshAsync(harborId, heartbeat.LiveJobIds ?? new List<string>(), token).ConfigureAwait(false);
                 if (linked && heartbeat.StorageReport != null) StorageReportReceived?.Invoke(harborId, heartbeat.StorageReport);
                 if (Metrics != null) await Metrics.OnHeartbeatAsync(harborId, heartbeat, token).ConfigureAwait(false);
 
@@ -1539,6 +1546,7 @@ namespace Armada.Core.Services
             _StartedJobs.TryRemove(jobId, out byte _);
             _VanishedSince.TryRemove(jobId, out DateTime _);
             _RestoredSince.TryRemove(jobId, out DateTime _);
+            HeldJobs?.Forget(jobId);
         }
 
         private void TrackReportedJobs(string harborId, List<string> liveJobIds, DateTime now)
