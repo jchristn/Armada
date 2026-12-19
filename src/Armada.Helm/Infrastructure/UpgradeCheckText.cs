@@ -36,7 +36,7 @@ namespace Armada.Helm.Infrastructure
             }
 
             Section(lines, "Would move", report.Moves.Select(m => m.Count + " " + m.Name));
-            Section(lines, "Would drop", report.Drops);
+            Section(lines, "Would drop, after moving what 2.0 still uses", report.Drops);
             Section(lines, "Blockers: fix these first", blockers.Select(f => f.Message));
             Section(lines, "To look at", Of(report, UpgradeFindingSeverityEnum.Warning));
             Section(lines, "Good to know", Of(report, UpgradeFindingSeverityEnum.Info));

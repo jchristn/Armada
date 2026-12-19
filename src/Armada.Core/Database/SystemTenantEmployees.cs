@@ -135,7 +135,7 @@ namespace Armada.Core.Database
         internal static UpgradeFinding Removed(string name)
         {
             return new UpgradeFinding(UpgradeFindingKindEnum.SystemTenantMoved, UpgradeFindingSeverityEnum.Info, "employee " + name,
-                "The copy of the built-in employee " + name + " that the 1.x API key worked with was removed: nothing used it, and the tenant default has its own " + name + ".");
+                "The 1.x API key worked with a copy of the built-in employee " + name + ". Nothing uses it and the tenant default has its own " + name + ", so 2.0 does not keep the copy.");
         }
 
         /// <summary>

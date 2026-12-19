@@ -2,7 +2,6 @@ namespace Armada.Core.Services
 {
     using System;
     using System.Collections.Generic;
-    using System.IO;
     using System.Linq;
     using System.Text.Json;
     using Armada.Core.ApiSurface;
@@ -14,23 +13,6 @@ namespace Armada.Core.Services
     public static class RetiredSettingsScan
     {
         private static readonly JsonSerializerOptions _Options = new JsonSerializerOptions { AllowTrailingCommas = true, ReadCommentHandling = JsonCommentHandling.Skip };
-
-        /// <summary>
-        /// Scan a file.
-        /// </summary>
-        /// <param name="path">Path of the settings file.</param>
-        /// <returns>One entry for each retired key in it; empty when the file is missing or unreadable.</returns>
-        public static List<RetiredSurfaceEntry> ScanFile(string path)
-        {
-            try
-            {
-                return File.Exists(path) ? Scan(File.ReadAllText(path)) : new List<RetiredSurfaceEntry>();
-            }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
-            {
-                return new List<RetiredSurfaceEntry>();
-            }
-        }
 
         /// <summary>
         /// Scan the text of a settings file.
@@ -61,7 +43,8 @@ namespace Armada.Core.Services
             {
                 string key = prefix + value.Key;
                 RetiredSurfaceEntry? entry = RetiredSurface.FindSetting(key);
-                if (entry != null) found.Add(entry);
+                // 1.x wrote every key, so most are there without a value. Such a key has nothing to move or to replace.
+                if (entry != null && value.Value.ValueKind != JsonValueKind.Null && value.Value.ToString() is not ("" or "[]")) found.Add(entry);
                 if (value.Value.ValueKind == JsonValueKind.Object) Walk(JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(value.Value)!, key + ".", found);
                 if (value.Value.ValueKind != JsonValueKind.Array) continue;
                 foreach (JsonElement item in JsonSerializer.Deserialize<List<JsonElement>>(value.Value)!.Where(i => i.ValueKind == JsonValueKind.Object))

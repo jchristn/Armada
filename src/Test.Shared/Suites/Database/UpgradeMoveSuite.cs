@@ -274,7 +274,7 @@ namespace Test.Shared.Suites.Database
             using IsolatedTestDatabase db = await SeededAsync("check", ct);
             ArmadaSettings settings = Settings(db);
             settings.Database.ConfirmedBackupForSchemaVersion = 0;
-            File.WriteAllText(settings.SettingsFilePath!, "{\"idleCaptainTimeoutSeconds\":5}");
+            File.WriteAllText(settings.SettingsFilePath!, "{\"idleCaptainTimeoutSeconds\":5,\"maxEscalations\":3}");
             string state = string.Join("\n", await db.SnapshotSchemaAsync(ct)) + string.Join("\n", await PersonaRowsAsync(db, ct));
             string files = string.Join("\n", Directory.GetFileSystemEntries(settings.DataDirectory).OrderBy(f => f, StringComparer.Ordinal));
             using DatabaseDriver driver = Driver(db, _Everything);
@@ -289,6 +289,8 @@ namespace Test.Shared.Suites.Database
                 AssertTrue(check.Findings.Any(f => f.Kind == kind), kind + " is reported");
             string text = string.Join("\n", UpgradeCheckText.Lines(check));
             AssertContains("personas to become employees", text, "printed");
+            AssertContains("settings.json: The first start gives the settings that have a new name", text, "renamed by the first start");
+            AssertFalse(text.Contains("ignores the setting maxEscalations", StringComparison.Ordinal), "so nobody is asked to rename it");
 
             settings.Database.ConfirmedBackupForSchemaVersion = driver.GetLatestSchemaVersion();
             await Service(settings).MigrateAsync(driver, ct);
@@ -319,6 +321,7 @@ namespace Test.Shared.Suites.Database
         {
             AssertEqual("idleCaptainTimeoutSeconds,requireAuthForShutdown", string.Join(",", RetiredSettingsScan.Scan("{\"IdleCaptainTimeoutSeconds\":1, \"requireAuthForShutdown\":true, \"rest\":{\"hostname\":\"*\"},}").Select(e => e.Name).OrderBy(n => n, StringComparer.Ordinal)), "found");
             AssertEqual(0, RetiredSettingsScan.Scan("{\"rest\":{\"idleCaptainTimeoutSeconds\":1}}").Count, "the same word elsewhere is another key");
+            AssertEqual("gitHubToken", String.Join(",", RetiredSettingsScan.Scan("{\"gitHubToken\":\"x\",\"remoteControl\":{\"password\":null,\"enrollmentToken\":\"\"}}").Select(e => e.Name)), "a key without a value has nothing to move");
             AssertEqual(0, RetiredSettingsScan.Scan("not json").Count, "broken text");
 
             string directory = TestTemp.NewDirectory("upgrade_copies");

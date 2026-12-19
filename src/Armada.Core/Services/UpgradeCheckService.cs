@@ -3,6 +3,7 @@ namespace Armada.Core.Services
     using System;
     using System.Collections.Generic;
     using System.Globalization;
+    using System.IO;
     using System.Linq;
     using System.Text.Json;
     using System.Threading;
@@ -161,18 +162,38 @@ namespace Armada.Core.Services
 
         private void AddSettings(UpgradeCheckReport report)
         {
-            List<RetiredSurfaceEntry> keys = RetiredSettingsScan.ScanFile(_Settings.EffectiveSettingsFilePath);
+            // The first start renames what only got a new name, so those keys ask nothing of anybody.
+            string moved = RenamedSettings(out bool renames);
+            List<RetiredSurfaceEntry> keys = RetiredSettingsScan.Scan(moved);
+            if (renames)
+                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, "settings.json", "The first start gives the settings that have a new name in 2.0 that name, with the value they have, and keeps a copy of the old file beside it."));
             List<RetiredSurfaceEntry> secrets = keys.Where(LeftoverSettings.IsSecret).ToList();
             foreach (RetiredSurfaceEntry key in secrets)
                 report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, "The first start moves " + key.Name + " into the vault and takes it out of settings.json. It becomes " + key.Replacement + "."));
             foreach (RetiredSurfaceEntry key in keys.Except(secrets))
-                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, "2.0 ignores the setting " + key.Name + ". Use instead: " + key.Replacement + "."));
+                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, "2.0 ignores the setting " + key.Name + (key.Replacement.StartsWith("nothing: ", StringComparison.Ordinal) ? ". Nothing replaces it: " + key.Replacement.Substring("nothing: ".Length) : ". Use instead: " + key.Replacement) + "."));
 
             bool templated = !String.IsNullOrEmpty(_ReadEnvironment("KUBERNETES_SERVICE_HOST"));
             if (keys.Count > 0 && templated)
                 report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.SettingsTemplate, UpgradeFindingSeverityEnum.Warning, "settings template",
                     "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: " + String.Join(", ", keys.Select(k => k.Name)) + "."
                     + (secrets.Count == 0 ? "" : " The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.")));
+        }
+
+        private string RenamedSettings(out bool renames)
+        {
+            renames = false;
+            string text = "";
+            try
+            {
+                if (File.Exists(_Settings.EffectiveSettingsFilePath)) text = File.ReadAllText(_Settings.EffectiveSettingsFilePath);
+                renames = SettingsNameMove.TryMove(text, out string moved);
+                return moved;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException)
+            {
+                return text;
+            }
         }
 
         private void AddBackup(UpgradeCheckReport report)
