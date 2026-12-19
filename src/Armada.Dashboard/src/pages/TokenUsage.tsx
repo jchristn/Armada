@@ -12,6 +12,8 @@ import RefreshButton from '../components/shared/RefreshButton';
 import { tokenHeatmapSpecForHours } from '../lib/tokenHeatmap';
 import { computeYTicks, formatTokens, splitTokenTypes, TOKEN_USAGE_TIME_RANGES } from '../lib/tokenUsage';
 import LoadingValue from '../components/shared/LoadingValue';
+import { clearInsights } from '../lib/useInsights';
+import UsageByEmployee from '../components/usage/UsageByEmployee';
 import UsageCostPanel from '../components/usage/UsageCostPanel';
 import { API_EQUIVALENT_LABEL, API_EQUIVALENT_TOOLTIP, formatCost } from '../lib/usageCost';
 
@@ -73,6 +75,7 @@ export default function TokenUsage() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [tooltip, setTooltip] = useState<TooltipData | null>(null);
   const [copiedTime, setCopiedTime] = useState<CopyState>('idle');
+  const [employeeTurn, setEmployeeTurn] = useState(0);
   const [copiedModel, setCopiedModel] = useState<CopyState>('idle');
 
   const requestVersion = useRef(0);
@@ -142,7 +145,7 @@ export default function TokenUsage() {
       abortRef.current?.abort();
     };
   }, [load]);
-  const refresh = async () => { await Promise.all([load(), loadCaptains(), heatmapRef.current?.refresh()]); };
+  const refresh = async () => { clearInsights(); setEmployeeTurn((count) => count + 1); await Promise.all([load(), loadCaptains(), heatmapRef.current?.refresh()]); };
 
   const bucketTimestamps = useMemo<number[]>(
     () => (data?.buckets || []).map(b => new Date(b.bucketStartUtc).getTime()),
@@ -436,6 +439,8 @@ export default function TokenUsage() {
       </div>
 
       {!loading && !loadFailed && <UsageCostPanel data={data} modelRows={modelRows} otherKey={OTHER_MODELS_KEY} />}
+
+      <UsageByEmployee range={timeRange} captainId={captainId} narrowed={!!harborId || !!modelFilter} turn={employeeTurn} />
 
       {tooltip && createPortal(
         <div ref={tipRef} className="token-usage-tooltip" style={{ left: tipPos.left, top: tipPos.top }}>
