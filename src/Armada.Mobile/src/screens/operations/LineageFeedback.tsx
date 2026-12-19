@@ -1,12 +1,12 @@
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { enumerateDisputes, enumerateEscalations, enumerateFindings, getEffectiveGuards, getFinding, getLineageRetrospective } from 'armada-ai-client';
-import type { Dispute, Escalation, Finding, LineageRetrospective, LineageState } from 'armada-ai-client/types/models';
+import { enumerateDisputes, enumerateEscalations, enumerateFindings, getEffectiveGuards, getFinding, getLineageSummary } from 'armada-ai-client';
+import type { Dispute, Escalation, Finding, LineageState } from 'armada-ai-client/types/models';
 import { DISPUTE_STATE_TEXT, disputeDecisionText, ESCALATION_STATE_TEXT, escalationAnswerText, FEEDBACK_EVENT_PREFIXES, FINDING_ACT_TEXT, FINDING_SEVERITY_TEXT, findingPlace, findingTitle, isUnsettledFinding } from '@dashboard/lib/feedback';
 import { disputeSides, findingOutcome } from '@dashboard/lib/feedbackWords';
 import { guardShare, lineageCounters } from '@dashboard/lib/guards';
-import { formatMissionDuration } from '@dashboard/lib/missionActions';
+import { lineageFacts } from '@dashboard/lib/lineageSummaryWords';
 import { useNames } from '../../approvals/names';
 import { Field, FieldCard } from '../../components/resource/DetailParts';
 import { ResourceRow } from '../../components/resource/ResourceRow';
@@ -25,26 +25,25 @@ import { spacing } from '../../theme/typography';
 /** Rows shown of each kind; the rest is on the dashboard. */
 const PAGE = 50;
 
-/** How close an open piece of work is to each limit that would stop it, or what it took once it is closed. */
+/** What this work took: up to now while it is open, and in all, with how it ended, once it is closed. */
+export function LineageTook({ lineageId, state }: { lineageId: string; state: LineageState }) {
+  const { t, locale } = useLocale();
+  const { data } = useLoad(() => getLineageSummary(lineageId), [lineageId, state], { live: state === 'Closed' ? [] : ['lineage.', 'mission.'] });
+  if (!data) return null;
+  return (
+    <FieldCard title={t(state === 'Closed' ? 'What it took' : 'What it took so far')} testID="lineage-took">
+      {lineageFacts(t, data, state, (value) => value.toLocaleString(locale)).map((fact) => <Field key={fact.key} label={t(fact.label)} value={fact.value} testID={`lineage-took-${fact.key}`} />)}
+    </FieldCard>
+  );
+}
+
+/** How close an open piece of work is to each limit that would stop it. */
 export function LineageCounters({ lineageId, state }: { lineageId: string; state: LineageState }) {
   const { t, locale } = useLocale();
   const formatNumber = (value: number) => value.toLocaleString(locale);
   const closed = state === 'Closed';
   const guards = useLoad(() => getEffectiveGuards({ lineageId }), [lineageId], { live: ['lineage.', 'mission.', 'freeze.'], enabled: !closed });
-  const took = useLoad<LineageRetrospective>(() => getLineageRetrospective(lineageId), [lineageId, state], { enabled: closed });
-  if (closed) {
-    if (!took.data) return null;
-    const { data } = took;
-    return (
-      <FieldCard title={t('What it took')} testID="lineage-took">
-        <Field label={t('Time')} value={formatMissionDuration(data.elapsedMs, t)} />
-        <Field label={t('Review rounds')} value={formatNumber(data.reworkRounds)} />
-        <Field label={t('Decisions by people')} value={formatNumber(data.attentionActs)} />
-        <Field label={t('Tokens')} value={formatNumber(data.tokens)} />
-      </FieldCard>
-    );
-  }
-  const counters = lineageCounters(t, guards.data, formatNumber);
+  const counters = closed ? [] : lineageCounters(t, guards.data, formatNumber);
   if (counters.length === 0) return null;
   return (
     <FieldCard title={t('How close it is to its limits')} testID="lineage-counters">

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { getOrganizationAdvice, getOrganizationTree } from 'armada-ai-client';
+import { getInsightsOrganization, getOrganizationAdvice, getOrganizationTree } from 'armada-ai-client';
 import { fetchAllPages } from 'armada-ai-client/paging';
 import { ADVICE_KIND_TEXT, adviceByEmployee } from '@dashboard/lib/organization';
+import { firstPassByEmployee, OrganizationHealth } from '../../components/insights/OrganizationHealth';
 import { MasterDetail, useSelection } from '../../components/resource/Hub';
 import { ResourceList } from '../../components/resource/ResourceList';
 import { ResourceRow } from '../../components/resource/ResourceRow';
@@ -34,6 +35,9 @@ export function OrgChartTab() {
   );
   // Advice (who has no work, who has nothing to run on) is a help: the chart shows without it.
   const advice = useLoad(async () => adviceByEmployee((await fetchAllPages((page) => getOrganizationAdvice(page))).objects), [], { live: ['employee.'] });
+  // The numbers are a help too: each row shows without them.
+  const insights = useLoad(() => getInsightsOrganization({ range: '7d', table: 'by_employee', limit: 500 }), [], { fallbackError: t('The numbers could not be read.') });
+  const reviewed = useMemo(() => firstPassByEmployee(t, insights.data), [t, insights.data]);
   useReloadOnFocus(reload);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set([TOP_GROUP]));
   const rows = useMemo(() => (search.trim() ? searchOrgChart(data ?? [], search) : collapseOrgChart(data ?? [], expanded)), [data, search, expanded]);
@@ -55,20 +59,23 @@ export function OrgChartTab() {
       error={error}
       onRetry={() => void reload()}
       refreshing={refreshing}
-      onRefresh={() => void refresh()}
+      onRefresh={() => { void insights.reload(); void refresh(); }}
       search={{ value: search, onChange: setSearch, placeholder: t('Search employees...') }}
       header={(
-        <View style={styles.intro}>
-          <AppText variant="caption" muted>{`${t('Every employee under the manager it reports to. Those at the top answer to a person.')} ${t('Tap a manager to show or hide its reports.')} ${t(DUTY_EXPLANATION)}`}</AppText>
-          {groups.length > 1 && !search.trim() ? (
-            <Button
-              label={allOpen ? t('Collapse all') : t('Expand all')}
-              variant="ghost"
-              icon={allOpen ? 'contract-outline' : 'expand-outline'}
-              onPress={() => setExpanded(allOpen ? new Set([TOP_GROUP]) : new Set(groups))}
-              testID="org-chart-expand"
-            />
-          ) : null}
+        <View>
+          {search.trim() ? null : <OrganizationHealth insights={insights} />}
+          <View style={styles.intro}>
+            <AppText variant="caption" muted>{`${t('Every employee under the manager it reports to. Those at the top answer to a person.')} ${t('Tap a manager to show or hide its reports.')} ${t(DUTY_EXPLANATION)}`}</AppText>
+            {groups.length > 1 && !search.trim() ? (
+              <Button
+                label={allOpen ? t('Collapse all') : t('Expand all')}
+                variant="ghost"
+                icon={allOpen ? 'contract-outline' : 'expand-outline'}
+                onPress={() => setExpanded(allOpen ? new Set([TOP_GROUP]) : new Set(groups))}
+                testID="org-chart-expand"
+              />
+            ) : null}
+          </View>
         </View>
       )}
       emptyTitle={search ? t('No employees match the current filters.') : t('No employees configured.')}
@@ -97,7 +104,7 @@ export function OrgChartTab() {
           <ResourceRow
             testID={`org-row-${employee.name}`}
             title={employee.name}
-            subtitle={[employee.title, dutyNames(employee.duties, t)].filter(Boolean).join(' \u2022 ')}
+            subtitle={[employee.title, dutyNames(employee.duties, t), reviewed.get(employee.id)].filter(Boolean).join(' \u2022 ')}
             badge={employee.status === 'Active' ? null : employeeStatusBadge(t, employee.status)}
             meta={[row.reports > 0 ? t('{count, plural, one {# direct report} other {# direct reports}}', { count: row.reports }) : '', ...notes].filter(Boolean).join(' \u2022 ') || null}
             selected={selection.selected === employee.id}

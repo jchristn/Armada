@@ -8,6 +8,7 @@ import { CLI_PERMISSION_EVENT_PREFIX } from '@dashboard/lib/cliPermissions';
 import { inboxItemKey, isApprovalKind } from '@dashboard/lib/inboxKinds';
 import { useNames } from '../approvals/names';
 import { DecisionStatus } from '../components/approvals/DecisionStatus';
+import { AttentionCard } from '../components/insights/AttentionCard';
 import { NeedsYouCard } from '../components/approvals/NeedsYouCard';
 import { AppText, Button, EmptyState, IconButton, SegmentedControl } from '../components/ui';
 import { SelectField } from '../components/ui/SelectSheet';
@@ -57,7 +58,7 @@ export function tierOf(item: Pick<InboxItem, 'tier' | 'kind'>): Tier {
  * given in place, and what became of each answer given on this device. Requests come first, then problems, then
  * notices; they can be narrowed to one of these and to one executive. Unread alerts follow. Live: the list reloads on
  * socket activity (immediately for requests) and on pull to refresh. The item a notification names comes first, alone, so
- * it can be answered without looking for it.
+ * it can be answered without looking for it. Otherwise the top says what the week took and what has waited the longest.
  */
 export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null, itemId = null }: { initialShow?: InboxShow; initialExecutiveId?: string | null; itemId?: string | null }) {
   const { t, formatRelativeTime } = useLocale();
@@ -67,6 +68,7 @@ export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null,
   const { subscribe } = useSocket();
   const { notifications, markRead, markAllRead, pushToast } = useNotifications();
   const [refreshing, setRefreshing] = useState(false);
+  const [pulls, setPulls] = useState(0);
   const [show, setShow] = useState<InboxShow>(initialShow);
   const [executiveId, setExecutiveId] = useState(initialExecutiveId ?? '');
   const [visible, setVisible] = useState(PAGE_SIZE);
@@ -121,7 +123,7 @@ export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null,
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.primary} onRefresh={async () => { setRefreshing(true); await refresh(); setRefreshing(false); }} />}
+        refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.primary} onRefresh={async () => { setRefreshing(true); setPulls((n) => n + 1); await refresh(); setRefreshing(false); }} />}
       >
         <View style={styles.column}>
           <AppText muted style={styles.subtitle}>{t('Everything across the fleet that is waiting on a decision or intervention from you.')}</AppText>
@@ -132,6 +134,7 @@ export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null,
                 : decisions.some((decision) => decision.itemId === itemId) ? null : <AppText style={styles.subtitle} accessibilityLiveRegion="polite">{t('What the notification was about no longer waits for an answer.')}</AppText>}
             </View>
           ) : null}
+          {itemId ? null : <AttentionCard refreshToken={pulls} showEmpty={false} testID="inbox-attention" />}
           <View style={styles.filters}>
             <SegmentedControl<InboxShow>
               label={t('Show')}

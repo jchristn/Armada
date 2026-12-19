@@ -31,6 +31,7 @@ import { DefaultCredentialsBanner } from '../../components/app/DefaultCredential
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
 import { activeFilterCount, FilterButton } from '../../components/app/FilterSheet';
 import { JsonSheet } from '../../components/app/JsonSheet';
+import { AttentionCard } from '../../components/insights/AttentionCard';
 import { MissionHistoryChart } from '../../components/app/MissionHistoryChart';
 import { useConfirm } from '../../components/app/useConfirm';
 import {
@@ -97,7 +98,7 @@ async function loadHome(): Promise<HomeData> {
 }
 
 /**
- * Home (the dashboard's System Status page, W2.1): server health, quick actions, alert banners, KPI cards, vessel
+ * Home (the dashboard's System Status page, W2.1): server health, quick actions, this week's attention and the oldest item that waits, alert banners, KPI cards, vessel
  * health tiles, the mission history chart, voyage progress, recent missions (filters and row actions), and recent
  * events. Live: reloads on WebSocket activity (debounced), on reconnect, and every 30 s in the foreground. On
  * phones it is the Work tab's root, so the OPERATIONS and BUILD destinations follow the overview.
@@ -198,6 +199,8 @@ export function HomeScreen() {
           <Button label={t('Diagnostics')} variant="ghost" onPress={() => go('/server?tab=diagnostics')} testID="home-diagnostics" />
         </View>
       </View>
+
+      <AttentionCard refreshToken={refreshToken} testID="home-attention" />
 
       {alerts.length > 0 ? (
         <View style={styles.alerts} testID="home-alerts">
