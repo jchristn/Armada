@@ -59,6 +59,15 @@ namespace Test.Shared.Suites.E2E
             AssertContains("No approval", String.Join(" ", audit.Missing));
             await ExpectAsync(400, () => mine.Releases.StartWorkflowAsync(release.Id)).ConfigureAwait(false);
             await ExpectAsync(404, () => mine.Releases.GetWorkflowAsync(release.Id)).ConfigureAwait(false);
+            DatabaseDriver db = fx.Server.Components.Database;
+            await db.ReleaseWorkflows.TryClaimAsync(new ReleaseWorkflow { ReleaseId = release.Id, TenantId = admin.TenantId, VesselId = vessel.Id, Workflow = "release.yml", Version = "1.0.0", Commit = PublishingFixture.Commit, TagName = "v1.0.0", ApprovalId = "apr" }).ConfigureAwait(false);
+            AssertEqual("release.yml", (await mine.Releases.GetWorkflowAsync(release.Id).ConfigureAwait(false))!.Workflow);
+
+            await mine.Releases.UpdateAsync(release.Id, new ReleaseUpsertRequest { Status = ReleaseStatusEnum.Shipped }).ConfigureAwait(false);
+            Propagation opened = (await mine.Releases.OpenDependentUpdatesAsync(new PropagationOpenRequest { ReleaseId = release.Id }).ConfigureAwait(false))!;
+            AssertEqual(opened.Id, (await mine.Releases.OpenDependentUpdatesAsync(new PropagationOpenRequest { ReleaseId = release.Id }).ConfigureAwait(false))!.Id, "one for each release");
+            AssertEqual(opened.Id, (await mine.Releases.GetPropagationAsync(opened.Id).ConfigureAwait(false))!.Id);
+            AssertEqual(1, (await mine.Releases.ListPropagationsAsync(release.Id).ConfigureAwait(false))!.Objects.Count);
         }
 
         private static async Task WhoAsync(E2EServerFixture fx)
