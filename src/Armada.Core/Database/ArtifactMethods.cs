@@ -117,6 +117,18 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public Task<List<Artifact>> EnumerateAttachedAsync(ArtifactAttachmentKindEnum kind, string targetId, int limit, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(targetId)) throw new ArgumentNullException(nameof(targetId));
+            return _Sql.QueryAsync("SELECT " + _Select + " FROM " + _Table + " WHERE id IN (SELECT artifact_id FROM " + _Attachments + " WHERE kind = @kind AND target_id = @target_id) ORDER BY created_utc, id"
+                + _Sql.Page(0, Math.Max(1, limit)) + ";", cmd =>
+                {
+                    _Sql.Add(cmd, "@kind", kind.ToString());
+                    _Sql.Add(cmd, "@target_id", targetId);
+                }, FromReader, token);
+        }
+
+        /// <inheritdoc />
         public async Task<bool> DeleteAsync(string id, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));

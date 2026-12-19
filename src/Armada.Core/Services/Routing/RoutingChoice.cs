@@ -25,8 +25,7 @@ namespace Armada.Core.Services.Routing
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             if (mission.TierUpCount > 0) return RoutingChooserEnum.Ladder;
             CaptainTargetSourceEnum? source = routing?.Target != null ? routing.TargetSource : null;
-            if (source == CaptainTargetSourceEnum.Executive) return RoutingChooserEnum.Executive;
-            bool named = source == CaptainTargetSourceEnum.Mission || source == CaptainTargetSourceEnum.Voyage || mission.Tier.HasValue;
+            bool named = source == CaptainTargetSourceEnum.Executive || source == CaptainTargetSourceEnum.Mission || source == CaptainTargetSourceEnum.Voyage || mission.Tier.HasValue;
             if (!named) return RoutingChooserEnum.Default;
             if (slice?.ChosenBy != null && slice.Tier == mission.Tier && String.Equals(slice.CaptainTarget?.Describe(), mission.CaptainTarget?.Describe(), StringComparison.Ordinal))
             {
@@ -39,7 +38,7 @@ namespace Armada.Core.Services.Routing
                 }
             }
 
-            if (!String.IsNullOrEmpty(mission.RequestedByEmployeeId)) return RoutingChooserEnum.Executive;
+            if (source == CaptainTargetSourceEnum.Executive || !String.IsNullOrEmpty(mission.RequestedByEmployeeId)) return RoutingChooserEnum.Executive;
             if (!String.IsNullOrEmpty(mission.ArchitectSourceMissionId)) return RoutingChooserEnum.Planner;
             return RoutingChooserEnum.Person;
         }

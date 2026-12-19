@@ -105,14 +105,38 @@ namespace Armada.Core.Services
         /// <exception cref="SecretContentRefusedException">Thrown when the redactor finds a secret.</exception>
         /// <exception cref="StorageLimitExceededException">Thrown when a size limit would be passed.</exception>
         /// <exception cref="KeyNotFoundException">Thrown when a named mission does not exist for the caller.</exception>
-        public async Task<Artifact> PutAsync(AuthContext caller, ArtifactPutRequest request, CancellationToken token = default)
+        public Task<Artifact> PutAsync(AuthContext caller, ArtifactPutRequest request, CancellationToken token = default)
+        {
+            return PutCoreAsync(caller, request, null, null, false, token);
+        }
+
+        /// <summary>
+        /// Store a file that came with an A2A request, attached to the task the request makes. The checks of
+        /// <see cref="PutAsync"/> apply.
+        /// </summary>
+        /// <param name="caller">Who sent the request.</param>
+        /// <param name="request">The file.</param>
+        /// <param name="taskId">The task (tsk_), which may not be stored yet.</param>
+        /// <param name="lineageId">The lineage the task joins, or null.</param>
+        /// <param name="byAgent">True when no person sent it, so that its content is marked untrusted.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The artifact.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task<Artifact> PutForTaskAsync(AuthContext caller, ArtifactPutRequest request, string taskId, string? lineageId, bool byAgent, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            if (String.IsNullOrEmpty(taskId)) throw new ArgumentNullException(nameof(taskId));
+            return await PutCoreAsync(caller, request, taskId, lineageId, byAgent, token).ConfigureAwait(false);
+        }
+
+        private async Task<Artifact> PutCoreAsync(AuthContext caller, ArtifactPutRequest request, string? taskId, string? taskLineageId, bool byAgent, CancellationToken token)
         {
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(request);
             string name = ValidateName(request.Name);
             byte[] data = Decode(request);
             string tenantId = TenantOf(caller);
-            ArtifactOriginEnum origin = OriginOf(caller);
+            ArtifactOriginEnum origin = taskId != null ? ArtifactOriginEnum.A2A : OriginOf(caller);
 
             Mission? mission = null;
             string? missionId = !String.IsNullOrEmpty(caller.MissionId) ? caller.MissionId : request.MissionId;
@@ -124,7 +148,7 @@ namespace Armada.Core.Services
                     ?? throw new KeyNotFoundException("Mission " + missionId + " not found.");
             }
 
-            string? lineageId = caller.LineageId ?? mission?.LineageId;
+            string? lineageId = taskLineageId ?? caller.LineageId ?? mission?.LineageId;
             if (request.RetentionDays.HasValue && (request.RetentionDays.Value < 1 || request.RetentionDays.Value > 3650))
                 throw new ArgumentException("RetentionDays must be between 1 and 3650, or left out to keep the artifact.", nameof(request));
 
@@ -155,7 +179,7 @@ namespace Armada.Core.Services
                 LineageId = lineageId,
                 RetentionDays = request.RetentionDays,
                 ExpiresUtc = request.RetentionDays.HasValue ? now.AddDays(request.RetentionDays.Value) : null,
-                WrittenByAgent = !String.IsNullOrEmpty(caller.RunTokenId) || !String.IsNullOrEmpty(caller.EmployeeId),
+                WrittenByAgent = byAgent || !String.IsNullOrEmpty(caller.RunTokenId) || !String.IsNullOrEmpty(caller.EmployeeId),
                 CreatedUtc = now
             };
             if (artifact.MediaType.Length > 255) throw new ArgumentException("MediaType is longer than 255 characters.", nameof(request));
@@ -163,11 +187,14 @@ namespace Armada.Core.Services
 
             List<ArtifactAttachment> attachments = new List<ArtifactAttachment>();
             if (!String.IsNullOrEmpty(missionId)) attachments.Add(new ArtifactAttachment { ArtifactId = artifact.Id, TenantId = tenantId, Kind = ArtifactAttachmentKindEnum.Mission, TargetId = missionId, CreatedUtc = now });
-            if (request.AttachTo.HasValue)
+            if (taskId != null) attachments.Add(new ArtifactAttachment { ArtifactId = artifact.Id, TenantId = tenantId, Kind = ArtifactAttachmentKindEnum.A2AFilePart, TargetId = taskId, CreatedUtc = now });
+            else if (request.AttachTo.HasValue)
             {
                 if (String.IsNullOrWhiteSpace(request.AttachToId)) throw new ArgumentException("AttachToId is required with AttachTo.", nameof(request));
                 if (request.AttachTo.Value == ArtifactAttachmentKindEnum.Mission)
                     await RequireMissionTargetAsync(caller, tenantId, request.AttachToId!, lineageId, token).ConfigureAwait(false);
+                else if (request.AttachTo.Value == ArtifactAttachmentKindEnum.A2AFilePart)
+                    await RequireTaskTargetAsync(caller, tenantId, request.AttachToId!.Trim(), token).ConfigureAwait(false);
                 if (!attachments.Any(a => a.Kind == request.AttachTo.Value && a.TargetId == request.AttachToId))
                     attachments.Add(new ArtifactAttachment { ArtifactId = artifact.Id, TenantId = tenantId, Kind = request.AttachTo.Value, TargetId = request.AttachToId!.Trim(), CreatedUtc = now });
             }
@@ -329,6 +356,8 @@ namespace Armada.Core.Services
             Artifact artifact = await ReadAsync(caller, id, token).ConfigureAwait(false) ?? throw new KeyNotFoundException("Artifact " + id + " not found.");
             if (kind == ArtifactAttachmentKindEnum.Mission)
                 await RequireMissionTargetAsync(caller, artifact.TenantId, targetId, caller.LineageId, token).ConfigureAwait(false);
+            else if (kind == ArtifactAttachmentKindEnum.A2AFilePart)
+                await RequireTaskTargetAsync(caller, artifact.TenantId ?? Constants.DefaultTenantId, targetId.Trim(), token).ConfigureAwait(false);
             await _Database.Artifacts.AttachAsync(new ArtifactAttachment { ArtifactId = artifact.Id, TenantId = artifact.TenantId, Kind = kind, TargetId = targetId.Trim(), CreatedUtc = _Time.GetUtcNow().UtcDateTime }, token).ConfigureAwait(false);
             artifact.Attachments = await _Database.Artifacts.ReadAttachmentsAsync(artifact.Id, token).ConfigureAwait(false);
             return artifact;
@@ -465,7 +494,39 @@ namespace Armada.Core.Services
                 Mission? mission = await _Database.Missions.ReadAsync(artifact.TenantId, caller.MissionId, token).ConfigureAwait(false);
                 if (mission != null && !String.IsNullOrEmpty(mission.LineageId) && String.Equals(mission.LineageId, artifact.LineageId, StringComparison.Ordinal)) return true;
             }
+
+            // A file that came with an A2A task is for the run that does the task.
+            foreach (ArtifactAttachment attachment in artifact.Attachments ?? new List<ArtifactAttachment>())
+            {
+                if (attachment.Kind == ArtifactAttachmentKindEnum.A2AFilePart && await DoesTaskAsync(caller, artifact.TenantId, attachment.TargetId, token).ConfigureAwait(false)) return true;
+            }
+
             return false;
+        }
+
+        // What is attached to a task goes back to whoever asked for it, so a run may attach only to the task it does.
+        private async Task RequireTaskTargetAsync(AuthContext caller, string tenantId, string taskId, CancellationToken token)
+        {
+            if (!String.IsNullOrEmpty(caller.RunTokenId))
+            {
+                if (!await DoesTaskAsync(caller, tenantId, taskId, token).ConfigureAwait(false)) throw new KeyNotFoundException("Task " + taskId + " is not the one this run does.");
+                return;
+            }
+
+            AgentTask? task = await _Database.AgentTasks.ReadAsync(taskId, token).ConfigureAwait(false);
+            if (task == null || !String.Equals(task.TenantId ?? Constants.DefaultTenantId, tenantId, StringComparison.Ordinal)) throw new KeyNotFoundException("Task " + taskId + " not found.");
+        }
+
+        private async Task<bool> DoesTaskAsync(AuthContext caller, string? tenantId, string taskId, CancellationToken token)
+        {
+            AgentTask? task = await _Database.AgentTasks.ReadAsync(taskId, token).ConfigureAwait(false);
+            if (task == null || !String.Equals(task.TenantId ?? Constants.DefaultTenantId, tenantId ?? Constants.DefaultTenantId, StringComparison.Ordinal)) return false;
+            if (!String.IsNullOrEmpty(caller.ConversationId) && String.Equals(caller.ConversationId, task.ConversationId, StringComparison.Ordinal)) return true;
+            if (String.IsNullOrEmpty(caller.MissionId)) return false;
+            if (String.Equals(caller.MissionId, task.MissionId, StringComparison.Ordinal)) return true;
+            if (String.IsNullOrEmpty(task.VoyageId)) return false;
+            Mission? mission = await _Database.Missions.ReadAsync(caller.MissionId, token).ConfigureAwait(false);
+            return mission != null && String.Equals(mission.VoyageId, task.VoyageId, StringComparison.Ordinal);
         }
 
         // A mission gets its artifacts in its instructions, so a run may attach only within its own lineage: otherwise one

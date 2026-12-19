@@ -4,6 +4,7 @@ namespace Armada.Core.Database.Interfaces
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
@@ -54,6 +55,16 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>The attachments.</returns>
         Task<List<ArtifactAttachment>> ReadAttachmentsAsync(string id, CancellationToken token = default);
+
+        /// <summary>
+        /// The artifacts attached to one thing other than a mission, oldest first, without their content.
+        /// </summary>
+        /// <param name="kind">What it is.</param>
+        /// <param name="targetId">Its id.</param>
+        /// <param name="limit">Most to return.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Artifacts.</returns>
+        Task<List<Artifact>> EnumerateAttachedAsync(ArtifactAttachmentKindEnum kind, string targetId, int limit, CancellationToken token = default);
 
         /// <summary>
         /// The artifacts attached to missions, oldest first.

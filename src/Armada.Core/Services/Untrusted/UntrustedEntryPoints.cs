@@ -33,6 +33,7 @@ namespace Armada.Core.Services.Untrusted
             new UntrustedEntryPoint("mission.artifacts", "Armada.Core/Services/ArtifactBrief.cs", UntrustedSourceEnum.Artifact, "The names of the artifacts handed to a mission, which the run or person that stored each one chose."),
             new UntrustedEntryPoint("mcp.captain_log", "Armada.Server/Mcp/Tools/McpCaptainTools.cs", UntrustedSourceEnum.CaptainLog, "A captain's current log."),
             new UntrustedEntryPoint("mission.handoff", "Armada.Core/Services/HandoffRenderer.cs", UntrustedSourceEnum.ResearchResult, "The result of an earlier Research or Triage stage, which repeats what it read outside."),
+            new UntrustedEntryPoint("a2a.request_files", "Armada.Server/A2A/A2AFileParts.cs", UntrustedSourceEnum.Artifact, "The names of the files and the links that came with an A2A request."),
             new UntrustedEntryPoint("remote.result", "Armada.Core/Services/Remote/RemoteResultText.cs", UntrustedSourceEnum.RemoteEmployee, "What a remote employee's agent answers: the text and data of a task's result, which become a stage's output or a task's result.")
         };
 

@@ -818,6 +818,8 @@ export interface MissionAssignmentBlocker {
   /** The first 25 holding missions; blockingMissionCount is the full count. */
   blockingMissionIds: string[];
   blockingMissionCount?: number;
+  /** Missions tried before this one while it waits for a free captain or place; null for other reasons. */
+  waitingAheadCount?: number | null;
   /** The first 25 captains by name; captainCount is the full count. */
   captains: MissionAssignmentCaptainStatus[];
   captainCount?: number;
@@ -7971,6 +7973,8 @@ export interface SliceFit {
   chosenBy: SliceChoiceSource;
   captainTarget: CaptainTarget | null;
   tier: CaptainTier | null;
+  /** The tier is the lowest one whose envelope fits; nobody named it. */
+  tierFromEnvelope?: boolean;
   estimate: SliceEstimate | null;
   verifier: string | null;
   limit: SliceLimit;

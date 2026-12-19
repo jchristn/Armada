@@ -496,6 +496,7 @@ namespace Armada.Core.Services
                 Duty = work ? MissionDuty(employee) : DutyFor(employee, AgentTaskKindEnum.Question),
                 TriggerKind = submission.CallerKind == AgentTaskCallerKindEnum.Peer ? WorkTriggerKindEnum.RemoteTask : WorkTriggerKindEnum.Person
             };
+            if (!String.IsNullOrEmpty(submission.TaskId)) task.Id = submission.TaskId;
 
             string from = submission.CallerKind == AgentTaskCallerKindEnum.Peer ? "A peer" : CallerName(caller);
             string? rejected = null;

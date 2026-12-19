@@ -376,6 +376,9 @@ namespace Test.Shared.Suites.Services
                 },
                 ["mcp.results"] = McpResultsAsync,
                 ["mcp.artifact"] = () => Task.FromResult(((ArtifactText)McpUntrustedOutput.Guard(new ArtifactText { Artifact = new Artifact { Name = "notes.md" }, Text = _Hostile })).Text ?? String.Empty),
+                ["a2a.request_files"] = () => Task.FromResult(Armada.Server.A2A.A2AFileParts.Describe("Read it.",
+                    new Voltaic.A2A.Message { Parts = new List<Voltaic.A2A.Part> { Voltaic.A2A.Part.FromUrl("https://example.com/report", "text/html", "report") } },
+                    new List<Artifact> { new Artifact { Name = _Hostile, MediaType = "text/plain" } })),
                 ["mission.artifacts"] = () => Task.FromResult(ArtifactBrief.Section(new List<Artifact> { new Artifact { Name = _Hostile, MediaType = "text/plain" } })),
                 ["mcp.mission_log"] = () => McpLogAsync("get_mission_log"),
                 ["mcp.captain_log"] = () => McpLogAsync("get_captain_log")

@@ -98,6 +98,12 @@ namespace Test.Shared.Suites.Services
             AssertTrue(await admiral.DispatchOnceAsync().ConfigureAwait(false), "the pass tried pending work");
             List<Mission> waiting = await fx.Db.Missions.EnumerateByStatusAsync(MissionStatusEnum.Pending).ConfigureAwait(false);
             AssertEqual("a2,a3", String.Join(",", waiting.Select(m => m.Title).OrderBy(x => x, StringComparer.Ordinal)), "a1 and b1 started");
+
+            MissionAssignmentBlocker? last = await missions.GetAssignmentBlockerAsync(waiting.Single(m => m.Title == "a3")).ConfigureAwait(false);
+            AssertEqual(1, last?.WaitingAheadCount, "a2 is tried before a3; " + last?.Reason + " " + last?.Summary);
+            AssertContains("1 mission is tried before it.", last!.Summary);
+            MissionAssignmentBlocker? next = await missions.GetAssignmentBlockerAsync(waiting.Single(m => m.Title == "a2")).ConfigureAwait(false);
+            AssertEqual(0, next?.WaitingAheadCount, "nothing is tried before a2");
         }
 
         private static async Task LimitAsync(AuthorityFixture fx)

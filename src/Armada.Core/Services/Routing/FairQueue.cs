@@ -6,6 +6,7 @@ namespace Armada.Core.Services.Routing
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
@@ -84,6 +85,63 @@ namespace Armada.Core.Services.Routing
             }
 
             return ordered;
+        }
+
+        /// <summary>
+        /// Say how many missions of the same tenant are tried before this one, when it waits for a free captain or a free place.
+        /// Other reasons are left as they are: what is ahead does not hold them.
+        /// </summary>
+        /// <param name="database">Database.</param>
+        /// <param name="mission">The waiting mission.</param>
+        /// <param name="blocker">Why it waits; the count and one sentence are added to it.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static async Task SayWhatIsAheadAsync(DatabaseDriver database, Mission mission, MissionAssignmentBlocker blocker, CancellationToken token = default)
+        {
+            if (database == null) throw new ArgumentNullException(nameof(database));
+            if (mission == null) throw new ArgumentNullException(nameof(mission));
+            if (blocker == null) throw new ArgumentNullException(nameof(blocker));
+            if (!WaitsForAPlace(blocker.Reason)) return;
+
+            // A mission whose dependency is still running is not in the way, so it is not counted.
+            List<Mission> waiting = new List<Mission>();
+            Dictionary<string, bool> finished = new Dictionary<string, bool>(StringComparer.Ordinal);
+            foreach (Mission other in await database.Missions.EnumerateByStatusAsync(MissionStatusEnum.Pending, token).ConfigureAwait(false))
+            {
+                if (other.Id != mission.Id && other.TenantId != mission.TenantId) continue;
+                if (other.Id != mission.Id && !String.IsNullOrEmpty(other.DependsOnMissionId))
+                {
+                    if (!finished.TryGetValue(other.DependsOnMissionId, out bool done))
+                    {
+                        MissionSummary? dependency = await database.Missions.ReadSummaryAsync(other.DependsOnMissionId, token).ConfigureAwait(false);
+                        done = dependency == null || MissionStateMachine.IsTerminal(dependency.Status);
+                        finished[other.DependsOnMissionId] = done;
+                    }
+
+                    if (!done) continue;
+                }
+
+                waiting.Add(other);
+            }
+
+            List<Mission> ordered = await OrderAsync(database, waiting, token).ConfigureAwait(false);
+            int ahead = ordered.FindIndex(m => m.Id == mission.Id);
+            if (ahead < 0) return;
+            blocker.WaitingAheadCount = ahead;
+            if (ahead > 0)
+                blocker.Summary = blocker.Summary.TrimEnd() + " " + ahead + (ahead == 1 ? " mission is" : " missions are") + " tried before it.";
+        }
+
+        private static bool WaitsForAPlace(MissionAssignmentBlockerReasonEnum reason)
+        {
+            return reason == MissionAssignmentBlockerReasonEnum.NoIdleCaptain
+                || reason == MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit
+                || reason == MissionAssignmentBlockerReasonEnum.GlobalMissionLimit
+                || reason == MissionAssignmentBlockerReasonEnum.RuntimeMissionLimit
+                || reason == MissionAssignmentBlockerReasonEnum.EndpointMissionLimit
+                || reason == MissionAssignmentBlockerReasonEnum.LoginConcurrencyLimit
+                || reason == MissionAssignmentBlockerReasonEnum.TenantConcurrencyLimit;
         }
 
         /// <summary>

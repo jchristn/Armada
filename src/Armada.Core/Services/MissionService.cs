@@ -708,8 +708,12 @@ namespace Armada.Core.Services
             => _Context.MissionCaptainRouter.DescribeCaptainsAsync(blocker, captains, mission, token);
 
         /// <inheritdoc />
-        public Task<MissionAssignmentBlocker?> GetAssignmentBlockerAsync(Mission mission, CancellationToken token = default)
-            => _Context.MissionAdmissionPipeline.GetAssignmentBlockerCoreAsync(mission, token);
+        public async Task<MissionAssignmentBlocker?> GetAssignmentBlockerAsync(Mission mission, CancellationToken token = default)
+        {
+            MissionAssignmentBlocker? blocker = await _Context.MissionAdmissionPipeline.GetAssignmentBlockerCoreAsync(mission, token).ConfigureAwait(false);
+            if (blocker != null) await Routing.FairQueue.SayWhatIsAheadAsync(_Database, mission, blocker, token).ConfigureAwait(false);
+            return blocker;
+        }
 
         /// <inheritdoc />
         public async Task HandleCompletionAsync(Captain captain, CancellationToken token = default)
