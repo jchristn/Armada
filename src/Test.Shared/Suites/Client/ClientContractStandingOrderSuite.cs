@@ -66,6 +66,14 @@ namespace Test.Shared.Suites.Client
             List<StandingOrderRevision> revisions = (await c.StandingOrders.EnumerateRevisionsAsync(order.Id))!.Objects;
             AssertEqual("Resumed", revisions[0].Change, "newest first");
             AssertEqual(4, revisions.Count);
+
+            Wake later = (await c.Wakes.ScheduleAsync(new ScheduleWakeRequest { EmployeeId = employeeId, Note = "Look at the cache again", AfterMinutes = 30 }))!;
+            AssertEqual(WakeStateEnum.Waiting, later.State, "it waits");
+            NextWake next = (await c.Wakes.GetNextAsync(employeeId))!;
+            AssertEqual(later.Id, next.WakeId, "the one-time wake comes before the hourly order");
+            AssertEqual(WakeStateEnum.Ended, (await c.Wakes.CancelAsync(later.Id))!.State, "cancelled");
+            AssertNotEqual(later.Id, (await c.Wakes.GetNextAsync(employeeId))!.WakeId, "and no longer next");
+
             await ClientContract.ExpectErrorAsync(() => c.StandingOrders.GetAsync("sor_missing"), "missing order", 404, 404);
             await ClientContract.ExpectErrorAsync(() => c.Wakes.GetAsync("wak_missing"), "missing wake", 404, 404);
             await ClientContract.ExpectErrorAsync(() => c.StandingOrders.CreateAsync(new StandingOrderRequest { EmployeeId = employeeId, Objective = "x", MinIntervalMinutes = 1 }), "under the floor", 400, 400);
