@@ -31,7 +31,73 @@ namespace Armada.Tui.Screens.ChatSetup
 
         #endregion
 
+        #region Public-Members
+
+        /// <summary>
+        /// The kinds of Needs You that a NeedsYou link can let people answer in chat, in the order of the form, each with its name
+        /// and the buttons its cards get there (English catalog texts). The server decides with InboxKindCatalog.ForChat: chat can
+        /// turn things down or try again, and every approval stays in Armada.
+        /// </summary>
+        public static IReadOnlyList<KeyValuePair<string, string[]>> AnswerKinds { get; } = new List<KeyValuePair<string, string[]>>
+        {
+            new KeyValuePair<string, string[]>(InboxItemKinds.Review, new[] { "Reviews of finished work", "Deny" }),
+            new KeyValuePair<string, string[]>(InboxItemKinds.DeploymentApproval, new[] { "Deployments to approve", "Deny" }),
+            new KeyValuePair<string, string[]>(InboxItemKinds.Proposal, new[] { "Requests from employees", "Deny" }),
+            new KeyValuePair<string, string[]>(InboxItemKinds.CliPermission, new[] { "Commands a captain asks about", "Deny" }),
+            new KeyValuePair<string, string[]>(InboxItemKinds.LandingFailed, new[] { "Work that could not land", "Retry landing, Cancel the work" }),
+            new KeyValuePair<string, string[]>(InboxItemKinds.Failed, new[] { "Missions that failed", "Restart" }),
+            new KeyValuePair<string, string[]>(InboxItemKinds.WakeAttention, new[] { "What a standing order found", "Resume, Pause" })
+        };
+
+        /// <summary>
+        /// The words under the choice of what can be answered in chat.
+        /// </summary>
+        public const string AnswerKindsHint = "Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.";
+
+        #endregion
+
         #region Public-Methods
+
+        /// <summary>
+        /// The name of a kind of Needs You that can be answered in chat.
+        /// </summary>
+        /// <param name="kind">Kind name.</param>
+        /// <returns>English catalog text, or the name itself for a kind chat cannot answer.</returns>
+        public static string AnswerKind(string kind)
+        {
+            foreach (KeyValuePair<string, string[]> entry in AnswerKinds) if (entry.Key == kind) return entry.Value[0];
+            return kind;
+        }
+
+        /// <summary>
+        /// How many kinds a NeedsYou link lets people answer in chat, for a column headed "Answered in chat".
+        /// </summary>
+        /// <param name="loc">Localizer.</param>
+        /// <param name="link">Link.</param>
+        /// <returns>Localized text.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static string AnswersShort(ITextLocalizer loc, ChatLink link)
+        {
+            ArgumentNullException.ThrowIfNull(loc);
+            ArgumentNullException.ThrowIfNull(link);
+            if (link.AnswerKinds.Count == 0) return loc.T("None");
+            return loc.T("{kinds, plural, one {# kind} other {# kinds}}", LocalizationArgs.Of("kinds", link.AnswerKinds.Count));
+        }
+
+        /// <summary>
+        /// What a NeedsYou link lets people answer in chat, in a few words.
+        /// </summary>
+        /// <param name="loc">Localizer.</param>
+        /// <param name="link">Link.</param>
+        /// <returns>Localized text.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static string Answers(ITextLocalizer loc, ChatLink link)
+        {
+            ArgumentNullException.ThrowIfNull(loc);
+            ArgumentNullException.ThrowIfNull(link);
+            if (link.AnswerKinds.Count == 0) return loc.T("Answered only in Armada");
+            return loc.T("{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}", LocalizationArgs.Of("kinds", link.AnswerKinds.Count));
+        }
 
         /// <summary>
         /// The name of a chat service.

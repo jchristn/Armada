@@ -30,9 +30,32 @@ namespace Armada.Core.BlackBox
             "cascadeRootMission", "haltReason", "harborLinkState", "targetTipAtStart", "targetTipAtFailure", "dockState"
         };
 
+        /// <summary>
+        /// The placeholders whose value is raw text from outside Armada (a failure reason, an exception message, git's
+        /// stderr, a halt reason). A brief that shows rule text marks their values as untrusted.
+        /// </summary>
+        public static IReadOnlyList<string> RawTextNames { get; } = new List<string> { "reason", "exceptionMessage", "gitStderr", "haltReason" };
+
         #endregion
 
         #region Public-Methods
+
+        /// <summary>
+        /// The values of <see cref="RawTextNames"/> for a record, as rule text receives them (missing ones left out).
+        /// </summary>
+        /// <param name="record">Record, or null.</param>
+        /// <returns>The values.</returns>
+        public static List<string> RawTextValues(BlackBoxRecord? record)
+        {
+            List<string> values = new List<string>();
+            if (record == null) return values;
+            foreach (string name in RawTextNames)
+            {
+                string? value = Resolve(record, name);
+                if (!String.IsNullOrEmpty(value)) values.Add(value!);
+            }
+            return values;
+        }
 
         /// <summary>
         /// Resolve a placeholder.

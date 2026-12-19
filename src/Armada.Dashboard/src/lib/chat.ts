@@ -1,4 +1,4 @@
-import type { ChatConnection, ChatConnectionRequest, ChatLink, ChatLinkKind, ChatLinkRequest, ChatListen, ChatPost, ChatPosters, ChatProvider, ChatShow } from 'armada-ai-client/types/models';
+import type { CHAT_ANSWER_KINDS, ChatConnection, ChatConnectionRequest, ChatLink, ChatLinkKind, ChatLinkRequest, ChatListen, ChatPost, ChatPosters, ChatProvider, ChatShow } from 'armada-ai-client/types/models';
 import type { BadgeIcon, BadgeTone } from './badgeTypes';
 import type { Translate } from './deploymentApprovalLabel';
 import { dateField, endOfDay } from './secrets';
@@ -180,6 +180,28 @@ export function chatKinds(direct: boolean): readonly ChatLinkKind[] {
 export const CHAT_LISTEN_TEXT: Record<ChatListen, string> = { Mentions: 'Only messages that mention the app', Everything: 'Every message' };
 export const CHAT_SHOW_TEXT: Record<ChatShow, string> = { Summaries: 'The first lines, with a link', Full: 'Whole texts' };
 
+/** What can be answered on a card in chat, kind by kind, with the buttons its cards get there. Chat can turn things down or try again; every approval stays in Armada. */
+export type ChatAnswerKind = (typeof CHAT_ANSWER_KINDS)[number];
+
+export const CHAT_ANSWER_TEXT: Record<ChatAnswerKind, { name: string; answers: string }> = {
+  review: { name: 'Reviews of finished work', answers: 'Deny' },
+  deployment_approval: { name: 'Deployments to approve', answers: 'Deny' },
+  proposal: { name: 'Requests from employees', answers: 'Deny' },
+  cli_permission: { name: 'Commands a captain asks about', answers: 'Deny' },
+  landing_failed: { name: 'Work that could not land', answers: 'Retry landing, Cancel the work' },
+  failed: { name: 'Missions that failed', answers: 'Restart' },
+  wake_attention: { name: 'What a standing order found', answers: 'Resume, Pause' },
+};
+
+/** What a NeedsYou link lets people answer in chat, in a few words. */
+export function chatAnswersText(answerKinds: readonly string[] | undefined, t: Translate): string {
+  const count = answerKinds?.length ?? 0;
+  return count === 0 ? t('Answered only in Armada') : t('{kinds, plural, one {# kind can be answered in chat} other {# kinds can be answered in chat}}', { kinds: count });
+}
+
+/** The kinds of Needs You a link can let people answer in chat, in the order of the form. */
+export const CHAT_ANSWER_CHOICES = Object.keys(CHAT_ANSWER_TEXT) as readonly ChatAnswerKind[];
+
 /** Where a link leads, as people name it. */
 export function chatChannelName(link: Pick<ChatLink, 'channelId' | 'channelName'>, t: Translate): string {
   if (link.channelId === DIRECT_CHANNEL) return t('Direct messages');
@@ -200,6 +222,7 @@ export function chatSettingsText(link: ChatLink, t: Translate): string {
   parts.push(t(CHAT_SHOW_TEXT[link.show]));
   if (link.posters === 'NamedPeople') parts.push(t('{people, plural, one {# person may write} other {# people may write}}', { people: link.userIds.length }));
   if (link.outsidersMayWake) parts.push(t('People who have not linked an account may wake it'));
+  if (link.kind === 'NeedsYou') parts.push(chatAnswersText(link.answerKinds, t));
   return parts.join(' · ');
 }
 
@@ -218,6 +241,8 @@ export interface ChatLinkForm {
   userIds: string[];
   hasOutsidePeople: boolean;
   outsidersMayWake: boolean;
+  /** NeedsYou: the kinds that can be answered in chat. */
+  answerKinds: string[];
 }
 
 /** What a page that adds a link knows already. */
@@ -228,6 +253,7 @@ export function chatLinkForm(link?: ChatLink, start: ChatLinkStart = {}): ChatLi
     connectionId: link?.connectionId ?? start.connectionId ?? '', direct: link ? link.channelId === DIRECT_CHANNEL : start.direct ?? false, channel: '', kind: link?.kind ?? start.kind ?? 'Office',
     employeeId: link?.employeeId ?? start.employeeId ?? '', lineageId: link?.lineageId ?? start.lineageId ?? '', listen: link?.listen ?? 'Mentions', show: link?.show ?? 'Summaries',
     posters: link?.posters ?? 'LinkedPeople', userIds: link?.userIds ?? [], hasOutsidePeople: link?.hasOutsidePeople ?? false, outsidersMayWake: link?.outsidersMayWake ?? false,
+    answerKinds: link?.answerKinds ?? [],
   };
 }
 
@@ -249,6 +275,7 @@ export function chatLinkBody(form: ChatLinkForm, provider: ChatProvider | undefi
     ...(stored || !provider ? {} : { connectionId: form.connectionId, channelId: form.direct ? DIRECT_CHANNEL : chatChannelId(provider, form.channel) ?? '', kind: form.kind }),
     ...(form.kind === 'Office' || form.kind === 'TeamFeed' ? { employee: form.employeeId } : {}), ...(form.kind === 'Lineage' ? { lineageId: form.lineageId } : {}),
     listen: form.listen, show: form.show, posters: form.posters, ...(form.posters === 'NamedPeople' ? { userIds: form.userIds } : {}), hasOutsidePeople: !chatIsFeed(form.kind) && form.hasOutsidePeople, ...(form.kind === 'Office' && !form.direct ? { outsidersMayWake: form.outsidersMayWake } : {}),
+    ...(form.kind === 'NeedsYou' ? { answerKinds: form.answerKinds } : {}),
   };
 }
 

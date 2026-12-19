@@ -267,7 +267,12 @@ namespace Armada.Core.BlackBox
                 byte[] data = obj.Data ?? Array.Empty<byte>();
                 long original = data.LongLength;
                 bool truncated = false;
-                if (obj.IsText) data = _Redactor.RedactUtf8(data, record.Redaction);
+                if (obj.IsText)
+                {
+                    data = String.Equals(obj.ContentType, BlackBoxObjectNames.JsonContentType, StringComparison.Ordinal)
+                        ? _Redactor.RedactJsonUtf8(data, record.Redaction)
+                        : _Redactor.RedactUtf8(data, record.Redaction);
+                }
                 if (data.LongLength > max)
                 {
                     data = HeadAndTail(data, max, original);

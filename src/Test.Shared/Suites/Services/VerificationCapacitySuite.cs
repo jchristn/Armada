@@ -41,6 +41,21 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1, winners.Count(x => x));
                 AssertEqual(1, (await h.Db.Captains.ReadAsync(free.Id))!.ActiveMissionCount);
             });
+            Add("verification_resume_respects_the_login_concurrency_cap", async () =>
+            {
+                using Harness h = await Harness.CreateAsync();
+                Mission verify = await h.MarkVerifyingAsync();
+                RuntimeLogin login = await h.Db.RuntimeLogins.CreateAsync(new RuntimeLogin { TenantId = h.Captain.TenantId, Name = "capped", Runtime = AgentRuntimeEnum.Mux, Mode = RuntimeLoginModeEnum.HostDefault, MaxConcurrentMissions = 1 });
+                Captain bound = (await h.Db.Captains.ReadAsync(h.Captain.Id))!;
+                bound.LoginId = login.Id; await CaptainAssignmentFixture.UpdateAsync(h.Db, bound);
+                Captain sibling = await CaptainAssignmentFixture.CreateAsync(h.Db, new Captain("sibling on the login", AgentRuntimeEnum.Mux) { LoginId = login.Id });
+                Mission held = await h.Db.Missions.CreateAsync(new Mission("takes the login's only slot"));
+                AssertTrue(await h.Db.Captains.TryClaimAsync(sibling.Id, held.Id, null));
+                AssertFalse(await h.Db.Captains.TryResumeVerificationAsync(bound.Id, verify.Id, verify.LastUpdateUtc, 256), "resuming would run two missions on a login capped at one");
+                AssertEqual(MissionStatusEnum.Verifying, (await h.Db.Missions.ReadAsync(verify.Id))!.Status);
+                await h.FinishAsync(held);
+                AssertTrue(await h.Db.Captains.TryResumeVerificationAsync(bound.Id, verify.Id, verify.LastUpdateUtc, 256), "resumes once the login has room");
+            });
             Add("stale_verification_cannot_mutate_new_assignment", async () =>
             {
                 using Harness h = await Harness.CreateAsync();
