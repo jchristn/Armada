@@ -61,12 +61,19 @@ export const RETENTION_DEFAULTS: RetentionSettingsData = {
   jobRetentionDays: 30,
   importBatchRetentionDays: 90,
   cliPermissionRequestRetentionDays: 90,
+  inboxItemRetentionDays: 90,
+  wakeRetentionDays: 90,
+  triggerFireRetentionDays: 90,
+  notificationDeliveryRetentionDays: 90,
+  reportArchiveAfterDays: 90,
+  reportDeleteAfterDays: 0,
 };
 
 export type RetentionField = keyof RetentionSettingsData;
 export type RetentionDraft = Record<RetentionField, string>;
 
-export const RETENTION_FIELDS: RetentionField[] = ['conversationArchiveAfterDays', 'conversationDeleteAfterDays', 'jobRetentionDays', 'importBatchRetentionDays', 'cliPermissionRequestRetentionDays'];
+export const RETENTION_FIELDS: RetentionField[] = ['conversationArchiveAfterDays', 'conversationDeleteAfterDays', 'jobRetentionDays', 'importBatchRetentionDays', 'cliPermissionRequestRetentionDays',
+  'inboxItemRetentionDays', 'wakeRetentionDays', 'triggerFireRetentionDays', 'notificationDeliveryRetentionDays', 'reportArchiveAfterDays', 'reportDeleteAfterDays'];
 
 /** Field errors for a retention draft: 'range' for a value that is not a whole number from 0 to 3650. */
 export function validateRetentionDraft(draft: RetentionDraft): Partial<Record<RetentionField, string>> {

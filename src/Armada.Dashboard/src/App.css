@@ -9907,3 +9907,48 @@ textarea.is-masked { -webkit-text-security: disc; }
     .card-differences tr, .card-differences th, .card-differences td { display: block; }
     .card-differences td::before { content: attr(data-label) ': '; color: var(--text-dim); }
 }
+
+/* Standing orders, wakes, triggers, reports and notifications (2.0.0) */
+.tag.acted, .tag.trusted, .tag.health-healthy, .tag.delivered, .tag.fire-accepted { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }
+.tag.attention, .tag.escalated, .tag.urgent, .tag.untrusted, .tag.health-atrisk, .tag.unreported { background: var(--tag-review-bg); color: var(--tag-review-fg); }
+.tag.health-unhealthy, .tag.fire-badsignature { background: var(--tag-failed-bg); color: var(--tag-failed-fg); }
+.is-quiet-row, tr.is-quiet-row > td { color: var(--text-dim); }
+.wake-strip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.wake-mark { display: inline-flex; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; border: 1px solid var(--border); border-radius: 4px; color: var(--text-dim); font-size: 0.75rem; font-weight: 700; line-height: 1; text-decoration: none; }
+ul.wake-strip .wake-mark { width: 1.75rem; height: 1.75rem; }
+a.wake-mark:hover { border-color: var(--accent); }
+.wake-mark.wake-quiet { border-color: transparent; }
+.wake-mark.wake-acted { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }
+.wake-mark.wake-attention, .wake-mark.wake-escalated, .wake-mark.wake-unreported { background: var(--tag-review-bg); color: var(--tag-review-fg); }
+.wake-mark.wake-failed { background: var(--tag-failed-bg); color: var(--tag-failed-fg); }
+.order-next-time { font-size: 1.1rem; }
+.interval-chart { margin: 0.5rem 0 0; }
+.interval-chart-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; }
+.interval-chart-plot svg { width: 100%; height: 140px; }
+.interval-chart-scale { display: flex; flex-direction: column; justify-content: space-between; font-size: 0.75rem; text-align: right; }
+.interval-chart-bound { stroke: var(--border); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.interval-chart-line { stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.interval-chart-point { stroke: var(--accent); stroke-width: 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.interval-chart-point.wake-acted { stroke: var(--green); }
+.interval-chart-point.wake-attention, .interval-chart-point.wake-escalated, .interval-chart-point.wake-unreported { stroke: var(--yellow); }
+.interval-chart-point.wake-failed { stroke: var(--red); }
+.interval-chart figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; font-size: 0.75rem; }
+.label-mapping { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 0.5rem; margin-bottom: 0.5rem; }
+.report { overflow-wrap: anywhere; }
+.report-body { max-width: 75ch; }
+.report-numbers { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.6rem; margin: 1rem 0; padding: 0; list-style: none; }
+.report-number { display: flex; flex-direction: column; gap: 0.15rem; height: 100%; padding: 0.65rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: 0.8rem; text-decoration: none; }
+.report-number.is-link:hover, .report-number.is-link:focus-visible { border-color: var(--accent); }
+.report-number.is-link .report-number-label { color: var(--accent); }
+.report-number-value { font-size: 1.3rem; font-weight: 700; }
+.home-briefs { margin-bottom: 1.25rem; }
+.home-briefs > ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.home-briefs h4 { margin: 0.4rem 0; overflow-wrap: anywhere; }
+.home-brief-text { display: -webkit-box; overflow: hidden; margin: 0 0 0.4rem; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.pinned-notes { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.pinned-notes h4 { margin: 0 0 0.3rem; }
+.delivery-tier { display: grid; gap: 0.4rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+.delivery-tier summary { cursor: pointer; font-size: 0.85rem; }
+@media (max-width: 760px) {
+  .label-mapping { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

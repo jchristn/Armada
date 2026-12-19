@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { updateSettings } from 'armada-ai-client';
 import type { RetentionSettingsData } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
-import { RETENTION_DEFAULTS, RETENTION_RANGE, validateRetentionDraft, type RetentionDraft, type RetentionField } from '../../lib/settingsRanges';
+import { RETENTION_DEFAULTS, RETENTION_FIELDS, RETENTION_RANGE, validateRetentionDraft, type RetentionDraft, type RetentionField } from '../../lib/settingsRanges';
 
 interface RetentionSettingsProps {
   retention: RetentionSettingsData | null | undefined;
@@ -18,13 +18,7 @@ export { RETENTION_DEFAULTS, RETENTION_RANGE, validateRetentionDraft } from '../
 
 function toDraft(s: RetentionSettingsData | null | undefined): RetentionDraft {
   const v = { ...RETENTION_DEFAULTS, ...(s ?? {}) };
-  return {
-    conversationArchiveAfterDays: String(v.conversationArchiveAfterDays),
-    conversationDeleteAfterDays: String(v.conversationDeleteAfterDays),
-    jobRetentionDays: String(v.jobRetentionDays),
-    importBatchRetentionDays: String(v.importBatchRetentionDays),
-    cliPermissionRequestRetentionDays: String(v.cliPermissionRequestRetentionDays),
-  };
+  return Object.fromEntries(RETENTION_FIELDS.map((field) => [field, String(v[field])])) as RetentionDraft;
 }
 
 /**
@@ -49,13 +43,7 @@ export default function RetentionSettings({ retention, locked, onSaved, notify }
     setSaving(true);
     try {
       const updated = await updateSettings({
-        retention: {
-          conversationArchiveAfterDays: Number(draft.conversationArchiveAfterDays),
-          conversationDeleteAfterDays: Number(draft.conversationDeleteAfterDays),
-          jobRetentionDays: Number(draft.jobRetentionDays),
-          importBatchRetentionDays: Number(draft.importBatchRetentionDays),
-          cliPermissionRequestRetentionDays: Number(draft.cliPermissionRequestRetentionDays),
-        },
+        retention: Object.fromEntries(RETENTION_FIELDS.map((field) => [field, Number(draft[field])])) as unknown as RetentionSettingsData,
       });
       setDirty(false);
       onSaved(updated as Record<string, unknown>);
@@ -96,6 +84,12 @@ export default function RetentionSettings({ retention, locked, onSaved, notify }
           {numberInput('retention-jobs', 'jobRetentionDays', t('Job retention (days)'), t('Finished background jobs older than this are deleted; the latest of each kind is kept (0-3650, default 30).'))}
           {numberInput('retention-imports', 'importBatchRetentionDays', t('Import history retention (days)'), t('Finished vessel import batches older than this are deleted; imported vessels are not affected (0-3650, default 90).'))}
           {numberInput('retention-cli-permissions', 'cliPermissionRequestRetentionDays', t('CLI permission request retention (days)'), t('Decided, expired, and cancelled CLI tool permission requests older than this are deleted; pending ones are kept (0-3650, default 90).'))}
+          {numberInput('retention-wakes', 'wakeRetentionDays', t('Wake retention (days)'), t('Wakes of standing orders older than this are deleted (0-3650, default 90).'))}
+          {numberInput('retention-fires', 'triggerFireRetentionDays', t('Trigger log retention (days)'), t('What arrived at a trigger longer ago than this is deleted (0-3650, default 90).'))}
+          {numberInput('retention-inbox', 'inboxItemRetentionDays', t('Incoming item retention (days)'), t('Handled items that came in for an employee are deleted after this (0-3650, default 90).'))}
+          {numberInput('retention-deliveries', 'notificationDeliveryRetentionDays', t('Notification log retention (days)'), t('What was sent to a notification address longer ago than this is deleted (0-3650, default 90).'))}
+          {numberInput('retention-report-archive', 'reportArchiveAfterDays', t('Archive reports after (days)'), t('Reports and briefs older than this leave the lists (0-3650, default 90).'))}
+          {numberInput('retention-report-delete', 'reportDeleteAfterDays', t('Delete reports after (days)'), t('Reports and briefs older than this are deleted (0-3650, default 0).'))}
         </div>
         <div className="settings-actions">
           <button type="button" className="btn-primary btn-sm" onClick={() => void save()} disabled={!valid || saving || !dirty} title={t('Save this section to the Admiral. It applies immediately; other sections are saved separately.')}>

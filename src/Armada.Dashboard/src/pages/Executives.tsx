@@ -4,6 +4,8 @@ import { ApiError, apiErrorMessage, enumerateExecutives, getEmployee, getExecuti
 import { listAll } from 'armada-ai-client/paging';
 import type { Employee } from 'armada-ai-client/types/models';
 import ExecutiveDesk from '../components/executives/ExecutiveDesk';
+import StandingOrdersPanel from '../components/orders/StandingOrdersPanel';
+import ReportsPanel from '../components/reports/ReportsPanel';
 import ExecutiveMembers from '../components/executives/ExecutiveMembers';
 import { useDashboardBreadcrumbs } from '../components/shared/BreadcrumbContext';
 import { EmptyState, ErrorState, LoadingState } from '../components/shared/StateBlocks';
@@ -20,6 +22,8 @@ const LAST_EXECUTIVE_STORAGE_KEY = 'armada_last_executive';
 const TABS: readonly { key: ExecutiveTab; label: string; tooltip: string }[] = [
   { key: 'conversations', label: 'Conversations', tooltip: 'Talk to this executive, and read what you talked about.' },
   { key: 'desk', label: 'Desk', tooltip: 'What it asks you, what it works on, its team and whether its work is frozen.' },
+  { key: 'orders', label: 'Standing Orders', tooltip: 'The duties it keeps without being asked, and what else can wake it.' },
+  { key: 'reports', label: 'Reports', tooltip: 'Its briefs to you, and the reports of its team.' },
   { key: 'members', label: 'Members', tooltip: 'Who may talk to it, and who may answer its requests.' },
 ];
 
@@ -131,6 +135,8 @@ export default function Executives() {
       {error && <ErrorState message={error} onRetry={() => void load()} />}
       {tab === 'conversations' && <AskArmada executiveId={executiveId} executiveName={executive?.name ?? null} onExecutive={setTalkingTo} />}
       {tab === 'desk' && (executive ? <ExecutiveDesk key={executive.id} executive={executive} /> : <LoadingState />)}
+      {tab === 'orders' && (executive ? <StandingOrdersPanel key={executive.id} employee={executive} /> : <LoadingState />)}
+      {tab === 'reports' && (executive ? <ReportsPanel key={executive.id} executive={executive} /> : <LoadingState />)}
       {tab === 'members' && (executive ? <ExecutiveMembers key={executive.id} executive={executive} /> : <LoadingState />)}
     </>
   );

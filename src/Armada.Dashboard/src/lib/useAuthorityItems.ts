@@ -4,7 +4,7 @@ import { listAll } from 'armada-ai-client/paging';
 import type { AuthorityItem } from 'armada-ai-client/types/models';
 
 /** The authority items of the employees on screen, by item id. */
-export function useAuthorityItems(employeeIds: readonly (string | null)[]): { itemOf: (id: string) => AuthorityItem | null; reload: () => void } {
+export function useAuthorityItems(employeeIds: readonly (string | null)[]): { items: AuthorityItem[]; itemOf: (id: string) => AuthorityItem | null; reload: () => void } {
   const [items, setItems] = useState<Record<string, AuthorityItem>>({});
   const [version, setVersion] = useState(0);
   const key = [...new Set(employeeIds.filter((id): id is string => !!id))].sort().join('|');
@@ -17,5 +17,5 @@ export function useAuthorityItems(employeeIds: readonly (string | null)[]): { it
     }
     return () => { active = false; };
   }, [key, version]);
-  return { itemOf: (id) => items[id] ?? null, reload: useCallback(() => setVersion((current) => current + 1), []) };
+  return { items: Object.values(items), itemOf: (id) => items[id] ?? null, reload: useCallback(() => setVersion((current) => current + 1), []) };
 }

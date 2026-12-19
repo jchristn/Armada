@@ -4628,6 +4628,18 @@ export interface RetentionSettingsData {
   jobRetentionDays: number;
   importBatchRetentionDays: number;
   cliPermissionRequestRetentionDays: number;
+  /** Handled items of an employee's inbox (2.0.0). */
+  inboxItemRetentionDays: number;
+  /** Wakes of standing orders. */
+  wakeRetentionDays: number;
+  /** The log of a trigger. */
+  triggerFireRetentionDays: number;
+  /** The log of a notification endpoint. */
+  notificationDeliveryRetentionDays: number;
+  /** Reports and briefs leave the lists after this. */
+  reportArchiveAfterDays: number;
+  /** 0 keeps them. */
+  reportDeleteAfterDays: number;
 }
 
 /**
@@ -8342,9 +8354,7 @@ export interface EmployeeInboxItem {
 }
 
 /** Filters of an employee's inbox. */
-export interface EmployeeInboxQuery {
-  maxResults?: number;
-  continuationToken?: string | null;
+export interface EmployeeInboxQuery extends PageParams {
   state?: EmployeeInboxState;
   kind?: EmployeeInboxKind;
   urgency?: InboxUrgency;
@@ -8431,9 +8441,7 @@ export interface Report {
 }
 
 /** Filters of the reports. */
-export interface ReportQuery {
-  maxResults?: number;
-  continuationToken?: string | null;
+export interface ReportQuery extends PageParams {
   employeeId?: string;
   belowEmployeeId?: string;
   kind?: ReportKind;
@@ -8513,9 +8521,7 @@ export interface NotificationDelivery {
 }
 
 /** Filters of an endpoint's delivery log; status is the state. */
-export interface NotificationDeliveryQuery {
-  maxResults?: number;
-  continuationToken?: string | null;
+export interface NotificationDeliveryQuery extends PageParams {
   status?: NotificationDeliveryState;
   eventName?: string;
 }
