@@ -395,7 +395,7 @@ namespace Armada.Tui.Screens.Ask
 
             Chip("Triage", d.TriageConfidence.HasValue ? loc.T(d.Triage.ToString()) + " (" + loc.T(d.TriageConfidence.Value.ToString()) + ")" : loc.T(d.Triage.ToString()), theme.Warning);
             Chip("Kind", d.Kind == null || d.Kind.Value.ToString() == "Unknown" ? null : loc.T(d.Kind.Value.ToString()), theme.Error);
-            Chip("Step", BlackBoxText.Where(d.Phase, d.Step, loc), theme.Text);
+            Chip("Step", Operations.BlackBoxText.Where(d.Phase, d.Step, loc), theme.Text);
             if (d.CaptureMode != BlackBoxCaptureModeEnum.Inline) Chip("Captured by", loc.T(d.CaptureMode.ToString()), theme.Warning);
             Chip("Resolution", loc.T(d.Resolution.ToString()), theme.Text);
             if (chips.Width > 0) body.AddRange(TextWrapper.Wrap(chips, width));
