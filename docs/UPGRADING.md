@@ -352,6 +352,8 @@ program has a token of its own. Do this after the first start:
    values. `armada token reveal <id> --reason <text>` shows each new value.
 6. **Remove the leftovers.** `armada doctor` names an `apiKey` or session key that is still in `settings.json`. The Admiral
    ignores both. Everyone who was signed in signs in again.
+7. **Give the tunnel to Armada.Proxy its password**, if you use it. A `remoteControl.password` of your own keeps working. The
+   `armadaadmin` that 1.x shipped counts as none: the tunnel does not start and says so under Settings > Remote Control.
 
 Every request that 1.8.0 sent with `X-Api-Key` or without a credential:
 

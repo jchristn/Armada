@@ -1394,7 +1394,6 @@
         "Show enrollment token": "Mostrar token de inscripción",
         "Shared secret used to authenticate this Armada instance to Armada.Proxy and to unlock Armada.Proxy browser access.": "Secreto compartido utilizado para autenticar esta instancia de Armada ante Armada.Proxy y desbloquear el acceso del navegador a Armada.Proxy.",
         "Proxy Shared Password": "Contraseña compartida del proxy",
-        "Defaults to armadaadmin": "El valor predeterminado es armadaadmin",
         "Hide shared password": "Ocultar contraseña compartida",
         "Show shared password": "Mostrar contraseña compartida",
         "How long Armada waits for the proxy tunnel connection to open before treating the attempt as failed.": "Cuánto tiempo espera Armada a que se abra la conexión del túnel del proxy antes de considerar fallido el intento.",
@@ -5240,7 +5239,6 @@
         "Name this deployment shows under in Armada.Proxy, for example home-lab. Leave blank to let Armada derive a stable one from this machine.": "Nombre con el que aparece esta implementación en Armada.Proxy, por ejemplo home-lab. Déjalo en blanco para que Armada derive uno estable a partir de esta máquina.",
         "Extra admission token, needed only when the proxy requires instance enrollment. Leave blank otherwise. Stored as a secret.": "Token de admisión adicional, necesario solo cuando el proxy exige inscribir la instancia. En caso contrario, déjalo en blanco. Se guarda como secreto.",
         "Press and hold to show the enrollment token; it hides again when you let go.": "Mantén pulsado para mostrar el token de inscripción; se vuelve a ocultar al soltar.",
-        "Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. Blank means armadaadmin, so change it.": "Secreto compartido que usa este Almirante para iniciar sesión en Armada.Proxy; la misma contraseña desbloquea el acceso desde el navegador a través del proxy. En blanco significa armadaadmin, así que cámbiala.",
         "Press and hold to show the shared password; it hides again when you let go.": "Mantén pulsado para mostrar la contraseña compartida; se vuelve a ocultar al soltar.",
         "Seconds to wait for the tunnel connection to open before the attempt counts as failed and a retry is scheduled (default 15, 5-300).": "Segundos de espera para que se abra la conexión del túnel antes de que el intento cuente como fallido y se programe un reintento (predeterminado 15, 5-300).",
         "Seconds between tunnel heartbeats that keep the connection alive and measure latency (default 30, 5-300).": "Segundos entre latidos del túnel que mantienen viva la conexión y miden la latencia (predeterminado 30, 5-300).",
@@ -18857,7 +18855,9 @@
         "Captain {{captain}} is waiting for permission to run {{tool}} in a conversation. An admin must decide it.": "El capitán {{captain}} espera permiso para ejecutar {{tool}} en una conversación. Debe decidirlo un administrador.",
         "The captain this rule applies to, in both its missions and its conversations.": "El capitán al que se aplica esta regla, tanto en sus misiones como en sus conversaciones.",
         "Default policies for conversations and missions, owner approval, and the request timeout are server settings.": "Las políticas predeterminadas de las conversaciones y de las misiones, la aprobación por el propietario y el tiempo de espera de las solicitudes son ajustes del servidor.",
-        "Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.": "Dónde se aplica la regla: Global cubre a todos los capitanes del inquilino, Vessel cubre las misiones de un repositorio y Captain cubre un capitán (misiones y conversaciones), y Employee cubre un empleado en todos los capitanes."
+        "Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.": "Dónde se aplica la regla: Global cubre a todos los capitanes del inquilino, Vessel cubre las misiones de un repositorio y Captain cubre un capitán (misiones y conversaciones), y Employee cubre un empleado en todos los capitanes.",
+        "Required: the password of your proxy": "Obligatorio: la contraseña de tu proxy",
+        "Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. The tunnel does not start without it.": "Secreto compartido que usa este Almirante para iniciar sesión en Armada.Proxy; la misma contraseña desbloquea el acceso desde el navegador a través del proxy. El túnel no se inicia sin ella."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -23083,7 +23083,6 @@
         "Name this deployment shows under in Armada.Proxy, for example home-lab. Leave blank to let Armada derive a stable one from this machine.": "此部署在 Armada.Proxy 中显示的名称，例如 home-lab。留空则由 Armada 根据此机器生成一个稳定的名称。",
         "Extra admission token, needed only when the proxy requires instance enrollment. Leave blank otherwise. Stored as a secret.": "额外的准入令牌，仅当代理要求实例注册时才需要。否则请留空。以机密形式存储。",
         "Press and hold to show the enrollment token; it hides again when you let go.": "按住可显示注册令牌；松开后会再次隐藏。",
-        "Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. Blank means armadaadmin, so change it.": "此上将用于登录 Armada.Proxy 的共享密钥；同一密码也用于通过代理解锁浏览器访问。留空表示 armadaadmin，请务必修改。",
         "Press and hold to show the shared password; it hides again when you let go.": "按住可显示共享密码；松开后会再次隐藏。",
         "Seconds to wait for the tunnel connection to open before the attempt counts as failed and a retry is scheduled (default 15, 5-300).": "等待隧道连接打开的秒数，超时后此次尝试计为失败并安排重试（默认 15，范围 5-300）。",
         "Seconds between tunnel heartbeats that keep the connection alive and measure latency (default 30, 5-300).": "隧道心跳的间隔秒数，心跳用于保持连接并测量延迟（默认 30，范围 5-300）。",
@@ -31750,7 +31749,6 @@
         "Optional bootstrap token": "可选的引导令牌",
         "Instance Enrollment Token": "实例注册令牌",
         "Optional extra admission token used only when Armada.Proxy requires instance enrollment tokens.": "可选的额外准入令牌，仅在 Armada.Proxy 要求实例注册令牌时使用。",
-        "Defaults to armadaadmin": "默认为 armadaadmin",
         "Proxy Shared Password": "代理共享密码",
         "Shared secret used to authenticate this Armada instance to Armada.Proxy and to unlock Armada.Proxy browser access.": "用于向 Armada.Proxy 验证此 Armada 实例并解锁其浏览器访问的共享密钥。",
         "Connect Timeout (seconds)": "连接超时（秒）",
@@ -37187,7 +37185,9 @@
         "Captain {{captain}} is waiting for permission to run {{tool}} in a conversation. An admin must decide it.": "船长 {{captain}} 在一个对话中等待运行 {{tool}} 的权限。必须由管理员决定。",
         "The captain this rule applies to, in both its missions and its conversations.": "此规则适用的船长，包括其任务和对话。",
         "Default policies for conversations and missions, owner approval, and the request timeout are server settings.": "对话和任务的默认策略、所有者审批以及请求超时都是服务器设置。",
-        "Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.": "规则的适用范围：Global 涵盖租户中的所有船长，Vessel 涵盖某个仓库上的任务，Captain 涵盖单个船长（任务和对话），Employee 涵盖所有船长上的单个员工。"
+        "Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.": "规则的适用范围：Global 涵盖租户中的所有船长，Vessel 涵盖某个仓库上的任务，Captain 涵盖单个船长（任务和对话），Employee 涵盖所有船长上的单个员工。",
+        "Required: the password of your proxy": "必填：你的代理的密码",
+        "Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. The tunnel does not start without it.": "此上将用于登录 Armada.Proxy 的共享密钥；同一密码也用于通过代理解锁浏览器访问。没有它，隧道不会启动。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -41376,7 +41376,6 @@
         "Name this deployment shows under in Armada.Proxy, for example home-lab. Leave blank to let Armada derive a stable one from this machine.": "此部署在 Armada.Proxy 中顯示的名稱，例如 home-lab。留白則由 Armada 從此機器推導出固定的名稱。",
         "Extra admission token, needed only when the proxy requires instance enrollment. Leave blank otherwise. Stored as a secret.": "額外的准入權杖，只有在代理伺服器要求執行個體註冊時才需要。否則請留白。以機密形式儲存。",
         "Press and hold to show the enrollment token; it hides again when you let go.": "按住以顯示註冊權杖；放開後會再次隱藏。",
-        "Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. Blank means armadaadmin, so change it.": "此上將用來登入 Armada.Proxy 的共用密碼；同一組密碼也可解鎖透過代理伺服器的瀏覽器存取。空白表示 armadaadmin，因此請變更它。",
         "Press and hold to show the shared password; it hides again when you let go.": "按住以顯示共用密碼；放開後會再次隱藏。",
         "Seconds to wait for the tunnel connection to open before the attempt counts as failed and a retry is scheduled (default 15, 5-300).": "等待通道連線開啟的秒數，逾時則該次嘗試視為失敗並排定重試（預設 15，5-300）。",
         "Seconds between tunnel heartbeats that keep the connection alive and measure latency (default 30, 5-300).": "通道心跳之間的秒數，心跳用於維持連線並測量延遲（預設 30，5-300）。",
@@ -50047,7 +50046,6 @@
         "Optional bootstrap token": "可選的引導權杖",
         "Instance Enrollment Token": "執行個體註冊權杖",
         "Optional extra admission token used only when Armada.Proxy requires instance enrollment tokens.": "可選的額外准入權杖，僅在 Armada.Proxy 要求執行個體註冊權杖時使用。",
-        "Defaults to armadaadmin": "預設為 armadaadmin",
         "Proxy Shared Password": "代理共用密碼",
         "Shared secret used to authenticate this Armada instance to Armada.Proxy and to unlock Armada.Proxy browser access.": "用於向 Armada.Proxy 驗證此 Armada 執行個體並解鎖其瀏覽器存取的共用金鑰。",
         "Connect Timeout (seconds)": "連線逾時（秒）",
@@ -55488,7 +55486,9 @@
         "Captain {{captain}} is waiting for permission to run {{tool}} in a conversation. An admin must decide it.": "船長 {{captain}} 在一個對話中等待執行 {{tool}} 的權限。必須由管理員決定。",
         "The captain this rule applies to, in both its missions and its conversations.": "此規則所適用的船長，包括其任務與對話。",
         "Default policies for conversations and missions, owner approval, and the request timeout are server settings.": "對話和任務的預設原則、擁有者核准以及請求逾時都是伺服器設定。",
-        "Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.": "規則的適用範圍：Global 涵蓋租戶中的所有船長，Vessel 涵蓋單一儲存庫上的任務，Captain 涵蓋單一船長（任務與對話），Employee 涵蓋所有船長上的單一員工。"
+        "Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.": "規則的適用範圍：Global 涵蓋租戶中的所有船長，Vessel 涵蓋單一儲存庫上的任務，Captain 涵蓋單一船長（任務與對話），Employee 涵蓋所有船長上的單一員工。",
+        "Required: the password of your proxy": "必填：你的代理的密碼",
+        "Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. The tunnel does not start without it.": "此上將用來登入 Armada.Proxy 的共用密碼；同一組密碼也可解鎖透過代理伺服器的瀏覽器存取。沒有它，通道不會啟動。"
       },
       "sections": {}
     },
@@ -59639,7 +59639,6 @@
         "Name this deployment shows under in Armada.Proxy, for example home-lab. Leave blank to let Armada derive a stable one from this machine.": "呢個部署喺 Armada.Proxy 顯示嘅名稱，例如 home-lab。留空就等 Armada 由呢部機推導一個固定名稱。",
         "Extra admission token, needed only when the proxy requires instance enrollment. Leave blank otherwise. Stored as a secret.": "額外嘅准入權杖，只有代理伺服器要求實例登記時先需要。否則留空。會當作機密儲存。",
         "Press and hold to show the enrollment token; it hides again when you let go.": "撳住就會顯示登記權杖；放手就會再隱藏。",
-        "Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. Blank means armadaadmin, so change it.": "呢個提督用嚟登入 Armada.Proxy 嘅共用機密；同一個密碼亦會解鎖經代理伺服器嘅瀏覽器存取。留空即係 armadaadmin，所以要改佢。",
         "Press and hold to show the shared password; it hides again when you let go.": "撳住就會顯示共用密碼；放手就會再隱藏。",
         "Seconds to wait for the tunnel connection to open before the attempt counts as failed and a retry is scheduled (default 15, 5-300).": "等隧道連線打開幾多秒，超時就當嘗試失敗並排程重試（預設 15，5-300）。",
         "Seconds between tunnel heartbeats that keep the connection alive and measure latency (default 30, 5-300).": "隧道心跳之間嘅秒數，用嚟維持連線同量度延遲（預設 30，5-300）。",
@@ -68318,7 +68317,6 @@
         "Optional bootstrap token": "可選嘅啟動 Token",
         "Instance Enrollment Token": "執行個體登記 Token",
         "Optional extra admission token used only when Armada.Proxy requires instance enrollment tokens.": "可選嘅額外准入 Token，只有 Armada.Proxy 要求執行個體登記 Token 先用到。",
-        "Defaults to armadaadmin": "預設係 armadaadmin",
         "Proxy Shared Password": "代理共用密碼",
         "Shared secret used to authenticate this Armada instance to Armada.Proxy and to unlock Armada.Proxy browser access.": "用嚟向 Armada.Proxy 認證呢個 Armada 執行個體，同解鎖佢瀏覽器存取嘅共用密鑰。",
         "Connect Timeout (seconds)": "連線逾時（秒）",
@@ -73770,7 +73768,9 @@
         "Captain {{captain}} is waiting for permission to run {{tool}} in a conversation. An admin must decide it.": "船長 {{captain}} 喺一個對話等緊執行 {{tool}} 嘅權限。要由管理員決定。",
         "The captain this rule applies to, in both its missions and its conversations.": "呢條規則適用嘅船長，包括佢嘅任務同對話。",
         "Default policies for conversations and missions, owner approval, and the request timeout are server settings.": "對話同任務嘅預設政策、擁有人批准同請求逾時都係伺服器設定。",
-        "Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.": "規則適用嘅地方：Global 涵蓋租戶入面所有船長，Vessel 涵蓋一個儲存庫上嘅任務，Captain 涵蓋一個船長（任務同對話），Employee 涵蓋所有船長上面嘅一個員工。"
+        "Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.": "規則適用嘅地方：Global 涵蓋租戶入面所有船長，Vessel 涵蓋一個儲存庫上嘅任務，Captain 涵蓋一個船長（任務同對話），Employee 涵蓋所有船長上面嘅一個員工。",
+        "Required: the password of your proxy": "必填：你個代理嘅密碼",
+        "Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. The tunnel does not start without it.": "呢個提督用嚟登入 Armada.Proxy 嘅共用機密；同一個密碼亦會解鎖經代理伺服器嘅瀏覽器存取。冇佢，通道唔會啟動。"
       },
       "sections": {}
     },
@@ -77937,7 +77937,6 @@
         "Name this deployment shows under in Armada.Proxy, for example home-lab. Leave blank to let Armada derive a stable one from this machine.": "このデプロイが Armada.Proxy で表示される名前です（例: home-lab）。空欄の場合は、Armada がこのマシンから安定した名前を導出します。",
         "Extra admission token, needed only when the proxy requires instance enrollment. Leave blank otherwise. Stored as a secret.": "プロキシがインスタンスの登録を必要とする場合にのみ必要な追加の受け入れトークンです。それ以外は空欄のままにします。シークレットとして保存されます。",
         "Press and hold to show the enrollment token; it hides again when you let go.": "押し続けると登録トークンが表示され、離すと再び非表示になります。",
-        "Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. Blank means armadaadmin, so change it.": "この提督が Armada.Proxy にサインインするための共有シークレットで、同じパスワードでプロキシ経由のブラウザーアクセスも可能になります。空欄は armadaadmin を意味するため、変更してください。",
         "Press and hold to show the shared password; it hides again when you let go.": "押し続けると共有パスワードが表示され、離すと再び非表示になります。",
         "Seconds to wait for the tunnel connection to open before the attempt counts as failed and a retry is scheduled (default 15, 5-300).": "トンネル接続が開くまで待つ時間（秒）で、これを過ぎると試行は失敗とみなされ、再試行がスケジュールされます（既定は 15、5 から 300）。",
         "Seconds between tunnel heartbeats that keep the connection alive and measure latency (default 30, 5-300).": "接続を維持し遅延を計測するトンネルのハートビートの間隔（秒）です（既定は 30、5 から 300）。",
@@ -86615,7 +86614,6 @@
         "Optional bootstrap token": "任意のブートストラップトークン",
         "Instance Enrollment Token": "インスタンス登録トークン",
         "Optional extra admission token used only when Armada.Proxy requires instance enrollment tokens.": "Armada.Proxy がインスタンス登録トークンを求める場合にのみ使う、任意の追加トークン。",
-        "Defaults to armadaadmin": "既定は armadaadmin",
         "Proxy Shared Password": "プロキシ共有パスワード",
         "Shared secret used to authenticate this Armada instance to Armada.Proxy and to unlock Armada.Proxy browser access.": "この Armada インスタンスを Armada.Proxy に認証し、ブラウザーアクセスを解除するための共有シークレット。",
         "Connect Timeout (seconds)": "接続タイムアウト（秒）",
@@ -92059,7 +92057,9 @@
         "Captain {{captain}} is waiting for permission to run {{tool}} in a conversation. An admin must decide it.": "キャプテン {{captain}} が会話で {{tool}} の実行許可を待っています。管理者が判断する必要があります。",
         "The captain this rule applies to, in both its missions and its conversations.": "このルールが適用されるキャプテンで、そのミッションと会話の両方が対象です。",
         "Default policies for conversations and missions, owner approval, and the request timeout are server settings.": "会話とミッションの既定ポリシー、所有者による承認、要求のタイムアウトはサーバー設定です。",
-        "Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.": "ルールの適用範囲です: Global はテナント内のすべてのキャプテン、Vessel は 1 つのベッセル上のミッション、Captain は 1 人のキャプテン（ミッションと会話）、Employee はすべてのキャプテン上の 1 人の従業員を対象とします。"
+        "Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.": "ルールの適用範囲です: Global はテナント内のすべてのキャプテン、Vessel は 1 つのベッセル上のミッション、Captain は 1 人のキャプテン（ミッションと会話）、Employee はすべてのキャプテン上の 1 人の従業員を対象とします。",
+        "Required: the password of your proxy": "必須: プロキシのパスワード",
+        "Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. The tunnel does not start without it.": "この提督が Armada.Proxy にサインインするための共有シークレットで、同じパスワードでプロキシ経由のブラウザーアクセスも可能になります。設定しないとトンネルは開始しません。"
       },
       "sections": {}
     },
@@ -96217,7 +96217,6 @@
         "Name this deployment shows under in Armada.Proxy, for example home-lab. Leave blank to let Armada derive a stable one from this machine.": "Name, unter dem diese Installation in Armada.Proxy erscheint, z. B. home-lab. Leer lassen, damit Armada einen stabilen Namen aus diesem Rechner ableitet.",
         "Extra admission token, needed only when the proxy requires instance enrollment. Leave blank otherwise. Stored as a secret.": "Zusätzliches Zulassungstoken, nur nötig, wenn der Proxy eine Registrierung der Instanz verlangt. Sonst leer lassen. Wird als Geheimnis gespeichert.",
         "Press and hold to show the enrollment token; it hides again when you let go.": "Gedrückt halten, um das Registrierungstoken anzuzeigen; beim Loslassen wird es wieder verborgen.",
-        "Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. Blank means armadaadmin, so change it.": "Gemeinsames Geheimnis, mit dem sich dieser Admiral bei Armada.Proxy anmeldet; dasselbe Passwort entsperrt den Browserzugriff über den Proxy. Leer bedeutet armadaadmin, daher ändern.",
         "Press and hold to show the shared password; it hides again when you let go.": "Gedrückt halten, um das gemeinsame Passwort anzuzeigen; beim Loslassen wird es wieder verborgen.",
         "Seconds to wait for the tunnel connection to open before the attempt counts as failed and a retry is scheduled (default 15, 5-300).": "Sekunden, die auf das Öffnen der Tunnelverbindung gewartet wird, bevor der Versuch als fehlgeschlagen gilt und ein neuer Versuch geplant wird (Standard 15, 5-300).",
         "Seconds between tunnel heartbeats that keep the connection alive and measure latency (default 30, 5-300).": "Sekunden zwischen Tunnel-Heartbeats, die die Verbindung aufrechterhalten und die Latenz messen (Standard 30, 5-300).",
@@ -104895,7 +104894,6 @@
         "Optional bootstrap token": "Optionales Bootstrap-Token",
         "Instance Enrollment Token": "Instanz-Registrierungstoken",
         "Optional extra admission token used only when Armada.Proxy requires instance enrollment tokens.": "Optionales Zusatztoken, nur nötig, wenn Armada.Proxy Registrierungstoken verlangt.",
-        "Defaults to armadaadmin": "Standard: armadaadmin",
         "Proxy Shared Password": "Gemeinsames Proxy-Passwort",
         "Shared secret used to authenticate this Armada instance to Armada.Proxy and to unlock Armada.Proxy browser access.": "Gemeinsames Geheimnis, das diese Armada-Instanz bei Armada.Proxy authentifiziert und den Browserzugang freischaltet.",
         "Connect Timeout (seconds)": "Verbindungs-Timeout (Sekunden)",
@@ -110345,7 +110343,9 @@
         "Captain {{captain}} is waiting for permission to run {{tool}} in a conversation. An admin must decide it.": "Der Captain {{captain}} wartet in einer Unterhaltung auf die Berechtigung, {{tool}} auszuführen. Ein Administrator muss darüber entscheiden.",
         "The captain this rule applies to, in both its missions and its conversations.": "Der Captain, für den diese Regel gilt, sowohl in seinen Missionen als auch in seinen Unterhaltungen.",
         "Default policies for conversations and missions, owner approval, and the request timeout are server settings.": "Die Standardrichtlinien für Unterhaltungen und Missionen, die Genehmigung durch Besitzer und das Zeitlimit für Anfragen sind Servereinstellungen.",
-        "Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.": "Wo die Regel gilt: Global erfasst jeden Captain im Mandanten, Repository erfasst Missionen auf einem Repository, Captain erfasst einen Captain (Missionen und Unterhaltungen), Mitarbeiter erfasst einen Mitarbeiter auf jedem Captain."
+        "Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.": "Wo die Regel gilt: Global erfasst jeden Captain im Mandanten, Repository erfasst Missionen auf einem Repository, Captain erfasst einen Captain (Missionen und Unterhaltungen), Mitarbeiter erfasst einen Mitarbeiter auf jedem Captain.",
+        "Required: the password of your proxy": "Erforderlich: das Passwort Ihres Proxys",
+        "Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. The tunnel does not start without it.": "Gemeinsames Geheimnis, mit dem sich dieser Admiral bei Armada.Proxy anmeldet; dasselbe Passwort entsperrt den Browserzugriff über den Proxy. Ohne es startet der Tunnel nicht."
       },
       "sections": {}
     },
@@ -114503,7 +114503,6 @@
         "Name this deployment shows under in Armada.Proxy, for example home-lab. Leave blank to let Armada derive a stable one from this machine.": "Nom sous lequel ce déploiement apparaît dans Armada.Proxy, par exemple home-lab. Laissez vide pour qu'Armada en dérive un nom stable à partir de cette machine.",
         "Extra admission token, needed only when the proxy requires instance enrollment. Leave blank otherwise. Stored as a secret.": "Jeton d'admission supplémentaire, nécessaire uniquement lorsque le proxy exige l'inscription des instances. Laissez vide sinon. Stocké comme secret.",
         "Press and hold to show the enrollment token; it hides again when you let go.": "Maintenez appuyé pour afficher le jeton d'inscription ; il se masque de nouveau lorsque vous relâchez.",
-        "Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. Blank means armadaadmin, so change it.": "Secret partagé utilisé par cet Amiral pour se connecter à Armada.Proxy ; le même mot de passe déverrouille l'accès par navigateur via le proxy. Vide signifie armadaadmin : changez-le donc.",
         "Press and hold to show the shared password; it hides again when you let go.": "Maintenez appuyé pour afficher le mot de passe partagé ; il se masque de nouveau lorsque vous relâchez.",
         "Seconds to wait for the tunnel connection to open before the attempt counts as failed and a retry is scheduled (default 15, 5-300).": "Secondes d'attente de l'ouverture de la connexion du tunnel avant que la tentative soit considérée comme échouée et qu'une nouvelle tentative soit planifiée (15 par défaut, 5-300).",
         "Seconds between tunnel heartbeats that keep the connection alive and measure latency (default 30, 5-300).": "Secondes entre deux heartbeats du tunnel, qui maintiennent la connexion et mesurent la latence (30 par défaut, 5-300).",
@@ -123181,7 +123180,6 @@
         "Optional bootstrap token": "Token d'amorçage facultatif",
         "Instance Enrollment Token": "Token d'inscription de l'instance",
         "Optional extra admission token used only when Armada.Proxy requires instance enrollment tokens.": "Token d'admission supplémentaire facultatif, utile seulement si Armada.Proxy exige des tokens d'inscription.",
-        "Defaults to armadaadmin": "Par défaut : armadaadmin",
         "Proxy Shared Password": "Mot de passe partagé du proxy",
         "Shared secret used to authenticate this Armada instance to Armada.Proxy and to unlock Armada.Proxy browser access.": "Secret partagé qui authentifie cette instance auprès d'Armada.Proxy et déverrouille l'accès navigateur.",
         "Connect Timeout (seconds)": "Délai de connexion (secondes)",
@@ -128629,7 +128627,9 @@
         "Captain {{captain}} is waiting for permission to run {{tool}} in a conversation. An admin must decide it.": "Le capitaine {{captain}} attend l'autorisation d'exécuter {{tool}} dans une conversation. Un administrateur doit décider.",
         "The captain this rule applies to, in both its missions and its conversations.": "Le capitaine auquel s'applique cette règle, dans ses missions comme dans ses conversations.",
         "Default policies for conversations and missions, owner approval, and the request timeout are server settings.": "Les politiques par défaut des conversations et des missions, l'approbation par le propriétaire et le délai d'expiration des demandes sont des paramètres du serveur.",
-        "Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.": "Portée de la règle : Global couvre chaque capitaine du locataire, Dépôt couvre les missions d'un dépôt, Capitaine couvre un capitaine (missions et conversations), Employé couvre un employé sur tous les capitaines."
+        "Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.": "Portée de la règle : Global couvre chaque capitaine du locataire, Dépôt couvre les missions d'un dépôt, Capitaine couvre un capitaine (missions et conversations), Employé couvre un employé sur tous les capitaines.",
+        "Required: the password of your proxy": "Obligatoire : le mot de passe de votre proxy",
+        "Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. The tunnel does not start without it.": "Secret partagé utilisé par cet Amiral pour se connecter à Armada.Proxy ; le même mot de passe déverrouille l'accès par navigateur via le proxy. Sans lui, le tunnel ne démarre pas."
       },
       "sections": {}
     },
@@ -132787,7 +132787,6 @@
         "Name this deployment shows under in Armada.Proxy, for example home-lab. Leave blank to let Armada derive a stable one from this machine.": "Nome con cui questa installazione compare in Armada.Proxy, ad esempio home-lab. Lascia vuoto perché Armada ne derivi uno stabile da questa macchina.",
         "Extra admission token, needed only when the proxy requires instance enrollment. Leave blank otherwise. Stored as a secret.": "Token di ammissione aggiuntivo, necessario solo quando il proxy richiede la registrazione dell'istanza. Altrimenti lascia vuoto. Memorizzato come segreto.",
         "Press and hold to show the enrollment token; it hides again when you let go.": "Tieni premuto per mostrare il token di registrazione; si nasconde di nuovo quando rilasci.",
-        "Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. Blank means armadaadmin, so change it.": "Segreto condiviso che questo Ammiraglio usa per accedere ad Armada.Proxy; la stessa password sblocca l'accesso dal browser tramite il proxy. Vuoto significa armadaadmin, quindi cambiala.",
         "Press and hold to show the shared password; it hides again when you let go.": "Tieni premuto per mostrare la password condivisa; si nasconde di nuovo quando rilasci.",
         "Seconds to wait for the tunnel connection to open before the attempt counts as failed and a retry is scheduled (default 15, 5-300).": "Secondi di attesa per l'apertura della connessione del tunnel prima che il tentativo sia considerato non riuscito e venga pianificato un nuovo tentativo (predefinito 15, 5-300).",
         "Seconds between tunnel heartbeats that keep the connection alive and measure latency (default 30, 5-300).": "Secondi tra gli heartbeat del tunnel che mantengono attiva la connessione e misurano la latenza (predefinito 30, 5-300).",
@@ -141465,7 +141464,6 @@
         "Optional bootstrap token": "Token di bootstrap facoltativo",
         "Instance Enrollment Token": "Token di registrazione istanza",
         "Optional extra admission token used only when Armada.Proxy requires instance enrollment tokens.": "Token di ammissione aggiuntivo facoltativo, usato solo se Armada.Proxy richiede token di registrazione.",
-        "Defaults to armadaadmin": "Predefinito: armadaadmin",
         "Proxy Shared Password": "Password condivisa del proxy",
         "Shared secret used to authenticate this Armada instance to Armada.Proxy and to unlock Armada.Proxy browser access.": "Segreto condiviso che autentica questa istanza presso Armada.Proxy e sblocca l'accesso dal browser.",
         "Connect Timeout (seconds)": "Timeout di connessione (secondi)",
@@ -146913,7 +146911,9 @@
         "Captain {{captain}} is waiting for permission to run {{tool}} in a conversation. An admin must decide it.": "Il capitano {{captain}} attende il permesso di eseguire {{tool}} in una conversazione. Deve decidere un amministratore.",
         "The captain this rule applies to, in both its missions and its conversations.": "Il capitano a cui si applica questa regola, sia nelle sue missioni sia nelle sue conversazioni.",
         "Default policies for conversations and missions, owner approval, and the request timeout are server settings.": "I criteri predefiniti delle conversazioni e delle missioni, l'approvazione del proprietario e il timeout delle richieste sono impostazioni del server.",
-        "Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.": "Dove si applica la regola: Global copre tutti i capitani del tenant, Vessel copre le missioni su un repository, Captain copre un capitano (missioni e conversazioni), Employee copre un dipendente su tutti i capitani."
+        "Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.": "Dove si applica la regola: Global copre tutti i capitani del tenant, Vessel copre le missioni su un repository, Captain copre un capitano (missioni e conversazioni), Employee copre un dipendente su tutti i capitani.",
+        "Required: the password of your proxy": "Obbligatoria: la password del tuo proxy",
+        "Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. The tunnel does not start without it.": "Segreto condiviso che questo Ammiraglio usa per accedere ad Armada.Proxy; la stessa password sblocca l'accesso dal browser tramite il proxy. Senza, il tunnel non si avvia."
       },
       "sections": {}
     }

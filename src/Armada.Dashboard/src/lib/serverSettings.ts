@@ -131,7 +131,7 @@ export function getDefaultRemoteControlSettings(): RemoteControlSettings {
     tunnelUrl: DEFAULT_REMOTE_TUNNEL_URL,
     instanceId: null,
     enrollmentToken: null,
-    password: 'armadaadmin',
+    password: null,
     connectTimeoutSeconds: 15,
     heartbeatIntervalSeconds: 30,
     reconnectBaseDelaySeconds: 5,
