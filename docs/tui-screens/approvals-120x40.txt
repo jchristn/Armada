@@ -4,7 +4,7 @@
 |  Dashboard           |# Needs You  (2 waiting)  Decisions only                                F5 Refresh  Enter Open #
 |  Executives          |#                                                                                              #
 |- OPERATIONS          |#>   Mission review       Review: Add retry to webhook sender                         just now #
-|>  Needs You       !4 |#    Waiting 12m   [Approve] a  [Conditionally Approve] c  [More Work Required] m  [Deny] d    #
+|>  Needs You       !4 |#    Waiting 12m   [Approve] a  [Conditionally Approve] c  [More Work Required] m  [Deny] d  + #
 |   Dispatch           |#    Deployment approval  Deploy to Staging: Release v1.0.0-rc1                       just now #
 |   Fleet Actions      |#    v1.0.0-rc1   [Approve] a  [Deny] d  [Snooze] z                                            #
 |   Missions           |#                                                                                              #

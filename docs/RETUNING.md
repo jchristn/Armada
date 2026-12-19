@@ -11,7 +11,7 @@ work, or replayed against finished work, before it is used for everything.
 | `Instructions` | The text of the employee's prompt, or which prompt template it uses |
 | `Duties` | The duties it is picked for |
 | `Routing` | Default captain, captain priorities, tier-up ladder, selection strategy, availability and exhaustion policy, first-response timeout, stage budget and overrun action |
-| `Skills` | The skills attached to it. Not available yet: a retune that names skills is refused |
+| `Skills` | The skills attached to it (`SkillIds`, the whole list). See [SKILLS.md](SKILLS.md) |
 | `Envelope` | The largest task it does reliably. Set with `set_employee_envelope`, not with a retune; see [WORK_BREAKDOWN.md](WORK_BREAKDOWN.md) |
 | `StandingOrder` | What the employee's [standing orders](STANDING_ORDERS.md) ask of it: created and edited with the standing order tools, not with `retune_employee` |
 | `WakeTuning` | When its orders wake it (schedule, pause, resume, wake now), and its `TurnSettings`: history length and time limits |

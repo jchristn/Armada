@@ -2,8 +2,8 @@ import { useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { authenticateBiometric } from '../auth/biometrics';
-import { LEGACY_HOME, legacyPathWorks } from '../contract/legacyRoutes';
-import { contractMode } from '../contract/serverContract';
+import { LEGACY_HOME } from '../contract/legacy/routes';
+import { opensHere } from '../contract/legacy/server';
 import { useLocale } from '../i18n/LocaleContext';
 import { useApprovals } from '../notifications/ApprovalsContext';
 import { useNotifications } from '../notifications/NotificationContext';
@@ -29,8 +29,7 @@ export interface PushResponseHandlerProps {
  */
 export function PushResponseHandler({ verify = authenticateBiometric }: PushResponseHandlerProps) {
   const { pending, takePending } = usePush();
-  const { activeProfile, contract } = useAuth();
-  const legacy = contractMode(contract) === 'legacy';
+  const { activeProfile } = useAuth();
   const { pushToast } = useNotifications();
   const { decide } = useApprovals();
   const { t } = useLocale();
@@ -64,12 +63,12 @@ export function PushResponseHandler({ verify = authenticateBiometric }: PushResp
         }
         // A 1.x Admiral also sends pushes about screens that need 2.0: those open Needs You.
         const path = current.payload.path;
-        if (path) router.push((legacy && !legacyPathWorks(path) ? LEGACY_HOME : path) as Href);
+        if (path) router.push((opensHere(path) ? path : LEGACY_HOME) as Href);
       } finally {
         busyRef.current = false;
       }
     })();
-  }, [pending, takePending, activeProfile, legacy, verify, pushToast, decide, router, t]);
+  }, [pending, takePending, activeProfile, verify, pushToast, decide, router, t]);
 
   return <PushApprovalReviewSheet payload={review} onClose={closeReview} />;
 }

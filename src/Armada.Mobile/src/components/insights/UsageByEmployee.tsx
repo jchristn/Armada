@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { exportInsights, getInsightsCost } from 'armada-ai-client';
+import { exportInsights, exportInsightsJson, getInsightsCost } from 'armada-ai-client';
 import { INSIGHT_RANGES, insightRowName, insightSentence, insightTable, insightText } from '@dashboard/lib/insights';
 import { useRouter, type Href } from 'expo-router';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -35,10 +35,12 @@ export function UsageByEmployee() {
   const table = insightTable(data, 'by_employee');
   const rows = (table?.rows ?? []).filter((row) => (row.values.tokens?.value ?? 0) > 0);
 
-  async function share() {
+  async function share(json: boolean) {
     setSharing(true);
     try {
-      await shareTextFile(`armada-usage-by-employee-${exportTimestamp()}.csv`, await exportInsights('Cost', query), 'text/csv');
+      const name = `armada-usage-by-employee-${exportTimestamp()}`;
+      if (json) await shareTextFile(`${name}.json`, JSON.stringify(await exportInsightsJson('Cost', query), null, 2), 'application/json');
+      else await shareTextFile(`${name}.csv`, await exportInsights('Cost', query), 'text/csv');
     } catch (err: unknown) {
       pushToast('error', errorText(err, t('Export failed.')));
     } finally {
@@ -72,7 +74,8 @@ export function UsageByEmployee() {
               })}
               {!all && rows.length > FIRST_ROWS ? <Button label={t('Show all')} variant="ghost" onPress={() => setAll(true)} testID="usage-employee-all" /> : null}
               {table.note ? <AppText variant="caption" muted style={resourceStyles.pad}>{insightSentence(t, table.note)}</AppText> : null}
-              <Button label={t('Share as CSV')} icon="share-outline" variant="ghost" busy={sharing} onPress={() => void share()} testID="usage-employee-share" />
+              <Button label={t('Share as CSV')} icon="share-outline" variant="ghost" busy={sharing} onPress={() => void share(false)} testID="usage-employee-share" />
+              <Button label={t('Share as JSON')} icon="share-outline" variant="ghost" disabled={sharing} onPress={() => void share(true)} testID="usage-employee-share-json" />
             </View>
           )) : null}
       </InsightCard>

@@ -1,7 +1,7 @@
-import type { InsightsQuery, InsightTable } from 'armada-ai-client/types/models';
+import type { InsightsQuery, InsightTable, InsightValue } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import type { Translate } from '../../lib/deploymentApprovalLabel';
-import { insightPart, insightRowHref, insightRowName, insightSentence, insightTable, insightText, RELEASE_END_LABEL, WINDOW_LABEL, type InsightsTab } from '../../lib/insights';
+import { insightPart, insightRowHref, insightRowName, insightSentence, insightTable, insightText, NOTHING_TIMED, RELEASE_END_LABEL, WINDOW_LABEL, type InsightsTab } from '../../lib/insights';
 import { useInsights, type InsightWords } from '../../lib/useInsights';
 import AttentionHeatmap from './AttentionHeatmap';
 import BarRows from './BarRows';
@@ -52,7 +52,7 @@ function AttentionPanel({ query, words, turn, nameOf }: InsightsPanelProps) {
         </ChartCard>
         <ChartCard chart="attentionHeatmap" read={read} query={zoned} words={words} rowLabel={t('Hour')} drawable={counted('attentionActs')}>{(table, label) => <AttentionHeatmap table={table} label={label} />}</ChartCard>
         <ChartCard chart="escalationFunnel" read={escalations} query={query} words={words} rowLabel={t('Settled by')}>
-          {(table, label) => <BarRows label={label} rows={table.rows.map((row) => ({ key: row.key, label: insightRowName(t, table, row), value: row.values.escalations, detail: `${words.name('escalationAnswerTime')}: ${insightText(t, row.values.escalationAnswerTime)}` }))} />}
+          {(table, label) => <BarRows label={label} rows={table.rows.map((row) => ({ key: row.key, label: insightRowName(t, table, row), value: row.values.escalations, detail: timed(t, words.name('escalationAnswerTime'), row.values.escalationAnswerTime) }))} />}
         </ChartCard>
         <TableCard read={read} query={zoned} table="by_kind" words={words} title={t('Attention by kind')} rowLabel={t('Kind')} />
         <TableCard read={read} query={zoned} table="by_executive" words={words} title={t('Attention by organization')} rowLabel={t('Organization')} />
@@ -191,7 +191,7 @@ function PublishingPanel({ query, words, turn }: InsightsPanelProps) {
           {(table, label) => (
             <BarRows
               label={label}
-              rows={table.rows.slice(0, DRAWN).map((row) => ({ key: row.key, label: `${row.name ?? row.key} (${t(RELEASE_END_LABEL[row.group ?? ''] ?? row.group ?? '')})`, to: insightRowHref(table.id, row.key), value: row.values.releaseDuration, detail: `${words.name('releaseDelay')}: ${insightText(t, row.values.releaseDelay)}` }))}
+              rows={table.rows.slice(0, DRAWN).map((row) => ({ key: row.key, label: `${row.name ?? row.key} (${t(RELEASE_END_LABEL[row.group ?? ''] ?? row.group ?? '')})`, to: insightRowHref(table.id, row.key), value: row.values.releaseDuration, detail: timed(t, words.name('releaseDelay'), row.values.releaseDelay) }))}
             />
           )}
         </ChartCard>
@@ -200,6 +200,11 @@ function PublishingPanel({ query, words, turn }: InsightsPanelProps) {
       </div>
     </>
   );
+}
+
+/** A time under a bar. A bar with nothing to time has no line. */
+function timed(t: Translate, name: string, value: InsightValue | undefined): string | undefined {
+  return value?.unavailable && value.unavailableReason === NOTHING_TIMED ? undefined : `${name}: ${insightText(t, value)}`;
 }
 
 /** The logins with no reading, once for each reason. */
@@ -227,7 +232,7 @@ function CapacityPanel({ query, words, turn, nameOf }: InsightsPanelProps) {
               label={label} full={1}
               rows={table.rows.filter((row) => !row.values.allowanceUsed?.unavailable).map((row) => ({
                 key: `${row.key}-${row.group}`, label: `${insightRowName(t, table, row)}, ${t(WINDOW_LABEL[row.group ?? ''] ?? row.group ?? '')}`, to: insightRowHref(table.id, row.key), value: row.values.allowanceUsed,
-                detail: <>{words.name('windowResetsIn')}: {insightText(t, row.values.windowResetsIn)}. {words.name('windowRunsOutIn')}: {insightText(t, row.values.windowRunsOutIn)}</>,
+                detail: <>{words.name('windowResetsIn')}: {insightText(t, row.values.windowResetsIn)}. {row.values.windowRunsOutIn?.unavailable ? insightSentence(t, row.values.windowRunsOutIn.unavailableReason ?? '') : <>{words.name('windowRunsOutIn')}: {insightText(t, row.values.windowRunsOutIn)}</>}</>,
               }))}
               missing={unread(table, t)}
             />

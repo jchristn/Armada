@@ -25,18 +25,24 @@ export default function InsightsTable({ table, words, label, rowLabel, hidden = 
   const { t } = useLocale();
   const bucketLabel = useBucketLabel();
   const [sort, setSort] = useState<{ field: string; dir: 'asc' | 'desc' } | null>(null);
+  const [showIdle, setShowIdle] = useState(false);
+  // A long list of people of whom most did nothing hides the few who did. The count stays, and one press shows them.
+  const idle = useMemo(() => (PEOPLE_TABLES.has(table.id) ? table.rows.filter(isIdle).length : 0), [table]);
+  const foldable = idle >= FOLD_FROM && idle < table.rows.length;
+  const folded = foldable && !showIdle;
   const rows = useMemo(() => {
-    if (!sort) return table.rows;
+    const shown = folded ? table.rows.filter((row) => !isIdle(row)) : table.rows;
+    if (!sort) return shown;
     const side = sort.dir === 'asc' ? 1 : -1;
     const read = (row: InsightRow) => row.values[sort.field]?.value ?? null;
-    return [...table.rows].sort((a, b) => {
+    return [...shown].sort((a, b) => {
       if (sort.field === 'name') return side * (a.name ?? a.key).localeCompare(b.name ?? b.key);
       const [left, right] = [read(a), read(b)];
       // A row without a number goes last either way: it is not the lowest.
       if (left === null || right === null) return left === right ? 0 : left === null ? 1 : -1;
       return side * (left - right);
     });
-  }, [table.rows, sort]);
+  }, [table.rows, sort, folded]);
   const stacked = table.rows.some((row) => row.bucket && row.group && row.bucket === row.key);
   const timed = table.rows.some((row) => row.bucket);
   const grouped = !stacked && table.rows.some((row) => row.group);
@@ -78,9 +84,24 @@ export default function InsightsTable({ table, words, label, rowLabel, hidden = 
         sort={{ field: sort?.field ?? '', dir: sort?.dir ?? 'desc', onSort: (field) => setSort((held) => ({ field, dir: held?.field === field ? (held.dir === 'asc' ? 'desc' : 'asc') : field === 'name' ? 'asc' : 'desc' })) }}
         emptyMessage={t('Nothing in this time.')}
       />
+      {foldable && (
+        <p className="insight-note"><button type="button" className="btn btn-sm" aria-expanded={!folded} onClick={() => setShowIdle(folded)}>
+          {folded ? t('{count, plural, one {Show one more with nothing in this time} other {Show # more with nothing in this time}}', { count: idle }) : t('Hide those with nothing in this time')}
+        </button></p>
+      )}
       {table.dropped > 0 && <p className="text-dim insight-note">{t('{count, plural, one {One more row is not shown.} other {# more rows are not shown.}} Filter, or save the table as a file to see all.', { count: table.dropped })}</p>}
     </>
   );
+}
+
+/** Tables with a row for everybody, also for who did nothing. */
+const PEOPLE_TABLES = new Set(['by_employee', 'by_author', 'by_subtree']);
+const FOLD_FROM = 3;
+
+/** Whether everything that was counted in a row is zero. A row that only lacks numbers is not idle: nobody knows. */
+function isIdle(row: InsightRow): boolean {
+  const counted = Object.values(row.values).filter((value) => !value.unavailable);
+  return counted.length > 0 && counted.every((value) => !value.numerator && !value.denominator && !value.value);
 }
 
 /** What the group of a row is, by table. */

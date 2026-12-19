@@ -45,11 +45,12 @@ Insights is in the sidebar under Activity. The Overview answers the five questio
 tab has its headline numbers, then its charts.
 
 - **A chart** shows its definition under its title and its number in the reporting matrix (`R41`). Chart and Table switch between
-  the picture and the same numbers as a table. The menu saves its numbers as CSV with the range and filters of the page, copies it
-  as an image and, for an administrator, opens the dashboard in Grafana that shows the same thing.
+  the picture and the same numbers as a table. The menu saves its numbers as CSV or JSON with the range and filters of the page,
+  copies it as an image and, for an administrator, opens the dashboard in Grafana that shows the same thing.
 - **Not counted is not zero.** A day that was not rolled up is hatched and named "Not counted". A rate with fewer than five cases
   is written as its counts and has no point.
 - **An interval** is drawn as a line through the point. Two lines that overlap show no difference.
+- **Employees with nothing in the range** are folded at the end of a table. One press shows them.
 - **Color is never the only sign.** Series also differ by pattern or shape, and a legend names them.
 - **Two measures never share one picture with two scales.** They stand one above the other over the same days.
 
@@ -64,6 +65,8 @@ Every value carries its counts, its interval, whether it is estimated, and the i
   is null.
 - **"Unavailable: ..."**: there is no number, and the reason says why. It never means zero. `Unavailable` is true and every number
   is null. Days from before the first rollup are unavailable too.
+- **A range before that was counted only in part** gives no count to compare with: a sum over 11 days is no sum of 30. Rates,
+  medians and the number of employees are still compared.
 - **Estimated**: a part of it is not measured, such as tokens that a runtime did not report. Cost is always an estimate.
 - **Better or worse** is said only when the two intervals do not overlap. Otherwise it is "no measurable change yet", however
   different the two rates look.
@@ -121,7 +124,17 @@ by default ([OPERATIONS.md](OPERATIONS.md#retention)), and no longer than a host
 ## Exports
 
 Every view exports with the filters you give it: `GET /api/v1/insights/{view}/export?format=csv` or `format=json`, and
-`--csv file.csv` in the CLI. The CSV has one line for each row and value, so that the interval, the flags and the reason stay with the
+the same table on every client:
+
+| Client | How |
+|---|---|
+| Dashboard | The menu of each chart and table: Save as CSV, Save as JSON |
+| Terminal UI | `e` for CSV and `j` for JSON, of the table on screen. The file name's ending decides |
+| CLI | `--csv file.csv`, or `--json` for every row on standard output. With `--limit` it answers only that many rows |
+| VS Code | Armada: Export Insights, as CSV or JSON |
+| Phone | Share as CSV or as JSON, under usage by employee |
+
+The CSV has one line for each row and value, so that the interval, the flags and the reason stay with the
 number. An unavailable value has an empty `Value`, not a zero.
 
 In a terminal too narrow for a whole table, the CLI continues it in a second block and shows a rate without its interval; a line below

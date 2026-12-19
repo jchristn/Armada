@@ -10,15 +10,13 @@ checkout are used. Background is in [docs/KUBERNETES.md](../docs/KUBERNETES.md).
 - [minikube](https://minikube.sigs.k8s.io/docs/start/) and `kubectl` on PATH.
 - About 6 GB of memory and 4 CPUs for the minikube node (`MINIKUBE_MEMORY`, `MINIKUBE_CPUS` change them). With the
   docker driver, Docker itself must have at least that much memory.
-- The onboarding image builds from `src/Armada.Onboarding/Dockerfile`. Until that exists, start.sh warns and the
-  onboarding pod does not start; the rest works.
 
 ## Start
 
 ```bash
 cd minikube
 ./start.sh            # first run: creates secrets.yaml from secrets.example.yaml and stops
-# edit secrets.yaml: set ARMADA_INITIAL_ADMIN_PASSWORD and ARMADA_PROXY_PASSWORD
+# edit secrets.yaml: set ARMADA_INITIAL_ADMIN_PASSWORD, ARMADA_PROXY_PASSWORD, and ARMADA_MASTER_KEY (openssl rand -base64 32)
 ./start.sh            # starts minikube, builds the images into it, applies, waits, prints the URLs
 ```
 
@@ -60,8 +58,8 @@ Sign in to the Admiral as `admin@armada` with the password from `secrets.yaml`.
 ## Connect the onboarding service
 
 The onboarding service calls the Admiral with a sysadmin bearer token, which exists only after the Admiral's first
-start. Sign in to the Admiral, create a user for the onboarding service with sysadmin rights, sign in as it, create a
-credential under Server > Credentials, and put the token in `ARMADA_ONBOARDING_ADMIRAL_TOKEN` in `secrets.yaml`. Then:
+start. Sign in to the Admiral, create a user for the onboarding service with sysadmin rights, sign in as it, run
+`armada token create --kind provisioning`, and put the token in `ARMADA_ONBOARDING_ADMIRAL_TOKEN` in `secrets.yaml`. Then:
 
 ```bash
 kubectl --context armada apply -f secrets.yaml

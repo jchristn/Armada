@@ -1,5 +1,4 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { apiErrorMessage, exportInsights } from 'armada-ai-client';
 import type { InsightsQuery, InsightTable } from 'armada-ai-client/types/models';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
@@ -9,9 +8,9 @@ import { INSIGHT_CHARTS, insightSentence, insightTable, type InsightChart, type 
 import { grafanaUrl } from '../../lib/observability';
 import type { InsightsRead, InsightWords } from '../../lib/useInsights';
 import ActionMenu from '../shared/ActionMenu';
-import { saveBlob } from '../shared/saveBlob';
 import { ErrorState, LoadingState } from '../shared/StateBlocks';
 import InsightsTable from './InsightsTable';
+import { useTableExport } from './useTableExport';
 
 interface ChartCardProps {
   chart: InsightChartKey;
@@ -39,14 +38,10 @@ export default function ChartCard({ chart: key, read, query, words, rowLabel, al
   const body = useRef<HTMLDivElement>(null);
   const chart: InsightChart = INSIGHT_CHARTS[key];
   const title = t(chart.title);
+  const saves = useTableExport(chart.view, chart.table, query);
   const table = insightTable(read.report, chart.table);
   const empty = !table || table.rows.length === 0 || (drawable ? !drawable(table) : false);
 
-  const save = () => {
-    exportInsights(chart.view, { ...query, table: chart.table })
-      .then((csv) => saveBlob(new Blob([csv], { type: 'text/csv' }), `armada-insights-${chart.view.toLowerCase()}-${chart.table}.csv`))
-      .catch((error: unknown) => pushToast('error', apiErrorMessage(error, t('The file could not be made.'))));
-  };
   const copy = () => {
     void copyOrDownloadSvgImage(body.current?.querySelector<SVGSVGElement>('svg[role="img"]') ?? null, { background: 'var(--bg-card)', fileName: `armada-${chart.matrix ?? chart.table}.png`, altText: title })
       .then((result) => pushToast(result === 'failed' ? 'error' : 'success', result === 'copied' ? t('The chart was copied.') : result === 'downloaded' ? t('The chart was saved as a file.') : t('The chart could not be copied.')));
@@ -64,7 +59,7 @@ export default function ChartCard({ chart: key, read, query, words, rowLabel, al
             </div>
           )}
           <ActionMenu id={`insight-${key}`} items={[
-            { label: 'Save as CSV', onClick: save },
+            ...saves,
             ...(asTable || empty ? [] : [{ label: 'Copy as an image', onClick: copy }]),
             ...(isAdmin && chart.grafana ? [{ label: 'Open in Grafana', onClick: () => { window.open(`${grafanaUrl()}/d/${chart.grafana}`, '_blank', 'noopener'); } }] : []),
           ]} />

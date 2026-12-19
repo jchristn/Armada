@@ -213,7 +213,8 @@ namespace Armada.Server
 
         private static bool IsOpen(string path)
         {
-            if (OperatingSystem.IsWindows()) return false;
+            // A container has no other accounts, and a mounted file keeps the mode its mount gave it.
+            if (OperatingSystem.IsWindows() || HostIdentityReader.Current.InContainer) return false;
             const UnixFileMode others = UnixFileMode.GroupRead | UnixFileMode.OtherRead | UnixFileMode.GroupWrite | UnixFileMode.OtherWrite;
             return (File.GetUnixFileMode(path) & others) != 0;
         }

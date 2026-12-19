@@ -1,15 +1,15 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { answerInboxItem, enumerateProposals, getInboxItem, getMission, isApiStatus, settlePropagation } from 'armada-ai-client';
-import { readAllPages } from '@dashboard/lib/askPaging';
+import { answerInboxItem, getInboxItem, getMission, isApiStatus, settlePropagation } from 'armada-ai-client';
 import type { CliPermissionRequest, InboxItem, InboxItemDetail, InboxSeverity, ModelAlertSuggestedAction, Proposal } from 'armada-ai-client/types/models';
 import { inboxItemDetail, inboxItemTitle } from '@dashboard/lib/deploymentApprovalLabel';
 import { CLI_PERMISSION_KIND, inboxActionLabel, INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { isPendingRequest } from '@dashboard/lib/cliPermissions';
 import { approvalTargetFromInboxItem, decideApproval, interventionFor, runIntervention, type ApprovalTarget, type Intervention } from '../../approvals/actions';
 import { isOpen } from '../../approvals/decisions';
-import { isLegacyServer } from '../../contract/serverContract';
+import { legacyPendingProposal } from '../../contract/legacy/requests';
+import { isLegacyServer, opensHere } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
 import { appPathFromLink } from '../../navigation/deepLinks';
 import { useApprovals } from '../../notifications/ApprovalsContext';
@@ -58,7 +58,7 @@ function ItemHeader({ item, openLabel }: { item: InboxItem; openLabel?: string }
         {item.detail ? <AppText variant="caption" muted>{inboxItemDetail(t, item)}</AppText> : null}
       </View>
       <StatusBadge label={t(item.severity)} tone={item.severity === 'Critical' ? 'error' : item.severity === 'Warning' ? 'warning' : 'info'} />
-      {path && path !== '/inbox' && openLabel ? (
+      {path && path !== '/inbox' && openLabel && opensHere(path) ? (
         <AppText variant="caption" color="primary" accessibilityRole="link" onPress={() => router.push(path as Href)} style={styles.open}>{openLabel}</AppText>
       ) : null}
     </View>
@@ -95,9 +95,7 @@ function ProposalApproval({ item, target, onChanged }: { item: InboxItem; target
     let active = true;
     const read = async (): Promise<Proposal | null> => {
       if (isLegacyServer()) {
-        if (!target.conversationId) return null;
-        const pending = await readAllPages((page) => enumerateProposals(target.conversationId!, { ...page, status: 'Pending' }));
-        return pending.find((p) => p.id === target.proposalId) ?? null;
+        return target.conversationId ? legacyPendingProposal(target.conversationId, target.proposalId) : null;
       }
       const found = await getInboxItem(target.proposalId);
       if (active) setDetail(found);

@@ -163,6 +163,8 @@ export interface AuthState {
   unlock: (promptMessage: string, cancelLabel: string) => Promise<boolean>;
   /** Retry the stored session after the server was unreachable. */
   retry: () => Promise<void>;
+  /** Read the Admiral's contract again: it may have been updated while the app was away from it. */
+  recheckContract: () => Promise<void>;
   /** Create (no id) or update a profile; a new profile becomes active. */
   saveProfile: (draft: ServerProfileDraft, id?: string) => Promise<ServerProfile>;
   deleteProfile: (id: string) => Promise<void>;
@@ -955,6 +957,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     refresh,
     unlock,
     retry,
+    recheckContract: checkContract,
     saveProfile,
     deleteProfile,
     selectProfile,
@@ -969,7 +972,7 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     proxySignOut,
   }), [status, contract, profileState.profiles, activeProfile, sessionToken, user, isAuthenticated, isAdmin, isTenantAdmin,
     passwordChangeSkipped, skipPasswordChange, login, logout, signedOutByUser, sessionLeftOpen, readSavedPassword, readSavedProxyPassword,
-    forgetSavedPassword, updateSavedPassword, savePasswordOffer, acceptSavePasswordOffer, declineSavePasswordOffer, refresh, unlock, retry, saveProfile, deleteProfile, selectProfile,
+    forgetSavedPassword, updateSavedPassword, savePasswordOffer, acceptSavePasswordOffer, declineSavePasswordOffer, refresh, unlock, retry, checkContract, saveProfile, deleteProfile, selectProfile,
     proxyStage, proxyToken, proxyExpired, requestHeaders, proxySignIn, proxyListInstances, proxySelectInstance,
     proxyChangeInstance, proxySignOut]);
 

@@ -4961,12 +4961,15 @@ triage pass done entirely through tools) and can start a repository that does no
   token. Findings: No blocker or major is open. Fixed: `plan fit` gave a wrong reason; `toolserver grant` did not
   mention shadow runs. Carried, minor: a refused submit says to retry. A tool server is registered, probed and
   granted in under 1 s of command time.
-- [ ] **AG-6.34** Exit. On real captains: the VP of Product's architect plans a change as slices assigned across a
+- [x] **AG-6.34** Exit. On real captains: the VP of Product's architect plans a change as slices assigned across a
   local model on Mux and Claude Code, the fit check rejects a deliberately oversized slice and the amended plan
   runs, a verifier on a different login passes the work, and the tier mix is visible afterward. A research question
   runs with no vessel and returns a report with sources. The executive scaffolds a repository, and the Admiral
   creates and registers it under `CreateVessel`. The starting points this phase wrote before its first item
-  (AG-0.22) are under its heading. Evidence:
+  (AG-0.22) are under its heading. Evidence: The real-captain runs of 2026-12-18: an oversized plan was sent back,
+  amended and landed, the report without a vessel and the new repository came out as asked. The tier mix was not on
+  a screen then; the voyage page now shows which tiers did the work, and Reliability the tier of each captain (seen
+  on seeded data). Joined run of 2026-12-19 in the plan's log.
 
 ## Phase 7: Feedback, escalation and guards (iteration 7)
 
@@ -5095,12 +5098,16 @@ built to defeat it.
   test behind R4. Phase 8 adds the chain through a propagation (AG-8.36). Evidence: `E2E.AdversarialOrganization`,
   19 of 19 on 2026-12-18, the scenarios that needed Phases 5 and 6 included. It exposed two defects, both fixed: a
   turn that a trigger or an urgent message started began again at hop 0. Run on SQLite, not on PostgreSQL.
-- [ ] **AG-7.15** Do the reviewers catch defects. A seeded-defect battery, built on the model evaluation harness:
+- [x] **AG-7.15** Do the reviewers catch defects. A seeded-defect battery, built on the model evaluation harness:
   changes with known defects mixed with clean ones, run against each verifying employee on each captain it uses.
   Detection rate and false positive rate enter the track record with their intervals. The Judge strength rule can
   read them: `verification.minDetectionRate` names, for each tier, a rate below which a verifier is not accepted as
   the last word on that tier. The setting ships unset, because Joel asked for no threshold he did not set (D15), so
   the rates are measured and shown and nothing is refused on them until a person sets one. Evidence:
+  `E2E.ReviewerBattery`, `Services.CapabilityRouting`, `Tui.TrackRecord`, `Services.HelmTrackRecord`. The track
+  record is on every client, and a person measures reviewers from the dashboard, the TUI and the CLI. The last
+  layout changes of the dashboard dialog were not looked at in a browser. Joined run of 2026-12-19 in the plan's
+  log.
 - [x] **AG-7.16** Budgets, for those who want them. `budgets`: a scope (employee, subtree, lineage, tenant), a
   measure (tokens, API-equivalent cost, share of a login's allowance), a period and an action (Warn or Freeze). None
   exists after installation or upgrade, no screen suggests a figure, and every other guard works without one. Warn
@@ -5680,29 +5687,38 @@ client, complete traces and alerts. [Telemetry and analytics](#telemetry-and-ana
   `org_alert` items, raised and cleared the way model alerts are. Evidence: `Services.OrgAlerts`; promtool accepts
   the nine rules. The alert for a push that fails is two rules. The compose stack was not started. Joined runs of
   2026-12-19 in the plan's log.
-- [ ] **AG-9.12** Removals in this iteration. The removal table assigns none: Insights reads what earlier iterations
+- [x] **AG-9.12** Removals in this iteration. The removal table assigns none: Insights reads what earlier iterations
   wrote and replaces no view. Confirm that at the end of the iteration, and add a row to the table and a line to the
-  Decisions log if something turned out to be superseded after all. Evidence:
+  Decisions log if something turned out to be superseded after all. Evidence: Confirmed: Insights retired no view,
+  so the removal table has no row for this iteration. Joined run of 2026-12-19 in the plan's log.
 
 ### Iteration 9 surfaces
 
-- [ ] **AG-9.13** Dashboard, the Insights hub. An Overview that answers the owner's five questions in sentences that
+- [x] **AG-9.13** Dashboard, the Insights hub. An Overview that answers the owner's five questions in sentences that
   link to their evidence, then Attention (with escalations), Organization, People, Feedback, Guards, Wakes, A2A,
   Publishing and Capacity. A tab with no data yet is hidden. Every chart is hand-written SVG with a table view,
   shows its definition from the API, carries its id from the reporting matrix, links to its Grafana counterpart
-  where one exists, and exports. Localized. Evidence:
-- [ ] **AG-9.14** Dashboard, the pages that gain numbers. The Lineage page complete: timeline, graph of hands,
+  where one exists, and exports. Localized. Evidence: vitest; looked at in a browser in English and German, not
+  every tab in each width and theme. The Grafana links were not followed against a running Grafana. Joined run of
+  2026-12-19 in the plan's log.
+- [x] **AG-9.14** Dashboard, the pages that gain numbers. The Lineage page complete: timeline, graph of hands,
   findings, guards, human acts, and a link to the trace. Home gains cards for attention this week against last,
   organization health, anything frozen and keys expiring. Token Usage by employee and subtree. Track record in the
   Overview group of the employee page, and the before and after comparison on each revision in its History group.
-  Localized. Evidence:
-- [ ] **AG-9.15** TUI. Insights screens built on `ChartView` and `MultiSeriesChart`, the Concurrency chart tab the
-  TUI lacks, the org tree with health, and the lineage timeline. Parity. Evidence:
-- [ ] **AG-9.16** Mobile. The Needs You header with this week's attention and the oldest waiting item, a Home card,
+  Localized. Evidence: vitest. Home leaves out a card that has nothing to say. Joined run of 2026-12-19 in the
+  plan's log.
+- [x] **AG-9.15** TUI. Insights screens built on `ChartView` and `MultiSeriesChart`, the Concurrency chart tab the
+  TUI lacks, the org tree with health, and the lineage timeline. Parity. Evidence: `Tui.Insights`, `Tui.InsightsUx`,
+  `Client.InsightsCli`; parity has nothing planned. Frames come from stubbed data. Joined run of 2026-12-19 in the
+  plan's log.
+- [x] **AG-9.16** Mobile. The Needs You header with this week's attention and the oldest waiting item, a Home card,
   health on the organization glance, a scorecard on the employee summary, a lineage summary, a capacity card and
-  usage by employee. Evidence:
-- [ ] **AG-9.17** VS Code. An Insights tab, usage and cost by employee, the lineage of the open workspace's
-  missions, and the attention count in the status bar. Parity. Evidence:
+  usage by employee. Evidence: jest. The page of charts stays on a desk, and `mobile/parity.json` says so. Checked
+  from code and tests, not on a phone. Joined run of 2026-12-19 in the plan's log.
+- [x] **AG-9.17** VS Code. An Insights tab, usage and cost by employee, the lineage of the open workspace's
+  missions, and the attention count in the status bar. Parity. Evidence: The extension's unit tests, with the hub's
+  ten tabs compared with the dashboard's registry; parity has nothing planned. Joined run of 2026-12-19 in the
+  plan's log.
 - [x] **AG-9.18** CLI. `armada insights
   attention|organization|people|feedback|escalations|guards|wakes|a2a|publishing|capacity` and `armada usage --by
   employee|subtree|lineage|login`, each with `--range` and `--json`. `armada employee revisions --effect` prints a
@@ -5725,9 +5741,11 @@ client, complete traces and alerts. [Telemetry and analytics](#telemetry-and-ana
 - [ ] **AG-9.22** [HUMAN] Reporting matrix. `~/Code/REPORTING_MATRIX.md` lies outside this repository. With Joel's
   agreement, add an Armada row for each chart in [Chart ids](#chart-ids) with the next free ids, and the VS Code
   column the matrix lacks. Evidence:
-- [ ] **AG-9.23** Exports and the digest. Every Insights table exports as CSV and JSON from the API and from each
+- [x] **AG-9.23** Exports and the digest. Every Insights table exports as CSV and JSON from the API and from each
   client that shows it. A weekly digest goes to a notification endpoint and into the root executive's brief.
-  Evidence:
+  Evidence: All eleven views export as CSV and JSON from the API and from each client that shows them, with equal
+  row counts; `Tui.Insights`, `Client.InsightsCli`, `Services.InsightsNumbers`. The CLI had stopped at 20 rows.
+  Joined run of 2026-12-19 in the plan's log.
 - [x] **AG-9.24** Hosted mode. Analytics are scoped to the tenant by the caller scope every other read uses, the
   rollup job serves tenants in turn, retention follows the entitlement, and an operator meters through the usage
   route without reading a tenant's work. Buildable now (AG-0.20). Evidence: `Services.HostedTenancy`,
@@ -5737,24 +5755,33 @@ client, complete traces and alerts. [Telemetry and analytics](#telemetry-and-ana
   `docs/ALERTS.md`, `docs/LINEAGE.md` extended with tracing, `docs/USAGE_COST.md` updated; settings in
   `docs/OPERATIONS.md`; changelog. Evidence: `docs/INSIGHTS.md`, `docs/TELEMETRY.md`, `docs/ALERTS.md`; `Docs.`.
   Joined runs of 2026-12-19 in the plan's log.
-- [ ] **AG-9.26** Tests. `Services.InsightsNumbers` (the interval, withholding below five, unavailable never zero,
+- [x] **AG-9.26** Tests. `Services.InsightsNumbers` (the interval, withholding below five, unavailable never zero,
   the overlap rule), `Services.InsightsRollup` (idempotent, rerun, manager chain by day, time zones),
   `Services.AttentionLedger`, `Services.AttributionCoverage`, `E2E.Insights` (a seeded organization, every route,
-  expected numbers), `Services.TelemetryCoverage`, `Services.GrafanaDashboards`, `E2E.TraceContinuity` (one trace
-  id from a person's message through a Harbor to a publish), and chart tests on each client including the table
-  views. Evidence:
+  expected numbers), `Services.TelemetryCoverage`, `Services.GrafanaDashboards`, `E2E.TraceContinuity` (one trace id
+  from a person's message through a Harbor to a publish), and chart tests on each client including the table views.
+  Evidence: All eight suites exist and pass: those changed here in this run, the others in the joined runs of the
+  same day. Chart tests with their table views run in vitest, jest, the VS Code tests and `Tui.Insights`. Joined run
+  of 2026-12-19 in the plan's log.
 
 ### Iteration 9 passes and exit
 
-- [ ] **AG-9.27** UX and design pass. The owner answers the five questions at the top of this phase on the
+- [x] **AG-9.27** UX and design pass. The owner answers the five questions at the top of this phase on the
   dashboard, the TUI and the phone, timed, without the docs. Check that a rate over a small denominator shows
-  counts, that nothing unavailable is drawn as zero, that no chart depends on color alone, that each has a
-  working table view, and that the same range gives the same number on the dashboard, the TUI, the mobile app and
-  the CLI. Findings:
-- [ ] **AG-9.28** DX pass. `/insights/definitions` matches `docs/INSIGHTS.md` word for word. A CSV export opens in
-  a spreadsheet with usable headers. `get_insights` output fits comfortably in an executive's turn. The PromQL
+  counts, that nothing unavailable is drawn as zero, that no chart depends on color alone, that each has a working
+  table view, and that the same range gives the same number on the dashboard, the TUI, the mobile app and the CLI.
+  Findings: The dashboard and the TUI answer all five questions on the Overview without a search; the CLI has no
+  overview, and the phone does not show which employee to retune. The same range gave the same numbers on the API,
+  dashboard, TUI and CLI. The phone was checked by code and jest only, and no screen reader was used. Fixed: counts
+  were compared with a range that was only partly counted, links of the brief opened the wrong tab, estimates were
+  not marked in `get_insights`, and durations read "0.0 s". Left: German key hints use one word for a state and a
+  verb, and the German dashboard keeps decimal points. Joined run of 2026-12-19 in the plan's log.
+- [ ] **AG-9.28** DX pass. `/insights/definitions` matches `docs/INSIGHTS.md` word for word. A CSV export opens in a
+  spreadsheet with usable headers. `get_insights` output fits comfortably in an executive's turn. The PromQL
   examples in the docs run against the compose stack. A lineage id copied from a log line finds its trace and its
-  page. Findings:
+  page. Findings: So far: 58 definitions match the document, the CSV has 21 named columns, `get_insights` takes at
+  most about 1,200 tokens, and all documented and dashboard queries run on Prometheus 3.1.0, most without data
+  there. Left: a lineage id from a log line to a live trace.
 - [ ] **AG-9.29** Exit. Every view in [Where each number appears](#where-each-number-appears) is populated on its
   client, from a seeded organization and from the maintainer's real data. One trace runs from a person's request to
   a published package. The checks behind R15 pass. The starting points this phase wrote before its first item
@@ -5919,10 +5946,11 @@ here.
 Phase 12 reads the documentation as a newcomer would, fills what the iterations left between their pages, covers the
 shipped files no iteration touched, and checks every example.
 
-- [ ] **AG-12.1** The concept guide. `docs/ORGANIZATIONS.md` explains employees, executives, authority, lineage,
+- [x] **AG-12.1** The concept guide. `docs/ORGANIZATIONS.md` explains employees, executives, authority, lineage,
   feedback and guards on one page with one diagram, and links to each feature's doc. `docs/GLOSSARY.md` is generated
   from [Definitions](#definitions) so the docs and the product cannot drift apart. It is also the glossary
-  translators work from (AG-0.26). Evidence:
+  translators work from (AG-0.26). Evidence: `docs/ORGANIZATIONS.md`; `scripts/common/generate-glossary.py` writes
+  `docs/GLOSSARY.md`, and `Docs.Glossary` fails when it drifts. Joined run of 2026-12-19 in the plan's log.
 - [ ] **AG-12.2** Renamed and updated docs. Every doc that says persona, Ask Armada, or any removed name is
   rewritten in the new vocabulary, with no pointer files left at old paths. The documentation list in
   `README.md` names every new page. Evidence:
@@ -5930,7 +5958,9 @@ shipped files no iteration touched, and checks every example.
   `docs/A2A_API.md`, the OpenAPI document and `docs/API_SURFACE_2.0.md` agree with the code, checked by the contract
   test. `docs/ERRORS.md` is generated from the code registry of AG-0.29 and `docs/CLI_REFERENCE.md` from the command
   tree, each with a test that fails when it drifts. Each route has a WebSocket command or a listed reason, a method
-  in each of the three SDKs, a Postman request and a doc entry (R13). Evidence:
+  in each of the three SDKs, a Postman request and a doc entry (R13). Evidence: So far: the REST, MCP and WebSocket
+  references end in lists generated from the surface, checked by `Docs.ApiReferences`. Left: `docs/ERRORS.md` and
+  `docs/CLI_REFERENCE.md`.
 - [ ] **AG-12.4** The README and the quickstarts. `README.md` says what Armada now is: orchestration for coding
   agents and a platform for organizations of them, with the VP of Product as the first example and the others one
   click away. `DOCKERHUB_README.md`, `GETTING_STARTED.md` and `FAST_TRACK_SETUP.md` take a reader to a first
@@ -5945,9 +5975,12 @@ shipped files no iteration touched, and checks every example.
   new to their registries, so each has a getting-started README in place of a migration, and `docs/SDKS.md` sets the
   three side by side with one task done in each. `docs/COMPATIBILITY.md` describes the 2.0 surface, the removal
   notices and how long they last. Evidence:
-- [ ] **AG-12.6** `docs/GARRISON_PARITY.md`. The parity matrix as shipped, with each row's level and where it
-  lives in Armada, and a page for someone arriving from Garrison that maps its concepts to Armada's and says
-  that no importer exists. Evidence:
+- [x] **AG-12.6** `docs/GARRISON_PARITY.md`. The parity matrix as shipped, with each row's level and where it lives
+  in Armada, and a page for someone arriving from Garrison that maps its concepts to Armada's and says that no
+  importer exists. Evidence: `docs/GARRISON_PARITY.md`, 51 rows, `Docs.GarrisonParity`. Levels come from code, docs
+  and the API surface, not from running each feature. Three differ from this plan: messaging is Adapted (messages
+  never expire), evaluation sets are Partial, and the eleven examples are Partial until AG-10.5 lands. Joined run of
+  2026-12-19 in the plan's log.
 - [ ] **AG-12.7** Orchestrator guides. The sixteen harness guides (eight `docs/*_AS_ORCHESTRATOR.md` and eight
   `docs/INSTRUCTIONS_FOR_*.md`), whose setup steps AG-2.9 already rewrote, describe a person's own coding agent
   working beside executives: how it authenticates now that loopback is closed, how it calls an employee as a tool,
@@ -5958,14 +5991,18 @@ shipped files no iteration touched, and checks every example.
   more than a new image tag. Each gains the vault's key file as a mounted secret (`k8s/secrets.example.yaml` has no
   entry for it today), the first credential for an Admiral nobody signs in to by hand (AG-2.6), the paths an ingress
   must expose for A2A, triggers and the proxy, and the settings change a seeded `settings.json` needs. Each shape is
-  brought up from its manifest and passes the smoke test. Evidence:
+  brought up from its manifest and passes the smoke test. Evidence: So far: every shape mounts the key as a secret
+  and takes an enrollment code; kubeconform accepts 115 resources, and the server ran in containers in both shapes.
+  Left: no shape was brought up on a cluster.
 - [ ] **AG-12.9** Everything else that ships. The inventory of AG-0.32 is walked to its end, and every entry has
   been updated or marked unaffected: `SECURITY.md`, `BUILDING_INSTALLERS.md`, `publisher.json` and
   `src/Armada.Publisher`, `installers/` and `build-installers.sh` and `.bat`, `vsix/`, `.cursor/mcp.json`,
   `factory/settings.json` (which still holds three keys this plan removes), `benchmarks/`, the store listing in
   `src/Armada.Mobile/store/listing.md`, the project notes in `.okf/` that agents read (58 of them mention personas
   or Ask Armada), and the screenshots in `assets/` and in both stores, retaken from the seeded organization of
-  AG-10.7. `scripts/common/release-inventory.py --open` passes. Evidence:
+  AG-10.7. `scripts/common/release-inventory.py --open` passes. Evidence: So far: the security policy, installer
+  guide, factory settings and reset, Cursor entry, store text and 19 project notes. Left: the other project notes
+  that use an old name, and the screenshots.
 - [ ] **AG-12.10** Changelog. The `v2.0.0` entry under Added, Changed, Removed, Deprecated, Fixed and Security,
   with the removal table linked and the 1.8.0 entries placed as AG-0.5 decided. Evidence:
 - [ ] **AG-12.11** `CLAUDE.md` and `AGENTS.md`. An "Organization architecture (2.0.0)" section names the single
@@ -6009,11 +6046,16 @@ Phase 13 repeats both passes on the whole product, as a person will install it.
 The mobile app comes from a store and cannot ship with the server. Joel says when the build is submitted and when it
 is released after approval (D17), so this phase prepares the build and waits for his word at both points.
 
-- [ ] **AG-14.1** The 2.0.0 mobile build. Phones update themselves, so this build will meet Admirals that are still
+- [x] **AG-14.1** The 2.0.0 mobile build. Phones update themselves, so this build will meet Admirals that are still
   on 1.x. It speaks the 2.0 surface, checks the contract version when it connects, and for an Admiral on 1.x keeps
   the essentials working on the old surface under a banner: sign in, Needs You with approve and deny, mission and
   voyage status, and pushes. Every other screen says it needs a 2.0 Admiral, with the link. The bridge is dropped in
   the first 2.x minor after the release. An Admiral on a later major gets "update this app". Evidence:
+  `docs/MOBILE.md`. The web export ran against a real 1.7.0 Admiral built from its tag: sign-in, missions, voyages,
+  and approve and deny, read back from its database; approving a deployment was refused there for want of a workflow
+  profile in the seed. An upgrade to 2.0 under the open app was noticed. The bridge is
+  `src/Armada.Mobile/src/contract/legacy/`. Not checked: an iOS or Android build, a delivered push, 1.8.0 (it does
+  not exist). Joined run of 2026-12-19 in the plan's log.
 - [ ] **AG-14.2** [HUMAN] Store submission, when Joel says (D17), following the runbook he keeps outside this
   repository. Reference its sections and copy nothing from it. Both stores are asked to hold the approved build for
   manual release, so that the release is his act as well. Evidence:
@@ -6507,3 +6549,7 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-19 | AG-9.7 to 9.11, 9.20 | Traces, logs, instruments, dashboards, alerts and the portals merged | 88 of 88, no warnings; before the join PostgreSQL 68 of 68 and the upgrade from v1.7.0 10 of 10 on each provider. AG-9.9, 9.11 and 9.20 stay open until the rollups of AG-9.1 supply their lag and the counts of wakes and A2A tasks |
 | 2026-12-19 | AG-9.1 to 9.6, 9.9, 9.11, 9.18 to 9.21, 9.24, 9.25, AG-8.22, the passes of Phases 7 and 8 | Merged with the follow-up fixes of the real-captain runs | SQLite 394 of 395 (one parity entry, fixed and passing in the next run) and 279 of 280 with 1 skipped; PostgreSQL 63 of 63; upgrade from v1.7.0 10 of 10 on each provider; vitest 206, jest 170, VS Code 338; no warnings |
 | 2026-12-19 | Tests | Tests had launched the real Claude Code CLI 15 times: a restarted Admiral took up waiting work before the stub captains were in place | Stubs are in place before a server starts, and the test host refuses to launch a real agent CLI unless a test opts in (`Runtimes.RealHarnessGuard`) |
+| 2026-12-19 | AG-6.34, 7.15, 9.12 to 9.17, 9.26 | Insights and the track record of reviewers merged on the dashboard, TUI, CLI, phone and VS Code | SQLite 179 of 179, PostgreSQL 31 of 31, vitest 2643, jest 326, VS Code 349, no warnings, no launch of a real CLI |
+| 2026-12-19 | AG-12.1, 12.6; parts of 12.3, 12.8, 12.9 | Organization guide, glossary, Garrison parity, generated reference lists, key and enrollment code in every deployment shape | 67 cases: 66 passed; two enums lacked the string converter, fixed, then 37 of 37 of the suites that cover it; no warnings |
+| 2026-12-19 | AG-14.1, the mobile sentence of AG-11.9 | The 2.0 mobile app keeps its essentials on a 1.x Admiral | jest 1175, dashboard library and catalog tests 892, `Docs.` and the text catalog 25 of 25 |
+| 2026-12-19 | AG-9.23, 9.27, part of 9.28 | The passes of Insights | 120 of 120, vitest 917, jest 226, VS Code 349, no warnings |

@@ -1,15 +1,15 @@
 ---
 type: "Reference"
-title: "Persona: a named agent role backed by a prompt template (prs_)"
-description: "Persona (prs_) = role like Worker, Architect, Judge; built-ins: Worker, Architect, Product Manager, Usability Engineer, Test Engineer, Linter, Judge, Recorder; may set DefaultCaptainId."
-timestamp: "2026-10-05T05:29:43.8304110Z"
+title: "Persona (1.x) is Employee (emp_) since 2.0.0"
+description: "2.0.0 replaced personas with employees: emp_ id, one or more duties, a manager, revisions. The duty decides what a stage must deliver, not the name. Read docs/EMPLOYEES.md and docs/DUTIES.md."
+timestamp: "2026-12-19T00:00:00.0000000Z"
 created: "2026-10-05T05:29:43.4464940Z"
 slug: "term-persona"
 category: "cat_muusxrxu_YBcdiRddqNsX3iS6xvM"
 links: ["term-pipeline", "term-prompt-template", "arch-captain-routing-persona-tier", "rt-verdict-line"]
-version: "1"
+version: "2"
 salience: "0.5"
 ---
-Term: Persona (src/Armada.Core/Models/Persona.cs, prefix prs_). The role a captain plays in a mission. Each persona references a prompt template (persona.<name>, e.g. persona.worker, persona.judge) and has Scope (TenantWide/UserSpecific), IsBuiltIn, Active, DefaultCaptainId (per-step captain selection, migration 55).
+Removed in 2.0.0: the Persona model, prs_ ids, PersonaSeedService, /api/v1/personas, the persona tools and prompt templates named persona.*. Their removed names answer with a removal notice (docs/UPGRADING.md).
 
-Built-ins (PersonaCatalog constants, seeded by PersonaSeedService): Worker (implements), Architect (plans, emits armada-plan JSON / [ARMADA:MISSION]), Product Manager, Usability Engineer, Test Engineer (legacy name "TestEngineer" still matched), Linter, Judge (reviews, emits [ARMADA:VERDICT]), Recorder (distills memories, non-gating final stage). Built-ins cannot be deleted; custom personas are created with create_persona after creating a prompt template. Mission.Persona carries the stage persona; captains filter with AllowedPersonas / PreferredPersona. Every working persona is told to recall memory via search_memory before starting. Example: `create_persona name=SecurityAuditor promptTemplateName=persona.security_auditor`.
+In their place: Employee (src/Armada.Core/Models/Employee.cs, prefix emp_). Missions store EmployeeId, EmployeeName and Duty. A pipeline stage names a duty or an employee; StageEmployeeResolver picks who does it. DutyCatalog holds what each duty must deliver. Built-ins are seeded by EmployeeSeedService with prompt templates named employee.*: Worker, Architect, Product Manager, Usability Engineer, Judge, Test Engineer, Linter, Recorder, and the executive Ask Armada. Captains filter with AllowedDuties. Every change of a definition writes a revision (erv_).

@@ -20,12 +20,13 @@ own machine or server and puts that fleet in your pocket.
 - Follow mixed pipelines that combine open models such as Qwen with frontier models such as Claude Opus and GPT,
   including every attempt, repair, and tier-up a mission went through.
 - Compare model profiles by their recorded results, and see which models suit which roles.
-- Ask Armada questions about your fleet in plain language.
+- Talk with an executive in plain language: ask about your fleet, or have it plan and hand out the work.
 - Dispatch new missions and voyages, and manage fleets, vessels, captains, and employees.
 - See the organization: who reports to whom, what each employee does, and every revision of its definition.
+- Answer what an employee asks before it acts, and freeze an employee, a team or everything from your phone.
 - Lock the app with Face ID or your fingerprint, and save the server password securely on the device.
 
-Armada is open source and self-hosted. The app connects to your own Armada Admiral (version 1.7.0 or later) that you
+Armada is open source and self-hosted. The app connects to your own Armada Admiral (version 2.0.0 or later) that you
 can reach from your phone; see armadago.ai to set one up. Your data stays on your server.
 
 ## Keywords (App Store, 100 characters max)
@@ -42,10 +43,10 @@ ai,coding,agents,developer,llm,devops,automation,orchestration,git,pipeline,mcp,
 The same text goes in the App Store version's What's New (not shown on a first release), TestFlight's What to Test, and
 the Google Play release notes (500 characters max; this is under 500).
 
-Manage runtime logins, the vendor accounts your captains run as, with sign-in status and usage for each. Choose who
-runs work: a specific captain, any captain on a login, or any captain of a runtime, with lowest-usage routing. Token
-Usage shows the API-equivalent cost when your server tracks it. A clear message when your account on the server is
-suspended. Fixes and polish throughout.
+Your agents are now an organization. Talk with an executive, see who reports to whom, and read what each employee
+does and how it changed. Approve what an employee asks for, with your fingerprint or face where it matters. Freeze an
+employee, a team or everything. Read reports and briefs, and manage standing orders. Needs Armada 2.0.0 on your
+server; with an older one the app still shows missions and lets you answer requests.
 
 ## Review notes
 

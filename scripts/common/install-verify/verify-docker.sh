@@ -169,6 +169,10 @@ fi
 export ARMADA_INITIAL_ADMIN_PASSWORD="$PASSWORD"
 # The stack also requires a Grafana admin password; the verification never signs in to Grafana.
 export ARMADA_GRAFANA_ADMIN_PASSWORD="${ARMADA_GRAFANA_ADMIN_PASSWORD:-$PASSWORD}"
+# The master key the compose file mounts; readable by the container's user (UID 1654).
+head -c 32 /dev/urandom | base64 > "$IV_WORK/master.key"
+chmod 0444 "$IV_WORK/master.key"
+export ARMADA_MASTER_KEY_FILE="$IV_WORK/master.key"
 compose config --quiet || iv_die "compose configuration is invalid"
 
 if [ "$BUILD" -eq 1 ]; then

@@ -26,6 +26,24 @@ echo  Armada Update
 echo  Compose file: %COMPOSE_FILE%
 echo ========================================
 
+rem The Admiral's compose files mount the vault's master key from here (from 2.0.0). Without it the stack does not start.
+for %%I in ("%COMPOSE_FILE%") do set "KEY_DIR=%%~dpIsecrets"
+set "KEY_FILE=%KEY_DIR%\master.key"
+if not "%ARMADA_MASTER_KEY_FILE%"=="" set "KEY_FILE=%ARMADA_MASTER_KEY_FILE%"
+findstr /c:"armada-master-key" "%COMPOSE_FILE%" >nul
+if errorlevel 1 goto :keyready
+if exist "%KEY_FILE%" goto :keyready
+echo.
+echo Creating the master key %KEY_FILE%. Keep a copy of it, apart from the backups of db\.
+if "%ARMADA_MASTER_KEY_FILE%"=="" if not exist "%KEY_DIR%" mkdir "%KEY_DIR%"
+docker run --rm alpine:3 sh -c "head -c 32 /dev/urandom | base64" > "%KEY_FILE%"
+if errorlevel 1 (
+  del "%KEY_FILE%"
+  echo The master key could not be created.
+  exit /b 1
+)
+:keyready
+
 echo.
 echo [1/4] Pulling the images named in the compose file...
 rem The compose files pin release tags (for example jchristn77/armada-server:v2.0.0); edit the tags to move

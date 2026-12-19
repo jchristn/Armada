@@ -14,7 +14,9 @@ import { ActionSheet, AppText, Button, ListRow, SearchField } from '../../compon
 import { SelectField } from '../../components/ui/SelectField';
 import { useLiveRefresh } from '../../data/useLiveRefresh';
 import { usePagedList } from '../../data/usePagedList';
+import { opensHere } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
+import { voyageRemainder } from './voyageRemainder';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { spacing } from '../../theme/typography';
 import type { OperationsListProps } from './listTypes';
@@ -67,13 +69,13 @@ export function VoyagesList({ onSelect, selectedId }: OperationsListProps) {
 
   const handleCancel = (v: Voyage) => confirm({
     title: t('Cancel Voyage'),
-    message: t('Cancel voyage "{{title}}"? All pending missions will be cancelled.', { title: v.title }),
+    message: t('Cancel voyage "{{title}}"? Missions that wait are cancelled. Missions that already run go on.', { title: v.title }),
     confirmLabel: t('Cancel Voyage'),
     danger: true,
     onConfirm: async () => {
       try {
-        await cancelVoyage(v.id);
-        pushToast('warning', t('Voyage "{{title}}" cancelled.', { title: v.title }));
+        const left = voyageRemainder(t, await cancelVoyage(v.id));
+        pushToast('warning', [t('Voyage "{{title}}" cancelled.', { title: v.title }), left].filter(Boolean).join('\n'));
         void list.reload();
       } catch { setError(t('Cancel failed.')); }
     },
@@ -175,7 +177,7 @@ export function VoyagesList({ onSelect, selectedId }: OperationsListProps) {
             testID="voyages-sort"
           />
         </FilterButton>
-        <Button testID="voyages-create" label={`+ ${t('Voyage')}`} onPress={() => router.push('/voyages/create' as Href)} style={styles.flex} />
+        {opensHere('/voyages/create') ? <Button testID="voyages-create" label={`+ ${t('Voyage')}`} onPress={() => router.push('/voyages/create' as Href)} style={styles.flex} /> : null}
       </View>
       {selecting ? (
         <View style={styles.buttons}>

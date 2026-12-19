@@ -4,6 +4,7 @@
     "logDirectory": "/app/data/logs",
     "hostname": "0.0.0.0",
     "port": 7893,
+    "trustForwardedHeaders": true,
     "requireEnrollmentToken": false,
     "enrollmentTokens": [],
     "handshakeTimeoutSeconds": 15,

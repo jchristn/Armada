@@ -24,10 +24,13 @@ design (one Admiral replica, storage, WebSockets, secrets, upgrades, backups) is
 ## Use it
 
 1. Write an overlay for your cluster (copy `../k3s/kustomization.yaml` as a start) that sets your hosts in the
-   Ingress and your URLs in the `armada-public-urls` ConfigMap. At least change `ARMADA_MCP_PUBLIC_URL`: the Admiral
-   sends it to Harbors as `harbor.advertisedMcpBaseUrl`, so it must be the MCP URL a Harbor can reach.
+   Ingress and your URLs in the `armada-public-urls` ConfigMap. The Admiral
+   sends `ARMADA_MCP_PUBLIC_URL` to Harbors as `harbor.advertisedMcpBaseUrl`, so it must be the MCP URL a Harbor can reach,
+   and writes `ARMADA_ADMIRAL_PUBLIC_URL` into the Agent Cards of published employees.
 2. Copy `secrets.example.yaml` to `secrets.yaml` (git ignores it) and replace every `REPLACE_ME` value. Drop the
-   database Secrets for components you do not use, and the payment keys when billing is off.
+   database Secrets for components you do not use, and the payment keys when billing is off. Make `ARMADA_MASTER_KEY` with
+   `openssl rand -base64 32` and keep a copy of it apart from your backups
+   ([why](../docs/KUBERNETES.md#the-master-key)).
 3. Provide the `armada-tls` certificate Secret, or let cert-manager create it (uncomment the annotation in
    `ingress.yaml` or set it in your overlay).
 4. Apply:
@@ -51,7 +54,7 @@ To see what would be applied: `kubectl kustomize k8s` (or the overlay folder).
 ## Settings
 
 The Admiral's `settings.json` lives on its volume at `/app/data/settings.json`. An init container writes it from
-`admiral/settings.json` on every start (`ARMADA_SETTINGS_SEED_MODE=Always`), filling in the MCP URL (and, with the
+`admiral/settings.json` on every start (`ARMADA_SETTINGS_SEED_MODE=Always`), filling in the MCP URL and the Admiral's public URL (and, with the
 admiral-postgres component, the database password). The ConfigMap is the source of truth: a setting changed in the
 dashboard lasts until the next restart. To keep dashboard changes instead, set `ARMADA_SETTINGS_SEED_MODE` to
 `IfMissing` on the `seed-settings` init container in your overlay.

@@ -20,10 +20,10 @@ CHANGELOG unless you ask otherwise. Please give us a reasonable window to ship a
 
 | Version | Supported |
 |---------|-----------|
-| 1.0.x (latest 1.x minor) | Yes |
-| 0.x | No; upgrade to the latest 1.x release (see [docs/UPGRADING.md](docs/UPGRADING.md)) |
+| The latest 2.x minor release | Yes |
+| 1.x and 0.x | No; upgrade to the latest 2.x release (see [docs/UPGRADING.md](docs/UPGRADING.md)) |
 
-Security fixes are made on the latest 1.x minor release.
+Security fixes are made on the latest 2.x minor release.
 
 ## Security model summary
 
@@ -70,7 +70,13 @@ The full model, the surface inventory, and the list of open and fixed findings a
   [docs/AUTHORITY.md](docs/AUTHORITY.md).
 - **Accounting.** Every shell command Armada runs for a user (workspace exec, fleet action commands, check runs,
   Harbor probes, merge queue tests) writes an `audit.command` event that only a global admin can delete.
-- **Secrets.** Read endpoints never return tokens, passwords, or API keys (a new bearer token is shown once, at
+- **The vault.** Keys that agents use are stored encrypted under the master key, or stay on a Harbor or with another secret
+  manager. A run receives only what its employee was granted, never in a prompt, and Armada removes the values from what the run
+  says. See [docs/VAULT.md](docs/VAULT.md).
+- **Agents and webhooks from outside.** No employee is reachable over A2A until a person raises its exposure. Peers and triggers
+  have credentials of their own, and text they send is marked as untrusted and limits what a run may do. See
+  [docs/PEERS.md](docs/PEERS.md) and [docs/UNTRUSTED_CONTENT.md](docs/UNTRUSTED_CONTENT.md).
+- **Secrets in answers.** Read endpoints never return tokens, passwords, or API keys (a new bearer token is shown once, at
   creation); request history and logs redact secret-bearing fields. A tenant admin can show a token again, with a reason
   that is recorded and announced; keep the master key apart from the database
   ([docs/OPERATIONS.md](docs/OPERATIONS.md#the-master-key-and-token-reveals)).
@@ -80,9 +86,13 @@ The full model, the surface inventory, and the list of open and fixed findings a
 ## Hardening checklist
 
 1. Keep the Admiral bound to `localhost` unless you need remote access; when exposing it, terminate TLS in front of it.
-2. Change the default admin password before anything else (the Admiral enforces this off loopback).
-3. Run Armada under a dedicated, unprivileged account or in the container.
-4. Turn off `autoApprove` for captains that do not need it, and use Harbors on separate machines for untrusted
-   repositories.
+2. Keep the generated administrator password out of logs and shell history, and remove `ARMADA_INITIAL_ADMIN_PASSWORD` from the
+   environment after the first start.
+3. Run Armada under a dedicated, unprivileged account or in the container, and captains under another account
+   ([docs/CONTAINMENT.md](docs/CONTAINMENT.md)).
+4. Set the CLI tool permission policy to `Refuse` or `ApproveInArmada` for captains that do not need an unattended shell, and use
+   Harbors on separate machines for untrusted repositories.
 5. Leave `AllowSelfRegistration` off unless you want open sign-up.
-6. Change the remote tunnel and proxy passwords from their defaults if you use the proxy.
+6. Give the remote tunnel and the proxy a password of your own if you use them. The proxy does not start with the built-in one
+   unless `allowDefaultPassword` is on.
+7. Keep a copy of the master key apart from the database backups ([docs/OPERATIONS.md](docs/OPERATIONS.md#the-master-key-and-token-reveals)).

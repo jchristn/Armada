@@ -1,11 +1,11 @@
  Armada  [Default Tenant] admin@armada  [Global Admin]                                             o Offline  [bell 0]
  File  Go  View  Actions  Ask  Help                                                                            F10 Menu
 +----------------------++----------------------------------------------------------------------------------------------+
-|  Dashboard           ||[Missions]  Voyages   Merge Queue   Black Box                                                 |
+|  Dashboard           ||[Missions]  Voyages   Merge Queue   Black Box   Feedback                                      |
 |  Executives          |+----------------------------------------------------------------------------------------------+
 |- OPERATIONS          ||Missions  Individual work units assigned to captains                                          |
 |   Needs You          |+----------------------------------------------------------------------------------------------+
-|   Dispatch           ||[ + Mission n ]                                                         [auto 15s]  F5 Refresh|
+|   Dispatch           ||[ + Mission n ]  [ Work without a repository N ]  [ Artifacts a ]       [auto 15s]  F5 Refresh|
 |   Fleet Actions      |+----------------------------------------------------------------------------------------------+
 |>  Missions           ||Status: All Statuses   v  User: All users            v  Title: Search...                      |
 |   Activity           ||Status text: Search...     Branch: Search...                                                  |
@@ -37,4 +37,4 @@
 |                      |#                                                                                              #
 |                      |#Showing 1-4 of 4. Page 1 of 1.       z/Z Page size: 25 (10/25/50/100/250)  < > Page  c Columns#
 +----------------------+#==============================================================================================#
- Enter Open  . Actions  / Filter  n + Mission  ? Help  Ctrl+K Palette  F10 Menu  Tab Next pane  F5 Refresh     auto 15s
+ Enter Open  . Actions  / Filter  n + Mission  N Work without a repository  a Artifacts  ? Help                auto 15s

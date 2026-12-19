@@ -5,7 +5,7 @@ import { LocalePicker } from '../components/app/LocalePicker';
 import { SignInSecuritySection } from '../components/app/SignInSecurity';
 import { ThemePicker } from '../components/app/ThemePicker';
 import { ListRow, Screen, Section } from '../components/ui';
-import { contractMode } from '../contract/serverContract';
+import { useLegacyServer } from '../contract/legacy/server';
 import { useAuth } from '../auth/AuthContext';
 import { DeliveryPreferencesSection } from '../push/DeliveryPreferencesSection';
 import { NotificationSettingsSection } from '../push/NotificationSettingsSection';
@@ -18,7 +18,8 @@ import { spacing } from '../theme/typography';
  */
 export function PreferencesScreen() {
   const { t, catalogSource } = useLocale();
-  const { status, contract } = useAuth();
+  const { status } = useAuth();
+  const legacy = useLegacyServer();
   // extra.releaseVersion carries any pre-release label; version is the numeric store version.
   const releaseVersion = Constants.expoConfig?.extra?.releaseVersion;
   const version = typeof releaseVersion === 'string' && releaseVersion ? releaseVersion : Constants.expoConfig?.version ?? '';
@@ -34,7 +35,7 @@ export function PreferencesScreen() {
       </Section>
       <AccountLanguagePicker />
       <SignInSecuritySection />
-      {status === 'signedIn' && contractMode(contract) !== 'legacy' ? <DeliveryPreferencesSection /> : null}
+      {status === 'signedIn' && !legacy ? <DeliveryPreferencesSection /> : null}
       <NotificationSettingsSection />
       <Section title={t('About')}>
         <ListRow title={t('Version')} accessory={null} subtitle={version} />

@@ -130,6 +130,12 @@ namespace Test.Shared.Infrastructure.ApiSurface
             if (File.Exists(insights)) File.WriteAllText(insights, InsightDefinitionMarkdown.Apply(File.ReadAllText(insights)), new UTF8Encoding(false));
             string guide = Path.Combine(outputDirectory, RetiredSurfaceMarkdown.FileName);
             if (File.Exists(guide)) File.WriteAllText(guide, RetiredSurfaceMarkdown.Apply(File.ReadAllText(guide)), new UTF8Encoding(false));
+            foreach (string name in ReferenceIndexMarkdown.FileNames)
+            {
+                string path = Path.Combine(outputDirectory, name);
+                if (File.Exists(path)) File.WriteAllText(path, ReferenceIndexMarkdown.Apply(name, File.ReadAllText(path), document), new UTF8Encoding(false));
+            }
+
             return document;
         }
 

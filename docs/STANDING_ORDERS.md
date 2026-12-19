@@ -24,7 +24,7 @@ Every change writes a revision (`standing_order_revisions`) with the whole defin
 set one for a report below it), or `Admiral` (Armada paused it).
 
 Who may set one: a person may set an order on any employee they can see, and change one they requested, own the employee
-of, or may edit. An employee's run may set its own (authority `SetStandingOrders`, which every employee has) and one for an
+of, or may edit. An employee's run may set its own (authority `SetStandingOrders`; without it the change waits for approval) and one for an
 employee below it, which needs a retune of that employee (class `StandingOrder`; pausing, resuming and waking use class
 `WakeTuning`). Such a change is a retune: a person's lock on the employee (the whole definition, or the field
 `StandingOrders`) refuses it, it counts against the `RetuneLimit` of the manager's authority, and it is recorded as

@@ -116,7 +116,7 @@ export function insightTable(report: InsightsReport | null | undefined, id: stri
 // The server's English in the reader's language
 
 /** The reason of a time that nothing in its range has. Such a day is no gap in the data. */
-export const NOTHING_TIMED = 'Nothing in this range has this time.';
+export const NOTHING_TIMED = 'Nothing to measure in this range.';
 
 /** Notes that the API words for its own readers, in the words of a screen. */
 export const INSIGHT_SCREEN_SENTENCES: Record<string, string> = {
@@ -129,7 +129,7 @@ export const INSIGHT_SCREEN_SENTENCES: Record<string, string> = {
 export const INSIGHT_SENTENCES: readonly string[] = [
   'No day of this range was rolled up.', 'No day of this range was rolled up. The rollup job counts days from the upgrade on.', 'It has no history.', 'It is not measured per row of this table.',
   'It is not recorded by executive.', 'It is not recorded by employee.', 'It is not recorded by duty.', 'It is not recorded by captain.', 'It is not recorded by login.', 'It is not recorded by vessel.', 'It is not recorded by revision.',
-  'None of these tokens has a known price. Turn on Weathertop pricing in the settings.', 'Nothing in this range has this time.', 'There is no earlier revision.', 'Armada keeps no row of a refused request. See the A2A dashboard in Grafana.',
+  'None of these tokens has a known price. Turn on Weathertop pricing in the settings.', 'Nothing to measure in this range.', 'There is no earlier revision.', 'Armada keeps no row of a refused request. See the A2A dashboard in Grafana.',
   'The Needs You list is a person\'s.', 'Nothing waits for you.', 'The items that wait do not say since when.', 'You follow no executive\'s office, so there is nothing to show. Ask its owner to add you.',
   'Armada has no reading of this window. Turn on usage capture for a captain of the login.', 'The window started again and the login has not been read since.', 'The provider does not say when the window starts again.', 'At this rate the window starts again before it runs out.',
   'An estimate: the tokens Armada recorded under the login, shared out by organization.', 'Only a tenant administrator sees how a whole login was shared, because it tells what other organizations used.',
@@ -139,6 +139,7 @@ export const INSIGHT_SENTENCES: readonly string[] = [
 const SENTENCE_PATTERNS: readonly [RegExp, string][] = [
   [/^It is measured on rows that are kept for (?<days>\d+) days, and the range begins before (?<day>[\d-]+)\.$/, 'It is measured on rows that are kept for {{days}} days, and the range begins before {{day}}.'],
   [/^Days before (?<day>[\d-]+) were not rolled up\. They are left out, not counted as zero\.$/, 'Days before {{day}} were not rolled up. They are left out, not counted as zero.'],
+  [/^Only (?<counted>\d+) of the (?<days>\d+) days before were counted, so there is nothing to compare with\.$/, 'Only {{counted}} of the {{days}} days before were counted, so there is nothing to compare with.'],
   [/^Hours are those of (?<zone>.+)\.$/, 'Hours are those of {{zone}}.'],
 ];
 

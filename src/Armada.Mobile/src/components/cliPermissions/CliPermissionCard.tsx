@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { CliPermissionRequest } from 'armada-ai-client/types/models';
 import { prettyJson } from '@dashboard/lib/askFormat';
 import { decisionSourceText, isPendingRequest, requestStatusLabel } from '@dashboard/lib/cliPermissions';
+import { opensHere } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/typography';
@@ -51,7 +52,7 @@ export function CliPermissionCard({ request, onDecided, showThread, collapsible 
   const summary = (request.summaryText ?? '').trim();
   const decidedHow = pending ? null : decisionSourceText(t, request);
   const accent = pending ? colors.warning : normalized === 'allowed' ? colors.success : normalized === 'denied' ? colors.danger : colors.border;
-  const go = (path: string) => () => router.push(path as Href);
+  const go = (path: string) => (opensHere(path) ? () => router.push(path as Href) : undefined);
   const canCollapse = !!collapsible && !pending;
   // Expanded while pending, collapsed once decided, unless the user toggled it (only possible after the decision).
   const [toggled, setToggled] = useState<boolean | null>(null);

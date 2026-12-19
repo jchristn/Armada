@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { HeaderActions } from '../components/app/HeaderActions';
 import { FreezeBanner } from '../components/freezes/FreezeBanner';
-import { LegacyScreen } from '../contract/LegacyScreen';
+import { LegacyScreen } from '../contract/legacy/LegacyScreen';
 import { useLayout } from './useLayout';
 import { useTheme } from '../theme/ThemeContext';
 

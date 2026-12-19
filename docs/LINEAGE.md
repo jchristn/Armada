@@ -37,8 +37,10 @@ may add missions only to voyages of its own lineage, and it cannot move a missio
 
 A lineage that an agent caused, rather than a person, records the lineage that caused it (`CausedByLineageId`) and the
 root of the chain (`RootLineageId`). Guards count on the root, so a chain stays one chain however many lineages it opens.
-A task from a peer opens a lineage whose root kind is `Peer` ([PEERS.md](PEERS.md)). The root kinds `Schedule` and `Trigger`
-belong to standing orders and triggers, which later parts of 2.0 add. Every other root is `Person` or `Objective`.
+A task from a peer opens a lineage whose root kind is `Peer` ([PEERS.md](PEERS.md)). A [standing order](STANDING_ORDERS.md)
+opens one whose root kind is `Schedule`, and a [trigger](TRIGGERS.md) one whose kind is `Trigger`. A release that opens update
+work in another repository opens a lineage of the kind `Release`, which always has a cause. Every other root is `Person` or
+`Objective`.
 
 ## Reading a lineage
 
@@ -49,7 +51,8 @@ armada lineage show lin_abc123
 
 `show` prints the lineage with the totals of its root (turns, missions, highest hop), its missions, the lineages it caused,
 the freeze that holds it and the guard events of its root. In the dashboard, lineages are under Activity
-(`/activity?source=lineages`), and each has its own page at `/lineages/{id}`.
+(`/activity?source=lineages`), and each has its own page at `/lineages/{id}`. With an ID from a log line, paste it into the field
+above that list, into the palette of the terminal UI (`Ctrl+K`), or give it to `armada lineage show`.
 
 | State | Meaning |
 |---|---|

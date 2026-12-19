@@ -29,7 +29,9 @@ import { detailLoadError } from '../../data/errors';
 import { useLiveRefresh } from '../../data/useLiveRefresh';
 import { useNameLookups } from '../../data/useNameLookups';
 import { useQuery } from '../../data/useQuery';
+import { opensHere } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
+import { voyageRemainder } from './voyageRemainder';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { spacing } from '../../theme/typography';
@@ -146,13 +148,13 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
 
   const handleCancel = () => confirm({
     title: t('Cancel Voyage'),
-    message: t('Cancel this voyage? All pending missions will be cancelled.'),
+    message: t('Cancel this voyage? Missions that wait are cancelled. Missions that already run go on.'),
     confirmLabel: t('Cancel Voyage'),
     danger: true,
     onConfirm: async () => {
       try {
-        await cancelVoyage(voyage.id);
-        pushToast('warning', t('Voyage "{{title}}" cancelled.', { title: voyage.title || voyage.id }));
+        const left = voyageRemainder(t, await cancelVoyage(voyage.id));
+        pushToast('warning', [t('Voyage "{{title}}" cancelled.', { title: voyage.title || voyage.id }), left].filter(Boolean).join('\n'));
         void query.reload();
       } catch (e) {
         setError(t('Cancel failed: {{message}}', { message: message(e) }));
@@ -216,13 +218,13 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
       ) : null}
 
       <View style={styles.actions}>
-        <Button
+        {opensHere('/checks') ? <Button
           testID="voyage-run-check"
           variant="secondary"
           label={t('Run Check')}
           onPress={() => router.push(`/checks${prefillQuery({ vesselId: detail?.vesselId ?? first?.vesselId, voyageId: voyage.id, branchName: first?.branchName, label: voyage.title })}` as Href)}
-        />
-        <Button
+        /> : null}
+        {opensHere('/releases/new') ? <Button
           testID="voyage-draft-release"
           variant="secondary"
           label={t('Draft Release')}
@@ -232,7 +234,7 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
             voyageIds: voyage.id,
             title: voyage.title ? `${voyage.title} Release` : 'Voyage Release',
           })}` as Href)}
-        />
+        /> : null}
         {isVoyageActive(voyage.status) ? <Button testID="voyage-cancel" variant="danger" label={t('Cancel Voyage')} onPress={handleCancel} /> : null}
         {failedCount > 0 ? <Button testID="voyage-retry-failed" variant="secondary" label={`${t('Retry Failed')} (${failedCount})`} onPress={handleRetryFailed} /> : null}
         <Button testID="voyage-json" variant="ghost" label={t('View JSON')} onPress={() => setJsonOpen(true)} />

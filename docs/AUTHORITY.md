@@ -46,11 +46,13 @@ need a signed-in person (below).
 | `CreateVessel` | Register a repository as a vessel, or create a new one ([NEW_REPOSITORIES.md](NEW_REPOSITORIES.md)); a public one needs an item that names its `Visibility` | `Account` (required), `Visibility` |
 | `ActForTeam` | Take on a request from an employee below it and do it under its own authority | `Subtree` |
 | `ReadAcross` | Read about employees outside its own team | `Subtree` (required) |
+| `Publish` | Publish a release with a key it was granted ([PUBLISHING.md](PUBLISHING.md)) | `Registry` (required), `Vessel` |
+| `ConsultOutside` | Send work and questions to a remote employee ([REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md)) | `RemoteEmployee` (required) |
+| `SetStandingOrders` | Create and change its own standing orders ([STANDING_ORDERS.md](STANDING_ORDERS.md)) | None |
 | `PostOutward` | Post where outsiders read ([PUBLISHING.md](PUBLISHING.md#outward-posts)). `RatePerHour` bounds the posts to a channel. Without `AfterUntrusted`, a run that read text from outside asks a person first | `Channel` (required) |
 
-`Publish`, `ConsultOutside` and `SetStandingOrders` are named already, but nothing in this
-version uses them, and a grant of one is refused. `UseToolServer` is held through the [tool servers](TOOL_SERVERS.md) an employee is
-granted, and is shown with its other authority.
+`UseToolServer` is held through the [tool servers](TOOL_SERVERS.md) an employee is granted, and is shown with its other
+authority. A grant of it is refused.
 
 A scope is a kind and a value. The value `*` means any, so a wide grant is written out: a kind with a required scope is
 refused without one. Each item may also be **delegable** (its holder may pass it down), and may expire.

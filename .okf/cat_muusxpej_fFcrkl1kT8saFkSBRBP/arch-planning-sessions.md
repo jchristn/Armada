@@ -1,18 +1,15 @@
 ---
 type: "Project"
-title: "PlanningSessionCoordinator: reservation, turns, draft, dispatch"
-description: "PlanningSessionCoordinator reserves captain (Planning) + dock for a vessel, runs each turn by relaunching the runtime against the stored transcript, streams/broadcasts replies, summarizes a reply into a dispatch draft, dispatches a voyage linked back to the session, and recovers/expires sessions."
-timestamp: "2026-10-05T05:42:22.2351240Z"
+title: "PlanningSessionCoordinator (removed in 2.0.0)"
+description: "Gone since 2.0.0. A conversation attached to a vessel or an objective does this work, as a turn of an employee."
+timestamp: "2026-12-19T00:00:00.0000000Z"
 created: "2026-10-05T05:42:21.4268190Z"
 slug: "arch-planning-sessions"
 category: "cat_muusxpej_fFcrkl1kT8saFkSBRBP"
 links: ["term-planning-session", "data-sqlite-only-features", "arch-backlog-refinement-sessions"]
-version: "1"
+version: "2"
 salience: "0.5"
 ---
-src/Armada.Server/PlanningSessionCoordinator.cs (constructed in ArmadaServer with DockService, AdmiralService, AgentRuntimeFactory, EmitEventAsync, WebSocket hub).
-- CreateAsync: validates captain/vessel (404 when missing), requires a runtime with SupportsPlanningSessions (CLI runtimes; ApiEndpoint/Custom/Harbor-hosted rejected -> 501), reserves the captain (CaptainStateEnum.Planning) and provisions a dock for the vessel, persists PlanningSession (psn_) and messages (psm_).
-- Turns: transcript-backed; each user message relaunches the runtime in the dock with the preserved transcript plus repo context; options ShowThinking and Stream (incremental vs once at end); Claude Code uses stream-json for token deltas; Stop cancels; per-turn metrics (time to first token, tokens/sec, counts; ChatTurnMetricsBuilder) and token usage recorded.
-- Summarize a selected reply into a server-owned dispatch draft (PlanningSummaryDraftDocument) (planning-session.summary.created); open in Dispatch; or dispatch directly (planning-session.dispatch.created) creating a voyage with SourcePlanningSessionId/SourcePlanningMessageId; backlog items link the session.
-- Lifecycle: RecoverSessionsAsync at startup; MaintainSessionsAsync at startup and every 10 health cycles (inactivity timeout PlanningSessionInactivityTimeoutMinutes, abandonment timeout 240 min for sessions with no running process, retention PlanningSessionRetentionDays); stopping releases captain and dock.
-Persistence is SQLite-only ([[data-sqlite-only-features]]). REST /api/v1/planning-sessions; MCP create/get/dispatch_backlog_planning_session.
+Removed in 2.0.0 with its models, coordinator, routes, tools and events. Planning and refinement are turns of an ordinary conversation: attach the conversation to a vessel to plan a change (the turn reads the code in a reading dock), or to an objective to refine it, and let the employee dispatch or propose the work. Old sessions are turned into conversations by the upgrade.
+
+Where to read: docs/EXECUTIVES.md, and docs/UPGRADING.md for what each removed name was replaced with. Code: src/Armada.Core/Services/Ask/ConversationService.cs, src/Armada.Server/Ask/AskTurnCoordinator.cs and ReadingDockService.cs.

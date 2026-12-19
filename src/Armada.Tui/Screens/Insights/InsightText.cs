@@ -167,6 +167,8 @@ namespace Armada.Tui.Screens.Insights
             if (hours.Success) return loc.T("Hours are those of {{zone}}.", LocalizationArgs.Of("zone", hours.Groups[1].Value));
             Match days = Regex.Match(note, @"^Days before (\S+) were not rolled up\. They are left out, not counted as zero\.$", RegexOptions.CultureInvariant);
             if (days.Success) return loc.T("Days before {{day}} were not rolled up. They are left out, not counted as zero.", LocalizationArgs.Of("day", days.Groups[1].Value));
+            Match part = Regex.Match(note, @"^Only (\d+) of the (\d+) days before were counted, so there is nothing to compare with\.$", RegexOptions.CultureInvariant);
+            if (part.Success) return loc.T("Only {{counted}} of the {{days}} days before were counted, so there is nothing to compare with.", LocalizationArgs.Of("counted", part.Groups[1].Value, "days", part.Groups[2].Value));
             Match kept = Regex.Match(note, @"^It is measured on rows that are kept for (\d+) days, and the range begins before (\S+)\.$", RegexOptions.CultureInvariant);
             if (kept.Success) return loc.T("It is measured on rows that are kept for {{days}} days, and the range begins before {{day}}.", LocalizationArgs.Of("days", kept.Groups[1].Value, "day", kept.Groups[2].Value));
             return loc.T(InsightWords.Note(note));

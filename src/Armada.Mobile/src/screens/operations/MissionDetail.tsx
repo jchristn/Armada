@@ -46,6 +46,7 @@ import { detailLoadError, errorMessage } from '../../data/errors';
 import { useLiveRefresh } from '../../data/useLiveRefresh';
 import { useNameLookups } from '../../data/useNameLookups';
 import { useQuery } from '../../data/useQuery';
+import { useLegacyServer } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
 import { dutyName } from '../../lib/duties';
 import { useNotifications } from '../../notifications/NotificationContext';
@@ -101,6 +102,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
   const largeText = useLargeText();
   const { colors } = useTheme();
   const router = useRouter();
+  const legacy = useLegacyServer();
   const { pushToast } = useNotifications();
   const { decide, decisionFor } = useApprovals();
   const names = useNameLookups({ vessels: true, captains: true });
@@ -333,7 +335,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
       {state.canResolveReview ? <CliPermissionCountdown expiresUtc={mission.reviewDeadlineUtc} active /> : null}
       {mission.duty === 'Plan' ? <PlanSlices missionId={mission.id} style="section" /> : null}
       {inRepository ? null : <MissionAnswer output={mission.agentOutput} />}
-      <MissionArtifacts missionId={mission.id} expected={!inRepository} onOpen={open} />
+      {legacy ? null : <MissionArtifacts missionId={mission.id} expected={!inRepository} onOpen={open} />}
       {inRepository ? <LandingPreviewCard preview={previewQuery.data ?? null} loading={previewQuery.loading} landing={state} branchName={mission.branchName} /> : null}
 
       {mission.prUrl ? (

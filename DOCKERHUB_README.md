@@ -69,7 +69,7 @@ and a **dock** is the worktree a captain works in.
 
 | Image | What it runs | Port |
 |-------|--------------|------|
-| [`jchristn77/armada-server`](https://hub.docker.com/r/jchristn77/armada-server) | The Admiral: REST API, built-in dashboard, WebSocket (`/ws`), MCP server, Prometheus metrics | 7890, 7891, 9464 (metrics, when telemetry is enabled as in the compose configuration) |
+| [`jchristn77/armada-server`](https://hub.docker.com/r/jchristn77/armada-server) | The Admiral: REST API, built-in dashboard, WebSocket (`/ws`), MCP server | 7890, 7891 |
 | [`jchristn77/armada-dashboard`](https://hub.docker.com/r/jchristn77/armada-dashboard) | Standalone React dashboard served by nginx (unprivileged) | 8080 |
 | [`jchristn77/armada-proxy`](https://hub.docker.com/r/jchristn77/armada-proxy) | Armada.Proxy, a relay for reaching an Admiral that is not directly exposed | 7893 |
 
@@ -108,18 +108,20 @@ For those, use **split mode** (`compose.split.yaml`): the
 Admiral runs in Docker while the **Harbor** host-runner app on your machine executes agents, git, and worktrees
 where your repositories and tool logins already are. Split mode is experimental in this release.
 
-The compose stack ships with an observability set: Prometheus scrapes the Admiral's `/metrics`, the Admiral pushes
-logs to Loki, and Grafana comes with provisioned dashboards.
+The compose stack ships with an observability set: the Admiral sends metrics, traces and logs to an OpenTelemetry collector,
+which passes them to Prometheus, Tempo and Loki, and Grafana comes with provisioned dashboards.
 
 ## Getting started
 
-Clone the repository for the compose files and default configuration. The compose files run the published `v1.2.0`
+Clone the repository for the compose files and default configuration. The compose files run the published `v2.0.0`
 images and the observability images:
 
 ```bash
 git clone https://github.com/jchristn/armada.git
 cd armada/docker/armada
-export ARMADA_INITIAL_ADMIN_PASSWORD='choose-a-strong-password'   # 8+ characters, or put it in .env
+mkdir -m 700 secrets && openssl rand -base64 32 > secrets/master.key   # once: the key that encrypts stored secrets
+export ARMADA_INITIAL_ADMIN_PASSWORD='choose-a-strong-password'        # 8+ characters, or put both in .env
+export ARMADA_GRAFANA_ADMIN_PASSWORD='choose-another-strong-password'
 docker compose up -d
 ```
 
@@ -127,21 +129,20 @@ docker compose up -d
 |---------|-----------|-------|
 | `armada-server` | 7890 | REST API, built-in dashboard at `/dashboard`, WebSocket at `/ws` |
 | `armada-server` | 7891 | MCP endpoint for agents |
-| `armada-server` | 9464 | Prometheus metrics |
 | `armada-dashboard` | 3000 | Standalone dashboard at `/dashboard/` (proxies the API to `armada-server`) |
-| `prometheus` / `loki` / `grafana` | 9090 / 3100 / 3001 | Observability (Grafana login `admin` / `admin`) |
+| `prometheus` / `loki` / `grafana` | 9090 / 3100 / 3001 | Observability on 127.0.0.1 (Grafana login `admin` and the password you set) |
 
-Open `http://localhost:7890/dashboard` and sign in as `admin@armada` with the password you set. The Admiral listens
-on all interfaces inside the container, so it refuses to start while the default password is in use, and the
-`default` bearer token does not work; create a credential under Server > Credentials for scripts and MCP clients.
+Open `http://localhost:7890/dashboard` and sign in as `admin@armada` with the password you set. Create a
+token under Settings > Access for scripts and MCP clients.
 
 The SQLite database and logs are bind-mounted from `docker/armada/db` and `docker/armada/logs` (writable by UID
-1654, the image's non-root user), and the server configuration `docker/armada/armada.json` is mounted at
+1654, the image's non-root user), the master key is `secrets/master.key` (keep a copy of it apart from the database), the
+volume `admiral-data` holds stored files, and the server configuration `docker/armada/armada.json` is mounted at
 `/app/data/settings.json`. To use a repository checked out on the host as a vessel, mount it and trust its path for
 git as described in the Docker guide.
 
-To update, pull the repository, then refresh the stack (pull the observability images, rebuild the Armada images,
-and recreate the containers) without touching your data:
+To update, pull the repository, then refresh the stack. The script pulls the images the compose file names and recreates
+the containers without touching your data:
 
 ```bash
 git pull

@@ -31,8 +31,7 @@ preview states it beside every grant. The weakest fact decides:
 | The Admiral runs on Windows and shares the computer with a Harbor | Unknown, because Armada does not read Windows permissions |
 | None of these | Separate account |
 
-Treat Unknown as Shared account. The doctor adds two warnings when they apply. Nothing in this version can grant
-`Publish` or `SetStandingOrders`, so today they name `Land` and the other kinds:
+Treat Unknown as Shared account. The doctor adds two warnings when they apply:
 
 - **Containment Recommendation** names employees that hold `Publish`, `SetStandingOrders`, or `Land` on a vessel with
   protected branches, while the level is not Separate account.

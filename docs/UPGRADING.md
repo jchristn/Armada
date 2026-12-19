@@ -296,6 +296,11 @@ What else changes:
   its owner. `POST /api/v1/users` used to create one.
 - **Docker, Kubernetes:** set `ARMADA_INITIAL_ADMIN_PASSWORD` as before. Without it the password is in the log of the first
   start and in `first-sign-in.txt` in the volume.
+- **Docker Compose mounts a master key file**, `docker/armada/secrets/master.key`, and keeps the Admiral's stored files in the
+  volume `admiral-data`. `docker/update.sh` creates the key when it is missing. With a compose file of your own, mount both:
+  otherwise a new container starts with a new key, and no stored secret opens. See [DOCKER.md](DOCKER.md#the-master-key).
+- **Kubernetes needs the Secret `armada-admiral-master-key`** before the new manifests are applied. See
+  [KUBERNETES.md](KUBERNETES.md#the-master-key).
 - **A headless installation** can get its first token without a person: set `ARMADA_ENROLLMENT_CODE` for the Admiral and
   run `armada token enroll --redeem` once.
 - **`retry-landing` can answer `200` with `Status` `pull_request_open` or `queued`.** Both were `409`. A script that treats
