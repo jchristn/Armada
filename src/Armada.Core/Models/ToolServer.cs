@@ -4,6 +4,7 @@ namespace Armada.Core.Models
     using System.Collections.Generic;
     using System.Text.Json.Serialization;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// An MCP server registered with Armada that employees can be granted (AG-6.10, docs/TOOL_SERVERS.md). A run of an
@@ -33,6 +34,11 @@ namespace Armada.Core.Models
         /// Most arguments, variables, headers, tools or hosts in one list.
         /// </summary>
         public const int MaxListItems = 64;
+
+        /// <summary>
+        /// Most tools a probe keeps.
+        /// </summary>
+        public const int MaxProbedTools = 1000;
 
         /// <summary>
         /// Unique identifier (prefix: tls_).
@@ -68,6 +74,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Arguments of the command.
         /// </summary>
+        [CollectionBound(MaxListItems, Reason = "ToolServerService refuses more")]
         public List<string> Arguments { get; set; } = new List<string>();
 
         /// <summary>
@@ -78,21 +85,25 @@ namespace Armada.Core.Models
         /// <summary>
         /// Environment variables of the command, each given as a reference to a secret in the vault, never a value.
         /// </summary>
+        [CollectionBound(MaxListItems, Reason = "ToolServerService refuses more")]
         public List<ToolServerSecretReference> Environment { get; set; } = new List<ToolServerSecretReference>();
 
         /// <summary>
         /// Request headers of the address, each given as a reference to a secret in the vault, never a value.
         /// </summary>
+        [CollectionBound(MaxListItems, Reason = "ToolServerService refuses more")]
         public List<ToolServerSecretReference> Headers { get; set; } = new List<ToolServerSecretReference>();
 
         /// <summary>
         /// The tools a run may call. Empty allows every tool the server lists.
         /// </summary>
+        [CollectionBound(MaxListItems, Reason = "ToolServerService refuses more")]
         public List<string> AllowedTools { get; set; } = new List<string>();
 
         /// <summary>
         /// Where it may run: <see cref="AdmiralHost"/> and Harbor ids (hbr_).
         /// </summary>
+        [CollectionBound(MaxListItems, Reason = "ToolServerService refuses more")]
         public List<string> Hosts { get; set; } = new List<string> { AdmiralHost };
 
         /// <summary>
@@ -113,6 +124,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// The tools the last probe listed.
         /// </summary>
+        [CollectionBound(MaxProbedTools, Reason = "A probe keeps the first MaxProbedTools")]
         public List<string> ProbedTools { get; set; } = new List<string>();
 
         /// <summary>

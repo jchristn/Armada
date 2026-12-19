@@ -123,6 +123,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Checks of its results that need no repository, or null for none.
         /// </summary>
+        [CollectionBound(StageOutputCheck.MaxPerEmployee, Reason = "EmployeeResultContract refuses more")]
         public List<StageOutputCheck>? OutputChecks { get; set; } = null;
 
         #endregion

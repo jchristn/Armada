@@ -52,7 +52,7 @@ namespace Armada.Server.Mcp.Tools
                     {
                         title = new { type = "string", description = "Title of the work" },
                         description = new { type = "string", description = "What the work is" },
-                        maxResults = new { type = "integer", description = "How many to return, 1 to 50 (default 5)" }
+                        limit = new { type = "integer", description = "How many of the best to return, 1 to 50 (default 5)" }
                     }
                 },
                 async args =>
@@ -62,7 +62,7 @@ namespace Armada.Server.Mcp.Tools
                     {
                         return await suggester.SuggestAsync(McpToolHelpers.ResolveCallerContext(), new PipelineSuggestRequest
                         {
-                            Title = request.Title, Description = request.Description, MaxResults = request.MaxResults ?? 5
+                            Title = request.Title, Description = request.Description, MaxResults = request.Limit ?? 5
                         }, McpToolHelpers.CallToken).ConfigureAwait(false);
                     }
                     catch (ArgumentException ex) { return McpToolError.InvalidArgument(ex.Message); }

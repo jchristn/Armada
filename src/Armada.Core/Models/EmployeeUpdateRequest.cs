@@ -164,6 +164,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// New checks of its results. An empty list removes them; null keeps them.
         /// </summary>
+        [CollectionBound(StageOutputCheck.MaxPerEmployee, Reason = "EmployeeResultContract refuses more")]
         public List<StageOutputCheck>? OutputChecks { get; set; } = null;
     }
 }

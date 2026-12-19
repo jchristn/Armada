@@ -7,6 +7,12 @@ namespace Armada.Core.Models
     /// </summary>
     public class StageOutputCheck
     {
+
+        /// <summary>
+        /// Most checks one employee may declare.
+        /// </summary>
+        public const int MaxPerEmployee = 8;
+
         /// <summary>
         /// The longest limit of <see cref="StageOutputCheckKindEnum.LengthWithin"/>.
         /// </summary>

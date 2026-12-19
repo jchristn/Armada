@@ -217,7 +217,7 @@ namespace Armada.Core.Services
                     {
                         timeout.CancelAfter(ProbeTimeout);
                         List<string> tools = await _Probe.ListToolsAsync(request, timeout.Token).ConfigureAwait(false);
-                        result.Tools = tools.Distinct(StringComparer.Ordinal).OrderBy(t => t, StringComparer.Ordinal).Take(1000).ToList();
+                        result.Tools = tools.Distinct(StringComparer.Ordinal).OrderBy(t => t, StringComparer.Ordinal).Take(ToolServer.MaxProbedTools).ToList();
                     }
 
                     List<string> missing = server.AllowedTools.Where(t => !result.Tools.Contains(t, StringComparer.Ordinal)).ToList();
@@ -272,12 +272,15 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token.</param>
         /// <returns>The grant.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        /// <exception cref="ArgumentException">Thrown when they are of different tenants.</exception>
+        /// <exception cref="ArgumentException">Thrown when they are of different tenants, or the employee has the most servers it may have.</exception>
         public async Task<EmployeeToolGrant> GrantAsync(Employee employee, ToolServer server, string? userId, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(employee);
             ArgumentNullException.ThrowIfNull(server);
             if (!String.Equals(employee.TenantId ?? Constants.DefaultTenantId, server.TenantId, StringComparison.Ordinal)) throw new ArgumentException("The employee and the tool server are of different tenants.");
+            List<EmployeeToolGrant> held = await _Database.EmployeeToolGrants.ListByEmployeeAsync(server.TenantId, employee.Id, token).ConfigureAwait(false);
+            if (held.Count >= EmployeeToolGrant.MaxPerEmployee && !held.Any(g => g.ToolServerId == server.Id))
+                throw new ArgumentException(employee.Name + " has " + held.Count + " tool servers, the most one employee may have. Revoke one first.");
             EmployeeToolGrant grant = new EmployeeToolGrant
             {
                 TenantId = server.TenantId,

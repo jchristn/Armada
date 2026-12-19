@@ -56,6 +56,7 @@ namespace Armada.Core.Services
             fit.Limit = EffectiveLimit(input);
             fit.Reasons = new List<string>();
             fit.CandidateCaptainIds = new List<string>();
+            fit.CandidateCaptainCount = 0;
             SliceEstimate? estimate = input.Estimate;
             bool estimated = estimate != null && (estimate.Files.HasValue || estimate.Steps.HasValue || estimate.ContextTokens.HasValue);
 
@@ -87,7 +88,11 @@ namespace Armada.Core.Services
                 foreach (SliceFitCandidate candidate in input.Candidates)
                 {
                     string? problem = CandidateProblem(candidate, needContext, estimate?.Files, fit.Limit.Capabilities, out bool known);
-                    if (problem == null) fit.CandidateCaptainIds.Add(candidate.Captain.Id);
+                    if (problem == null)
+                    {
+                        fit.CandidateCaptainCount++;
+                        if (fit.CandidateCaptainIds.Count < SliceFit.MaxCandidates) fit.CandidateCaptainIds.Add(candidate.Captain.Id);
+                    }
                     else if (known) excluded.Add(candidate.Captain.Name + ": " + problem);
                     else unknown.Add(candidate.Captain.Name + ": " + problem);
                 }
@@ -118,7 +123,7 @@ namespace Armada.Core.Services
 
             fit.Result = SliceFitResultEnum.Fits;
             fit.Reasons.Add("Within " + EnvelopeScopes.DescribeLimits(fit.Limit.MaxFiles, fit.Limit.MaxSteps, fit.Limit.MaxContextTokens)
-                + (input.Candidates == null ? "." : ", on " + fit.CandidateCaptainIds.Count + " captain(s)."));
+                + (input.Candidates == null ? "." : ", on " + fit.CandidateCaptainCount + " captain(s)."));
         }
 
         /// <summary>

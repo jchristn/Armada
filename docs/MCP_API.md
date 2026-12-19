@@ -7098,7 +7098,7 @@ a caller who is no admin changes only its own employees. A mission's captain can
 | `preview_stage_resolution` | `pipeline`; optional `dispatchingEmployee`, `employeeId`, `duty` | Who would do each stage of the pipeline, and why. Changes nothing |
 | `explain_assignment` | `missionId` | Why this employee runs the mission on this captain: who chose, the reason code, the fit result, the captains passed over and the first-pass rate. Changes nothing |
 | `compose_pipeline` | `stages` (each `employeeName`, `duty` or both); optional `description`, `judgeStrength`, `preview` | Checks a stage list against the [composition policy](PIPELINES.md#composed-pipelines) and stores it for one voyage. A run needs `ChoosePipeline` for any pipeline |
-| `suggest_pipeline` | `title` or `description`; optional `maxResults` | Ranks the pipelines the caller may choose by their record on similar work. Changes nothing |
+| `suggest_pipeline` | `title` or `description`; optional `limit` (1 to 50, default 5) | Ranks the pipelines the caller may choose by their record on similar work. Changes nothing |
 
 A write the organization tree does not allow is `Conflict`, or `InvalidArgument` for `ManagerNotFound`, and `Code` holds the
 reason: `ManagerNotFound`, `ManagerRetired`, `Cycle`, `TooDeep`, `SuccessorRequired` or `TooManyReports`.

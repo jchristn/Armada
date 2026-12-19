@@ -9,6 +9,12 @@ namespace Armada.Core.Models
     /// </summary>
     public class EmployeeToolGrant
     {
+
+        /// <summary>
+        /// Most tool servers one employee may be given.
+        /// </summary>
+        public const int MaxPerEmployee = 64;
+
         /// <summary>
         /// Tenant.
         /// </summary>

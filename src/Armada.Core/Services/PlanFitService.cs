@@ -550,6 +550,7 @@ namespace Armada.Core.Services
             }
 
             report.Fits = report.Findings.Count == 0;
+            if (report.Findings.Count > PlanFitReport.MaxFindings) report.Findings.RemoveRange(PlanFitReport.MaxFindings, report.Findings.Count - PlanFitReport.MaxFindings);
             return report;
         }
 
@@ -700,6 +701,7 @@ namespace Armada.Core.Services
                 report.ContractErrors.Add(error);
             }
 
+            if (report.ContractErrors.Count > PlanFitReport.MaxFindings) report.ContractErrors.RemoveRange(PlanFitReport.MaxFindings, report.ContractErrors.Count - PlanFitReport.MaxFindings);
             if (report.ContractErrors.Count > 0) report.Fits = false;
         }
 

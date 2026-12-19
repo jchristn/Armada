@@ -16,7 +16,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// Most output checks on one employee.
         /// </summary>
-        public const int MaxOutputChecks = 8;
+        public const int MaxOutputChecks = StageOutputCheck.MaxPerEmployee;
 
         /// <summary>
         /// Why an employee's schemas or checks cannot be saved, or null when they can.

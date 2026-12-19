@@ -56,6 +56,8 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/conversations/actions"] = "Fixed catalog defined in code",
             ["GET /api/v1/whoami"] = "The caller",
             ["GET /api/v1/organization/manifest"] = "One manifest document of the organization (AG-3.12)",
+            ["GET /api/v1/employees/{id}/envelopes"] = "One employee's envelopes (EmployeeEnvelopeView): at most EmployeeEnvelope.MaxPerEmployee configured, and one measured per duty and tier",
+            ["GET /api/v1/employees/{id}/tool-grants"] = "One employee's tool servers (EmployeeToolGrants): at most EmployeeToolGrant.MaxPerEmployee",
             ["GET /api/v1/employees/{id}/mcp-tool"] = "The one tool an employee is offered as, or 404",
             ["GET /api/v1/credentials/{id}/approvals"] = "The approvals lent to one token, replaced as a whole (at most CollectionLimits.MaxConfigItems)",
             ["GET /api/v1/tenants/{id}/entitlements"] = "One tenant's plan limits (2.0.0)",

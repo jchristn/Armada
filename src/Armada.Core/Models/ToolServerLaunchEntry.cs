@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// One tool server as a run's MCP configuration receives it (AG-6.10). The runtime adapter writes it in the form its
@@ -32,6 +33,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Arguments of the command.
         /// </summary>
+        [CollectionBound(ToolServer.MaxListItems, Reason = "Copied from one tool server")]
         public List<string> Arguments { get; set; } = new List<string>();
 
         /// <summary>
@@ -42,11 +44,13 @@ namespace Armada.Core.Models
         /// <summary>
         /// The tools a run may call; empty allows all.
         /// </summary>
+        [CollectionBound(ToolServer.MaxListItems, Reason = "Copied from one tool server")]
         public List<string> AllowedTools { get; set; } = new List<string>();
 
         /// <summary>
         /// Tools the last probe found that are not allowed, for a harness that can only be told what to leave out.
         /// </summary>
+        [CollectionBound(ToolServer.MaxProbedTools, Reason = "A subset of the probed tools")]
         public List<string> DeniedTools { get; set; } = new List<string>();
 
         /// <summary>

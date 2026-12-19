@@ -188,6 +188,7 @@ namespace Armada.Core.Services
                 List<EmployeeEnvelope> existing = await _Database.EmployeeEnvelopes.EnumerateByEmployeeAsync(envelope.TenantId!, found.Id, token).ConfigureAwait(false);
                 EmployeeEnvelope? before = existing.FirstOrDefault(e => String.Equals(EnvelopeScopes.KeyOf(e), key, StringComparison.Ordinal));
                 if (before != null) envelope.CreatedUtc = before.CreatedUtc;
+                else if (existing.Count >= EmployeeEnvelope.MaxPerEmployee) throw new ArgumentException(found.Name + " has " + existing.Count + " envelopes, the most one employee may have. Clear one first.");
                 await _Database.EmployeeEnvelopes.UpsertAsync(envelope, key, token).ConfigureAwait(false);
                 PlanFitTelemetry.EnvelopeSet(request.AcceptMeasured ? "accepted" : "configured");
             }

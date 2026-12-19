@@ -3,6 +3,7 @@ namespace Armada.Core.Models
     using System;
     using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// What a probe of a tool server found (AG-6.10). The server's own record keeps the latest.
@@ -27,6 +28,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// The tools it listed.
         /// </summary>
+        [CollectionBound(ToolServer.MaxProbedTools, Reason = "A probe keeps the first MaxProbedTools")]
         public List<string> Tools { get; set; } = new List<string>();
 
         /// <summary>

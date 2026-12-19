@@ -7980,7 +7980,9 @@ export interface SliceFit {
   limit: SliceLimit;
   result: SliceFitResult;
   reasons: string[];
+  /** The first 25; candidateCaptainCount is the full count. */
   candidateCaptainIds: string[];
+  candidateCaptainCount?: number;
 }
 
 export interface PlanFitReport {

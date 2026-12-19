@@ -2,12 +2,19 @@ namespace Armada.Core.Models
 {
     using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// The fit of one slice (AG-6.3): who does it, on what, its estimate against its effective limit, and the result.
     /// </summary>
     public class SliceFit
     {
+
+        /// <summary>
+        /// Most captains a slice lists.
+        /// </summary>
+        public const int MaxCandidates = 25;
+
         /// <summary>
         /// The slice, counted from 1.
         /// </summary>
@@ -90,11 +97,18 @@ namespace Armada.Core.Models
         /// <summary>
         /// Why, one line per reason, in plain words.
         /// </summary>
+        [CollectionBound(16, Reason = "SliceFitChecker writes at most one per measure, or the first five captains it ruled out")]
         public List<string> Reasons { get; set; } = new List<string>();
 
         /// <summary>
         /// Captains that could take the slice (cpt_ prefix).
         /// </summary>
+        [CollectionBound(MaxCandidates, Reason = "The first MaxCandidates; CandidateCaptainCount carries the full count")]
         public List<string> CandidateCaptainIds { get; set; } = new List<string>();
+
+        /// <summary>
+        /// How many captains can take the slice.
+        /// </summary>
+        public int CandidateCaptainCount { get; set; } = 0;
     }
 }

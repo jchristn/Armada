@@ -27,7 +27,7 @@ namespace Armada.Server.Mcp
         /// <summary>
         /// How many suggestions to return.
         /// </summary>
-        public int? MaxResults { get; set; } = null;
+        public int? Limit { get; set; } = null;
 
         /// <summary>
         /// Stages to compose.

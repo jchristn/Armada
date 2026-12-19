@@ -166,7 +166,8 @@ namespace Test.Shared.Suites.E2E
             "voyages", "docks", "signals", "events", "releases", "deployments", "incidents", "runbooks", "runbook_executions",
             "merge_queue", "employees", "memories", "prompt_templates", "pipelines", "playbooks", "workflow_profiles",
             "project_profiles", "skills", "check_runs", "vessel_import_batch", "fleet_action", "fleet_action_run",
-            "inbox", "cli_permission_rules", "cli_permission_requests", "blackbox", "runtime_logins"
+            "inbox", "cli_permission_rules", "cli_permission_requests", "blackbox", "runtime_logins", "artifacts",
+            "scratch_workspaces", "tool_servers"
         };
 
         private SecurityTestServer? _Server;
@@ -786,6 +787,30 @@ namespace Test.Shared.Suites.E2E
                 conversation.Title = "iso-conversation-" + suffix;
                 conversation = await db.Conversations.CreateAsync(conversation).ConfigureAwait(false);
                 _Ids["conversation"] = conversation.Id;
+
+                ToolServer toolServer = new ToolServer();
+                toolServer.TenantId = tenant;
+                toolServer.Name = "iso-tools-" + suffix;
+                toolServer.Description = _Marker;
+                toolServer.Command = "iso-tools";
+                toolServer = await db.ToolServers.CreateAsync(toolServer).ConfigureAwait(false);
+                _Ids["toolserver"] = toolServer.Id;
+
+                Artifact artifact = new Artifact();
+                artifact.TenantId = tenant;
+                artifact.UserId = user;
+                artifact.Name = "iso-artifact-" + _Marker + ".txt";
+                byte[] content = System.Text.Encoding.UTF8.GetBytes(_Marker);
+                artifact.SizeBytes = content.Length;
+                artifact = await db.Artifacts.CreateAsync(artifact, new List<ArtifactAttachment>(), content).ConfigureAwait(false);
+                _Ids["artifact"] = artifact.Id;
+
+                ScratchWorkspace scratch = new ScratchWorkspace();
+                scratch.TenantId = tenant;
+                scratch.UserId = user;
+                scratch.Note = _Marker;
+                scratch = await db.ScratchWorkspaces.CreateAsync(scratch).ConfigureAwait(false);
+                _Ids["scratch"] = scratch.Id;
             }
         }
 
@@ -889,6 +914,7 @@ namespace Test.Shared.Suites.E2E
                 case "missionId":
                 case "parentMissionId":
                 case "sourceMissionId":
+                case "planId":
                     single = _Ids["mission"]; break;
                 case "voyageId":
                 case "sourceVoyageId":
@@ -918,6 +944,12 @@ namespace Test.Shared.Suites.E2E
                     single = _Ids["objective"]; break;
                 case "memoryId":
                     single = _Ids["memory"]; break;
+                case "toolServerId":
+                    single = _Ids["toolserver"]; break;
+                case "artifactId":
+                    single = _Ids["artifact"]; break;
+                case "scratchWorkspaceId":
+                    single = _Ids["scratch"]; break;
                 case "endpointId":
                     single = _Ids["endpoint"]; break;
                 case "harborId":

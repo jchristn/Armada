@@ -12,6 +12,12 @@ namespace Armada.Core.Models
     /// </summary>
     public class EmployeeEnvelope
     {
+
+        /// <summary>
+        /// Most envelopes one employee may have.
+        /// </summary>
+        public const int MaxPerEmployee = 256;
+
         /// <summary>
         /// Tenant.
         /// </summary>
