@@ -42,6 +42,7 @@ namespace Armada.Server.A2A
                 {
                     A2ARpcErrorAnswer? answer = JsonSerializer.Deserialize<A2ARpcErrorAnswer>(body.Span, _Json);
                     if (answer?.Error == null) return body;
+                    answer.Error.Message = Explain(answer.Error.Code, answer.Error.Message);
                     answer.Error.Data = Fill(answer.Error.Data, ReasonOf(answer.Error.Code), refusal);
                     return JsonSerializer.SerializeToUtf8Bytes(answer, _Json);
                 }
@@ -54,6 +55,33 @@ namespace Armada.Server.A2A
             catch (JsonException)
             {
                 return body;
+            }
+        }
+
+        // A path below an agent's address, or a verb, that is no A2A operation.
+        internal static ReadOnlyMemory<byte> NoOperation(int status, string method, string rest, string address)
+        {
+            string message = rest == "/"
+                ? method + " is not answered at an agent's address. POST a JSON-RPC 2.0 request here, or read the card: GET " + address + "/.well-known/agent-card.json."
+                : method + " " + address + rest + " is no A2A operation. Over HTTP+JSON send with POST " + address + "/message:send; over JSON-RPC POST every method to " + address + ".";
+            A2AErrorInfo info = new A2AErrorInfo { Reason = "METHOD_NOT_FOUND" };
+            info.Metadata[CodeKey] = CodeOf(info.Reason)!;
+            A2AHttpErrorAnswer answer = new A2AHttpErrorAnswer
+            {
+                Error = new A2AErrorDetails { Code = status, Status = status == 404 ? "NOT_FOUND" : "UNIMPLEMENTED", Message = message, Details = new List<A2AErrorInfo> { info } }
+            };
+            return JsonSerializer.SerializeToUtf8Bytes(answer, _Json);
+        }
+
+        // Voltaic's words for a request it could not read do not say what it would have read.
+        private static string Explain(int code, string message)
+        {
+            switch ((A2AErrorCode)code)
+            {
+                case A2AErrorCode.ParseError: return "The body is not JSON.";
+                case A2AErrorCode.InvalidRequest: return message + " Send {\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"SendMessage\", \"params\": {...}} here, or HTTP+JSON to message:send below this address.";
+                case A2AErrorCode.MethodNotFound: return message + " Armada speaks A2A 1.0, whose methods are SendMessage, SendStreamingMessage, GetTask, ListTasks, CancelTask, SubscribeToTask, GetExtendedAgentCard and the PushNotificationConfig methods. Names such as message/send are those of A2A 0.3.";
+                default: return message;
             }
         }
 
@@ -110,6 +138,7 @@ namespace Armada.Server.A2A
                 case A2AErrorCode.ExtensionSupportRequired: return "EXTENSION_SUPPORT_REQUIRED";
                 case A2AErrorCode.VersionNotSupported: return "VERSION_NOT_SUPPORTED";
                 case A2AErrorCode.InvalidParams: return "INVALID_PARAMS";
+                case A2AErrorCode.ParseError: return "PARSE_ERROR";
                 case A2AErrorCode.InvalidRequest: return "INVALID_REQUEST";
                 case A2AErrorCode.MethodNotFound: return "METHOD_NOT_FOUND";
                 case A2AErrorCode.InternalError: return "INTERNAL_ERROR";
@@ -135,7 +164,15 @@ namespace Armada.Server.A2A
                 case "TASK_NOT_FOUND": return "NotFound";
                 case "TASK_NOT_CANCELABLE":
                 case "UNSUPPORTED_OPERATION": return "Conflict";
+                case "CONTENT_TYPE_NOT_SUPPORTED":
                 case "INVALID_PARAMS": return "InvalidArgument";
+                case "PARSE_ERROR": return "MalformedJson";
+                case "INVALID_REQUEST": return "BadRequest";
+                case "METHOD_NOT_FOUND":
+                case "PUSH_NOTIFICATION_NOT_SUPPORTED":
+                case "EXTENDED_AGENT_CARD_NOT_CONFIGURED":
+                case "EXTENSION_SUPPORT_REQUIRED":
+                case "VERSION_NOT_SUPPORTED": return "NotImplemented";
                 case "INTERNAL_ERROR": return "InternalError";
                 default: return null;
             }

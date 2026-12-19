@@ -57,6 +57,18 @@ namespace Armada.Helm.Infrastructure
         }
 
         /// <summary>
+        /// Write the command that answers an agent that asked for more input.
+        /// </summary>
+        /// <param name="agent">The agent, as the person named it.</param>
+        /// <param name="taskId">Task id.</param>
+        /// <param name="contextId">Context id, or null.</param>
+        public static void WriteHowToAnswer(string agent, string taskId, string? contextId)
+        {
+            // Not through Spectre, which breaks a long line where a person would copy it.
+            Console.WriteLine("It waits for your answer: armada a2a send \"" + agent + "\" \"<answer>\" --task " + taskId + (String.IsNullOrEmpty(contextId) ? "" : " --context " + contextId));
+        }
+
+        /// <summary>
         /// The text parts of a message or artifact, joined.
         /// </summary>
         /// <param name="parts">Parts, or null.</param>

@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.A2A
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Net;
     using System.Net.Http;
     using System.Text;
     using System.Text.Json;
@@ -61,6 +62,28 @@ namespace Test.Shared.Suites.A2A
             AssertEqual("InvalidArgument", plain.Metadata["armadaCode"], "with the same code");
             A2AErrorInfo gone = await RestErrorAsync(http, await http.GetAsync(world.AgentUrl + "/tasks/nope").ConfigureAwait(false)).ConfigureAwait(false);
             AssertEqual("NotFound", gone.Metadata["armadaCode"], "an unknown task over HTTP+JSON");
+        }
+
+        internal static async Task UnreadableAsync(A2AWorld world)
+        {
+            using HttpClient http = world.Http(world.Server.AdminToken);
+            A2AErrorInfo path = await RestErrorAsync(http, await http.PostAsync(world.AgentUrl + "/messages", null).ConfigureAwait(false)).ConfigureAwait(false);
+            AssertEqual("METHOD_NOT_FOUND", path.Reason, "an unknown path");
+            AssertEqual("NotImplemented", path.Metadata["armadaCode"], "with Armada's code");
+            HttpResponseMessage verb = await http.GetAsync(world.AgentUrl).ConfigureAwait(false);
+            AssertEqual(HttpStatusCode.MethodNotAllowed, verb.StatusCode, "GET on the address");
+            AssertContains("/.well-known/agent-card.json", await verb.Content.ReadAsStringAsync().ConfigureAwait(false), "points at the card");
+
+            async Task<A2AErrorDetails> PostAsync(string body) => JsonSerializer.Deserialize<A2ARpcErrorAnswer>(await (await SendAsync(http, world.AgentUrl, body).ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false))!.Error!;
+            A2AErrorDetails old = await PostAsync("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"message/send\",\"params\":{}}").ConfigureAwait(false);
+            AssertContains("SendMessage", old.Message, "the name of A2A 0.3 is told the 1.0 one");
+            AssertEqual("NotImplemented", Info(old.Data).Metadata["armadaCode"]);
+            A2AErrorDetails rest = await PostAsync("{\"message\":{\"role\":\"ROLE_USER\",\"messageId\":\"one\",\"parts\":[{\"text\":\"Hi\"}]}}").ConfigureAwait(false);
+            AssertContains("message:send", rest.Message, "an HTTP+JSON body at the JSON-RPC address is told where it goes");
+            AssertEqual("BadRequest", Info(rest.Data).Metadata["armadaCode"]);
+            A2AErrorDetails broken = await PostAsync("{").ConfigureAwait(false);
+            AssertContains("not JSON", broken.Message);
+            AssertEqual("MalformedJson", Info(broken.Data).Metadata["armadaCode"]);
         }
 
         internal static async Task FreezesRejectAsync(A2AWorld world)

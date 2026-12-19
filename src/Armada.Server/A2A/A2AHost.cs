@@ -190,30 +190,20 @@ namespace Armada.Server.A2A
         private async Task AgentAsync(HttpContextBase ctx, string method, string tenantId, string handle, string rest, CancellationToken token)
         {
             Employee? employee = await _Resolver.FindAsync(tenantId, handle, token).ConfigureAwait(false);
-            if (employee == null)
-            {
-                await NotFoundAsync(ctx).ConfigureAwait(false);
-                return;
-            }
-
             CallerResult found = await CallerAsync(ctx, tenantId, token).ConfigureAwait(false);
-            if (found.Foreign)
-            {
-                await NotFoundAsync(ctx).ConfigureAwait(false);
-                return;
-            }
-
-            if (found.Refused)
-            {
-                await UnauthorizedAsync(ctx).ConfigureAwait(false);
-                return;
-            }
-
             A2ACaller? caller = found.Caller;
             bool cardRequest = _Endpoint.IsPublicCardRequest(method, rest);
-            if (caller == null && !(cardRequest && employee.Exposure == EmployeeExposureEnum.Public))
+            bool open = cardRequest && !found.Refused && employee?.Exposure == EmployeeExposureEnum.Public;
+            if (!found.Foreign && caller == null && !open)
             {
+                // Before the address is looked at, so that a stranger cannot tell a handle that exists from one that does not.
                 await UnauthorizedAsync(ctx).ConfigureAwait(false);
+                return;
+            }
+
+            if (employee == null || found.Foreign)
+            {
+                await NotFoundAsync(ctx).ConfigureAwait(false);
                 return;
             }
 
@@ -258,6 +248,14 @@ namespace Armada.Server.A2A
             {
                 if (String.Equals(header.Key, "Content-Type", StringComparison.OrdinalIgnoreCase)) ctx.Response.ContentType = header.Value;
                 else ctx.Response.Headers[header.Key] = header.Value;
+            }
+
+            if (response.Events == null && (response.StatusCode == 404 || response.StatusCode == 405) && ctx.Response.ContentType?.Contains("json", StringComparison.OrdinalIgnoreCase) != true)
+            {
+                // Voltaic answers a path or a verb it does not know with plain text.
+                ctx.Response.ContentType = "application/json";
+                await ctx.Response.Send(A2AErrors.NoOperation(response.StatusCode, method, rest, Prefix + "/" + tenantId + "/" + handle).ToArray(), token).ConfigureAwait(false);
+                return;
             }
 
             if (response.Events == null)

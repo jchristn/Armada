@@ -15,9 +15,9 @@ agent task ([AGENT_TASKS.md](AGENT_TASKS.md)): the same record MCP's `assign_wor
 | Directory | `GET /a2a/{tenant}?maxResults=25&continuationToken=...` | A credential of the tenant |
 | Card keys | `/a2a/{tenant}/.well-known/jwks.json` | None |
 
-The handle is the employee's (see [AGENT_CARDS.md](AGENT_CARDS.md)). A retired employee, an employee whose exposure is
-`None`, and every employee of another tenant answer 404. A missing or bad credential answers 401 with
-`WWW-Authenticate: Bearer`. The full list is the "A2A protocol" section of [API_SURFACE_2.0.md](API_SURFACE_2.0.md).
+The handle is the employee's (see [AGENT_CARDS.md](AGENT_CARDS.md)). A missing or bad credential answers 401 with
+`WWW-Authenticate: Bearer`, whether or not an employee has that handle. With a good one, a retired employee, an employee
+whose exposure is `None`, and every employee of another tenant answer 404. The full list is the "A2A protocol" section of [API_SURFACE_2.0.md](API_SURFACE_2.0.md).
 
 A peer ([PEERS.md](PEERS.md)) sends its credential as its bearer token, and only to its own tenant. It
 sees the employees its scope names, by ID or by duty; any other answers 404. Each task it sends is checked against its rates
@@ -87,7 +87,11 @@ along with `hop` raised by one. Past `guards.hopLimit` (8) hands the task is ref
 A protocol error is the A2A error (`TaskNotFound`, `TaskNotCancelable`, `InvalidParams`, ...). Its details are a list, in
 `error.data` (JSON-RPC) or `error.details` (HTTP+JSON), with one `google.rpc.ErrorInfo`: the A2A `reason`, such as
 `TASK_NOT_FOUND`, and the Armada code in `metadata.armadaCode`. A streaming call refused before it streams answers the
-error as plain JSON. A rejected task carries the code in its status message's `metadata.armadaCode`. The codes are those of `GET /api/v1/error-codes`.
+error as plain JSON. A rejected task carries the code in its status message's `metadata.armadaCode`. The codes, with what
+each means and what to do about it, are the `ErrorCode` and `ApiErrorCategory` schemas of `GET /openapi.json`.
+
+The Admiral refuses a request before it reaches a method with plain JSON, `{"code": "...", "message": "..."}`: no or a bad
+credential (401), no agent at the address (404), a body over `a2a.maxMessageBytes` (413), A2A turned off (404).
 
 ## Push notifications
 
@@ -115,8 +119,15 @@ They are read from `settings.json` at start; the settings route does not change 
 ## A complete exchange
 
 The address here is an Admiral published through the proxy ([TUNNEL_OPERATIONS.md](TUNNEL_OPERATIONS.md)); on the Admiral
-itself it is `https://armada.example.com/a2a/default/judge`. `$TOKEN` is a personal token of the tenant or a peer's credential.
-Long answers are shortened.
+itself it is `https://armada.example.com/a2a/default/judge`. Long answers are shortened.
+
+The employee has to be exposed first ([Exposure](#exposure)); until then its address answers 404. `$TOKEN` is a personal
+token of the tenant, shown once by the first command below, or the credential of a [peer](PEERS.md):
+
+```bash
+armada token create --name "my agent"                # a program of your own organization
+armada a2a peer add partner --employee Judge         # an agent of somebody else: it reaches only what you name
+```
 
 ```bash
 AGENT=https://proxy.example.com/instances/home/a2a/default/judge
@@ -180,14 +191,18 @@ C# with Voltaic's client:
 using HttpClient http = new HttpClient();
 http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 using A2AClient client = new A2AClient("https://armada.example.com/a2a/default/judge", http);
-SendMessageResponse sent = await client.SendMessageAsync(new SendMessageRequest
+SendMessageRequest request = new SendMessageRequest
 {
     Message = new Message { Role = Role.User, MessageId = Guid.NewGuid().ToString("N"), Parts = new List<Part> { Part.FromText("Is the retry change safe?") } }
-});
-Console.WriteLine(sent.Task!.Status.State);
-await foreach (StreamResponse update in client.SubscribeToTaskAsync(new SubscribeToTaskRequest { Id = sent.Task.Id }))
-    Console.WriteLine(update.StatusUpdate?.Status.State);
+};
+await foreach (StreamResponse update in client.SendStreamingMessageAsync(request))
+{
+    if (update.StatusUpdate != null) Console.WriteLine(update.StatusUpdate.Status.State);
+    if (update.ArtifactUpdate != null) Console.WriteLine(update.ArtifactUpdate.Artifact.Parts[0].Text);
+}
 ```
+
+`SendMessageAsync` waits for the end and returns the task with its answer.
 
 In TypeScript with the public client library `@a2a-js/sdk` (run against Armada with 1.3.0):
 
@@ -265,6 +280,8 @@ armada a2a tasks
 ```
 
 `armada a2a` sends the target Admiral's credential only to the target Admiral; another agent gets `--agent-token`, or none.
+`send` reads the agent's card and uses the address it names, over JSON-RPC or else HTTP+JSON; an address without a card is
+taken for the JSON-RPC address. A card that names another server than the one you gave does not get `--agent-token`.
 
 ## Management surface
 
@@ -296,6 +313,8 @@ They need the .NET SDK, git and [uv](https://github.com/astral-sh/uv), and a bui
 ```
 dotnet build src/Test.Automated
 scripts/common/a2a-interop/run.sh checklist             # the same checklist with the A2A project's Python SDK
+scripts/common/a2a-interop/run.sh cli                   # armada a2a against an agent written with that SDK (build src/Armada.Helm)
+scripts/common/a2a-interop/run.sh postman               # the Postman folders about secrets and agents (needs Node)
 scripts/common/a2a-interop/run.sh garrison <folder>     # Armada and Garrison calling each other
 scripts/common/a2a-interop/run.sh tck                   # the A2A project's compatibility kit
 ```
@@ -307,6 +326,9 @@ builds for the next run.
 Known results, 2026-12-18:
 
 - **Checklist** (a2a-sdk 1.4.1): every check passes over both bindings.
+- **CLI** (a2a-sdk 1.4.1): every step passes, over JSON-RPC and over HTTP+JSON.
+- **Postman** (newman 6.2.3): every request of the folders Vault, Agent Tasks, A2A, and Peers and remote employees answers as
+  it says, top to bottom.
 - **Garrison** (Voltaic 2.4.0): an Armada remote employee that is a Garrison agent works, with streaming, cancel, a changed
   card and errors. The other way, Garrison cannot read an employee's card: Voltaic 2.4.0 expects the scopes of
   `securityRequirements` as a bare array, where A2A 1.0 has `{"list": []}`. With that one field rewritten on the way,

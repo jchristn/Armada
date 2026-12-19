@@ -2,6 +2,8 @@
 # Runs Armada's A2A server and client against software that shares no code with them (docs/A2A_API.md, "Conformance").
 #
 #   run.sh checklist [check ...]        the checklist with the A2A project's Python SDK
+#   run.sh cli                          the CLI against an agent written with that SDK; build src/Armada.Helm first
+#   run.sh postman                      the Postman folders about secrets and agents, with newman; needs Node and not uv
 #   run.sh garrison <garrison folder>   Armada and Garrison calling each other; the folder is a Garrison git repository,
 #                                       which is only read: its last commit is copied and built in a temporary folder
 #   run.sh tck [pytest argument ...]    the A2A project's compatibility kit (fetched from GitHub at a fixed commit)
@@ -17,12 +19,13 @@ what=${1:-}
 [ $# -gt 0 ] && shift
 
 usage() {
-    sed -n '2,11s/^# \{0,1\}//p' "$0"
+    sed -n '2,13s/^# \{0,1\}//p' "$0"
     exit 2
 }
 
 case "$what" in
-    checklist | tck) ;;
+    checklist | cli | tck) ;;
+    postman) exec python3 "$here/postman.py" ;;
     garrison)
         [ $# -eq 1 ] || usage
         git -C "$1" rev-parse --verify -q HEAD >/dev/null || { echo "$1 is not a git repository with a commit." >&2; exit 2; }
@@ -50,6 +53,9 @@ fi
 case "$what" in
     checklist)
         "$work/client/bin/python" "$here/checklist.py" "$@" ;;
+    cli)
+        uv pip install -q -p "$work/client/bin/python" 'a2a-sdk[http-server]==1.4.1' uvicorn 'starlette<1'
+        "$work/client/bin/python" "$here/cli.py" ;;
     garrison)
         commit=$(git -C "$garrison" rev-parse HEAD)
         copy=$work/garrison-$commit

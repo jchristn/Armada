@@ -5,6 +5,7 @@ namespace Armada.Server.Routes
     using System.Text.Json;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
@@ -64,8 +65,8 @@ namespace Armada.Server.Routes
 
             app.Put("/api/v1/employees/{id}/exposure", req => HandleAsync(req, authenticate, authz, async ctx =>
             {
-                EmployeeExposureRequest body = ReadBody<EmployeeExposureRequest>(req) ?? throw new ArgumentException("Send {\"exposure\": \"None\" | \"Tenant\" | \"Public\"}.");
-                return await _Exposure.SetAsync(ctx, RouteParameters.Get(req, "id"), body.Exposure, false, req.Http.Token).ConfigureAwait(false);
+                EmployeeExposureEnum exposure = ReadBody<EmployeeExposureRequest>(req)?.Exposure ?? throw new ArgumentException("Say who may reach the employee: {\"Exposure\": \"None\" | \"Tenant\" | \"Public\"}. Nothing was changed.");
+                return await _Exposure.SetAsync(ctx, RouteParameters.Get(req, "id"), exposure, false, req.Http.Token).ConfigureAwait(false);
             }), api => Errors(api.WithTag(_Tag).WithSummary("Set an employee's exposure")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Employee ID (emp_ prefix)"))
                 .WithDescription("Who outside the tree may reach the employee over A2A at /a2a/{tenant}/{handle}: None, Tenant (people and peers of the tenant, with a credential) or Public (the card without a credential; tasks still need one). The owner and the tenant's administrators change it. Raising it is a person's act: a token or an agent gets 403 with Data.Code PersonOnly. Lowering it is open to any of them.")
