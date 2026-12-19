@@ -288,7 +288,7 @@ export default function Layout() {
               (e.target as HTMLImageElement).style.display = 'none';
             }}
           />
-          <h1 className="sidebar-label" title={t('Armada: multi-agent orchestration for coding agents.')}>Armada</h1>
+          <span className="sidebar-label" title={t('Armada: multi-agent orchestration for coding agents.')}>Armada</span>
         </div>
 
         <nav className="sidebar-nav">
@@ -430,6 +430,8 @@ export default function Layout() {
 
           <FreezeBanner />
           <main className="main" id="main-content" tabIndex={-1}>
+            {/* Here and not in the sidebar, which is hidden on a narrow window. */}
+            <h1 className="sr-only">Armada</h1>
             <DashboardBreadcrumbProvider>
               <div className="view">
                 <DashboardBreadcrumbs />

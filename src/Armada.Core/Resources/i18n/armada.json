@@ -19594,7 +19594,8 @@
         "Branch checked out in the worktree, usually the mission branch. Click to sort.": "Rama activa en el worktree, normalmente la rama de la misión. Haz clic para ordenar.",
         "{{name}} answers questions about your fleet. Type one, or start work with a quick action.": "{{name}} responde preguntas sobre tu flota. Escribe una o inicia trabajo con una acción rápida.",
         "NothingToRelease": "Nada que publicar",
-        "No repository here uses this package.": "Ningún repositorio de aquí usa este paquete."
+        "No repository here uses this package.": "Ningún repositorio de aquí usa este paquete.",
+        "Needs You|tab": "Pendientes"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -38731,7 +38732,8 @@
         "Branch checked out in the worktree, usually the mission branch. Click to sort.": "工作树中检出的分支，通常是任务分支。点击可排序。",
         "{{name}} answers questions about your fleet. Type one, or start work with a quick action.": "{{name}} 可以回答有关舰队的问题。请输入问题，或通过快捷操作开始工作。",
         "NothingToRelease": "无内容可发布",
-        "No repository here uses this package.": "这里没有仓库使用此软件包。"
+        "No repository here uses this package.": "这里没有仓库使用此软件包。",
+        "Needs You|tab": "待你处理"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -57846,7 +57848,8 @@
         "Branch checked out in the worktree, usually the mission branch. Click to sort.": "工作樹中簽出的分支，通常是任務分支。按一下以排序。",
         "{{name}} answers questions about your fleet. Type one, or start work with a quick action.": "{{name}} 可以回答關於艦隊的問題。請輸入問題，或用快速操作開始工作。",
         "NothingToRelease": "沒有可發布的內容",
-        "No repository here uses this package.": "這裡沒有儲存庫使用此套件。"
+        "No repository here uses this package.": "這裡沒有儲存庫使用此套件。",
+        "Needs You|tab": "待你處理"
       },
       "sections": {}
     },
@@ -76946,7 +76949,8 @@
         "Branch checked out in the worktree, usually the mission branch. Click to sort.": "工作樹入面簽出嘅分支，通常係任務分支。撳一下排序。",
         "{{name}} answers questions about your fleet. Type one, or start work with a quick action.": "{{name}} 可以答你有關艦隊嘅問題。輸入問題，或者用快速操作開始工作。",
         "NothingToRelease": "冇嘢要發布",
-        "No repository here uses this package.": "呢度冇儲存庫用緊呢個套件。"
+        "No repository here uses this package.": "呢度冇儲存庫用緊呢個套件。",
+        "Needs You|tab": "等你處理"
       },
       "sections": {}
     },
@@ -96052,7 +96056,8 @@
         "Branch checked out in the worktree, usually the mission branch. Click to sort.": "ワークツリーでチェックアウトされているブランチで、通常はミッションブランチです。クリックで並べ替えます。",
         "{{name}} answers questions about your fleet. Type one, or start work with a quick action.": "{{name}} がフリートについての質問に答えます。質問を入力するか、クイックアクションで作業を開始してください。",
         "NothingToRelease": "リリース対象なし",
-        "No repository here uses this package.": "ここには、このパッケージを使うリポジトリはありません。"
+        "No repository here uses this package.": "ここには、このパッケージを使うリポジトリはありません。",
+        "Needs You|tab": "要対応"
       },
       "sections": {}
     },
@@ -115154,7 +115159,8 @@
         "Branch checked out in the worktree, usually the mission branch. Click to sort.": "Im Worktree ausgecheckter Branch, meist der Missions-Branch. Zum Sortieren klicken.",
         "{{name}} answers questions about your fleet. Type one, or start work with a quick action.": "{{name}} beantwortet Fragen zu Ihrer Flotte. Geben Sie eine ein oder starten Sie mit einer Schnellaktion.",
         "NothingToRelease": "Nichts zu veröffentlichen",
-        "No repository here uses this package.": "Kein Repository hier verwendet dieses Paket."
+        "No repository here uses this package.": "Kein Repository hier verwendet dieses Paket.",
+        "Needs You|tab": "Braucht Sie"
       },
       "sections": {}
     },
@@ -134254,7 +134260,8 @@
         "Branch checked out in the worktree, usually the mission branch. Click to sort.": "Branche extraite dans le worktree, généralement la branche de la mission. Cliquez pour trier.",
         "{{name}} answers questions about your fleet. Type one, or start work with a quick action.": "{{name}} répond aux questions sur votre flotte. Saisissez-en une ou lancez un travail avec une action rapide.",
         "NothingToRelease": "Rien à publier",
-        "No repository here uses this package.": "Aucun dépôt ici n'utilise ce paquet."
+        "No repository here uses this package.": "Aucun dépôt ici n'utilise ce paquet.",
+        "Needs You|tab": "À traiter"
       },
       "sections": {}
     },
@@ -153354,7 +153361,8 @@
         "Branch checked out in the worktree, usually the mission branch. Click to sort.": "Branch in checkout nel worktree, di solito il branch della missione. Fai clic per ordinare.",
         "{{name}} answers questions about your fleet. Type one, or start work with a quick action.": "{{name}} risponde alle domande sulla tua flotta. Scrivine una oppure avvia un lavoro con un'azione rapida.",
         "NothingToRelease": "Niente da rilasciare",
-        "No repository here uses this package.": "Nessun repository qui usa questo pacchetto."
+        "No repository here uses this package.": "Nessun repository qui usa questo pacchetto.",
+        "Needs You|tab": "Da gestire"
       },
       "sections": {}
     }

@@ -345,7 +345,9 @@ namespace Armada.Harbor
                     ChartFormat.Duration(speed.DurationMedianMs),
                     ChartFormat.Duration(speed.DurationP95Ms)
                 }, false);
-                Sparkline trend = new Sparkline { Model = HarborChartMapper.LaunchTrend(speed), BucketStartsUtc = starts, BucketMinutes = metrics.BucketMinutes, VerticalAlignment = VerticalAlignment.Center };
+                SparklineModel model = HarborChartMapper.LaunchTrend(speed);
+                model.Name = "First output trend for " + Armada.Runtimes.Logins.RuntimeLoginLocalInventory.RuntimeNameOf(speed.Runtime);
+                Sparkline trend = new Sparkline { Model = model, BucketStartsUtc = starts, BucketMinutes = metrics.BucketMinutes, VerticalAlignment = VerticalAlignment.Center };
                 Grid.SetRow(trend, row);
                 Grid.SetColumn(trend, 6);
                 grid.Children.Add(trend);

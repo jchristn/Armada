@@ -117,7 +117,7 @@ export default function AskThreadList(props: AskThreadListProps) {
     <nav className="ask-threads" aria-label={t('Conversations')}>
       <div className="ask-threads-top">
         <div className="ask-threads-title-row">
-          <h3 className="ask-threads-title">{t('Conversations')}</h3>
+          <h2 className="ask-threads-title">{t('Conversations')}</h2>
           {onRefresh && (
             <button
               type="button"
