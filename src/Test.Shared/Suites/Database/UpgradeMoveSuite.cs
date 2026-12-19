@@ -274,7 +274,7 @@ namespace Test.Shared.Suites.Database
             using IsolatedTestDatabase db = await SeededAsync("check", ct);
             ArmadaSettings settings = Settings(db);
             settings.Database.ConfirmedBackupForSchemaVersion = 0;
-            File.WriteAllText(settings.SettingsFilePath!, "{\"idleCaptainTimeoutSeconds\":5,\"maxEscalations\":3}");
+            File.WriteAllText(settings.SettingsFilePath!, "{\"idleCaptainTimeoutSeconds\":5,\"maxEscalations\":3,\"remoteControl\":{\"password\":\"" + Constants.DefaultRemoteTunnelPassword + "\"}}");
             string state = string.Join("\n", await db.SnapshotSchemaAsync(ct)) + string.Join("\n", await PersonaRowsAsync(db, ct));
             string files = string.Join("\n", Directory.GetFileSystemEntries(settings.DataDirectory).OrderBy(f => f, StringComparer.Ordinal));
             using DatabaseDriver driver = Driver(db, _Everything);
@@ -290,6 +290,7 @@ namespace Test.Shared.Suites.Database
             string text = string.Join("\n", UpgradeCheckText.Lines(check));
             AssertContains("personas to become employees", text, "printed");
             AssertContains("settings.json: The first start gives the settings that have a new name", text, "renamed by the first start");
+            AssertContains("remoteControl.password: It is the password every 1.x installation started with", text, "the shipped password is not said to move");
             AssertFalse(text.Contains("ignores the setting maxEscalations", StringComparison.Ordinal), "so nobody is asked to rename it");
 
             settings.Database.ConfirmedBackupForSchemaVersion = driver.GetLatestSchemaVersion();

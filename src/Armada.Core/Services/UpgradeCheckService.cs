@@ -169,7 +169,14 @@ namespace Armada.Core.Services
                 report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, "settings.json", "The first start gives the settings that have a new name in 2.0 that name, with the value they have, and keeps a copy of the old file beside it."));
             List<RetiredSurfaceEntry> secrets = keys.Where(LeftoverSettings.IsSecret).ToList();
             foreach (RetiredSurfaceEntry key in secrets)
-                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, "The first start moves " + key.Name + " into the vault and takes it out of settings.json. It becomes " + key.Replacement + "."));
+            {
+                // The settings read the password every 1.x installation shipped with as none, so there is nothing to move.
+                bool shipped = String.Equals(key.Name, "remoteControl.password", StringComparison.OrdinalIgnoreCase) && _Settings.RemoteControl.Password == null;
+                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, shipped
+                    ? "It is the password every 1.x installation started with. 2.0 does not accept it and takes it out of settings.json. Remote access needs a password of your own before it can be turned on."
+                    : "The first start moves " + key.Name + " into the vault and takes it out of settings.json. It becomes " + key.Replacement + "."));
+            }
+
             foreach (RetiredSurfaceEntry key in keys.Except(secrets))
                 report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, "2.0 ignores the setting " + key.Name + (key.Replacement.StartsWith("nothing: ", StringComparison.Ordinal) ? ". Nothing replaces it: " + key.Replacement.Substring("nothing: ".Length) : ". Use instead: " + key.Replacement) + "."));
 

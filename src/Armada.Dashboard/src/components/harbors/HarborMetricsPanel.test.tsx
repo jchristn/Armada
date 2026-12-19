@@ -53,7 +53,7 @@ function emptyMetrics(): HarborMetrics {
     link: {
       segments: [{ state: 'Unknown', startUtc: from, endUtc: '2026-10-08T11:20:00Z' }],
       roundTrip: buckets.map((b) => ({ bucketStartUtc: b, heartbeatCount: 0, sampleCount: 0, averageMs: null, maxMs: null })),
-      connectedPercent: null, disconnects: 0, reconnectCount: null, lastReconnectUtc: null, roundTripMedianMs: null,
+      connectedPercent: undefined as unknown as null /* the Admiral leaves a null out */, disconnects: 0, reconnectCount: null, lastReconnectUtc: null, roundTripMedianMs: null,
     },
     tokens: { buckets: buckets.map((b) => ({ bucketStartUtc: b, inputTokens: 0, outputTokens: 0, cachedTokens: 0, totalTokens: 0, series: [] })), series: [], inputTokens: 0, outputTokens: 0, cachedTokens: 0, totalTokens: 0, recordCount: 0, estimatedCount: 0 },
   };
@@ -171,6 +171,7 @@ describe('HarborMetricsPanel', () => {
     renderPanel();
     expect(await screen.findByText('No activity on this Harbor in this time range.')).toBeInTheDocument();
     expect(screen.getByText('No jobs ended on this Harbor in this time range.')).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('NaN');
     // The embedded token heatmap says the same thing once its own (separate) load finishes, so check the panel's own
     // empty state rather than expecting a single match; otherwise the result depends on which request resolves first.
     const panelEmpty = screen.getAllByText('No token usage for this time range').filter((el) => el.classList.contains('mission-history-empty'));

@@ -146,7 +146,7 @@ export default function HarborMetricsPanel({ harborId, initialRange = '24h' }: H
             <span title={t('Jobs (missions and interactive sessions) that ended in failure in this range.')}><span className="mission-history-stat-value" style={{ color: 'var(--red)' }}>{metrics.jobs.missionsFailed + metrics.jobs.interactiveFailed}</span> {t('Failed')}</span>
             <span title={t('Jobs running on this Harbor right now.')}><span className="mission-history-stat-value">{metrics.jobs.running}</span> {t('Running')}</span>
             <span title={t('Most jobs running at once in this range, out of the Harbor\'s capacity. Reaching capacity means work had to wait.')}><span className="mission-history-stat-value">{metrics.slots.peak}/{metrics.slots.maxConcurrentJobs}</span> {t('Peak slots')}</span>
-            <span title={t('Share of this range the Harbor\'s link was connected, counting only time with a known state.')}><span className="mission-history-stat-value">{metrics.link.connectedPercent === null ? '-' : `${Math.round(metrics.link.connectedPercent * 10) / 10}%`}</span> {t('Connected')}</span>
+            <span title={t('Share of this range the Harbor\'s link was connected, counting only time with a known state.')}><span className="mission-history-stat-value">{metrics.link.connectedPercent == null ? '-' : `${Math.round(metrics.link.connectedPercent * 10) / 10}%`}</span> {t('Connected')}</span>
             <span title={t('Typical time for a heartbeat to travel between the Harbor and the Admiral and back. Higher means a slower link.')}><span className="mission-history-stat-value">{formatDurationMs(metrics.link.roundTripMedianMs)}</span> {t('Median round trip')}</span>
           </div>
 
