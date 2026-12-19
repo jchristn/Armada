@@ -73,6 +73,7 @@ namespace Test.Shared.Suites.Client
             await c.ScratchWorkspaces.SaveFileAsync(made.Id, new WorkspaceSaveRequest { Path = "notes.txt", Content = "check the totals" });
             AssertEqual("check the totals", (await c.ScratchWorkspaces.GetFileAsync(made.Id, "notes.txt"))!.Content);
             AssertTrue((await c.ScratchWorkspaces.GetTreeAsync(made.Id))!.Entries.Any(e => e.Name == "notes.txt"), "in the tree");
+            AssertTrue((await c.ScratchWorkspaces.ListDirectoryAsync(made.Id)).Any(e => e.Name == "notes.txt"), "in the whole list");
             AssertEqual(1, (await c.ScratchWorkspaces.SearchAsync(made.Id, "totals"))!.Matches.Count, "found");
             await c.ScratchWorkspaces.CleanAsync(made.Id);
             AssertEqual(ScratchWorkspaceStatusEnum.Cleaned, (await c.ScratchWorkspaces.GetAsync(made.Id))!.Status);
