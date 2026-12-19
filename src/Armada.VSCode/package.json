@@ -220,6 +220,13 @@
           "visibility": "collapsed"
         },
         {
+          "id": "armadaReleases",
+          "name": "%view.armadaReleases.name%",
+          "icon": "media/icon.png",
+          "contextualTitle": "%view.armadaReleases.contextualTitle%",
+          "visibility": "collapsed"
+        },
+        {
           "id": "armadaOrganization",
           "name": "%view.armadaOrganization%",
           "icon": "media/icon.png",
@@ -303,6 +310,16 @@
       {
         "view": "armadaStandingOrders",
         "contents": "%welcome.armadaStandingOrders.connect%",
+        "when": "!armada.connected && armada.connectionState != connecting"
+      },
+      {
+        "view": "armadaReleases",
+        "contents": "%welcome.armadaReleases.connecting%",
+        "when": "armada.connectionState == connecting"
+      },
+      {
+        "view": "armadaReleases",
+        "contents": "%welcome.armadaReleases.connect%",
         "when": "!armada.connected && armada.connectionState != connecting"
       },
       {
@@ -1269,6 +1286,64 @@
         "category": "Armada"
       },
       {
+        "command": "armada.releases.refresh",
+        "title": "%command.armada.releases.refresh%",
+        "category": "Armada",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "armada.releases.more",
+        "title": "%command.armada.releases.more%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.release.open",
+        "title": "%command.armada.release.open%",
+        "category": "Armada",
+        "icon": "$(tag)"
+      },
+      {
+        "command": "armada.release.review",
+        "title": "%command.armada.release.review%",
+        "category": "Armada",
+        "icon": "$(bell-dot)"
+      },
+      {
+        "command": "armada.release.approve",
+        "title": "%command.armada.release.approve%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.release.reject",
+        "title": "%command.armada.release.reject%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.release.retry",
+        "title": "%command.armada.release.retry%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.release.accept",
+        "title": "%command.armada.release.accept%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.release.cancel",
+        "title": "%command.armada.release.cancel%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.release.withdraw",
+        "title": "%command.armada.release.withdraw%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.release.settle",
+        "title": "%command.armada.release.settle%",
+        "category": "Armada"
+      },
+      {
         "command": "armada.organization.refresh",
         "title": "%command.armada.organization.refresh%",
         "category": "Armada",
@@ -1916,6 +1991,50 @@
           "when": "false"
         },
         {
+          "command": "armada.releases.refresh",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.releases.more",
+          "when": "false"
+        },
+        {
+          "command": "armada.release.open",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.release.review",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.release.approve",
+          "when": "false"
+        },
+        {
+          "command": "armada.release.reject",
+          "when": "false"
+        },
+        {
+          "command": "armada.release.retry",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.release.accept",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.release.cancel",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.release.withdraw",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.release.settle",
+          "when": "false"
+        },
+        {
           "command": "armada.organization.refresh",
           "when": "armada.connected"
         },
@@ -2260,6 +2379,11 @@
         {
           "command": "armada.orders.refresh",
           "when": "view == armadaStandingOrders && armada.connected",
+          "group": "navigation@1"
+        },
+        {
+          "command": "armada.releases.refresh",
+          "when": "view == armadaReleases && armada.connected",
           "group": "navigation@1"
         },
         {
@@ -2783,6 +2907,36 @@
           "command": "armada.order.open",
           "when": "view == armadaStandingOrders && viewItem =~ /armadaOrder\\b/",
           "group": "2_open@1"
+        },
+        {
+          "command": "armada.release.open",
+          "when": "view == armadaReleases && viewItem == armadaRelease",
+          "group": "1_release@1"
+        },
+        {
+          "command": "armada.release.review",
+          "when": "view == armadaReleases && viewItem == armadaRelease",
+          "group": "1_release@2"
+        },
+        {
+          "command": "armada.release.retry",
+          "when": "view == armadaReleases && viewItem == armadaRelease",
+          "group": "2_run@1"
+        },
+        {
+          "command": "armada.release.accept",
+          "when": "view == armadaReleases && viewItem == armadaRelease",
+          "group": "2_run@2"
+        },
+        {
+          "command": "armada.release.cancel",
+          "when": "view == armadaReleases && viewItem == armadaRelease",
+          "group": "2_run@3"
+        },
+        {
+          "command": "armada.release.withdraw",
+          "when": "view == armadaReleases && viewItem == armadaRelease",
+          "group": "2_run@4"
         },
         {
           "command": "armada.employee.open",
