@@ -28,7 +28,7 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 
 | Surface | Total | Experimental |
 |---|---|---|
-| REST routes | 862 | 15 |
+| REST routes | 863 | 15 |
 | MCP tools | 390 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 709 | 0 |
@@ -431,6 +431,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | GET | `/api/v1/lineages/{id}/retrospective` | Authenticated |  | 200 `LineageRetrospective`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
 | GET | `/api/v1/lineages/{id}/summary` | Authenticated |  | 200 `LineageSummary`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
 | GET | `/api/v1/lineages/{id}/timeline` | Authenticated |  | 200 `EnumerationResult<LineageTimelineEntry>`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
+| POST | `/api/v1/lineages/{id}/timeline/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<LineageTimelineEntry>`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
 | GET | `/api/v1/memories` | Authenticated |  | 200 `EnumerationResult<Memory>` |  |
 | POST | `/api/v1/memories` | Authenticated | `Memory` | 201 `Memory`, 400 |  |
 | POST | `/api/v1/memories/enumerate` | Authenticated | `MemoryEnumerateRequest` (optional) | 200 `EnumerationResult<Memory>` |  |

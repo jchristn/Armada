@@ -104,7 +104,7 @@ namespace Armada.Server.Routes
                 .WithDescription("The tables of a view with every row, as CSV with a header row or as the JSON of the view. The CSV has one line per row and measure, with the value, its numerator and denominator, its interval and its flags. Name a table to export only that one.")
                 .WithParameter(OpenApiParameterMetadata.Path("view", "View: " + String.Join(", ", Enum.GetNames<InsightViewEnum>().Select(n => n.ToLowerInvariant()))))
                 .WithParameter(OpenApiParameterMetadata.Query("format", "csv (default) or json", false))))
-                .WithResponse(200, OpenApiResponses.Content("The tables as CSV, or the view as JSON", "text/csv")));
+                .WithResponse(200, OpenApiResponses.File("The tables as CSV, or the view as JSON", "*/*")));
 
             View(app, authenticate, authz, "attention", InsightViewEnum.Attention, "What the work took from people",
                 "Human attention per shipped change, always with the open backlog and the median handling time, then the acts by kind with how long they waited, by organization and by the employee that caused them, and the hours at which people act (viewerTimeZone). Tables: trend, by_kind_trend, by_kind, by_executive, by_employee, heatmap.");
@@ -161,6 +161,16 @@ namespace Armada.Server.Routes
             }), api => RouteCalls.Errors(api.WithTag(_Tag).WithSummary("List the timeline of a lineage")
                 .WithDescription("One page of what happened in a lineage, oldest first: turns and missions with their employee, hop and depth, and findings, escalations, guards and acts of people as points in time. It holds no message text.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Lineage ID (lin_ prefix)")))
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<LineageTimelineEntry>>("One page of entries")));
+
+            app.Post("/api/v1/lineages/{id}/timeline/enumerate", req => RouteCalls.HandleAsync(req, authenticate, authz, async ctx =>
+            {
+                Lineage lineage = await _Lineages.FindAsync(ctx, RouteParameters.Get(req, "id"), req.Http.Token).ConfigureAwait(false);
+                return await _Insights.ReadLineageTimelineAsync(ctx, lineage, EnumerationRequestReader.Read(req, _JsonOptions), req.Http.Token).ConfigureAwait(false);
+            }), api => RouteCalls.Errors(api.WithTag(_Tag).WithSummary("Enumerate the timeline of a lineage")
+                .WithDescription("POST form of GET /api/v1/lineages/{id}/timeline: paging comes from the body, and query string values override it.")
+                .WithParameter(OpenApiParameterMetadata.Path("id", "Lineage ID (lin_ prefix)"))
+                .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false)))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<LineageTimelineEntry>>("One page of entries")));
         }
 

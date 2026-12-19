@@ -496,7 +496,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Lineages and freezes", "get_lineage_retrospective", "GET", "/lineages/{id}/retrospective"));
             list.Add(Call("Lineages and freezes", "close_lineage", "POST", "/lineages/{id}/close"));
             list.Add(Call("Lineages and freezes", "get_lineage_summary", "GET", "/lineages/{id}/summary"));
-            list.Add(List("Lineages and freezes", "list_lineage_timeline", "/lineages/{id}/timeline"));
+            list.Add(List("Lineages and freezes", "list_lineage_timeline", "/lineages/{id}/timeline/enumerate"));
 
             // Insights
             list.Add(Call("Insights", "get_insights_attention", "GET", "/insights/attention"));

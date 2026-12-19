@@ -14954,6 +14954,37 @@
                     }
                 },
                 {
+                    "name": "List Lineage Timeline (enumerate)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/lineages/{{lineageId}}/timeline/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "lineages",
+                                "{{lineageId}}",
+                                "timeline",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of what happened in the lineage, oldest first.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"MaxResults\":100}"
+                        }
+                    }
+                },
+                {
                     "name": "Close Lineage",
                     "request": {
                         "method": "POST",

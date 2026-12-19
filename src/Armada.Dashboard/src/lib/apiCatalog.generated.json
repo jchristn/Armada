@@ -3066,6 +3066,14 @@
    "auth": "Authenticated"
   },
   {
+   "method": "post",
+   "path": "/api/v1/lineages/{id}/timeline/enumerate",
+   "summary": "Enumerate the timeline of a lineage",
+   "tag": "Insights",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
    "method": "get",
    "path": "/api/v1/jobs",
    "summary": "List one page of background jobs",

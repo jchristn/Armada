@@ -2118,7 +2118,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_lineage_retrospective` | `GET /api/v1/lineages/{id}/retrospective` | `id` |  | Authenticated |
 | `close_lineage` | `POST /api/v1/lineages/{id}/close` | `id` |  | Authenticated |
 | `get_lineage_summary` | `GET /api/v1/lineages/{id}/summary` | `id` |  | Authenticated |
-| `list_lineage_timeline` | `POST /api/v1/lineages/{id}/timeline` | `id` |  |  |
+| `list_lineage_timeline` | `POST /api/v1/lineages/{id}/timeline/enumerate` | `id` | `EnumerationQuery` | Authenticated |
 | `freeze` | `POST /api/v1/freezes` |  | `FreezeRequest` | Authenticated |
 | `preview_freeze` | `POST /api/v1/freezes/preview` |  | `FreezeRequest` | Authenticated |
 | `get_freeze` | `GET /api/v1/freezes/{id}` | `id` |  | Authenticated |

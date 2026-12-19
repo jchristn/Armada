@@ -32,6 +32,7 @@ namespace Test.Shared.Suites.E2E
         // Routes whose 200 response is a bare list, with why the list is not a stored collection.
         private static readonly Dictionary<string, string> _UnpagedListRoutes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["GET /api/v1/insights/definitions"] = "Fixed catalog of the Insights values, defined in code (InsightCatalog)",
             ["GET /api/v1/objectives/{id}/versions"] = "The versions a person approved for one objective, each by hand",
             ["GET /api/v1/evaluation-sets"] = "The battery packs a person approved in one tenant; there are few, and a person adds each",
             ["GET /api/v1/conversations/actions"] = "Fixed catalog defined in code",

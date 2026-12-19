@@ -1,3 +1,4 @@
+from io import BytesIO
 from typing import Any
 from urllib.parse import quote
 
@@ -5,7 +6,7 @@ import httpx2
 
 from ...client import ArmadaClient
 from ...exceptions import UnexpectedAnswerError
-from ...types import UNSET, Unset
+from ...types import UNSET, File, Unset
 
 
 def _get_kwargs(
@@ -73,9 +74,10 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(response: httpx2.Response) -> str:
+def _parse_response(response: httpx2.Response) -> File:
     if response.status_code == 200:
-        response_200 = response.text
+        response_200 = File(payload=BytesIO(response.content))
+
         return response_200
 
     raise UnexpectedAnswerError(response.status_code, response.content)
@@ -100,7 +102,7 @@ def sync(
     table: str | Unset = UNSET,
     viewer_time_zone: str | Unset = UNSET,
     limit: int | Unset = UNSET,
-) -> str:
+) -> File:
     """Export a view of Insights
 
      The tables of a view with every row, as CSV with a header row or as the JSON of the view. The CSV
@@ -175,7 +177,7 @@ async def asyncio(
     table: str | Unset = UNSET,
     viewer_time_zone: str | Unset = UNSET,
     limit: int | Unset = UNSET,
-) -> str:
+) -> File:
     """Export a view of Insights
 
      The tables of a view with every row, as CSV with a header row or as the JSON of the view. The CSV

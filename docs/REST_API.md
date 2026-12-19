@@ -9851,6 +9851,7 @@ fields; a value that a client sends is ignored.
 | GET | `/api/v1/lineages/{id}` | A `LineageDetail`: the lineage, totals of its root, its missions, the lineages it caused, the freeze that holds it and its guard events |
 | GET | `/api/v1/lineages/{id}/summary` | The lineage in numbers ([Insights](#insights)) |
 | GET | `/api/v1/lineages/{id}/timeline` | What happened in it, oldest first, one page |
+| POST | `/api/v1/lineages/{id}/timeline/enumerate` | The same, with paging in the body |
 | GET | `/api/v1/lineages/{id}/retrospective` | What it took (`LineageRetrospective`). Stored when it closes; while it is open it is counted now, with `Final` false |
 | POST | `/api/v1/lineages/{id}/close` | Close it. `409` while work in it is left |
 
@@ -9879,6 +9880,7 @@ How the organization does (2.0.0). What the values mean, how to read an interval
 | GET | `/api/v1/employees/{id}/revisions/{number}/effect` | A `RevisionEffect`: the work under a revision against the work under the last one before it, or under `against` |
 | GET | `/api/v1/lineages/{id}/summary` | A `LineageSummary` |
 | GET | `/api/v1/lineages/{id}/timeline` | One page of `LineageTimelineEntry`, oldest first |
+| POST | `/api/v1/lineages/{id}/timeline/enumerate` | The same, with paging in the body |
 
 **Query of a view:** `range` (`7d`, `12w`; default `7d`) or `from` and `to` (`yyyy-MM-dd`, both included, in the tenant's time zone),
 `bucket` (`day`, `week`, `month`), `executiveId` (`direct` is the work with no executive), `subtreeId`, `employeeId`, `duty`,

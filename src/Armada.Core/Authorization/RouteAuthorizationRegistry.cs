@@ -542,6 +542,7 @@ namespace Armada.Core.Authorization
             Add("GET", "/api/v1/employees/{id}/revisions/{number}/effect", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/lineages/{id}/summary", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/lineages/{id}/timeline", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/lineages/{id}/timeline/enumerate", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/notification-endpoints/events", "NotificationEndpoint", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/notification-endpoints", "NotificationEndpoint", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/notification-endpoints/enumerate", "NotificationEndpoint", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);

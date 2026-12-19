@@ -7165,6 +7165,26 @@
       "experimental": false
     },
     {
+      "method": "POST",
+      "route": "/api/v1/lineages/{id}/timeline/enumerate",
+      "auth": "Authenticated",
+      "resource": "Lineage:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<LineageTimelineEntry>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "Enumerate the timeline of a lineage",
+      "experimental": false
+    },
+    {
       "method": "GET",
       "route": "/api/v1/memories",
       "auth": "Authenticated",
@@ -30779,7 +30799,7 @@
       "list_harbor_jobs": "POST /api/v1/harbors/{id}/jobs/enumerate",
       "list_history": "POST /api/v1/history/enumerate",
       "list_installed_runtimes": "GET /api/v1/runtimes/installed",
-      "list_lineage_timeline": "POST /api/v1/lineages/{id}/timeline",
+      "list_lineage_timeline": "POST /api/v1/lineages/{id}/timeline/enumerate",
       "list_manifest_applies": "POST /api/v1/organization/manifest/applies/enumerate",
       "list_merge_queue": "POST /api/v1/merge-queue/enumerate",
       "list_mission_blackbox_entries": "POST /api/v1/missions/{id}/blackbox/entries/enumerate",
