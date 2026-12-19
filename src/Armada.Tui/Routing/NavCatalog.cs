@@ -99,7 +99,7 @@ namespace Armada.Tui.Routing
                 {
                     "/inbox", "/dispatch", "/fleet-actions", "/planning", "/backlog", "/objectives", "/voyages", "/missions", "/merge-queue",
                     "/activity", "/history", "/requests", "/events", "/jobs", "/lineages", "/agent-tasks", "/blackbox", "/plans", "/artifacts",
-                    "/findings", "/disputes", "/escalations", "/consults", "/message-threads",
+                    "/findings", "/disputes", "/escalations", "/consults", "/message-threads", "/insights",
                 },
                 new[]
                 {
@@ -108,6 +108,7 @@ namespace Armada.Tui.Routing
                     new NavItem("/fleet-actions", "Fleet Actions", "Run a command or mission across many vessels and watch each run", "F", "f"),
                     new NavItem("/missions", "Missions", "Work units, plus Voyages, the full Merge Queue, Feedback, and the Black Box of failures as tabs", "M", "m"),
                     new NavItem("/activity", "Activity", "One log across requests, events, history, usage, what employees did on their own, their tasks, and lineages.", "~", "y"),
+                    new NavItem("/insights", "Insights", "How your organization does, what it takes from you, and where the allowance goes", "%", "n"),
                 }));
             sections.Add(new NavSection("fleet", "BUILD",
                 new[] { "/organization", "/employees", "/peers", "/standing-orders", "/wakes", "/triggers", "/reports", "/fleets", "/vessels", "/workspace", "/captains", "/docks", "/delivery", "/checks", "/environments", "/deployments", "/releases", "/registries", "/incidents", "/runbooks" },

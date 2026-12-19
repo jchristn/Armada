@@ -249,7 +249,7 @@ namespace Armada.Tui.Screens.Organization
             Employee employee = node.Employee;
             string health = Tr("Health") + ": " + Tr(ReportText.Health(node.Health)) + (node.HealthReasons.Count == 0 ? "" : ". " + String.Join(" ", node.HealthReasons.Select(r => ReportText.HealthReason(Context.Loc, r))).TrimEnd('.'));
             IEnumerable<string> advice = Advice.Where(a => a.EmployeeId == employee.Id).Select(a => Tr(AdviceText(a.Kind)));
-            return employee.Name + ": " + String.Join(". ", new[] { health, Provenance.Text(Context, employee) }.Concat(advice));
+            return employee.Name + ": " + String.Join(". ", (node.Health == ReportHealthEnum.Unknown && node.HealthReasons.Count == 0 ? new[] { Provenance.Text(Context, employee) } : new[] { health, Provenance.Text(Context, employee) }).Concat(advice));
         }
 
         private static string AdviceText(OrganizationAdviceKindEnum kind)

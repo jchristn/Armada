@@ -110,6 +110,9 @@ Every view exports with the filters you give it: `GET /api/v1/insights/{view}/ex
 `--csv file.csv` in the CLI. The CSV has one line for each row and value, so that the interval, the flags and the reason stay with the
 number. An unavailable value has an empty `Value`, not a zero.
 
+In a terminal too narrow for a whole table, the CLI continues it in a second block and shows a rate without its interval; a line below
+says so.
+
 ## The weekly digest
 
 On Monday from 08:00 in the tenant's time zone, Armada sends the numbers of the last week, against the week before, to every

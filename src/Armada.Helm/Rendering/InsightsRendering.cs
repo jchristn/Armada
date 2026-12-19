@@ -124,9 +124,10 @@ namespace Armada.Helm.Rendering
 
             if (heatmap) Fixed("Day", r => r.Group ?? "");
             bool time = !heatmap && table.Rows.All(r => r.Bucket == r.Key);
-            Fixed(heatmap ? "Hour" : time ? "Day" : "", r => heatmap ? r.Key + ":00" : time ? r.Key : Shorten(r.Name ?? InsightWords.Part(table.Id, r.Key)));
+            Fixed(heatmap ? "Hour" : time ? "Day" : "", r => heatmap ? r.Key + ":00" : time || table.Id == "by_lineage" ? r.Key : Shorten(r.Name ?? InsightWords.Part(table.Id, r.Key)));
             // A row without a bucket of its own is no day; a manager without a name in the report is left out, not shown as an id.
             if (!heatmap) Fixed(GroupTitle(table.Id, time), r => Shorten(GroupName(table.Id, r.Group, names)));
+            if (table.Id == "by_lineage") Fixed("Employee", r => Shorten(r.Name ?? ""));
             if (!time && !heatmap) Fixed("When", r => r.Bucket ?? "");
 
             int room = AnsiConsole.Profile.Width - 1 - fixedCells.Select((cells, i) => Math.Max(keys[i].Length, cells.Max(c => c.Length)) + _ColumnCost).Sum();

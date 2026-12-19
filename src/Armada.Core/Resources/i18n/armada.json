@@ -18633,7 +18633,9 @@
         "Gate": "Motivo de espera",
         "Time waited": "Tiempo de espera",
         "Concurrency metrics unavailable: {{message}}": "Métricas de concurrencia no disponibles: {{message}}",
-        "Lead time": "Plazo"
+        "Lead time": "Plazo",
+        "How your organization does, what it takes from you, and where the allowance goes": "Cómo va su organización, cuánto le exige a usted y en qué se va la asignación",
+        "no value": "sin valor"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -36737,7 +36739,9 @@
         "Gate": "等待原因",
         "Time waited": "等待时间",
         "Concurrency metrics unavailable: {{message}}": "并发指标不可用：{{message}}",
-        "Lead time": "前置时间"
+        "Lead time": "前置时间",
+        "How your organization does, what it takes from you, and where the allowance goes": "您的组织表现如何、需要您投入多少，以及配额用在哪里",
+        "no value": "无数值"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -54812,7 +54816,9 @@
         "Gate": "等待原因",
         "Time waited": "等待時間",
         "Concurrency metrics unavailable: {{message}}": "並行指標無法使用：{{message}}",
-        "Lead time": "前置時間"
+        "Lead time": "前置時間",
+        "How your organization does, what it takes from you, and where the allowance goes": "您的組織表現如何、需要您投入多少，以及配額用在哪裡",
+        "no value": "無數值"
       },
       "sections": {}
     },
@@ -72868,7 +72874,9 @@
         "Gate": "等候原因",
         "Time waited": "等候時間",
         "Concurrency metrics unavailable: {{message}}": "並行指標用唔到：{{message}}",
-        "Lead time": "前置時間"
+        "Lead time": "前置時間",
+        "How your organization does, what it takes from you, and where the allowance goes": "你嘅組織表現點、要你投入幾多，同埋配額用咗喺邊",
+        "no value": "冇數值"
       },
       "sections": {}
     },
@@ -90931,7 +90939,9 @@
         "Gate": "待ちの理由",
         "Time waited": "待ち時間",
         "Concurrency metrics unavailable: {{message}}": "並行実行の指標を利用できません: {{message}}",
-        "Lead time": "リードタイム"
+        "Lead time": "リードタイム",
+        "How your organization does, what it takes from you, and where the allowance goes": "組織の調子、あなたにかかる手間、割り当ての使い道",
+        "no value": "値なし"
       },
       "sections": {}
     },
@@ -108991,7 +109001,9 @@
         "{count, plural, one {One more row is not shown.} other {# more rows are not shown.}} Filter, or save the table as a file to see all.": "{count, plural, one {Eine weitere Zeile wird nicht gezeigt.} other {# weitere Zeilen werden nicht gezeigt.}} Filtern Sie oder speichern Sie die Tabelle als Datei, um alles zu sehen.",
         "{{count}} tokens have no known price and are left out.": "{{count}} Tokens haben keinen bekannten Preis und fehlen.",
         "{{from}} to {{to}}, against {{before}} to {{until}}. Days are those of {{zone}}.": "{{from}} bis {{to}}, gegenüber {{before}} bis {{until}}. Die Tage gelten für {{zone}}.",
-        "Lead time": "Durchlaufzeit"
+        "Lead time": "Durchlaufzeit",
+        "How your organization does, what it takes from you, and where the allowance goes": "Wie es um Ihre Organisation steht, was sie von Ihnen braucht und wohin das Kontingent geht",
+        "no value": "kein Wert"
       },
       "sections": {}
     },
@@ -127049,7 +127061,9 @@
         "Gate": "Motif d'attente",
         "Time waited": "Temps d'attente",
         "Concurrency metrics unavailable: {{message}}": "Mesures de simultanéité indisponibles : {{message}}",
-        "Lead time": "Délai"
+        "Lead time": "Délai",
+        "How your organization does, what it takes from you, and where the allowance goes": "Comment va votre organisation, ce qu'elle vous demande et où part l'allocation",
+        "no value": "aucune valeur"
       },
       "sections": {}
     },
@@ -145107,7 +145121,9 @@
         "Gate": "Motivo di attesa",
         "Time waited": "Tempo di attesa",
         "Concurrency metrics unavailable: {{message}}": "Metriche di concorrenza non disponibili: {{message}}",
-        "Lead time": "Tempo totale"
+        "Lead time": "Tempo totale",
+        "How your organization does, what it takes from you, and where the allowance goes": "Come va la tua organizzazione, quanto ti richiede e dove va la quota",
+        "no value": "nessun valore"
       },
       "sections": {}
     }

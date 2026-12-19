@@ -40,6 +40,7 @@ namespace Armada.Client
         /// <param name="token">Cancellation token.</param>
         /// <returns>The view.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getInsights")]
         public Task<InsightsReport?> GetAsync(InsightViewEnum view, InsightsQuery? query = null, CancellationToken token = default)
         {
             switch (view)

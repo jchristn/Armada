@@ -93,7 +93,7 @@ namespace Armada.Tui.Screens.Insights
         /// <inheritdoc />
         public override string ScreenKey
         {
-            get { return "Insights" + Views[0]; }
+            get { return String.Concat("Insights", Views[0]); }
         }
 
         /// <inheritdoc />
@@ -105,7 +105,7 @@ namespace Armada.Tui.Screens.Insights
                 {
                     new KeyValuePair<string, string>("n/p", "Next table"),
                     new KeyValuePair<string, string>("v", "All values"),
-                    new KeyValuePair<string, string>("g", "Chart")
+                    new KeyValuePair<string, string>("h", "Chart")
                 };
                 if (Limited) hints.Insert(0, new KeyValuePair<string, string>("x", "Everyone"));
                 else if (RowEmployee() != null) hints.Add(new KeyValuePair<string, string>("t", "Only this team"));
@@ -216,7 +216,7 @@ namespace Armada.Tui.Screens.Insights
                 new ArmadaCommand(ScreenKey + ".next", "Next table", CommandMenuEnum.Actions, () => Step(1), "n"),
                 new ArmadaCommand(ScreenKey + ".previous", "Previous table", CommandMenuEnum.Actions, () => Step(-1), "p"),
                 new ArmadaCommand(ScreenKey + ".values", "All values", CommandMenuEnum.Actions, ShowValues, "v"),
-                new ArmadaCommand(ScreenKey + ".chart", "Show or hide the chart", CommandMenuEnum.Actions, ToggleCharts, "g"),
+                new ArmadaCommand(ScreenKey + ".chart", "Show or hide the chart", CommandMenuEnum.Actions, ToggleCharts, "h"),
                 new ArmadaCommand(ScreenKey + ".meaning", "What these values mean", CommandMenuEnum.Actions, ShowMeaning, "i"),
                 new ArmadaCommand(ScreenKey + ".export", "Export CSV", CommandMenuEnum.Actions, Export, "e")
             };

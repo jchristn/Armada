@@ -88,8 +88,8 @@ namespace Test.Shared.Suites.Tui
                 AssertTrue(Double.IsNaN(screen.TimeChart.Series[0].Values[2]), "missing");
                 TuiCase.Contains(host.Screen(), "~ not counted", "said in the legend");
                 TuiCase.Contains(host.Screen(), "o Acts per change, up to", "the line has its own scale");
-                host.Press("g");
-                AssertFalse(screen.TimeChart.Visible, "g hides the chart and leaves the table");
+                host.Press("h");
+                AssertFalse(screen.TimeChart.Visible, "h hides the chart and leaves the table");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "tabs_without_numbers_are_left_out", "Feedback and Guards have no tab until something was counted; Capacity always has", () =>

@@ -367,6 +367,14 @@
     },
     {
       "kind": "route",
+      "key": "/insights",
+      "status": "implemented",
+      "tui": "InsightsOverviewScreen",
+      "workstream": "AG-9.15",
+      "notes": "Insights: a hub with the tabs of the dashboard"
+    },
+    {
+      "kind": "route",
       "key": "/lineages/:id",
       "status": "implemented",
       "tui": "LineageScreen",
@@ -824,10 +832,10 @@
     {
       "kind": "tab",
       "key": "Activity:concurrency",
-      "status": "not-applicable",
-      "tui": "",
-      "workstream": "M9",
-      "notes": "Dashboard Concurrency charts wait time by cause over a window. Per archive/CONCURRENCY_IMPROVEMENTS.md 8.5 the TUI shows the per-mission wait line and history (MissionScreen), the vessel slot usage and slot wait percentiles (VesselScreen) and captain slot usage (CaptainScreen) instead of charts."
+      "status": "implemented",
+      "tui": "ConcurrencyScreen",
+      "workstream": "AG-9.15",
+      "notes": "Concurrency"
     },
     {
       "kind": "tab",
@@ -1124,6 +1132,86 @@
       "tui": "FleetActionRunsScreen",
       "workstream": "W3.7",
       "notes": "Runs; Report-only marker"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:a2a",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
+      "notes": "A2A"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:attention",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
+      "notes": "Attention"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:capacity",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
+      "notes": "Capacity"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:feedback",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
+      "notes": "Feedback"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:guards",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
+      "notes": "Guards"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:organization",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
+      "notes": "Organization"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:overview",
+      "status": "implemented",
+      "tui": "InsightsOverviewScreen",
+      "workstream": "AG-9.15",
+      "notes": "Overview"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:people",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
+      "notes": "People"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:publishing",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
+      "notes": "Publishing"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:wakes",
+      "status": "implemented",
+      "tui": "InsightsScreen",
+      "workstream": "AG-9.15",
+      "notes": "Wakes"
     },
     {
       "kind": "tab",
@@ -4017,7 +4105,7 @@
       "kind": "api",
       "key": "getInsights",
       "status": "implemented",
-      "tui": "ArmadaClient.GetInsightsAsync",
+      "tui": "ArmadaClient.Insights.GetAsync",
       "workstream": "W0.2",
       "notes": "Insights (2.0.0)"
     },
