@@ -32,7 +32,7 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 | MCP tools | 372 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 670 | 0 |
-| WebSocket event types | 94 | 0 |
+| WebSocket event types | 97 | 0 |
 | CLI commands | 282 | 0 |
 | Settings keys | 511 | 12 |
 | A2A protocol endpoints | 15 | 0 |
@@ -1353,7 +1353,10 @@ Generic events carry a `message` and the payload `{ entityType, entityId, captai
 | `report.filed` | tenant | `id`, `employeeId`, `kind`, `health`, `audience` |
 | `runbook-execution.changed` | tenant | `RunbookExecution` |
 | `secret.expiring` | tenant | `secretId`, `stage`, `message`, `createdUtc` |
+| `secret.grant_revoked` | tenant | `grantId`, `secretId`, `employeeId`, `workflowProfileId`, `toolServerId`, `message`, `createdUtc` |
+| `secret.granted` | tenant | `grantId`, `secretId`, `employeeId`, `workflowProfileId`, `toolServerId`, `message`, `createdUtc` |
 | `secret.revealed` | tenant | `revealId`, `secretId`, `revealedByUserId`, `tokenId`, `scopedByUserId`, `reason`, `createdUtc` |
+| `secret.withheld` | tenant | `grantId`, `secretId`, `missionId`, `reason`, `message`, `createdUtc` |
 | `signal.batch_deleted` | tenant | generic |
 | `status.snapshot` | connection | `ArmadaStatus` + `allTenants` |
 | `task.changed` | tenant | `id`, `kind`, `state`, `employeeId`, `callerEmployeeId`, `lineageId` |

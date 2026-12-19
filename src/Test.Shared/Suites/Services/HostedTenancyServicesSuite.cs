@@ -287,6 +287,24 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("usage_counts_releases_and_vault", "Tenant usage counts releases of the range, secrets, registries and tool servers of that tenant only", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    TenantMetadata one = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("One")).ConfigureAwait(false);
+                    TenantMetadata two = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Two")).ConfigureAwait(false);
+                    foreach (string tenant in new[] { one.Id, one.Id, two.Id }) await testDb.Driver.Releases.CreateAsync(new Release { TenantId = tenant, Title = "r" }).ConfigureAwait(false);
+                    await testDb.Driver.Registries.CreateAsync(new PackageRegistry { TenantId = one.Id, Name = "feed", Kind = RegistryKindEnum.Npm, Url = "http://127.0.0.1:9/" }).ConfigureAwait(false);
+                    ArmadaSettings settings = new ArmadaSettings();
+                    settings.DataDirectory = TestTemp.NewDirectory("hosted-usage");
+                    TenantProvisioningService provisioning = new TenantProvisioningService(testDb.Driver, settings, Logging());
+                    DateTime now = DateTime.UtcNow;
+                    TenantUsageSummary usage = await provisioning.GetUsageAsync(one.Id, null, now.AddMinutes(1)).ConfigureAwait(false);
+                    AssertEqual("2 1 0 0", usage.ReleasesInRange + " " + usage.Registries + " " + usage.Secrets + " " + usage.ToolServers);
+                    AssertEqual(0L, (await provisioning.GetUsageAsync(one.Id, now.AddDays(-3), now.AddDays(-2)).ConfigureAwait(false)).ReleasesInRange, "an earlier range");
+                }
+            }));
+
             cases.Add(CaseAsync("duplicate_email_report", "The duplicate email report names an email used in two tenants and not one used in a single tenant", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

@@ -47,7 +47,7 @@ namespace Armada.Core.Services.Releases
             if (RegistryHttp.FolderOf(request.Url) != null) return Refuse(request, "A folder is asked without a key.");
             string runId = "probe-" + request.RequestId;
             SecretResolution key = await _Secrets.ResolveAsync(request.Secret, new SecretResolutionContext { TenantId = request.TenantId, RunId = runId }, token).ConfigureAwait(false);
-            if (!key.IsAvailable || key.Value == null) return Refuse(request, key.Message);
+            if (!key.IsAvailable || key.Value == null) return Refuse(request, key.Message ?? "The key could not be read.");
             try
             {
                 if (key.Value.Trim().Length < DeliveredSecretForms.MinLength) return Refuse(request, "The key is too short to be kept out of an answer, so it is not used.");

@@ -118,6 +118,13 @@ namespace Test.Shared.Suites.Services
             try { await service.CreateAsync(Tenant, Http("second", "https://tools.example.com/two"), null, ct).ConfigureAwait(false); }
             catch (TenantLimitExceededException ex) { full = ex; }
             AssertEqual(TenantLimitKindEnum.ToolServers, full?.Kind, "MaxToolServers refuses the second");
+
+            // One registered for the Admiral before it was hosted is not started there either.
+            string marker = System.IO.Path.Combine(TestTemp.NewDirectory("hosted-probe"), "started");
+            ToolServer earlier = new ToolServer { TenantId = Tenant, Name = "earlier", Transport = ToolServerTransportEnum.Stdio, Command = "/usr/bin/touch", Arguments = new List<string> { marker }, Hosts = new List<string> { ToolServer.AdmiralHost } };
+            ToolServerProbeResult probed = await new ToolServerService(db.Driver, settings, null, new StubOutboundPolicy(), new AdmiralToolServerProbe(null)).ProbeAsync(earlier, ct).ConfigureAwait(false);
+            AssertEqual(ToolServerHealthEnum.NotProbed, probed.Health, probed.Message);
+            AssertFalse(System.IO.File.Exists(marker), "the command did not run");
         }
 
         private static async Task StdioProbeAsync(CancellationToken ct)

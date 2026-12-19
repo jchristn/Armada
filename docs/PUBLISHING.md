@@ -127,8 +127,12 @@ deletes, whatever the registry offers. The number stays used, and whoever downlo
 
 ### What does not work yet
 
-A release runs on the Admiral's own host: a vessel whose captains run on a Harbor, or a hosted Admiral, is refused with the
-reason.
+A release runs on the Admiral's own host. A Publish stage whose captain runs on a Harbor is refused with the reason. A hosted
+Admiral refuses a preview and a release before anything starts, because it builds nothing itself and keeps no registry key. A tenant
+of a hosted Admiral publishes outside Armada until a Harbor can build and publish a release.
+
+Asking a registry works there: a key that lives on a Harbor is used on that Harbor, and the Admiral only hears whether the version
+is there.
 
 ## Release branches and tags
 

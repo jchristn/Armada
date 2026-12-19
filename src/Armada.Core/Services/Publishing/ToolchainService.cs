@@ -173,6 +173,25 @@ namespace Armada.Core.Services.Publishing
             return Tools.Where(found.Contains).ToList();
         }
 
+        /// <summary>
+        /// Ask one host for the versions of its tools. Nothing is stored.
+        /// </summary>
+        /// <param name="host">The host.</param>
+        /// <param name="commands">Runs commands on it.</param>
+        /// <param name="windows">Whether it runs Windows.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>One row for each of <see cref="Tools"/>, in that order.</returns>
+        /// <exception cref="ArgumentNullException">host or commands is null.</exception>
+        /// <exception cref="InvalidOperationException">A tool did not answer in time.</exception>
+        public static async Task<List<HostToolchain>> ReadHostAsync(Harbor host, IHostCommandExecutor commands, bool windows, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(host);
+            ArgumentNullException.ThrowIfNull(commands);
+            List<HostToolchain> tools = new List<HostToolchain>();
+            foreach (string tool in Tools) tools.Add(await ProbeToolAsync(host, commands, windows, tool, token).ConfigureAwait(false));
+            return tools;
+        }
+
         private async Task<List<Harbor>> HostsAsync(string? tenantId, CancellationToken token)
         {
             List<Harbor> harbors = tenantId == null
@@ -199,8 +218,7 @@ namespace Armada.Core.Services.Publishing
                 {
                     IHostCommandExecutor commands = admiral ? _Local : _Remote!(host.Id);
                     bool windows = admiral ? OperatingSystem.IsWindows() : FleetActionShellCommandBuilder.IsWindowsPlatform(host.OsPlatform);
-                    List<HostToolchain> tools = new List<HostToolchain>();
-                    foreach (string tool in Tools) tools.Add(await ProbeToolAsync(host, commands, windows, tool, token).ConfigureAwait(false));
+                    List<HostToolchain> tools = await ReadHostAsync(host, commands, windows, token).ConfigureAwait(false);
                     await _Database.HostToolchains.ReplaceForHostAsync(host.Id, tools, token).ConfigureAwait(false);
                     answered++;
                 }

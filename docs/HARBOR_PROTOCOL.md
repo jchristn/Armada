@@ -87,6 +87,7 @@ Server to Harbor:
 | `heartbeatAck` | `HarborHeartbeatAck` | acknowledge a heartbeat that carries a `sequence`, so the Harbor can time the link's round trip |
 | `runtimeLoginSetSecret` | `HarborRuntimeLoginSetSecretRequest` | store (or, with a null `apiKey`, remove) an API-key runtime login's key in the login directory on the Harbor host, owner-only (1.6.0, only to a Harbor that advertises `runtime-logins`) |
 | `heldSecretList` | `HarborHeldSecretList` | the secrets whose values belong on the Harbor's computer (id, name, kind, description), the ones a person deleted, and the reveals that were recorded; never a value (2.0.0, `held-secrets-v1`) |
+| `registryProbe` | `HarborRegistryProbeRequest` | ask a package registry about a version with a key the Harbor holds: the registry's kind and address, package, version and a reference to the secret; never a value (2.0.0, `registry-probe-v1`) |
 | `runtimeLoginProbe` | `HarborRuntimeLoginProbeRequest` | verify one runtime login on the Harbor host with the harness's own status command and the login's environment (1.6.0, `runtime-logins`) |
 | `runtimeLoginDiscover` | `HarborRuntimeLoginDiscoverRequest` | list and probe the login locations on the Harbor host: each installed harness's host default and the directories under the managed root (1.6.0, `runtime-logins`) |
 | `runtimeLoginSignIn` | `HarborRuntimeLoginSignInRequest` | create a login's directory owner-only on the Harbor host when needed and return its sign-in commands per shell; nothing is executed (1.6.0, `runtime-logins`) |
@@ -107,6 +108,7 @@ Harbor to server:
 | `dockResult` | `HarborDockResult` | the result of a dock request |
 | `fileResult` | `HarborFileResult` | the result of a file request |
 | `heldSecretReport` | `HarborHeldSecretReport` | which secrets have a value on the Harbor's computer, since when and until when, and the reveals made there that the Admiral has not confirmed; never a value. Sent after the handshake and within seconds of a change. The Admiral answers with `heldSecretList` (2.0.0) |
+| `registryProbeResult` | `HarborRegistryProbeResult` | what the registry said, or why it was not asked. An answer that repeats the key is not passed on (2.0.0) |
 | `runtimeLoginSetSecretResult` | `HarborRuntimeLoginSetSecretResult` | the result of a set-secret request: `success`, the key's four-character `apiKeyPreview`, `resolvedDirectory`, an access `warning`, or an `error`; never the key |
 | `runtimeLoginProbeResult` | `HarborRuntimeLoginProbeResult` | the observed `status`, `statusDetail`, `accountEmail`, `accountOrganization`, `accountPlan` and `loginExpiresUtc`; never a token |
 | `runtimeLoginDiscoverResult` | `HarborRuntimeLoginDiscoverResult` | the probed `candidates` (runtime, mode, directory, status, email, plan) |
@@ -345,6 +347,8 @@ the Admiral falls back to it: the launch still goes to that Harbor and nothing n
 | `api-model-warmup-v1` | loads an Ollama model with `keep_alive` before the first turn | 1.5.0 |
 | `runtime-logins` | applies a launch's runtime login on the Harbor host and accepts `runtimeLoginSetSecret`, `runtimeLoginCleanup`, `runtimeLoginProbe`, `runtimeLoginDiscover`, `runtimeLoginSignIn` and `runtimeLoginImport`; unlike the flags above, a bound captain is refused (not downgraded) on a Harbor without it | 1.6.0 |
 | `held-secrets-v1` | keeps secrets on its own computer only, reports them with `heldSecretReport` and takes `heldSecretList` | 2.0.0 |
+| `tool-servers-v1` | starts a run with the tool servers it was granted, and resolves their secrets on its own computer | 2.0.0 |
+| `registry-probe-v1` | asks a package registry with a key only it can read | 2.0.0 |
 | `secret-delivery-v1` | takes `secrets` on `launch` and on a command request: each names a grant and says variable or file, with a reference that the Harbor reads from its own store, or a value when the grant names this Harbor. It hands them to that process alone, removes files at its end, takes the values out of everything it sends and logs, and reports the ids of the grants it used. A run whose secrets a Harbor without this flag cannot take starts without them | 2.0.0 |
 | `runtime-login-terminal` | accepts `runtimeLoginOpenTerminal` and opens a sign-in terminal on the Harbor's desktop with the launcher the Logins tab uses. Advertised only by a Harbor with a desktop session (not a container, a Windows service, or Linux without `DISPLAY` or `WAYLAND_DISPLAY`), so it is not expected of every Harbor and its absence is not "update recommended"; a login's sign-in guidance reports `CanOpenTerminal` only when its Harbor advertises it (the checkout `open-terminal` capability does not count) | 1.6.0 |
 
