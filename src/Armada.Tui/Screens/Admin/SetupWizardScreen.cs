@@ -984,7 +984,7 @@ namespace Armada.Tui.Screens.Admin
                 }
                 catch (Exception ex)
                 {
-                    string message = String.IsNullOrEmpty(ex.Message) ? "Request failed." : ex.Message;
+                    string message = String.IsNullOrEmpty(ex.Message) ? L("Request failed.") : ex.Message;
                     Context.Dispatcher.Post(() =>
                     {
                         Busy = false;

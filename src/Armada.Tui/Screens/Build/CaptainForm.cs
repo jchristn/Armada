@@ -240,7 +240,7 @@ namespace Armada.Tui.Screens.Build
             dialog.AddField(StageTimeInputs.BudgetLabel, stageTime.Budget, StageTimeInputs.BudgetHint);
             dialog.AddField(StageTimeInputs.ActionLabel, stageTime.Action, StageTimeInputs.ActionHint);
             dialog.AddField("Active", active);
-            dialog.AddField("CLI tool permissions", cliPolicy, "How this captain handles shell commands, file edits, and fetches that need permission. Inherit uses the server default (Settings > CLI Tool Permissions). The policy of the employee that runs on it wins, and so does the policy of a conversation." + (canManagePolicy ? "" : " Only admins can change this."));
+            dialog.AddField("CLI tool permissions", cliPolicy, loc.T("How this captain handles shell commands, file edits, and fetches that need permission. Inherit uses the server default (Settings > CLI Tool Permissions). The policy of the employee that runs on it wins, and so does the policy of a conversation.") + (canManagePolicy ? "" : " " + loc.T("Only admins can change this.")));
             dialog.AddField("Capture account usage", usageEnabled);
             dialog.AddField("Capture mode", usageMode);
             dialog.AddField("Requested interval", usageInterval);

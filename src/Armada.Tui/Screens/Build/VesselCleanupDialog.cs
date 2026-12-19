@@ -366,7 +366,7 @@ namespace Armada.Tui.Screens.Build
         private static string TitleOf(OpsScreen? screen, string vesselName)
         {
             string name = vesselName ?? "";
-            return screen != null ? screen.Tr("Cleanup: {{name}}", LocalizationArgs.Of("name", name)) : "Cleanup: " + name;
+            return (screen?.Context.Loc ?? new LocalizationService()).T("Cleanup: {{name}}", LocalizationArgs.Of("name", name));
         }
 
         private static List<VesselCleanupDispositionEnum> Groups()

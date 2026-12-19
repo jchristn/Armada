@@ -533,7 +533,7 @@ namespace Armada.Tui.Screens.Operations
             if (!String.IsNullOrEmpty(m.PrUrl))
             {
                 doc.Section("GitHub Pull Request");
-                doc.Note("o Open GitHub   p " + Tr(_LoadingPullRequest ? "Refreshing..." : "Refresh"));
+                doc.Note("o " + Tr("Open GitHub") + "   p " + Tr(_LoadingPullRequest ? "Refreshing..." : "Refresh"));
                 if (_LoadingPullRequest) doc.Note("Loading GitHub pull-request evidence...");
                 else if (PullRequest == null) doc.Note("GitHub pull-request evidence is unavailable for this mission.");
                 else

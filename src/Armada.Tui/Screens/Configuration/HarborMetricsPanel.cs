@@ -111,7 +111,6 @@ namespace Armada.Tui.Screens.Configuration
         /// </summary>
         public HarborMetricsPanel()
         {
-            BoxTitle = "Activity";
             JobsChart.Kind = ChartKindEnum.Bar;
             JobsChart.EmptyText = "No jobs ended on this Harbor in this time range.";
         }

@@ -580,15 +580,15 @@ namespace Armada.Tui.Screens.Operations
             return String.Join("\n", lines);
         }
 
-        private static string ResultText(BlackBoxRecoveryRunResult result)
+        private string ResultText(BlackBoxRecoveryRunResult result)
         {
             List<string> lines = new List<string>();
-            lines.Add(result.Succeeded ? "Succeeded." : "Failed.");
+            lines.Add(_Screen.Tr(result.Succeeded ? "Succeeded." : "Failed."));
             if (!String.IsNullOrEmpty(result.Message)) lines.Add(result.Message!);
             lines.Add("");
             foreach (BlackBoxRecoveryStepResult s in result.StepResults.OrderBy(s => s.Order))
             {
-                lines.Add(s.Order.ToString(CultureInfo.InvariantCulture) + ". " + (s.Succeeded ? "ok" : "failed") + (String.IsNullOrEmpty(s.Tool) ? "" : "  [" + s.Tool + "]") + (String.IsNullOrEmpty(s.Message) ? "" : "  " + s.Message));
+                lines.Add(s.Order.ToString(CultureInfo.InvariantCulture) + ". " + _Screen.Tr(s.Succeeded ? "ok" : "failed") + (String.IsNullOrEmpty(s.Tool) ? "" : "  [" + s.Tool + "]") + (String.IsNullOrEmpty(s.Message) ? "" : "  " + s.Message));
             }
 
             return String.Join("\n", lines);

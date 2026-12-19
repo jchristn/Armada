@@ -87,7 +87,7 @@ namespace Armada.Tui.Screens.Ask
             Pipeline.PickerTitle = "Pipeline (optional)";
             Pipeline.Placeholder = "Vessel default";
             Pipeline.ModalHost = context.Modals;
-            Pipeline.Options = new List<SelectOption<string>> { new SelectOption<string>("", "Vessel default") };
+            Pipeline.Options = new List<SelectOption<string>> { new SelectOption<string>("", context.Loc.T("Vessel default")) };
             VoyageTitle.Placeholder = "Defaults to the first mission title";
             VoyageTitle.MaxLength = 200;
             _AddMission = new Button("+ Add mission", AddMission);
@@ -121,7 +121,7 @@ namespace Armada.Tui.Screens.Ask
             List<Vessel> list = vessels.OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase).ToList();
             Vessel.Options = list.Select(v => new SelectOption<string>(v.Id, v.Name, v.Id)).ToList();
             Vessel.Placeholder = "Choose a vessel";
-            Pipeline.Options = new List<SelectOption<string>> { new SelectOption<string>("", "Vessel default") }
+            Pipeline.Options = new List<SelectOption<string>> { new SelectOption<string>("", T("Vessel default")) }
                 .Concat(pipelines.Select(p => new SelectOption<string>(p.Id, p.Name, p.Id))).ToList();
             if (list.Count == 1) Vessel.SetValue(list[0].Id);
             Loading = false;

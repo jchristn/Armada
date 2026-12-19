@@ -163,14 +163,6 @@ namespace Armada.Tui.Screens
             Language.ValueChanged += (s, e) => SetLanguage(e.NewValue);
             ThemePicker.PickerTitle = "Theme";
             ThemePicker.ModalHost = context.Modals;
-            ThemePicker.Options = new List<SelectOption<ThemeModeEnum>>
-            {
-                new SelectOption<ThemeModeEnum>(ThemeModeEnum.Auto, "Auto"),
-                new SelectOption<ThemeModeEnum>(ThemeModeEnum.Dark, "Dark"),
-                new SelectOption<ThemeModeEnum>(ThemeModeEnum.Light, "Light"),
-                new SelectOption<ThemeModeEnum>(ThemeModeEnum.HighContrast, "High contrast")
-            };
-            ThemePicker.SetValue(context.Prefs.Current.Theme);
             ThemePicker.ValueChanged += (s, e) =>
             {
                 _Context.Theme.Apply(e.NewValue);
@@ -203,6 +195,15 @@ namespace Armada.Tui.Screens
             Server.SetValue(_Context.Session.Profile.Name);
             Language.Options = _Context.Loc.SupportedLocales.Select(l => new SelectOption<string>(l.Code, l.NativeLabel, l.Label)).ToList();
             Language.SetValue(_Context.Loc.Locale);
+            // A select draws its labels as they are, so they are translated again when the language changes.
+            ThemePicker.Options = new List<SelectOption<ThemeModeEnum>>
+            {
+                new SelectOption<ThemeModeEnum>(ThemeModeEnum.Auto, T("Auto")),
+                new SelectOption<ThemeModeEnum>(ThemeModeEnum.Dark, T("Dark")),
+                new SelectOption<ThemeModeEnum>(ThemeModeEnum.Light, T("Light")),
+                new SelectOption<ThemeModeEnum>(ThemeModeEnum.HighContrast, T("High contrast"))
+            };
+            ThemePicker.SetValue(_Context.Prefs.Current.Theme);
         }
 
         /// <summary>

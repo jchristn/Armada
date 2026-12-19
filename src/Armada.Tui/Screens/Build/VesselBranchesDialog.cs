@@ -334,7 +334,7 @@ namespace Armada.Tui.Screens.Build
         private static string TitleOf(OpsScreen? screen, string vesselName)
         {
             string name = vesselName ?? "";
-            return screen != null ? screen.Tr("{{name}} Branches", LocalizationArgs.Of("name", name)) : name + " Branches";
+            return (screen?.Context.Loc ?? new LocalizationService()).T("{{name}} Branches", LocalizationArgs.Of("name", name));
         }
 
         #endregion

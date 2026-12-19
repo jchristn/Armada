@@ -119,7 +119,7 @@ namespace Armada.Tui.Modals
         /// <returns>Details.</returns>
         public string Details()
         {
-            return Message + "\nStatus: " + Status + "\nCode: " + (Code ?? "") + "\nRequest ID: " + (RequestId ?? "");
+            return Message + "\n" + T("Status") + ": " + Status + "\n" + T("Code") + ": " + (Code ?? "") + "\n" + T("Request ID") + ": " + (RequestId ?? "");
         }
 
         /// <inheritdoc />

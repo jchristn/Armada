@@ -76,7 +76,7 @@ namespace Armada.Tui.Modals
             Row("Esc", T("Cancel"));
             Heading(T("Logs and viewers"));
             Row("f", T("Follow"));
-            Row("/ or Ctrl+F, n/N", T("Search, next/previous"));
+            Row("/, Ctrl+F, n/N", T("Search, next/previous"));
             Row("y", T("Copy"));
             Heading(T("Panes"));
             Row("Tab / Shift+Tab, F6", T("Next pane"));

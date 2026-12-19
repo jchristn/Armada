@@ -250,6 +250,7 @@ namespace Armada.Tui.Screens.Configuration
         {
             if (!CanCreate) Notice = "Ask a tenant administrator to connect a Harbor.";
             AddChild(Activity);
+            Activity.BoxTitle = Context.Loc.T("Activity");
             Activity.Message = "Select a Harbor to see its activity.";
             Grid.CursorChanged += (s, row) => LoadMetrics(false);
         }

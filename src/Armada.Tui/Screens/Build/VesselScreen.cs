@@ -559,8 +559,8 @@ namespace Armada.Tui.Screens.Build
             doc.YesNo("Require Passing Checks To Land", v.RequirePassingChecksToLand);
             doc.YesNo("Require PR For Protected Branches", v.RequirePullRequestForProtectedBranches);
             doc.YesNo("Require Merge Queue For Release Branches", v.RequireMergeQueueForReleaseBranches);
-            doc.Field("Parallel Voyages", v.MaxParallelVoyages == 0 ? "Unlimited" : v.MaxParallelVoyages.ToString());
-            doc.Field("Parallel Missions Per Voyage", v.MaxParallelMissionsPerVoyage == 0 ? "Unlimited" : v.MaxParallelMissionsPerVoyage.ToString());
+            doc.Field("Parallel Voyages", v.MaxParallelVoyages == 0 ? Tr("Unlimited") : v.MaxParallelVoyages.ToString());
+            doc.Field("Parallel Missions Per Voyage", v.MaxParallelMissionsPerVoyage == 0 ? Tr("Unlimited") : v.MaxParallelMissionsPerVoyage.ToString());
             doc.Field("Serialize Overlapping Missions", Tr(v.SerializeOverlappingMissions ? "Yes" : "No") + "   (L)");
             doc.Field("Auto-Land Gate", Tr(v.AutoLandEnabled ? "Enabled" : "Disabled"));
             if (v.AutoLandEnabled)
@@ -579,7 +579,7 @@ namespace Armada.Tui.Screens.Build
                 doc.Field("DoD Timeout (s)", v.DefinitionOfDoneTimeoutSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
 
-            doc.Field("GitHub Token Override", v.HasGitHubTokenOverride ? "Configured" : "Inherited / None");
+            doc.Field("GitHub Token Override", Tr(v.HasGitHubTokenOverride ? "Configured" : "Inherited / None"));
             Pipeline? pipeline = Pipelines.FirstOrDefault(p => p.Id == v.DefaultPipelineId);
             doc.Field("Default Pipeline", pipeline?.Name ?? (String.IsNullOrEmpty(v.DefaultPipelineId) ? Tr("None (WorkerOnly)") : v.DefaultPipelineId));
             doc.YesNo("Active", v.Active);
