@@ -1264,7 +1264,7 @@ namespace Armada.Helm
                 tokens.AddCommand<TokenEnrollCommand>("enroll")
                     .WithDescription("Create an enrollment code for another machine, or exchange one here with --redeem");
                 tokens.AddCommand<TokenUpdateCommand>("update")
-                    .WithDescription("Change what a token may do (--reveal <secrets>)");
+                    .WithDescription("Change what a token may do (--approve <kinds>, --reveal <secrets>)");
             });
 
             config.AddBranch("artifact", artifacts =>

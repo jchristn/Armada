@@ -43,23 +43,28 @@ export default function EmployeeToolSection({ employee, canChange }: { employee:
     }
   }
 
+  // An employee that takes no questions cannot be a tool. One saved as a tool before can only be withdrawn.
+  const answers = employee.runtimeKind === 'Remote' || employee.hasOffice || employee.duties.includes('Manage');
+  if (!answers && !tool) return null;
+
   return (
     <section className="card" aria-labelledby="agent-tool">
       <h3 id="agent-tool">{t('As a tool for your own sessions')}</h3>
       {loadError ? <ErrorState message={loadError} onRetry={() => void load()} /> : tool === undefined ? <LoadingState /> : (
         <>
-          <p>{tool
-            ? t('Offered as {{tool}}. People of your tenant who may see this employee can ask it from Claude Code, Codex or another MCP client signed in to Armada.', { tool: tool.toolName })
+          <p>{!answers
+            ? t('This employee takes no questions, so sessions do not see the tool {{tool}}.', { tool: tool?.toolName ?? '' })
+            : tool ? t('Offered as {{tool}}. People of your tenant who may see this employee can ask it from Claude Code, Codex or another MCP client signed in to Armada.', { tool: tool.toolName })
             : t('Not offered. When it is, people of your tenant can ask it from Claude Code, Codex or another MCP client signed in to Armada. Nobody outside the tenant can.')}</p>
           {error && <div className="alert alert-error" role="alert">{error}</div>}
           {canChange && (
             <div className="form-stack">
-              <div className="form-grid-2">
+              {answers && <div className="form-grid-2">
                 <label className="form-field"><span>{t('Tool name (optional)')}</span><input type="text" value={name} placeholder={`employee_${employee.handle ?? ''}`} onChange={(event) => setName(event.target.value)} disabled={saving} /></label>
                 <label className="form-field"><span>{t('When to use it (optional)')}</span><input type="text" value={description} onChange={(event) => setDescription(event.target.value)} disabled={saving} /></label>
-              </div>
+              </div>}
               <div className="form-actions">
-                <button type="button" className="btn btn-primary" disabled={saving} onClick={() => void run(() => offerEmployeeMcpTool(employee.id, { toolName: name.trim() || null, description: description.trim() || null }), t('The tool is offered.'))}>{tool ? t('Save') : t('Offer as a tool')}</button>
+                {answers && <button type="button" className="btn btn-primary" disabled={saving} onClick={() => void run(() => offerEmployeeMcpTool(employee.id, { toolName: name.trim() || null, description: description.trim() || null }), t('The tool is offered.'))}>{tool ? t('Save') : t('Offer as a tool')}</button>}
                 {tool && <button type="button" className="btn" disabled={saving} onClick={() => setWithdrawing(true)}>{t('Stop offering')}</button>}
               </div>
             </div>

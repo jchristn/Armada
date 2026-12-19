@@ -18859,7 +18859,8 @@
         "Press F to open all {{count}}.": "Pulsa F para abrir los {{count}}.",
         "Press F to open it.": "Pulsa F para abrirlo.",
         "Press F to open them.": "Pulsa F para abrirlos.",
-        "Findings ({{count}})": "Hallazgos ({{count}})"
+        "Findings ({{count}})": "Hallazgos ({{count}})",
+        "This employee takes no questions, so sessions do not see the tool {{tool}}.": "Este empleado no responde preguntas, así que las sesiones no ven la herramienta {{tool}}."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -37191,7 +37192,8 @@
         "Press F to open all {{count}}.": "按 F 打开全部 {{count}} 个。",
         "Press F to open it.": "按 F 打开。",
         "Press F to open them.": "按 F 打开它们。",
-        "Findings ({{count}})": "发现 ({{count}})"
+        "Findings ({{count}})": "发现 ({{count}})",
+        "This employee takes no questions, so sessions do not see the tool {{tool}}.": "该员工不接受提问，因此会话看不到工具 {{tool}}。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -55494,7 +55496,8 @@
         "Press F to open all {{count}}.": "按 F 開啟全部 {{count}} 個。",
         "Press F to open it.": "按 F 開啟。",
         "Press F to open them.": "按 F 開啟它們。",
-        "Findings ({{count}})": "發現 ({{count}})"
+        "Findings ({{count}})": "發現 ({{count}})",
+        "This employee takes no questions, so sessions do not see the tool {{tool}}.": "此員工不接受提問，因此工作階段看不到工具 {{tool}}。"
       },
       "sections": {}
     },
@@ -73778,7 +73781,8 @@
         "Press F to open all {{count}}.": "撳 F 開晒 {{count}} 個。",
         "Press F to open it.": "撳 F 打開。",
         "Press F to open them.": "撳 F 打開佢哋。",
-        "Findings ({{count}})": "發現 ({{count}})"
+        "Findings ({{count}})": "發現 ({{count}})",
+        "This employee takes no questions, so sessions do not see the tool {{tool}}.": "呢位員工唔接受提問，所以工作階段見唔到工具 {{tool}}。"
       },
       "sections": {}
     },
@@ -92069,7 +92073,8 @@
         "Press F to open all {{count}}.": "F で {{count}} 件すべてを開きます。",
         "Press F to open it.": "F で開きます。",
         "Press F to open them.": "F で一覧を開きます。",
-        "Findings ({{count}})": "検出結果 ({{count}})"
+        "Findings ({{count}})": "検出結果 ({{count}})",
+        "This employee takes no questions, so sessions do not see the tool {{tool}}.": "この従業員は質問を受け付けないため、セッションにはツール {{tool}} が表示されません。"
       },
       "sections": {}
     },
@@ -110357,7 +110362,8 @@
         "Press F to open all {{count}}.": "Drücken Sie F, um alle {{count}} zu öffnen.",
         "Press F to open it.": "Drücken Sie F, um es zu öffnen.",
         "Press F to open them.": "Drücken Sie F, um sie zu öffnen.",
-        "Findings ({{count}})": "Befunde ({{count}})"
+        "Findings ({{count}})": "Befunde ({{count}})",
+        "This employee takes no questions, so sessions do not see the tool {{tool}}.": "Dieser Mitarbeiter nimmt keine Fragen an, daher sehen Sitzungen das Werkzeug {{tool}} nicht."
       },
       "sections": {}
     },
@@ -128643,7 +128649,8 @@
         "Press F to open all {{count}}.": "Appuyez sur F pour ouvrir les {{count}}.",
         "Press F to open it.": "Appuyez sur F pour l'ouvrir.",
         "Press F to open them.": "Appuyez sur F pour les ouvrir.",
-        "Findings ({{count}})": "Constats ({{count}})"
+        "Findings ({{count}})": "Constats ({{count}})",
+        "This employee takes no questions, so sessions do not see the tool {{tool}}.": "Cet employé ne répond pas aux questions, les sessions ne voient donc pas l'outil {{tool}}."
       },
       "sections": {}
     },
@@ -146929,7 +146936,8 @@
         "Press F to open all {{count}}.": "Premi F per aprirli tutti ({{count}}).",
         "Press F to open it.": "Premi F per aprirlo.",
         "Press F to open them.": "Premi F per aprirli.",
-        "Findings ({{count}})": "Risultati ({{count}})"
+        "Findings ({{count}})": "Risultati ({{count}})",
+        "This employee takes no questions, so sessions do not see the tool {{tool}}.": "Questo dipendente non risponde a domande, quindi le sessioni non vedono lo strumento {{tool}}."
       },
       "sections": {}
     }

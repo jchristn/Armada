@@ -303,11 +303,19 @@ describe('an employee as a tool', () => {
   it('offers it', async () => {
     vi.mocked(getEmployeeMcpTool).mockRejectedValue(new ApiError('none', 404, null));
     vi.mocked(offerEmployeeMcpTool).mockResolvedValue({ employeeId: 'emp_qa', toolName: 'employee_quinn', description: null } as never);
-    render(<MemoryRouter><EmployeeToolSection employee={employee()} canChange /></MemoryRouter>);
+    render(<MemoryRouter><EmployeeToolSection employee={employee({ duties: ['Manage'] })} canChange /></MemoryRouter>);
     expect(await screen.findByText(/^Not offered\./)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Offer as a tool' }));
     expect(await screen.findByText(/^Offered as employee_quinn\./)).toBeInTheDocument();
     expect(offerEmployeeMcpTool).toHaveBeenCalledWith('emp_qa', { toolName: null, description: null });
+  });
+
+  it('only takes it back from an employee that takes no questions', async () => {
+    vi.mocked(getEmployeeMcpTool).mockResolvedValue({ employeeId: 'emp_qa', toolName: 'employee_quinn', description: null } as never);
+    render(<MemoryRouter><EmployeeToolSection employee={employee()} canChange /></MemoryRouter>);
+    expect(await screen.findByText(/sessions do not see the tool employee_quinn/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Stop offering' })).toBeInTheDocument();
   });
 });
 

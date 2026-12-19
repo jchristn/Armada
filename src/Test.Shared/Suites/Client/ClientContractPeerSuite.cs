@@ -51,7 +51,7 @@ namespace Test.Shared.Suites.Client
         private static async Task ToolAsync(ArmadaClient c, E2EServerFixture fx)
         {
             string suffix = ClientContract.Suffix();
-            Employee employee = (await c.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Tool " + suffix, Duties = new List<DutyEnum> { DutyEnum.Judge }, Description = "Answers questions." }))!;
+            Employee employee = (await c.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Tool " + suffix, Duties = new List<DutyEnum> { DutyEnum.Manage }, Description = "Answers questions." }))!;
             EmployeeTool tool = (await c.A2AManagement.OfferEmployeeMcpToolAsync(employee.Id, new EmployeeToolRequest { ToolName = "ask_tool_" + suffix.ToLowerInvariant() }))!;
             AssertEqual(employee.Id, tool.EmployeeId);
             AssertEqual(tool.ToolName, (await c.A2AManagement.GetEmployeeMcpToolAsync(employee.Id))!.ToolName);
