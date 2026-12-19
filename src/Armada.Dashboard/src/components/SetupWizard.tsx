@@ -24,6 +24,8 @@ import { isMultiSlotRuntime, MAX_SETUP_PARALLELISM, planSetupCaptains, SETUP_FIR
 import type { Captain, Fleet, ModelEndpoint, Vessel } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import FirstAnswerPanel from './FirstAnswerPanel';
+import HarborNeededNote from './HarborNeededNote';
+import { useHostedSetup } from '../lib/useHostedSetup';
 
 const STORAGE_KEY = 'armada_setup_completed';
 
@@ -191,6 +193,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
   const [activeCaptainId, setActiveCaptainId] = useState('');
   const [question, setQuestion] = useState('');
   const { executive, answer, ask, reset } = useFirstAnswer();
+  const { hosted, needsHarbor, portalUrl } = useHostedSetup();
 
   const activeFleet = useMemo(
     () => fleets.find((fleet) => fleet.id === activeFleetId) ?? null,
@@ -628,19 +631,21 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
               value={vesselForm.repoUrl}
               onChange={(event) => setVesselForm({ ...vesselForm, repoUrl: event.target.value })}
               required
-              placeholder={t('https://github.com/org/repo.git or /path/to/repo')}
+              placeholder={hosted ? 'https://github.com/org/repo.git' : t('https://github.com/org/repo.git or /path/to/repo')}
             />
           </div>
           <div className="wizard-form-grid">
-            <div className="form-group">
-              <label title={t(tooltips.workingDirectory)}>{t('Working Directory')}</label>
-              <input aria-label={t(tooltips.workingDirectory)}
-                title={t(tooltips.workingDirectory)}
-                value={vesselForm.workingDirectory}
-                onChange={(event) => setVesselForm({ ...vesselForm, workingDirectory: event.target.value })}
-                placeholder={t('Optional local checkout path')}
-              />
-            </div>
+            {!hosted && (
+              <div className="form-group">
+                <label title={t(tooltips.workingDirectory)}>{t('Working Directory')}</label>
+                <input aria-label={t(tooltips.workingDirectory)}
+                  title={t(tooltips.workingDirectory)}
+                  value={vesselForm.workingDirectory}
+                  onChange={(event) => setVesselForm({ ...vesselForm, workingDirectory: event.target.value })}
+                  placeholder={t('Optional local checkout path')}
+                />
+              </div>
+            )}
             <div className="form-group">
               <label title={t(tooltips.landingMode)}>{t('Landing Mode')}</label>
               <select aria-label={t(tooltips.landingMode)}
@@ -709,6 +714,8 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
       <p className="wizard-text">
         {t('A captain is an AI coding agent. The one you choose here answers your first question. It must be installed and signed in on the computer that runs it.')}
       </p>
+
+      {needsHarbor && !endpointRuntime && <HarborNeededNote portalUrl={portalUrl} />}
 
       <div className="wizard-context-strip" title={t('The vessel chosen in the previous step. Your first question is about it.')}>
         <span>{t('Vessel')}</span>
@@ -885,6 +892,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
       question={question}
       onQuestionChange={setQuestion}
       answer={answer}
+      note={needsHarbor && activeCaptain?.runtime !== 'ApiEndpoint' ? <HarborNeededNote portalUrl={portalUrl} /> : null}
       ready={Boolean(activeVessel && activeCaptain)}
       onAsk={handleAsk}
       onChooseCaptain={() => goTo(3)}

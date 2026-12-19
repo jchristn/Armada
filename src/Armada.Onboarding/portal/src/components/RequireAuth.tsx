@@ -33,6 +33,8 @@ export function RequireAuth({ staff, admin, blockWhenRestricted }: RequireAuthPr
     return <Alert tone="error">This page is for tenant admins. Ask a tenant admin of {session.TenantName ?? 'your account'} for help.</Alert>;
   }
   if (blockWhenRestricted && session.Restricted) {
+    // The banner above says that the account is active again and offers the new sign-in.
+    if (session.AccountState === 'Active') return <Alert tone="warning">Sign in again to open this page.</Alert>;
     return <Alert tone="warning">This page is not available while the account is suspended or scheduled for deletion.</Alert>;
   }
   return <Outlet />;

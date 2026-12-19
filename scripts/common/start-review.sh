@@ -172,6 +172,12 @@ fi
 rm -rf "${DATA}/dashboard"
 cp -R "${DIR}/dashboard" "${DATA}/dashboard"
 
+# Another program on the port would answer in place of this Admiral, and get its password.
+for port in "$REVIEW_PORT" "$REVIEW_MCP_PORT"; do
+    if (exec 3<>"/dev/tcp/127.0.0.1/${port}") 2>/dev/null; then
+        die "Another program uses port ${port}, which this environment was set up with. Stop that program, or start over on free ports: scripts/common/reset-review.sh"
+    fi
+done
 say "Starting the Admiral..."
 (
     # No setting of another Armada reaches this one.
@@ -188,8 +194,8 @@ say "Starting the Admiral..."
     echo $! >"$PID_FILE"
 )
 for _ in $(seq 1 120); do
-    if curl -sf -o /dev/null "http://127.0.0.1:${REVIEW_PORT}/api/v1/status/health"; then READY=1; break; fi
     running_pid >/dev/null || { tail -30 "$LOG" >&2; die "The Admiral ended. Its log: ${LOG}"; }
+    if curl -sf -o /dev/null "http://127.0.0.1:${REVIEW_PORT}/api/v1/status/health"; then READY=1; break; fi
     sleep 0.5
 done
 [ "${READY:-0}" = 1 ] || die "The Admiral does not answer. Its log: ${LOG}"

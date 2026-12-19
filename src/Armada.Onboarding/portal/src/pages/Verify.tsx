@@ -10,7 +10,7 @@ import { errorMessage } from '../lib/format';
 export function Verify() {
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
-  const { setSession } = useSession();
+  const { session, setSession } = useSession();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(token ? null : 'This link is missing its token.');
   const started = useRef(false);
@@ -32,7 +32,9 @@ export function Verify() {
       {error ? (
         <>
           <Alert tone="error">{error}</Alert>
-          <p>The link may have expired or been used. <Link to="/signup">Sign up again</Link> or <Link to="/login">sign in</Link>.</p>
+          {session?.SignedIn
+            ? <p>You are signed in, so your account is ready. <Link to="/getting-started">Go to Getting started</Link>.</p>
+            : <p>If you opened it before, your account is ready: <Link to="/login">sign in</Link>. If it expired, <Link to="/signup">sign up again</Link>.</p>}
         </>
       ) : (
         <Loading label="Setting up your account. This can take a few seconds" />

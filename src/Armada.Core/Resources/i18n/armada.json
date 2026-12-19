@@ -19579,7 +19579,10 @@
         "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).": "La etapa «{{stage}}» superó su presupuesto de {{minutes}} min y sigue en ejecución ({{elapsed}} hasta ahora).",
         "{{holder}} decides a dispute: {{subject}}": "{{holder}} decide una disputa: {{subject}}",
         "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.": "{{author}} y {{addressee}} no están de acuerdo, y el trabajo espera a {{holder}}. No tienes que hacer nada, pero puedes decidirlo tú.",
-        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "El correo o la contraseña no son correctos. Comprueba ambos e inténtalo de nuevo. Si olvidaste la contraseña, un administrador puede establecer una nueva."
+        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "El correo o la contraseña no son correctos. Comprueba ambos e inténtalo de nuevo. Si olvidaste la contraseña, un administrador puede establecer una nueva.",
+        "Connect your computer first.": "Conecta primero tu equipo.",
+        "This server runs agents on your own computer, through an app named Harbor. None is connected yet, so no agent can answer. Install Harbor and pair it with your account; this note then goes away.": "Este servidor ejecuta los agentes en tu propio equipo, mediante una aplicación llamada Harbor. Todavía no hay ninguno conectado, así que ningún agente puede responder. Instala Harbor y vincúlalo a tu cuenta; este aviso desaparecerá entonces.",
+        "How to connect your computer": "Cómo conectar tu equipo"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -38701,7 +38704,10 @@
         "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).": "阶段“{{stage}}”已超出 {{minutes}} 分钟预算，仍在运行（已用 {{elapsed}}）。",
         "{{holder}} decides a dispute: {{subject}}": "{{holder}} 正在裁决争议：{{subject}}",
         "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.": "{{author}} 与 {{addressee}} 意见不一，工作正在等待 {{holder}}。您无需处理，但也可以自行决定。",
-        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "电子邮件或密码不正确。请检查两者后重试。如果忘记了密码，管理员可以为您设置新密码。"
+        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "电子邮件或密码不正确。请检查两者后重试。如果忘记了密码，管理员可以为您设置新密码。",
+        "Connect your computer first.": "请先连接你的计算机。",
+        "This server runs agents on your own computer, through an app named Harbor. None is connected yet, so no agent can answer. Install Harbor and pair it with your account; this note then goes away.": "此服务器通过名为 Harbor 的应用在你自己的计算机上运行代理。目前还没有计算机连接，因此没有代理可以回答。请安装 Harbor 并与你的账户配对；之后此提示会消失。",
+        "How to connect your computer": "如何连接你的计算机"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -57801,7 +57807,10 @@
         "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).": "階段「{{stage}}」已超出 {{minutes}} 分鐘預算，仍在執行（已用 {{elapsed}}）。",
         "{{holder}} decides a dispute: {{subject}}": "{{holder}} 正在裁決爭議：{{subject}}",
         "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.": "{{author}} 與 {{addressee}} 意見不一，工作正在等待 {{holder}}。您無需處理，但也可以自行決定。",
-        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "電子郵件或密碼不正確。請檢查兩者後再試。如果忘記了密碼，管理員可以為您設定新密碼。"
+        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "電子郵件或密碼不正確。請檢查兩者後再試。如果忘記了密碼，管理員可以為您設定新密碼。",
+        "Connect your computer first.": "請先連接你的電腦。",
+        "This server runs agents on your own computer, through an app named Harbor. None is connected yet, so no agent can answer. Install Harbor and pair it with your account; this note then goes away.": "此伺服器透過名為 Harbor 的應用程式在你自己的電腦上執行代理。目前還沒有電腦連接，因此沒有代理可以回答。請安裝 Harbor 並與你的帳戶配對；之後此提示會消失。",
+        "How to connect your computer": "如何連接你的電腦"
       },
       "sections": {}
     },
@@ -76886,7 +76895,10 @@
         "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).": "階段「{{stage}}」超咗 {{minutes}} 分鐘預算，仲運行緊（用咗 {{elapsed}}）。",
         "{{holder}} decides a dispute: {{subject}}": "{{holder}} 裁決緊爭議：{{subject}}",
         "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.": "{{author}} 同 {{addressee}} 意見唔一致，工作等緊 {{holder}}。你唔使處理，但都可以自己決定。",
-        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "電郵或者密碼唔啱。請檢查兩樣再試過。如果唔記得密碼，管理員可以幫你設定新密碼。"
+        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "電郵或者密碼唔啱。請檢查兩樣再試過。如果唔記得密碼，管理員可以幫你設定新密碼。",
+        "Connect your computer first.": "請先連接你部電腦。",
+        "This server runs agents on your own computer, through an app named Harbor. None is connected yet, so no agent can answer. Install Harbor and pair it with your account; this note then goes away.": "呢個伺服器透過一個叫 Harbor 嘅應用程式喺你自己部電腦度執行代理。而家仲未有電腦連接，所以冇代理可以回答。請安裝 Harbor 並同你嘅帳戶配對；之後呢個提示就會消失。",
+        "How to connect your computer": "點樣連接你部電腦"
       },
       "sections": {}
     },
@@ -95977,7 +95989,10 @@
         "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).": "ステージ「{{stage}}」は {{minutes}} 分の予算を超えてまだ実行中です（経過 {{elapsed}}）。",
         "{{holder}} decides a dispute: {{subject}}": "{{holder}} が争点を判断します: {{subject}}",
         "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.": "{{author}} と {{addressee}} の意見が分かれており、作業は {{holder}} を待っています。対応は不要ですが、自分で決定することもできます。",
-        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "メールアドレスまたはパスワードが正しくありません。両方を確認して、もう一度お試しください。パスワードを忘れた場合は、管理者が新しいものを設定できます。"
+        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "メールアドレスまたはパスワードが正しくありません。両方を確認して、もう一度お試しください。パスワードを忘れた場合は、管理者が新しいものを設定できます。",
+        "Connect your computer first.": "まずコンピューターを接続してください。",
+        "This server runs agents on your own computer, through an app named Harbor. None is connected yet, so no agent can answer. Install Harbor and pair it with your account; this note then goes away.": "このサーバーは、Harbor というアプリを使ってお使いのコンピューターでエージェントを実行します。まだ接続されていないため、回答できるエージェントがいません。Harbor をインストールしてアカウントとペアリングすると、この表示は消えます。",
+        "How to connect your computer": "コンピューターを接続する方法"
       },
       "sections": {}
     },
@@ -115064,7 +115079,10 @@
         "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).": "Die Stage „{{stage}}“ hat ihr Budget von {{minutes}} Min. überschritten und läuft noch (bisher {{elapsed}}).",
         "{{holder}} decides a dispute: {{subject}}": "{{holder}} entscheidet einen Streitfall: {{subject}}",
         "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.": "{{author}} und {{addressee}} sind sich uneinig, und die Arbeit wartet auf {{holder}}. Sie müssen nichts tun, können aber selbst entscheiden.",
-        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "Die E-Mail-Adresse oder das Passwort stimmt nicht. Prüfen Sie beides und versuchen Sie es erneut. Wenn Sie das Passwort vergessen haben, kann ein Administrator ein neues festlegen."
+        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "Die E-Mail-Adresse oder das Passwort stimmt nicht. Prüfen Sie beides und versuchen Sie es erneut. Wenn Sie das Passwort vergessen haben, kann ein Administrator ein neues festlegen.",
+        "Connect your computer first.": "Verbinden Sie zuerst Ihren Computer.",
+        "This server runs agents on your own computer, through an app named Harbor. None is connected yet, so no agent can answer. Install Harbor and pair it with your account; this note then goes away.": "Dieser Server führt Agenten auf Ihrem eigenen Computer aus, über eine App namens Harbor. Noch ist keiner verbunden, deshalb kann kein Agent antworten. Installieren Sie Harbor und koppeln Sie es mit Ihrem Konto; dann verschwindet dieser Hinweis.",
+        "How to connect your computer": "So verbinden Sie Ihren Computer"
       },
       "sections": {}
     },
@@ -134149,7 +134167,10 @@
         "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).": "L'étape « {{stage}} » a dépassé son budget de {{minutes}} min et tourne encore ({{elapsed}} jusqu'ici).",
         "{{holder}} decides a dispute: {{subject}}": "{{holder}} tranche un litige : {{subject}}",
         "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.": "{{author}} et {{addressee}} sont en désaccord, et le travail attend {{holder}}. Vous n'avez rien à faire, mais vous pouvez trancher vous-même.",
-        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "L'adresse e-mail ou le mot de passe est incorrect. Vérifiez les deux et réessayez. Si vous avez oublié le mot de passe, un administrateur peut en définir un nouveau."
+        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "L'adresse e-mail ou le mot de passe est incorrect. Vérifiez les deux et réessayez. Si vous avez oublié le mot de passe, un administrateur peut en définir un nouveau.",
+        "Connect your computer first.": "Connectez d'abord votre ordinateur.",
+        "This server runs agents on your own computer, through an app named Harbor. None is connected yet, so no agent can answer. Install Harbor and pair it with your account; this note then goes away.": "Ce serveur exécute les agents sur votre propre ordinateur, via une application nommée Harbor. Aucun n'est encore connecté, donc aucun agent ne peut répondre. Installez Harbor et associez-le à votre compte ; cette note disparaîtra alors.",
+        "How to connect your computer": "Comment connecter votre ordinateur"
       },
       "sections": {}
     },
@@ -153234,7 +153255,10 @@
         "Stage \"{{stage}}\" is past its {{minutes}} min budget and still running ({{elapsed}} so far).": "La fase «{{stage}}» ha superato il budget di {{minutes}} min ed è ancora in esecuzione ({{elapsed}} finora).",
         "{{holder}} decides a dispute: {{subject}}": "{{holder}} decide una disputa: {{subject}}",
         "{{author}} and {{addressee}} disagree, and the work waits for {{holder}}. You do not have to act, but you can decide it yourself.": "{{author}} e {{addressee}} non sono d'accordo, e il lavoro attende {{holder}}. Non devi fare nulla, ma puoi decidere tu.",
-        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "L'e-mail o la password non sono corretti. Controlla entrambe e riprova. Se hai dimenticato la password, un amministratore può impostarne una nuova."
+        "The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.": "L'e-mail o la password non sono corretti. Controlla entrambe e riprova. Se hai dimenticato la password, un amministratore può impostarne una nuova.",
+        "Connect your computer first.": "Collega prima il tuo computer.",
+        "This server runs agents on your own computer, through an app named Harbor. None is connected yet, so no agent can answer. Install Harbor and pair it with your account; this note then goes away.": "Questo server esegue gli agenti sul tuo computer, tramite un'app chiamata Harbor. Nessuno è ancora collegato, quindi nessun agente può rispondere. Installa Harbor e abbinalo al tuo account; questa nota poi scompare.",
+        "How to connect your computer": "Come collegare il tuo computer"
       },
       "sections": {}
     }
