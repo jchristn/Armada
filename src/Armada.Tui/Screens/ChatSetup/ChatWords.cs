@@ -69,6 +69,21 @@ namespace Armada.Tui.Screens.ChatSetup
         }
 
         /// <summary>
+        /// How many kinds a NeedsYou link lets people answer in chat, for a column headed "Answered in chat".
+        /// </summary>
+        /// <param name="loc">Localizer.</param>
+        /// <param name="link">Link.</param>
+        /// <returns>Localized text.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static string AnswersShort(ITextLocalizer loc, ChatLink link)
+        {
+            ArgumentNullException.ThrowIfNull(loc);
+            ArgumentNullException.ThrowIfNull(link);
+            if (link.AnswerKinds.Count == 0) return loc.T("None");
+            return loc.T("{kinds, plural, one {# kind} other {# kinds}}", LocalizationArgs.Of("kinds", link.AnswerKinds.Count));
+        }
+
+        /// <summary>
         /// What a NeedsYou link lets people answer in chat, in a few words.
         /// </summary>
         /// <param name="loc">Localizer.</param>

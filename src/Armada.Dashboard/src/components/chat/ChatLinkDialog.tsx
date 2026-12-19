@@ -178,11 +178,11 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
               </label>
             )}
             {form.kind === 'NeedsYou' && (
-              <div className="form-field">
+              <>
                 <ChoiceList legend={t('Answered in chat')} choices={CHAT_ANSWER_CHOICES.map((kind) => ({ id: kind, name: t(CHAT_ANSWER_TEXT[kind].name), note: t('Buttons: {{answers}}', { answers: t(CHAT_ANSWER_TEXT[kind].answers) }) }))}
                   selected={form.answerKinds} onChange={(answerKinds) => change({ answerKinds })} empty="" />
                 <small className="text-dim">{t('Nobody can answer from chat unless you choose a kind here. Chat can turn something down or try it again; every approval stays in Armada.')}</small>
-              </div>
+              </>
             )}
             {form.posters === 'NamedPeople' && <ChoiceList legend={t('People')} choices={users.map((user) => ({ id: user.id, name: userLabel(user) }))} selected={form.userIds} onChange={(userIds) => change({ userIds })} empty={t('No people to choose.')} />}
             {form.kind === 'Office' && !form.direct && (

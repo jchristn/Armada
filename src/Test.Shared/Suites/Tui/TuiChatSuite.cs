@@ -164,10 +164,11 @@ namespace Test.Shared.Suites.Tui
                 GridColumn<ChatLink> answers = screen.Links.VisibleColumns().Single(c => c.Key == "answers");
                 AssertEqual("Yes", wake.Value(links[0]), "outsiders may wake the office");
                 AssertEqual("-", wake.Value(links[1]), "Needs You wakes nobody");
-                AssertEqual("1 kind can be answered in chat", answers.Value(links[1]), "what chat may answer");
+                AssertEqual("1 kind", answers.Value(links[1]), "what chat may answer");
                 AssertEqual("-", answers.Value(links[0]), "an office answers nothing");
                 links[1].AnswerKinds.Clear();
-                AssertEqual("Answered only in Armada", answers.Value(links[1]), "nothing by default");
+                AssertEqual("None", answers.Value(links[1]), "nothing by default");
+                AssertEqual("Answered only in Armada", ChatWords.Answers(host.Tui.Context.Loc, links[1]), "in a sentence");
 
                 // The choices are exactly the kinds the server lets chat answer.
                 List<string> possible = InboxKindCatalog.All.Where(k => InboxKindCatalog.ForChat(k).Count > 0).Select(k => k.Name).OrderBy(n => n, StringComparer.Ordinal).ToList();
