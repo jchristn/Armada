@@ -85,10 +85,14 @@ The exact reason an act was refused. A program that can act on the reason reads 
 | `EnforcementUnavailable` | This server cannot enforce usage selection. | Choose Observe or Disabled. |
 | `EnvironmentOverride` | The usage selection policy comes from the environment and is read-only here. | Change the environment variables and restart. |
 | `EvidenceRequired` | A self-initiated retune must cite records that exist and concern the employee. | Cite missions, stage outcomes, submissions or memories of the employee. |
+| `FactoryResetIncomplete` | The factory reset stopped part way. Data.Deleted lists what was reset and Data.Failed the step that failed. | Stop Armada, delete what is left by hand, then start Armada. |
+| `FactoryResetSqliteOnly` | Factory reset works on a SQLite database only. Nothing was deleted. | Drop and create the database with its own tools while Armada is stopped, then start Armada. |
+| `FactoryResetWorkRunning` | A captain is working, so the factory reset deleted nothing. | Stop all captains, then reset again. |
 | `FilterValueInvalid` | A filter of a list query has a value the list cannot read. | Send one of the values the message names. |
 | `Frozen` | A freeze holds the scope. Work that waits for the same reason carries this code too. | Wait for the release, and do not retry. |
 | `GuardTripped` | A guard refused the act. The guard field names it, with the limit and how much is used. | Follow the row of that guard: wait, escalate or stop. |
 | `HarborNotSupported` | Discovery on a Harbor is not supported. | Import on the Admiral host. |
+| `HarborOwnerOnly` | Only the Harbor's owner or a server administrator may run a command on it. | Ask the Harbor's owner or a server administrator to probe it. |
 | `HierarchyHasUnfinishedDescendants` | Missions below this one have not finished. | Finish or cancel them, or purge with cascade. |
 | `HostDisabled` | The Harbor that holds the sign-in is disabled. | Enable it, or select another Harbor. |
 | `HostUnavailable` | The Harbor that holds the sign-in is not connected. | Connect it, then retry. |
