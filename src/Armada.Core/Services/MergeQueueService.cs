@@ -50,6 +50,12 @@ namespace Armada.Core.Services
         /// </summary>
         public Armada.Core.Services.Releases.IReleaseBranchHosts? ReleaseBranches { get; set; } = null;
 
+        /// <summary>
+        /// Looks in commits for the values of secrets before they are pushed or merged (AG-11.4). Without the Admiral's providers it
+        /// holds every push of work that was given a secret.
+        /// </summary>
+        public Armada.Core.Services.Secrets.CommitSecretCheck CommitSecrets { get; set; }
+
         /// <summary>Optional executor for local final checks; git still runs on the entry's owning host.</summary>
         public IHostCommandExecutor? LocalVerificationCommands { get; set; }
 
@@ -181,6 +187,7 @@ namespace Armada.Core.Services
         {
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Database = database ?? throw new ArgumentNullException(nameof(database));
+            CommitSecrets = new Secrets.CommitSecretCheck(_Database, logging, null, null);
             _FreezeGate = new FreezeGate(_Database);
             Transitions = new MissionTransitions(database, logging);
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -966,7 +973,7 @@ namespace Armada.Core.Services
             return true;
         }
 
-        internal async Task FailLandingAsync(MergeEntry entry, string reason, Exception? exception, string? targetCommit, CancellationToken token)
+        internal async Task FailLandingAsync(MergeEntry entry, string reason, Exception? exception, string? targetCommit, CancellationToken token, MissionFailureKindEnum kind = MissionFailureKindEnum.Infra)
         {
             entry.Status = MergeStatusEnum.Failed;
             entry.TestOutput = reason;
@@ -975,7 +982,7 @@ namespace Armada.Core.Services
             ArmadaMetrics.MergeEntriesProcessed.Add(1);
 
             // Reconcile linked mission to LandingFailed: a refused push is an environment failure, not a conflict.
-            MergeQueueFailure failure = NewFailure(entry, MergeQueueFailureStepEnum.Publication, MissionFailureKindEnum.Infra,
+            MergeQueueFailure failure = NewFailure(entry, MergeQueueFailureStepEnum.Publication, kind,
                 "Merge queue landing failed: " + reason, targetCommit);
             await ReconcileMissionStatusAsync(entry.MissionId, MissionStatusEnum.LandingFailed, failure.Reason, token, entry.TenantId, failure, exception).ConfigureAwait(false);
         }
@@ -986,6 +993,13 @@ namespace Armada.Core.Services
         /// </summary>
         private async Task<bool> LandEntryAsync(MergeEntry entry, MergeQueueHost host, string verifiedCommit, string? targetCommit, MergeQueueGroupState state, int requeues, CancellationToken token)
         {
+            Secrets.CommitSecretHold? hold = await FindSecretAsync(entry, host, verifiedCommit, targetCommit, token).ConfigureAwait(false);
+            if (hold != null)
+            {
+                await FailLandingAsync(entry, hold.ToMessage().Text, null, targetCommit, token, MissionFailureKindEnum.Boundary).ConfigureAwait(false);
+                return false;
+            }
+
             string? commit = (await ReadMissionAsync(entry.MissionId, entry.TenantId, token).ConfigureAwait(false))?.CommitHash;
             if (!await PrepareLandingAsync(entry, verifiedCommit, token).ConfigureAwait(false)) return false;
             MergeQueuePushResult push;
@@ -1030,6 +1044,14 @@ namespace Armada.Core.Services
 
             await CompleteLandedEntryAsync(entry, token).ConfigureAwait(false);
             return false;
+        }
+
+        // Every commit that this push would carry is looked through for the values of secrets that the entry's work was given.
+        internal async Task<Secrets.CommitSecretHold?> FindSecretAsync(MergeEntry entry, MergeQueueHost host, string verifiedCommit, string? targetCommit, CancellationToken token)
+        {
+            Mission? mission = await ReadMissionAsync(entry.MissionId, entry.TenantId, token).ConfigureAwait(false);
+            Secrets.CommitSecretWork work = new Secrets.CommitSecretWork { TenantId = entry.TenantId ?? mission?.TenantId ?? Constants.DefaultTenantId, UserId = entry.UserId ?? mission?.UserId, VesselId = entry.VesselId, Mission = mission, EntityType = "merge_entry", EntityId = entry.Id };
+            return await CommitSecrets.FindAsync(work, Hosts.HostGit(host), host.HarborId, host.RepoPath, verifiedCommit, entry.TargetBranch, new[] { targetCommit }, token).ConfigureAwait(false);
         }
 
         // The entry must still be the one this run marked Testing, and its mission must still await this landing; the

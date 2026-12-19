@@ -3,6 +3,7 @@ namespace Armada.Core.Database
     using System;
     using System.Collections.Generic;
     using System.Data.Common;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database.BlackBox;
@@ -85,6 +86,28 @@ namespace Armada.Core.Database
         public Task<List<SecretUse>> ListRecentAsync(DateTime sinceUtc, CancellationToken token = default)
         {
             return _Sql.QueryAsync("SELECT * FROM " + _Table + " WHERE created_utc >= @since OR ended_utc IS NULL OR ended_utc >= @since ORDER BY created_utc DESC, id DESC LIMIT 1000;", cmd => _Sql.AddDate(cmd, "@since", sinceUtc), FromReader, token);
+        }
+
+        /// <inheritdoc />
+        public Task<List<SecretUse>> ListOfWorkAsync(string tenantId, string? vesselId, IReadOnlyCollection<string> missionIds, IReadOnlyCollection<string> lineageIds, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            ArgumentNullException.ThrowIfNull(missionIds);
+            ArgumentNullException.ThrowIfNull(lineageIds);
+            List<string> any = new List<string>();
+            if (vesselId != null) any.Add("vessel_id = @vessel_id");
+            if (missionIds.Count > 0) any.Add("mission_id IN (" + String.Join(", ", Enumerable.Range(0, missionIds.Count).Select(i => "@mission" + i)) + ")");
+            if (lineageIds.Count > 0) any.Add("lineage_id IN (" + String.Join(", ", Enumerable.Range(0, lineageIds.Count).Select(i => "@lineage" + i)) + ")");
+            if (any.Count == 0) return Task.FromResult(new List<SecretUse>());
+            return _Sql.QueryAsync("SELECT * FROM " + _Table + " WHERE id IN (SELECT MAX(id) FROM " + _Table + " WHERE tenant_id = @tenant_id AND (" + String.Join(" OR ", any) + ") GROUP BY secret_id) ORDER BY secret_id;", cmd =>
+            {
+                _Sql.Add(cmd, "@tenant_id", tenantId);
+                if (vesselId != null) _Sql.Add(cmd, "@vessel_id", vesselId);
+                int index = 0;
+                foreach (string mission in missionIds) _Sql.Add(cmd, "@mission" + index++, mission);
+                index = 0;
+                foreach (string lineage in lineageIds) _Sql.Add(cmd, "@lineage" + index++, lineage);
+            }, FromReader, token);
         }
 
         /// <inheritdoc />

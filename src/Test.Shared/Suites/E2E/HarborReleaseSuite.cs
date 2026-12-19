@@ -12,6 +12,7 @@ namespace Test.Shared.Suites.E2E
     using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Server;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -36,6 +37,7 @@ namespace Test.Shared.Suites.E2E
                 Case("tampered", "A package that was changed on the Harbor is refused before anything is pushed", TestTags.Negative, TamperedAsync),
                 Case("refused", "An old Harbor, a shared one, one of another tenant, one that is away and keys on two hosts are refused with the reason", TestTags.Negative, RefusedAsync),
                 Case("no_value", "A Harbor that holds no value for the key pushes nothing, and the release says so", TestTags.Negative, NoValueAsync),
+                Case("commit_holds_key", "The tag of a commit that holds the key is not pushed, which the Harbor that keeps the key finds, and Needs You says so", TestTags.Negative, CommitHoldsKeyAsync),
                 Case("away", "A release waits while its Harbor is away and goes on when it is back", TestTags.Negative, AwayAsync),
                 Case("withdraw", "An image is withdrawn by the Harbor with its own key", TestTags.Positive, WithdrawAsync),
                 Case("propagates_back", "A release on a Harbor links what landed in it, read from the Harbor's repository, and leaves the repository that began the chain for a person", TestTags.Negative, PropagatesBackAsync)
@@ -105,6 +107,65 @@ namespace Test.Shared.Suites.E2E
             if (Directory.Exists(clone)) Directory.Delete(clone, true);
             await ReleasePipelineSuite.PropagatesBackAsync(rig).ConfigureAwait(false);
             AssertFalse(Directory.Exists(clone), "and the release made none");
+        }
+
+        private static async Task CommitHoldsKeyAsync(ReleaseRig rig)
+        {
+            using ReleaseHarbor harbor = await StartAsync(rig, RegistryKindEnum.Npm, false).ConfigureAwait(false);
+            string before = rig.GitAtRemote("rev-parse", "main");
+            rig.Commit(new Dictionary<string, string> { ["settings.txt"] = "key=" + ReleaseRig.Canary + "\n" }, "fix: add settings");
+            string bad = rig.GitAtRemote("rev-parse", "main");
+            rig.Commit(new Dictionary<string, string> { ["settings.txt"] = "key=\n" }, "fix: take the key out");
+            // Somebody takes both commits out of main after the version was approved. The tag would publish them again.
+            rig.BeforePublish = run =>
+            {
+                rig.GitAtRemote("update-ref", "refs/heads/main", before);
+                return Task.CompletedTask;
+            };
+            string release = await rig.ReleaseAsync().ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
+            AssertEqual(ReleaseStageEnum.TagAndNotes, ended.Stage, Story(rig, ended));
+            AssertContains("settings.txt, in commit " + bad.Substring(0, 12), ended.Message);
+            AssertEqual("v1.0.0", rig.GitAtRemote("tag"), "no tag was pushed");
+
+            Armada.Core.Database.DatabaseDriver database = rig.Server.Server!.Database;
+            AuthContext admin = AuthContext.Authenticated(Constants.DefaultTenantId, Constants.DefaultUserId, true, true, "Test");
+            InboxItem item = (await new InboxService(database, new SyslogLogging.LoggingModule()).EnumerateAsync(admin, new EnumerationQuery()).ConfigureAwait(false)).Objects.Single(i => i.EntityId == release);
+            AssertContains("Release stopped", item.Title);
+            AssertContains("harbor-key", item.Detail ?? "");
+
+            // A branch that a person has Armada push, and the parts that land work, ask the same owner.
+            LiveServerSetup.Git(rig.Repository.WorkingDirectory, out _, "branch", "holds-key", bad);
+            string refused = "";
+            try { await rig.Admin.Vessels.PushBranchAsync(rig.Repository.Vessel.Id, "holds-key").ConfigureAwait(false); }
+            catch (ArmadaApiException ex) { refused = ex.StatusCode + " " + ex.Message; }
+            AssertContains("409", refused);
+            AssertContains("harbor-key is in settings.txt", refused);
+            AssertFalse(rig.GitAtRemote("branch").Contains("holds-key", StringComparison.Ordinal), "and not pushed");
+            ArmadaServerComponents parts = rig.Server.Server.Components!;
+            AssertTrue(ReferenceEquals(parts.CommitSecrets, parts.MissionLanding.CommitSecrets) && ReferenceEquals(parts.CommitSecrets, ((MergeQueueService)parts.MergeQueue).CommitSecrets)
+                && ReferenceEquals(parts.CommitSecrets, ((CaptainService)parts.Admiral.Captains).CommitSecrets), "one owner");
+
+            // A value that the Admiral keeps is looked for there, in changes that the Harbor sends.
+            SecretUse use = (await database.SecretUses.ListOfWorkAsync(Constants.DefaultTenantId, rig.Repository.Vessel.Id, Array.Empty<string>(), Array.Empty<string>()).ConfigureAwait(false)).First();
+            string own = "kept-by-the-admiral-" + Guid.NewGuid().ToString("N");
+            Secret secret = await rig.Server.Server.Components!.SecretStore.CreateAsync(Constants.DefaultTenantId, "admiral-key", SecretKindEnum.Token, own, null, Constants.DefaultUserId).ConfigureAwait(false);
+            await database.SecretUses.CreateAsync(new SecretUse { TenantId = Constants.DefaultTenantId, GrantId = use.GrantId, SecretId = secret.Id, SecretName = secret.Name, RunId = "msn_own", VesselId = "vsl_own" }).ConfigureAwait(false);
+            string clean = Git(rig, "rev-parse", "HEAD");
+            rig.Commit(new Dictionary<string, string> { ["other.txt"] = own }, "fix: other");
+            Armada.Core.Services.Secrets.CommitSecretWork work = new Armada.Core.Services.Secrets.CommitSecretWork { TenantId = Constants.DefaultTenantId, VesselId = "vsl_own", EntityType = "vessel", EntityId = "vsl_own" };
+            Armada.Core.Services.Secrets.CommitSecretCheck check = rig.Server.Server.Components.CommitSecrets;
+            AssertNull(await check.FindAsync(work, harbor.Id, rig.Repository.WorkingDirectory, clean, new[] { before }).ConfigureAwait(false), "the key of other work is not looked for");
+            AssertEqual("admiral-key other.txt", Short(await check.FindAsync(work, harbor.Id, rig.Repository.WorkingDirectory, Git(rig, "rev-parse", "HEAD"), new[] { clean }).ConfigureAwait(false)));
+            AssertFalse(harbor.Crossed.Any(m => m.Contains(own, StringComparison.Ordinal)), "the value was not sent to the Harbor");
+            AssertFalse(harbor.Crossed.Any(m => m.Contains(ReleaseRig.Canary, StringComparison.Ordinal)), "and the key did not leave it");
+            await harbor.DropAsync().ConfigureAwait(false);
+            AssertEqual("admiral-key ", Short(await check.FindAsync(work, harbor.Id, rig.Repository.WorkingDirectory, clean, new[] { before }).ConfigureAwait(false)), "a Harbor that is away holds it");
+        }
+
+        private static string Short(Armada.Core.Services.Secrets.CommitSecretHold? hold)
+        {
+            return hold == null ? "none" : hold.SecretName + " " + hold.File;
         }
 
         private static async Task DryRunAsync(ReleaseRig rig)

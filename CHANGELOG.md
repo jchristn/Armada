@@ -123,6 +123,9 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **A vault.** Secrets live in the Admiral, on a Harbor or in another secret manager. You grant one to an employee, a tool
   server or a workflow profile, a run receives it as a variable or a file, and the value is removed from output, logs, events
   and traces. See `docs/VAULT.md`.
+- **No commit with a key leaves.** Before Armada pushes or merges anything, it looks in the commits for the values of the secrets
+  that the work was given, also in a commit whose later commit removed it. On a find nothing is pushed, the work is kept, and Needs
+  You names the secret, the file and the commit and says what to do. Harbors need an update for the secrets they hold.
 - **Sessions and tokens by kind.** `armada login`, `logout` and `whoami`, with one session for the CLI and the TUI.
   `armada token` manages personal, harness and Harbor credentials. A harness token works on MCP only, and you can lend it
   kinds of approval, also later (`armada token update <id> --approve <kinds>`). An enrollment code gives an unattended machine

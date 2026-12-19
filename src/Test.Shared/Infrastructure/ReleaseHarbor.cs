@@ -151,6 +151,7 @@ namespace Test.Shared.Infrastructure
             {
                 handler.StopMission = client.StopMissionAsync;
                 client.RegistryProbes = probes.HandleAsync;
+                client.CommitChecks = new HarborCommitCheckHandler(providers).HandleAsync;
                 client.Releases = (request, token) => AnswerAsync(handler, request, token);
             }, without: Without).ConfigureAwait(false);
         }

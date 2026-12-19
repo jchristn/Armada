@@ -19814,7 +19814,12 @@
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}.": "settings.json se escribe a partir de una plantilla en cada arranque (el ConfigMap armada-admiral-settings de k8s/), así que cámbialo allí. Quita: {{settings}}.",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}. The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.": "settings.json se escribe a partir de una plantilla en cada arranque (el ConfigMap armada-admiral-settings de k8s/), así que cámbialo allí. Quita: {{settings}}. Los secretos que hay entre ellos están en la bóveda tras el primer arranque; hasta que salgan de la plantilla, cada arranque vuelve a leerlos de ella.",
         "{{count}} mission(s) failed.": "{{count}} misión(es) fallida(s).",
-        "Show What Was Put Aside": "Mostrar lo apartado"
+        "Show What Was Put Aside": "Mostrar lo apartado",
+        "Nothing was pushed or merged. The value of the secret {{secret}} is in {{file}}, in commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.": "No se envió ni fusionó nada. El valor del secreto {{secret}} está en {{file}}, en el commit {{commit}}. Sustituye la clave, haz que se reescriba el commit para que ninguno contenga el valor y vuelve a pedirlo.",
+        "Nothing was pushed or merged. The value of the secret {{secret}} is in the message of commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.": "No se envió ni fusionó nada. El valor del secreto {{secret}} está en el mensaje del commit {{commit}}. Sustituye la clave, haz que se reescriba el commit para que ninguno contenga el valor y vuelve a pedirlo.",
+        "Nothing was pushed or merged. Armada could not look for the value of the secret {{secret}} in the commits, because the value or the commits cannot be read where the value is kept. Make sure that its computer is connected and up to date, and then ask again.": "No se envió ni fusionó nada. Armada no pudo buscar el valor del secreto {{secret}} en los commits, porque el valor o los commits no se pueden leer donde se guarda el valor. Comprueba que su equipo esté conectado y actualizado y vuelve a pedirlo.",
+        "Nothing was pushed or merged. The commits are too large to look through for secrets in the time allowed. Ask again, have large files taken out of the commits, or look through them yourself and push the branch by hand.": "No se envió ni fusionó nada. Los commits son demasiado grandes para buscar secretos en el tiempo permitido. Vuelve a pedirlo, haz que se quiten los archivos grandes de los commits o revísalos tú y envía la rama a mano.",
+        "Release stopped: {{vessel}} {{version}}": "Publicación detenida: {{vessel}} {{version}}"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -39171,7 +39176,12 @@
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}.": "每次启动都会根据模板写入 settings.json（k8s/ 中的 ConfigMap armada-admiral-settings），因此请在那里更改。移除：{{settings}}。",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}. The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.": "每次启动都会根据模板写入 settings.json（k8s/ 中的 ConfigMap armada-admiral-settings），因此请在那里更改。移除：{{settings}}。其中的机密在首次启动后已在保险库中；在从模板中移除之前，每次启动都会再次从模板读取它们。",
         "{{count}} mission(s) failed.": "{{count}} 个任务失败。",
-        "Show What Was Put Aside": "显示已搁置的项目"
+        "Show What Was Put Aside": "显示已搁置的项目",
+        "Nothing was pushed or merged. The value of the secret {{secret}} is in {{file}}, in commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.": "未推送或合并任何内容。机密 {{secret}} 的值出现在提交 {{commit}} 的 {{file}} 中。请更换密钥，让人重写该提交，使任何提交都不含该值，然后重新请求。",
+        "Nothing was pushed or merged. The value of the secret {{secret}} is in the message of commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.": "未推送或合并任何内容。机密 {{secret}} 的值出现在提交 {{commit}} 的说明中。请更换密钥，让人重写该提交，使任何提交都不含该值，然后重新请求。",
+        "Nothing was pushed or merged. Armada could not look for the value of the secret {{secret}} in the commits, because the value or the commits cannot be read where the value is kept. Make sure that its computer is connected and up to date, and then ask again.": "未推送或合并任何内容。Armada 无法在提交中查找机密 {{secret}} 的值，因为在保存该值的计算机上无法读取该值或这些提交。请确认该计算机已连接且为最新版本，然后重新请求。",
+        "Nothing was pushed or merged. The commits are too large to look through for secrets in the time allowed. Ask again, have large files taken out of the commits, or look through them yourself and push the branch by hand.": "未推送或合并任何内容。提交过大，无法在允许的时间内查找机密。请重新请求，让人从提交中移除大文件，或自行检查后手动推送该分支。",
+        "Release stopped: {{vessel}} {{version}}": "发布已停止：{{vessel}} {{version}}"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -58506,7 +58516,12 @@
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}.": "每次啟動都會根據範本寫入 settings.json（k8s/ 中的 ConfigMap armada-admiral-settings），因此請在那裡變更。移除：{{settings}}。",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}. The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.": "每次啟動都會根據範本寫入 settings.json（k8s/ 中的 ConfigMap armada-admiral-settings），因此請在那裡變更。移除：{{settings}}。其中的機密在首次啟動後已在保險庫中；在從範本中移除之前，每次啟動都會再次從範本讀取它們。",
         "{{count}} mission(s) failed.": "{{count}} 個任務失敗。",
-        "Show What Was Put Aside": "顯示已擱置的項目"
+        "Show What Was Put Aside": "顯示已擱置的項目",
+        "Nothing was pushed or merged. The value of the secret {{secret}} is in {{file}}, in commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.": "未推送或合併任何內容。機密 {{secret}} 的值出現在提交 {{commit}} 的 {{file}} 中。請更換密鑰，請人改寫該提交，讓任何提交都不含該值，然後重新要求。",
+        "Nothing was pushed or merged. The value of the secret {{secret}} is in the message of commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.": "未推送或合併任何內容。機密 {{secret}} 的值出現在提交 {{commit}} 的訊息中。請更換密鑰，請人改寫該提交，讓任何提交都不含該值，然後重新要求。",
+        "Nothing was pushed or merged. Armada could not look for the value of the secret {{secret}} in the commits, because the value or the commits cannot be read where the value is kept. Make sure that its computer is connected and up to date, and then ask again.": "未推送或合併任何內容。Armada 無法在提交中尋找機密 {{secret}} 的值，因為在保存該值的電腦上無法讀取該值或這些提交。請確認該電腦已連線且為最新版本，然後重新要求。",
+        "Nothing was pushed or merged. The commits are too large to look through for secrets in the time allowed. Ask again, have large files taken out of the commits, or look through them yourself and push the branch by hand.": "未推送或合併任何內容。提交過大，無法在允許的時間內尋找機密。請重新要求，請人從提交中移除大型檔案，或自行檢查後手動推送該分支。",
+        "Release stopped: {{vessel}} {{version}}": "發布已停止：{{vessel}} {{version}}"
       },
       "sections": {}
     },
@@ -77826,7 +77841,12 @@
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}.": "每次啟動都會按範本寫 settings.json（k8s/ 入面嘅 ConfigMap armada-admiral-settings），所以請喺嗰度改。移除：{{settings}}。",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}. The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.": "每次啟動都會按範本寫 settings.json（k8s/ 入面嘅 ConfigMap armada-admiral-settings），所以請喺嗰度改。移除：{{settings}}。入面嘅機密第一次啟動之後已經喺保險庫；未喺範本攞走之前，每次啟動都會再由範本讀取。",
         "{{count}} mission(s) failed.": "{{count}} 個任務失敗咗。",
-        "Show What Was Put Aside": "顯示擱置咗嘅項目"
+        "Show What Was Put Aside": "顯示擱置咗嘅項目",
+        "Nothing was pushed or merged. The value of the secret {{secret}} is in {{file}}, in commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.": "冇推送或者合併任何嘢。機密 {{secret}} 嘅值喺提交 {{commit}} 嘅 {{file}} 入面。請換過條密鑰，叫人改寫嗰個提交，令所有提交都冇呢個值，然後再要求一次。",
+        "Nothing was pushed or merged. The value of the secret {{secret}} is in the message of commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.": "冇推送或者合併任何嘢。機密 {{secret}} 嘅值喺提交 {{commit}} 嘅訊息入面。請換過條密鑰，叫人改寫嗰個提交，令所有提交都冇呢個值，然後再要求一次。",
+        "Nothing was pushed or merged. Armada could not look for the value of the secret {{secret}} in the commits, because the value or the commits cannot be read where the value is kept. Make sure that its computer is connected and up to date, and then ask again.": "冇推送或者合併任何嘢。Armada 冇辦法喺提交入面搵機密 {{secret}} 嘅值，因為喺保存呢個值嘅電腦度讀唔到個值或者啲提交。請確認嗰部電腦連咗線同埋係最新版本，然後再要求一次。",
+        "Nothing was pushed or merged. The commits are too large to look through for secrets in the time allowed. Ask again, have large files taken out of the commits, or look through them yourself and push the branch by hand.": "冇推送或者合併任何嘢。啲提交太大，喺容許嘅時間入面搵唔晒有冇機密。請再要求一次，叫人將大檔案由提交度攞走，或者自己睇過之後手動推送條分支。",
+        "Release stopped: {{vessel}} {{version}}": "發布停咗：{{vessel}} {{version}}"
       },
       "sections": {}
     },
@@ -97152,7 +97172,12 @@
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}.": "settings.json は起動のたびにテンプレート（k8s/ の ConfigMap armada-admiral-settings）から書き出されるため、そちらを変更してください。取り除くもの: {{settings}}。",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}. The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.": "settings.json は起動のたびにテンプレート（k8s/ の ConfigMap armada-admiral-settings）から書き出されるため、そちらを変更してください。取り除くもの: {{settings}}。その中の秘密情報は最初の起動後に保管庫に入りますが、テンプレートから取り除くまで、起動のたびにテンプレートから再び読み込まれます。",
         "{{count}} mission(s) failed.": "{{count}} 件のミッションが失敗しました。",
-        "Show What Was Put Aside": "後回しにした項目を表示"
+        "Show What Was Put Aside": "後回しにした項目を表示",
+        "Nothing was pushed or merged. The value of the secret {{secret}} is in {{file}}, in commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.": "プッシュもマージも行いませんでした。シークレット {{secret}} の値がコミット {{commit}} の {{file}} に含まれています。キーを交換し、どのコミットにも値が残らないようにコミットを書き直させてから、もう一度依頼してください。",
+        "Nothing was pushed or merged. The value of the secret {{secret}} is in the message of commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.": "プッシュもマージも行いませんでした。シークレット {{secret}} の値がコミット {{commit}} のメッセージに含まれています。キーを交換し、どのコミットにも値が残らないようにコミットを書き直させてから、もう一度依頼してください。",
+        "Nothing was pushed or merged. Armada could not look for the value of the secret {{secret}} in the commits, because the value or the commits cannot be read where the value is kept. Make sure that its computer is connected and up to date, and then ask again.": "プッシュもマージも行いませんでした。シークレット {{secret}} の値が保管されている場所で値またはコミットを読み取れないため、Armada はコミット内の値を調べられませんでした。そのコンピューターが接続され、最新の状態であることを確認してから、もう一度依頼してください。",
+        "Nothing was pushed or merged. The commits are too large to look through for secrets in the time allowed. Ask again, have large files taken out of the commits, or look through them yourself and push the branch by hand.": "プッシュもマージも行いませんでした。コミットが大きすぎるため、制限時間内にシークレットを調べ終えられませんでした。もう一度依頼するか、大きなファイルをコミットから取り除かせるか、自分で確認してブランチを手動でプッシュしてください。",
+        "Release stopped: {{vessel}} {{version}}": "リリースが停止しました：{{vessel}} {{version}}"
       },
       "sections": {}
     },
@@ -116474,7 +116499,12 @@
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}.": "settings.json wird bei jedem Start aus einer Vorlage geschrieben (der ConfigMap armada-admiral-settings in k8s/), ändern Sie es also dort. Entfernen Sie: {{settings}}.",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}. The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.": "settings.json wird bei jedem Start aus einer Vorlage geschrieben (der ConfigMap armada-admiral-settings in k8s/), ändern Sie es also dort. Entfernen Sie: {{settings}}. Die Geheimnisse darunter liegen nach dem ersten Start im Tresor; solange sie in der Vorlage stehen, liest jeder Start sie wieder daraus.",
         "{{count}} mission(s) failed.": "{{count}} Mission(en) fehlgeschlagen.",
-        "Show What Was Put Aside": "Zurückgestelltes anzeigen"
+        "Show What Was Put Aside": "Zurückgestelltes anzeigen",
+        "Nothing was pushed or merged. The value of the secret {{secret}} is in {{file}}, in commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.": "Es wurde nichts gepusht oder gemergt. Der Wert des Geheimnisses {{secret}} steht in {{file}}, im Commit {{commit}}. Ersetzen Sie den Schlüssel, lassen Sie den Commit so umschreiben, dass kein Commit den Wert enthält, und fordern Sie es dann erneut an.",
+        "Nothing was pushed or merged. The value of the secret {{secret}} is in the message of commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.": "Es wurde nichts gepusht oder gemergt. Der Wert des Geheimnisses {{secret}} steht in der Nachricht des Commits {{commit}}. Ersetzen Sie den Schlüssel, lassen Sie den Commit so umschreiben, dass kein Commit den Wert enthält, und fordern Sie es dann erneut an.",
+        "Nothing was pushed or merged. Armada could not look for the value of the secret {{secret}} in the commits, because the value or the commits cannot be read where the value is kept. Make sure that its computer is connected and up to date, and then ask again.": "Es wurde nichts gepusht oder gemergt. Armada konnte die Commits nicht nach dem Wert des Geheimnisses {{secret}} durchsuchen, weil der Wert oder die Commits dort, wo der Wert aufbewahrt wird, nicht gelesen werden können. Prüfen Sie, ob der zugehörige Computer verbunden und aktuell ist, und fordern Sie es dann erneut an.",
+        "Nothing was pushed or merged. The commits are too large to look through for secrets in the time allowed. Ask again, have large files taken out of the commits, or look through them yourself and push the branch by hand.": "Es wurde nichts gepusht oder gemergt. Die Commits sind zu groß, um sie in der erlaubten Zeit nach Geheimnissen zu durchsuchen. Fordern Sie es erneut an, lassen Sie große Dateien aus den Commits entfernen, oder prüfen Sie die Commits selbst und pushen Sie den Branch von Hand.",
+        "Release stopped: {{vessel}} {{version}}": "Release angehalten: {{vessel}} {{version}}"
       },
       "sections": {}
     },
@@ -135794,7 +135824,12 @@
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}.": "settings.json est écrit à partir d'un modèle à chaque démarrage (la ConfigMap armada-admiral-settings dans k8s/), changez-le donc là. Retirez : {{settings}}.",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}. The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.": "settings.json est écrit à partir d'un modèle à chaque démarrage (la ConfigMap armada-admiral-settings dans k8s/), changez-le donc là. Retirez : {{settings}}. Les secrets qui en font partie sont dans le coffre après le premier démarrage ; tant qu'ils restent dans le modèle, chaque démarrage les y relit.",
         "{{count}} mission(s) failed.": "{{count}} mission(s) en échec.",
-        "Show What Was Put Aside": "Afficher les éléments mis de côté"
+        "Show What Was Put Aside": "Afficher les éléments mis de côté",
+        "Nothing was pushed or merged. The value of the secret {{secret}} is in {{file}}, in commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.": "Rien n'a été poussé ni fusionné. La valeur du secret {{secret}} se trouve dans {{file}}, dans le commit {{commit}}. Remplacez la clé, faites réécrire le commit pour qu'aucun commit ne contienne la valeur, puis redemandez.",
+        "Nothing was pushed or merged. The value of the secret {{secret}} is in the message of commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.": "Rien n'a été poussé ni fusionné. La valeur du secret {{secret}} se trouve dans le message du commit {{commit}}. Remplacez la clé, faites réécrire le commit pour qu'aucun commit ne contienne la valeur, puis redemandez.",
+        "Nothing was pushed or merged. Armada could not look for the value of the secret {{secret}} in the commits, because the value or the commits cannot be read where the value is kept. Make sure that its computer is connected and up to date, and then ask again.": "Rien n'a été poussé ni fusionné. Armada n'a pas pu chercher la valeur du secret {{secret}} dans les commits, car la valeur ou les commits ne peuvent pas être lus là où la valeur est conservée. Vérifiez que son ordinateur est connecté et à jour, puis redemandez.",
+        "Nothing was pushed or merged. The commits are too large to look through for secrets in the time allowed. Ask again, have large files taken out of the commits, or look through them yourself and push the branch by hand.": "Rien n'a été poussé ni fusionné. Les commits sont trop volumineux pour y chercher des secrets dans le temps imparti. Redemandez, faites retirer les gros fichiers des commits, ou examinez-les vous-même et poussez la branche à la main.",
+        "Release stopped: {{vessel}} {{version}}": "Publication arrêtée : {{vessel}} {{version}}"
       },
       "sections": {}
     },
@@ -155114,7 +155149,12 @@
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}.": "settings.json viene scritto da un modello a ogni avvio (la ConfigMap armada-admiral-settings in k8s/), quindi modificalo lì. Rimuovi: {{settings}}.",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}. The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.": "settings.json viene scritto da un modello a ogni avvio (la ConfigMap armada-admiral-settings in k8s/), quindi modificalo lì. Rimuovi: {{settings}}. I segreti tra essi sono nella cassaforte dopo il primo avvio; finché restano nel modello, ogni avvio li rilegge da lì.",
         "{{count}} mission(s) failed.": "{{count}} missione/i fallite.",
-        "Show What Was Put Aside": "Mostra gli elementi messi da parte"
+        "Show What Was Put Aside": "Mostra gli elementi messi da parte",
+        "Nothing was pushed or merged. The value of the secret {{secret}} is in {{file}}, in commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.": "Non è stato inviato né unito nulla. Il valore del segreto {{secret}} si trova in {{file}}, nel commit {{commit}}. Sostituisci la chiave, fai riscrivere il commit in modo che nessun commit contenga il valore, poi chiedi di nuovo.",
+        "Nothing was pushed or merged. The value of the secret {{secret}} is in the message of commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.": "Non è stato inviato né unito nulla. Il valore del segreto {{secret}} si trova nel messaggio del commit {{commit}}. Sostituisci la chiave, fai riscrivere il commit in modo che nessun commit contenga il valore, poi chiedi di nuovo.",
+        "Nothing was pushed or merged. Armada could not look for the value of the secret {{secret}} in the commits, because the value or the commits cannot be read where the value is kept. Make sure that its computer is connected and up to date, and then ask again.": "Non è stato inviato né unito nulla. Armada non ha potuto cercare il valore del segreto {{secret}} nei commit, perché il valore o i commit non sono leggibili dove il valore è conservato. Verifica che il suo computer sia connesso e aggiornato, poi chiedi di nuovo.",
+        "Nothing was pushed or merged. The commits are too large to look through for secrets in the time allowed. Ask again, have large files taken out of the commits, or look through them yourself and push the branch by hand.": "Non è stato inviato né unito nulla. I commit sono troppo grandi per cercarvi segreti nel tempo consentito. Chiedi di nuovo, fai togliere i file di grandi dimensioni dai commit, oppure controllali di persona e invia il branch a mano.",
+        "Release stopped: {{vessel}} {{version}}": "Rilascio fermato: {{vessel}} {{version}}"
       },
       "sections": {}
     }

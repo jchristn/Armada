@@ -227,8 +227,37 @@ it stands between the run and Armada's tools: the run gets an address on its own
 each call loses the values before it goes on to the Admiral. What Armada then stores or posts for the run never had them.
 
 **What it does not find:** a value that a run changed in another way: reversed, split with other text between, compressed or
-encrypted. Armada also does not read what a run writes to a file of its workspace, a commit, or a website. A captain that has a value
+encrypted. Armada also does not read what a run writes to a file of its workspace or a website. It looks in commits only before it
+pushes or merges them, as below. A captain that has a value
 can use it. Give it one with as little reach as the work needs, and see [CONTAINMENT.md](CONTAINMENT.md).
+
+### What is looked for before a push or a merge
+
+Before Armada pushes or merges anything, it looks in every commit that would go for the values of the secrets that the runs of that
+work were given. That is so for a landing in each mode, the merge queue, the branch of a pull request, the branch of a stopped
+mission, the tag of a release, and a branch that a person has Armada push or merge. A value that a later commit removed counts,
+because it stays in the history. The message of a commit and the names of its files count too.
+
+**When a value is found, nothing is pushed or merged and the work is kept.** Needs You names the secret, the file and the commit, and
+never the value. Replace the key, have the commit rewritten so that no commit holds it, and ask again, for example with
+**Retry landing**. Asking again looks again. A commit that was found stays refused after the key is replaced.
+
+Only exact values are looked for, whole or in the forms listed above, so nothing is stopped because it looks like a key. Work without
+a mission, such as a release, is compared with the secrets that any run on its vessel was given. Commits that the remote's target
+branch has already are not read.
+
+**Where it happens.** The Admiral looks for the values it can read, and a Harbor for the values it holds. No value is sent to the
+other side. When the repository is on a Harbor and the value with the Admiral, the changes come to the Admiral, up to 32 million
+characters. A Harbor that is away or too old (`commit-check-v1`, see [HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md)) holds the push, and
+Needs You says which secret could not be looked for.
+
+**Time.** One look takes at most two minutes on each computer and reads at most 256 million characters of changes. When that is not
+enough, nothing is pushed and Needs You says so. Ask again, have large files taken out of the commits, or look yourself and push the
+branch by hand.
+
+**What it does not find:** a value shorter than 12 characters; a value in a compressed file; one line of a value with several lines,
+unless it is a line of a private key; and a value that was leased for a run or replaced more than a day ago, or before the Admiral or
+the Harbor last started. A push that a person or a run makes with git itself is not looked at.
 
 ## What a copy of the data exposes
 

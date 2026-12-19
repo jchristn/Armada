@@ -53,5 +53,10 @@ namespace Armada.Core.Models
         /// Why work could not be preserved, when it could not.
         /// </summary>
         public string? WipError { get; set; } = null;
+
+        /// <summary>
+        /// Why the WIP commit was not pushed when a commit holds the value of a secret, or null.
+        /// </summary>
+        public string? PushRefusal { get; set; } = null;
     }
 }

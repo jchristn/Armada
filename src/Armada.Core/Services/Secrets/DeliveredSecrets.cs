@@ -39,9 +39,10 @@ namespace Armada.Core.Services.Secrets
         /// </summary>
         /// <param name="runId">The run that gets it.</param>
         /// <param name="value">The value.</param>
+        /// <param name="secretId">The secret it belongs to, so that a commit that holds it can be told by name, or null.</param>
         /// <exception cref="ArgumentNullException">Thrown when runId or value is null or empty.</exception>
         /// <exception cref="ArgumentException">Thrown when the value is too short to be told apart from ordinary text.</exception>
-        public static void Register(string runId, string value)
+        public static void Register(string runId, string value, string? secretId = null)
         {
             if (String.IsNullOrEmpty(runId)) throw new ArgumentNullException(nameof(runId));
             if (String.IsNullOrEmpty(value)) throw new ArgumentNullException(nameof(value));
@@ -57,6 +58,7 @@ namespace Armada.Core.Services.Secrets
 
                 run.EndedUtc = null;
                 run.Forms.UnionWith(forms);
+                if (secretId != null) (run.Values.TryGetValue(secretId, out HashSet<string>? values) ? values : run.Values[secretId] = new HashSet<string>(StringComparer.Ordinal)).Add(value);
                 Rebuild(DateTime.UtcNow);
             }
         }
@@ -114,6 +116,20 @@ namespace Armada.Core.Services.Secrets
         #region Internal-Methods
 
         internal static DeliveredSecretSet Current => Volatile.Read(ref _Set);
+
+        /// <summary>
+        /// The values of a secret that are still watched for, an earlier or leased one included.
+        /// </summary>
+        internal static HashSet<string> ValuesOf(string secretId)
+        {
+            lock (_Lock)
+            {
+                HashSet<string> values = new HashSet<string>(StringComparer.Ordinal);
+                foreach (DeliveredSecretRun run in _Runs.Values)
+                    if (run.Values.TryGetValue(secretId, out HashSet<string>? known)) values.UnionWith(known);
+                return values;
+            }
+        }
 
         // Forgets the runs that ended long ago.
         internal static void Sweep(DateTime nowUtc)

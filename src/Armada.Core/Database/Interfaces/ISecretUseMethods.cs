@@ -37,6 +37,17 @@ namespace Armada.Core.Database.Interfaces
         Task<List<SecretUse>> ListRecentAsync(DateTime sinceUtc, CancellationToken token = default);
 
         /// <summary>
+        /// The secrets that the runs of some work were given: the newest delivery of each.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="vesselId">Every run on this vessel, or null.</param>
+        /// <param name="missionIds">Every run of these missions.</param>
+        /// <param name="lineageIds">Every run of these lineages.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>One delivery for each secret.</returns>
+        Task<List<SecretUse>> ListOfWorkAsync(string tenantId, string? vesselId, IReadOnlyCollection<string> missionIds, IReadOnlyCollection<string> lineageIds, CancellationToken token = default);
+
+        /// <summary>
         /// Record that the run that had them ended.
         /// </summary>
         /// <param name="runId">The mission or the check run.</param>
