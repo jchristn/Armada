@@ -714,7 +714,6 @@ namespace Armada.Server
 
             int processId;
             RuntimeLogin? launchLogin = null;
-            string? runTokenId = null;
             MissionSecretLaunch? secrets = null;
             try
             {
@@ -737,7 +736,8 @@ namespace Armada.Server
                     Publish = publish
                 }).ConfigureAwait(false);
                 launchLogin = plan.Login;
-                runTokenId = plan.Mcp.RunTokenId;
+                // Known before the process starts: one that ends at once has its exit handled before the launch returns.
+                if (_PendingLaunches.TryGetValue(launchKey, out PendingLaunchInfo? pending)) pending.RunTokenId = plan.Mcp.RunTokenId;
                 secrets?.Attach(runtime);
                 processId = await AgentLaunchPlanStarter.StartAsync(runtime, plan).ConfigureAwait(false);
             }
@@ -778,7 +778,6 @@ namespace Armada.Server
             {
                 _ProcessToCaptain[processId] = captain.Id;
                 _ProcessToMission[processId] = mission.Id;
-                if (runTokenId != null) _ProcessRunTokens[processId] = runTokenId;
             }
             _PendingLaunches.TryRemove(launchKey, out _);
 
@@ -888,6 +887,7 @@ namespace Armada.Server
             {
                 _ProcessToCaptain[processId] = launch.CaptainId;
                 _ProcessToMission[processId] = launch.MissionId;
+                if (launch.RunTokenId != null) _ProcessRunTokens[processId] = launch.RunTokenId;
             }
         }
 
