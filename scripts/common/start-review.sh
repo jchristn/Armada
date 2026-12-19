@@ -86,7 +86,7 @@ describe() {
 
   The tour   docs/REVIEW_2.0.md
   Captains   ${REVIEW_CAPTAINS}$([ "$REVIEW_CAPTAINS" = real ] && echo " (NEW WORK SPENDS TOKENS)" || echo " stand-ins (nothing spends tokens)")
-  CLI, TUI   source "${DIR}/review-shell.sh"
+  CLI, TUI   "${DIR}/armada" status    "${DIR}/armada" tui
   Folder     ${DIR}
   Stop       scripts/common/stop-review.sh
   Start over scripts/common/reset-review.sh
@@ -156,12 +156,14 @@ if [ ! -f "${DATA}/settings.json" ]; then
     ARMADA_DEMO_ADMIN_PASSWORD="$REVIEW_PASSWORD" ARMADA_DEMO_REVIEWER_PASSWORD="$REVIEW_PASSWORD" \
         "$DOTNET" "${DIR}/seeder/Armada.DemoSeed.dll" --data-dir "$DATA" --admiral-port "$REVIEW_PORT" --mcp-port "$REVIEW_MCP_PORT" --captains "$CAPTAINS" --owner admin >"${DIR}/seed.log" 2>&1 \
         || { cat "${DIR}/seed.log" >&2; rm -rf "$DATA"; die "The seeder failed."; }
-    cat >"${DIR}/review-shell.sh" <<SHELL
-# Source this file: "armada" is then the CLI of the review environment, and nothing it does reaches another Admiral.
-export HOME="${DIR}/home" ARMADA_SERVER_URL="http://127.0.0.1:${REVIEW_PORT}" ARMADA_DATA_DIR="${DIR}/home/.armada-cli"
-armada() { "${DOTNET}" "${DIR}/cli/Armada.Helm.dll" "\$@"; }
-echo "armada is the review environment's CLI. Sign in: armada login    Terminal UI: armada tui"
+    # The CLI and the terminal UI of this environment. What they keep stays in its folder, also the sign-in.
+    cat >"${DIR}/armada" <<SHELL
+#!/bin/sh
+export HOME="${DIR}/home" ARMADA_DATA_DIR="${DIR}/home/.armada-cli" ARMADA_TUI_CREDENTIAL_STORE=file
+unset ARMADA_SERVER_URL ARMADA_URL ARMADA_TOKEN
+exec "${DOTNET}" "${DIR}/cli/Armada.Helm.dll" "\$@"
 SHELL
+    chmod +x "${DIR}/armada"
 fi
 
 # shellcheck disable=SC1091
@@ -191,6 +193,11 @@ for _ in $(seq 1 120); do
     sleep 0.5
 done
 [ "${READY:-0}" = 1 ] || die "The Admiral does not answer. Its log: ${LOG}"
+if [ ! -f "${DIR}/home/.armada-cli/tui.json" ]; then
+    if TOKEN="$(ARMADA_DEMO_ADMIN_PASSWORD="$REVIEW_PASSWORD" "$DOTNET" "${DIR}/seeder/Armada.DemoSeed.dll" token "http://127.0.0.1:${REVIEW_PORT}")"; then
+        "${DIR}/armada" profile add review --server "http://127.0.0.1:${REVIEW_PORT}" --token "$TOKEN" --use >>"${DIR}/seed.log" 2>&1 || say "The CLI is not signed in. Sign in with: ${DIR}/armada login"
+    fi
+fi
 if [ ! -f "${DIR}/.played" ]; then
     # The stand-ins start a release and a hire, which then wait for an answer. Real captains start nothing by themselves.
     if [ "$REVIEW_CAPTAINS" != real ]; then

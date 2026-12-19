@@ -30,15 +30,25 @@ namespace Armada.DemoSeed.Organization
         }
 
         /// <summary>
+        /// Make a token for the command line and the terminal UI of the review, so that nobody signs in there.
+        /// </summary>
+        /// <returns>The token.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when the Admiral gives none.</exception>
+        public async Task<string> CreateTokenAsync()
+        {
+            using ArmadaClient person = await SignInAsync().ConfigureAwait(false);
+            Credential? token = await person.Credentials.CreateAsync(new Credential { Name = "Command line of the review" }).ConfigureAwait(false);
+            return token?.BearerToken ?? throw new InvalidOperationException("The Admiral gave no token.");
+        }
+
+        /// <summary>
         /// Play it.
         /// </summary>
         /// <returns>Task.</returns>
         /// <exception cref="InvalidOperationException">Thrown when the Admiral does not do what it should.</exception>
         public async Task PlayAsync()
         {
-            using ArmadaClient door = new ArmadaClient(new ArmadaClientOptions(_BaseUrl));
-            AuthenticateResult? session = await door.Auth.AuthenticateAsync(new AuthenticateRequest { TenantId = Constants.DefaultTenantId, Email = Constants.DefaultUserEmail, Password = _Password }).ConfigureAwait(false);
-            using ArmadaClient person = new ArmadaClient(new ArmadaClientOptions(_BaseUrl) { BearerToken = session?.Token ?? throw new InvalidOperationException("The sign-in was refused."), AskPassword = _ => Task.FromResult<string?>(_Password) });
+            using ArmadaClient person = await SignInAsync().ConfigureAwait(false);
 
             EnumerationResult<Employee> employees = (await person.Employees.EnumerateAsync(new EmployeeEnumerateRequest { MaxResults = 100 }).ConfigureAwait(false))!;
             EnumerationResult<Vessel> vessels = (await person.Vessels.ListAsync(new Armada.Client.Models.ArmadaPageQuery (100)).ConfigureAwait(false))!;
@@ -56,6 +66,13 @@ namespace Armada.DemoSeed.Organization
             }
 
             if (run.State != ReleaseRunStateEnum.WaitingForPerson) throw new InvalidOperationException("The release of the design kit is " + run.State + ": " + run.Message);
+        }
+
+        private async Task<ArmadaClient> SignInAsync()
+        {
+            using ArmadaClient door = new ArmadaClient(new ArmadaClientOptions(_BaseUrl));
+            AuthenticateResult? session = await door.Auth.AuthenticateAsync(new AuthenticateRequest { TenantId = Constants.DefaultTenantId, Email = Constants.DefaultUserEmail, Password = _Password }).ConfigureAwait(false);
+            return new ArmadaClient(new ArmadaClientOptions(_BaseUrl) { BearerToken = session?.Token ?? throw new InvalidOperationException("The sign-in was refused."), AskPassword = _ => Task.FromResult<string?>(_Password) });
         }
     }
 }
