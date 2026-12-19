@@ -105,7 +105,7 @@ namespace Armada.Tui.Screens.Organization
                 string value = s.Value == AuthorityScope.Any ? (loc != null ? loc.T("All") : "All") : names != null && names.TryGetValue(s.Value, out string? name) ? name : s.Value;
                 if (s.Kind == AuthorityScopeKindEnum.Channel && s.Value.StartsWith(Constants.ChatLinkIdPrefix, StringComparison.Ordinal) && value != s.Value) return value;
                 if (s.Kind == AuthorityScopeKindEnum.Channel && s.Value.StartsWith(Constants.ChatConnectionIdPrefix, StringComparison.Ordinal))
-                    return loc != null ? loc.T("Every linked channel of {{name}}", LocalizationArgs.Of("name", value)) : "Every linked channel of " + value;
+                    return loc != null ? loc.T("Every linked channel of {{name}}", LocalizationArgs.Of("name", value)) : "Every linked channel of {{name}}".Replace("{{name}}", value, StringComparison.Ordinal);
                 return (loc != null ? loc.T(kind) : kind) + ": " + value;
             }));
         }
