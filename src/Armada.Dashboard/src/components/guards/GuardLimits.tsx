@@ -66,7 +66,7 @@ export default function GuardLimits() {
   }
 
   const columns: DataTableColumn<LimitRow>[] = [
-    { key: 'guard', label: t('Limit'), required: true, render: (row) => <><strong>{name(row)}</strong><div className="text-dim">{t(GUARD_HELP_TEXT[row.guard.guard] ?? row.guard.counts)}</div></> },
+    { key: 'guard', label: t('Limit'), required: true, render: (row) => <><div className="feedback-cell"><strong>{name(row)}</strong></div><div className="text-dim">{t(GUARD_HELP_TEXT[row.guard.guard] ?? row.guard.counts)}</div></> },
     { key: 'value', label: t('Now'), required: true, cellClassName: 'cell-nowrap', render: (row) => <strong>{guardLimitText(t, row.limit, format)}</strong> },
     {
       key: 'used', label: t('Used'), headerTitle: t('How much of the limit is used now, where that can be counted.'),
@@ -87,7 +87,7 @@ export default function GuardLimits() {
 
   return (
     <>
-      <p className="text-dim">{t('These limits keep work from running in circles or growing without end. Most people never need to change one.')}</p>
+      <p className="text-dim" style={{ marginBottom: '0.75rem' }}>{t('These limits keep work from running in circles or growing without end. Most people never need to change one.')}</p>
       {error && <ErrorState message={error} onRetry={() => void load()} />}
       <DataTable
         tableKey="guard-limits" columns={columns} rows={rows} rowKey={(row) => row.limit.setting} loading={loading} onRefresh={load} ariaLabel={t('Limits')} emptyMessage={t('There are no limits.')}

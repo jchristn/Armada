@@ -10,6 +10,7 @@ import { ErrorState } from '../components/shared/StateBlocks';
 import { useLocale } from '../context/LocaleContext';
 import { agentTaskHref } from '../lib/agentTasks';
 import { CONSULT_STATE_HELP_TEXT, CONSULT_STATE_TEXT, consultHref, feedbackHref, isFinalConsult } from '../lib/feedback';
+import { clipText } from '../lib/clipText';
 import { lineageHref } from '../lib/lineages';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { useRecord } from '../lib/useRecord';
@@ -28,7 +29,7 @@ export default function ConsultDetail() {
   const asker = consult ? names.employee(consult.askerEmployeeId) ?? consult.askerName ?? consult.askerEmployeeId : '';
   const answerer = consult ? names.employee(consult.employeeId) ?? consult.employeeName ?? consult.employeeId ?? '' : '';
   const title = consult ? t('{{asker}} asked {{employee}}', { asker, employee: answerer }) : t('Consult');
-  const breadcrumb = [{ label: t('Consults'), to: list }, { label: consult ? title : id }];
+  const breadcrumb = [{ label: t('Consults'), to: list }, { label: consult ? clipText(title, 60) : id }];
   if (!consult) return <div><PageHeader breadcrumb={breadcrumb} title={title} /><RecordPlaceholder record={record} missing={t('Consult not found.')} backTo={list} backLabel={t('Open Consults')} /></div>;
 
   return (

@@ -10,10 +10,7 @@ export default function FindingsCard({ of, always }: { of: Pick<FindingQuery, 'l
   const [total, setTotal] = useState<number | null>(null);
   return (
     <section className="card" style={{ marginBottom: '1rem' }} hidden={!always && !total} aria-label={t('Findings')} data-testid="findings-card">
-      <div className="authority-sections-head">
-        <h3>{t('Findings')}{total !== null && ` (${total})`}</h3>
-        <KindMark kind="finding" />
-      </div>
+      <h3 className="kind-heading"><KindMark kind="finding" signOnly />{t('Findings')}{total !== null && ` (${total})`}</h3>
       <FindingsTable tableKey="page-findings" of={of} onTotal={setTotal} emptyMessage={t('The reviewers raised nothing here.')} />
     </section>
   );

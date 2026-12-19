@@ -14,7 +14,7 @@ const SIGNS: Record<FeedbackKind, string> = {
 };
 
 /** The sign and name of a kind, so that a finding, a dispute and a question are told apart without their colours. */
-export default function KindMark({ kind }: { kind: FeedbackKind }) {
+export default function KindMark({ kind, signOnly }: { kind: FeedbackKind; /** Beside a heading that already says what it is. */ signOnly?: boolean }) {
   const { t } = useLocale();
-  return <span className={`kind-mark is-${kind}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={SIGNS[kind]} /></svg>{t(KIND_MARK_TEXT[kind])}</span>;
+  return <span className={`kind-mark is-${kind}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={SIGNS[kind]} /></svg>{!signOnly && t(KIND_MARK_TEXT[kind])}</span>;
 }

@@ -24,7 +24,7 @@ export default function LineageFeedbackSections({ detail, people }: { detail: Li
 
   const facts: ApprovalFact[] = [];
   if (took) {
-    facts.push({ key: 'time', label: t('Time from start to end'), value: formatDurationMs(t, locale, took.elapsedMs) });
+    facts.push({ key: 'time', label: took.final ? t('Time from start to end') : t('Time so far'), value: formatDurationMs(t, locale, took.elapsedMs) });
     if (took.findings.recorded && took.findings.total > 0) facts.push({ key: 'findings', label: t('Findings'), value: t('{{total}} raised, {{fixed}} fixed, {{rejected}} rejected, {{open}} open', { total: number(took.findings.total), fixed: number(took.findings.fixed), rejected: number(took.findings.rejected), open: number(took.findings.open) }) });
     facts.push({ key: 'rounds', label: t('Extra review rounds'), value: number(took.reworkRounds) });
     facts.push({ key: 'argued', label: t('Disputes and questions that went up'), value: `${number(took.disputes)} / ${number(took.escalations)}` });
@@ -46,7 +46,7 @@ export default function LineageFeedbackSections({ detail, people }: { detail: Li
       <FindingsCard of={{ lineageId: detail.lineage.id }} always />
       {feedback && feedback.escalations.length > 0 && (
         <section className="card" style={{ marginBottom: '1rem' }} aria-label={t('Escalations')}>
-          <div className="authority-sections-head"><h3>{t('Questions that went up')} ({feedback.escalations.length})</h3><KindMark kind="escalation" /></div>
+          <h3 className="kind-heading"><KindMark kind="escalation" signOnly />{t('Questions that went up')} ({feedback.escalations.length})</h3>
           <EscalationsTable tableKey="page-escalations" lineageId={detail.lineage.id} />
         </section>
       )}

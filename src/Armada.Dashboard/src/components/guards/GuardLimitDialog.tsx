@@ -51,7 +51,7 @@ export default function GuardLimitDialog({ guard, limit, employee, stricterOnly,
           <button type="submit" form={id} className="btn btn-primary" disabled={busy || !ready}>{busy ? t('Saving...') : t('Save')}</button>
         </>
       )}>
-      <form id={id} onSubmit={(event) => void save(event)}>
+      <form id={id} className="dialog-stack" onSubmit={(event) => void save(event)}>
         {error && <div className="alert alert-error" role="alert">{error}</div>}
         <p>{t(GUARD_HELP_TEXT[guard.guard])}</p>
         <p className="text-dim">{t('Now: {{limit}}', { limit: guardLimitText(t, limit, (number) => number.toLocaleString(locale)) })}</p>
