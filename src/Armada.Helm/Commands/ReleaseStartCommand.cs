@@ -1,6 +1,7 @@
 namespace Armada.Helm.Commands
 {
     using System;
+    using System.Collections.Generic;
     using System.ComponentModel;
     using System.Threading;
     using System.Threading.Tasks;
@@ -27,7 +28,12 @@ namespace Armada.Helm.Commands
                 ReleasePreview? preview = await PostAsync<ReleasePreview>("/api/v1/releases/preview", request).ConfigureAwait(false);
                 if (preview == null) return 1;
                 if (IsJsonMode(settings)) WriteResponseJson(preview);
-                else ReleaseRendering.Write(preview);
+                else
+                {
+                    List<Employee> employees = (await PostAsync<EnumerationResult<Employee>>("/api/v1/employees/enumerate", new EmployeeEnumerateRequest { MaxResults = 1000 }).ConfigureAwait(false))?.Objects ?? new List<Employee>();
+                    ReleaseRendering.Write(preview, id => id == null ? "nobody" : employees.Find(e => e.Id == id)?.Name ?? id);
+                }
+
                 return preview.Ready ? 0 : 1;
             }
 

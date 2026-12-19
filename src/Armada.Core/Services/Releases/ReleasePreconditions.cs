@@ -100,12 +100,20 @@ namespace Armada.Core.Services.Releases
             List<ReleaseConditionResult> results = new List<ReleaseConditionResult>();
             string? employee = await EmployeeProblemAsync(run, token).ConfigureAwait(false);
             Add(results, ReleaseConditionEnum.SeparateEmployees, registry, employee == null, "Who verifies does not publish.", employee);
-            bool mayPublish = run.EmployeeId != null && await HoldsPublishAsync(run, registry, token).ConfigureAwait(false);
+            if (run.EmployeeId == null)
+            {
+                // Who publishes is the one thing to settle first: without an employee there is no authority and no grant to judge.
+                string? registryAlone = await RegistryProblemAsync(registry, token).ConfigureAwait(false);
+                Add(results, ReleaseConditionEnum.RegistryUsable, registry, registryAlone == null, registry.Name + " can be used.", registryAlone);
+                return results;
+            }
+
+            bool mayPublish = await HoldsPublishAsync(run, registry, token).ConfigureAwait(false);
             Add(results, ReleaseConditionEnum.PublishAuthority, registry, mayPublish, "The employee holds Publish for " + registry.Name + " and this vessel.",
-                "The employee " + (run.EmployeeId ?? "(none)") + " does not hold Publish for registry " + registry.Name + " and this vessel. A person grants it on the employee's Authority page.");
+                await NameAsync(run.EmployeeId, token).ConfigureAwait(false) + " does not hold Publish for registry " + registry.Name + " and this vessel. A person grants it on the employee's Authority page.");
             string? usable = await RegistryProblemAsync(registry, token).ConfigureAwait(false);
             Add(results, ReleaseConditionEnum.RegistryUsable, registry, usable == null, registry.Name + " can be used.", usable);
-            string? grant = registry.SecretId == null ? null : run.EmployeeId == null ? "No employee publishes." : Keys == null ? "This Admiral delivers no secrets." : (await Keys.FindGrantAsync(run, registry, run.EmployeeId, token).ConfigureAwait(false)).Problem;
+            string? grant = registry.SecretId == null ? null : Keys == null ? "This Admiral delivers no secrets." : (await Keys.FindGrantAsync(run, registry, run.EmployeeId, token).ConfigureAwait(false)).Problem;
             Add(results, ReleaseConditionEnum.RegistryGrant, registry, grant == null, registry.SecretId == null ? registry.Name + " takes a push without a key." : "A secret grant of the employee reaches " + registry.Name + ".", grant);
             return results;
         }
@@ -142,7 +150,7 @@ namespace Armada.Core.Services.Releases
             {
                 if (problem != null || await HoldsPublishAsync(run, registry, token).ConfigureAwait(false)) continue;
                 condition = ReleaseConditionEnum.PublishAuthority;
-                problem = "The employee " + run.EmployeeId + " does not hold Publish for " + (registry == null ? "this vessel" : "registry " + registry.Name + " and this vessel") + ". A person grants it on the employee's Authority page.";
+                problem = await NameAsync(run.EmployeeId, token).ConfigureAwait(false) + " does not hold Publish for " + (registry == null ? "this vessel" : "registry " + registry.Name + " and this vessel") + ". A person grants it on the employee's Authority page.";
             }
 
             if (problem == null) return;
@@ -190,10 +198,15 @@ namespace Armada.Core.Services.Releases
             return await _Authority.HoldsAsync(context, actor, new List<AuthorityDemand> { demand }, token).ConfigureAwait(false);
         }
 
+        private async Task<string> NameAsync(string? employeeId, CancellationToken token)
+        {
+            return employeeId == null ? "No employee" : (await _Database.Employees.ReadAsync(employeeId, token).ConfigureAwait(false))?.Name ?? employeeId;
+        }
+
         private async Task<string?> EmployeeProblemAsync(ReleaseRun run, CancellationToken token)
         {
-            if (run.EmployeeId == null) return "No employee holds the Release duty.";
-            if (run.VerifierEmployeeId == null) return "No other employee holds the Judge duty, so nobody can verify what " + run.EmployeeId + " publishes.";
+            if (run.EmployeeId == null) return "No employee holds the Release duty, or several do. Hire one, or name the employee that publishes.";
+            if (run.VerifierEmployeeId == null) return "No other employee holds the Judge duty, so nobody can verify what " + await NameAsync(run.EmployeeId, token).ConfigureAwait(false) + " publishes.";
             if (run.VerifierEmployeeId == run.EmployeeId) return "The employee that publishes also verified.";
             Employee? publisher = await _Database.Employees.ReadAsync(run.EmployeeId, token).ConfigureAwait(false);
             if (publisher == null || publisher.TenantId != run.TenantId) return "Employee " + run.EmployeeId + " is gone.";

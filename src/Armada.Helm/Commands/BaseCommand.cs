@@ -1009,7 +1009,7 @@ namespace Armada.Helm.Commands
 
             string? code = body?.Data?.Code;
             if (String.Equals(code, ActRefusal.ElevationRequired, StringComparison.Ordinal))
-                return "this needs your password, and armada asks for it on a terminal only: not with --json, and not through a pipe. Run the same command in a terminal, or do it signed in to the dashboard.";
+                return "this needs your password, and armada asks for it on a terminal only: not with --json, and not while its input is a pipe. Run it in a terminal (a secret's value then comes from --from-file or a prompt), or do it signed in to the dashboard.";
             if (String.Equals(code, ActRefusal.PersonOnly, StringComparison.Ordinal))
                 return "only a signed-in person can do this, and no token can. Sign in with: armada login";
             // A refusal with a code knows its cause better than "ask for the needed role" does.

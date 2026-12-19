@@ -64,7 +64,8 @@ namespace Armada.Tui.Screens.Publishing
         private void Fill(LinkDetailView view, ReleasePreview preview)
         {
             int missing = preview.Conditions.Count(c => !c.Holds);
-            view.Row("Ready to publish", preview.Ready ? T("Yes") : _Context.Loc.T("Not yet. Still missing: {{count}}", LocalizationArgs.Of("count", missing)), t => preview.Ready ? t.Success : t.Warning);
+            bool unchanged = preview.Proposal?.TotalChanges == 0;
+            view.Row("Ready to publish", preview.Ready ? T("Yes") : unchanged && missing == 0 ? T("Nothing changed since the last release, so there is nothing to release.") : _Context.Loc.T("Not yet. Still missing: {{count}}", LocalizationArgs.Of("count", missing)), t => preview.Ready ? t.Success : t.Warning);
             if (preview.Proposal != null)
             {
                 view.Row("Version", (preview.Proposal.CurrentVersion ?? T("No release yet")) + " -> " + preview.Proposal.Version + "  (" + T(PublishingText.Bump(preview.Proposal.Bump)) + ")");

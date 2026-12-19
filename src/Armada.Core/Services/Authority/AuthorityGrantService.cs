@@ -390,10 +390,10 @@ namespace Armada.Core.Services.Authority
             if (value == AuthorityScope.Any) return value;
             switch (scope.Kind)
             {
-                case AuthorityScopeKindEnum.Fleet: return (await _Database.Fleets.ReadAsync(tenantId, value, token).ConfigureAwait(false))?.Id;
-                case AuthorityScopeKindEnum.Vessel: return (await _Database.Vessels.ReadAsync(tenantId, value, token).ConfigureAwait(false))?.Id;
-                case AuthorityScopeKindEnum.Registry: return (await _Database.Registries.ReadAsync(tenantId, value, token).ConfigureAwait(false))?.Id;
-                case AuthorityScopeKindEnum.Captain: return (await _Database.Captains.ReadAsync(tenantId, value, token).ConfigureAwait(false))?.Id;
+                case AuthorityScopeKindEnum.Fleet: return (await _Database.Fleets.ReadAsync(tenantId, value, token).ConfigureAwait(false) ?? await _Database.Fleets.ReadByNameAsync(tenantId, value, token).ConfigureAwait(false))?.Id;
+                case AuthorityScopeKindEnum.Vessel: return (await _Database.Vessels.ReadAsync(tenantId, value, token).ConfigureAwait(false) ?? await _Database.Vessels.ReadByNameAsync(tenantId, value, token).ConfigureAwait(false))?.Id;
+                case AuthorityScopeKindEnum.Registry: return (await _Database.Registries.ReadAsync(tenantId, value, token).ConfigureAwait(false) ?? await _Database.Registries.ReadByNameAsync(tenantId, value, token).ConfigureAwait(false))?.Id;
+                case AuthorityScopeKindEnum.Captain: return (await _Database.Captains.ReadAsync(tenantId, value, token).ConfigureAwait(false) ?? await _Database.Captains.ReadByNameAsync(tenantId, value, token).ConfigureAwait(false))?.Id;
                 case AuthorityScopeKindEnum.Login: return (await _Database.RuntimeLogins.ReadAsync(tenantId, value, token).ConfigureAwait(false))?.Id;
                 case AuthorityScopeKindEnum.Pipeline:
                     Pipeline? pipeline = await _Database.Pipelines.ReadAsync(value, token).ConfigureAwait(false) ?? await _Database.Pipelines.ReadByNameAsync(tenantId, value, token).ConfigureAwait(false);

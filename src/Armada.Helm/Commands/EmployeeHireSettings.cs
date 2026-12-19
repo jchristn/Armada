@@ -32,7 +32,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Duties.
         /// </summary>
-        [Description("A duty: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge or Record; repeat for more")]
+        [Description("A duty: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Research, Triage or Release; repeat for more")]
         [CommandOption("--duty <DUTY>")]
         public string[]? Duties { get; set; }
 

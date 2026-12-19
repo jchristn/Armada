@@ -66,7 +66,7 @@ namespace Armada.Core.Services.Publishing
                 if (commit != null) return await ReadAsync(resolution.Host.Commands, resolution.Host.WorkingDirectory, commit, token).ConfigureAwait(false);
             }
 
-            throw new InvalidOperationException("No repository with a commit was found on the Admiral or a connected Harbor." + (resolution?.Message == null ? "" : " " + resolution.Message));
+            throw new InvalidOperationException((_Settings.HostedMode ? "No connected Harbor has the repository." : "The Admiral has no clone of the repository yet. Its first mission or release preview makes one; then scan again.") + (resolution?.Message == null ? "" : " " + resolution.Message));
         }
 
         private static async Task<string?> CommitAsync(IHostCommandExecutor commands, string directory, string? branch, CancellationToken token)

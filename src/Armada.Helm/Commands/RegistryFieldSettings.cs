@@ -9,9 +9,9 @@ namespace Armada.Helm.Commands
     public class RegistryFieldSettings : OutputSettings
     {
         /// <summary>
-        /// Vault secret that holds the key (sec_ prefix). Never the key itself
+        /// Vault secret that holds the key, by name or id. Never the key itself
         /// </summary>
-        [Description("Vault secret that holds the key (sec_ prefix). Never the key itself")]
+        [Description("Vault secret that holds the key, by name or id. Never the key itself")]
         [CommandOption("--secret <ID>")]
         public string? SecretId { get; set; } = null;
 
