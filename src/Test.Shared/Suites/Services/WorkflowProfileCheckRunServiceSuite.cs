@@ -11,6 +11,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Settings;
     using Armada.Runtimes;
     using SyslogLogging;
@@ -756,7 +757,7 @@ namespace Test.Shared.Suites.Services
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 LoggingModule logging = CreateLogging();
                 WorkflowProfileService workflowProfiles = new WorkflowProfileService(testDb.Driver, logging);
-                VesselReadinessService readiness = new VesselReadinessService(testDb.Driver, workflowProfiles, logging);
+                VesselReadinessService readiness = new VesselReadinessService(testDb.Driver, workflowProfiles, logging) { Inputs = new WorkflowInputCheck(testDb.Driver, new StubSecretProvider()) };
 
                 await EnsureTenantAndUserAsync(testDb, "ten_scoped", "usr_scoped").ConfigureAwait(false);
 
@@ -826,7 +827,7 @@ namespace Test.Shared.Suites.Services
                         auth,
                         vessel,
                         requestedCheckType: CheckRunTypeEnum.Build).ConfigureAwait(false);
-                    AssertTrue(buildResult.IsReady, "Build readiness should ignore environment-scoped deploy inputs.");
+                    AssertTrue(buildResult.IsReady, "Build readiness should ignore environment-scoped deploy inputs. " + String.Join(" | ", buildResult.Issues.Select(i => i.Code + ": " + i.Message)));
                     AssertFalse(buildResult.Issues.Any(issue => issue.Message.Contains(deployVariable, StringComparison.OrdinalIgnoreCase)));
                     AssertTrue(buildResult.SetupChecklistTotalCount >= 8, "Expected expanded onboarding checklist.");
                     AssertTrue(buildResult.SetupChecklistSatisfiedCount > 0, "Expected some onboarding checklist items to be satisfied.");
@@ -841,7 +842,7 @@ namespace Test.Shared.Suites.Services
                     AssertFalse(deployBlockedResult.Issues.Any(issue =>
                         issue.Code == "required_input_missing"
                         && issue.Message.Contains("armada/prod/deploy-token", StringComparison.OrdinalIgnoreCase)),
-                        "AWS provider-backed reference should be satisfied by host credentials.");
+                        "the secret manager that holds it answered.");
 
                     Environment.SetEnvironmentVariable(deployVariable, "ready");
 
@@ -850,7 +851,7 @@ namespace Test.Shared.Suites.Services
                         vessel,
                         requestedCheckType: CheckRunTypeEnum.Deploy,
                         requestedEnvironmentName: "prod").ConfigureAwait(false);
-                    AssertTrue(deployReadyResult.IsReady, "Deploy readiness should pass once the prod-scoped input exists.");
+                    AssertTrue(deployReadyResult.IsReady, "Deploy readiness should pass once the prod-scoped input exists. " + String.Join(" | ", deployReadyResult.Issues.Select(i => i.Code + ": " + i.Message)));
                     AssertFalse(deployReadyResult.Issues.Any(issue => issue.Code == "required_input_missing"));
                 }
                 finally
