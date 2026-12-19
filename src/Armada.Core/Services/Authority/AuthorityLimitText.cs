@@ -34,6 +34,7 @@ namespace Armada.Core.Services.Authority
                 case ServerMessages.AuthorityPlaces: return ServerMessages.AuthorityAnyPlace;
                 case ServerMessages.AuthorityCaptains: return ServerMessages.AuthorityAnyCaptain;
                 case ServerMessages.AuthorityPipelines: return ServerMessages.AuthorityAnyPipeline;
+                case ServerMessages.AuthorityChannels: return ServerMessages.AuthorityAnyChannel;
                 case ServerMessages.AuthorityDuties: return ServerMessages.AuthorityAnyDuty;
                 default: return null;
             }

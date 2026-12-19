@@ -148,8 +148,8 @@ namespace Armada.Tui.Screens.ChatSetup
             Posts.AddColumn(new GridColumn<ChatPost>("created", "Time", p => ScreenOps.Relative(Context, p.CreatedUtc)) { Width = 14, Style = (p, t) => t.Muted });
             Posts.AddColumn(new GridColumn<ChatPost>("channel", "Channel", p => p.LinkId != null && _Channels.TryGetValue(p.LinkId, out string? name) ? name : ChatWords.Channel(Context.Loc, p.ChannelId, null)) { Weight = 2, MinWidth = 12 });
             Posts.AddColumn(new GridColumn<ChatPost>("state", "State", p => T(ChatWords.Post(p.State, p.ErrorCode, out _))) { Width = 14, Style = (p, t) => { ChatWords.Post(p.State, p.ErrorCode, out StatusSeverityEnum severity); return StatusBadge.Style(severity, t); } });
-            Posts.AddColumn(new GridColumn<ChatPost>("text", "Text", p => p.State != ChatPostStateEnum.Sent && !String.IsNullOrEmpty(p.Error) ? T(p.Error) : p.Text) { Weight = 5, MinWidth = 20, Primary = true });
-            Posts.Activated += (s, p) => ScreenOps.ShowText(Context, "Message", p.Text + (String.IsNullOrEmpty(p.Error) ? "" : "\n\n" + T(p.Error)));
+            Posts.AddColumn(new GridColumn<ChatPost>("text", "Text", p => p.State != ChatPostStateEnum.Sent && !String.IsNullOrEmpty(p.Error) ? T(p.Error) : Said(p).Replace("**", "", StringComparison.Ordinal)) { Weight = 5, MinWidth = 20, Primary = true });
+            Posts.Activated += (s, p) => ScreenOps.ShowText(Context, "Message", Said(p) + (String.IsNullOrEmpty(p.Error) ? "" : "\n\n" + T(p.Error)));
             Posts.Loader = async (query, token) =>
             {
                 ChatPostEnumerateRequest request = new ChatPostEnumerateRequest { ConnectionId = EntityId };
@@ -212,6 +212,12 @@ namespace Armada.Tui.Screens.ChatSetup
         #endregion
 
         #region Private-Methods
+
+        // An employee's post stands in the channel under its name.
+        private static string Said(ChatPost post)
+        {
+            return String.IsNullOrEmpty(post.AuthorName) ? post.Text : post.AuthorName + ": " + post.Text;
+        }
 
         private bool Changeable()
         {

@@ -79,7 +79,7 @@ namespace Test.Shared.Suites.Tui
         {
             return new List<ChatPost>
             {
-                new ChatPost { Id = Posted, ConnectionId = Slack, LinkId = Office, ChannelId = "C0123456789", Text = "Armada is here.", State = ChatPostStateEnum.Sent, SentUtc = DateTime.UtcNow },
+                new ChatPost { Id = Posted, ConnectionId = Slack, LinkId = Office, ChannelId = "C0123456789", AuthorName = "Builder", Text = "**To Director:** The build is green.", State = ChatPostStateEnum.Sent, SentUtc = DateTime.UtcNow },
                 new ChatPost { Id = Refused, ConnectionId = Slack, LinkId = Office, ChannelId = "C0123456789", Text = "The nightly build is green again.", State = ChatPostStateEnum.Undelivered, ErrorCode = "not_in_channel", Error = "The app is not in this channel. Invite it there." }
             };
         }

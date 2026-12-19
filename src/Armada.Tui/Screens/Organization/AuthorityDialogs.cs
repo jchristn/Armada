@@ -8,6 +8,7 @@ namespace Armada.Tui.Screens.Organization
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Modals;
+    using Armada.Tui.Screens.ChatSetup;
     using Armada.Tui.Screens.Entities;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
@@ -58,7 +59,7 @@ namespace Armada.Tui.Screens.Organization
             SelectField<string> what = form.AddField("Permission", new SelectField<string>());
             what.ModalHost = _Context.Modals;
             what.PickerTitle = "What may it do without asking?";
-            what.Options = PermissionText.Given.Select(k => new SelectOption<string>(k.ToString(), _Context.Loc.T(PermissionText.Name(k)), _Context.Loc.T(PermissionText.Detail(k)))).ToList();
+            what.Options = PermissionText.Grantable.Select(k => new SelectOption<string>(k.ToString(), _Context.Loc.T(PermissionText.Name(k)), _Context.Loc.T(PermissionText.Detail(k)))).ToList();
             what.SetValue(kind.ToString());
             SelectField<string> place = form.AddField("Where may it work?", new SelectField<string>());
             place.ModalHost = _Context.Modals;
@@ -77,6 +78,11 @@ namespace Armada.Tui.Screens.Organization
             fleets.ModalHost = _Context.Modals;
             fleets.PickerTitle = "Fleets (groups of repositories)";
             fleets.Placeholder = "None";
+            MultiSelectField<string> channels = form.AddField("In which channels?", new MultiSelectField<string>());
+            channels.ModalHost = _Context.Modals;
+            channels.PickerTitle = "In which channels?";
+            channels.Placeholder = "None";
+            InputField rate = form.AddField("Posts an hour", new InputField(), "The most in each channel. Empty: as often as the limits of a channel allow.");
             InputField headcount = form.AddField("How many employees may it have?", new InputField { Value = "5" });
             UntilField until = form.AddField("Until", new UntilField(_Context));
             ToggleField delegable = form.AddField("Pass it on", new ToggleField(false, "It may give this to employees below it"));
@@ -88,6 +94,8 @@ namespace Armada.Tui.Screens.Organization
                 place.Visible = ExecutiveDraft.HasPlace(chosen);
                 vessels.Visible = place.Visible && place.Value != "any";
                 fleets.Visible = vessels.Visible;
+                channels.Visible = chosen == AuthorityKindEnum.UseChat;
+                rate.Visible = channels.Visible;
                 headcount.Visible = chosen == AuthorityKindEnum.Hire;
             }
 
@@ -96,6 +104,7 @@ namespace Armada.Tui.Screens.Organization
             Arrange();
             ScreenOps.Quiet(_Context, () => EntityLookups.VesselsAsync(_Context.Client), rows => vessels.Options = rows.Select(v => new SelectOption<string>(v.Id, v.Name)).ToList());
             ScreenOps.Quiet(_Context, () => EntityLookups.FleetsAsync(_Context.Client), rows => fleets.Options = rows.Select(f => new SelectOption<string>(f.Id, f.Name)).ToList());
+            ScreenOps.Quiet(_Context, () => ChatDialogs.SpeakableAsync(_Context), options => channels.Options = options);
             form.MarkClean();
             form.Scope.FocusFirst();
 
@@ -109,7 +118,17 @@ namespace Armada.Tui.Screens.Organization
                 if (ExecutiveDraft.HasPlace(chosen) && !any && vessels.Values.Count + fleets.Values.Count == 0) return "Choose where it may work: a fleet, a vessel, or all of them.";
                 int count = Int32.TryParse(headcount.Value.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int typed) ? typed : 0;
                 if (chosen == AuthorityKindEnum.Hire && count < 1) return "Enter how many employees it may have, as a number of 1 or more.";
+                if (channels.Visible && channels.Options.Count == 0) return "No channel is linked where only your own people read. Link one first, under Settings, Chat.";
+                if (channels.Visible && channels.Values.Count == 0) return "Choose a channel.";
+                int posts = Int32.TryParse(rate.Value.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int often) ? often : 0;
+                if (channels.Visible && rate.Value.Trim().Length > 0 && posts < 1) return "Enter how many posts an hour it may make, as a number of 1 or more.";
                 request = ExecutiveDraft.Grant(chosen, count);
+                if (channels.Visible)
+                {
+                    request.Scopes = channels.Values.Select(v => new AuthorityScope(AuthorityScopeKindEnum.Channel, v)).ToList();
+                    request.RatePerHour = posts > 0 ? posts : null;
+                }
+
                 if (ExecutiveDraft.HasPlace(chosen)) request.Scopes = ExecutiveDraft.Places(any, fleets.Values, vessels.Values);
                 request.Delegable = delegable.Value;
                 request.ExpiresUtc = until.ExpiresUtc();

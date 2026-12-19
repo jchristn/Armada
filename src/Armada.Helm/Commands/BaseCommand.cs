@@ -19,6 +19,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Settings;
     using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
+    using Armada.Tui.Screens.ChatSetup;
 
     /// <summary>
     /// Base command providing typed API client to the Admiral API.
@@ -829,6 +830,10 @@ namespace Armada.Helm.Commands
                 await KeepAsync(names, async () => (await GetAllAsync<Fleet>("/api/v1/fleets").ConfigureAwait(false)).Objects, (Fleet f) => f.Id, f => f.Name).ConfigureAwait(false);
             if (Has(wanted, Constants.RegistryIdPrefix))
                 await KeepAsync(names, async () => await EnumerateAllAsync<PackageRegistry>("/api/v1/registries/enumerate").ConfigureAwait(false), (PackageRegistry r) => r.Id, r => r.Name).ConfigureAwait(false);
+            if (Has(wanted, Constants.ChatLinkIdPrefix))
+                await KeepAsync(names, async () => await EnumerateAllAsync<ChatLink>("/api/v1/chat/links/enumerate").ConfigureAwait(false), (ChatLink l) => l.Id, l => ChatWords.Channel(OrganizationWords.English, l.ChannelId, l.ChannelName)).ConfigureAwait(false);
+            if (Has(wanted, Constants.ChatConnectionIdPrefix))
+                await KeepAsync(names, async () => await EnumerateAllAsync<ChatConnection>("/api/v1/chat/connections/enumerate").ConfigureAwait(false), (ChatConnection c) => c.Id, c => c.Name).ConfigureAwait(false);
             if (Has(wanted, Constants.CaptainIdPrefix))
                 await KeepAsync(names, async () => (await GetAllAsync<Captain>("/api/v1/captains").ConfigureAwait(false)).Objects, (Captain c) => c.Id, c => c.Name).ConfigureAwait(false);
             return names;

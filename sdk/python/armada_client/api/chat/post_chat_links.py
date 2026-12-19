@@ -43,14 +43,15 @@ def sync(
 ) -> ChatLink:
     """Link a chat channel
 
-     A tenant admin's act from a signed-in session. ChannelId is the provider's id, or direct for direct
-    messages to the app. Kind is Office (what people write is said to Employee, an executive), TeamFeed
-    (the team below Employee), Lineage (LineageId) or NeedsYou. Posters is LinkedPeople, or NamedPeople
-    with UserIds. Listen is Mentions or Everything, and Show is Summaries or Full. HasOutsidePeople
-    warns that people from outside read the channel; it is set by itself when the provider says so.
-    AnswerKinds, for NeedsYou, names the inbox kinds that linked people may answer with a button:
-    review, landing_failed, deployment_approval, proposal, cli_permission, wake_attention, failed. None
-    at first.
+     A tenant admin's act from a signed-in session. ChannelId is the provider's id, the link that the
+    service copies for the channel, the #name of a Slack channel, or direct for direct messages to the
+    app; the link stores the id. Kind is Office (what people write is said to Employee, an executive),
+    TeamFeed (the team below Employee), Lineage (LineageId) or NeedsYou. Posters is LinkedPeople, or
+    NamedPeople with UserIds. Listen is Mentions or Everything, and Show is Summaries or Full.
+    HasOutsidePeople warns that people from outside read the channel; it is set by itself when the
+    provider says so. AnswerKinds, for NeedsYou, names the inbox kinds that linked people may answer
+    with a button: review, landing_failed, deployment_approval, proposal, cli_permission,
+    wake_attention, failed. None at first.
 
     Args:
         body (ChatLinkRequest):
@@ -72,14 +73,15 @@ async def asyncio(
 ) -> ChatLink:
     """Link a chat channel
 
-     A tenant admin's act from a signed-in session. ChannelId is the provider's id, or direct for direct
-    messages to the app. Kind is Office (what people write is said to Employee, an executive), TeamFeed
-    (the team below Employee), Lineage (LineageId) or NeedsYou. Posters is LinkedPeople, or NamedPeople
-    with UserIds. Listen is Mentions or Everything, and Show is Summaries or Full. HasOutsidePeople
-    warns that people from outside read the channel; it is set by itself when the provider says so.
-    AnswerKinds, for NeedsYou, names the inbox kinds that linked people may answer with a button:
-    review, landing_failed, deployment_approval, proposal, cli_permission, wake_attention, failed. None
-    at first.
+     A tenant admin's act from a signed-in session. ChannelId is the provider's id, the link that the
+    service copies for the channel, the #name of a Slack channel, or direct for direct messages to the
+    app; the link stores the id. Kind is Office (what people write is said to Employee, an executive),
+    TeamFeed (the team below Employee), Lineage (LineageId) or NeedsYou. Posters is LinkedPeople, or
+    NamedPeople with UserIds. Listen is Mentions or Everything, and Show is Summaries or Full.
+    HasOutsidePeople warns that people from outside read the channel; it is set by itself when the
+    provider says so. AnswerKinds, for NeedsYou, names the inbox kinds that linked people may answer
+    with a button: review, landing_failed, deployment_approval, proposal, cli_permission,
+    wake_attention, failed. None at first.
 
     Args:
         body (ChatLinkRequest):

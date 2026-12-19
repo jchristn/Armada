@@ -18,6 +18,8 @@ beforeEach(async () => {
   jest.clearAllMocks();
   api.enumerateChatConnections.mockResolvedValue(page([connection]));
   api.enumerateChatPeople.mockResolvedValue(page([]));
+  api.enumerateChatLinks.mockResolvedValue(page([]));
+  api.enumerateEmployees.mockResolvedValue(page([]));
 });
 
 it('gives a person a code for their own account, and leaves the setup to the dashboard', async () => {
@@ -43,12 +45,23 @@ it('unlinks only the own account, after a question, and shows no setup to a pers
   await waitFor(() => expect(api.unlinkChatPerson).toHaveBeenCalledWith('chp_1'));
 });
 
+it('names the linked channels and what each is for', async () => {
+  const link = { id: 'chl_1', connectionId: 'chc_1', channelId: 'C1', channelName: 'builds', kind: 'TeamFeed', employeeId: 'emp_1', enabled: true };
+  api.enumerateChatLinks.mockResolvedValue(page([link, { ...link, id: 'chl_2', channelName: 'off', enabled: false }]));
+  api.enumerateEmployees.mockResolvedValue(page([{ id: 'emp_1', name: 'Ava' }]));
+  await renderW4(<ChatTab />, 'user');
+  expect(await screen.findByText('#builds')).toBeOnTheScreen();
+  expect(screen.getByText('Follow the team of Ava')).toBeOnTheScreen();
+  expect(screen.queryByText('#off')).toBeNull();
+});
+
 it('says why a connection does not work, and what a person without one can do', async () => {
   api.enumerateChatConnections.mockResolvedValue(page([{ ...connection, state: 'Failed', lastErrorCode: 'invalid_auth', lastError: 'Slack refused the token. Make a new one and enter it here.' }]));
   await renderW4(<ChatTab />, 'user');
   expect(await screen.findByText('Needs you to act')).toBeOnTheScreen();
   expect(screen.getByText('Slack refused the token. Make a new one and enter it here.')).toBeOnTheScreen();
-  expect(screen.getByTestId('chat-code-chc_1')).toBeDisabled();
+  expect(screen.getByText('You can link your chat account here once the connection works.')).toBeOnTheScreen();
+  expect(screen.queryByTestId('chat-code-chc_1')).toBeNull();
 });
 
 it('tells a person without a connection whom to ask', async () => {

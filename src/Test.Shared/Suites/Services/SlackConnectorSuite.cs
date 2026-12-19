@@ -62,6 +62,14 @@ namespace Test.Shared.Suites.Services
             AssertNull(await rig.Slack().FindChannelAsync("C9"), "Slack knows none");
             rig.Server.Answer("conversations.info", "{\"ok\":false,\"error\":\"missing_scope\"}");
             AssertEqual("missing_scope,True", await CodeAsync(() => rig.Slack().FindChannelAsync("C1")), "it does not say");
+            rig.Server.Answer("conversations.list", "{\"ok\":true,\"channels\":[{\"id\":\"C1\",\"name\":\"general\"}],\"response_metadata\":{\"next_cursor\":\"page=2\"}}");
+            rig.Server.Answer("conversations.list", "{\"ok\":true,\"channels\":[{\"id\":\"C2\",\"name\":\"builds\",\"is_member\":true}],\"response_metadata\":{\"next_cursor\":\"\"}}");
+            channel = (await rig.Slack().FindChannelAsync("#builds"))!;
+            AssertEqual("C2,builds,True", channel.Id + "," + channel.Name + "," + channel.AppIsIn, "by name, on the second page");
+            AssertContains("cursor=page%3D2", rig.Server.Calls.Last());
+            AssertNull(await rig.Slack().FindChannelAsync("#nowhere"), "no channel of that name");
+            rig.Server.Answer("conversations.list", "{\"ok\":false,\"error\":\"missing_scope\"}");
+            AssertEqual("missing_scope,True", await CodeAsync(() => rig.Slack().FindChannelAsync("#builds")), "it may not list");
             rig.Server.Answer("users.info", "{\"ok\":true,\"user\":{\"id\":\"U1\",\"name\":\"spengler\",\"real_name\":\"Egon Spengler\",\"profile\":{\"display_name\":\"\",\"real_name\":\"Egon Spengler\"}}}");
             AssertEqual("Egon Spengler", await rig.Slack().FindNameAsync("U1"), "without a display name");
             rig.Server.Answer("users.info", "{\"ok\":false,\"error\":\"user_not_found\"}");

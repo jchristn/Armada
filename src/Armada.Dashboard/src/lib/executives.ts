@@ -36,7 +36,7 @@ export const PERMISSIONS: readonly AuthorityKind[] = [
 ];
 
 /** The same and the kinds that need a named registry or place, which the form of one permission asks for. */
-export const GIVEN_PERMISSIONS: readonly AuthorityKind[] = [...PERMISSIONS, 'Publish', 'PostOutward'];
+export const GIVEN_PERMISSIONS: readonly AuthorityKind[] = [...PERMISSIONS, 'Publish', 'PostOutward', 'UseChat'];
 
 export function isGivenPermission(kind: string | null | undefined): kind is AuthorityKind {
   return GIVEN_PERMISSIONS.includes(kind as AuthorityKind);
