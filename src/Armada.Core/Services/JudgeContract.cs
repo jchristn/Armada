@@ -2,6 +2,7 @@ namespace Armada.Core.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Text.RegularExpressions;
 
     /// <summary>
@@ -86,6 +87,10 @@ namespace Armada.Core.Services
             @"^`?(?<path>[^\s`]*[/\\.][^\s`]*?)(?::\d+(?::\d+)?)?`?$",
             RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+        private static readonly Regex _LeadingFile = new Regex(
+            @"^(?<file>`[^\s`]+`|[^\s`]+\.[A-Za-z0-9]+:\d+)[.,;:]?\s+\S",
+            RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
         #endregion
 
         #region Public-Methods
@@ -148,7 +153,7 @@ namespace Armada.Core.Services
             string body = ExtractSectionBody(output!, AffectedCaseSection);
             if (String.IsNullOrWhiteSpace(body)) return false;
 
-            foreach (string line in body.Split('\n'))
+            foreach (string line in body.Split('\n').SelectMany(ReviewFieldLines.Split))
             {
                 Match field = _AffectedCaseFieldLine.Match(line);
                 if (!field.Success) continue;
@@ -159,7 +164,7 @@ namespace Armada.Core.Services
 
                 if (String.Equals(label, AffectedCaseFileField, StringComparison.OrdinalIgnoreCase))
                 {
-                    if (_FileReference.IsMatch(value)) return true;
+                    if (_FileReference.IsMatch(FileOf(value))) return true;
                 }
                 else if (value.Length >= MinScenarioChars)
                 {
@@ -183,7 +188,7 @@ namespace Armada.Core.Services
             string body = ExtractSectionBody(output!, AffectedCaseSection);
             if (String.IsNullOrWhiteSpace(body)) return null;
 
-            foreach (string line in body.Split('\n'))
+            foreach (string line in body.Split('\n').SelectMany(ReviewFieldLines.Split))
             {
                 Match field = _AffectedCaseFieldLine.Match(line);
                 if (!field.Success) continue;
@@ -192,6 +197,7 @@ namespace Armada.Core.Services
                 if (String.IsNullOrEmpty(value)) continue;
                 if (String.Equals(label, AffectedCaseFileField, StringComparison.OrdinalIgnoreCase))
                 {
+                    value = FileOf(value);
                     if (!_FileReference.IsMatch(value)) continue;
                     value = Regex.Replace(value, @":\d+(-\d+)?\s*$", String.Empty);
                 }
@@ -261,6 +267,14 @@ namespace Armada.Core.Services
             string body = ExtractSectionBody(output!, SpecConflictSection).Trim();
             if (body.Length == 0) return null;
             return body.Length > 2000 ? body.Substring(0, 2000) + " (truncated)" : body;
+        }
+
+        // A sentence may follow the file: "File: `src/A.cs:4`. For an empty text it returns 0." Without a line number or code
+        // marks that would also take the first word of any prose, so those are left whole.
+        private static string FileOf(string value)
+        {
+            Match first = _LeadingFile.Match(value);
+            return (first.Success ? first.Groups["file"].Value : value).Trim('`');
         }
 
         private static string ExtractSectionBody(string output, string sectionName)
