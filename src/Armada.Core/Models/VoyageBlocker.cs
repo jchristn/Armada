@@ -44,6 +44,13 @@ namespace Armada.Core.Models
         /// <summary>One sentence in English, for example "Stage "Write tests" is waiting for a captain: every captain is busy."</summary>
         public string Summary { get; set; } = "";
 
+        /// <summary>Catalog key of Summary, so a client can word it in its own language, or null.</summary>
+        public string? SummaryKey { get; set; } = null;
+
+        /// <summary>Values of the placeholders of SummaryKey, or null when it has none.</summary>
+        [CollectionBound(8, Reason = "The placeholders of one sentence")]
+        public Dictionary<string, string>? SummaryParams { get; set; } = null;
+
         /// <summary>Suggested actions, most useful first.</summary>
         [CollectionBound(MaxActions, Reason = "At most MaxActions actions per blocker")]
         public List<VoyageBlockerAction> Actions { get; set; } = new List<VoyageBlockerAction>();

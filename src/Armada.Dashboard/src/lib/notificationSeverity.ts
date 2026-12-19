@@ -81,6 +81,22 @@ export function deploymentSeverity(
   return SEVERITY_RANK[fromVerification] > SEVERITY_RANK[fromStatus] ? fromVerification : fromStatus;
 }
 
+// What interrupts a person: a state that waits for someone, or the end of something a person asked for. Every other
+// step stays in the notification list.
+const TOASTS: Partial<Record<NotificationEntityKind, readonly string[]>> = {
+  Mission: ['Review', 'WaitingForApproval', 'AwaitingAnswer', 'Blocked', 'Failed', 'LandingFailed'],
+  Voyage: ['Complete', 'Failed'],
+  Captain: ['Stalled', 'Quarantined'],
+  Deployment: ['PendingApproval', 'Succeeded', 'VerificationFailed', 'Failed', 'RolledBack'],
+  Objective: ['Completed', 'Blocked'],
+  Incident: ['Open'],
+};
+
+/** Whether a state change is shown as a toast, not only in the notification list. */
+export function raisesToast(kind: NotificationEntityKind, status: string | null | undefined, verificationStatus?: string | null): boolean {
+  return (TOASTS[kind] ?? []).includes(status ?? '') || entityStatusSeverity(kind, status, verificationStatus) === 'error';
+}
+
 /**
  * Severity for an entity state change, from the typed status value of that entity kind (exact enum value match).
  * For deployments pass the verification status as well.

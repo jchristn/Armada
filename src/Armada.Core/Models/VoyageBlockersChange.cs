@@ -1,10 +1,12 @@
 namespace Armada.Core.Models
 {
     using System;
+    using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
-    /// Payload of the <c>voyage.blockers_changed</c> WebSocket event (R17-6.3): a voyage's set of blockers changed.
+    /// Payload of the <c>voyage.blockers_changed</c> WebSocket event: a voyage's set of blockers changed.
     /// Clients re-read the full report with <c>GET /api/v1/voyages/{id}/blockers</c>.
     /// </summary>
     public sealed class VoyageBlockersChange
@@ -27,6 +29,13 @@ namespace Armada.Core.Models
         /// <summary>The report's sentence, in English.</summary>
         public string Summary { get; set; } = "";
 
+        /// <summary>Catalog key of Summary, so a client can word it in its own language, or null.</summary>
+        public string? SummaryKey { get; set; } = null;
+
+        /// <summary>Values of the placeholders of SummaryKey, or null when it has none.</summary>
+        [CollectionBound(8, Reason = "The placeholders of one sentence")]
+        public Dictionary<string, string>? SummaryParams { get; set; } = null;
+
         /// <summary>When the report was computed.</summary>
         public DateTime ComputedUtc { get; set; } = DateTime.UtcNow;
 
@@ -47,6 +56,8 @@ namespace Armada.Core.Models
                 MainMissionId = report.Blockers.Count > 0 ? report.Blockers[0].MissionId : null,
                 BlockerCount = report.BlockerCount,
                 Summary = report.Summary,
+                SummaryKey = report.SummaryKey,
+                SummaryParams = report.SummaryParams,
                 ComputedUtc = report.ComputedUtc
             };
         }

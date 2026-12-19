@@ -3,9 +3,13 @@ import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/typography';
 import { AppText } from '../ui/AppText';
 
-/** Monospace, selectable (long-press to copy), horizontally scrollable text: arguments, results, commands. */
-export function CodeBlock({ text, testID, maxHeight = 320 }: { text: string; testID?: string; maxHeight?: number }) {
+/**
+ * Monospace, selectable (long-press to copy), horizontally scrollable text: arguments, results, commands. With wrap the
+ * lines break instead, for a command someone decides about: its end must not lie outside the screen.
+ */
+export function CodeBlock({ text, testID, maxHeight = 320, wrap = false }: { text: string; testID?: string; maxHeight?: number; wrap?: boolean }) {
   const { colors } = useTheme();
+  const body = <AppText variant="mono" selectable>{text}</AppText>;
   return (
     <ScrollView
       testID={testID}
@@ -13,9 +17,7 @@ export function CodeBlock({ text, testID, maxHeight = 320 }: { text: string; tes
       contentContainerStyle={styles.content}
       nestedScrollEnabled
     >
-      <ScrollView horizontal nestedScrollEnabled>
-        <AppText variant="mono" selectable>{text}</AppText>
-      </ScrollView>
+      {wrap ? body : <ScrollView horizontal nestedScrollEnabled>{body}</ScrollView>}
     </ScrollView>
   );
 }

@@ -61,9 +61,10 @@ export function escalationText(item: InboxItem, escalation: Escalation): string 
 }
 
 /** Both positions of a dispute as a plain text page. */
-export function disputeText(dispute: Dispute, author: string, addressee: string): string {
+export function disputeText(dispute: Dispute, author: string, addressee: string, held = ''): string {
   return [
     dispute.subject,
+    held,
     t(dispute.blocking ? FINDING_SEVERITY_TEXT.Blocking : FINDING_SEVERITY_TEXT.NonBlocking),
     part(`${t('Raised the finding')}: ${author}`, dispute.author.text || t('Gave no reason.')),
     part(t('What it points to'), dispute.author.evidence),
@@ -76,7 +77,7 @@ async function disputeRows(item: InboxItem, dispute: Dispute): Promise<Row[]> {
   const names = new Map(await Promise.all(disputeSides(dispute).map(async (id): Promise<[string, string]> => [id, await getEmployee(id).then((employee) => employee.name).catch(() => '')])));
   const author = names.get(dispute.author.employeeId ?? '') || item.messageParams?.author || t('A person');
   const addressee = names.get(dispute.addressee.employeeId ?? '') || item.messageParams?.addressee || t('A person');
-  await showPlainText(disputeText(dispute, author, addressee));
+  await showPlainText(disputeText(dispute, author, addressee, dispute.holderEmployeeId ? inboxDetail(item) : ''));
   return DISPUTE_CHOICES.map((choice) => ({
     label: t(choice.label),
     detail: t(choice.help),

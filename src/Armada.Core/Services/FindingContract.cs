@@ -353,6 +353,22 @@ namespace Armada.Core.Services
             return ids;
         }
 
+        /// <summary>
+        /// The review that stopped over a finding: it failed with a rejection, and it or an earlier attempt of it raised the finding.
+        /// </summary>
+        /// <param name="finding">The finding.</param>
+        /// <param name="voyageMissions">The missions of its voyage.</param>
+        /// <returns>The newest such review, or null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static Mission? StoppedReview(Finding finding, IReadOnlyList<Mission> voyageMissions)
+        {
+            ArgumentNullException.ThrowIfNull(finding);
+            ArgumentNullException.ThrowIfNull(voyageMissions);
+            if (String.IsNullOrEmpty(finding.AuthorMissionId)) return null;
+            return voyageMissions.Where(m => m.Status == MissionStatusEnum.Failed && m.FailureKind == MissionFailureKindEnum.JudgeRejected && Reviews(DutyResolver.Of(m))
+                && (m.Id == finding.AuthorMissionId || UpstreamIds(m, voyageMissions).Contains(finding.AuthorMissionId))).OrderByDescending(m => m.CreatedUtc).FirstOrDefault();
+        }
+
         #endregion
 
         #region Private-Methods

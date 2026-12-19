@@ -73,6 +73,24 @@ describe('NotificationProvider toast links', () => {
     ]);
   });
 
+  it('raises a toast for what needs a person or ended, and lists every step', () => {
+    localStorage.clear();
+    let state: ReturnType<typeof useNotifications> | null = null;
+    function ToastProbe() {
+      state = useNotifications();
+      return null;
+    }
+    render(<NotificationProvider><ToastProbe /></NotificationProvider>);
+    const send = (type: string, data: Record<string, string>) => act(() => listeners[listeners.length - 1]({ type, data } as unknown as WebSocketMessage));
+    for (const status of ['Assigned', 'InProgress', 'WorkProduced', 'Complete']) send('mission.changed', { id: 'msn_1', title: 'Build', status });
+    send('captain.changed', { id: 'cpt_1', name: 'Ada', state: 'Working' });
+    expect(state!.toasts).toEqual([]);
+    expect(state!.notifications).toHaveLength(5);
+    send('mission.changed', { id: 'msn_2', title: 'Review', status: 'Review' });
+    send('voyage.changed', { id: 'vyg_1', title: 'Feature', status: 'Complete' });
+    expect(state!.toasts.map((toast) => toast.severity)).toEqual(['info', 'success']);
+  });
+
   it('is optional outside the provider', () => {
     let optional: unknown = 'unset';
     function OptionalProbe() {

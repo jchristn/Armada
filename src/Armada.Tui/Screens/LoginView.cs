@@ -310,7 +310,7 @@ namespace Armada.Tui.Screens
                     Busy = false;
                     if (!result.Success)
                     {
-                        Error = result.Error ?? "Authentication failed.";
+                        Error = result.Error ?? SessionService.PasswordRefused;
                         Password.Value = "";
                     }
                 });

@@ -4,6 +4,7 @@ import { answerInboxItem } from 'armada-ai-client';
 import type { Dispute, DisputePosition, InboxItem } from 'armada-ai-client/types/models';
 import { DISPUTE_CHOICES, FINDING_SEVERITY_TEXT } from '@dashboard/lib/feedback';
 import { disputeSides } from '@dashboard/lib/feedbackWords';
+import { inboxItemDetail } from '@dashboard/lib/deploymentApprovalLabel';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { useNames } from '../../approvals/names';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -61,6 +62,7 @@ export function DisputeCard({ item, dispute, onChanged }: { item: InboxItem; dis
       <Position role={t('Raised the finding')} name={author} position={dispute.author} color="warning" testID={`dispute-author-${dispute.id}`} />
       <Position role={t('Does not agree')} name={addressee} position={dispute.addressee} color="info" testID={`dispute-addressee-${dispute.id}`} />
       <DecisionStatus decision={decision} />
+      {dispute.holderEmployeeId ? <AppText testID={`dispute-holder-${dispute.id}`}>{inboxItemDetail(t, item)}</AppText> : null}
       <AppText variant="caption" muted>{t('Your decision counts for both, and it is final')}</AppText>
       {DISPUTE_CHOICES.map((one, index) => (
         <Button key={one.option} label={t(one.label)} variant={index < 2 ? 'secondary' : 'ghost'} onPress={() => setChoice(one)} disabled={busy} busy={busy && index === 0} accessibilityHint={t(one.help)} testID={`dispute-${one.option}-${dispute.id}`} style={feedbackStyles.noMargin} />

@@ -15,6 +15,14 @@ export function formatAge(iso: string | null | undefined, now: Date = new Date()
   return tf('{{count}}d ago', { count: Math.floor(hours / 24) });
 }
 
+/** How long until a moment, such as "expires in 9 min", or that it has passed. */
+export function formatExpiry(iso: string, now: Date = new Date()): string {
+  const minutes = Math.ceil((Date.parse(iso) - now.getTime()) / 60_000);
+  if (Number.isNaN(minutes)) return '';
+  if (minutes <= 0) return t('Expired');
+  return tf('Expires in {{time}}', { time: minutes < 120 ? `${minutes} min` : `${Math.round(minutes / 60)} h` });
+}
+
 /** The date part (YYYY-MM-DD, UTC) of an ISO timestamp, or the input when it does not parse. */
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '';

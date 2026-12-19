@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCKER_REASON_LABEL, blockerNeedsPerson, blockerTagClass, blockersByMission, parseBudgetMinutes } from './voyageBlockers';
+import { BLOCKER_REASON_LABEL, blockerNeedsPerson, blockerSummary, blockerTagClass, blockersByMission, parseBudgetMinutes } from './voyageBlockers';
 import type { VoyageBlockerReport } from 'armada-ai-client/types/models';
 
 const report: VoyageBlockerReport = {
@@ -15,6 +15,13 @@ describe('voyageBlockers', () => {
   it('labels every reason', () => {
     expect(Object.keys(BLOCKER_REASON_LABEL)).toHaveLength(15);
     expect(BLOCKER_REASON_LABEL.PausedForPerson).toBe('Needs a person');
+  });
+
+  it('words the reason in the reader\'s language, and quotes stored text as it is', () => {
+    const de = (key: string) => (key === 'Stage "{{stage}}" could not land: {{reason}}.' ? 'Die Stage „{{stage}}“ konnte nicht landen: {{reason}}.' : key);
+    const blocker = { summary: 'Stage "A" could not land: Conflict.', summaryKey: 'Stage "{{stage}}" could not land: {{reason}}.', summaryParams: { stage: 'A', reason: 'Conflict' } };
+    expect(blockerSummary(de, blocker)).toBe('Die Stage „A“ konnte nicht landen: Conflict.');
+    expect(blockerSummary(de, { summary: 'from an older server' })).toBe('from an older server');
   });
 
   it('maps blockers by mission and skips voyage-wide ones', () => {

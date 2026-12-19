@@ -26,6 +26,13 @@ namespace Armada.Core.Models
         /// <summary>The main blocker's sentence, or what the voyage is doing when nothing blocks it.</summary>
         public string Summary { get; set; } = "";
 
+        /// <summary>Catalog key of Summary, so a client can word it in its own language, or null.</summary>
+        public string? SummaryKey { get; set; } = null;
+
+        /// <summary>Values of the placeholders of SummaryKey, or null when it has none.</summary>
+        [CollectionBound(8, Reason = "The placeholders of one sentence")]
+        public Dictionary<string, string>? SummaryParams { get; set; } = null;
+
         /// <summary>The main blocker's reason (the first blocker), or null when there is none.</summary>
         public VoyageBlockerReasonEnum? MainReason { get; set; } = null;
 

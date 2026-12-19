@@ -84,6 +84,7 @@ describe('registries', () => {
 describe('releases', () => {
   it('shows where a release stands, and leaves out what a dry run never reaches', () => {
     expect(stageStandings({ stage: 'Verify', state: 'Failed', dryRun: false }).map((entry) => entry.standing)).toEqual(['done', 'done', 'done', 'stopped', 'later', 'later', 'later', 'later']);
+    expect(stageStandings({ stage: 'Prepare', state: 'Completed', dryRun: false }).map((entry) => entry.standing).slice(0, 3)).toEqual(['done', 'skipped', 'skipped']);
     expect(stageStandings({ stage: 'Verify', state: 'Running', dryRun: true }).map((entry) => entry.standing).slice(3)).toEqual(['now', 'later', 'skipped', 'skipped', 'skipped']);
     expect(releaseActions({ stage: 'ApproveVersion', state: 'WaitingForPerson', dryRun: false })).toEqual({ retry: false, accept: false, cancel: true });
     expect(releaseActions({ stage: 'Publish', state: 'WaitingForPerson', dryRun: false })).toEqual({ retry: true, accept: true, cancel: true });

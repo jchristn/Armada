@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { approveMissionReview, restartMission, retryMissionLanding, transitionMission } from 'armada-ai-client';
-import { BLOCKER_ACTION_LABEL, BLOCKER_REASON_LABEL, blockerNeedsPerson, blockerTagClass, parseBudgetMinutes } from '@dashboard/lib/voyageBlockers';
+import { BLOCKER_ACTION_LABEL, BLOCKER_REASON_LABEL, blockerNeedsPerson, blockerSummary, blockerTagClass, parseBudgetMinutes } from '@dashboard/lib/voyageBlockers';
 import type { Captain, VoyageBlocker, VoyageBlockerAction, VoyageBlockerReport } from 'armada-ai-client/types/models';
 import { AppText, Banner, Button, Section, SelectField, StatusBadge, TextField } from '../../../components/ui';
 import type { StatusTone } from '../../../components/ui/StatusBadge';
@@ -135,7 +135,7 @@ export function VoyageBlockerSection({ report, captains, onChanged, onError }: V
             : action.kind === 'ChooseCaptain' ? () => { setCaptainFor(key); setCaptainId(''); }
               : () => void run(blocker, action);
           return (
-            <Button key={action.kind} label={label} variant="secondary" disabled={busy} accessibilityHint={action.summary}
+            <Button key={action.kind} label={label} variant="secondary" disabled={busy}
               onPress={onPress} testID={testID} />
           );
         })}
@@ -154,7 +154,7 @@ export function VoyageBlockerSection({ report, captains, onChanged, onError }: V
         <Banner
           tone={blockerNeedsPerson(blocker.reason) ? 'warning' : 'info'}
           title={blocker.missionTitle ? `${reason} · ${blocker.missionTitle}` : reason}
-          message={blocker.summary}
+          message={blockerSummary(t, blocker)}
         />
         <AppText variant="caption" muted style={styles.when}>{when}</AppText>
         {renderActions(blocker)}
