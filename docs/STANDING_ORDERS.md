@@ -1,8 +1,9 @@
 # Standing orders and wakes
 
 A standing order is a duty an employee keeps without being asked: watch the main branch, keep the docs current, look at
-the queue each morning. Armada's scheduler wakes the employee for it; nothing in a harness schedules itself. This page
-covers the order, its schedule and backoff, a wake and its outcome, restart safety, retention, and the surfaces.
+the queue each morning. Armada's scheduler wakes the employee for it; nothing in a harness schedules itself. For something
+to look at once, later, there is a [one-time wake](#one-time-wakes). This page covers the order, its schedule and backoff, a
+wake and its outcome, one-time wakes, what wakes an employee next, restart safety, retention, and the surfaces.
 
 ## The order
 
@@ -39,6 +40,7 @@ Bounds (settings `wakes.*`):
 | `wakes.minIntervalMinutes` | 15 | 5 or more |
 | `wakes.maxIntervalHours` | 24 | up to 7 days |
 | `wakes.maxConcurrent` | 4 wakes running per tenant | 1 to 64 |
+| `wakes.maxWaitingPerEmployee` | 10 one-time wakes waiting per employee | 1 to 100 |
 
 An interval under 5 minutes or over 7 days, or a cron that fires more often than every 5 minutes, is refused with
 `ScheduleOutOfBounds`; a cron that never fires with `CronNeverFires`.
@@ -75,7 +77,7 @@ with `resume` (the order goes back to its schedule at the shortest interval) or 
 ## A wake
 
 A wake (`wak_` prefix, table `wakes`) is `Claimed`, then `Running`, then `Ended` with one outcome. Its source is
-`Schedule`, `Manual`, or the trigger that fired it (`Webhook`, `Event`, `GitHub`). A message, an assignment, finished work, an
+`Schedule`, `Manual`, `Once` (a [one-time wake](#one-time-wakes)), or the trigger that fired it (`Webhook`, `Event`, `GitHub`). A message, an assignment, finished work, an
 answered escalation or a task over A2A wakes the employee too, but with a turn of its own from its inbox, not with a wake of an
 order.
 A `Running` wake whose turn still waits for a captain says so in its `Summary`, with the reason.
@@ -102,6 +104,43 @@ retired, over the guard `wakeRate` (12 wakes an hour per employee by default, re
 tenant's `MaxWakesPerDay`. `MaxStandingOrders` limits how many orders a tenant has, not counting drafts. Wakes that come
 due together start up to `wakes.maxConcurrent`; the rest wait claimed.
 
+## One-time wakes
+
+An employee that says "I will look at the release again in two hours" asks Armada to be woken then. It calls `schedule_wake`
+with a `note` to itself (what to look at or do then) and either `afterMinutes` or `atUtc`, from a conversation, from a wake or
+from a mission. A person can set one for an employee they can see, and cancel it.
+
+A one-time wake is a wake of its own with the source `Once` and no standing order. It is `Waiting` until its time, then goes
+through `Claimed`, `Running` and `Ended` like every other wake, and it runs once.
+
+- **Time.** From 1 minute to 30 days ahead; anything else is refused with `WakeTimeOutOfBounds`. For something that repeats,
+  set a standing order.
+- **How many.** An employee has at most `wakes.maxWaitingPerEmployee` waiting; the next one is refused with
+  `WakeLimitReached`. When it runs, it counts for the guard `wakeRate` and for the tenant's `MaxWakesPerDay`, as a wake of an
+  order does.
+- **Who.** An employee asks only for itself and cancels only its own. The person it was asked for, the owner of the employee
+  and the tenant's admins may cancel it too. It runs with the employee's own authority and for the person behind the request.
+- **Where it answers.** Asked for in a conversation, its answer arrives in that conversation, and only the person of the
+  conversation reads its text. Other people see that it waits and when.
+- **What it belongs to.** It stays in the lineage that asked for it, so its guards, spending and freezes count there. One that
+  a person sets opens a lineage of its own.
+- **Frozen.** A freeze on the employee or on the lineage holds it. It says so, and runs when the freeze ends. An employee that
+  was retired meanwhile is not woken: the wake ends `Skipped`.
+- **Admiral off.** One whose time came while no Admiral ran wakes the employee once when one is back.
+
+Cancelling a wake that has started or ended is refused, because nothing is left to cancel.
+
+## What wakes an employee next
+
+`GET /api/v1/employees/{id}/next-wake` says when the employee wakes next and why: the earliest of its active orders and its
+one-time wakes. When nothing is due it says what is left: a trigger that can wake it, orders that are drafts or paused, a
+freeze that holds it, or that nothing wakes it and it works only when somebody asks. The employee's page, the Org Chart and
+`armada employee show` say it in a sentence.
+
+Each [executive template](EXECUTIVES.md#creating-an-executive) brings one standing order as a draft, so that a new executive
+has something to look after. The form shows it whole, and the person who creates the executive can change it, leave it as a
+draft that wakes nobody, or start it.
+
 ## Restart safety
 
 One Admiral runs the scheduler, holding the lease `wake-scheduler`. The item's id is written to the wake before the item is
@@ -114,19 +153,20 @@ holder applies any outcome stored before a restart. The crash points `wake.claim
 ## Retention
 
 Ended wakes are deleted after `retention.wakeRetentionDays` (90); the five latest of each order are kept, because the next
-wake reads them. Disposed inbox items are deleted after `retention.inboxItemRetentionDays` (90).
+wake reads them. A one-time wake is not kept longer than that. Disposed inbox items are deleted after `retention.inboxItemRetentionDays` (90).
 
 ## Surfaces
 
 | Surface | Names |
 |---|---|
-| REST | `POST /api/v1/standing-orders`, `POST /api/v1/standing-orders/enumerate`, `GET`/`PUT /api/v1/standing-orders/{id}`, `POST .../{id}/pause`, `.../{id}/resume`, `.../{id}/wake`, `.../{id}/revisions/enumerate`, `POST /api/v1/wakes/enumerate`, `GET /api/v1/wakes/{id}` |
-| MCP | `create_standing_order`, `update_standing_order`, `pause_standing_order`, `resume_standing_order`, `wake_standing_order`, `armada_submit_wake_outcome`; `enumerate` with `standing_orders` or `wakes` |
+| REST | `POST /api/v1/standing-orders`, `POST /api/v1/standing-orders/enumerate`, `GET`/`PUT /api/v1/standing-orders/{id}`, `POST .../{id}/pause`, `.../{id}/resume`, `.../{id}/wake`, `.../{id}/revisions/enumerate`, `POST /api/v1/wakes`, `POST /api/v1/wakes/enumerate`, `GET /api/v1/wakes/{id}`, `POST /api/v1/wakes/{id}/cancel`, `GET /api/v1/employees/{id}/next-wake` |
+| MCP | `create_standing_order`, `update_standing_order`, `pause_standing_order`, `resume_standing_order`, `wake_standing_order`, `schedule_wake`, `cancel_wake`, `armada_submit_wake_outcome`; `enumerate` with `standing_orders` or `wakes` |
 | WebSocket | `wake.changed` with `id`, `standingOrderId`, `employeeId`, `state`, `outcome`, `orderState` |
-| CLI | `armada order list/show/create/update/pause/resume/wake`, `armada wake list/show` |
-| Mobile app | Organization > Standing orders, an executive's Orders tab, a push for a wake that needs a person: read, pause, resume, wake |
-| VS Code | The Standing Orders view and `Armada: Open`, `Pause`, `Resume` and `Wake Standing Order Now` |
-| Dashboard | Standing Orders in Organization and in each executive's office, `/standing-orders/{id}` and `/wakes/{id}` ([DASHBOARD_NAVIGATION.md](DASHBOARD_NAVIGATION.md#standing-orders-triggers-reports-and-notifications)) |
+| CLI | `armada order list/show/create/update/pause/resume/wake`, `armada wake list/show/schedule/cancel`, `armada employee show` |
+| Terminal UI | Organization, Standing Orders and its Wakes view; `W` on an employee wakes it once ([TUI.md](TUI.md#standing-orders-and-wakes)) |
+| Mobile app | Organization > Standing orders, an executive's Orders tab, a push for a wake that needs a person: read, pause, resume, wake; on an employee, when it wakes and **Wake it once** |
+| VS Code | The Standing Orders view and `Armada: Open`, `Pause`, `Resume`, `Wake Standing Order Now`, `Wake an Employee Once`, `Show Waiting One-Time Wakes` and `Show When an Employee Wakes` |
+| Dashboard | Standing Orders in Organization and in each executive's office, One-time wakes beside them, `/standing-orders/{id}` and `/wakes/{id}` ([DASHBOARD_NAVIGATION.md](DASHBOARD_NAVIGATION.md#standing-orders-triggers-reports-and-notifications)) |
 | .NET client | `client.StandingOrders`, `client.Wakes` |
 | Metrics | `armada.wakes.total`, `armada.wakes.lag`, `armada.wakes.interval`, labelled `source` and `outcome` |
 | Doctor | `Wake Scheduler` (who holds the lease), `Wake Lag` (warns past 5 minutes) |

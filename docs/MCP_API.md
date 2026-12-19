@@ -1494,6 +1494,9 @@ caused, the freeze that holds it and its guard events.
 `standingOrderId`. An employee's run may set its own orders, and orders of the employees below it with a retune.
 `armada_submit_wake_outcome` is for the turn of a wake only: `outcome` (`Quiet`, `Acted`, `Attention`, `Escalated`,
 `Failed`), `summary`, `condition` (Attention and Escalated), and optionally `wakeId`, `nextWakeMinutes` or `nextWakeUtc`.
+`schedule_wake` has the calling employee woken once, 1 minute to 30 days from now, with a `note` to itself and either
+`afterMinutes` or `atUtc`; `cancel_wake` cancels one of its own that still waits. `enumerate` of `wakes` with the status
+`Waiting` lists them.
 A second outcome, or one from another run, answers `WakeOutcomeRefused`. `enumerate` takes `standing_orders` and `wakes`.
 See [STANDING_ORDERS.md](STANDING_ORDERS.md).
 
@@ -7959,7 +7962,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `armada_submit_result` | Submit your stage result (complete, or blocked for a verifier), the report sections your contract lists, structured findings and the evidence you checked. | `status`*, `summary`*, `dispositions`, `evidence`, `findings`, `sections`, `verifications` | Authenticated |
 | `armada_submit_triage` | Submit your Triage decision for the item: its classification, its priority, the earlier items it repeats, and where it goes (route, close, escalate or defer) with the reason. | `classification`*, `priority`*, `routing`*, `summary`*, `duplicates` | Authenticated |
 | `armada_submit_verdict` | Submit your Judge verdict, the three review lenses, structured findings and the evidence you checked for this mission. | `blastRadius`*, `correctness`*, `sourceFidelity`*, `verdict`*, `evidence`, `findings`, `specConflict`, `summary`, `verifications` | Authenticated |
-| `armada_submit_wake_outcome` | End your wake: call it once, from the wake's turn, when you have checked what the standing order names. | `outcome`*, `summary`*, `condition`, `nextWakeMinutes`, `wakeId` | Authenticated |
+| `armada_submit_wake_outcome` | End your wake: call it once, from the wake's turn, when you have checked what it names. | `outcome`*, `summary`*, `condition`, `nextWakeMinutes`, `wakeId` | Authenticated |
 | `assign_work` | Assign work to a direct report. | `kind`*, `employee`, `employees`, `idempotencyKey`, `instructions`, `join`, `objectiveId`, `pipeline`, `quorum`, `timeLimitMinutes`, `title`, `vesselId` | Authenticated |
 | `authorize_captain_selection_recovery` | Authorize or revoke preferred-captain fallback and a soft-reserve exception for a Pending mission. | `missionId`*, `recovery`* | TenantAdmin |
 | `backup` | Create a ZIP backup of the Armada database and settings for disaster recovery. | `idempotencyKey`, `outputPath` | AdminOnly |
@@ -8256,7 +8259,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `run_fleet_action` | Start a fleet action run over vessels. | `actionId`, `applicabilityCommand`, `applicabilityCommandWindows`, `approvalOptions`, `commandText`, `commandWindows`, `concurrency`, `fromRunId`, `fromTargetStatuses`, `idempotencyKey`, `inputValues`, `inputs`, `kind`, `missionMode`, `name`, `outputParser`, `pipelineId`, `promptTemplate`, `requiredTools`, `requiresCleanWorkingTree`, `requiresNetwork`, `scanSourceActionKey`, `timeoutSeconds`, `vesselIds` | TenantAdmin |
 | `run_reviewer_battery` | Measure whether the reviewers catch defects: queue one battery run for each verifying employee on each captain it uses. | `captainIds`, `createFixtureVessel`, `employees`, `idempotencyKey`, `packs`, `preview`, `runCount` | Authenticated |
 | `scaffold_vessel` | Start a new project: create a repository and register it as a vessel. | `account`*, `fleetId`*, `name`*, `defaultBranch`, `description`, `idempotencyKey`, `instructions`, `template`, `visibility` | TenantAdmin |
-| `schedule_wake` | Ask to be woken once, 1 minute to 30 days from now, to check or do something then. | `note`*, `afterMinutes`, `atUtc`, `employeeId`, `idempotencyKey` | Authenticated |
+| `schedule_wake` | Be woken once, 1 minute to 30 days from now, to check or do something. | `note`*, `afterMinutes`, `atUtc`, `employeeId`, `idempotencyKey` | Authenticated |
 | `search_blackbox` | Full-text search over the reason, summary and notes of the black box entries visible to the caller (query 1 to 200 characters), with the same filters and paging as list_blackbox_entries. | `query`*, `captainId`, `continuationToken`, `createdAfter`, `createdBefore`, `fingerprint`, `fleetId`, `isCurrent`, `kind`, `maxResults`, `missionId`, `order`, `path`, `phase`, `pinned`, `resilienceScope`, `resolution`, `skip`, `state`, `step`, `subjectType`, `triage`, `vesselId`, `voyageId` | Authenticated |
 | `search_memory` | Search durable memories, most salient and newest first. | `continuationToken`, `employee`, `maxResults`, `memoryScope`, `pinned`, `search`, `skip`, `topic`, `type`, `vesselId` | Authenticated |
 | `send_conversation_message` | Send a message in a conversation; its captain answers in the background. | `content`*, `conversationId`*, `idempotencyKey`, `showThinking`, `waitSeconds` | Authenticated |

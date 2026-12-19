@@ -58,9 +58,10 @@ def sync(
     gets authority takes a fresh elevation from every client. With no StartingPoint and no Authority it
     may do nothing without asking. StartingPoint is AskFirst (no authority), Dispatch (start work and
     choose pipelines and captains, inside Reach), RunATeam (adds Hire, Retune and Retire inside
-    HeadcountLimit) or Ship (adds OpenPullRequest, or Land when ShipBy says so). OwnerUserId is the
-    caller unless an admin names somebody else. 409 with Data.Code TenantLimitExceeded when the plan
-    allows no more executives or employees.
+    HeadcountLimit) or Ship (adds OpenPullRequest, or Land when ShipBy says so). A template brings a
+    standing order: it is kept as a draft, or started with StartStandingOrder, and StandingOrder changes
+    its fields. OwnerUserId is the caller unless an admin names somebody else. 409 with Data.Code
+    TenantLimitExceeded when the plan allows no more executives or employees.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -91,9 +92,10 @@ async def asyncio(
     gets authority takes a fresh elevation from every client. With no StartingPoint and no Authority it
     may do nothing without asking. StartingPoint is AskFirst (no authority), Dispatch (start work and
     choose pipelines and captains, inside Reach), RunATeam (adds Hire, Retune and Retire inside
-    HeadcountLimit) or Ship (adds OpenPullRequest, or Land when ShipBy says so). OwnerUserId is the
-    caller unless an admin names somebody else. 409 with Data.Code TenantLimitExceeded when the plan
-    allows no more executives or employees.
+    HeadcountLimit) or Ship (adds OpenPullRequest, or Land when ShipBy says so). A template brings a
+    standing order: it is kept as a draft, or started with StartStandingOrder, and StandingOrder changes
+    its fields. OwnerUserId is the caller unless an admin names somebody else. 409 with Data.Code
+    TenantLimitExceeded when the plan allows no more executives or employees.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

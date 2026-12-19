@@ -6666,6 +6666,14 @@
    "auth": "Authenticated"
   },
   {
+   "method": "get",
+   "path": "/api/v1/employees/{id}/next-wake",
+   "summary": "Get the next wake of an employee",
+   "tag": "Wakes",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
    "method": "post",
    "path": "/api/v1/wakes",
    "summary": "Ask for a one-time wake",

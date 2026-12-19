@@ -32,9 +32,9 @@ def sync(
 ) -> ExecutiveTemplateList:
     """List executive templates
 
-     What an executive can be started from: a title, a description and instructions. A template carries
-    no authority. Send its Id as Template when you create an executive, or leave Template out to start
-    blank.
+     What an executive can be started from: a title, a description, instructions and a draft standing
+    order, so that it also works when nobody talks to it. A template carries no authority. Send its Id
+    as Template when you create an executive, or leave Template out to start blank.
 
     """
 
@@ -47,9 +47,9 @@ async def asyncio(
 ) -> ExecutiveTemplateList:
     """List executive templates
 
-     What an executive can be started from: a title, a description and instructions. A template carries
-    no authority. Send its Id as Template when you create an executive, or leave Template out to start
-    blank.
+     What an executive can be started from: a title, a description, instructions and a draft standing
+    order, so that it also works when nobody talks to it. A template carries no authority. Send its Id
+    as Template when you create an executive, or leave Template out to start blank.
 
     """
 

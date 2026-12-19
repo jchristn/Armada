@@ -146,7 +146,11 @@ armada executive create "Product" --start dispatch --vessel my-app --dry-run
 | Starting point | `ask-first` (nothing without asking, the default), `dispatch` (start work and choose its pipeline and captains), `run-a-team` (also hire, change and retire employees below it, up to 5 unless `--headcount` says otherwise), `ship` (also open pull requests, or merge with `--ship-by merge`) |
 | Reach | Where it may work: `--fleet`, `--vessel`, or `--anywhere`. Needed by every starting point but `ask-first` |
 
-A template is the executive alone. To get its team, its standing orders and what it asks to do as well, apply its manifest from
+A template also brings one standing order, which says what the executive looks after by itself. You see it before anything is
+created, and it is kept as a draft that wakes nobody. Add `--start-order` to start it at once, or change it first in the
+dashboard. Each wake runs an agent and uses your allowance. See [STANDING_ORDERS.md](STANDING_ORDERS.md).
+
+Otherwise a template is the executive alone. To get its team, more standing orders and what it asks to do, apply its manifest from
 [examples/organizations](../examples/organizations/README.md).
 
 Nothing is granted by default, and a template carries no authority. Creating an executive is a person's act, and giving it

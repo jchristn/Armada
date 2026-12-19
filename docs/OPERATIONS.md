@@ -268,6 +268,7 @@ notification endpoint ([NOTIFICATIONS.md](NOTIFICATIONS.md)) tells a person. See
 | `wakes.minIntervalMinutes` | 15 | Shortest interval of an order that names none. No order wakes more often than every 5 minutes |
 | `wakes.maxIntervalHours` | 24 | Longest interval of an order that names none. No order waits longer than 168 hours |
 | `wakes.maxConcurrent` | 4 | Wakes of one tenant that run at once. The rest wait their turn |
+| `wakes.maxWaitingPerEmployee` | 10 | One-time wakes that may wait for one employee, 1 to 100 |
 
 One Admiral holds the scheduler's lease; `armada doctor` says which and how late the oldest wake is. Tenants with wakes due
 together are served in turn. See [STANDING_ORDERS.md](STANDING_ORDERS.md).
@@ -311,7 +312,7 @@ fills a disk.
 | Finished vessel import batches | `retention.importBatchRetentionDays` (0 disables) | 90 days |
 | Decided, expired, or cancelled CLI permission requests (pending ones are kept; a deleted conversation takes its requests with it) | `retention.cliPermissionRequestRetentionDays` (0 disables) | 90 days |
 | Disposed items of employees' inboxes (open items are kept) | `retention.inboxItemRetentionDays` (0 disables) | 90 days |
-| Ended wakes of standing orders (the 5 latest of each order are kept) | `retention.wakeRetentionDays` (0 disables) | 90 days |
+| Ended wakes (the 5 latest of each standing order are kept) | `retention.wakeRetentionDays` (0 disables) | 90 days |
 | Fires of triggers (one that still waits is kept) | `retention.triggerFireRetentionDays` (0 disables) | 90 days |
 | Finished deliveries to notification endpoints | `retention.notificationDeliveryRetentionDays` (0 disables) | 90 days |
 | Daily numbers of [Insights](INSIGHTS.md) and summaries of closed lineages; a hosted plan's `RetentionDays` shortens it | `insights.rollupRetentionDays` (0 disables) | 400 days |

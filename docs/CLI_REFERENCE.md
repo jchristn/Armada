@@ -2288,6 +2288,7 @@ armada executive create <NAME> [options]
 | `--reason <TEXT>` | Why, kept with the executive |
 | `--ship-by <WAY>` | With --start ship: pull-request (default) or merge |
 | `--start <NAME>` | Starting point: ask-first (default, no authority), dispatch, run-a-team or ship |
+| `--start-order` | Start the standing order of the template at once (default: it is kept as a draft) |
 | `--template <ID>` | Template to start from, such as VpOfProduct (default: blank) |
 | `--title <TITLE>` | Job title |
 | `--vessel <VESSEL>` | Vessel it may work on, by id or name (repeatable) |

@@ -1634,10 +1634,10 @@
     {
       "kind": "api",
       "key": "cancelWake",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/useCancelWake.tsx",
+      "workstream": "AG-16.11",
+      "notes": ""
     },
     {
       "kind": "api",
@@ -4337,6 +4337,14 @@
     },
     {
       "kind": "api",
+      "key": "getNextWake",
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/EmployeeWakes.tsx",
+      "workstream": "AG-16.12",
+      "notes": ""
+    },
+    {
+      "kind": "api",
       "key": "getNotificationEndpoint",
       "status": "not-applicable",
       "mobile": "",
@@ -6794,10 +6802,10 @@
     {
       "kind": "api",
       "key": "scheduleWake",
-      "status": "planned",
-      "mobile": "",
-      "workstream": "AG-5.25",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "status": "implemented",
+      "mobile": "src/screens/standingOrders/ScheduleWakeSheet.tsx",
+      "workstream": "AG-16.11",
+      "notes": ""
     },
     {
       "kind": "api",

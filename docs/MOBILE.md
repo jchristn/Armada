@@ -102,6 +102,9 @@ An executive's page has, besides its desk and members, **Reports** and **Orders*
   first. An order is written and changed on the dashboard.
 - **Wakes** say why each one started (its schedule, a person, a webhook, GitHub, something in Armada) and how it ended. Three
   or more quiet wakes in a row are one line, which opens. A wake opens to what it found, what came of it and its lineage.
+- **When it wakes** on an employee says when it wakes next and why, or that nothing wakes it. **Wake it once** has it look at
+  something once, later, with a note that says what for. The ones that wait are listed there; open one to cancel it. A row
+  of the Org Chart says the next wake too.
 - **Pinned notes** on an employee are the notes it always reads, each with who wrote it and when; a note that came from
   outside content says so. Notes are written on the dashboard.
 - **Activity > Agent Acts** lists what employees did and whether a permission allowed it, a person approved it or it was refused.

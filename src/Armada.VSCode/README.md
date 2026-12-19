@@ -391,6 +391,9 @@ Set `armada.findings.showInProblems` to `false` to keep the Problems panel for y
 | Armada: Open Standing Order... | Its schedule, what it is asked to do and its latest wakes |
 | Armada: Pause Standing Order..., Resume Standing Order... | Stop an order from waking, or put it back on its schedule |
 | Armada: Wake Standing Order Now... | One wake now; the schedule stays |
+| Armada: Wake an Employee Once... | Have an employee look at something once, after a delay or at a time you choose |
+| Armada: Show Waiting One-Time Wakes... | The one-time wakes that have not run yet. Open one to cancel it |
+| Armada: Show When an Employee Wakes... | When an employee wakes next and why, or that nothing wakes it |
 | Armada: Open Insights | Five questions about your organization answered in sentences, then a page for each view with its numbers and tables |
 | Armada: Show Usage and Cost by Employee | The usage and cost view for the last 30 days, with the employees first |
 | Armada: Export Insights... | Save one view as CSV or JSON |

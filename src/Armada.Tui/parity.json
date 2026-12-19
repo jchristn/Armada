@@ -1721,9 +1721,9 @@
       "kind": "api",
       "key": "cancelWake",
       "status": "implemented",
-      "tui": "ArmadaClient.Wakes.CancelAsync",
-      "workstream": "W0.2",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "tui": "OneTimeWakeDialogs",
+      "workstream": "AG-16.11",
+      "notes": ""
     },
     {
       "kind": "api",
@@ -4423,6 +4423,14 @@
     },
     {
       "kind": "api",
+      "key": "getNextWake",
+      "status": "implemented",
+      "tui": "EmployeeScreen",
+      "workstream": "AG-16.12",
+      "notes": ""
+    },
+    {
+      "kind": "api",
       "key": "getNotificationEndpoint",
       "status": "implemented",
       "tui": "ArmadaClient.NotificationEndpoints.GetAsync",
@@ -6849,9 +6857,9 @@
       "kind": "api",
       "key": "scheduleWake",
       "status": "implemented",
-      "tui": "ArmadaClient.Wakes.ScheduleAsync",
-      "workstream": "W0.2",
-      "notes": "Standing orders and wakes (2.0.0)"
+      "tui": "OneTimeWakeDialogs",
+      "workstream": "AG-16.11",
+      "notes": ""
     },
     {
       "kind": "api",

@@ -4455,6 +4455,27 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/employees/{id}/next-wake",
+      "auth": "Authenticated",
+      "resource": "Wake:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "NextWake",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Wakes"
+      ],
+      "summary": "Get the next wake of an employee",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/employees/{id}/restore",
       "auth": "Authenticated",
@@ -16686,7 +16707,7 @@
           "required": false
         }
       ],
-      "description": "End your wake: call it once, from the wake's turn, when you have checked what the standing order names. Quiet: all is healthy and you did nothing, so the next wake comes later. Acted: you found something and dealt with it. Attention: a person needs to look; give the condition. Escalated: you raised it with your manager; give the condition. Failed: you could not check. Attention and Escalated hold the order until the item is answered. nextWakeMinutes asks for the next wake, kept within the order's interval; after Quiet or Failed it can only bring it forward.",
+      "description": "End your wake: call it once, from the wake's turn, when you have checked what it names. Quiet: all is healthy and you did nothing, so the next wake comes later. Acted: you found something and dealt with it. Attention: a person needs to look; give the condition. Escalated: you raised it with your manager; give the condition. Failed: you could not check. Attention and Escalated hold the order until the item is answered. nextWakeMinutes asks for the next wake, kept within the order's interval; after Quiet or Failed it can only bring it forward.",
       "experimental": false
     },
     {
@@ -26348,7 +26369,7 @@
           "required": true
         }
       ],
-      "description": "Ask to be woken once, 1 minute to 30 days from now, to check or do something then. It survives restarts and runs where you asked. List yours with enumerate: wakes, status Waiting.",
+      "description": "Be woken once, 1 minute to 30 days from now, to check or do something. List yours with enumerate: wakes, status Waiting.",
       "experimental": false
     },
     {
@@ -30072,6 +30093,7 @@
       "get_model_profile",
       "get_model_scorecard",
       "get_mux_endpoint",
+      "get_next_wake",
       "get_notification_endpoint",
       "get_objective",
       "get_organization_advice",
@@ -30783,6 +30805,7 @@
       "get_model_profile": "GET /api/v1/model-profiles/{id}",
       "get_model_scorecard": "GET /api/v1/model-profiles/{id}/scorecard",
       "get_mux_endpoint": "GET /api/v1/runtimes/mux/endpoints/{name}",
+      "get_next_wake": "GET /api/v1/employees/{id}/next-wake",
       "get_notification_endpoint": "GET /api/v1/notification-endpoints/{id}",
       "get_objective": "GET /api/v1/objectives/{id}",
       "get_organization_advice": "GET /api/v1/organization/advice",
@@ -43102,6 +43125,14 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "start-order",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
           "required": false
         },
         {

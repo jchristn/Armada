@@ -467,6 +467,11 @@ and the employee. `Enter` opens `/wakes/ID`: what it found and what that means f
 how long it had waited, and the conversation, work or lineage it belongs to. `Answer in Needs You` is there when the order
 waits for a person.
 
+A one-time wake has an employee look at something once, later. `W` on an employee (`/employees/NAME`) asks what it should look
+at and after how long (`30m`, `2h`, `1d`, at most `30d`). It is in the Wakes view until its time, with the state Waiting; on
+its page `x` cancels it and `c` opens the conversation it answers in. An employee's page also says when it wakes next and why,
+or that nothing wakes it, and so does the Org Chart.
+
 ### Triggers
 
 A trigger starts work when something happens outside a person's request. The Triggers view of
@@ -599,7 +604,7 @@ The first time you sign in after the server was upgraded from an older major ver
 | Conversation list | `Enter` open; `n` new; `/` search; `A` show archived; `e` rename; `p` pin; `s` summarize; `Del` delete; `.` row menu; `R` reload |
 | Needs You | `a` approve (allow once); `d` deny (with a reason for a proposal); `r` reject a proposal at once; `x` details and arguments; `A` approve and allow from now on (for a CLI request: allow and remember); `z` snooze; `f` decisions only or everything; `M` mark alerts read; `c` conditionally approve; `m` more work; `d` deny; `l` retry landing; `s` stop; `R` recall; `t` restart; `Enter` open; `F5` refresh |
 | Detail pages | `[` / `]` or `Ctrl+PgUp` / `Ctrl+PgDn` previous and next panel, `Alt+1` to `Alt+9` jump to a panel; `PgUp` / `PgDn` a screen up or down, and the arrows scroll a value taller than the screen; `Tab` between the action buttons and the panel; `Enter` on a link row opens it; `e` edit, `j` View JSON, `Del` delete |
-| Standing orders | `n` new, `e` edit, `k` wake now, `p` pause or let it go on, `w` wakes; on an order `a` all its wakes, `d` what a revision changed; on Wakes `o` standing orders |
+| Standing orders | `n` new, `e` edit, `k` wake now, `p` pause or let it go on, `w` wakes; on an order `a` all its wakes, `d` what a revision changed; on Wakes `o` standing orders; on a one-time wake `x` cancel, `c` its conversation; on an employee `W` wake it once |
 | Triggers | `n` new, `e` edit, `t` try it, `p` turn on or off, `N` new signing secret, `o` open what a delivery started |
 | Reports | `b` newest brief; on a report `f` figures and sources, `r` the text, `n` Needs You, `c` copy |
 | Long text and list fields | `Ctrl+E` edit in `$EDITOR`; `Ctrl+Z` / `Ctrl+Y` undo and redo; in lists `a` add, `Enter` edit, `Del` remove, `Alt+Up` / `Alt+Down` move, `Space` toggle |

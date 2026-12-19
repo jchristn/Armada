@@ -1067,6 +1067,7 @@ if TYPE_CHECKING:
     from .mux_endpoint_info_headers import MuxEndpointInfoHeaders
     from .mux_endpoint_page import MuxEndpointPage
     from .mux_endpoint_show_result import MuxEndpointShowResult
+    from .next_wake import NextWake
     from .notification_delivery import NotificationDelivery
     from .notification_delivery_query import NotificationDeliveryQuery
     from .notification_delivery_state_enum import NotificationDeliveryStateEnum
@@ -2949,6 +2950,7 @@ _MODULES = {
     "MuxEndpointInfoHeaders": ".mux_endpoint_info_headers",
     "MuxEndpointPage": ".mux_endpoint_page",
     "MuxEndpointShowResult": ".mux_endpoint_show_result",
+    "NextWake": ".next_wake",
     "NotificationDelivery": ".notification_delivery",
     "NotificationDeliveryQuery": ".notification_delivery_query",
     "NotificationDeliveryStateEnum": ".notification_delivery_state_enum",
@@ -4820,6 +4822,7 @@ __all__ = (
     "MuxEndpointInfoHeaders",
     "MuxEndpointPage",
     "MuxEndpointShowResult",
+    "NextWake",
     "NotificationDelivery",
     "NotificationDeliveryQuery",
     "NotificationDeliveryStateEnum",
