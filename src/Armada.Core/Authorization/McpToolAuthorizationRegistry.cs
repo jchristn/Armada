@@ -315,6 +315,9 @@ namespace Armada.Core.Authorization
             // Authority of an employee. A person grants it, outside MCP. A manager passes a delegable item down.
             Add("whoami", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.RunsOnly);
             Add("grant_authority", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
+            Add("grant_secret", "Secret", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
+            Add("preview_secret_grant", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("revoke_secret_grant", "Secret", ResourceOperationEnum.Delete, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
             Add("act_for_team", "Proposal", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("request_authority", "Proposal", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             // assign_work dispatches a voyage or a mission under the assigner's Dispatch authority, which AgentTaskService checks.

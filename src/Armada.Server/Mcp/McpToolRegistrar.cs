@@ -113,6 +113,7 @@ namespace Armada.Server.Mcp
         /// <param name="scratchWorkspaces">Scratch workspaces; without it clean_scratch_workspace answers Unavailable.</param>
         /// <param name="toolServers">Tool server acts, or null: those tools then answer unavailable.</param>
         /// <param name="scaffolds">New repositories (AG-6.16). Null creates one from the settings.</param>
+        /// <param name="secretGrants">Secret grants, or null: those tools then answer unavailable.</param>
         public static void RegisterAll(
             RegisterToolDelegate register,
             DatabaseDriver database,
@@ -177,7 +178,8 @@ namespace Armada.Server.Mcp
             ArtifactService? artifacts = null,
             ScratchWorkspaceService? scratchWorkspaces = null,
             Armada.Server.ToolServers.ToolServerAccess? toolServers = null,
-            Armada.Core.Services.Scaffolding.VesselScaffoldService? scaffolds = null)
+            Armada.Core.Services.Scaffolding.VesselScaffoldService? scaffolds = null,
+            Armada.Core.Services.Secrets.SecretGrantService? secretGrants = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
             register = McpUntrustedOutput.Decorate(McpDeliveredSecrets.Decorate(MapToolExceptions(MarkExperimental(register))));
@@ -195,7 +197,7 @@ namespace Armada.Server.Mcp
             treeOperations ??= new TreeOperationService(database, employees, settings);
             trials ??= new TrialService(database, employees, settings ?? new ArmadaSettings());
             retunes ??= new RetuneService(database, employees, settings ?? new ArmadaSettings()) { Trials = trials };
-            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, artifacts, scratchWorkspaces);
+            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, artifacts, scratchWorkspaces, secretGrants);
             McpEmployeeTools.Register(register, employees, treeOperations);
             McpHiringTools.Register(register, hiring);
             McpOrganizationChangeTools.Register(register, treeOperations, retunes, trials);
@@ -227,6 +229,7 @@ namespace Armada.Server.Mcp
             McpCaptainTools.Register(register, database, admiral, settings, onStopCaptain, agentLifecycle, captainToolService);
             McpRuntimeLoginTools.Register(register, runtimeLogins);
             McpToolServerTools.Register(register, toolServers);
+            McpSecretGrantTools.Register(register, secretGrants);
             McpSignalTools.Register(register, database);
             McpEventTools.Register(register, database, emitEvent);
             McpPapercutTools.Register(register, database);
@@ -328,6 +331,7 @@ namespace Armada.Server.Mcp
             RegisterCatalogGroup("Armada MCP / Captains", register => McpCaptainTools.Register(register, database, admiral, settings, onStopCaptain, agentLifecycle));
             RegisterCatalogGroup("Armada MCP / Runtime Logins", register => McpRuntimeLoginTools.Register(register, null));
             RegisterCatalogGroup("Armada MCP / Tool Servers", register => McpToolServerTools.Register(register, null));
+            RegisterCatalogGroup("Armada MCP / Vault", register => McpSecretGrantTools.Register(register, null));
             RegisterCatalogGroup("Armada MCP / Signals", register => McpSignalTools.Register(register, database));
             RegisterCatalogGroup("Armada MCP / Events", register => McpEventTools.Register(register, database));
             RegisterCatalogGroup("Armada MCP / Papercuts", register => McpPapercutTools.Register(register, database));

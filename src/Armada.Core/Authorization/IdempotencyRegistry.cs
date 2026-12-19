@@ -175,6 +175,7 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/credentials/rotate-issued-before-upgrade");
             Credential("POST /api/v1/credentials/{id}/rotate");
             Stores("POST /api/v1/secrets");
+            Stores("POST /api/v1/secret-grants");
             Stores("POST /api/v1/artifacts");
             None("POST /api/v1/artifacts/{id}/attachments", "A repeat finds the attachment and changes nothing.");
             Stores("POST /api/v1/tool-servers");
@@ -296,6 +297,7 @@ namespace Armada.Core.Authorization
             Stores("backup");
             Stores("freeze");
             Stores("grant_authority");
+            Stores("grant_secret");
             Stores("start_trial");
             Stores("act_for_team");
             Stores("request_authority");

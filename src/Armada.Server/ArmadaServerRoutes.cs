@@ -79,6 +79,8 @@ namespace Armada.Server
             }.Register(_Components.App, authenticate, _Components.AuthorizationService);
             new SecretRoutes(_Components.Database, _Components.SecretStore, _Components.SecretReveals, _Components.RevealScopes, _Components.MasterKeyChange, _Components.Settings, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new SecretGrantRoutes(_Components.SecretGrants, _Components.Settings, ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
             new OutboundRoutes(_Components.Database, _Components.OutboundPolicy, _Components.Settings, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
             new ToolServerRoutes(new ToolServers.ToolServerAccess(_Components.ToolServers, _Components.Employees, _Components.Settings), ArmadaServer.JsonOptions)

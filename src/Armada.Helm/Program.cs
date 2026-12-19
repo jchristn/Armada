@@ -1075,6 +1075,14 @@ namespace Armada.Helm
                     .WithDescription("Replace the value of a secret (from stdin, --from-file or a prompt)");
                 secrets.AddCommand<SecretListCommand>("list")
                     .WithDescription("List secrets without their values");
+                secrets.AddCommand<SecretGrantCommand>("grant")
+                    .WithDescription("Let an employee, a tool server or a workflow profile use a secret (--preview says what it would do)");
+                secrets.AddCommand<SecretGrantsCommand>("grants")
+                    .WithDescription("List who may use which secret, where and how");
+                secrets.AddCommand<SecretRevokeCommand>("revoke")
+                    .WithDescription("Take a secret grant back");
+                secrets.AddCommand<SecretUsesCommand>("uses")
+                    .WithDescription("List which run received which secret, when and where");
                 secrets.AddCommand<SecretRemoveCommand>("remove")
                     .WithDescription("Delete a secret");
                 secrets.AddCommand<SecretRevealCommand>("reveal")
