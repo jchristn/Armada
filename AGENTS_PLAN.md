@@ -5234,7 +5234,12 @@ built to defeat it.
   slice, and an escalation is answered from a phone. The adversarial organization stops in every scenario. The
   scenarios behind R4 that exist so far stop, which is every one but the chain through a propagation that Phase 8
   adds, and R5 shows no trip for the organizations built so far. The starting points this phase wrote before its
-  first item (AG-0.22) are under its heading. Evidence:
+  first item (AG-0.22) are under its heading. Evidence: So far, on real captains (Claude plans, builds and manages,
+  Codex reviews): findings fixed, rejected, reopened and overruled by the Engineering Director, and deferred to a
+  backlog item; a builder's finding amended a slice, which landed; an escalation passed the builder, the Director
+  and the VP and was answered through the API. Several scenarios were steered by house rules written to cause them.
+  One guard trip, `HopLimit` on a release, was false and is fixed. `E2E.AdversarialOrganization` passes on the
+  merged tree. Left: an escalation answered from a phone.
 
 ## Phase 8: Publishing (iteration 8)
 
@@ -5608,7 +5613,10 @@ pipeline.
   Release employee's run, confirmed and tagged, and a dependent repository receives update work. Nothing goes to a
   public registry in this exit unless Joel says so, because a version published there is permanent. The Admiral is
   killed during the push and the package is not pushed twice. The canary tests behind R8 pass. The starting points
-  this phase wrote before its first item (AG-0.22) are under its heading. Evidence:
+  this phase wrote before its first item (AG-0.22) are under its heading. Evidence: So far, on real captains with a
+  registry on this machine: 1.1.0-rc.1 approved, verified by Codex, pushed by Claude with the granted key and
+  tagged; the Admiral killed 6 seconds into the push led to one upload; the dependent's update landed after its
+  build command was corrected. No file of that Admiral holds the key in plain text. Left: the approval from a phone.
 
 ## Phase 9: Insights (iteration 9)
 
@@ -6564,3 +6572,4 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-19 | AG-9.23, 9.27, part of 9.28 | The passes of Insights | 120 of 120, vitest 917, jest 226, VS Code 349, no warnings |
 | 2026-12-19 | AG-11.8, 11.9 | The upgrade at scale, interrupted and from an old backup; removals and old clients | 64 of 64, no warnings; upgrade from v1.7.0 on the merged tree 21 of 21 on each provider; from `325f9caaf` on the branch before the merge |
 | 2026-12-19 | AG-11.8 | Deny rules of renamed tools are carried over by the upgrade | 92 of 92; upgrade from v1.7.0 22 of 22 on each provider; no warnings |
+| 2026-12-19 | AG-7.34, 8.39 | Real captains: feedback, escalation and a release; eleven defects fixed, among them work that waited behind a failed voyage and rework that never started after a dispute | 275 of 275, no warnings, no launch of a real CLI by a test |
