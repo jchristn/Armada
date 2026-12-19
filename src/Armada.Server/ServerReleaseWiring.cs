@@ -18,6 +18,11 @@ namespace Armada.Server
         /// </summary>
         internal static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(15);
 
+        /// <summary>
+        /// Time between two looks at the keys of the registries.
+        /// </summary>
+        internal static readonly TimeSpan KeyInterval = TimeSpan.FromHours(1);
+
         private const string _Header = "[ServerReleaseWiring] ";
 
         /// <summary>
@@ -64,10 +69,14 @@ namespace Armada.Server
             ArgumentNullException.ThrowIfNull(components);
             ReleasePipelineService releases = components.Releases ?? throw new InvalidOperationException("The release pipeline was not built.");
             components.CliPermissions.PublishStage = releases.Parts.Gate;
-            releases.Parts.Events.OnEvent = evt => components.WebSocketHub?.BroadcastToTenant(evt.TenantId, evt.EventType, new
+            releases.Parts.Events.OnEvent = evt =>
             {
-                id = evt.EntityId, entityType = evt.EntityType, message = evt.Message, vesselId = evt.VesselId, employeeId = evt.EmployeeId, missionId = evt.MissionId, lineageId = evt.LineageId
-            });
+                components.WebSocketHub?.BroadcastToTenant(evt.TenantId, evt.EventType, new
+                {
+                    id = evt.EntityId, entityType = evt.EntityType, message = evt.Message, vesselId = evt.VesselId, employeeId = evt.EmployeeId, missionId = evt.MissionId, lineageId = evt.LineageId
+                });
+                if (evt.EventType == ReleaseEvents.Approval) _ = TryAsync(components, "approval " + evt.EntityId, () => AnnounceAsync(components, evt));
+            };
             if (components.WebSocketHub != null)
             {
                 components.WebSocketHub.EntityChanged += (entityType, entityId) =>
@@ -79,13 +88,34 @@ namespace Armada.Server
             CancellationToken stop = components.TokenSource.Token;
             _ = Task.Run(async () =>
             {
+                DateTime keysDue = DateTime.MinValue;
                 while (!stop.IsCancellationRequested)
                 {
+                    if (DateTime.UtcNow >= keysDue)
+                    {
+                        keysDue = DateTime.UtcNow.Add(KeyInterval);
+                        await TryAsync(components, "keys", () => AnnounceKeysAsync(components, stop)).ConfigureAwait(false);
+                    }
+
                     await TryAsync(components, "the sweep", () => releases.SweepAsync(stop)).ConfigureAwait(false);
                     try { await Task.Delay(SweepInterval, stop).ConfigureAwait(false); }
                     catch (OperationCanceledException) { break; }
                 }
             });
+        }
+
+        private static async Task AnnounceAsync(ArmadaServerComponents components, ArmadaEvent evt)
+        {
+            ReleaseApproval? approval = await components.Database.ReleaseApprovals.ReadAsync(evt.TenantId, evt.EntityId!).ConfigureAwait(false);
+            Vessel? vessel = approval?.VesselId == null ? null : await components.Database.Vessels.ReadAsync(approval.VesselId).ConfigureAwait(false);
+            components.PushNotifications?.OnReleaseApproval(approval, vessel?.Name ?? approval?.ReleaseId ?? "");
+        }
+
+        private static async Task AnnounceKeysAsync(ArmadaServerComponents components, CancellationToken token)
+        {
+            KeyExpiryNotifier notifier = new KeyExpiryNotifier(components.Database);
+            foreach (TenantMetadata tenant in await components.Database.Tenants.EnumerateAsync(token).ConfigureAwait(false))
+                foreach (RegistryKeyStatus key in await notifier.DueAsync(tenant.Id, token).ConfigureAwait(false)) components.PushNotifications?.OnKeyExpiry(tenant.Id, key);
         }
 
         private static async Task MissionAsync(ArmadaServerComponents components, ReleasePipelineService releases, string missionId)
@@ -102,7 +132,7 @@ namespace Armada.Server
             }
             catch (Exception ex) when (!(ex is OperationCanceledException))
             {
-                components.Logging.Warn(_Header + "releases of " + what + " failed: " + ex.Message);
+                components.Logging.Warn(_Header + what + " could not be handled: " + ex.Message);
             }
             catch (OperationCanceledException)
             {

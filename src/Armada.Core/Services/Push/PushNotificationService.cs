@@ -13,6 +13,7 @@ namespace Armada.Core.Services.Push
     using Armada.Core.Models;
     using Armada.Core.Services.Authority;
     using Armada.Core.Services.Localization;
+    using Armada.Core.Services.Releases;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -120,7 +121,7 @@ namespace Armada.Core.Services.Push
 
         private static readonly HashSet<string> _ApprovalKinds = new HashSet<string>(StringComparer.Ordinal)
         {
-            InboxItemKinds.Review, InboxItemKinds.DeploymentApproval, InboxItemKinds.Proposal, InboxItemKinds.CliPermission
+            InboxItemKinds.Review, InboxItemKinds.DeploymentApproval, InboxItemKinds.Proposal, InboxItemKinds.CliPermission, InboxItemKinds.ReleaseApproval
         };
 
         #endregion
@@ -309,6 +310,38 @@ namespace Armada.Core.Services.Push
         }
 
         /// <summary>
+        /// Hook for a release card: an open one is announced once to the person who asked for the release and the tenant's admins.
+        /// </summary>
+        /// <param name="approval">Card.</param>
+        /// <param name="vesselName">Name of the vessel.</param>
+        public void OnReleaseApproval(ReleaseApproval? approval, string vesselName)
+        {
+            if (approval == null || approval.State != ReleaseApprovalStateEnum.Open || !IsNewState("release_approval:" + approval.Id, "open")) return;
+            bool withdrawal = approval.Kind == ReleaseApprovalKindEnum.Withdrawal;
+            Enqueue(new PushOccurrence
+            {
+                Category = PushCategoryEnum.ReleaseApproval, Kind = PushNotificationKinds.ReleaseApproval, TitleMessage = new ServerMessage(ServerMessages.ReleaseApproval),
+                BodyMessage = new ServerMessage(withdrawal ? ServerMessages.InboxReleaseWithdrawal : ServerMessages.InboxReleaseApproval, "vessel", PushContentFormatter.Name(vesselName), "version", (withdrawal ? approval.CurrentVersion : approval.ProposedVersion) ?? ""),
+                EntityId = approval.Id, TenantId = approval.TenantId, OwnerUserId = approval.RequestedByUserId, Url = "/releases/" + approval.ReleaseId + "?approval=" + approval.Id
+            });
+        }
+
+        /// <summary>
+        /// Hook for a registry key that must be replaced now: announced to the tenant's admins. The caller announces each key once.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="key">Key.</param>
+        public void OnKeyExpiry(string tenantId, RegistryKeyStatus? key)
+        {
+            if (!RegistryKeyMessages.NeedsPush(key)) return;
+            Enqueue(new PushOccurrence
+            {
+                Category = PushCategoryEnum.KeyExpiry, Kind = PushNotificationKinds.KeyExpiry, TitleMessage = new ServerMessage(ServerMessages.RegistryKey), BodyMessage = RegistryKeyMessages.Title(key!),
+                EntityId = key!.SecretId, TenantId = tenantId, Url = "/vault?secret=" + key.SecretId
+            });
+        }
+
+        /// <summary>
         /// Hook for an applied tier-up: announced once per tier-up (keyed by the mission's tier-up count) to the
         /// mission owner, or the tenant's admins when it has none.
         /// </summary>
@@ -475,6 +508,7 @@ namespace Armada.Core.Services.Push
                 case PushCategoryEnum.MissionReview:
                 case PushCategoryEnum.DeploymentApproval:
                 case PushCategoryEnum.RecoveryExhausted:
+                case PushCategoryEnum.ReleaseApproval:
                 case PushCategoryEnum.RuntimeLogin:
                     if (owner != null) chosen.Add(owner);
                     chosen.AddRange(admins);

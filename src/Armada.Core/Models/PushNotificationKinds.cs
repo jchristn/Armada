@@ -35,6 +35,12 @@ namespace Armada.Core.Models
         /// <summary>A model scorecard alert was raised or reopened.</summary>
         public const string ModelAlert = InboxItemKinds.ModelAlert;
 
+        /// <summary>A release waits for its version or its withdrawal.</summary>
+        public const string ReleaseApproval = InboxItemKinds.ReleaseApproval;
+
+        /// <summary>The key of a registry needs to be replaced.</summary>
+        public const string KeyExpiry = InboxItemKinds.KeyExpiry;
+
         /// <summary>A mission moved to another captain up its employee tier-up ladder.</summary>
         public const string TieredUp = "tiered_up";
 

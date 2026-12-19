@@ -125,6 +125,10 @@ namespace Armada.Core.Services
                         Command("deny", CliPermissionDecisionEnum.Deny, false, null)
                     }
                 },
+                // Answered on its own page, where the version, the packages and the files can be read. No tool approves a release.
+                new InboxKind { Name = InboxItemKinds.ReleaseApproval, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.ReleaseApprovalIdPrefix },
+                // A notice until the last three days of the key, when the item is a decision and is sent as a push.
+                new InboxKind { Name = InboxItemKinds.KeyExpiry, Tier = InboxTierEnum.Notice, Delivery = InboxDeliveryEnum.List, IdPrefix = Constants.SecretIdPrefix },
                 new InboxKind
                 {
                     Name = InboxItemKinds.Failed, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,

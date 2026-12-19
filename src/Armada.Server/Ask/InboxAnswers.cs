@@ -12,6 +12,7 @@ namespace Armada.Server.Ask
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Releases;
     using Armada.Core.Services.Peers;
     using Armada.Server.Mcp.Tools;
     using SyslogLogging;
@@ -194,6 +195,15 @@ namespace Armada.Server.Ask
                         ModelAlert? alert = await _Database.ModelAlerts.ReadAsync(itemId, token).ConfigureAwait(false);
                         exists = alert != null && (auth.IsAdmin || auth.IsTenantAdmin && alert.TenantId == auth.TenantId);
                         kind = alert?.Status == ModelAlertStatusEnum.Open ? InboxItemKinds.ModelAlert : null;
+                        break;
+                    case InboxItemKinds.ReleaseApproval:
+                        ReleaseApproval? card = await _Database.ReleaseApprovals.ReadAsync(auth.IsAdmin ? null : auth.TenantId ?? "", itemId, token).ConfigureAwait(false);
+                        exists = card != null && (auth.IsAdmin || auth.IsTenantAdmin || card.RequestedByUserId == auth.UserId);
+                        kind = card?.State == ReleaseApprovalStateEnum.Open ? InboxItemKinds.ReleaseApproval : null;
+                        break;
+                    case InboxItemKinds.KeyExpiry:
+                        exists = (auth.IsAdmin || auth.IsTenantAdmin) && !String.IsNullOrEmpty(auth.TenantId) && await _Database.VaultSecrets.ReadAsync(auth.TenantId, itemId, token).ConfigureAwait(false) != null;
+                        kind = exists && (await new RegistryKeyReader(_Database).KeysNeedingAttentionAsync(auth.TenantId!, token).ConfigureAwait(false)).Any(k => k.SecretId == itemId) ? InboxItemKinds.KeyExpiry : null;
                         break;
                     case InboxItemKinds.MergeFailed:
                         MergeEntry? entry = await _Database.MergeEntries.ReadAsync(itemId, token).ConfigureAwait(false);

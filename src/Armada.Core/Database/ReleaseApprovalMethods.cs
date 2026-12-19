@@ -80,10 +80,14 @@ namespace Armada.Core.Database
             List<string> conditions = new List<string>();
             if (state.HasValue) conditions.Add("state = @state");
             if (requestedByUserId != null) conditions.Add("requested_by_user_id = @requested_by_user_id");
+            Dictionary<string, string> excluded = new Dictionary<string, string>();
+            string? exclusion = ExcludedIds.Condition("id", query.ExcludeIds, (name, value) => excluded[name] = value);
+            if (exclusion != null) conditions.Add(exclusion);
             string where = SqlPaging.Where(query, tenantId, conditions.Count == 0 ? null : conditions);
             Action<DbCommand> bind = cmd =>
             {
                 SqlPaging.Bind(_Sql, cmd, query, tenantId);
+                foreach (KeyValuePair<string, string> id in excluded) _Sql.Add(cmd, id.Key, id.Value);
                 if (state.HasValue) _Sql.Add(cmd, "@state", state.Value.ToString());
                 if (requestedByUserId != null) _Sql.Add(cmd, "@requested_by_user_id", requestedByUserId);
             };

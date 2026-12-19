@@ -439,12 +439,9 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The rule that matched, or null. Scanned in overlapping windows, because a rule has a time limit per call and one
+        /// The first redaction rule that finds a secret in a text, or null. Scanned in overlapping windows, because a rule has a time limit per call and one
         /// that ran out on a large file would pass it unread. A window that still runs out is refused, under the rule's name
         /// with Timeout, so nothing is stored unscanned.
-        /// </summary>
-        /// <summary>
-        /// The first redaction rule that finds a secret in a text, or null when none does.
         /// </summary>
         /// <param name="text">Text.</param>
         /// <returns>Name of the rule, or null.</returns>

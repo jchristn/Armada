@@ -80,6 +80,18 @@ namespace Armada.Core.Enums
         /// A runtime login signed out or expired, or its automatic sign-in renewal failed twice in a row (1.6.0).
         /// </summary>
         [EnumMember(Value = "RuntimeLogin")]
-        RuntimeLogin
+        RuntimeLogin,
+
+        /// <summary>
+        /// A release waits for its version, or for a person to take it back (2.0.0).
+        /// </summary>
+        [EnumMember(Value = "ReleaseApproval")]
+        ReleaseApproval,
+
+        /// <summary>
+        /// The key of a registry is in its last three days, expired, or was refused (2.0.0).
+        /// </summary>
+        [EnumMember(Value = "KeyExpiry")]
+        KeyExpiry
     }
 }

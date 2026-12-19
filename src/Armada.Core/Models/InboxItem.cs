@@ -12,6 +12,11 @@ namespace Armada.Core.Models
     public class InboxItem
     {
         /// <summary>
+        /// The key a key_expiry item is about, with the page of the registry that makes a new one, or null. Never its value.
+        /// </summary>
+        public RegistryKeyStatus? RegistryKey { get; set; } = null;
+
+        /// <summary>
         /// A short machine-readable kind (e.g. "review", "landing_failed", "failed", "stalled_captain").
         /// </summary>
         public string Kind { get; set; } = string.Empty;

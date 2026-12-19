@@ -211,6 +211,39 @@ namespace Armada.Core.Services.Localization
         /// <summary>Inbox detail.</summary>
         public const string InboxStalledCaptainDetail = "This captain is stalled and may need recovery or a dock reclaim.";
 
+        /// <summary>Inbox title.</summary>
+        public const string InboxReleaseApproval = "Approve release: {{vessel}} {{version}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxReleaseApprovalDetail = "Choose the version number. A published version cannot be changed or published again.";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxReleaseWithdrawal = "Approve withdrawal: {{vessel}} {{version}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxReleaseWithdrawalDetail = "Withdrawing hides the version from new installs. Whoever has it keeps it.";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxKeyExpires = "Registry key {{key}} expires on {{date}}";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxKeyExpired = "Registry key {{key}} expired on {{date}}";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxKeyRefused = "A registry refused key {{key}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxKeyDetail = "Create a new key on the registry's page and replace the value in the Vault. Who may use it stays the same. On a phone, finish this on a computer.";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxKeyBlockedDetail = "Releases that wait for this key: {{count}}. Create a new key on the registry's page and replace the value in the Vault. Who may use it stays the same. On a phone, finish this on a computer.";
+
+        /// <summary>Push title.</summary>
+        public const string RegistryKey = "Registry key";
+
+        /// <summary>Push title.</summary>
+        public const string ReleaseApproval = "Release approval";
+
         /// <summary>Inbox detail.</summary>
         public const string InboxDeploymentApprovalDetail = "A deployment is waiting for your approval before it runs.";
 

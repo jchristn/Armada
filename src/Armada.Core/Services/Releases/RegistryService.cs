@@ -231,67 +231,14 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <summary>
-        /// The keys that need a person: one entry for each key, however many registries use it, from the last quarter of its life,
-        /// and any key a registry refused.
-        /// </summary>
-        /// <param name="tenantId">Tenant.</param>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>The keys, soonest first.</returns>
-        public async Task<List<RegistryKeyStatus>> KeysNeedingAttentionAsync(string tenantId, CancellationToken token = default)
-        {
-            Dictionary<string, RegistryKeyStatus> keys = new Dictionary<string, RegistryKeyStatus>(StringComparer.Ordinal);
-            EnumerationQuery query = new EnumerationQuery { MaxResults = CollectionLimits.MaxConfigItems };
-            while (true)
-            {
-                EnumerationResult<PackageRegistry> batch = await _Database.Registries.EnumerateAsync(query, tenantId, token).ConfigureAwait(false);
-                foreach (PackageRegistry registry in batch.Objects)
-                {
-                    RegistryKeyStatus? status = await StatusAsync(registry, token).ConfigureAwait(false);
-                    if (status == null || status.State != RegistryKeyStateEnum.Suspect && (status.Window == RegistryKeyWindowEnum.None || status.Window == RegistryKeyWindowEnum.Fine)) continue;
-                    if (!keys.TryGetValue(status.SecretId, out RegistryKeyStatus? known)) keys[status.SecretId] = known = status;
-                    else
-                    {
-                        if (status.State == RegistryKeyStateEnum.Suspect) { known.State = status.State; known.SuspectReason = status.SuspectReason; }
-                        if (status.ExpiresUtc < known.ExpiresUtc || known.ExpiresUtc == null) { known.ExpiresUtc = status.ExpiresUtc; known.Window = status.Window; }
-                        known.KeyPageUrl ??= status.KeyPageUrl;
-                    }
-
-                    known.RegistryIds.Add(registry.Id);
-                    foreach (string vesselId in registry.Packages.Select(p => p.VesselId).Distinct(StringComparer.Ordinal))
-                    {
-                        foreach (ReleaseRun run in await _Database.ReleaseRuns.EnumerateOpenForVesselAsync(vesselId, token).ConfigureAwait(false))
-                            if (!run.DryRun && !known.BlockedReleaseIds.Contains(run.ReleaseId) && known.BlockedReleaseIds.Count < CollectionLimits.MaxRequestItems) known.BlockedReleaseIds.Add(run.ReleaseId);
-                    }
-                }
-
-                if (batch.ContinuationToken == null) break;
-                query = new EnumerationQuery { MaxResults = CollectionLimits.MaxConfigItems, ContinuationToken = batch.ContinuationToken };
-            }
-
-            return keys.Values.OrderBy(k => k.ExpiresUtc ?? DateTime.MaxValue).ToList();
-        }
-
-        /// <summary>
         /// How the key of a registry stands.
         /// </summary>
         /// <param name="registry">Registry.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The status, or null for a registry without a key.</returns>
-        public async Task<RegistryKeyStatus?> StatusAsync(PackageRegistry registry, CancellationToken token = default)
+        public Task<RegistryKeyStatus?> StatusAsync(PackageRegistry registry, CancellationToken token = default)
         {
-            ArgumentNullException.ThrowIfNull(registry);
-            if (registry.SecretId == null) return null;
-            Secret? secret = await _Database.VaultSecrets.ReadAsync(registry.TenantId, registry.SecretId, token).ConfigureAwait(false);
-            DateTime issued = secret?.ValueSetUtc ?? registry.KeyIssuedUtc ?? registry.CreatedUtc;
-            // A date on the registry that the present value outlived was the old key's.
-            DateTime? expires = secret?.ExpiresUtc ?? (registry.KeyExpiresUtc.HasValue && secret?.ValueSetUtc > registry.KeyExpiresUtc ? null : registry.KeyExpiresUtc);
-            bool suspect = registry.KeyState == RegistryKeyStateEnum.Suspect && !(secret?.ValueSetUtc > registry.LastUpdateUtc);
-            return new RegistryKeyStatus
-            {
-                SecretId = registry.SecretId, SecretName = secret?.Name, ExpiresUtc = expires, IssuedUtc = registry.KeyIssuedUtc.HasValue && registry.KeyIssuedUtc > issued ? registry.KeyIssuedUtc.Value : issued,
-                Window = RegistryKindRules.KeyWindow(expires, issued, Now()), State = suspect ? RegistryKeyStateEnum.Suspect : registry.KeyState == RegistryKeyStateEnum.Suspect ? RegistryKeyStateEnum.Unknown : registry.KeyState,
-                SuspectReason = suspect ? registry.KeySuspectReason : null, KeyPageUrl = RegistryKindRules.KeyPage(registry)
-            };
+            return new RegistryKeyReader(_Database, _Time).StatusAsync(registry, token);
         }
 
         #endregion
