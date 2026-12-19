@@ -25,6 +25,12 @@ namespace Armada.Tui.Screens.Insights
 
         private static readonly Regex _Part = new Regex(@"^(\S+) (of|for) (\S+?)(?: \((.+)\))?$", RegexOptions.CultureInvariant);
         private static readonly Regex _Measured = new Regex(@"^(.+) \(90th percentile (.+), (\S+) measured\)$", RegexOptions.CultureInvariant);
+        // Notes that the Admiral words for readers of its API, in the words of a screen.
+        private static readonly Dictionary<string, string> _ScreenNotes = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["The first-pass rate is that of the revision itself within the range. GET /api/v1/employees/{id}/revisions/{n}/effect compares it with the revision before."] = "The first-pass rate is that of the revision itself. The history of the employee compares it with the revision before.",
+            ["A reading of this moment. The range and the filters other than loginId do not change it."] = "A reading of this moment. Of the filters, only the login changes it."
+        };
         private static readonly Regex _Separators = new Regex(@"(?<=\d)[.,](?=\d)", RegexOptions.CultureInvariant);
         private static readonly Lazy<Dictionary<string, InsightDefinition>> _Definitions =
             new Lazy<Dictionary<string, InsightDefinition>>(() => InsightsService.Definitions().ToDictionary(d => d.Id, StringComparer.Ordinal));
@@ -67,10 +73,10 @@ namespace Armada.Tui.Screens.Insights
         public static string Value(LocalizationService loc, InsightValue? value)
         {
             ArgumentNullException.ThrowIfNull(loc);
-            if (value == null) return loc.T("no value");
-            if (loc.Locale == "en") return value.Text;
-            if (value.Unavailable) return loc.T("Unavailable: {{reason}}", LocalizationArgs.Of("reason", loc.T(value.UnavailableReason ?? "")));
-            return Words(loc, value.Text);
+            if (value == null) return loc.T("Unavailable");
+            if (loc.Locale == "en") return Estimate(loc, value, value.Text);
+            if (value.Unavailable) return loc.T("Unavailable: {{reason}}", LocalizationArgs.Of("reason", Note(loc, value.UnavailableReason)));
+            return Estimate(loc, value, Words(loc, value.Text));
         }
 
         /// <summary>
@@ -106,17 +112,17 @@ namespace Armada.Tui.Screens.Insights
         {
             switch (verdict)
             {
-                case InsightVerdictEnum.Better: return "better";
-                case InsightVerdictEnum.Worse: return "worse";
-                case InsightVerdictEnum.NoMeasurableChange: return "no measurable change yet";
-                case InsightVerdictEnum.NotEnoughData: return "not enough data yet";
-                case InsightVerdictEnum.Unavailable: return "unavailable";
+                case InsightVerdictEnum.Better: return "Better";
+                case InsightVerdictEnum.Worse: return "Worse";
+                case InsightVerdictEnum.NoMeasurableChange: return "No measurable change yet";
+                case InsightVerdictEnum.NotEnoughData: return "Too little to compare";
+                case InsightVerdictEnum.Unavailable: return "Nothing to compare with";
                 default: return "";
             }
         }
 
         /// <summary>
-        /// A comparison with the range before, as a sentence.
+        /// A comparison: both values, and the verdict when it says something.
         /// </summary>
         /// <param name="loc">Localizer.</param>
         /// <param name="comparison">Comparison.</param>
@@ -126,11 +132,9 @@ namespace Armada.Tui.Screens.Insights
         {
             ArgumentNullException.ThrowIfNull(loc);
             ArgumentNullException.ThrowIfNull(comparison);
-            if (loc.Locale == "en") return comparison.Text;
-            string name = Name(loc, comparison.DefinitionId);
-            if (comparison.Verdict == InsightVerdictEnum.Unavailable) return name + ": " + Value(loc, comparison.After != null && comparison.After.Unavailable ? comparison.After : comparison.Before);
-            string values = loc.T("{{after}}, before that {{before}}", LocalizationArgs.Of("after", Value(loc, comparison.After), "before", Value(loc, comparison.Before)));
-            return Verdict(comparison.Verdict).Length == 0 ? name + ": " + values : name + ": " + loc.T(Verdict(comparison.Verdict)) + ", " + values;
+            string values = loc.T("{{measure}}: {{before}} before, {{after}} after.", LocalizationArgs.Of("measure", Name(loc, comparison.DefinitionId), "before", Value(loc, comparison.Before), "after", Value(loc, comparison.After)));
+            string verdict = Verdict(comparison.Verdict);
+            return verdict.Length == 0 ? values : values + " " + loc.T(verdict) + ".";
         }
 
         /// <summary>
@@ -148,17 +152,10 @@ namespace Armada.Tui.Screens.Insights
             ITextLocalizer loc = context.Loc;
             string code = key ?? "";
             if (!String.IsNullOrEmpty(name) && code != "direct" && code != "unattributed") return name!.StartsWith("Revision ", StringComparison.Ordinal) ? loc.T("Revision {{number}}", LocalizationArgs.Of("number", name.Substring(9))) : name;
-            string table = tableId ?? "";
-            if (table.StartsWith("by_kind", StringComparison.Ordinal) || table.Length == 0) return loc.T(InsightWords.Part(code));
-            if (table == "by_duty" && Enum.TryParse(code, out DutyEnum duty)) return DutyText.Name(duty, loc.T);
-            if (table.StartsWith("by_disposition", StringComparison.Ordinal) && Enum.TryParse(code, out FindingDispositionEnum disposition)) return loc.T(FeedbackText.Disposition(disposition));
-            if (table.StartsWith("by_guard", StringComparison.Ordinal) && Enum.TryParse(code, out GuardEnum guard)) return loc.T(GuardText.Name(guard));
-            if (table.StartsWith("by_outcome", StringComparison.Ordinal) && Enum.TryParse(code, out WakeOutcomeEnum outcome)) return loc.T(WakeText.Outcome(outcome));
-            if (table.StartsWith("by_level", StringComparison.Ordinal) && Enum.TryParse(code, out EscalationLevelEnum level)) return loc.T(FeedbackText.Level(level));
-            if (table == "by_gate" && Enum.TryParse(code, out MissionWaitGateEnum gate)) return loc.T(MissionWaitText.GateLabel(gate));
+            if (tableId == "by_duty" && Enum.TryParse(code, out DutyEnum duty)) return DutyText.Name(duty, loc.T);
             int colon = code.IndexOf(':');
-            if (colon > 0 && Enum.TryParse(code.Substring(colon + 1), out AgentTaskStateEnum state)) return loc.T(code.Substring(0, colon)) + ", " + loc.T(AgentTaskText.State(state));
-            return loc.T(InsightWords.Part(code));
+            if (colon > 0) return loc.T("{{direction}}: {{state}}", LocalizationArgs.Of("direction", loc.T(InsightWords.Part("by_direction", code.Substring(0, colon))), "state", loc.T(InsightWords.Part("state", code.Substring(colon + 1)))));
+            return loc.T(InsightWords.Part(tableId, code));
         }
 
         /// <summary>
@@ -174,10 +171,11 @@ namespace Armada.Tui.Screens.Insights
             if (String.IsNullOrEmpty(note)) return "";
             Match hours = Regex.Match(note, @"^Hours are those of (.+)\.$", RegexOptions.CultureInvariant);
             if (hours.Success) return loc.T("Hours are those of {{zone}}.", LocalizationArgs.Of("zone", hours.Groups[1].Value));
-            Match days = Regex.Match(note, @"^Days before (\S+) were not rolled up\.", RegexOptions.CultureInvariant);
-            if (days.Success) return loc.T("Days before {{day}} were not counted yet. They are left out and not taken as zero.", LocalizationArgs.Of("day", days.Groups[1].Value));
-            // The Admiral names a route of the API here; the person at a terminal opens the row.
-            if (note.Contains("GET /api/", StringComparison.Ordinal)) return loc.T("Open a retune to see it beside the revision before it.");
+            Match days = Regex.Match(note, @"^Days before (\S+) were not rolled up\. They are left out, not counted as zero\.$", RegexOptions.CultureInvariant);
+            if (days.Success) return loc.T("Days before {{day}} were not rolled up. They are left out, not counted as zero.", LocalizationArgs.Of("day", days.Groups[1].Value));
+            Match kept = Regex.Match(note, @"^It is measured on rows that are kept for (\d+) days, and the range begins before (\S+)\.$", RegexOptions.CultureInvariant);
+            if (kept.Success) return loc.T("It is measured on rows that are kept for {{days}} days, and the range begins before {{day}}.", LocalizationArgs.Of("days", kept.Groups[1].Value, "day", kept.Groups[2].Value));
+            if (_ScreenNotes.TryGetValue(note, out string? said)) return loc.T(said);
             return loc.T(note);
         }
 
@@ -224,22 +222,29 @@ namespace Armada.Tui.Screens.Insights
         {
             Match measured = _Measured.Match(text);
             if (measured.Success)
-                return loc.T("{{median}} (90th percentile {{p90}}, {{count}} measured)", LocalizationArgs.Of("median", Numbers(loc, measured.Groups[1].Value), "p90", Numbers(loc, measured.Groups[2].Value), "count", Numbers(loc, measured.Groups[3].Value)));
+                return loc.T("{{median}} (90th percentile {{high}}, {{count}} measured)", LocalizationArgs.Of("median", Numbers(loc, measured.Groups[1].Value), "high", Numbers(loc, measured.Groups[2].Value), "count", Numbers(loc, measured.Groups[3].Value)));
             Match part = _Part.Match(text);
             if (!part.Success) return Numbers(loc, text);
-            string counts = Counts(loc, part);
-            if (!part.Groups[4].Success) return counts;
+            string top = Numbers(loc, part.Groups[1].Value);
+            string whole = Numbers(loc, part.Groups[3].Value);
+            bool of = part.Groups[2].Value == "of";
+            if (!part.Groups[4].Success) return Counts(loc, part);
             string inner = part.Groups[4].Value;
-            if (inner == "too few for a rate") return counts + " (" + loc.T(inner) + ")";
-            Match range = Regex.Match(inner, @"^(\S+), (\S+) to (\S+)$", RegexOptions.CultureInvariant);
-            return counts + " (" + (range.Success
-                ? loc.T("{{rate}}, {{low}} to {{high}}", LocalizationArgs.Of("rate", Numbers(loc, range.Groups[1].Value), "low", Numbers(loc, range.Groups[2].Value), "high", Numbers(loc, range.Groups[3].Value)))
-                : Numbers(loc, inner)) + ")";
+            if (inner == "too few for a rate") return loc.T(of ? "{{part}} of {{whole}} (too few for a rate)" : "{{part}} for {{whole}} (too few for a rate)", LocalizationArgs.Of("part", top, "whole", whole));
+            Match range = Regex.Match(inner, @"^(\S+?)%?, (\S+) to (\S+)$", RegexOptions.CultureInvariant);
+            if (!range.Success) return loc.T("{{part}} for {{whole}} ({{rate}})", LocalizationArgs.Of("part", top, "whole", whole, "rate", Numbers(loc, inner)));
+            return loc.T(of ? "{{part}} of {{whole}} ({{rate}}%, {{low}} to {{high}})" : "{{part}} for {{whole}} ({{rate}}, {{low}} to {{high}})",
+                LocalizationArgs.Of("part", top, "whole", whole, "rate", Numbers(loc, range.Groups[1].Value), "low", Numbers(loc, range.Groups[2].Value), "high", Numbers(loc, range.Groups[3].Value)));
+        }
+
+        private static string Estimate(LocalizationService loc, InsightValue value, string text)
+        {
+            return value.Estimated ? loc.T("{{value}} (estimate)", LocalizationArgs.Of("value", text)) : text;
         }
 
         private static string Counts(LocalizationService loc, Match part)
         {
-            return loc.T(part.Groups[2].Value == "of" ? "{{part}} of {{total}}" : "{{part}} for {{total}}", LocalizationArgs.Of("part", Numbers(loc, part.Groups[1].Value), "total", Numbers(loc, part.Groups[3].Value)));
+            return loc.T(part.Groups[2].Value == "of" ? "{{part}} of {{whole}}" : "{{part}} for {{whole}}", LocalizationArgs.Of("part", Numbers(loc, part.Groups[1].Value), "whole", Numbers(loc, part.Groups[3].Value)));
         }
 
         private static string Numbers(LocalizationService loc, string text)

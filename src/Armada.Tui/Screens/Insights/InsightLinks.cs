@@ -41,7 +41,7 @@ namespace Armada.Tui.Screens.Insights
         /// <returns>Route.</returns>
         public static string Scorecard(string employeeId)
         {
-            return Tab("people") + "&range=4w&employeeId=" + Uri.EscapeDataString(employeeId);
+            return Tab("people") + "&range=30d&employeeId=" + Uri.EscapeDataString(employeeId);
         }
 
         /// <summary>

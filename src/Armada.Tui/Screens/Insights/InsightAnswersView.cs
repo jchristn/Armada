@@ -104,7 +104,9 @@ namespace Armada.Tui.Screens.Insights
             int height = surface.Size.Height;
             SurfaceText.FillRect(surface, new Rect(0, 0, width, height), Theme.Text);
             if (width < 10 || height < 1) return;
-            List<List<string>> bodies = Answers.Select(a => TextCells.Wrap(String.Join(" ", a.Lines), width - 2)).ToList();
+            List<List<string>> bodies = Answers.Select(a => Body(a, true, width)).ToList();
+            // When all of it does not fit, every answer stays and only the chosen one says what it rests on.
+            if (bodies.Sum(b => b.Count + 1) > height) bodies = Answers.Select((a, i) => Body(a, i == Cursor, width)).ToList();
             // A blank line between answers is dropped before an answer has to leave the screen.
             int gap = bodies.Sum(b => b.Count + 2) - 1 <= height ? 1 : 0;
             _Tops.Clear();
@@ -145,6 +147,16 @@ namespace Armada.Tui.Screens.Insights
                 SurfaceText.FillRow(surface, 0, height - 1, width, Theme.Text);
                 SurfaceText.Draw(surface, 0, height - 1, "v " + T("more"), Theme.Muted, width);
             }
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static List<string> Body(InsightAnswer answer, bool whole, int width)
+        {
+            string sign = answer.Sign.Length > 0 ? answer.Sign + " " : "";
+            return TextCells.Wrap(sign + String.Join(" ", whole ? answer.Lines : answer.Lines.Take(1)), width - 2);
         }
 
         #endregion

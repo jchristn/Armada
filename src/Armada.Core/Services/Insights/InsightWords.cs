@@ -34,6 +34,74 @@ namespace Armada.Core.Services.Insights
             ["direct"] = "Direct", ["unattributed"] = "Before attribution"
         };
 
+        // The words of the parts that a table counts, by the table without "_trend". The dashboard's lib/insights.ts has the same.
+        private static readonly Dictionary<string, Dictionary<string, string>> _Tables = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal)
+        {
+            ["by_kind"] = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["Proposal"] = "Proposals", ["CliPermission"] = "Command permissions", ["MissionReview"] = "Mission reviews", ["Deployment"] = "Deployments",
+                ["ModelAlert"] = "Model alerts", ["Mission"] = "Missions", ["Voyage"] = "Voyages", ["Conversation"] = "Conversations", ["MergeEntry"] = "Merges",
+                ["Employee"] = "Employees", ["Freeze"] = "Freezes", ["Lineage"] = "Lineages", ["ReleaseApproval"] = "Release approvals", ["Propagation"] = "Dependent updates",
+                ["StandingOrder"] = "Standing Orders", ["Escalation"] = "Escalations", ["Dispute"] = "Disputes", ["Finding"] = "Findings", ["OrgAlert"] = "Organization alerts"
+            },
+            ["by_disposition"] = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["Fixed"] = "Fixed", ["Rejected"] = "Rejected", ["Deferred"] = "Put off", ["Duplicate"] = "Already reported", ["Open"] = "No answer yet"
+            },
+            ["by_level"] = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["Manager"] = "A manager", ["Executive"] = "The root executive", ["Person"] = "A person"
+            },
+            ["by_guard"] = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["LineageWork"] = "Limit: too much work from one start", ["LineageAge"] = "Limit: one piece of work ran too long",
+                ["RootsOpened"] = "Limit: too many new pieces of work in a short time", ["RunsPerDay"] = "Limit: too many runs in one day",
+                ["DelegationDepth"] = "Limit: assignments nested too deep", ["HopLimit"] = "Limit: handed on too many times",
+                ["FanOutWidth"] = "Limit: too many assignments at once", ["ConsultStack"] = "Limit: questions nested too deep", ["ConsultTime"] = "Limit: a question took too long",
+                ["RepeatEscalation"] = "Limit: the same question again", ["ReviewRounds"] = "Limit: too many review rounds", ["NoProgress"] = "Limit: reviews with nothing new",
+                ["PingPong"] = "Limit: back and forth with nothing new", ["ThreadSize"] = "Limit: too many messages in one thread",
+                ["SendRate"] = "Limit: too many messages in a minute", ["WakeRate"] = "Limit: woken too often",
+                ["EscalationServiceTime"] = "Limit: a manager did not answer in time", ["ReEscalation"] = "Limit: a question came back too often",
+                ["InboundPeerRate"] = "Limit: too many tasks from another organization", ["TreeDepth"] = "Limit: too many levels of managers",
+                ["Span"] = "Limit: too many direct reports", ["Headcount"] = "Limit: too many employees", ["HireRate"] = "Limit: too many hires in one day",
+                ["RetuneInterval"] = "Limit: an employee changed again too soon", ["RetuneOscillation"] = "Limit: an employee changed back",
+                ["ShadowReplays"] = "Limit: too many replays in a trial", ["Budget"] = "A budget is used up"
+            },
+            ["by_outcome"] = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["Quiet"] = "Nothing found", ["Acted"] = "Acted", ["Attention"] = "Needs a person", ["Escalated"] = "Passed up", ["Failed"] = "Failed", ["Skipped"] = "Skipped",
+                ["Unreported"] = "Not reported"
+            },
+            ["state"] = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["Submitted"] = "Received", ["Working"] = "Working", ["InputRequired"] = "Needs an answer", ["AuthRequired"] = "Needs approval", ["Completed"] = "Completed",
+                ["Failed"] = "Failed", ["Canceled"] = "Cancelled", ["Rejected"] = "Refused"
+            },
+            ["by_direction"] = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["Inbound"] = "From other teams", ["Outbound"] = "To other teams"
+            },
+            ["tier_regret"] = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["FirstPass"] = "Passed the first time", ["Reworked"] = "Passed after rework", ["TieredUp"] = "Moved up a tier", ["Failed"] = "Failed"
+            },
+            ["by_gate"] = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["CaptainSlot"] = "A free captain", ["EndpointSlot"] = "A free endpoint", ["RuntimeSlot"] = "A free seat of the runtime",
+                ["GlobalSlot"] = "A free seat on the server", ["VesselVoyageSlot"] = "A free voyage on the vessel", ["VoyageMissionSlot"] = "A free mission in the voyage",
+                ["Placement"] = "A computer to run on", ["BranchLock"] = "The branch", ["Dependency"] = "Earlier work", ["Parent"] = "Its parent",
+                ["IntegrationBarrier"] = "Slices to be joined", ["BroadScope"] = "A wide change", ["LaunchBackoff"] = "A pause after a failed start", ["Other"] = "Other"
+            },
+            ["releases"] = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["Completed"] = "Live", ["Failed"] = "Failed", ["Cancelled"] = "Cancelled"
+            },
+            ["allowance"] = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["FiveHours"] = "5-hour window", ["Week"] = "Weekly window"
+            }
+        };
+
         /// <summary>
         /// The short name of a value.
         /// </summary>
@@ -44,6 +112,20 @@ namespace Armada.Core.Services.Insights
         {
             ArgumentNullException.ThrowIfNull(definitionId);
             return _Short.TryGetValue(definitionId, out string? name) ? name : definitionId;
+        }
+
+        /// <summary>
+        /// The words for a part that a table counts, such as "Nothing found" for a quiet wake.
+        /// </summary>
+        /// <param name="table">Table id, such as "by_outcome_trend". "state" stands for the state of a task.</param>
+        /// <param name="code">Code of the part: the key of a row, or the group of a row over time.</param>
+        /// <returns>Words; empty for no code.</returns>
+        public static string Part(string? table, string? code)
+        {
+            string id = (table ?? "").Replace("_trend", "", StringComparison.Ordinal);
+            int colon = code?.IndexOf(':') ?? -1;
+            if (id == "by_state" && colon > 0) return Part("by_direction", code!.Substring(0, colon)) + ": " + Part("state", code.Substring(colon + 1));
+            return code != null && _Tables.TryGetValue(id, out Dictionary<string, string>? words) && words.TryGetValue(code, out string? word) ? word : Part(code);
         }
 
         /// <summary>

@@ -70,7 +70,7 @@ namespace Armada.Tui.Screens.Insights
                 context.Router.ReplaceQuietly(route.Path + RouteMatch.BuildQuery(query));
                 Load();
             };
-            _Controls.Add("Range", RangeField, 14);
+            _Controls.Add("Range", RangeField, 18);
             AddFixed(_Controls, w => _Controls.HeightFor(w));
             _Note.Translate = false;
             AddFixed(_Note, w => _Note.Text.Length > 0 ? 1 : 0);
@@ -108,11 +108,11 @@ namespace Armada.Tui.Screens.Insights
             _ = Task.Run(async () =>
             {
                 string? problem = null;
-                async Task<InsightsReport?> ReadAsync(InsightViewEnum view, string? table)
+                async Task<InsightsReport?> ReadAsync(InsightViewEnum view, string? table, string? over = null)
                 {
                     try
                     {
-                        return await client.Insights.GetAsync(view, new InsightsQuery { Range = range, Table = table, Limit = 200 }).ConfigureAwait(false);
+                        return await client.Insights.GetAsync(view, new InsightsQuery { Range = over ?? range, Table = table, Limit = 200 }).ConfigureAwait(false);
                     }
                     catch (ArmadaApiException ex)
                     {
@@ -123,7 +123,8 @@ namespace Armada.Tui.Screens.Insights
 
                 InsightsReport? attention = await ReadAsync(InsightViewEnum.Attention, "trend").ConfigureAwait(false);
                 InsightsReport? people = await ReadAsync(InsightViewEnum.People, "by_employee").ConfigureAwait(false);
-                InsightsReport? organization = await ReadAsync(InsightViewEnum.Organization, "retunes").ConfigureAwait(false);
+                // A retune is rarer than a week: the last one of a month.
+                InsightsReport? organization = await ReadAsync(InsightViewEnum.Organization, "retunes", "30d").ConfigureAwait(false);
                 InsightsReport? capacity = await ReadAsync(InsightViewEnum.Capacity, null).ConfigureAwait(false);
                 RevisionEffect? effect = null;
                 InsightRow? retune = InsightAnswers.LastRetune(organization);
@@ -142,12 +143,12 @@ namespace Armada.Tui.Screens.Insights
                 Context.Dispatcher.Post(() =>
                 {
                     if (generation != _Generation) return;
-                    _Period = attention ?? people ?? organization ?? capacity;
+                    _Period = attention ?? people ?? capacity;
                     _Note.Text = problem != null ? T(problem) : String.Join(" ", (_Period?.Notes ?? new List<string>()).Select(n => InsightText.Note(Context.Loc, n)));
                     if (_Period == null) return;
                     Answers.SetAnswers(new[]
                     {
-                        InsightAnswers.Attention(Context, attention), InsightAnswers.Struggling(Context, people), InsightAnswers.Retune(Context, organization, effect),
+                        InsightAnswers.Attention(Context, attention, range), InsightAnswers.Struggling(Context, people), InsightAnswers.Retune(Context, organization, effect),
                         InsightAnswers.Waiting(Context, attention), InsightAnswers.Allowance(Context, capacity)
                     }.Select(Keep));
                 });
@@ -171,7 +172,7 @@ namespace Armada.Tui.Screens.Insights
         // The evidence opens over the same range as the answer.
         private InsightAnswer Keep(InsightAnswer answer)
         {
-            if (answer.Route.StartsWith(InsightLinks.Path, StringComparison.Ordinal) && RangeField.Value != InsightRange.All[0].Key) answer.Route += "&range=" + RangeField.Value;
+            if (answer.Route.StartsWith(InsightLinks.Path, StringComparison.Ordinal) && RangeField.Value != InsightRange.All[0].Key && !answer.Route.Contains("&range=", StringComparison.Ordinal)) answer.Route += "&range=" + RangeField.Value;
             return answer;
         }
 

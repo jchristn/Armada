@@ -107,12 +107,12 @@ namespace Armada.Tui.Screens.Activity
         {
             switch (kind)
             {
-                case LineageTimelineKindEnum.Turn: return "Turn";
+                case LineageTimelineKindEnum.Turn: return "Answer";
                 case LineageTimelineKindEnum.Mission: return "Mission";
                 case LineageTimelineKindEnum.Finding: return "Finding";
-                case LineageTimelineKindEnum.Escalation: return "Escalation";
-                case LineageTimelineKindEnum.Guard: return "Limit reached";
-                default: return "A person";
+                case LineageTimelineKindEnum.Escalation: return "Question that went up";
+                case LineageTimelineKindEnum.Guard: return "Stopped by a limit";
+                default: return "A person acted";
             }
         }
 
@@ -189,7 +189,8 @@ namespace Armada.Tui.Screens.Activity
             string to = When(last, days, culture);
             SurfaceText.Draw(surface, time + who, 0, TextCells.Width(from) + TextCells.Width(to) < track ? from + new string(' ', track - TextCells.Width(from) - TextCells.Width(to)) + to : MissionWaitText.Duration((last - first).TotalSeconds), Theme.Muted, track);
             List<string> detail = TextCells.Wrap(Detail(Current!, culture), width).Take(2).ToList();
-            _Rows = Math.Max(1, height - 2 - detail.Count);
+            List<string> legend = Legend(width);
+            _Rows = Math.Max(1, height - 1 - legend.Count - detail.Count);
             if (Cursor < _Scroll) _Scroll = Cursor;
             if (Cursor >= _Scroll + _Rows) _Scroll = Cursor - _Rows + 1;
             _Scroll = Math.Clamp(_Scroll, 0, Math.Max(0, Entries.Count - _Rows));
@@ -203,13 +204,13 @@ namespace Armada.Tui.Screens.Activity
                 SurfaceText.Draw(surface, 0, y, When(entry.StartUtc, days, culture), cursor ? line : Theme.Muted, time - 1);
                 SurfaceText.Draw(surface, time, y, TextCells.Truncate(Who(entry), who - 1), line, who - 1);
                 Span(surface, time + who, y, track, entry, first, last, cursor ? line : Style(entry.Kind));
-                SurfaceText.Draw(surface, time + who + track + 1, y, TextCells.Truncate(Sign(entry.Kind) + " " + What(entry), text), line, text);
+                SurfaceText.Draw(surface, time + who + track + 1, y, TextCells.Truncate(Sign(entry.Kind) + " " + What(entry, false), text), line, text);
             }
 
             int below = height - detail.Count;
-            string more = _Total > Entries.Count ? Localizer.T("The first {{shown}} of {{total}} entries are shown.", LocalizationArgs.Of("shown", Entries.Count, "total", _Total)) : "";
-            string legend = String.Join("  ", Entries.Select(e => e.Kind).Distinct().OrderBy(k => k).Select(k => Sign(k) + " " + T(Word(k))));
-            SurfaceText.Draw(surface, 0, below - 1, more.Length > 0 ? more : legend, Theme.Muted, width);
+            string more = _Total > Entries.Count ? Localizer.T("The first {{shown}} of {{total}} are shown.", LocalizationArgs.Of("shown", Entries.Count, "total", _Total)) : "";
+            if (more.Length > 0) legend = new List<string> { more };
+            for (int i = 0; i < legend.Count; i++) SurfaceText.Draw(surface, 0, below - legend.Count + i, legend[i].Replace('\u00a0', ' '), Theme.Muted, width);
             for (int i = 0; i < detail.Count; i++) SurfaceText.Draw(surface, 0, below + i, detail[i], Theme.Text, width);
         }
 
@@ -225,11 +226,19 @@ namespace Armada.Tui.Screens.Activity
             SurfaceText.Draw(surface, x + from, y, new string(Sign(entry.Kind)[0], to - from + 1), style, to - from + 1);
         }
 
-        private string What(LineageTimelineEntry entry)
+        // The sign of a row says its kind, and the legend says the sign.
+        private string What(LineageTimelineEntry entry, bool kind)
         {
             string word = T(Word(entry.Kind));
             string label = Label(entry);
-            return word + (label.Length == 0 ? "" : ": " + label) + (entry.State.Length == 0 ? "" : ", " + State(entry));
+            return (label.Length == 0 ? word : kind ? word + ": " + label : label) + (entry.State.Length == 0 ? "" : ", " + State(entry));
+        }
+
+        // Signs and their words, in at most two lines; a sign stays with its word.
+        private List<string> Legend(int width)
+        {
+            IEnumerable<string> signs = Entries!.Select(e => e.Kind).Distinct().OrderBy(k => k).Select(k => Sign(k) + " " + T(Word(k)));
+            return TextCells.Wrap(String.Join("  ", signs.Select(s => s.Replace(' ', '\u00a0'))), width).Take(2).ToList();
         }
 
         private string Label(LineageTimelineEntry entry)
@@ -248,11 +257,11 @@ namespace Armada.Tui.Screens.Activity
 
         private string Detail(LineageTimelineEntry entry, CultureInfo culture)
         {
-            List<string> parts = new List<string> { What(entry), Who(entry), Local(entry.StartUtc).ToString("g", culture) };
+            List<string> parts = new List<string> { What(entry, true), Who(entry), Local(entry.StartUtc).ToString("g", culture) };
             bool runs = entry.Kind == LineageTimelineKindEnum.Turn || entry.Kind == LineageTimelineKindEnum.Mission;
             if (entry.EndUtc.HasValue) parts.Add(Localizer.T("took {{time}}", LocalizationArgs.Of("time", MissionWaitText.Duration((entry.EndUtc.Value - entry.StartUtc).TotalSeconds))));
-            else if (runs) parts.Add(T("not finished"));
-            if (entry.Hop.HasValue) parts.Add(Localizer.T("{count, plural, one {# step} other {# steps}} from the request", LocalizationArgs.Of("count", entry.Hop.Value)));
+            else if (runs) parts.Add(T("Still running"));
+            if (entry.Hop.HasValue) parts.Add(Localizer.T("{count, plural, one {# handover} other {# handovers}} since the request", LocalizationArgs.Of("count", entry.Hop.Value)));
             return parts[0] + ". " + String.Join(", ", parts.Skip(1).Where(p => p.Length > 0));
         }
 

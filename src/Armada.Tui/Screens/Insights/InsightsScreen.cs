@@ -177,7 +177,7 @@ namespace Armada.Tui.Screens.Insights
                 Remember();
                 ShowSection();
             };
-            _Controls.Add("Range", RangeField, 14);
+            _Controls.Add("Range", RangeField, 18);
             _Controls.Add("Table", SectionField, 42);
             AddFixed(_Controls, w => _Controls.HeightFor(w));
             _Note.Translate = false;

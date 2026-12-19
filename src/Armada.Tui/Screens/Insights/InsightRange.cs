@@ -17,10 +17,11 @@ namespace Armada.Tui.Screens.Insights
         /// </summary>
         public static readonly IReadOnlyList<KeyValuePair<string, string>> All = new List<KeyValuePair<string, string>>
         {
-            new KeyValuePair<string, string>("7d", "7 days"),
-            new KeyValuePair<string, string>("4w", "4 weeks"),
-            new KeyValuePair<string, string>("90d", "90 days"),
-            new KeyValuePair<string, string>("52w", "52 weeks")
+            new KeyValuePair<string, string>("7d", "Last 7 days"),
+            new KeyValuePair<string, string>("30d", "Last 30 days"),
+            new KeyValuePair<string, string>("12w", "Last 12 weeks"),
+            new KeyValuePair<string, string>("26w", "Last 26 weeks"),
+            new KeyValuePair<string, string>("52w", "Last 52 weeks")
         };
 
         /// <summary>
@@ -31,6 +32,16 @@ namespace Armada.Tui.Screens.Insights
         public static string Of(string? key)
         {
             return All.Any(r => r.Key == key) ? key! : All[0].Key;
+        }
+
+        /// <summary>
+        /// The range before a range, in English words.
+        /// </summary>
+        /// <param name="key">Range.</param>
+        /// <returns>Text, such as "the 7 days before".</returns>
+        public static string Before(string? key)
+        {
+            return "the " + All.First(r => r.Key == Of(key)).Value.Substring("Last ".Length) + " before";
         }
 
         /// <summary>

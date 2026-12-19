@@ -34,10 +34,10 @@ namespace Armada.Tui.Screens.Insights
             ScreenOps.Run(context, () => context.Client.Employees.GetRevisionEffectAsync(employeeId, number), effect =>
             {
                 if (effect == null) return;
-                ViewerModal modal = ScreenOps.ShowText(context, "Effect of the revision", Text(context, effect));
+                ViewerModal modal = ScreenOps.ShowText(context, "Did it help?", Text(context, effect));
                 modal.WidthRatio = 0.9;
                 modal.HeightRatio = 0.9;
-            }, "Could not read what the revision did.");
+            }, "The comparison could not be read.");
         }
 
         /// <summary>
@@ -63,10 +63,11 @@ namespace Armada.Tui.Screens.Insights
             ArgumentNullException.ThrowIfNull(context);
             ArgumentNullException.ThrowIfNull(effect);
             List<string> lines = new List<string> { Title(context, effect) };
-            if (!effect.PreviousNumber.HasValue) lines.Add(context.Loc.T("No revision before it did any work, so there is nothing to compare it with."));
+            if (!effect.PreviousNumber.HasValue) lines.Add(context.Loc.T("Nothing to compare with"));
+            lines.Add(Sentence(context, effect));
             if (effect.Measures.Any(m => IsRate(m))) lines.Add(context.Loc.T("Each scale runs from 0% to 100%. The brackets are the interval the rate lies in."));
-            string before = context.Loc.T("before");
-            string after = context.Loc.T("after");
+            string before = context.Loc.T("Before");
+            string after = context.Loc.T("After");
             int label = Math.Max(TextCells.Width(before), TextCells.Width(after));
             foreach (InsightComparison measure in effect.Measures)
             {
@@ -100,6 +101,26 @@ namespace Armada.Tui.Screens.Insights
             return effect.PreviousNumber.HasValue
                 ? context.Loc.T("{{name}}, revision {{number}} beside revision {{previous}}", LocalizationArgs.Of("name", effect.EmployeeName, "number", effect.Number, "previous", effect.PreviousNumber.Value))
                 : context.Loc.T("{{name}}, revision {{number}}", LocalizationArgs.Of("name", effect.EmployeeName, "number", effect.Number));
+        }
+
+        /// <summary>
+        /// Whether the revision helped, in one sentence.
+        /// </summary>
+        /// <param name="context">Context.</param>
+        /// <param name="effect">Effect.</param>
+        /// <returns>Sentence.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static string Sentence(TuiContext context, RevisionEffect effect)
+        {
+            ArgumentNullException.ThrowIfNull(context);
+            ArgumentNullException.ThrowIfNull(effect);
+            string Names(InsightVerdictEnum verdict) => String.Join(", ", effect.Measures.Where(m => m.Verdict == verdict).Select(m => InsightText.Name(context.Loc, m.DefinitionId)));
+            string better = Names(InsightVerdictEnum.Better);
+            string worse = Names(InsightVerdictEnum.Worse);
+            if (better.Length > 0 && worse.Length > 0) return context.Loc.T("In part. Better: {{better}}. Worse: {{worse}}.", LocalizationArgs.Of("better", better, "worse", worse));
+            if (better.Length > 0) return context.Loc.T("Yes. Better: {{better}}.", LocalizationArgs.Of("better", better));
+            if (worse.Length > 0) return context.Loc.T("No. Worse: {{worse}}.", LocalizationArgs.Of("worse", worse));
+            return context.Loc.T("It is too early to say. There is no measurable change yet.");
         }
 
         private static bool IsRate(InsightComparison measure)

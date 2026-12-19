@@ -23,6 +23,11 @@ namespace Armada.Tui.Screens.Insights
         public string Route { get; set; } = InsightLinks.Path;
 
         /// <summary>
+        /// Sign before the answer: "+" for good news, "!" for something to look at, empty for neither. The words say it too.
+        /// </summary>
+        public string Sign { get; set; } = "";
+
+        /// <summary>
         /// English label of the evidence.
         /// </summary>
         public string Evidence { get; init; } = "";

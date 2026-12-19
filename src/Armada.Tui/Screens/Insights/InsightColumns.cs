@@ -154,10 +154,10 @@ namespace Armada.Tui.Screens.Insights
             if (table.Rows.All(r => String.IsNullOrEmpty(r.Group))) return null;
             switch (table.Id)
             {
-                case "allowance": return new GridColumn<InsightRow>("group", "Window", r => context.Loc.T(InsightWords.Part(r.Group))) { MinWidth = 8, Sortable = true };
+                case "allowance": return new GridColumn<InsightRow>("group", "Window", r => InsightText.Part(context, "allowance", r.Group, null)) { MinWidth = 13, Sortable = true };
                 case "tier_regret": return new GridColumn<InsightRow>("group", "Tier", r => context.Loc.T(InsightWords.Part(r.Group))) { MinWidth = 9, Sortable = true };
                 case "allowance_share": return new GridColumn<InsightRow>("group", "Login", r => LoginName(section.Report, r.Group)) { MinWidth = 14, Sortable = true };
-                case "releases": return new GridColumn<InsightRow>("group", "State", r => EnumWords.Say(context.Loc, r.Group)) { MinWidth = 9, Sortable = true };
+                case "releases": return new GridColumn<InsightRow>("group", "State", r => InsightText.Part(context, "releases", r.Group, null)) { MinWidth = 9, Sortable = true };
                 case "by_lineage": return new GridColumn<InsightRow>("group", "Opened by", r => Enum.TryParse(r.Group, out LineageRootKindEnum kind) ? context.Loc.T(LineageText.Root(kind)) : "") { MinWidth = 12, Sortable = true };
                 case "by_employee":
                 case "by_subtree":

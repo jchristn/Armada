@@ -25,9 +25,13 @@ namespace Armada.Tui.Services
 
         #region Private-Members
 
-        private static readonly Dictionary<InsightViewEnum, string> _Asked = new Dictionary<InsightViewEnum, string>
+        private static readonly Dictionary<InsightViewEnum, string[]> _Asked = new Dictionary<InsightViewEnum, string[]>
         {
-            [InsightViewEnum.Feedback] = "by_disposition", [InsightViewEnum.Guards] = "by_guard", [InsightViewEnum.Wakes] = "by_outcome", [InsightViewEnum.A2a] = "by_state", [InsightViewEnum.Publishing] = "trend"
+            [InsightViewEnum.Feedback] = new[] { "by_disposition", "findingsRaised", "reviewerCatchRate" },
+            [InsightViewEnum.Guards] = new[] { "by_guard", "guardTrips", "lineagesFrozen" },
+            [InsightViewEnum.Wakes] = new[] { "by_outcome", "wakes" },
+            [InsightViewEnum.A2a] = new[] { "by_state", "remoteTasks", "consults", "messages" },
+            [InsightViewEnum.Publishing] = new[] { "trend", "releaseSuccess" }
         };
 
         private readonly TuiContext _Context;
@@ -73,12 +77,12 @@ namespace Armada.Tui.Services
             _ = Task.Run(async () =>
             {
                 HashSet<InsightViewEnum> empty = new HashSet<InsightViewEnum>();
-                foreach (KeyValuePair<InsightViewEnum, string> asked in _Asked)
+                foreach (KeyValuePair<InsightViewEnum, string[]> asked in _Asked)
                 {
                     try
                     {
-                        InsightsReport? report = await client.Insights.GetAsync(asked.Key, new InsightsQuery { Range = "90d", Table = asked.Value, Limit = 1 }).ConfigureAwait(false);
-                        if (report != null && !report.Values.Values.Any(v => v.Numerator > 0 || v.Denominator > 0)) empty.Add(asked.Key);
+                        InsightsReport? report = await client.Insights.GetAsync(asked.Key, new InsightsQuery { Range = "30d", Table = asked.Value[0], Limit = 1 }).ConfigureAwait(false);
+                        if (report != null && !asked.Value.Skip(1).Any(id => Counted(report.Values.GetValueOrDefault(id)))) empty.Add(asked.Key);
                     }
                     catch (ArmadaApiException)
                     {
@@ -93,6 +97,16 @@ namespace Armada.Tui.Services
                     Changed?.Invoke();
                 });
             });
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        // A rate over nothing and an unavailable value are no data.
+        private static bool Counted(InsightValue? value)
+        {
+            return value != null && !value.Unavailable && (value.Denominator ?? value.Numerator ?? 0) > 0;
         }
 
         #endregion
