@@ -297,7 +297,7 @@ without a declaration requires a global admin. The complete per-route list is th
 | `/api/v1/server/rollback` | POST | AdminOnly | Roll back the last rebuild |
 | `/api/v1/account/password` | PUT | Authenticated | Change the caller's password (current password required) and end their other sessions |
 | `/api/v1/check-runs`, `/api/v1/check-runs/import`, `/api/v1/check-runs/sync/github-actions`, `/api/v1/check-runs/{id}/retry` | POST | TenantAdmin | Check runs execute shell commands (`DELETE /api/v1/check-runs/{id}` is also TenantAdmin) |
-| `/api/v1/harbors/{id}/probe` | POST | TenantAdmin | Runs a command on the Harbor host |
+| `/api/v1/harbors/{id}/probe` | POST | TenantAdmin | Runs a listed version or status command on the Harbor host: only for the Harbor's owner or a server admin |
 | `/api/v1/harbors/{id}/jobs/{jobId}/stop` | POST | TenantAdmin | Stops a job on the Harbor host |
 | `/api/v1/workspace/vessels/{vesselId}/exec` | POST | TenantAdmin | Writes an `audit.command` event |
 | `/api/v1/workspace/vessels/{vesselId}/open-terminal` | POST | Authenticated | Opens a terminal window: on a Harbor only for its owner or an admin of its tenant, on the Admiral's computer only for an admin calling from that computer |
@@ -8735,7 +8735,11 @@ Disable one Harbor. A disabled Harbor keeps its docks but receives no new missio
 
 Run a one-off host command on a connected Harbor over its link and return the result, verifying the end-to-end server-issues-work / Harbor-replies loop. Defaults to `git --version`.
 
-**Permission:** TenantAdmin
+**Permission:** TenantAdmin, and only the Harbor's owner or a server admin (2.0.0): another tenant admin gets `403` with `Data.Code` `HarborOwnerOnly`.
+
+A probe runs one of these commands and nothing else: `git --version`, `gh --version`, `gh auth status`, or `--version` of a
+runtime's CLI (`claude`, `codex`, `gemini`, `agy`, `cursor-agent`, `opencode`, `pi`, `mux`). It runs in the Harbor's default
+directory, for at most 60 seconds.
 
 **Request Body:** `HarborProbeRequest` (optional)
 
@@ -8743,11 +8747,13 @@ Run a one-off host command on a connected Harbor over its link and return the re
 |---|---|---|---|
 | `Executable` | string | no | Executable to run on the Harbor host (default: `git`) |
 | `Arguments` | array | no | Command-line arguments (default: `["--version"]`) |
-| `WorkingDirectory` | string | no | Working directory on the Harbor host, or empty for the Harbor's default |
-| `TimeoutMs` | int | no | Timeout in milliseconds (default: `15000`) |
+| `WorkingDirectory` | string | no | Must be empty: the probe runs in the Harbor's default directory |
+| `TimeoutMs` | int | no | Timeout in milliseconds, from 1 to 60000 (default: `15000`) |
 
 - Response: `200 OK` - `HostCommandResult`
-- Errors: `404 Not Found`; `409 Conflict` when the Harbor is not connected (no link to probe over)
+- Errors: `400 Bad Request` for a command off the list, a working directory, or a timeout outside 1 to 60000; `403 Forbidden`
+  when the caller neither owns the Harbor nor is a server admin; `404 Not Found`; `409 Conflict` when the Harbor is not
+  connected (no link to probe over)
 
 #### GET /api/v1/harbors/{id}/jobs
 

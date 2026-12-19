@@ -29,7 +29,8 @@ an employee that directs others is parked as `WaitingForApproval` with a proposa
 `AuthorityRequired`, and the error names what is missing and who could approve it.
 
 People's own calls skip all of this. A person, or a token of a person, may do what their role allows, except the acts that
-need a signed-in person (below).
+need a signed-in person (below), and a command on a Harbor's host (`POST /api/v1/harbors/{id}/probe`), which only the
+Harbor's owner or a server administrator may run (`HarborOwnerOnly`).
 
 ## Kinds
 

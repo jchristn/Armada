@@ -436,7 +436,8 @@ Harbor registrations are managed through the same REST and MCP surfaces as the r
 
 Over REST, the routes live under `/api/v1/harbors`: list, register, read, update, delete,
 enable/disable, `POST /api/v1/harbors/{id}/probe`, which runs a one-off host command (default `git --version`) on a
-connected Harbor over its link, and `GET /api/v1/harbors/{id}/jobs` with `POST /api/v1/harbors/{id}/jobs/{jobId}/stop`
+connected Harbor over its link (only for the Harbor's owner or a server admin, and only `git --version`, `gh --version`,
+`gh auth status` or a runtime CLI's `--version`, for at most 60 seconds), and `GET /api/v1/harbors/{id}/jobs` with `POST /api/v1/harbors/{id}/jobs/{jobId}/stop`
 (see [Stopping a job directly](#stopping-a-job-directly)). They are documented with request and response shapes in
 [REST_API.md](REST_API.md#harbors). Only `name`, `maxConcurrentJobs`, and `enabled` are operator-editable;
 everything else (`connectionStatus`, `lastSeenUtc`, `protocolVersion`, `osPlatform`, `architecture`) is
