@@ -23,6 +23,9 @@ namespace Test.Shared.Infrastructure
         private readonly IsolatedTestDatabase _Database;
         private readonly CancellationToken _Token;
 
+        // 1.x never created the planning tables on PostgreSQL.
+        private bool _HasPlanning => _Database.Type == DatabaseTypeEnum.Sqlite;
+
         private UpgradeScaleSeed(IsolatedTestDatabase database, CancellationToken token)
         {
             _Database = database;
@@ -89,8 +92,8 @@ namespace Test.Shared.Infrastructure
             string no = Bool("1 = 0");
             int voyages = missions / 10 / _Pool * _Pool + _Pool;
             string persona = "CASE i % 4 WHEN 0 THEN 'Worker' WHEN 1 THEN 'Judge' WHEN 2 THEN 'Architect' ELSE " + Name("scale-persona-", Pool("i")) + " END";
-            await InsertAsync("voyages", voyages, "id, tenant_id, user_id, title, status, created_utc, completed_utc, last_update_utc, auto_push, source_planning_session_id, source_planning_message_id",
-                "'vyg_scale_' || i, " + Tenant("i") + ", 'usr_scale_' || " + Pool("i") + ", 'Scale voyage ' || i, 'Complete', " + _Day + ", " + _Day + ", " + _Day + ", " + yes + ", CASE WHEN i <= " + _Pool + " THEN 'pls_scale_' || i ELSE NULL END, CASE WHEN i <= " + _Pool + " THEN 'psm_scale_' || i ELSE NULL END").ConfigureAwait(false);
+            await InsertAsync("voyages", voyages, "id, tenant_id, user_id, title, status, created_utc, completed_utc, last_update_utc, auto_push" + (_HasPlanning ? ", source_planning_session_id, source_planning_message_id" : ""),
+                "'vyg_scale_' || i, " + Tenant("i") + ", 'usr_scale_' || " + Pool("i") + ", 'Scale voyage ' || i, 'Complete', " + _Day + ", " + _Day + ", " + _Day + ", " + yes + (_HasPlanning ? ", CASE WHEN i <= " + _Pool + " THEN 'pls_scale_' || i ELSE NULL END, CASE WHEN i <= " + _Pool + " THEN 'psm_scale_' || i ELSE NULL END" : "")).ConfigureAwait(false);
             await InsertAsync("missions", missions, "id, tenant_id, user_id, voyage_id, vessel_id, captain_id, title, description, status, created_utc, completed_utc, last_update_utc, persona, captain_target_kind, captain_target_captain_id, captain_target_source, stage_overrun_action, notes_json",
                 "'msn_scale_' || i, " + Tenant("i") + ", 'usr_scale_' || " + Pool("i") + ", 'vyg_scale_' || ((i - 1) % " + voyages + " + 1), 'vsl_scale_' || " + Pool("i") + ", 'cpt_scale_' || " + Pool("i") + ", 'Scale mission ' || i, 'A description of ordinary length for mission ' || i || ', with a few words more.', 'Complete', "
                 + _Day + ", " + _Day + ", " + _Day + ", " + persona + ", CASE WHEN i % 9 = 0 THEN 'Captain' ELSE NULL END, CASE WHEN i % 9 = 0 THEN 'cpt_scale_' || " + Pool("i") + " ELSE NULL END, CASE WHEN i % 9 = 0 THEN 'Persona' ELSE NULL END, CASE WHEN i % 9 = 1 THEN 'RerouteThenEscalate' ELSE NULL END, "
@@ -113,12 +116,16 @@ namespace Test.Shared.Infrastructure
             string yes = Bool("1 = 1");
             string no = Bool("1 = 0");
             int threads = missions / 10 / _Pool * _Pool + _Pool;
-            await InsertAsync("planning_sessions", _Pool * 2, "id, tenant_id, user_id, captain_id, vessel_id, title, status, created_utc, last_update_utc",
-                "'pls_scale_' || i, CASE WHEN i = " + (_Pool * 2) + " THEN NULL ELSE " + Tenant("i") + " END, CASE WHEN i % 5 = 0 THEN NULL ELSE 'usr_scale_' || " + Pool("i") + " END, 'cpt_scale_' || " + Pool("i") + ", 'vsl_scale_' || " + Pool("i") + ", 'Scale session ' || i, 'Stopped', " + _Day + ", " + _Day).ConfigureAwait(false);
-            await InsertAsync("planning_session_messages", missions, "id, planning_session_id, tenant_id, user_id, role, sequence, content, is_selected_for_dispatch, created_utc, last_update_utc",
-                "'psm_scale_' || i, 'pls_scale_' || ((i - 1) % " + (_Pool * 2) + " + 1), " + Tenant("i") + ", NULL, CASE WHEN i % 2 = 0 THEN 'Assistant' ELSE 'User' END, (i - 1) / " + (_Pool * 2) + " + 1, 'Planning text ' || i, " + no + ", " + _Day + ", " + _Day).ConfigureAwait(false);
+            if (_HasPlanning)
+            {
+                await InsertAsync("planning_sessions", _Pool * 2, "id, tenant_id, user_id, captain_id, vessel_id, title, status, created_utc, last_update_utc",
+                    "'pls_scale_' || i, CASE WHEN i = " + (_Pool * 2) + " THEN NULL ELSE " + Tenant("i") + " END, CASE WHEN i % 5 = 0 THEN NULL ELSE 'usr_scale_' || " + Pool("i") + " END, 'cpt_scale_' || " + Pool("i") + ", 'vsl_scale_' || " + Pool("i") + ", 'Scale session ' || i, 'Stopped', " + _Day + ", " + _Day).ConfigureAwait(false);
+                await InsertAsync("planning_session_messages", missions, "id, planning_session_id, tenant_id, user_id, role, sequence, content, is_selected_for_dispatch, created_utc, last_update_utc",
+                    "'psm_scale_' || i, 'pls_scale_' || ((i - 1) % " + (_Pool * 2) + " + 1), " + Tenant("i") + ", NULL, CASE WHEN i % 2 = 0 THEN 'Assistant' ELSE 'User' END, (i - 1) / " + (_Pool * 2) + " + 1, 'Planning text ' || i, " + no + ", " + _Day + ", " + _Day).ConfigureAwait(false);
+            }
+
             await InsertAsync("objectives", _Pool * 2, "id, tenant_id, user_id, title, planning_session_ids_json, refinement_session_ids_json, created_utc, last_update_utc",
-                "'obj_scale_' || i, " + Tenant("i") + ", 'usr_scale_' || " + Pool("i") + ", 'Scale objective ' || i, CASE i % 4 WHEN 0 THEN NULL WHEN 1 THEN '[]' ELSE '[\"pls_scale_' || i || '\"]' END, CASE WHEN i <= " + _Pool + " THEN '[\"ors_scale_' || i || '\"]' ELSE NULL END, " + _Day + ", " + _Day).ConfigureAwait(false);
+                "'obj_scale_' || i, " + Tenant("i") + ", 'usr_scale_' || " + Pool("i") + ", 'Scale objective ' || i, " + (_HasPlanning ? "CASE i % 4 WHEN 0 THEN NULL WHEN 1 THEN '[]' ELSE '[\"pls_scale_' || i || '\"]' END" : "NULL") + ", CASE WHEN i <= " + _Pool + " THEN '[\"ors_scale_' || i || '\"]' ELSE NULL END, " + _Day + ", " + _Day).ConfigureAwait(false);
             await InsertAsync("objective_refinement_sessions", _Pool, "id, objective_id, tenant_id, user_id, captain_id, title, status, created_utc, last_update_utc",
                 "'ors_scale_' || i, 'obj_scale_' || i, " + Tenant("i") + ", 'usr_scale_' || i, 'cpt_scale_' || i, 'Scale refinement ' || i, 'Stopped', " + _Day + ", " + _Day).ConfigureAwait(false);
             await InsertAsync("objective_refinement_messages", _Pool * 5, "id, objective_refinement_session_id, objective_id, tenant_id, role, sequence, content, is_selected, created_utc, last_update_utc",
