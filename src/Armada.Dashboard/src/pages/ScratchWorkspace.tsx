@@ -158,7 +158,7 @@ export default function ScratchWorkspace() {
                 {found.matches.length === 0 && <li className="text-dim">{t('Nothing found.')}</li>}
                 {found.matches.map((match) => <li key={`${match.path}-${match.lineNumber}`}><button type="button" className="workspace-tree-entry" onClick={() => choose(match.path)}><span data-i18n-skip="true">{match.path}:{match.lineNumber}</span></button></li>)}
               </ul>
-            ) : !root ? <LoadingState /> : root.length === 0 ? <p className="text-dim">{t('The directory is empty.')}</p>
+            ) : !root ? (error ? <button type="button" className="btn btn-sm" onClick={() => void load()}>{t('Retry')}</button> : <LoadingState />) : root.length === 0 ? <p className="text-dim">{t('The directory is empty.')}</p>
               : <WorkspaceTree entriesByDirectory={entries} expandedPaths={expanded} activePath={file?.path ?? null} selectedPaths={[]} loadingDirectories={loadingPaths} onToggleDirectory={(path) => void toggle(path)} onOpenFile={choose} onViewMetadata={setMetadata} />}
           </aside>
           <section className="workspace-pane workspace-pane-center" aria-busy={opening !== null}>

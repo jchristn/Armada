@@ -199,7 +199,7 @@ namespace Armada.Core.Services
             {
                 try
                 {
-                    await Processes.RunGitAsync(worktreePath, token, "push", "origin", commitHash + ":refs/heads/" + targetBranch).ConfigureAwait(false);
+                    await Processes.PushAsync(worktreePath, token, "origin", commitHash + ":refs/heads/" + targetBranch).ConfigureAwait(false);
                     return;
                 }
                 catch (GitCommandException)
@@ -636,7 +636,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(branchName)) throw new ArgumentNullException(nameof(branchName));
 
             _Logging.Debug(_Header + "pushing branch " + branchName + " to " + remoteName + " from " + repoPath);
-            await Processes.RunGitAsync(repoPath, "push", remoteName, "refs/heads/" + branchName + ":refs/heads/" + branchName).ConfigureAwait(false);
+            await Processes.PushAsync(repoPath, token, remoteName, "refs/heads/" + branchName + ":refs/heads/" + branchName).ConfigureAwait(false);
         }
 
         /// <summary>

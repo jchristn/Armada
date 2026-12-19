@@ -188,6 +188,9 @@ describe('work helpers', () => {
       { id: '1', status: 'Complete' }, { id: '2', status: 'Failed' }, { id: '3', status: 'InProgress' }, { id: '4', status: 'Pending' },
     ] })).toEqual({ total: 4, done: 2, failed: 1, percent: 50 });
     expect(workProgress({ entityType: 'Voyage', entityId: 'v', status: 'x', counts: { complete: 3, inProgress: 1 } })).toMatchObject({ total: 4, done: 3 });
+    // Work that rests on its branch is finished once the voyage is; until then a later stage may still run on it.
+    expect(workProgress({ entityType: 'Voyage', entityId: 'v', status: 'Complete', counts: { workProduced: 1 } })).toMatchObject({ total: 1, done: 1 });
+    expect(workProgress({ entityType: 'Voyage', entityId: 'v', status: 'InProgress', counts: { workProduced: 1 } })).toMatchObject({ total: 1, done: 0 });
     expect(workProgress({ entityType: 'Job', entityId: 'j', status: 'Running', totalCount: 10, completedCount: 4 })).toMatchObject({ percent: 40 });
     expect(workProgress({ entityType: 'Job', entityId: 'j', status: 'Running' })).toBeNull();
   });

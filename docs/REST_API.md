@@ -3704,7 +3704,7 @@ A voyage is a batch of related missions tracked together.
 
 #### Per-run approvals
 
-Dispatch and Apply Fleet Action offer **Approve all**, an approval countdown (10–3600 seconds, initially 600), and a default answer (**Deny** initially, or **Approve**). These cover tool permissions and human mission reviews. Automated checks, endpoint tool restrictions, tenant boundaries, landing modes, merge policies, and deployment approvals continue to apply.
+Dispatch and Apply Fleet Action offer **Approve all** and, when you ask for a limit, an approval countdown (10–3600 seconds, initially 600) with a default answer (**Deny** initially, or **Approve**). The dashboard sends nothing until you choose one of them: a mission review then waits for `ReviewTimeoutMinutes`, and its work is kept. These cover tool permissions and human mission reviews. Automated checks, endpoint tool restrictions, tenant boundaries, landing modes, merge policies, and deployment approvals continue to apply.
 
 Pass this optional object as `ApprovalOptions` in `POST /api/v1/voyages`, or as `Overrides.ApprovalOptions` when starting a saved/ad hoc fleet action:
 

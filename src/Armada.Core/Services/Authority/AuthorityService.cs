@@ -525,6 +525,7 @@ namespace Armada.Core.Services.Authority
                 Payload = System.Text.Json.JsonSerializer.Serialize(new AuthorityEventPayload { ItemId = item.Id, Kind = item.Kind, UserId = item.GrantedByUserId })
             };
             await _Database.Events.CreateAsync(notice, token).ConfigureAwait(false);
+            _Database.Changes.Raise(new RecordChange(RecordChange.AuthorityChanged, item.TenantId, item.Id, item.EmployeeId));
         }
 
         // The narrowest item that would cover the act: the first name of each thing it concerns.

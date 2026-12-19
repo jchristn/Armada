@@ -81,6 +81,7 @@ namespace Armada.Server
             ReleasePipelineService releases = components.Releases ?? throw new InvalidOperationException("The release pipeline was not built.");
             components.CliPermissions.PublishStage = releases.Parts.Gate;
             if (components.Publishing != null) components.Publishing.Posts.Redactor = components.SecretText;
+            components.Database.Changes.OnChanged = change => components.WebSocketHub?.BroadcastRecordChange(change);
             releases.Parts.Events.OnEvent = evt =>
             {
                 components.WebSocketHub?.BroadcastToTenant(evt.TenantId, evt.EventType, new

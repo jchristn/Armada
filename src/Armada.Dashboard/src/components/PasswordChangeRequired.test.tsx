@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { AuthProvider } from '../context/AuthContext';
+import { AuthProvider, useAuth } from '../context/AuthContext';
 import ProtectedRoute from './ProtectedRoute';
 import { changePassword, signOut, whoami } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
@@ -18,7 +18,7 @@ const localeValue = {
   locale: 'en',
 };
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
-vi.mock('./LoginFlow', () => ({ default: () => <div>login</div> }));
+vi.mock('./LoginFlow', () => ({ default: function Login() { const { login } = useAuth(); return <button onClick={() => void login('tok', 'made-by-armada')}>login</button>; } }));
 
 function renderProtected() {
   return render(
@@ -47,6 +47,25 @@ describe('PasswordChangeRequired', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('dashboard content')).toBeInTheDocument();
     expect(changePassword).toHaveBeenCalledWith({ NewPassword: 'a-long-one' });
+  });
+
+  it('offers another password after the first sign-in with a generated one, which may stay', async () => {
+    localStorage.clear();
+    vi.mocked(whoami).mockResolvedValue({ ...me, passwordChangeRequired: false } as never);
+    const { unmount } = renderProtected();
+    fireEvent.click(await screen.findByRole('button', { name: 'login' }));
+    fireEvent.change(await screen.findByLabelText('New password'), { target: { value: 'a-long-one' } });
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'a-long-one' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('dashboard content')).toBeInTheDocument();
+    expect(changePassword).toHaveBeenLastCalledWith({ CurrentPassword: 'made-by-armada', NewPassword: 'a-long-one' });
+    unmount();
+
+    localStorage.clear();
+    renderProtected();
+    fireEvent.click(await screen.findByRole('button', { name: 'login' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep the password I used' }));
+    expect(await screen.findByText('dashboard content')).toBeInTheDocument();
   });
 
   it('ends the session on the Admiral when the person signs out', async () => {

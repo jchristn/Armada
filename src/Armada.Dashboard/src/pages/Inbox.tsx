@@ -16,6 +16,7 @@ import AutoRefreshSelect from '../components/shared/AutoRefreshSelect';
 import { useAutoRefresh } from '../lib/useAutoRefresh';
 import { inboxItemDetail, inboxItemTitle } from '../lib/deploymentApprovalLabel';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
+import { ErrorState } from '../components/shared/StateBlocks';
 import { CLI_PERMISSION_EVENT_PREFIX } from '../lib/cliPermissions';
 import PendingApprovals, { isCardItem } from '../components/approvals/PendingApprovals';
 import CliPermissionCountdown from '../components/cliPermissions/CliPermissionCountdown';
@@ -46,7 +47,12 @@ export default function Inbox() {
   const [items, setItems] = useState<InboxItem[]>([]);
   // The first load has finished; until then the counts are unknown (not 0). Refreshes keep the shown values.
   const [loaded, setLoaded] = useState(false);
+  // A read that worked once. Without it an empty list means that nobody knows, not that nothing waits.
+  const [known, setKnown] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  // What an answer or a retry ran into. A refresh of the list leaves it: only the person closes it.
   const [error, setError] = useState('');
+  const [retrying, setRetrying] = useState<string | null>(null);
   // The item whose answer is on its way, so it is not sent twice.
   const [answering, setAnswering] = useState<string | null>(null);
 
@@ -58,9 +64,10 @@ export default function Inbox() {
     try {
       const result = await getInbox();
       setItems(result || []);
-      setError('');
+      setKnown(true);
+      setLoadError('');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('Failed to load inbox.'));
+      setLoadError(apiErrorMessage(err, t('Failed to load inbox.')));
     } finally {
       setLoaded(true);
     }
@@ -118,13 +125,15 @@ export default function Inbox() {
   // A failed landing (often the host blocking it: a dirty checkout, a held lock) is fixed outside Armada and then
   // retried, so the inbox offers the retry directly.
   async function retryLanding(missionId: string) {
+    setRetrying(missionId);
     try {
       await retryMissionLanding(missionId);
       pushToast('success', t('Landing succeeded! Mission status updated.'));
     } catch (err: unknown) {
       setError(apiErrorMessage(err, t('Landing failed.')));
     }
-    void load();
+    await load();
+    setRetrying(null);
   }
 
   // What a wake raised holds its standing order until a person answers: resume puts it back on its schedule, pause stops it.
@@ -215,10 +224,11 @@ export default function Inbox() {
               <button
                 type="button"
                 className="btn btn-sm btn-primary"
+                disabled={retrying === item.entityId}
                 onClick={(e) => { e.stopPropagation(); void retryLanding(item.entityId as string); }}
                 title={t('Rebase the mission branch onto its target branch and land it using the vessel\'s landing mode (merge, pull request or merge queue).')}
               >
-                {t('Retry Landing')}
+                {retrying === item.entityId ? t('Landing...') : t('Retry Landing')}
               </button>
             )}
             {(item.kind === INBOX_KINDS.failed || item.kind === INBOX_KINDS.landingFailed) && item.entityId && (
@@ -326,23 +336,24 @@ export default function Inbox() {
       />
 
       <ErrorModal error={error} onClose={() => setError('')} />
+      {loadError && <ErrorState message={loadError} onRetry={() => void load()} />}
 
       {(tier || kindText) && <p className="alert alert-info" role="note">{t('Only: {{name}}', { name: [tier && t(tier.label), kindText && t(kindText)].filter(Boolean).join(', ') })} <button type="button" className="btn btn-sm" onClick={showAll}>{t('Show all')}</button></p>}
 
-      {wanted && loaded && !error && !wantedHere && <AnsweredItemNote itemId={wanted} />}
+      {wanted && known && !loadError && !wantedHere && <AnsweredItemNote itemId={wanted} />}
 
       <div className="playbook-overview-grid">
         <div className="card playbook-overview-card">
           <span title={t('Everything waiting on a decision or intervention from you.')}>{t('Total')}</span>
-          <strong><LoadingValue loading={!loaded}>{listed.length}</LoadingValue></strong>
+          <strong><LoadingValue loading={!loaded}>{known ? listed.length : '-'}</LoadingValue></strong>
         </div>
         <div className="card playbook-overview-card">
           <span title={t('Items blocking work now, such as a failed landing or merge, or an overdue review.')}>{t('Critical')}</span>
-          <strong style={{ color: severityColor('Critical') }}><LoadingValue loading={!loaded}>{counts.critical}</LoadingValue></strong>
+          <strong style={{ color: severityColor('Critical') }}><LoadingValue loading={!loaded}>{known ? counts.critical : '-'}</LoadingValue></strong>
         </div>
         <div className="card playbook-overview-card">
           <span title={t('Items that need attention soon, such as a failed mission, a stalled captain or a review waiting for you.')}>{t('Warning')}</span>
-          <strong style={{ color: severityColor('Warning') }}><LoadingValue loading={!loaded}>{counts.warning}</LoadingValue></strong>
+          <strong style={{ color: severityColor('Warning') }}><LoadingValue loading={!loaded}>{known ? counts.warning : '-'}</LoadingValue></strong>
         </div>
         <div className="card playbook-overview-card">
           <span title={t('Dashboard notifications you have not read yet. They are kept in this browser only.')}>{t('Unread alerts')}</span>
@@ -351,8 +362,8 @@ export default function Inbox() {
       </div>
 
       <div ref={listRef}>
-      {!loaded ? (
-        <LoadingIndicator compact label={t('Loading...')} />
+      {!known ? (
+        !loaded && <LoadingIndicator compact label={t('Loading...')} />
       ) : listed.length === 0 && items.length > 0 ? (
         <div className="playbook-empty-state"><span>{t('Nothing matches this filter.')}</span></div>
       ) : listed.length === 0 ? (
