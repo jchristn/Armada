@@ -6,7 +6,7 @@ export interface BannerLink {
 }
 
 export interface AccountBannerInfo {
-  kind: 'suspended' | 'pendingDeletion' | 'pastDue';
+  kind: 'suspended' | 'pendingDeletion' | 'pastDue' | 'reopened';
   tone: 'error' | 'warning';
   title: string;
   detail: string | null;
@@ -43,6 +43,11 @@ export function accountBanner(session: SessionInfo | null, config: PortalConfig 
         : (isAdmin ? 'Check the subscription and payment method to restore access.' : 'Ask a tenant admin to restore access.'),
       links,
     };
+  }
+
+  // The session was opened while the account was closed and stays limited: only a new sign-in opens every page.
+  if (session.Restricted) {
+    return { kind: 'reopened', tone: 'warning', title: 'Your account is active again.', detail: 'Sign in again to open every page.', links: [] };
   }
 
   if (session.SubscriptionStatus === 'PastDue' || session.SubscriptionStatus === 'Unpaid') {

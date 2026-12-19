@@ -79,7 +79,7 @@ export function Subscription() {
       <section className="card" aria-labelledby="sub-summary">
         <h2 id="sub-summary">Current plan</h2>
         <dl className="details">
-          <dt>Plan</dt><dd>{current?.DisplayName ?? sub.PlanName}{current ? ` (${priceText(current)})` : ''}</dd>
+          <dt>Plan</dt><dd>{current?.DisplayName ?? sub.PlanName}{current && current.MonthlyPriceCents > 0 ? ` (${priceText(current)})` : ''}</dd>
           <dt>Status</dt><dd><StatusTag value={sub.Status} /></dd>
           {sub.CurrentPeriodEndUtc && <><dt>{sub.CancelAtPeriodEnd ? 'Ends' : 'Renews'}</dt><dd>{formatDate(sub.CurrentPeriodEndUtc)}</dd></>}
         </dl>
@@ -98,6 +98,7 @@ export function Subscription() {
 
       <section className="card" aria-labelledby="sub-usage">
         <h2 id="sub-usage">Usage and limits</h2>
+        {!u && !admin && <p className="dim small">What the account uses is shown to a tenant admin.</p>}
         <div className="meters">
           <Meter label="Users" used={u?.Users} limit={e?.MaxUsers} />
           <Meter label="Captains" used={u?.Captains} limit={e?.MaxCaptains} />
@@ -116,7 +117,6 @@ export function Subscription() {
           <dt>Standing orders</dt><dd>{limitText(e?.MaxStandingOrders)}</dd>
           <UsageRows usage={u} entitlements={e} />
           <dt>Triggers</dt><dd>{limitText(e?.MaxTriggers)}</dd>
-          <dt>Tool servers</dt><dd>{limitText(e?.MaxToolServers)}</dd>
           <dt>History kept</dt><dd>{limitText(e?.RetentionDays, ' days')}</dd>
           {u && <><dt>Missions, last 30 days</dt><dd>{formatNumber(u.MissionsInRange)}</dd></>}
           {u && <><dt>Releases, last 30 days</dt><dd>{formatNumber(u.ReleasesInRange ?? 0)}</dd></>}
@@ -168,13 +168,16 @@ export function Subscription() {
       {confirm?.kind === 'change' && (
         <ConfirmDialog title={`Switch to ${confirm.plan.DisplayName}?`} confirmLabel="Switch plan" busy={busy}
           onConfirm={() => run(() => changePlan(confirm.plan.Name))} onCancel={() => setConfirm(null)}>
-          <p>The new plan costs {priceText(confirm.plan).toLowerCase()} and its limits apply at once. Our payment provider prorates the difference.</p>
+          {confirm.plan.MonthlyPriceCents > 0
+            ? <p>The new plan costs {priceText(confirm.plan)} and its limits apply at once. Our payment provider prorates the difference.</p>
+            : <p>This plan costs nothing. Its limits apply at once, and the paid subscription ends now.</p>}
         </ConfirmDialog>
       )}
       {confirm?.kind === 'cancel' && (
-        <ConfirmDialog title="Cancel the subscription?" confirmLabel="Cancel subscription" danger busy={busy}
+        <ConfirmDialog title="Cancel the subscription?" confirmLabel="Cancel subscription" cancelLabel="Keep subscription" danger busy={busy}
           onConfirm={() => run(cancelSubscription)} onCancel={() => setConfirm(null)}>
           <p>It stays active until {formatDate(sub.CurrentPeriodEndUtc) || 'the end of the period'}, then the account is suspended. You can resume before then.</p>
+          {choices.some((p) => p.Public && p.MonthlyPriceCents === 0) && <p>To go on without paying, keep it for now and switch to the free plan below.</p>}
         </ConfirmDialog>
       )}
     </div>

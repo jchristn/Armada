@@ -10200,6 +10200,27 @@
                     }
                 },
                 {
+                    "name": "Get Executive Readiness",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/executives/{{executiveId}}/readiness",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "executives",
+                                "{{executiveId}}",
+                                "readiness"
+                            ]
+                        },
+                        "description": "Whether a captain can answer the caller now, which captain holds it, until when, and who can change it. Add captainId for a conversation that names a captain."
+                    }
+                },
+                {
                     "name": "Update Executive",
                     "request": {
                         "method": "PUT",
@@ -32507,6 +32528,88 @@
                             ]
                         },
                         "description": "Returns a wake: its order, source, due and start instants, the turn or voyage it started, and its outcome and summary once it ended."
+                    }
+                },
+                {
+                    "name": "Wake an employee once",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/wakes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "wakes"
+                            ]
+                        },
+                        "description": "Wakes the employee once, AfterMinutes from now or at AtUtc, with a note that says what to look at. 1 minute to 30 days ahead.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"EmployeeId\": \"{{employeeId}}\",\n    \"Note\": \"Check that the release is still healthy.\",\n    \"AfterMinutes\": 120\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('wakeId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Cancel a one-time wake",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/wakes/{{wakeId}}/cancel",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "wakes",
+                                "{{wakeId}}",
+                                "cancel"
+                            ]
+                        },
+                        "description": "Ends a one-time wake that still waits. 409 once it has started, and for a wake of a standing order."
+                    }
+                },
+                {
+                    "name": "Get the next wake of an employee",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/next-wake",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "next-wake"
+                            ]
+                        },
+                        "description": "When the employee wakes next and why, or what could wake it and does not."
                     }
                 }
             ]

@@ -53,7 +53,7 @@ export default function ReleasePlan({ preview, registries, checklist = true }: {
       )}
       <ApprovalFacts facts={facts} />
       <PermanenceNote registries={registries} packages={preview.packages} firstRelease={preview.firstRelease} fallback={preview.permanenceNote} />
-      {proposal && proposal.changes.length > 0 && <details className="ask-confirm-details"><summary>{t('{count, plural, one {# change since the last release} other {# changes since the last release}}', { count: proposal.totalChanges })}</summary><ReleaseChanges changes={proposal.changes} unlisted={Math.max(0, proposal.totalChanges - proposal.changes.length)} /></details>}
+      {proposal && proposal.changes.length > 0 && <details className="ask-confirm-details"><summary>{t(proposal.currentVersion ? '{count, plural, one {# change since the last release} other {# changes since the last release}}' : '{count, plural, one {# change in this first release} other {# changes in this first release}}', { count: proposal.totalChanges })}</summary><ReleaseChanges changes={proposal.changes} unlisted={Math.max(0, proposal.totalChanges - proposal.changes.length)} /></details>}
       {preview.commands.length > 0 && (
         <details className="ask-confirm-details">
           <summary>{t('{count, plural, one {# command it runs} other {# commands it runs}}', { count: preview.commands.length })}</summary>

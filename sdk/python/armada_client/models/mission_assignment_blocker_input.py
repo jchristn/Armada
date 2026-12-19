@@ -13,6 +13,9 @@ from ..wire import camel_names, utc_text
 
 if TYPE_CHECKING:
     from ..models.assignment_blocker_advice_input import AssignmentBlockerAdviceInput
+    from ..models.mission_assignment_blocker_input_summary_params_type_0 import (
+        MissionAssignmentBlockerInputSummaryParamsType0,
+    )
     from ..models.mission_assignment_captain_status_input import MissionAssignmentCaptainStatusInput
 
 
@@ -22,6 +25,8 @@ _WIRE_NAMES = camel_names(
     "SelectionReasonCode",
     "Reason",
     "Summary",
+    "SummaryKey",
+    "SummaryParams",
     "Advice",
     "UntilUtc",
     "SelectionNextReconsiderUtc",
@@ -42,6 +47,8 @@ class MissionAssignmentBlockerInput:
         selection_reason_code (None | str | Unset):
         reason (MissionAssignmentBlockerReasonEnum | Unset):
         summary (str | Unset):
+        summary_key (None | str | Unset):
+        summary_params (MissionAssignmentBlockerInputSummaryParamsType0 | None | Unset):
         advice (list[AssignmentBlockerAdviceInput] | Unset):
         until_utc (datetime.datetime | None | Unset):
         selection_next_reconsider_utc (datetime.datetime | None | Unset):
@@ -57,6 +64,8 @@ class MissionAssignmentBlockerInput:
     selection_reason_code: None | str | Unset = UNSET
     reason: MissionAssignmentBlockerReasonEnum | Unset = UNSET
     summary: str | Unset = UNSET
+    summary_key: None | str | Unset = UNSET
+    summary_params: MissionAssignmentBlockerInputSummaryParamsType0 | None | Unset = UNSET
     advice: list[AssignmentBlockerAdviceInput] | Unset = UNSET
     until_utc: datetime.datetime | None | Unset = UNSET
     selection_next_reconsider_utc: datetime.datetime | None | Unset = UNSET
@@ -70,6 +79,10 @@ class MissionAssignmentBlockerInput:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.mission_assignment_blocker_input_summary_params_type_0 import (
+            MissionAssignmentBlockerInputSummaryParamsType0,  # noqa: PLC0415
+        )
+
         selection_reason_code: None | str | Unset
         if isinstance(self.selection_reason_code, Unset):
             selection_reason_code = UNSET
@@ -81,6 +94,20 @@ class MissionAssignmentBlockerInput:
             reason = self.reason.value
 
         summary = self.summary
+
+        summary_key: None | str | Unset
+        if isinstance(self.summary_key, Unset):
+            summary_key = UNSET
+        else:
+            summary_key = self.summary_key
+
+        summary_params: dict[str, Any] | None | Unset
+        if isinstance(self.summary_params, Unset):
+            summary_params = UNSET
+        elif isinstance(self.summary_params, MissionAssignmentBlockerInputSummaryParamsType0):
+            summary_params = self.summary_params.to_dict()
+        else:
+            summary_params = self.summary_params
 
         advice: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.advice, Unset):
@@ -145,6 +172,10 @@ class MissionAssignmentBlockerInput:
             field_dict["Reason"] = reason
         if summary is not UNSET:
             field_dict["Summary"] = summary
+        if summary_key is not UNSET:
+            field_dict["SummaryKey"] = summary_key
+        if summary_params is not UNSET:
+            field_dict["SummaryParams"] = summary_params
         if advice is not UNSET:
             field_dict["Advice"] = advice
         if until_utc is not UNSET:
@@ -171,6 +202,9 @@ class MissionAssignmentBlockerInput:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.assignment_blocker_advice_input import AssignmentBlockerAdviceInput  # noqa: PLC0415
+        from ..models.mission_assignment_blocker_input_summary_params_type_0 import (
+            MissionAssignmentBlockerInputSummaryParamsType0,  # noqa: PLC0415
+        )
         from ..models.mission_assignment_captain_status_input import MissionAssignmentCaptainStatusInput  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
@@ -192,6 +226,32 @@ class MissionAssignmentBlockerInput:
             reason = MissionAssignmentBlockerReasonEnum(_reason)
 
         summary = d.pop("Summary", UNSET)
+
+        def _parse_summary_key(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        summary_key = _parse_summary_key(d.pop("SummaryKey", UNSET))
+
+        def _parse_summary_params(data: object) -> MissionAssignmentBlockerInputSummaryParamsType0 | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                summary_params_type_0 = MissionAssignmentBlockerInputSummaryParamsType0.from_dict(data)
+
+                return summary_params_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(MissionAssignmentBlockerInputSummaryParamsType0 | None | Unset, data)
+
+        summary_params = _parse_summary_params(d.pop("SummaryParams", UNSET))
 
         _advice = d.pop("Advice", UNSET)
         advice: list[AssignmentBlockerAdviceInput] | Unset = UNSET
@@ -280,6 +340,8 @@ class MissionAssignmentBlockerInput:
             selection_reason_code=selection_reason_code,
             reason=reason,
             summary=summary,
+            summary_key=summary_key,
+            summary_params=summary_params,
             advice=advice,
             until_utc=until_utc,
             selection_next_reconsider_utc=selection_next_reconsider_utc,

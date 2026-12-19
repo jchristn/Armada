@@ -25,7 +25,7 @@ namespace Test.Shared.Suites.Tui
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(TuiCase.Sync(Suite, "list_filters", "Lists missions with names, filters by status on the server and by title locally", () =>
+            cases.Add(TuiCase.Sync(Suite, "list_filters", "Lists missions with names, and filters by status and searches on the server", () =>
             {
                 using (TuiTestHost host = Host(out StubHttpHandler stub))
                 {
@@ -42,7 +42,7 @@ namespace Test.Shared.Suites.Tui
                     host.Press("/");
                     host.Press("tab").Press("tab");
                     host.Type("Add");
-                    AssertTrue(host.PumpUntil(() => !host.Screen().Contains("Fix tables")), "local title filter hides others");
+                    AssertTrue(host.PumpUntil(() => stub.Saw("GET", "/api/v1/missions/summaries", r => r.QueryValue("search") == "Add")), "the server searches every page: " + String.Join(" | ", stub.Requests));
                     host.Press("esc");
                     AssertTrue(ReferenceEquals(screen.Scope.Focused, screen.Grid), "Esc returns to the grid");
                 }

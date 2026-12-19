@@ -2,7 +2,7 @@
 
 This guide walks through onboarding a coding agent (Claude Code or Codex) to your local code library and using it to bootstrap Armada with fleets, vessels, default context, and playbooks. Everything below is something the agent can do for you in one session if you have it talking to Armada over MCP.
 
-The instructions below are agent-agnostic - every prompt works against either harness. The only step that differs is **how you wire the MCP server into the agent's config**, covered in Step 1.
+The instructions below are agent-agnostic: every prompt works against either harness. The only step that differs is **how you wire the MCP server into the agent's config**, covered in Step 1.
 
 ## What you get
 
@@ -17,11 +17,11 @@ By the end of the guide:
 ## Prerequisites
 
 1. **Armada is running locally** and the MCP HTTP server is reachable at `http://localhost:7891/mcp` (the default `McpPort`). All examples below assume this URL.
-2. **A coding agent is installed** - either:
+2. **A coding agent is installed**, either:
    - **Claude Code** (`claude`) with the model of your choice, or
    - **Codex CLI** (`codex`) wired to your OpenAI account
    This guide assumes Windows + bash but every step is platform-agnostic.
-3. **Your repos live under a known root directory** (`<code-root>` in the prompts below - substitute the actual path on your machine). Sub-folders may contain umbrella directories with multiple repos - that's fine.
+3. **Your repos live under a known root directory** (`<code-root>` in the prompts below; substitute the actual path on your machine). Sub-folders may contain umbrella directories with several repos.
 4. **Git is configured globally** (`user.name`, `user.email`, and credentials for HTTPS pushes via Git Credential Manager). The agent uses your credentials when it pushes.
 
 ## Step 1: Connect Armada via MCP
@@ -66,7 +66,7 @@ Or the equivalent command:
 claude mcp add --transport http --scope user armada http://localhost:7891/mcp --header "Authorization: Bearer <token>"
 ```
 
-Restart Claude Code. The tools surface as `mcp__armada__*` - they're loaded lazily, so the first call may pause briefly.
+Restart Claude Code. The tools surface as `mcp__armada__*`. They're loaded lazily, so the first call may pause briefly.
 
 **Codex CLI**: `~/.codex/config.toml` (or `%USERPROFILE%\.codex\config.toml` on Windows) starts `armada mcp stdio`, a bridge
 to the running Admiral:
@@ -93,15 +93,15 @@ Expected: the agent confirms a long list of Armada tools (fleets, vessels, capta
 
 ## Step 2: Point the agent at your code
 
-Tell the agent where your code lives and ask for a manifest of potential vessels - but **do not let it create anything yet**. A read-only inventory pass is much cheaper to revise than a fleet of misregistered vessels.
+Tell the agent where your code lives and ask for a manifest of potential vessels, but **do not let it create anything yet**. A read-only inventory pass is much cheaper to revise than a fleet of misregistered vessels.
 
-> List all potential codebases under `<code-root>` and subdirectories that could be Armada vessels. Group them into proposed fleets. Do not make any changes - just a manifest.
+> List all potential codebases under `<code-root>` and subdirectories that could be Armada vessels. Group them into proposed fleets. Do not make any changes; I only want a manifest.
 
 What the agent will produce:
 
 - One row per `.git` directory found at depth <= 4.
 - Non-git codebases (directories with `src/` and `README.md` but no `.git`) flagged separately.
-- A proposed fleet grouping (umbrella product, language, lifecycle stage - whatever fits).
+- A proposed fleet grouping (umbrella product, language, lifecycle stage, whatever fits).
 - Excluded items: scratch folders, single-file directories, top-level metadata files.
 
 Review the manifest and trim. Common edits: drop archived/legacy fleets, prune `Misc/`-style umbrellas to actively-maintained packages, separate work repos from personal repos.
@@ -110,10 +110,10 @@ Review the manifest and trim. Common edits: drop archived/legacy fleets, prune `
 
 Reply with the final fleet/vessel layout in plain text (one fleet per heading, vessels listed below). The agent creates the fleets first via `create_fleet`, then registers vessels in parallel via `add_vessel`. The vessel registration uses:
 
-- **`name`** - the vessel name you give in the list
-- **`repoUrl`** - read from the local repo's `git config --get remote.origin.url`. For non-git directories where the GitHub repo exists but `git init` hasn't run, the agent uses the conventional URL pattern (`https://github.com/<owner>/<name>.git`) and you confirm.
-- **`fleetId`** - from the create_fleet response
-- **`workingDirectory`** - the local path so post-merge pulls land correctly
+- **`name`**: the vessel name you give in the list
+- **`repoUrl`**: read from the local repo's `git config --get remote.origin.url`. For non-git directories where the GitHub repo exists but `git init` hasn't run, the agent uses the conventional URL pattern (`https://github.com/<owner>/<name>.git`) and you confirm.
+- **`fleetId`**: from the create_fleet response
+- **`workingDirectory`**: the local path so post-merge pulls land correctly
 
 A fleet of ~70 vessels takes ~1 minute end-to-end with parallel registration.
 
@@ -131,7 +131,7 @@ The cleanest default. The agent embeds your standard style guide on every vessel
 
 More expensive but useful for the active 5-10 repos. The agent reads each vessel's README and sketches a context that names the key files, dependencies, and architectural decisions.
 
-Vessel context updates use `update_vessel_context` (does not touch other fields). Updates dispatch in parallel - ~70 vessels take ~2 minutes.
+Vessel context updates use `update_vessel_context` (does not touch other fields). Updates dispatch in parallel: ~70 vessels take ~2 minutes.
 
 ## Step 5: Initialize new repos (optional)
 
@@ -150,7 +150,7 @@ git -c user.name="..." -c user.email="..." commit -m "Initial commit"
 git push -u origin main
 ```
 
-The agent uses your global git config when available and trusts your local `.gitignore`. **Confirm the repo URL is correct before saying yes** - pushing to the wrong remote leaks code.
+The agent uses your global git config when available and trusts your local `.gitignore`. **Confirm the repo URL is correct before saying yes**: pushing to the wrong remote leaks code.
 
 ## Step 6: Add captains
 
@@ -168,7 +168,7 @@ Under the hood the agent calls `create_captain` once per captain. The fields tha
 |-------|-------|
 | `name` | Display name. Pick something operators will recognize: "Claude Code (Opus)", "Codex", "Gemini", "Cursor". |
 | `runtime` | One of `ClaudeCode`, `Codex`, `Gemini`, `Antigravity`, `Cursor`, `Mux`, `OpenCode`, `Pi`, `ApiEndpoint`, `Custom`. Required for dispatch routing. |
-| `model` | Specific model identifier your runtime CLI accepts. Optional - runtime defaults if omitted. Armada validates it before saving. |
+| `model` | Specific model identifier your runtime CLI accepts. Optional; the runtime's default if omitted. Armada validates it before saving. |
 | `systemInstructions` | Text injected into every mission prompt for this captain. The right place to enforce playbook usage and compile-clean discipline. |
 | `allowedDuties` | Optional list of duties, for example `["Build", "Test"]`. If set, the captain only takes missions with one of them. The duties are in [docs/DUTIES.md](docs/DUTIES.md). |
 
@@ -182,31 +182,31 @@ The same body of instructions works for every runtime. It tells the captain to h
 You are a software engineering agent operating as part of the Armada fleet.
 
 When dispatched to a vessel, follow that vessel's StyleGuide and ProjectContext exactly. Reference fleet-wide playbooks for cross-cutting standards:
-- CODE_STYLE - mandatory C# style rules
-- REPOSITORY_REQUIREMENTS - required filesystem layout
-- AUTHENTICATION - multi-tenant AAA / RBAC reference
-- BACKEND_ARCHITECTURE - Watson 7 + provider-neutral DB + typed routes
-- BACKEND_TEST_ARCHITECTURE - Touchstone descriptor pattern
-- FRONTEND_ARCHITECTURE - React 19 / Vite 6 / fetch-based ApiClient
-- I18N - locale registry, formatters, RTL/CJK layout
+- CODE_STYLE: mandatory C# style rules
+- REPOSITORY_REQUIREMENTS: required filesystem layout
+- AUTHENTICATION: multi-tenant AAA / RBAC reference
+- BACKEND_ARCHITECTURE: Watson 7 + provider-neutral DB + typed routes
+- BACKEND_TEST_ARCHITECTURE: Touchstone descriptor pattern
+- FRONTEND_ARCHITECTURE: React 19 / Vite 6 / fetch-based ApiClient
+- I18N: locale registry, formatters, RTL/CJK layout
 
-Compile clean (no errors, no warnings) before reporting work complete. Prefer existing patterns in the codebase over introducing new abstractions. When SQL is hand-written it is deliberate - do not silently rewrite to ORM helpers. Match the vessel's existing conventions (private field naming, region structure, async signatures) before introducing your own.
+Compile clean (no errors, no warnings) before reporting work complete. Prefer existing patterns in the codebase over introducing new abstractions. When SQL is hand-written it is deliberate: do not silently rewrite to ORM helpers. Match the vessel's existing conventions (private field naming, region structure, async signatures) before introducing your own.
 ```
 
 ### Per-runtime defaults to consider
 
-- **Claude Code** - pin an Opus model for heavy work and a Sonnet or Haiku model for cheaper passes or fast triage. Multiple captains is fine: e.g. one named "Claude Code (Opus)" and another "Claude Code (Sonnet, fast)".
-- **Codex** - runs against OpenAI models. Codex auto-selects without an explicit model identifier; pass it only if you want to pin behavior.
-- **Gemini** - runtime `Gemini`; pin a specific Gemini model if you care about which version answers. Note that Gemini's tool-calling shape differs from Claude/OpenAI - your system instructions don't need to change but expect different cadence.
-- **Cursor** - runtime `Cursor` (the `cursor-agent` CLI). To keep a captain on review work only, set `allowedDuties` to `["Judge"]` so it doesn't pick up bulk work.
+- **Claude Code**: pin an Opus model for heavy work and a Sonnet or Haiku model for cheaper passes or fast triage. Multiple captains is fine: e.g. one named "Claude Code (Opus)" and another "Claude Code (Sonnet, fast)".
+- **Codex**: runs against OpenAI models. Codex auto-selects without an explicit model identifier; pass it only if you want to pin behavior.
+- **Gemini**: runtime `Gemini`; pin a specific Gemini model if you care about which version answers. Note that Gemini's tool-calling shape differs from Claude/OpenAI: your system instructions don't need to change but expect different cadence.
+- **Cursor**: runtime `Cursor` (the `cursor-agent` CLI). To keep a captain on review work only, set `allowedDuties` to `["Judge"]` so it doesn't pick up bulk work.
 
-- **Open models** - runtime `ApiEndpoint` with a model endpoint pointing at Ollama, vLLM, LM Studio or an
+- **Open models**: runtime `ApiEndpoint` with a model endpoint pointing at Ollama, vLLM, LM Studio or an
   OpenAI-compatible proxy. Leave the endpoint's context length unset if the server reports it: Armada reads the served
   window and sizes the prompt to fit. Put the open model on the lowest rung of an employee's ladder, with
   GPT-6.1 and Opus above it, so work it cannot finish moves up instead of failing. See
   [docs/OPEN_MODELS.md](docs/OPEN_MODELS.md).
 
-Captains do not require unique runtimes - register as many variants as you need. They share the fleet's vessels and playbooks; only the dispatch policy decides who gets a given mission.
+Captains do not require unique runtimes: register as many variants as you need. They share the fleet's vessels and playbooks; only the dispatch policy decides who gets a given mission.
 
 Each running mission takes one captain slot. A CLI captain (Claude Code, Codex, Gemini, Cursor, OpenCode, pi) has one slot by default, so running N missions in parallel needs N CLI captains. An `ApiEndpoint` or `Mux` captain has four slots by default and runs several missions at once; set `maxConcurrency` on `create_captain` to change it (1 to 256). The vessel's `maxParallelMissionsPerVoyage` (default 4) and `maxParallelVoyages` (default 1, 0 means unlimited) also cap parallel work. See [SCHEDULING.md](docs/SCHEDULING.md#capacity).
 
@@ -243,7 +243,7 @@ To give one product an executive of its own, see
 
 The prompts above work against either Claude Code or Codex, but a few practical things differ:
 
-- **Tool name prefix.** Claude Code surfaces Armada tools as `mcp__armada__*`; Codex typically shows them as `armada__*` or under whatever prefix you configured. The agent figures this out from its tool list - your prompts don't need to name tools.
+- **Tool name prefix.** Claude Code surfaces Armada tools as `mcp__armada__*`; Codex typically shows them as `armada__*` or under whatever prefix you configured. The agent figures this out from its tool list, so your prompts don't need to name tools.
 - **Memory.** Claude Code has a built-in auto-memory system at `~/.claude/projects/<slug>/memory/` that this guide leans on for storing coding standards. Codex doesn't have a direct equivalent; replicate the pattern by saving your standards to a stable location (e.g. `~/.config/coding-standards.md`) and pointing the agent at it explicitly each session, or commit the standards into a shared repo.
 - **Permission prompts.** Both agents prompt for confirmation on tool calls by default. Claude Code uses `.claude/settings.json` to allowlist tools; Codex uses the `approval_policy` setting in `~/.codex/config.toml`. Either way, leave destructive operations (git push, repo creation) requiring confirmation until you trust the run.
 - **Slash commands and skills.** Claude Code's `/loop`, `/schedule`, and skill system don't exist in Codex. Replace them with explicit polling prompts or external schedulers when needed.
@@ -253,7 +253,7 @@ The prompts above work against either Claude Code or Codex, but a few practical 
 
 If you'd rather hand the whole thing to the agent in one shot, the minimal prompt is:
 
-> You have Armada available via MCP. Search the following directories for git repositories: `<code-root-1>`, `<code-root-2>`, `<code-root-N>` (list every base directory you want considered - the agent will recurse into each one). My playbook markdown files live under `<playbook-dir>`. (1) Build a manifest of vessels found across those directories and propose fleets - wait for my confirmation. (2) Create the fleets and vessels I confirm. (3) Register default `ProjectContext` and `StyleGuide` for every vessel using my coding standards from auto-memory. (4) Register captains for the agent harnesses I actually run (Claude Code, Codex, Gemini, Cursor) with system instructions that point them at fleet playbooks. (5) Add every `.md` file in `<playbook-dir>` as a playbook. Report counts at the end. Ask me before any destructive action.
+> You have Armada available via MCP. Search the following directories for git repositories: `<code-root-1>`, `<code-root-2>`, `<code-root-N>` (list every base directory you want considered; the agent will recurse into each one). My playbook markdown files live under `<playbook-dir>`. (1) Build a manifest of vessels found across those directories and propose fleets, then wait for my confirmation. (2) Create the fleets and vessels I confirm. (3) Register default `ProjectContext` and `StyleGuide` for every vessel using my coding standards from auto-memory. (4) Register captains for the agent harnesses I actually run (Claude Code, Codex, Gemini, Cursor) with system instructions that point them at fleet playbooks. (5) Add every `.md` file in `<playbook-dir>` as a playbook. Report counts at the end. Ask me before any destructive action.
 
 ## Tips
 

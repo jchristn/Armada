@@ -36,4 +36,17 @@ describe('LoginFlow', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Sign In' })); });
     expect(authenticate).toHaveBeenCalledWith({ email: 'a@x.com', password: 'secret', tenantId: 'ten_1', locale: 'en', client: 'Dashboard' });
   });
+
+  it('says that the account is closed, and where to put it right, instead of blaming the password', async () => {
+    vi.mocked(authenticate).mockResolvedValueOnce({ success: false, accountState: 'PendingDeletion', stateReason: 'Deletion requested', portalUrl: 'https://accounts.example.com' } as never);
+    const { container } = render(<LoginFlow />);
+    fireEvent.change(container.querySelector('#email')!, { target: { value: 'a@x.com' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Continue' })); });
+    fireEvent.change(container.querySelector('#password')!, { target: { value: 'secret' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Sign In' })); });
+    expect(screen.getByRole('alert')).toHaveTextContent('This account is scheduled for deletion');
+    expect(screen.getByRole('link', { name: 'Manage account data' })).toHaveAttribute('href', 'https://accounts.example.com/data');
+    expect(container.textContent).not.toContain('The email or password is not right');
+    expect(login).not.toHaveBeenCalled();
+  });
 });

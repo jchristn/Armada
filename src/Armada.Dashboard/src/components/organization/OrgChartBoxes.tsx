@@ -5,6 +5,7 @@ import { useLocale } from '../../context/LocaleContext';
 import { employeeHref, jobTitle } from '../../lib/employees';
 import { canDropOn, ORG_DRAG_TYPE } from '../../lib/organization';
 import DutyBadges from '../employees/DutyBadges';
+import NextWakeLine from '../orders/NextWakeLine';
 import ActionMenu from '../shared/ActionMenu';
 import NodeHealth, { HealthDot } from './NodeHealth';
 
@@ -71,6 +72,7 @@ export default function OrgChartBoxes({ trees, employees, advice, freezes, prove
           {jobTitle(employee) && <span className="text-dim org-box-title" data-i18n-skip="true">{employee.title}</span>}
           <DutyBadges duties={employee.duties} />
           <NodeHealth {...health} />
+          {movable && node.nextWake && <NextWakeLine next={node.nextWake} className="org-box-provenance text-dim" />}
           <span className="org-box-provenance text-dim">{provenance(employee)}</span>
         </div>
         {node.reports.length > 0 && <ul className={`org-box-reports${spread ? ' is-spread' : ''}`}>{node.reports.map(box)}</ul>}

@@ -80,9 +80,21 @@ namespace Armada.Core.Services
         public static readonly IReadOnlyList<string> KindOrder = InboxKindCatalog.All.Select(k => k.Name).ToList();
 
         /// <summary>
+        /// Whether a merge entry stands for the merges of a repository whose remote cannot be reached.
+        /// </summary>
+        /// <param name="entryId">Merge entry id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when it does.</returns>
+        public async Task<bool> WaitsForRemoteAsync(string entryId, CancellationToken token = default)
+        {
+            return (await new RemoteOutages(_Database, _Logging).ReadLongAsync(1, DateTime.UtcNow, token).ConfigureAwait(false)).Any(w => w.Entry.Id == entryId);
+        }
+
+        /// <summary>
         /// Read one page of the inbox. Each kind is read from its own source one page at a time (missions, merge entries,
         /// and deployments are paged and counted in the database under the caller's scope), and the kinds follow
-        /// <see cref="KindOrder"/>, newest first within a kind. TotalRecords is the exact count across kinds.
+        /// <see cref="KindOrder"/>, newest first within a kind. TotalRecords is the exact count across kinds. With the Status
+        /// <see cref="InboxStatusEnum.Snoozed"/> the page holds what the caller put aside instead.
         /// </summary>
         /// <param name="auth">Caller authentication context, used to scope inbox items to the caller.</param>
         /// <param name="query">Paging query.</param>
@@ -93,7 +105,8 @@ namespace Armada.Core.Services
         {
             if (auth == null) throw new ArgumentNullException(nameof(auth));
             if (query == null) throw new ArgumentNullException(nameof(query));
-            return await SectionedPaging.PageAsync(query, await BuildSectionsAsync(auth, null, token).ConfigureAwait(false), token).ConfigureAwait(false);
+            bool aside = String.Equals(query.Status, nameof(InboxStatusEnum.Snoozed), StringComparison.OrdinalIgnoreCase);
+            return await SectionedPaging.PageAsync(query, await (aside ? BuildAsideAsync(auth, token) : BuildSectionsAsync(auth, null, token)).ConfigureAwait(false), token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -168,10 +181,38 @@ namespace Armada.Core.Services
 
         private const int _BacklogPages = 4;
 
-        private async Task<List<PagedSection<InboxItem>>> BuildSectionsAsync(AuthContext auth, HashSet<string>? kinds, CancellationToken token)
+        // What a person put aside is a handful, so it is read from the same sources and picked out by its ids.
+        private async Task<List<PagedSection<InboxItem>>> BuildAsideAsync(AuthContext auth, CancellationToken token)
         {
             List<PagedSection<InboxItem>> sections = new List<PagedSection<InboxItem>>();
-            HashSet<string> away = String.IsNullOrEmpty(auth.UserId) ? new HashSet<string>() : await _Database.InboxSnoozes.ReadActiveKindsAsync(auth.UserId, DateTime.UtcNow, token).ConfigureAwait(false);
+            if (String.IsNullOrEmpty(auth.UserId)) return sections;
+            HashSet<string> away = await _Database.InboxSnoozes.ReadActiveKindsAsync(auth.UserId, DateTime.UtcNow, token).ConfigureAwait(false);
+            foreach (string kind in KindOrder.Where(away.Contains))
+            {
+                HashSet<string> ids = await _Database.InboxSnoozes.ReadActiveIdsAsync(auth.UserId, kind, DateTime.UtcNow, token).ConfigureAwait(false);
+                List<PagedSection<InboxItem>> sources = await BuildSectionsAsync(auth, new HashSet<string>(StringComparer.Ordinal) { kind }, token, true).ConfigureAwait(false);
+                sections.Add(MemorySection(new HashSet<string>(), kind, async inner =>
+                {
+                    List<InboxItem> found = new List<InboxItem>();
+                    EnumerationQuery query = new EnumerationQuery(500);
+                    EnumerationResult<InboxItem> page;
+                    do
+                    {
+                        page = await SectionedPaging.PageAsync(query, sources, inner).ConfigureAwait(false);
+                        found.AddRange(page.Objects.Where(item => item.EntityId != null && ids.Contains(item.EntityId)));
+                    }
+                    while (found.Count < ids.Count && query.MoveNext(page));
+                    return found;
+                }));
+            }
+
+            return sections;
+        }
+
+        private async Task<List<PagedSection<InboxItem>>> BuildSectionsAsync(AuthContext auth, HashSet<string>? kinds, CancellationToken token, bool withSnoozed = false)
+        {
+            List<PagedSection<InboxItem>> sections = new List<PagedSection<InboxItem>>();
+            HashSet<string> away = withSnoozed || String.IsNullOrEmpty(auth.UserId) ? new HashSet<string>() : await _Database.InboxSnoozes.ReadActiveKindsAsync(auth.UserId, DateTime.UtcNow, token).ConfigureAwait(false);
             foreach (string kind in KindOrder)
             {
                 if (kinds != null && !kinds.Contains(kind)) continue;
@@ -192,6 +233,7 @@ namespace Armada.Core.Services
                         break;
                     case InboxItemKinds.MergeFailed:
                         sections.Add(MergeFailedSection(auth, snoozed));
+                        sections.Add(MemorySection(snoozed, kind, t => RemoteOutageItemsAsync(auth, t)));
                         break;
                     case InboxItemKinds.DeploymentFailed:
                         sections.Add(DeploymentSection(auth, snoozed, kind, DeploymentStatusEnum.Failed));
@@ -276,6 +318,32 @@ namespace Armada.Core.Services
                 foreach (Mission mission in page.Objects) items.Add(await map(mission, token).ConfigureAwait(false));
                 return EnumerationResult<InboxItem>.Create(query, items, page.TotalRecords);
             });
+        }
+
+        // One item for each repository, however many of its merges wait.
+        private async Task<List<InboxItem>> RemoteOutageItemsAsync(AuthContext auth, CancellationToken token)
+        {
+            List<InboxItem> items = new List<InboxItem>();
+            int minutes = (_Settings?.Waiting ?? new WaitingSettings()).ManagerNoticeMinutes;
+            foreach (RemoteOutageWait wait in await new RemoteOutages(_Database, _Logging).ReadLongAsync(minutes, DateTime.UtcNow, token).ConfigureAwait(false))
+            {
+                if (!auth.IsAdmin && (wait.Entry.TenantId != auth.TenantId || (!auth.IsTenantAdmin && wait.Entry.UserId != auth.UserId))) continue;
+                Vessel? vessel = await _Database.Vessels.ReadAsync(wait.Entry.VesselId!, token).ConfigureAwait(false);
+                string name = vessel?.Name ?? wait.Entry.VesselId!;
+                items.Add(new InboxItem
+                {
+                    WaitingSinceUtc = wait.Outage.SinceUtc,
+                    Kind = InboxItemKinds.MergeFailed,
+                    Severity = InboxSeverityEnum.Warning,
+                    EntityName = name,
+                    EntityType = "merge_entry",
+                    EntityId = wait.Entry.Id,
+                    Href = "/merge-queue/" + wait.Entry.Id
+                }.Say(new ServerMessage(ServerMessages.InboxRemoteUnreachable, "vessel", name),
+                    new ServerMessage(ServerMessages.InboxRemoteUnreachableDetail, "target", wait.Entry.TargetBranch, "error", wait.Outage.Error)));
+            }
+
+            return items;
         }
 
         private PagedSection<InboxItem> MergeFailedSection(AuthContext auth, HashSet<string> snoozed)
@@ -580,14 +648,13 @@ namespace Armada.Core.Services
             if (item.Options.Count == 0) item.Options = kind?.Options.Select(o => o.Name).ToList() ?? new List<string>();
         }
 
-        // Reads each employee of the page once.
+        // Reads the names of the page in one query.
         private async Task NameAskersAsync(List<InboxItem> items, CancellationToken token)
         {
-            foreach (IGrouping<string?, InboxItem> group in items.Where(i => i.AskedBy == null && i.EmployeeId != null).GroupBy(i => i.EmployeeId).ToList())
-            {
-                string? name = (await _Database.Employees.ReadAsync(group.Key!, token).ConfigureAwait(false))?.Name;
-                foreach (InboxItem item in group) item.AskedBy = name;
-            }
+            List<InboxItem> unnamed = items.Where(i => i.AskedBy == null && i.EmployeeId != null).ToList();
+            if (unnamed.Count == 0) return;
+            Dictionary<string, string> names = await _Database.Employees.ReadNamesAsync(unnamed.Select(i => i.EmployeeId!).ToList(), token).ConfigureAwait(false);
+            foreach (InboxItem item in unnamed) item.AskedBy = names.GetValueOrDefault(item.EmployeeId!);
         }
 
         private async Task<string> EmployeeNameAsync(string? employeeId, CancellationToken token)
@@ -769,7 +836,7 @@ namespace Armada.Core.Services
 
         private static InboxItem LandingFailedItem(Mission mission)
         {
-            return new InboxItem
+            InboxItem item = new InboxItem
             {
                 WaitingSinceUtc = mission.CompletedUtc ?? mission.LastUpdateUtc,
                 Kind = InboxItemKinds.LandingFailed,
@@ -781,7 +848,14 @@ namespace Armada.Core.Services
                 LineageId = mission.LineageId,
                 WaitsKey = mission.Status == MissionStatusEnum.Review ? ServerMessages.InboxWaitsMission : mission.VoyageId == null ? ServerMessages.InboxWaitsNothing : ServerMessages.InboxWaitsVoyage,
                 Href = "/missions/" + mission.Id
-            }.SayOrQuote(new ServerMessage(ServerMessages.InboxLandingFailed, "mission", mission.Title), mission.FailureReason, new ServerMessage(ServerMessages.InboxLandingFailedDetail));
+            };
+            ServerMessage title = new ServerMessage(ServerMessages.InboxLandingFailed, "mission", mission.Title);
+            // Only UnlandedWorkHold records a person's own stop here.
+            if (mission.FailureKind == MissionFailureKindEnum.OperatorAction)
+                return item.Say(title, !String.IsNullOrEmpty(mission.PrUrl)
+                    ? new ServerMessage(ServerMessages.InboxPullRequestClosedDetail, "url", mission.PrUrl)
+                    : new ServerMessage(ServerMessages.InboxMergeCancelledDetail, "branch", mission.BranchName ?? ""));
+            return item.SayOrQuote(title, mission.FailureReason, new ServerMessage(ServerMessages.InboxLandingFailedDetail));
         }
 
         private static InboxItem FailedItem(Mission mission)

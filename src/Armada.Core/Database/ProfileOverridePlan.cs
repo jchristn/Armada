@@ -8,6 +8,7 @@ namespace Armada.Core.Database
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// The persona overrides of one project profile, keyed by employee and duty for 2.0 (AG-1.5). Each override keeps every
@@ -100,7 +101,7 @@ namespace Armada.Core.Database
 
             if (overrides == null)
             {
-                Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.ProjectProfile, UpgradeFindingSeverityEnum.Warning, profileName, "Its persona overrides could not be read and are unchanged. Enter them again."));
+                Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.ProjectProfile, UpgradeFindingSeverityEnum.Warning, profileName, new ServerMessage(UpgradeMessages.OverridesUnreadable)));
                 return;
             }
 
@@ -122,7 +123,7 @@ namespace Armada.Core.Database
             if (unresolved.Count > 0)
             {
                 Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.ProjectProfile, UpgradeFindingSeverityEnum.Warning, profileName,
-                    "It overrides " + String.Join(", ", unresolved) + ", which no persona of its tenant answers to. The override is kept with its name and no employee.", unresolved.Count));
+                    new ServerMessage(UpgradeMessages.OverridesUnresolved, "names", String.Join(", ", unresolved)), unresolved.Count));
             }
         }
     }

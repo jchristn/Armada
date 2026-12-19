@@ -148,6 +148,10 @@ namespace Armada.Server
                     if (diffVessel != null) baseBranch = diffVessel.DefaultBranch;
                 }
 
+                // Built on work that has not landed: its own change is what it added to that.
+                Mission? parent = await new HeldLandingTree(_Database).FindUnlandedParentAsync(mission).ConfigureAwait(false);
+                if (parent != null) baseBranch = parent.BranchName!;
+
                 string diff = DeliveredSecrets.Redact(await git.DiffAsync(dock.WorktreePath, baseBranch).ConfigureAwait(false) ?? "", RedactionStreamEnum.Handoff);
                 if (!String.IsNullOrEmpty(diff))
                 {
@@ -849,7 +853,7 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Persistent PR reconciler: checks if a PullRequestOpen mission's PR has been merged.
+        /// Persistent PR reconciler: checks if a PullRequestOpen mission's PR has been merged, or closed without merging.
         /// Called from the health-check loop via delegate. Returns true if the mission was reconciled.
         /// </summary>
         public async Task<bool> HandleReconcilePullRequestAsync(Mission mission)
@@ -885,8 +889,14 @@ namespace Armada.Server
 
             try
             {
-                bool merged = await git.IsPrMergedAsync(workingDir, mission.PrUrl).ConfigureAwait(false);
-                if (merged)
+                PullRequestStateEnum state = await git.ReadPullRequestStateAsync(workingDir, mission.PrUrl).ConfigureAwait(false);
+                if (state == PullRequestStateEnum.Closed)
+                {
+                    if (!await new UnlandedWorkHold(_Database, _Logging).HoldAsync(Transitions, mission, MissionStatusEnum.PullRequestOpen, UnlandedWorkHold.PullRequestClosed(mission.PrUrl)).ConfigureAwait(false)) return false;
+                    _WebSocketHub?.BroadcastMissionChange(mission, MissionStatusEnum.LandingFailed.ToString());
+                    return true;
+                }
+                if (state == PullRequestStateEnum.Merged)
                 {
                     mission.CompletedUtc = DateTime.UtcNow;
                     if (!await Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.PullRequestOpen }, MissionStatusEnum.Complete, null, CancellationToken.None).ConfigureAwait(false)) return false;
@@ -933,8 +943,7 @@ namespace Armada.Server
                 {
                     await Task.Delay(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
 
-                    bool merged = await git.IsPrMergedAsync(workingDirectory, prUrl).ConfigureAwait(false);
-                    if (merged)
+                    if (await git.ReadPullRequestStateAsync(workingDirectory, prUrl).ConfigureAwait(false) == PullRequestStateEnum.Merged)
                     {
                         _Logging.Debug(_Header + "PR " + prUrl + " merged, updating " + workingDirectory);
                         await SyncCheckoutAfterPrMergeAsync(git, workingDirectory, await MissionTargetBranchAsync(missionId).ConfigureAwait(false)).ConfigureAwait(false);

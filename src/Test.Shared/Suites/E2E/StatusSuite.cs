@@ -145,6 +145,28 @@ namespace Test.Shared.Suites.E2E
                 }
             }));
 
+            cases.Add(CaseAsync("member_status_counts_what_the_member_lists", "A member's status counts their own missions and the tenant's captains, and a refused act says who may do it", TestTags.Positive, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
+                await CreateCaptainAsync(fx.AuthClient, "status-captain-member");
+                await CreateMissionAsync(fx.AuthClient, "Mission of the administrator");
+                string email = "status-" + Guid.NewGuid().ToString("N").Substring(0, 8) + "@status.armada";
+                HttpResponseMessage made = await fx.AuthClient.PostAsync("/api/v1/users", JsonHelper.ToJsonContent(new { TenantId = "default", Email = email, PasswordSha256 = UserMaster.ComputePasswordHash("testpass") }));
+                UserMaster user = await JsonHelper.DeserializeAsync<UserMaster>(made);
+                HttpResponseMessage lent = await fx.AuthClient.PostAsync("/api/v1/credentials", JsonHelper.ToJsonContent(new { TenantId = "default", UserId = user.Id, Name = "status-member" }));
+                Credential credential = await JsonHelper.DeserializeAsync<Credential>(lent);
+                using HttpClient member = new HttpClient { BaseAddress = new Uri(fx.BaseUrl) };
+                member.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", credential.BearerToken);
+
+                ArmadaStatus status = await GetStatusAsync(member);
+                AssertEqual(0, status.MissionsByStatus.Count, "the member has no missions");
+                AssertEqual(0, status.RecentEvents.Count, "nor events");
+                AssertTrue(status.TotalCaptains >= 1, "the tenant's captains are counted");
+                using HttpResponseMessage refused = await member.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(new { Name = "x" }));
+                AssertEqual(HttpStatusCode.Forbidden, refused.StatusCode);
+                AssertContains("It takes an administrator of your tenant.", await refused.Content.ReadAsStringAsync());
+            }));
+
             cases.Add(CaseAsync("get_status_after_creating_voyage_shows_active_voyages", "GetStatus_AfterCreatingVoyage_ShowsActiveVoyages", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);

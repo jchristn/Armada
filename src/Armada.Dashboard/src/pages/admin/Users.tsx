@@ -10,6 +10,7 @@ import JsonViewer from '../../components/shared/JsonViewer';
 import CopyButton from '../../components/shared/CopyButton';
 import { useAutoRefresh } from '../../lib/useAutoRefresh';
 import { useAuth } from '../../context/AuthContext';
+import { MIN_PASSWORD_LENGTH } from '../../components/credentials/ChangePasswordDialog';
 import ErrorModal from '../../components/shared/ErrorModal';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
@@ -165,6 +166,10 @@ export default function Users() {
     try {
       if (!editing && !form.password.trim()) {
         setError(t('Password is required when creating a user.'));
+        return;
+      }
+      if (form.password && form.password.length < MIN_PASSWORD_LENGTH) {
+        setError(t('Password must be at least 8 characters.'));
         return;
       }
       if (form.password !== form.confirmPassword) {

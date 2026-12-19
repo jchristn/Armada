@@ -4,6 +4,7 @@ import { listFleets, listVessels, listPipelines, createFleet, updateFleet, delet
 import { listAll } from 'armada-ai-client/paging';
 import type { Fleet, Vessel, Pipeline } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
+import AdminOnly from '../components/shared/AdminOnly';
 import ActionMenu from '../components/shared/ActionMenu';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import JsonViewer from '../components/shared/JsonViewer';
@@ -202,10 +203,10 @@ export default function Fleets() {
       render: (f) => (
         <ActionMenu id={`fleet-${f.id}`} items={[
           { label: 'View Detail', title: 'Open the fleet page with its vessels and settings.', onClick: () => navigate(`/fleets/${f.id}`) },
-          { label: 'Edit', title: 'Change the fleet name, description or default pipeline.', onClick: () => openEdit(f) },
-          { label: 'Duplicate|verb', title: 'Create a new fleet with the same description and default pipeline. Vessels are not copied.', onClick: () => void handleDuplicate(f) },
+          { label: 'Edit', adminOnly: true, title: 'Change the fleet name, description or default pipeline.', onClick: () => openEdit(f) },
+          { label: 'Duplicate|verb', adminOnly: true, title: 'Create a new fleet with the same description and default pipeline. Vessels are not copied.', onClick: () => void handleDuplicate(f) },
           { label: 'View JSON', title: 'Show the raw fleet record as JSON.', onClick: () => setJsonData({ open: true, title: `${t('Fleet')}: ${f.name}`, data: f }) },
-          { label: 'Delete', title: 'Delete the fleet after you confirm. Its vessels are kept and left without a fleet.', danger: true, onClick: () => handleDelete(f.id, f.name) },
+          { label: 'Delete', adminOnly: true, title: 'Delete the fleet after you confirm. Its vessels are kept and left without a fleet.', danger: true, onClick: () => handleDelete(f.id, f.name) },
         ]} />
       ),
     },
@@ -223,7 +224,9 @@ export default function Fleets() {
                 {t('Delete Selected')} ({table.selected.length})
               </button>
             )}
-            <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create a new fleet to group related vessels.')}>+ {t('Fleet')}</button>
+            <AdminOnly>
+              <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create a new fleet to group related vessels.')}>+ {t('Fleet')}</button>
+            </AdminOnly>
           </>
         )}
       />
@@ -287,6 +290,7 @@ export default function Fleets() {
         onRefresh={load}
         refreshTitle={t('Reload the fleet list and vessel counts now.')}
         selection={{
+          adminOnly: true,
           isSelected: (f) => table.selected.includes(f.id),
           onToggle: (f) => table.toggleSelect(f.id),
           allSelected: table.allSelected,

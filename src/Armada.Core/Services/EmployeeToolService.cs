@@ -257,7 +257,7 @@ namespace Armada.Core.Services
 
         private static string DescriptionOf(EmployeeTool tool, Employee employee)
         {
-            string what = tool.Description ?? employee.Description ?? ("Ask " + employee.Name + ", an employee with the duties " + String.Join(", ", employee.Duties) + ".");
+            string what = tool.Description ?? employee.Description ?? ("Gives work to " + employee.Name + ", an employee with the duties " + String.Join(", ", employee.Duties) + ".");
             return what + " Give text: what you ask. The answer is the task's result; a long one returns the task to follow with get_agent_task.";
         }
 

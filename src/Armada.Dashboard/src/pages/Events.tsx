@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiErrorMessage, listEvents, deleteEventsBatch, listCaptains, listVessels } from 'armada-ai-client';
+import { listFilters } from '../lib/listFilters';
 import { listAll, pageAt, pageCount } from 'armada-ai-client/paging';
 import { reconcileServerPage, useListRequestGuard } from '../lib/serverPage';
 import type { ArmadaEvent, Captain, Vessel } from 'armada-ai-client/types/models';
@@ -12,6 +13,7 @@ import RecordDetailModal from '../components/shared/RecordDetailModal';
 import CopyButton from '../components/shared/CopyButton';
 import PageHeader from '../components/shared/PageHeader';
 import ErrorModal from '../components/shared/ErrorModal';
+import ListSearch from '../components/shared/ListSearch';
 import UserScopeFilter from '../components/shared/UserScopeFilter';
 import { useAutoRefresh } from '../lib/useAutoRefresh';
 import { useLocale } from '../context/LocaleContext';
@@ -55,8 +57,7 @@ export default function Events() {
   const [sortField, setSortField] = useState<SortField>('createdUtc');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
 
-  // Column filters
-  const [colFilters, setColFilters] = useState({ eventType: '', entityType: '', message: '' });
+  const [search, setSearch] = useState('');
 
   const captainName = useCallback((id: string | null) => {
     if (!id) return '-';
@@ -76,7 +77,7 @@ export default function Events() {
     const request = beginListRequest();
     try {
       setLoading(true);
-      const result = await listEvents({ ...pageAt(pageNumber, pageSize), filters: userScope ? { userId: userScope } : undefined });
+      const result = await listEvents({ ...pageAt(pageNumber, pageSize), filters: listFilters({ search, userId: userScope }) });
       if (!request.isCurrent()) return;
       const decision = reconcileServerPage(pageNumber, pageCount(result.totalRecords, pageSize));
       if (!decision.accept) {
@@ -93,7 +94,7 @@ export default function Events() {
     } finally {
       if (request.isCurrent()) setLoading(false);
     }
-  }, [beginListRequest, pageNumber, pageSize, userScope, t]);
+  }, [beginListRequest, pageNumber, pageSize, search, userScope, t]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -104,17 +105,9 @@ export default function Events() {
 
   const { seconds: refreshSeconds, setSeconds: setRefreshSeconds } = useAutoRefresh('events', load);
 
-  // Client-side column filter + sort
-  const filtered = useMemo(() => {
-    return events.filter(e =>
-      (!colFilters.eventType || (e.eventType ?? '').toLowerCase().includes(colFilters.eventType.toLowerCase())) &&
-      (!colFilters.entityType || (e.entityType ?? '').toLowerCase().includes(colFilters.entityType.toLowerCase())) &&
-      (!colFilters.message || (e.message ?? '').toLowerCase().includes(colFilters.message.toLowerCase()))
-    );
-  }, [events, colFilters]);
-
+  // Sorts the page shown
   const sorted = useMemo(() => {
-    const arr = [...filtered];
+    const arr = [...events];
     arr.sort((a, b) => {
       let va: string = '';
       let vb: string = '';
@@ -128,7 +121,7 @@ export default function Events() {
       return 0;
     });
     return arr;
-  }, [filtered, sortField, sortDir]);
+  }, [events, sortField, sortDir]);
 
   function handleSort(field: SortField) {
     if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -174,10 +167,6 @@ export default function Events() {
     });
   }
 
-  function colFilterInput(key: 'eventType' | 'entityType' | 'message', label: string) {
-    return <input type="text" className="col-filter" aria-label={label} title={t('Show only events on this page whose {{column}} contains this text.', { column: label })} value={colFilters[key]} onChange={e => setColFilters(f => ({ ...f, [key]: e.target.value }))} placeholder={t('Filter...')} />;
-  }
-
   // Mission and Voyage repeat what Entity ID usually already links to, so they start hidden (column chooser).
   const columns: DataTableColumn<ArmadaEvent>[] = [
     {
@@ -191,12 +180,10 @@ export default function Events() {
     },
     {
       key: 'eventType', label: t('Event Type'), sortKey: 'eventType', headerTitle: t('What happened, as a dotted name such as mission.completed or mission.failed. Click to sort.'),
-      clearFilter: () => setColFilters(f => ({ ...f, eventType: '' })), filter: colFilterInput('eventType', t('Event Type')),
       render: (evt) => <span className="cell-clip" title={evt.eventType}><span>{evt.eventType}</span></span>,
     },
     {
       key: 'entityType', label: t('Entity Type'), sortKey: 'entityType', headerTitle: t('Kind of record the event is about, such as mission, captain or voyage. Click to sort.'), cellClassName: 'text-dim',
-      clearFilter: () => setColFilters(f => ({ ...f, entityType: '' })), filter: colFilterInput('entityType', t('Entity Type')),
       render: (evt) => evt.entityType || '-',
     },
     {
@@ -234,7 +221,6 @@ export default function Events() {
     },
     {
       key: 'message', label: t('Message'), headerTitle: t('Plain-language description of the event. Hover a cell to read all of it.'), cellClassName: 'truncate-cell', cellTitle: (evt) => evt.message ?? undefined,
-      clearFilter: () => setColFilters(f => ({ ...f, message: '' })), filter: colFilterInput('message', t('Message')),
       render: (evt) => <span className="truncate-text">{evt.message}</span>,
     },
     {
@@ -261,6 +247,7 @@ export default function Events() {
         subtitle={t('System event log capturing state changes, completions, failures, and other notable occurrences.')}
         actions={(
           <>
+            <ListSearch placeholder={t('Message, type or entity')} onSearch={(text) => { setSearch(text); setPageNumber(1); }} />
             <UserScopeFilter value={userScope} onChange={(id) => { setUserScope(id); setPageNumber(1); }} />
             {selected.length > 0 && (
               <button className="btn btn-sm btn-danger" onClick={handleBulkDelete} title={t('Permanently delete the selected events from the log. You confirm first.')}>
@@ -313,7 +300,7 @@ export default function Events() {
         }}
         className="table-dense"
         emptyMessage={t('No events match the current filters.')}
-        placeholder={events.length > 0 ? undefined : <p className="text-dim">{loading ? t('Loading...') : t('No events found.')}</p>}
+        placeholder={events.length > 0 || search ? undefined : <p className="text-dim">{loading ? t('Loading...') : t('No events found.')}</p>}
       />
     </div>
   );

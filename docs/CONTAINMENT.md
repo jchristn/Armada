@@ -2,7 +2,8 @@
 
 Authority, guards and freezes are enforced at Armada's API. The operating system does not know them. A captain whose command
 policy is `Bypass` runs any command its account can run, so what stops a captain that sets out to go around Armada is the
-account it runs under.
+account it runs under. Only the Shared account level was tested with a live run. What the table says about Separate account and
+Separate host follows from how the operating system and Armada work, and was not tested in a live run.
 
 | Level | Setup | What holds against such a captain |
 |---|---|---|
@@ -12,7 +13,8 @@ account it runs under.
 
 Shared account is allowed for everything. It is a fair choice for one person on a laptop. Use Separate account before an
 employee may publish, before one may land on a protected branch, and before a standing order reads text from outside without a
-person watching.
+person watching. When you choose Separate account or Separate host, know that neither was tested in a live run: only Shared
+account was.
 
 ### What a hostile captain gets at Shared account
 

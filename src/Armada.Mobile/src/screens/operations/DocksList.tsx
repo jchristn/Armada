@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { deleteDock, listDocks } from 'armada-ai-client';
+import { listFilters } from '@dashboard/lib/listFilters';
 import type { Dock } from 'armada-ai-client/types/models';
 import { FilterButton, activeFilterCount } from '../../components/app/FilterSheet';
 import { JsonSheet } from '../../components/app/JsonSheet';
@@ -11,6 +12,7 @@ import { errorMessage } from '../../data/errors';
 import { useInterval } from '../../data/useInterval';
 import { useLiveRefresh } from '../../data/useLiveRefresh';
 import { useNameLookups } from '../../data/useNameLookups';
+import { useDebounced } from '../../data/useDebounced';
 import { usePagedList } from '../../data/usePagedList';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
@@ -23,15 +25,6 @@ import { useSelectionMode } from './w24/useSelectionMode';
 
 export const DOCKS_REFRESH_MS = 15000;
 
-/** Pure: the dashboard's column filters (branch or worktree path text), newest first as the dashboard sorts. */
-export function filterDocks(docks: Dock[], search: string): Dock[] {
-  const term = search.trim().toLowerCase();
-  const rows = term
-    ? docks.filter((d) => (d.branchName ?? '').toLowerCase().includes(term) || (d.worktreePath ?? '').toLowerCase().includes(term))
-    : docks;
-  return [...rows].sort((a, b) => (a.createdUtc < b.createdUtc ? 1 : a.createdUtc > b.createdUtc ? -1 : 0));
-}
-
 /**
  * Docks (the dashboard's Docks page, the Captains hub's Docks tab): git worktrees provisioned for captains, with the
  * user scope filter, swipe actions (JSON, delete), and long-press bulk delete.
@@ -43,21 +36,20 @@ export function DocksList({ onSelect, selectedId }: OperationsListProps) {
   const lookups = useNameLookups({ vessels: true, captains: true });
   const [userScope, setUserScope] = useState('');
   const [search, setSearch] = useState('');
+  const wanted = useDebounced(search.trim());
   const [json, setJson] = useState<Dock | null>(null);
   const selection = useSelectionMode();
 
   const list = usePagedList(
-    (page) => listDocks({ ...page, filters: userScope ? { userId: userScope } : undefined }),
+    (page) => listDocks({ ...page, filters: listFilters({ search: wanted, userId: userScope }) }),
     (d: Dock) => d.id,
-    [userScope],
+    [wanted, userScope],
     25,
     t('Failed to load docks.'),
   );
   const paused = selection.active;
   useLiveRefresh(['captain.', 'mission.'], () => { void list.reload(); }, !paused);
   useInterval(() => { void list.reload(); }, paused ? null : DOCKS_REFRESH_MS);
-  const shown = useMemo(() => filterDocks(list.items, search), [list.items, search]);
-  const state = useMemo(() => ({ ...list, items: shown }), [list, shown]);
 
   const deleteOne = (id: string) => ask({
     title: t('Delete Dock'),
@@ -102,7 +94,7 @@ export function DocksList({ onSelect, selectedId }: OperationsListProps) {
   const header = (
     <View style={styles.header}>
       {selection.active ? (
-        <SelectionBar count={selection.selected.length} onDelete={bulkDelete} onSelectAll={() => selection.selectAll(shown.map((d) => d.id))} onCancel={selection.clear} testID="dock-selection" />
+        <SelectionBar count={selection.selected.length} onDelete={bulkDelete} onSelectAll={() => selection.selectAll(list.items.map((d) => d.id))} onCancel={selection.clear} testID="dock-selection" />
       ) : null}
       <SearchField value={search} onChangeText={setSearch} placeholder={t('Search branches and paths')} clearLabel={t('Clear')} testID="dock-search" />
       <View style={styles.row}>
@@ -116,10 +108,10 @@ export function DocksList({ onSelect, selectedId }: OperationsListProps) {
   return (
     <View style={styles.fill} testID="docks-list">
       <PagedList
-        state={state}
+        state={list}
         header={header}
         keyExtractor={(d) => d.id}
-        emptyTitle={list.items.length > 0 ? t('No docks match the current filters.') : t('No docks found.')}
+        emptyTitle={wanted ? t('No docks match the current filters.') : t('No docks found.')}
         loadingLabel={t('Loading...')}
         testID="docks"
         renderItem={({ item }) => (

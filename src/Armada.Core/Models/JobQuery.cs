@@ -156,10 +156,7 @@ namespace Armada.Core.Models
             {
                 clauses.Add("status = 'Failed'");
                 // A retry in the same tenant/user operation supersedes the previous attempt, even while running.
-                clauses.Add(@"NOT EXISTS (SELECT 1 FROM jobs newer WHERE newer.kind=jobs.kind AND newer.name=jobs.name
-                    AND (newer.tenant_id=jobs.tenant_id OR (newer.tenant_id IS NULL AND jobs.tenant_id IS NULL))
-                    AND (newer.user_id=jobs.user_id OR (newer.user_id IS NULL AND jobs.user_id IS NULL))
-                    AND (newer.created_utc>jobs.created_utc OR (newer.created_utc=jobs.created_utc AND newer.id>jobs.id)))");
+                clauses.Add("id IN (SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY tenant_id, user_id, kind, name ORDER BY created_utc DESC, id DESC) AS attempt FROM jobs) ranked WHERE attempt = 1)");
                 List<string> ignored = new List<string>();
                 for (int i = 0; i < JobActivity.BenignUsageFailures.Length; i++)
                 {

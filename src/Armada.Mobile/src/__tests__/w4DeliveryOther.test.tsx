@@ -189,6 +189,7 @@ describe('incidents', () => {
 
   it('rolls back the linked deployment and marks the incident rolled back', async () => {
     api.getIncident.mockResolvedValue(incident());
+    api.listDeployments.mockResolvedValue(page([{ id: 'dpl_1', title: 'Deploy web', status: 'Succeeded' }]) as never);
     api.rollbackDeployment.mockResolvedValue({} as never);
     api.updateIncident.mockResolvedValue(incident({ status: 'RolledBack', rollbackDeploymentId: 'dpl_1' }));
     await renderW4Routes(ROUTES, '/incidents/inc_1');

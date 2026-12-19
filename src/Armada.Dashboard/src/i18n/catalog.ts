@@ -64,7 +64,7 @@ function getCatalogOrFallback(catalog: I18nCatalog | null | undefined): I18nCata
  * its own catalog key, the word and what it is there ("Open|verb", "Review|noun"). English shows the word alone, and so
  * does a locale without the key.
  */
-const WORD_WITH_USE = /^(\s*[A-Z][a-z]+)\|(?:verb|noun|work)(\s*)$/;
+const WORD_WITH_USE = /^(\s*[A-Z][a-z]+(?: [A-Z][a-z]+)?)\|(?:verb|noun|work|tab)(\s*)$/;
 
 function withoutUse(text: string): string {
   return text.replace(WORD_WITH_USE, '$1$2');

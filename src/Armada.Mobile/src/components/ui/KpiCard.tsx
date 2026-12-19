@@ -5,9 +5,11 @@ import { radius, spacing, useLargeText } from '../../theme/typography';
 import { AppText } from './AppText';
 
 /** A KPI tile (label, big value, optional detail chips). Tapping opens the related list. */
-export function KpiCard({ label, value, children, onPress, accessibilityValue, testID }: {
+export function KpiCard({ label, value, isName, children, onPress, accessibilityValue, testID }: {
   label: string;
   value: string | number;
+  /** The value is a name or an address, not a figure: text size, on one line. */
+  isName?: boolean;
   children?: ReactNode;
   onPress?: () => void;
   /** What the detail chips say, read after the label and value (a tappable card is one screen-reader element). */
@@ -18,7 +20,7 @@ export function KpiCard({ label, value, children, onPress, accessibilityValue, t
   const content = (
     <View style={styles.inner}>
       <AppText variant="caption" muted>{label}</AppText>
-      <AppText variant="title" testID={testID ? `${testID}-value` : undefined}>{String(value)}</AppText>
+      <AppText variant={isName ? 'label' : 'title'} numberOfLines={isName ? 1 : undefined} testID={testID ? `${testID}-value` : undefined}>{String(value)}</AppText>
       {children ? <View style={styles.detail}>{children}</View> : null}
     </View>
   );

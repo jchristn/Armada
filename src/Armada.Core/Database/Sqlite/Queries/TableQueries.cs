@@ -2984,7 +2984,8 @@ namespace Armada.Core.Database.Sqlite.Queries
                 Armada.Core.Database.InsightsIndexesSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
                 Armada.Core.Database.AttributionBackfillSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
                 Armada.Core.Database.TraceAndOrgAlertsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
-                Armada.Core.Database.SessionCostSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite)
+                Armada.Core.Database.SessionCostSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
+                Armada.Core.Database.OneTimeWakesSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite)
             };
         }
 

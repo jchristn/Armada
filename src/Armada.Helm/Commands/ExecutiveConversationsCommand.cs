@@ -40,6 +40,12 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
+            if (settings.Shared && (page == null || page.Objects.Count == 0))
+            {
+                AnsiConsole.MarkupLine("[gold1]Nobody shares a conversation with " + Markup.Escape(executive.Name) + " with you.[/]");
+                return 0;
+            }
+
             if (page == null || page.Objects.Count == 0)
             {
                 AnsiConsole.MarkupLine("[gold1]No conversations with " + Markup.Escape(executive.Name) + ".[/] Start one with: armada executive say " + Markup.Escape(executive.Id) + " \"<message>\"");
@@ -47,9 +53,9 @@ namespace Armada.Helm.Commands
             }
 
             Table table = TableRenderer.CreateTable("Conversations with " + executive.Name + " (" + page.TotalRecords + ")", null);
-            foreach (string column in new[] { "Title", "Shared", "Last message (UTC)", "ID" }) table.AddColumn(column);
+            foreach (string column in new[] { "Title", settings.Shared ? "Shared by" : "Shared", "Last message (UTC)", "ID" }) table.AddColumn(column);
             foreach (Conversation conversation in page.Objects)
-                table.AddRow(Markup.Escape(conversation.Title), conversation.Shared ? "yes" : "no", conversation.LastMessageUtc?.ToString("yyyy-MM-dd HH:mm") ?? "-", Markup.Escape(conversation.Id));
+                table.AddRow(Markup.Escape(conversation.Title), settings.Shared ? Markup.Escape(conversation.UserName ?? conversation.UserId ?? "-") : conversation.Shared ? "yes" : "no", conversation.LastMessageUtc?.ToString("yyyy-MM-dd HH:mm") ?? "-", Markup.Escape(conversation.Id));
             AnsiConsole.Write(table);
             return 0;
         }

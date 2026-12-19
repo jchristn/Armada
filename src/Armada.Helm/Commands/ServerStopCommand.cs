@@ -28,9 +28,10 @@ namespace Armada.Helm.Commands
             {
                 using HttpClient client = CreateAdminHttpClient(TimeSpan.FromSeconds(5));
                 HttpResponseMessage response = await client.PostAsync(GetBaseUrl() + "/api/v1/server/stop", null, cancellationToken).ConfigureAwait(false);
-                if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
+                bool stopped = response.StatusCode == HttpStatusCode.Unauthorized && target.IsLocal && await OldAdmiral.StopAsync(GetBaseUrl(), cancellationToken).ConfigureAwait(false);
+                if (!stopped && (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden))
                     throw CredentialError(target, response.StatusCode, "POST /api/v1/server/stop");
-                if (!response.IsSuccessStatusCode)
+                if (!stopped && !response.IsSuccessStatusCode)
                 {
                     HelmConsole.Error.MarkupLine("[red]The Admiral refused to stop:[/] HTTP " + (int)response.StatusCode + " from " + Markup.Escape(target.Describe()));
                     return 1;

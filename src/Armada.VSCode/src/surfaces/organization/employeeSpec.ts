@@ -265,6 +265,8 @@ export function employeeSpec(): ResourceSpec {
       // The organization changes (orgChanges.ts), also offered here for the employee's page and Employee Actions.
       { label: CHANGE_TEXT.talkAction, when: active, run: async (r) => vscode.commands.executeCommand('armada.employee.talk', id(r)) },
       { label: SEND_TEXT.action, when: active, run: async (r) => vscode.commands.executeCommand('armada.employee.send', id(r)) },
+      { label: EMPLOYEE_TEXT.wakesNext, when: active, run: async (r) => vscode.commands.executeCommand('armada.wake.next', id(r)) },
+      { label: EMPLOYEE_TEXT.wakeOnce, when: active, run: async (r) => vscode.commands.executeCommand('armada.wake.schedule', id(r)) },
       { label: CHANGE_TEXT.hireAction, when: active, run: async (r) => vscode.commands.executeCommand('armada.employee.hire', id(r)) },
       { label: CHANGE_TEXT.moveAction, when: active, run: async (r) => vscode.commands.executeCommand('armada.employee.move', id(r)) },
       { label: CHANGE_TEXT.retuneAction, when: (r) => active(r) && r.isBuiltIn !== true, run: async (r) => vscode.commands.executeCommand('armada.employee.retune', id(r)) },

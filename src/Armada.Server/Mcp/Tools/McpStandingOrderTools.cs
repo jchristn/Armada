@@ -9,8 +9,8 @@ namespace Armada.Server.Mcp.Tools
 
     /// <summary>
     /// The MCP tools of standing orders (AG-5.5) and wake turns (AG-5.9): create_standing_order, update_standing_order,
-    /// pause_standing_order, resume_standing_order, wake_standing_order, and armada_submit_wake_outcome, which a wake turn
-    /// calls once. The lists are the enumerate types standing_orders and wakes.
+    /// pause_standing_order, resume_standing_order, wake_standing_order, armada_submit_wake_outcome, which a wake turn
+    /// calls once, and schedule_wake and cancel_wake for one-time wakes (AG-16.11). The lists are the enumerate types standing_orders and wakes.
     /// </summary>
     public static class McpStandingOrderTools
     {
@@ -96,8 +96,39 @@ namespace Armada.Server.Mcp.Tools
                     return await orders.WakeAsync(McpToolHelpers.ResolveCallerContext(), named.StandingOrderId, named.Reason, McpToolHelpers.CallToken).ConfigureAwait(false);
                 });
 
+            register(OneTimeWakeService.ScheduleTool,
+                "Be woken once, 1 minute to 30 days from now, to check or do something. List yours with enumerate: wakes, status Waiting.",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        note = new { type = "string", description = "What to check and do then, with the ids" },
+                        afterMinutes = new { type = "integer", description = "Or a delay" },
+                        atUtc = new { type = "string", description = "The time, ISO 8601" },
+                        employeeId = new { type = "string", description = "Only for a person: whom to wake" }
+                    },
+                    required = new[] { "note" }
+                },
+                async args => await orders.Once.ScheduleAsync(McpToolHelpers.ResolveCallerContext(), Read<ScheduleWakeRequest>(args), McpToolHelpers.CallToken).ConfigureAwait(false));
+
+            register(OneTimeWakeService.CancelTool,
+                "Cancel a one-time wake of yours that still waits.",
+                new
+                {
+                    type = "object",
+                    properties = new { wakeId = new { type = "string", description = "The wake (wak_ prefix)" } },
+                    required = new[] { "wakeId" }
+                },
+                async args =>
+                {
+                    StandingOrderToolArgs named = Read<StandingOrderToolArgs>(args);
+                    if (String.IsNullOrWhiteSpace(named.WakeId)) return McpToolError.InvalidArgument("wakeId is required");
+                    return await orders.Once.CancelAsync(McpToolHelpers.ResolveCallerContext(), named.WakeId, McpToolHelpers.CallToken).ConfigureAwait(false);
+                });
+
             register("armada_submit_wake_outcome",
-                "End your wake: call it once, from the wake's turn, when you have checked what the standing order names. Quiet: all is healthy and you did nothing, so the next wake comes later. "
+                "End your wake: call it once, from the wake's turn, when you have checked what it names. Quiet: all is healthy and you did nothing, so the next wake comes later. "
                 + "Acted: you found something and dealt with it. Attention: a person needs to look; give the condition. Escalated: you raised it with your manager; give the condition. "
                 + "Failed: you could not check. Attention and Escalated hold the order until the item is answered. nextWakeMinutes asks for the next wake, kept within the order's interval; after Quiet or Failed it can only bring it forward.",
                 new
@@ -105,11 +136,11 @@ namespace Armada.Server.Mcp.Tools
                     type = "object",
                     properties = new
                     {
-                        wakeId = new { type = "string", description = "The wake (wak_ prefix) named in your prompt; may be left out when your turn holds one wake" },
+                        wakeId = new { type = "string", description = "The wake named in your prompt; may be left out when there is one" },
                         outcome = new { type = "string", @enum = new[] { "Quiet", "Acted", "Attention", "Escalated", "Failed" }, description = "What the wake found" },
                         summary = new { type = "string", description = "What you found and did, in a short paragraph" },
-                        condition = new { type = "string", description = "For Attention or Escalated: the condition that needs a person or your manager" },
-                        nextWakeMinutes = new { type = "integer", description = "When to wake next, in minutes from now; kept within the order's interval, and after Quiet or Failed no later than the backoff" }
+                        condition = new { type = "string", description = "For Attention or Escalated: what is wrong" },
+                        nextWakeMinutes = new { type = "integer", description = "Minutes from now; not for a one-time wake" }
                     },
                     required = new[] { "outcome", "summary" }
                 },

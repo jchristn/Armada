@@ -379,10 +379,7 @@ refresh chain that `claude auth status` reports as `loginExpiresAt`, usually abo
 3 days earlier than shown). Idle renewal refreshes the access token every few hours but cannot move this date. So when
 a login shows "Sign-in expires soon", sign it in again on its host before that date: the Logins list offers "Sign in
 again" on the row, and the login's page (dashboard, mobile and `armada tui`) shows the sign-in command, then Verify.
-Signing in again starts a new chain, and the captains keep running throughout. Before the fix that ships after 1.6.0,
-Armada stored the access token's expiry here after each usage pass, so every renewed Claude login read "expires soon"
-within hours; after upgrading, Verify (or the next scheduled check) replaces that value with the real date. A login on
-a Harbor reports the real date once that Harbor runs the fixed version.
+Signing in again starts a new chain, and the captains keep running throughout.
 
 **A login that signs out between checks.** A launch does not wait for the schedule to notice. When a captain bound to a
 login exits with an authentication failure, or with a failure Armada cannot classify (Claude Code's "Please run /login"
@@ -416,9 +413,9 @@ admission holds new missions whose captains are all on it with the blocker `Logi
 still running on the login. Drain is idempotent: call it again (or read the login) until `Idle` is true, then sign in,
 import, rotate the key or delete. `PUT` with `"Active": true` brings it back and wakes dispatch.
 
-**Harbor too old.** A captain bound to a login on a connected Harbor that does not advertise `runtime-logins` (a
-Harbor older than 1.6.0) is held at admission with the blocker `HarborLacksRuntimeLogins` and the advice to update the
-Harbor. A host default login still runs there as in 1.5.0.
+**Harbor without logins.** A captain bound to a login on a connected Harbor that does not advertise `runtime-logins` is
+held at admission with the blocker `HarborLacksRuntimeLogins` and the advice to update the Harbor. A host default login
+still runs there.
 
 **Delete.** Deleting a login with captains bound needs either `replacementLoginId` (same runtime and host) or
 `unbind=true`; without one the request is `409` and lists the captains. Deleting a Claude Code login also removes its
@@ -525,10 +522,8 @@ itself, returns sign-in commands for its own shell, runs probes, holds API keys 
 at launch. Paths are stored exactly as the Harbor wrote them and are never combined with an Admiral path, so a Linux
 Admiral driving a Windows Harbor and a macOS Harbor works.
 
-A Harbor advertises the `runtime-logins` capability. A 1.5.0 Harbor does not, so the Admiral sends it no login
-operations ("does not support runtime logins; update it"), and a launch that carries a login is refused with the code
-`runtime-login-unavailable` instead of running as the wrong account. Captains with no login keep working on an older
-Harbor. Update every Harbor that will host logins. When a Harbor is not connected, its logins verify as `Unreachable`
+A Harbor advertises the `runtime-logins` capability. The Admiral sends no login operations to a Harbor without it ("does
+not support runtime logins; update it"), and never runs a bound captain there as the wrong account. When a Harbor is not connected, its logins verify as `Unreachable`
 and their captains wait; deleting a Harbor marks its logins `Unreachable` rather than deleting them. See
 [HARBOR.md](HARBOR.md).
 
@@ -550,7 +545,7 @@ a running mission.
 
 ## Known limits
 
-These harness and OS pairs cannot hold two subscription logins with 1.6.0, because the CLI keeps its sign-in in one
+These harness and OS pairs cannot hold two subscription logins, because the CLI keeps its sign-in in one
 place that does not follow the login directory. One login works; a second one signs the first one out or replaces it.
 An API-key login passes its key in the environment at launch (`CURSOR_API_KEY`), so it should not depend on the stored
 sign-in; that has not been run against a real key. The evidence is in
@@ -599,5 +594,5 @@ denied. Unlock it, allow access, and launch again.
 **Usage for an idle login is stale.** Check that at least one captain is bound to it; logins with no captains are not
 refreshed. Then look at the login's last renewal result.
 
-**A Harbor login is `Unreachable`.** The Harbor is offline, or it is a 1.5.0 Harbor without the `runtime-logins`
-capability. Reconnect or update it, then Verify.
+**A Harbor login is `Unreachable`.** The Harbor is offline, or its link was refused because it is a 1.x Harbor.
+Reconnect or update it, then Verify.

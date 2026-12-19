@@ -19,7 +19,6 @@ from ..wire import camel_names, utc_text
 T = TypeVar("T", bound="MemoryEnumerateRequest")
 
 _WIRE_NAMES = camel_names(
-    "Search",
     "Type",
     "Topic",
     "TopicContains",
@@ -35,6 +34,7 @@ _WIRE_NAMES = camel_names(
     "Order",
     "CreatedAfter",
     "CreatedBefore",
+    "Search",
     "UpdatedAfter",
     "UpdatedBefore",
     "Status",
@@ -64,7 +64,6 @@ _WIRE_NAMES = camel_names(
 class MemoryEnumerateRequest:
     """
     Attributes:
-        search (None | str | Unset):
         type_ (MemoryTypeEnum | None | Unset):
         topic (None | str | Unset):
         topic_contains (None | str | Unset):
@@ -80,6 +79,7 @@ class MemoryEnumerateRequest:
         order (EnumerationOrderEnum | Unset):
         created_after (datetime.datetime | None | Unset):
         created_before (datetime.datetime | None | Unset):
+        search (None | str | Unset):
         updated_after (datetime.datetime | None | Unset):
         updated_before (datetime.datetime | None | Unset):
         status (None | str | Unset):
@@ -104,7 +104,6 @@ class MemoryEnumerateRequest:
         continuation_token (None | str | Unset):
     """
 
-    search: None | str | Unset = UNSET
     type_: MemoryTypeEnum | None | Unset = UNSET
     topic: None | str | Unset = UNSET
     topic_contains: None | str | Unset = UNSET
@@ -120,6 +119,7 @@ class MemoryEnumerateRequest:
     order: EnumerationOrderEnum | Unset = UNSET
     created_after: datetime.datetime | None | Unset = UNSET
     created_before: datetime.datetime | None | Unset = UNSET
+    search: None | str | Unset = UNSET
     updated_after: datetime.datetime | None | Unset = UNSET
     updated_before: datetime.datetime | None | Unset = UNSET
     status: None | str | Unset = UNSET
@@ -145,12 +145,6 @@ class MemoryEnumerateRequest:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        search: None | str | Unset
-        if isinstance(self.search, Unset):
-            search = UNSET
-        else:
-            search = self.search
-
         type_: None | str | Unset
         if isinstance(self.type_, Unset):
             type_ = UNSET
@@ -250,6 +244,12 @@ class MemoryEnumerateRequest:
             created_before = utc_text(self.created_before)
         else:
             created_before = self.created_before
+
+        search: None | str | Unset
+        if isinstance(self.search, Unset):
+            search = UNSET
+        else:
+            search = self.search
 
         updated_after: None | str | Unset
         if isinstance(self.updated_after, Unset):
@@ -392,8 +392,6 @@ class MemoryEnumerateRequest:
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
-        if search is not UNSET:
-            field_dict["Search"] = search
         if type_ is not UNSET:
             field_dict["Type"] = type_
         if topic is not UNSET:
@@ -424,6 +422,8 @@ class MemoryEnumerateRequest:
             field_dict["CreatedAfter"] = created_after
         if created_before is not UNSET:
             field_dict["CreatedBefore"] = created_before
+        if search is not UNSET:
+            field_dict["Search"] = search
         if updated_after is not UNSET:
             field_dict["UpdatedAfter"] = updated_after
         if updated_before is not UNSET:
@@ -474,15 +474,6 @@ class MemoryEnumerateRequest:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
-
-        def _parse_search(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        search = _parse_search(d.pop("Search", UNSET))
 
         def _parse_type_(data: object) -> MemoryTypeEnum | None | Unset:
             if data is None:
@@ -664,6 +655,15 @@ class MemoryEnumerateRequest:
             return cast(datetime.datetime | None | Unset, data)
 
         created_before = _parse_created_before(d.pop("CreatedBefore", UNSET))
+
+        def _parse_search(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        search = _parse_search(d.pop("Search", UNSET))
 
         def _parse_updated_after(data: object) -> datetime.datetime | None | Unset:
             if data is None:
@@ -888,7 +888,6 @@ class MemoryEnumerateRequest:
         continuation_token = _parse_continuation_token(d.pop("ContinuationToken", UNSET))
 
         memory_enumerate_request = cls(
-            search=search,
             type_=type_,
             topic=topic,
             topic_contains=topic_contains,
@@ -904,6 +903,7 @@ class MemoryEnumerateRequest:
             order=order,
             created_after=created_after,
             created_before=created_before,
+            search=search,
             updated_after=updated_after,
             updated_before=updated_before,
             status=status,

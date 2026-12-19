@@ -18,6 +18,8 @@ function status(partial: Partial<DashboardStatusData>): DashboardStatusData {
   };
 }
 
+const t = (text: string, params: Record<string, unknown> = {}) => text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(params[name]));
+
 describe('dashboardStatus', () => {
   it('computes voyage progress and mission totals', () => {
     const vp = { voyage: { id: 'v', title: 't', status: 'Open' }, totalMissions: 3, completedMissions: 2, failedMissions: 0, vesselIds: [] };
@@ -28,17 +30,17 @@ describe('dashboardStatus', () => {
   });
 
   it('raises the Home alerts in dashboard order', () => {
-    const alerts = dashboardAlerts(status({ stalledCaptains: 1, missionsByStatus: { Failed: 2, LandingFailed: 1 } }));
+    const alerts = dashboardAlerts(status({ stalledCaptains: 1, missionsByStatus: { Failed: 2, LandingFailed: 1 } }), t);
     expect(alerts.map((a) => [a.level, a.link])).toEqual([['error', '/captains'], ['warning', '/missions'], ['warning', '/missions']]);
     expect(alerts[0].message).toBe('1 captain(s) stalled -- recovery attempts exhausted.');
-    expect(dashboardAlerts(null)).toEqual([]);
+    expect(dashboardAlerts(null, t)).toEqual([]);
   });
 
   it('flags pending work nobody picks up, and pending work with no captains', () => {
-    const blocked = dashboardAlerts(status({ workingCaptains: 0, idleCaptains: 2, missionsByStatus: { Pending: 3 } }));
+    const blocked = dashboardAlerts(status({ workingCaptains: 0, idleCaptains: 2, missionsByStatus: { Pending: 3 } }), t);
     expect(blocked).toHaveLength(1);
     expect(blocked[0].link).toBeUndefined();
-    const none = dashboardAlerts(status({ totalCaptains: 0, idleCaptains: 0, workingCaptains: 0, missionsByStatus: { Pending: 1 } }));
+    const none = dashboardAlerts(status({ totalCaptains: 0, idleCaptains: 0, workingCaptains: 0, missionsByStatus: { Pending: 1 } }), t);
     expect(none.map((a) => a.level)).toEqual(['error']);
   });
 

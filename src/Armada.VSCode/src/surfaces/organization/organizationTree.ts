@@ -12,8 +12,11 @@ import { getEmployeeByName, getOrganizationAdvice, getOrganizationTree } from 'a
 import { fetchAllPages } from 'armada-ai-client/paging';
 import type { DirectoryEntry, DirectorySearchQuery, Employee, OrganizationAdvice, OrganizationTreeNode } from 'armada-ai-client/types/models';
 import { ADVICE_KIND_TEXT } from '@dashboard/lib/organization';
+import { nextWakeText } from '@dashboard/lib/standingOrders';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
+import { say } from '../executive/executivePages';
+import { relative } from '../executive/recordTree';
 import { directoryNode, exposureText, findInDirectory, parseDirectorySearch } from './directorySearch';
 import { employeeActionIndex, employeeDescription, listEmployees } from './employeeSpec';
 import { CHANGE_TEXT, DIRECTORY_TEXT, dutyLine, EMPLOYEE_TEXT, RESTORE_TEXT, TREE_TEXT } from './organizationText';
@@ -75,6 +78,7 @@ export function employeeItem(node: OrganizationTreeNode, managerName?: string, e
     skills.length ? escapeMarkdown(tf(DIRECTORY_TEXT.skills, { skills: skills.join(', ') })) : '',
     managerName ? escapeMarkdown(tf(TREE_TEXT.reportsTo, { name: managerName })) : employee.parentEmployeeId ? '' : t(TREE_TEXT.root),
     node.reports.length ? tf(TREE_TEXT.reports, { count: node.reports.length }) : '',
+    node.nextWake && employee.status !== 'Retired' ? escapeMarkdown(nextWakeText(say, node.nextWake, relative)) : '',
     employee.shared ? t(TREE_TEXT.shared) : '',
     employee.runtimeKind === 'Remote' ? t(DIRECTORY_TEXT.remote) : '',
     exposureText(employee.exposure),

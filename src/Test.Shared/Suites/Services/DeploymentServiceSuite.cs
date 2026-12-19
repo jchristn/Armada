@@ -199,7 +199,34 @@ namespace Test.Shared.Suites.Services
                     cut.Status = DeploymentStatusEnum.RollingBack;
                     await testDb.Driver.Deployments.UpdateAsync(cut).ConfigureAwait(false);
                     await deployments.MonitorRolloutWindowsAsync().ConfigureAwait(false);
-                    AssertEqual(DeploymentStatusEnum.Failed, (await testDb.Driver.Deployments.ReadAsync(later.Id).ConfigureAwait(false))!.Status, "no process rolls it back any more");
+                    cut = (await testDb.Driver.Deployments.ReadAsync(later.Id).ConfigureAwait(false))!;
+                    AssertEqual(DeploymentStatusEnum.Failed, cut.Status, "no process rolls it back any more");
+                    cut.Status = DeploymentStatusEnum.Running;
+                    await testDb.Driver.Deployments.UpdateAsync(cut).ConfigureAwait(false);
+                    await deployments.MonitorRolloutWindowsAsync().ConfigureAwait(false);
+                    cut = (await testDb.Driver.Deployments.ReadAsync(later.Id).ConfigureAwait(false))!;
+                    AssertTrue(cut.Status == DeploymentStatusEnum.VerificationFailed && DeploymentActs.CanVerify(cut.Status), "its deploy worked, so it can be verified again");
+
+                    // What was never deployed is not verified into a success or rolled back, and an edit does not undo a running deploy.
+                    await AssertThrowsAsync<InvalidOperationException>(() => deployments.VerifyAsync(auth, denied.Id)).ConfigureAwait(false);
+                    await AssertThrowsAsync<InvalidOperationException>(() => deployments.RollbackAsync(auth, denied.Id)).ConfigureAwait(false);
+                    // The deploy waits for a file, so that the edit always meets a deploy that runs.
+                    profile.Environments[0].DeployCommand = OperatingSystem.IsWindows()
+                        ? "ping -n 6 127.0.0.1"
+                        : "n=0; until [ -f finish ] || [ $n -ge 600 ]; do sleep 0.1; n=$((n+1)); done; echo deployed";
+                    await testDb.Driver.WorkflowProfiles.UpdateAsync(profile).ConfigureAwait(false);
+                    Deployment busy = await deployments.CreateAsync(auth, new DeploymentUpsertRequest { VesselId = vessel.Id, WorkflowProfileId = profile.Id, EnvironmentId = environment.Id, Title = "Busy", AutoExecute = false }).ConfigureAwait(false);
+                    Task<Deployment> running = deployments.ApproveAsync(auth, busy.Id);
+                    await AssertThrowsAsync<InvalidOperationException>(() => deployments.UpdateAsync(auth, busy.Id, new DeploymentUpsertRequest { Title = "Edited" })).ConfigureAwait(false);
+                    await File.WriteAllTextAsync(Path.Combine(workingDirectory, "finish"), "").ConfigureAwait(false);
+                    AssertEqual(DeploymentStatusEnum.Succeeded, (await running.ConfigureAwait(false)).Status);
+                    Deployment verifying = (await testDb.Driver.Deployments.ReadAsync(busy.Id).ConfigureAwait(false))!;
+                    verifying.VerificationStatus = DeploymentVerificationStatusEnum.Running;
+                    await testDb.Driver.Deployments.UpdateAsync(verifying).ConfigureAwait(false);
+                    await deployments.MonitorRolloutWindowsAsync().ConfigureAwait(false);
+                    Deployment settled = (await testDb.Driver.Deployments.ReadAsync(busy.Id).ConfigureAwait(false))!;
+                    AssertEqual(DeploymentVerificationStatusEnum.NotRun, settled.VerificationStatus, "a verification that was cut off does not run for ever");
+                    AssertEqual(DeploymentStatusEnum.Succeeded, settled.Status, "the deploy stands");
                 }
                 finally
                 {

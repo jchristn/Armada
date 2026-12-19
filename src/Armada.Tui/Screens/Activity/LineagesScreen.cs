@@ -52,7 +52,7 @@ namespace Armada.Tui.Screens.Activity
             Filters.Add("State", StateFilter, 14);
             Filters.Add("Started by", RootFilter, 22);
             AddFixed(Filters, w => Filters.HeightFor(w));
-            Grid.AddColumn(new GridColumn<Lineage>("id", "ID", l => l.Id) { Weight = 2, MinWidth = 20, Primary = true, Style = (l, t) => t.Link });
+            Grid.AddColumn(new GridColumn<Lineage>("title", "Lineage", l => LineageText.Title(Context.Loc, l)) { Weight = 2, MinWidth = 20, Primary = true, Style = (l, t) => t.Link });
             Grid.AddColumn(new GridColumn<Lineage>("root", "Started by", l => Context.Loc.T(LineageText.Root(l.RootKind))) { Width = 14 });
             Grid.AddColumn(new GridColumn<Lineage>("state", "State", l => Context.Loc.T(l.State.ToString())) { Width = 8, Style = (l, t) => l.State == LineageStateEnum.Frozen ? t.Warning : t.Text });
             Grid.AddColumn(new GridColumn<Lineage>("missions", "Missions", l => Context.Loc.FormatNumber(l.MissionCount)) { Width = 9 });
@@ -90,7 +90,7 @@ namespace Armada.Tui.Screens.Activity
         /// <inheritdoc />
         protected override string JsonTitle(Lineage row)
         {
-            return Context.Loc.T("Lineage") + ": " + row.Id;
+            return Context.Loc.T("Lineage") + ": " + LineageText.Title(Context.Loc, row);
         }
 
         #endregion

@@ -86,7 +86,7 @@ export function DeploymentsTab() {
       onRetry={() => void reload()}
       refreshing={refreshing}
       onRefresh={() => void refresh()}
-      search={{ value: search, onChange: setSearch, placeholder: t('Search by title, environment, source ref, summary, or ID...') }}
+      search={{ value: search, onChange: setSearch, placeholder: t('Search...') }}
       filters={[
         { key: 'status', label: t('Status'), value: status, onChange: setStatus, options: [{ value: 'all', label: t('All statuses') }, ...valueOptions(DEPLOYMENT_STATUSES, t)] },
         { key: 'verification', label: t('Verification'), value: verification, onChange: setVerification, options: [{ value: 'all', label: t('All verification states') }, ...valueOptions(VERIFICATION_STATUSES, t)] },

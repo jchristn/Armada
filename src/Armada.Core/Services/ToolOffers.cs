@@ -44,7 +44,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// The part of <see cref="ExecutiveTokens"/> its tools may take.
         /// </summary>
-        public const long ExecutiveListTokens = 14500;
+        public const long ExecutiveListTokens = 14700;
 
         /// <summary>
         /// Budget of the turn of any other employee that directs work: its tools and its prompt.
@@ -54,7 +54,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// The part of <see cref="ManagerTokens"/> its tools may take.
         /// </summary>
-        public const long ManagerListTokens = 7300;
+        public const long ManagerListTokens = 7600;
 
         /// <summary>
         /// Budget of the list of a mission, and of a turn that answers a consult.
@@ -67,7 +67,7 @@ namespace Armada.Core.Services
         public static readonly IReadOnlyList<string> Executive = new List<string>
         {
             CliPermissionPolicyResolver.PromptToolName,
-            "enumerate", "whoami", "read_incoming", "ack_incoming_item", "armada_submit_wake_outcome",
+            "enumerate", "whoami", "read_incoming", "ack_incoming_item", "armada_submit_wake_outcome", OneTimeWakeService.ScheduleTool,
             "find_employees", "get_agent_card", "get_employee", "get_organization_tree",
             "assign_work", "get_agent_task", "consult_employee", "get_consult", "send_message",
             "escalate", "get_escalation", "answer_escalation", "get_dispute", "decide_dispute",
@@ -82,7 +82,7 @@ namespace Armada.Core.Services
         public static readonly IReadOnlyList<string> Manager = new List<string>
         {
             CliPermissionPolicyResolver.PromptToolName,
-            "armada_submit_wake_outcome", "read_incoming", "ack_incoming_item",
+            "armada_submit_wake_outcome", "read_incoming", "ack_incoming_item", OneTimeWakeService.ScheduleTool,
             "assign_work", "get_agent_task", "answer_escalation", "escalate", "consult_employee", "get_consult", "send_message",
             "decide_dispute", "request_authority", "act_for_team", "whoami", "find_employees", "get_agent_card",
             "voyage_status", "mission_status", "get_mission_log", "search_memory", "file_report", "get_objective"

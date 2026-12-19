@@ -4455,6 +4455,27 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/employees/{id}/next-wake",
+      "auth": "Authenticated",
+      "resource": "Wake:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "NextWake",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Wakes"
+      ],
+      "summary": "Get the next wake of an employee",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/employees/{id}/restore",
       "auth": "Authenticated",
@@ -5297,6 +5318,26 @@
         "Executives"
       ],
       "summary": "Add or change a member of an office",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/executives/{id}/readiness",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "TurnReadiness",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": ""
+      },
+      "tags": [
+        "Executives"
+      ],
+      "summary": "Read whether an employee can answer now",
       "experimental": false
     },
     {
@@ -15142,6 +15183,27 @@
     },
     {
       "method": "POST",
+      "route": "/api/v1/wakes",
+      "auth": "Authenticated",
+      "resource": "Wake:Create",
+      "requestType": "ScheduleWakeRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "Wake",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Wakes"
+      ],
+      "summary": "Ask for a one-time wake",
+      "experimental": false
+    },
+    {
+      "method": "POST",
       "route": "/api/v1/wakes/enumerate",
       "auth": "Authenticated",
       "resource": "Wake:Read",
@@ -15180,6 +15242,27 @@
         "Wakes"
       ],
       "summary": "Get a wake",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/wakes/{id}/cancel",
+      "auth": "Authenticated",
+      "resource": "Wake:Update",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "Wake",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Wakes"
+      ],
+      "summary": "Cancel a one-time wake",
       "experimental": false
     },
     {
@@ -16134,7 +16217,7 @@
           "required": false
         }
       ],
-      "description": "Answer an item of your inbox (enumerate inbox lists them with the options each takes). review: approve, deny. landing_failed: retry_landing. deployment_approval: approve, deny. proposal: approve, approve_and_allow, deny. cli_permission: allow_once, allow_for_conversation, allow_and_remember, deny. wake_attention: resume, pause. dispute: uphold, overrule, amend_plan, amend_specification. guard_freeze: release, raise_limit, close_lineage. escalation: choose, answer. lineage_renewal: release, raise_limit, close_lineage. failed: restart. model_alert: apply, ignore. An approval works only for a token its owner lent that approval. The answers that allow something from now on are for a person in an Armada client.",
+      "description": "Answer an item of your inbox (enumerate inbox lists them with the options each takes). review: approve, deny. landing_failed: retry_landing, cancel. deployment_approval: approve, deny. proposal: approve, approve_and_allow, deny. cli_permission: allow_once, allow_for_conversation, allow_and_remember, deny. wake_attention: resume, pause. dispute: uphold, overrule, amend_plan, amend_specification. guard_freeze: release, raise_limit, close_lineage. escalation: choose, answer. lineage_renewal: release, raise_limit, close_lineage. failed: restart. model_alert: apply, ignore. An approval works only for a token its owner lent that approval. The answers that allow something from now on are for a person in an Armada client.",
       "experimental": false
     },
     {
@@ -16306,6 +16389,11 @@
           "name": "missionId",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "seenReviewUtc",
+          "type": "string",
+          "required": false
         }
       ],
       "description": "Approve a mission waiting at a pipeline review gate (status Review). A non-final stage continues to the next stage with this stage's branch, diff, and output; a final stage continues to landing. Set conditional with a comment to pass guidance to the following stages. Refused for captain sessions.",
@@ -16644,7 +16732,7 @@
           "required": false
         }
       ],
-      "description": "End your wake: call it once, from the wake's turn, when you have checked what the standing order names. Quiet: all is healthy and you did nothing, so the next wake comes later. Acted: you found something and dealt with it. Attention: a person needs to look; give the condition. Escalated: you raised it with your manager; give the condition. Failed: you could not check. Attention and Escalated hold the order until the item is answered. nextWakeMinutes asks for the next wake, kept within the order's interval; after Quiet or Failed it can only bring it forward.",
+      "description": "End your wake: call it once, from the wake's turn, when you have checked what it names. Quiet: all is healthy and you did nothing, so the next wake comes later. Acted: you found something and dealt with it. Attention: a person needs to look; give the condition. Escalated: you raised it with your manager; give the condition. Failed: you could not check. Attention and Escalated hold the order until the item is answered. nextWakeMinutes asks for the next wake, kept within the order's interval; after Quiet or Failed it can only bring it forward.",
       "experimental": false
     },
     {
@@ -16904,6 +16992,20 @@
         }
       ],
       "description": "Cancel an entire voyage and its Pending, Assigned, and Blocked missions. Missions that are running, in review or landing go on. Returns the voyage with the counts CancelledMissions, NotCancelledMissions and ContinuingMissions, and Continuing, which names the first 20 that go on; cancel_mission stops one.",
+      "experimental": false
+    },
+    {
+      "name": "cancel_wake",
+      "auth": "Authenticated",
+      "resource": "OneTimeWake:Update",
+      "arguments": [
+        {
+          "name": "wakeId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Cancel a one-time wake of yours that still waits.",
       "experimental": false
     },
     {
@@ -19057,7 +19159,7 @@
           "required": false
         }
       ],
-      "description": "Allow once, allow and remember (store an allow rule; admins only), allow for the conversation (set the conversation to Bypass; the admin thread owner only), or deny a pending CLI permission request. Deciding requires a global admin or a tenant admin of the request's tenant, or the mission or conversation owner when Permissions.AllowOwnerApproval is on. Requires a credential (not the unauthenticated loopback identity) and is refused for captain sessions, so a captain can never approve its own prompt.",
+      "description": "Allow once, allow and remember (store an allow rule; admins only), allow for the conversation (set the conversation to Bypass; the admin thread owner only), or deny a pending CLI permission request. Deciding requires a global admin or a tenant admin of the request's tenant, or the mission or conversation owner when Permissions.AllowOwnerApproval is on. Is refused for captain sessions, so a captain can never approve its own prompt.",
       "experimental": false
     },
     {
@@ -19600,6 +19702,11 @@
           "name": "missionId",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "seenReviewUtc",
+          "type": "string",
+          "required": false
         }
       ],
       "description": "Deny a mission waiting at a pipeline review gate (status Review). RetryStage runs the stage again on the same branch with the comment added to its instructions; FailPipeline fails the mission and cancels the following stages. Without action the stage's configured deny action applies. Refused for captain sessions.",
@@ -26262,6 +26369,40 @@
       "experimental": false
     },
     {
+      "name": "schedule_wake",
+      "auth": "Authenticated",
+      "resource": "OneTimeWake:Create",
+      "arguments": [
+        {
+          "name": "afterMinutes",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "atUtc",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Be woken once, 1 minute to 30 days from now, to check or do something. List yours with enumerate: wakes, status Waiting.",
+      "experimental": false
+    },
+    {
       "name": "search_blackbox",
       "auth": "Authenticated",
       "resource": "BlackBox:Read",
@@ -29730,6 +29871,7 @@
       "cancel_release",
       "cancel_turn",
       "cancel_voyage",
+      "cancel_wake",
       "capture_captain_usage",
       "categorize_vessel_import",
       "chat_with_captain",
@@ -29929,6 +30071,7 @@
       "get_escalation",
       "get_event",
       "get_executive",
+      "get_executive_readiness",
       "get_failure_cause_rule",
       "get_finding",
       "get_fleet",
@@ -29981,6 +30124,7 @@
       "get_model_profile",
       "get_model_scorecard",
       "get_mux_endpoint",
+      "get_next_wake",
       "get_notification_endpoint",
       "get_objective",
       "get_organization_advice",
@@ -30291,6 +30435,7 @@
       "save_workspace_file",
       "scaffold_vessel",
       "scan_fleet_dependencies",
+      "schedule_wake",
       "search_blackbox",
       "search_scratch_workspace",
       "search_workspace",
@@ -30440,6 +30585,7 @@
       "cancel_release": "POST /api/v1/releases/{id}/cancel",
       "cancel_turn": "POST /api/v1/conversations/{id}/cancel",
       "cancel_voyage": "DELETE /api/v1/voyages/{id}",
+      "cancel_wake": "POST /api/v1/wakes/{id}/cancel",
       "capture_captain_usage": "POST /api/v1/captains/{id}/usage/capture",
       "categorize_vessel_import": "POST /api/v1/vessels/import/batches/{id}/categorize",
       "chat_with_captain": "POST /api/v1/captains/{id}/chat",
@@ -30638,6 +30784,7 @@
       "get_escalation": "GET /api/v1/escalations/{id}",
       "get_event": "GET /api/v1/events/{id}",
       "get_executive": "GET /api/v1/executives/{id}",
+      "get_executive_readiness": "GET /api/v1/executives/{id}/readiness",
       "get_failure_cause_rule": "GET /api/v1/failure-cause-rules/{id}",
       "get_finding": "GET /api/v1/findings/{id}",
       "get_fleet": "GET /api/v1/fleets/{id}",
@@ -30690,6 +30837,7 @@
       "get_model_profile": "GET /api/v1/model-profiles/{id}",
       "get_model_scorecard": "GET /api/v1/model-profiles/{id}/scorecard",
       "get_mux_endpoint": "GET /api/v1/runtimes/mux/endpoints/{name}",
+      "get_next_wake": "GET /api/v1/employees/{id}/next-wake",
       "get_notification_endpoint": "GET /api/v1/notification-endpoints/{id}",
       "get_objective": "GET /api/v1/objectives/{id}",
       "get_organization_advice": "GET /api/v1/organization/advice",
@@ -30999,6 +31147,7 @@
       "save_workspace_file": "PUT /api/v1/workspace/vessels/{vesselId}/file",
       "scaffold_vessel": "POST /api/v1/vessels/scaffold",
       "scan_fleet_dependencies": "POST /api/v1/fleets/{id}/dependencies/scan",
+      "schedule_wake": "POST /api/v1/wakes",
       "search_blackbox": "POST /api/v1/blackbox/search",
       "search_scratch_workspace": "GET /api/v1/workspace/scratch/{id}/search",
       "search_workspace": "GET /api/v1/workspace/vessels/{vesselId}/search",
@@ -31145,6 +31294,17 @@
         "generic": false
       },
       {
+        "type": "authority.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "employeeId"
+        ],
+        "generic": false
+      },
+      {
         "type": "blackbox.analyzed",
         "scope": "tenant",
         "hasMessage": true,
@@ -31266,6 +31426,17 @@
           "from",
           "to",
           "error"
+        ],
+        "generic": false
+      },
+      {
+        "type": "budget.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "employeeId"
         ],
         "generic": false
       },
@@ -32312,6 +32483,17 @@
         "generic": false
       },
       {
+        "type": "outward.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "employeeId"
+        ],
+        "generic": false
+      },
+      {
         "type": "peer.changed",
         "scope": "tenant",
         "hasMessage": false,
@@ -32333,6 +32515,17 @@
         "generic": false
       },
       {
+        "type": "propagation.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "employeeId"
+        ],
+        "generic": false
+      },
+      {
         "type": "proposal.changed",
         "scope": "user",
         "hasMessage": false,
@@ -32340,6 +32533,17 @@
         "fields": [
           "conversationId",
           "proposal"
+        ],
+        "generic": false
+      },
+      {
+        "type": "registry.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "employeeId"
         ],
         "generic": false
       },
@@ -43012,6 +43216,14 @@
         },
         {
           "kind": "option",
+          "name": "start-order",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "template",
           "short": null,
           "valueKind": "scalar",
@@ -45214,6 +45426,14 @@
         },
         {
           "kind": "option",
+          "name": "snoozed",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "token",
           "short": null,
           "valueKind": "scalar",
@@ -45288,6 +45508,14 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "seen",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "DateTime?",
           "required": false
         },
         {
@@ -50965,6 +51193,52 @@
       ]
     },
     {
+      "command": "password",
+      "description": "Change your password (ends your other sessions)",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "pipeline compose",
       "description": "Compose a stage list for one voyage, checked against the composition policy",
       "parameters": [
@@ -55337,6 +55611,84 @@
       ]
     },
     {
+      "command": "server reset-admin",
+      "description": "Give an administrator who lost the password a one-time sign-in code, on the Admiral's computer",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "email",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "server restart",
       "description": "Restart the Admiral server",
       "parameters": [
@@ -59635,6 +59987,84 @@
       ]
     },
     {
+      "command": "wake cancel",
+      "description": "Cancel a one-time wake that still waits",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "wake",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "wake list",
       "description": "List wakes",
       "parameters": [
@@ -59724,6 +60154,108 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "wake schedule",
+      "description": "Wake an employee once, at a time or after a delay",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "argument",
+          "name": "note",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "after",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "at",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
           "required": false
         },
         {
@@ -63368,6 +63900,12 @@
       "key": "wakes.maxIntervalHours",
       "type": "int",
       "default": "24",
+      "experimental": false
+    },
+    {
+      "key": "wakes.maxWaitingPerEmployee",
+      "type": "int",
+      "default": "10",
       "experimental": false
     },
     {

@@ -171,7 +171,7 @@ body {
 }
 
 .sidebar-logo { height: 24px; width: auto; filter: none; }
-.sidebar-brand h1 {
+.sidebar-brand .sidebar-label {
     font-size: 1.1rem;
     font-weight: 700;
     letter-spacing: -0.02em;
@@ -873,7 +873,7 @@ h3 { font-size: 1.1rem; margin-bottom: 0.5rem; font-weight: 600; margin-top: 1re
 .mission-history-title { font-weight: 600; font-size: 0.85rem; white-space: nowrap; }
 .mission-history-controls { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; min-width: 0; }
 .mission-history-controls select { font-size: 0.75rem; padding: 0.2rem 0.4rem; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); max-width: 160px; }
-.mission-history-time-tabs { display: flex; gap: 0; }
+.mission-history-time-tabs { display: flex; flex-wrap: wrap; gap: 0; }
 .mission-history-time-tab { background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-dim); padding: 0.4rem 0.75rem; font-size: 0.8rem; font-family: var(--font); cursor: pointer; transition: all 0.15s; }
 .mission-history-time-tab:hover { color: var(--text); background: var(--bg-hover); }
 .mission-history-time-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--bg-hover); font-weight: 600; }
@@ -940,7 +940,7 @@ h3 { font-size: 1.1rem; margin-bottom: 0.5rem; font-weight: 600; margin-top: 1re
 .tag.idle, .tag.pending, .tag.queued { background: var(--tag-idle-bg); color: var(--tag-idle-fg); }
 .tag.working, .tag.inprogress, .tag.assigned, .tag.open, .tag.testing, .tag.verifying, .tag.running { background: var(--tag-working-bg); color: var(--tag-working-fg); }
 .tag.workproduced { background: var(--tag-review-bg); color: var(--tag-review-fg); }
-.tag.complete, .tag.completed, .tag.succeeded, .tag.landed, .tag.passed, .tag.pass, .tag.healthy, .tag.valid { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }
+.tag.complete, .tag.completed, .tag.succeeded, .tag.landed, .tag.shipped, .tag.passed, .tag.pass, .tag.healthy, .tag.valid { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }
 .tag.unhealthy { background: var(--tag-failed-bg); color: var(--tag-failed-fg); }
 .tag.unknown { background: var(--tag-idle-bg); color: var(--tag-idle-fg); }
 .tag.connected { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }
@@ -4427,7 +4427,7 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
 @media (max-width: 1100px) {
 
     .playbook-overview-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
     }
 }
 
@@ -4531,6 +4531,8 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
 .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-danger { background: var(--danger-solid, #dc2626); color: #fff; }
 .btn-danger:hover { opacity: 0.85; }
+/* In a page header, what deletes or ends the record stands last, apart from the other actions and without their weight. */
+.page-actions > .btn-danger { order: 1; margin-left: 0.75rem; background: transparent; color: var(--red); border: 1px solid currentColor; }
 .btn:not(.btn-primary):not(.btn-danger) {
     background: var(--bg-hover);
     color: var(--text);
@@ -4586,9 +4588,6 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
     padding-left: 1.1rem;
     font-size: 0.8rem;
     line-height: 1.5;
-}
-.review-verdict-actions {
-    flex-wrap: nowrap;
 }
 .review-verdict-actions .btn {
     white-space: nowrap;
@@ -5038,6 +5037,8 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
 
 .modal-actions {
     display: flex;
+    /* On a phone five answers do not fit in one line: the first one must not leave the screen. */
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 0.5rem;
     margin-top: 1rem;
@@ -7923,7 +7924,7 @@ tr.row-muted td { opacity: 0.72; }
 
 /* Empty states */
 .empty-state { padding: 1.25rem 1.4rem; margin: 0.5rem 0 1rem; }
-.empty-state-title { margin: 0 0 0.4rem; font-size: 1rem; }
+.empty-state-title { margin: 0 0 0.4rem; font-size: 1rem; font-weight: 600; }
 .empty-state-body { font-size: 0.875rem; }
 .empty-state-body p { margin: 0 0 0.4rem; }
 .empty-state-actions { margin-top: 0.75rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
@@ -8431,6 +8432,7 @@ tr.row-muted td { opacity: 0.72; }
 .ask-msg-system { align-self: center; text-align: center; font-size: 0.8rem; color: var(--text-dim); }
 .ask-msg-proposal, .ask-msg-result { align-self: flex-start; width: min(780px, 100%); }
 .ask-msg-meta { font-size: 0.68rem; color: var(--text-dim); }
+.ask-msg-writer { margin-right: 0.5rem; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .ask-msg-time { font-size: 0.68rem; color: var(--text-dim); white-space: nowrap; }
 .ask-msg-label {
     font-size: 0.66rem;
@@ -9701,7 +9703,7 @@ td .row-actions { flex-wrap: nowrap; }
 .choice-list input[type="search"] { width: 100%; margin-bottom: 0.35rem; }
 .form-error { color: var(--red); font-size: 0.82rem; margin: 0.3rem 0 0; }
 .authority-preview { font-size: 0.85rem; }
-.authority-preview h4 { margin: 0.9rem 0 0.35rem; }
+.authority-preview h3 { margin: 0.9rem 0 0.35rem; font-size: 1em; }
 .authority-preview p { margin: 0 0 0.4rem; }
 .authority-preview-list { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; }
 .authority-preview-limits { display: block; }
@@ -10016,3 +10018,14 @@ a.wake-mark:hover { border-color: var(--accent); }
 .revision-against { font-size: 0.8rem; margin: 0; }
 .revision-effect-table { width: 100%; margin-top: 0.75rem; font-size: 0.82rem; }
 .revision-effect-table tbody th { font-weight: 500; text-align: start; text-transform: none; letter-spacing: 0; color: var(--text); }
+
+/* Needs You: picking several items, and what was put aside */
+.inbox-title-link { color: inherit; text-decoration: none; }
+.inbox-title-link:hover, .inbox-title-link:focus-visible { text-decoration: underline; }
+.inbox-since { font-size: 0.8rem; white-space: nowrap; }
+.inbox-bulk { position: sticky; top: -0.75rem; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem 0.8rem; margin-bottom: 0.75rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); }
+.inbox-pick { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; align-items: start; }
+.inbox-pick > input { margin-top: 0.9rem; width: 1.1rem; height: 1.1rem; }
+.inbox-aside { margin-top: 1rem; }
+.inbox-aside-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.inbox-aside-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }

@@ -96,7 +96,7 @@ namespace Armada.Tui.Approvals
         public void SubmitReview(ApprovalItem item, ReviewDecision decision)
         {
             Record(item, ReviewDecisionName(decision.Verdict));
-            SubmitReview(item.EntityId, item.EntityName ?? item.Title, decision, () => Resolved(item));
+            SubmitReview(item.EntityId, item.EntityName ?? item.Title, decision, () => Resolved(item), item.Inbox?.WaitingSinceUtc);
         }
 
         /// <summary>
@@ -107,7 +107,8 @@ namespace Armada.Tui.Approvals
         /// <param name="title">Mission title.</param>
         /// <param name="decision">Decision.</param>
         /// <param name="onDone">Runs on the UI loop after success, or null.</param>
-        public void SubmitReview(string id, string title, ReviewDecision decision, Action? onDone)
+        /// <param name="seenReviewUtc">When the review that was read was asked for, or null.</param>
+        public void SubmitReview(string id, string title, ReviewDecision decision, Action? onDone, DateTime? seenReviewUtc = null)
         {
             ArmadaClient client = _Context.Client;
             _ = Task.Run(async () =>
@@ -119,7 +120,7 @@ namespace Armada.Tui.Approvals
                     NotificationSeverityEnum severity;
                     if (decision.Verdict == ReviewVerdictEnum.Approve)
                     {
-                        MissionReviewApproveRequest req = new MissionReviewApproveRequest();
+                        MissionReviewApproveRequest req = new MissionReviewApproveRequest { SeenReviewUtc = seenReviewUtc };
                         req.Comment = comment.Length > 0 ? comment : null;
                         await client.Missions.ApproveReviewAsync(id, req).ConfigureAwait(false);
                         toast = "Review approved for \"{{title}}\".";
@@ -127,7 +128,7 @@ namespace Armada.Tui.Approvals
                     }
                     else if (decision.Verdict == ReviewVerdictEnum.Conditional)
                     {
-                        MissionReviewApproveRequest req = new MissionReviewApproveRequest();
+                        MissionReviewApproveRequest req = new MissionReviewApproveRequest { SeenReviewUtc = seenReviewUtc };
                         req.Comment = comment;
                         req.Conditional = true;
                         await client.Missions.ApproveReviewAsync(id, req).ConfigureAwait(false);
@@ -136,7 +137,7 @@ namespace Armada.Tui.Approvals
                     }
                     else if (decision.Verdict == ReviewVerdictEnum.MoreWork)
                     {
-                        MissionReviewDenyRequest req = new MissionReviewDenyRequest();
+                        MissionReviewDenyRequest req = new MissionReviewDenyRequest { SeenReviewUtc = seenReviewUtc };
                         req.Comment = comment;
                         req.Action = "RetryStage";
                         await client.Missions.DenyReviewAsync(id, req).ConfigureAwait(false);
@@ -145,7 +146,7 @@ namespace Armada.Tui.Approvals
                     }
                     else
                     {
-                        MissionReviewDenyRequest req = new MissionReviewDenyRequest();
+                        MissionReviewDenyRequest req = new MissionReviewDenyRequest { SeenReviewUtc = seenReviewUtc };
                         req.Comment = comment.Length > 0 ? comment : null;
                         req.Action = "FailPipeline";
                         await client.Missions.DenyReviewAsync(id, req).ConfigureAwait(false);

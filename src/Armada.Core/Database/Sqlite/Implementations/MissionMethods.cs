@@ -611,6 +611,11 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 List<string> conditions = new List<string>();
                 List<SqliteParameter> parameters = new List<SqliteParameter>();
 
+                if (!String.IsNullOrWhiteSpace(query.Search))
+                {
+                    conditions.Add(EnumerationSearch.Condition(EnumerationSearch.Missions));
+                    parameters.Add(new SqliteParameter(EnumerationSearch.Parameter, EnumerationSearch.Pattern(query.Search)));
+                }
                 if (query.CreatedAfter.HasValue)
                 {
                     conditions.Add("created_utc > @created_after");
@@ -681,6 +686,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
                     totalCount = (long)(await cmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
                 }
+                if (totalCount <= query.Offset) return EnumerationResult<Mission>.Create(query, new List<Mission>(), totalCount);
 
                 // Query
                 List<Mission> results = new List<Mission>();
@@ -796,6 +802,11 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 List<string> conditions = new List<string> { "tenant_id = @tenantId" };
                 List<SqliteParameter> parameters = new List<SqliteParameter> { new SqliteParameter("@tenantId", tenantId) };
+                if (!String.IsNullOrWhiteSpace(query.Search))
+                {
+                    conditions.Add(EnumerationSearch.Condition(EnumerationSearch.Missions));
+                    parameters.Add(new SqliteParameter(EnumerationSearch.Parameter, EnumerationSearch.Pattern(query.Search)));
+                }
                 if (query.CreatedAfter.HasValue)
                 {
                     conditions.Add("created_utc > @created_after");
@@ -863,6 +874,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
                     totalCount = (long)(await cmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
                 }
+                if (totalCount <= query.Offset) return EnumerationResult<Mission>.Create(query, new List<Mission>(), totalCount);
                 List<Mission> results = new List<Mission>();
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
@@ -1076,6 +1088,11 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 List<string> conditions = new List<string> { "tenant_id = @tenantId", "user_id = @userId" };
                 List<SqliteParameter> parameters = new List<SqliteParameter> { new SqliteParameter("@tenantId", tenantId), new SqliteParameter("@userId", userId) };
+                if (!String.IsNullOrWhiteSpace(query.Search))
+                {
+                    conditions.Add(EnumerationSearch.Condition(EnumerationSearch.Missions));
+                    parameters.Add(new SqliteParameter(EnumerationSearch.Parameter, EnumerationSearch.Pattern(query.Search)));
+                }
                 if (query.CreatedAfter.HasValue)
                 {
                     conditions.Add("created_utc > @created_after");
@@ -1143,6 +1160,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     foreach (SqliteParameter p in parameters) cmd.Parameters.Add(new SqliteParameter(p.ParameterName, p.Value));
                     totalCount = (long)(await cmd.ExecuteScalarAsync(token).ConfigureAwait(false))!;
                 }
+                if (totalCount <= query.Offset) return EnumerationResult<Mission>.Create(query, new List<Mission>(), totalCount);
                 List<Mission> results = new List<Mission>();
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {

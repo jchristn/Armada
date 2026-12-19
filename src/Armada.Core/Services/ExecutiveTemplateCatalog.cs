@@ -48,7 +48,7 @@ namespace Armada.Core.Services
         /// <returns>Copies, which the caller may change.</returns>
         public static List<ExecutiveTemplate> All()
         {
-            return _Rows.Select(r => new ExecutiveTemplate { Id = r.Id, Title = r.Title, Description = r.Description, PromptTemplateName = r.PromptTemplateName }).ToList();
+            return _Rows.Select(r => new ExecutiveTemplate { Id = r.Id, Title = r.Title, Description = r.Description, PromptTemplateName = r.PromptTemplateName, StandingOrder = ExecutiveTemplateOrders.Of(r.Id) }).ToList();
         }
 
         /// <summary>

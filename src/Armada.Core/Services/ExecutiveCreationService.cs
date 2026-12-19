@@ -17,6 +17,15 @@ namespace Armada.Core.Services
     /// </summary>
     public sealed class ExecutiveCreationService
     {
+        #region Public-Members
+
+        /// <summary>
+        /// The standing orders, to set the one an executive starts with. Without it a request that names one is refused.
+        /// </summary>
+        public StandingOrderService? Orders { get; set; } = null;
+
+        #endregion
+
         #region Private-Members
 
         private const string _Unnamed = "The executive";
@@ -70,10 +79,12 @@ namespace Armada.Core.Services
             if (wanted.Count > 0) PersonProof.Require(caller, "give an executive authority", true);
             AuthorityResult<List<AuthorityItem>> items = await BuildAsync(caller, employee, wanted, token).ConfigureAwait(false);
             if (items.Value == null) return EmployeeWriteResult.Fail(items.Status, items.Message);
+            StandingOrderRequest? order = await OrderOfAsync(employee, request, true, token).ConfigureAwait(false);
 
             EmployeeWriteResult result = await _Employees.CreateAsync(caller, employee, new EmployeeChangeNote { Reason = request.Reason }, items.Value, token).ConfigureAwait(false);
             if (result.Status != EmployeeWriteStatusEnum.Ok) return result;
             foreach (AuthorityItem item in items.Value) await _Grants.RecordGrantAsync(caller, result.Employee!, item, token).ConfigureAwait(false);
+            if (order != null) await SetOrderAsync(caller, result.Employee!, order, token).ConfigureAwait(false);
             return result;
         }
 
@@ -97,6 +108,7 @@ namespace Armada.Core.Services
             AuthorityResult<List<AuthorityItem>> items = await BuildAsync(caller, employee, wanted, token).ConfigureAwait(false);
             if (items.Value == null) return AuthorityResult<ExecutivePreview>.Fail(items.Status, items.Message);
             foreach (AuthorityItem item in items.Value) item.Id = "";
+            await OrderOfAsync(employee, request, false, token).ConfigureAwait(false);
 
             ExecutivePreview preview = new ExecutivePreview { Authority = wanted, Captains = await ReadCaptainsAsync(employee, token).ConfigureAwait(false) };
             await _Grants.DescribeAsync(preview, caller, employee, items.Value, token).ConfigureAwait(false);
@@ -123,6 +135,54 @@ namespace Armada.Core.Services
                 CaptainPriorities = request.CaptainPriorities,
                 HasOffice = true
             };
+        }
+
+        // The order the executive starts with: the template's draft with the person's changes, checked before anything is written.
+        private async Task<StandingOrderRequest?> OrderOfAsync(Employee employee, ExecutiveCreateRequest request, bool creates, CancellationToken token)
+        {
+            ExecutiveTemplate? template = String.IsNullOrWhiteSpace(request.Template) ? null : ExecutiveTemplateCatalog.Find(request.Template);
+            if (template == null && request.StandingOrder == null)
+            {
+                if (request.StartStandingOrder) throw new ArgumentException("There is no standing order to start. Choose a Template, or give StandingOrder.", "StartStandingOrder");
+                return null;
+            }
+
+            StandingOrderDefinition definition = StandingOrderService.Apply(template?.StandingOrder ?? new StandingOrderDefinition(), request.StandingOrder ?? new StandingOrderRequest());
+            if (String.IsNullOrWhiteSpace(definition.Objective)) throw new ArgumentException("StandingOrder needs an Objective: what the executive looks after.", "StandingOrder");
+            if (definition.Schedule == StandingOrderScheduleEnum.Cron && String.IsNullOrWhiteSpace(definition.TimeZone))
+                definition.TimeZone = (await _Database.Tenants.ReadAsync(employee.TenantId!, token).ConfigureAwait(false))?.TimeZone ?? "UTC";
+            StandingOrderService.Check(definition, DateTime.UtcNow);
+            if (Orders == null)
+            {
+                if (request.StandingOrder != null || request.StartStandingOrder) throw new ArgumentException("Standing orders are not available on this server.", "StandingOrder");
+                return null;
+            }
+
+            if (creates && request.StartStandingOrder) await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, employee.TenantId!, TenantLimitKindEnum.StandingOrders, token).ConfigureAwait(false);
+            return new StandingOrderRequest
+            {
+                Title = definition.Title, Objective = definition.Objective, Healthy = definition.Healthy, MayDo = definition.MayDo, EscalateTo = definition.EscalateTo,
+                Schedule = definition.Schedule, MinIntervalMinutes = definition.MinIntervalMinutes, MaxIntervalMinutes = definition.MaxIntervalMinutes,
+                CronExpression = definition.CronExpression, TimeZone = definition.TimeZone, Action = definition.Action, VesselId = definition.VesselId,
+                Pipeline = definition.Pipeline, Instructions = definition.Instructions, CatchUp = definition.CatchUp,
+                State = request.StartStandingOrder ? StandingOrderStateEnum.Active : StandingOrderStateEnum.Draft,
+                Reason = "Set when " + employee.Name + " was hired"
+            };
+        }
+
+        private async Task SetOrderAsync(AuthContext caller, Employee employee, StandingOrderRequest order, CancellationToken token)
+        {
+            order.EmployeeId = employee.Id;
+            try
+            {
+                await Orders!.CreateAsync(caller, order, token).ConfigureAwait(false);
+            }
+            catch (TenantLimitExceededException)
+            {
+                // Somebody else took the last place since the check. The executive exists, so the order waits as a draft.
+                order.State = StandingOrderStateEnum.Draft;
+                await Orders!.CreateAsync(caller, order, token).ConfigureAwait(false);
+            }
         }
 
         private async Task<AuthorityResult<List<AuthorityItem>>> BuildAsync(AuthContext caller, Employee employee, List<AuthorityGrantRequest> wanted, CancellationToken token)

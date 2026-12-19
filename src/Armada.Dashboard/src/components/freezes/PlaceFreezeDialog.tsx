@@ -56,7 +56,7 @@ export default function PlaceFreezeDialog({ scopes, scopeId, name, onClose, onPl
       footer={(
         <>
           <button type="button" className="btn" onClick={onClose} disabled={busy}>{t('Cancel')}</button>
-          <button type="button" className="btn btn-danger" onClick={() => void place()} disabled={busy || !reason.trim()}>{busy ? t('Working...') : t('Freeze')}</button>
+          <button type="button" className="btn btn-danger" onClick={() => void place()} disabled={busy || !reason.trim()} title={reason.trim() ? t('Hold the work back until a person releases it.') : t('Write a reason first.')}>{busy ? t('Working...') : t('Freeze')}</button>
         </>
       )}>
       {error && <div className="alert alert-error" role="alert">{error}</div>}

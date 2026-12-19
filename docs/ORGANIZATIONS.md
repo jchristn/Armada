@@ -136,6 +136,13 @@ armada org advice                      # what could be improved
 
 In the dashboard, the same is under Organization, Executives, Needs You and Activity.
 
+## Start from an example
+
+[examples/organizations](../examples/organizations/README.md) holds fourteen organizations you can apply. The simplest is
+[Product development](walkthroughs/product-development.md): a VP of Product and a team of four build a small to-do app from one
+sentence, you land it, and then you start it. [VP of Product](walkthroughs/vp-of-product.md) is the largest. Every one has
+[a walkthrough](walkthroughs/README.md).
+
 ## Beyond your own organization
 
 An employee can have a public card, and agents elsewhere can give it work over the A2A protocol

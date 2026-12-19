@@ -2,7 +2,7 @@
 
 **Version:** 1.0.0
 
-This guide covers the remote-control tunnel and the `Armada.Proxy` service shipped in Armada 1.0.0.
+This guide covers the remote-control tunnel and the `Armada.Proxy` service.
 
 For a step-by-step operator setup path, see [REMOTE_MGMT.md](REMOTE_MGMT.md).
 
@@ -10,7 +10,7 @@ For a step-by-step operator setup path, see [REMOTE_MGMT.md](REMOTE_MGMT.md).
 
 ## Scope
 
-Armada 1.0.0 includes:
+Armada includes:
 
 - the Armada-side outbound websocket tunnel client
 - remote tunnel configuration in Armada settings and the dashboard's Server page
@@ -27,7 +27,7 @@ Still not included:
 - persistent proxy storage
 - chunked or streamed relay bodies for dashboard traffic (a relayed request or response body is capped at 8 MiB)
 
-Treat the current proxy as an implementation-stage operator service, not a hardened public SaaS surface.
+Treat the proxy as a service for people you know, not as a hardened public SaaS surface.
 
 ---
 

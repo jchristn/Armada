@@ -38,6 +38,7 @@ import LoadingIndicator from '../components/shared/LoadingIndicator';
 import PageHeader from '../components/shared/PageHeader';
 import { ErrorState } from '../components/shared/StateBlocks';
 import StatusBadge from '../components/shared/StatusBadge';
+import { canRollBackDeployment, canVerifyDeployment } from '../lib/deploymentActs';
 import { deploymentApprovalLabel } from '../lib/deploymentApprovalLabel';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 
@@ -504,15 +505,15 @@ export default function DeploymentDetail() {
                 </button>
               </>
             )}
-            {!createMode && deployment && deployment.status !== 'PendingApproval' && canManage && (
-              <>
-                <button className="btn btn-sm" onClick={() => handleAction('verify', deployment)} title={t('Re-run the smoke test, health check, and verification commands without re-running the deploy command.')}>
-                  {t('Verify')}
-                </button>
-                <button className="btn btn-sm" onClick={() => handleAction('rollback', deployment)} title={t('Run the environment\'s rollback command from the workflow profile, then rollback verification if configured. Fails if no rollback command is set.')}>
-                  {t('Rollback')}
-                </button>
-              </>
+            {!createMode && canManage && deployment && canVerifyDeployment(deployment.status) && (
+              <button className="btn btn-sm" onClick={() => handleAction('verify', deployment)} title={t('Re-run the smoke test, health check, and verification commands without re-running the deploy command.')}>
+                {t('Verify')}
+              </button>
+            )}
+            {!createMode && canManage && deployment && canRollBackDeployment(deployment.status) && (
+              <button className="btn btn-sm" onClick={() => handleAction('rollback', deployment)} title={t('Run the environment\'s rollback command from the workflow profile, then rollback verification if configured. Fails if no rollback command is set.')}>
+                {t('Rollback')}
+              </button>
             )}
             {!createMode && canManage && (
               <button className="btn btn-sm btn-danger" onClick={handleDelete} title={t('Delete only this deployment record. Linked checks, releases, and environments stay. Cannot be undone.')}>

@@ -5,6 +5,7 @@ import type { InboxItem } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { INBOX_KINDS } from '../../lib/inboxKinds';
 import { lineageHref } from '../../lib/lineages';
+import type { Refusal } from './RefusedAnswers';
 import ConfirmDialog from '../shared/ConfirmDialog';
 import '../feedback/Feedback.css';
 
@@ -21,52 +22,68 @@ const OTHER_TEXT = '{count, plural, one {# item} other {# items}} of one piece o
 /** The answers a whole group can take at once, with their button. */
 const ANSWER_TEXT: Record<string, string> = { restart: 'Restart all', retry_landing: 'Retry all landings' };
 
-interface InboxGroupProps {
-  items: InboxItem[];
-  /** Open from the start, for items that wait for a decision or the one a link points at. */
-  open: boolean;
-  onChanged: () => void;
-  children: ReactNode;
+/** The answer that all these items take together, or undefined. */
+export function sharedAnswer(items: InboxItem[]): string | undefined {
+  const option = items[0]?.options?.find((name) => name in ANSWER_TEXT);
+  return option && items.every((item) => item.groupAnswer && item.options?.includes(option)) ? option : undefined;
 }
 
-/** Items of one kind from one piece of work, under one line, with an answer for all of them where the kind takes one. */
-export default function InboxGroup({ items, open, onChanged, children }: InboxGroupProps) {
+/** The button that gives several items one answer, after a question. It hands on which of them refused it, and why. */
+export function AnswerAllButton({ items, onSent, onChanged }: { items: InboxItem[]; onSent: (item: InboxItem) => void; onChanged: (refused: Refusal[]) => void }) {
   const { t } = useLocale();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [first] = items;
-  const option = first.groupAnswer ? first.options?.find((name) => name in ANSWER_TEXT) : undefined;
+  const option = sharedAnswer(items);
 
   async function answerAll() {
     setAsking(false);
     setBusy(true);
-    setError('');
-    const failures: string[] = [];
-    // One after another: each starts work, and the first refusal usually explains the rest.
+    const refused: Refusal[] = [];
+    // One after another: each starts work.
     for (const item of items) {
       if (!item.id) continue;
       try {
         await answerInboxItem(item.id, { option: option! });
+        onSent(item);
       } catch (err: unknown) {
-        failures.push(apiErrorMessage(err, t('The answer was not saved. Try again.')));
+        refused.push({ item, reason: apiErrorMessage(err, t('The answer was not saved. Try again.')) });
       }
     }
     setBusy(false);
-    if (failures.length > 0) setError(t('{{failed}} of {{count}} were not answered. {{reason}}', { failed: failures.length, count: items.length, reason: failures[0] }));
-    onChanged();
+    onChanged(refused);
   }
+
+  return (
+    <>
+      {option && <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => setAsking(true)}>{busy ? t('Working...') : t(ANSWER_TEXT[option])}</button>}
+      {option && <ConfirmDialog open={asking} title={t(ANSWER_TEXT[option])} message={t('This answers all {{count}} at once.', { count: items.length })} confirmLabel={t(ANSWER_TEXT[option])} onCancel={() => setAsking(false)} onConfirm={() => void answerAll()} />}
+    </>
+  );
+}
+
+interface InboxGroupProps {
+  items: InboxItem[];
+  /** Open from the start, for items that wait for a decision or the one a link points at. */
+  open: boolean;
+  /** One of the items took the answer. */
+  onSent: (item: InboxItem) => void;
+  onChanged: (refused: Refusal[]) => void;
+  children: ReactNode;
+}
+
+/** Items of one kind from one piece of work, under one line, with an answer for all of them where the kind takes one. */
+export default function InboxGroup({ items, open, onSent, onChanged, children }: InboxGroupProps) {
+  const { t } = useLocale();
+  const [first] = items;
 
   return (
     <details className="inbox-group" open={open}>
       <summary>{t(GROUP_TEXT[first.kind] ?? OTHER_TEXT, { count: items.length })}</summary>
       <div className="inbox-group-tools">
         {first.lineageId && <Link to={lineageHref(first.lineageId)}>{t('Everything this piece of work caused')}</Link>}
-        {option && <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => setAsking(true)}>{busy ? t('Working...') : t(ANSWER_TEXT[option])}</button>}
+        <AnswerAllButton items={items} onSent={onSent} onChanged={onChanged} />
       </div>
-      {error && <div className="alert alert-error" role="alert">{error}</div>}
       <div className="inbox-group-items">{children}</div>
-      {option && <ConfirmDialog open={asking} title={t(ANSWER_TEXT[option])} message={t('This answers all {{count}} at once.', { count: items.length })} confirmLabel={t(ANSWER_TEXT[option])} onCancel={() => setAsking(false)} onConfirm={() => void answerAll()} />}
     </details>
   );
 }

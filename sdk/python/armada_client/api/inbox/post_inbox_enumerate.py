@@ -15,6 +15,7 @@ def _get_kwargs(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
+    status: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
 
@@ -25,6 +26,8 @@ def _get_kwargs(
     params["skip"] = skip
 
     params["continuationToken"] = continuation_token
+
+    params["status"] = status
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -59,6 +62,7 @@ def sync(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
+    status: str | Unset = UNSET,
 ) -> EnumerationResultOfInboxItem:
     """Enumerate the needs-you inbox
 
@@ -68,8 +72,9 @@ def sync(
     cli_permission, release_approval, key_expiry, propagation_left, wake_attention, dispute,
     guard_freeze, escalation, lineage_renewal, failed, stalled_captain, selection_blocked, card_changed,
     background_job_failed, model_alert, budget_warning, org_alert), newest first within a kind;
-    TotalRecords is the exact count. Paging and filters come from the JSON body (EnumerationQuery) or
-    the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).
+    TotalRecords is the exact count. What the caller snoozed is left out; Status Snoozed returns only
+    that. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1
+    to 1000, default 10, skip, continuationToken).
 
     Args:
         max_results (int | Unset): Most records to return, 1 to 1000 (default 10)
@@ -77,6 +82,7 @@ def sync(
             continuationToken
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
+        status (str | Unset): Filter: status
         body (EnumerationQuery | Unset):
 
     """
@@ -87,6 +93,7 @@ def sync(
             max_results=max_results,
             skip=skip,
             continuation_token=continuation_token,
+            status=status,
         ),
         _parse_response,
     )
@@ -99,6 +106,7 @@ async def asyncio(
     max_results: int | Unset = UNSET,
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
+    status: str | Unset = UNSET,
 ) -> EnumerationResultOfInboxItem:
     """Enumerate the needs-you inbox
 
@@ -108,8 +116,9 @@ async def asyncio(
     cli_permission, release_approval, key_expiry, propagation_left, wake_attention, dispute,
     guard_freeze, escalation, lineage_renewal, failed, stalled_captain, selection_blocked, card_changed,
     background_job_failed, model_alert, budget_warning, org_alert), newest first within a kind;
-    TotalRecords is the exact count. Paging and filters come from the JSON body (EnumerationQuery) or
-    the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).
+    TotalRecords is the exact count. What the caller snoozed is left out; Status Snoozed returns only
+    that. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1
+    to 1000, default 10, skip, continuationToken).
 
     Args:
         max_results (int | Unset): Most records to return, 1 to 1000 (default 10)
@@ -117,6 +126,7 @@ async def asyncio(
             continuationToken
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
+        status (str | Unset): Filter: status
         body (EnumerationQuery | Unset):
 
     """
@@ -127,6 +137,7 @@ async def asyncio(
             max_results=max_results,
             skip=skip,
             continuation_token=continuation_token,
+            status=status,
         ),
         _parse_response,
     )

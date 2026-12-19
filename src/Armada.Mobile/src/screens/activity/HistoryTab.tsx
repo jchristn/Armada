@@ -9,6 +9,7 @@ import {
   buildHistoryCsv, buildHistoryJson, buildHistoryMarkdown, buildHistoryTimelineQuery, countBySourceType, type HistoryFilterState,
 } from '@dashboard/lib/historyExport';
 import { ActionBar, JsonSheet } from '../../components/resource/DetailParts';
+import { useDebounced } from '../../data/useDebounced';
 import { FormSheet, str } from '../../components/resource/FormSheet';
 import { ResourceList, StatRow } from '../../components/resource/ResourceList';
 import { ResourceRow, useConfirm } from '../../components/resource/ResourceRow';
@@ -42,16 +43,6 @@ export const HISTORY_LIVE_PREFIXES = ['mission.', 'voyage.', 'deployment.', 'inc
 
 const PAGE_SIZE = 100;
 const DEFAULT_FILTERS: HistoryFilterState = { objectiveId: 'all', text: '', actor: '', vesselId: 'all', sourceType: 'all', postmortemOnly: false, showReadRequests: false };
-
-/** Debounces a text value so typing does not reload on every keystroke. */
-function useDebounced(value: string, ms: number): string {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return debounced;
-}
 
 /**
  * Activity > All Activity (the dashboard's History page): the unified timeline across backlog, conversations, dispatch,

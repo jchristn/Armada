@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { apiErrorMessage, releaseFreeze } from 'armada-ai-client';
 import type { Freeze } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
@@ -34,7 +35,8 @@ export default function ReleaseFreezeDialog({ freeze, onClose, onReleased }: { f
         </>
       )}>
       {error && <div className="alert alert-error" role="alert">{error}</div>}
-      <p><strong>{t(FREEZE_SCOPE_TEXT[freeze.scope])}</strong>: {freeze.reason}</p>
+      <p><strong>{t(FREEZE_SCOPE_TEXT[freeze.scope])}</strong>{freeze.subjectTitle && ` (${freeze.subjectTitle})`}: {freeze.reason}</p>
+      {freeze.placedBy === 'Guard' && freeze.scope === 'Lineage' && <p>{t('It may use as much again before it is stopped. To give it another limit or to end it, answer it in Needs You.')} <Link to="/inbox" onClick={onClose}>{t('Open Needs You')}</Link></p>}
       <div className="form-group">
         <label htmlFor={noteId}>{t('Note (optional)')}</label>
         <input id={noteId} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} title={t('Why it may go on. It is kept with the freeze.')} />

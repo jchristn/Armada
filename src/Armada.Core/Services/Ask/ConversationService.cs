@@ -281,6 +281,7 @@ namespace Armada.Core.Services.Ask
 
             detail.Queue = await ReadQueueAsync(_Database, conversation.Id, token).ConfigureAwait(false);
             conversation.CliPermission = await ResolveCliPermissionAsync(conversation, token).ConfigureAwait(false);
+            if (conversation.Shared && conversation.UserId != null) conversation.UserName = await ReadNameAsync(conversation.UserId, token).ConfigureAwait(false);
             detail.Conversation = conversation;
             return detail;
         }
@@ -1137,6 +1138,7 @@ namespace Armada.Core.Services.Ask
         private async Task DecorateAsync(Conversation conversation, int activeWork, CancellationToken token)
         {
             await RefreshReadersAsync(conversation, token).ConfigureAwait(false);
+            if (conversation.Shared && conversation.UserId != null) conversation.UserName = await ReadNameAsync(conversation.UserId, token).ConfigureAwait(false);
             conversation.ActiveWorkCount = activeWork;
             conversation.ActiveTurnId = ActiveTurnResolver?.Invoke(conversation.Id);
             conversation.CliPermission = await ResolveCliPermissionAsync(conversation, token).ConfigureAwait(false);
@@ -1211,6 +1213,7 @@ namespace Armada.Core.Services.Ask
             Dictionary<string, TrackedWork?> works = new Dictionary<string, TrackedWork?>(StringComparer.Ordinal);
             List<CliPermissionRequest>? cliRequests = null;
 
+            await NameWritersAsync(conversation, messages, token).ConfigureAwait(false);
             foreach (ConversationMessage message in messages)
             {
                 message.ToolCallCount = callCounts.TryGetValue(message.Id, out int callCount) ? callCount : 0;
@@ -1250,6 +1253,24 @@ namespace Armada.Core.Services.Ask
                     message.TrackedWork = work;
                 }
             }
+        }
+
+        // Several people write in a shared conversation, so each of their messages names who wrote it, also after the sharing ended.
+        private async Task NameWritersAsync(Conversation conversation, List<ConversationMessage> messages, CancellationToken token)
+        {
+            Dictionary<string, string> names = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (ConversationMessage message in messages)
+            {
+                if (message.Role != ConversationMessageRoleEnum.User || String.IsNullOrEmpty(message.UserId)) continue;
+                if (!conversation.Shared && String.Equals(message.UserId, conversation.UserId, StringComparison.Ordinal)) continue;
+                if (!names.TryGetValue(message.UserId, out string? name)) names[message.UserId] = name = await ReadNameAsync(message.UserId, token).ConfigureAwait(false);
+                message.UserName = name;
+            }
+        }
+
+        private async Task<string> ReadNameAsync(string userId, CancellationToken token)
+        {
+            return PersonName.InRecords(await _Database.Users.ReadByIdAsync(userId, token).ConfigureAwait(false), userId);
         }
 
         private async Task<TrackedWorkSnapshot?> TryBuildSnapshotAsync(TrackedWork work, CancellationToken token)

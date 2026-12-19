@@ -11,6 +11,8 @@ namespace Armada.Core.Enums
     {
         /// <summary>The stage is ready but waits for a free captain, a slot under a limit, or the next dispatch pass.</summary>
         WaitingForCapacity,
+        /// <summary>A freeze holds the stage until a person releases it (2.0.0).</summary>
+        Frozen,
         /// <summary>The stage waits for an earlier stage, its parent, or the voyage's workers to finish.</summary>
         WaitingOnDependency,
         /// <summary>The stage finished and waits for a person to approve or deny its review.</summary>

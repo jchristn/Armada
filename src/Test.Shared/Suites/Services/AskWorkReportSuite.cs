@@ -70,6 +70,17 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("outcome_report_outside_a_repository", "Research outside a repository gives its report, and nothing of it lands", TestTags.Positive, () =>
+            {
+                StageSubmissionEnvelope report = new StageSubmissionEnvelope { Kind = StageSubmissionKindEnum.Report, Report = new StageReportSubmission { Summary = "The free plan allows 60 requests a minute.", Body = "The limits page says so.", Sources = new List<StageReportSource> { new StageReportSource { Title = "Limits", Url = "https://example.com/limits" } }, Confidence = "high" } };
+                Mission mission = new Mission("Read the limit") { Status = MissionStatusEnum.Complete, Duty = DutyEnum.Research, WorkspaceKind = WorkspaceKindEnum.Scratch, AgentOutput = "Submitted." + Armada.Core.Services.StageSubmissionText.Block(report, "sbm_1") };
+                AssertEqual("The free plan allows 60 requests a minute.\n\nThe limits page says so.", AskWorkResultBuilder.FinalMessage(mission));
+                AssertEqual(null, AskWorkSnapshotBuilder.LandingOutcome(mission, null));
+                mission.WorkspaceKind = WorkspaceKindEnum.Dock;
+                AssertEqual("Landed", AskWorkSnapshotBuilder.LandingOutcome(mission, null));
+                return Task.CompletedTask;
+            }));
+
             cases.Add(Case("outcome_failed_mission", "The outcome of failed work lists the failed mission first with its failure reason", TestTags.Negative, () =>
             {
                 TrackedWorkSnapshot snapshot = VoyageSnapshot(TrackedWorkStateEnum.Failed,

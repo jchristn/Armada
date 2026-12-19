@@ -23,7 +23,8 @@ For step-by-step tasks see [EMPLOYEES_GUIDE.md](EMPLOYEES_GUIDE.md). What each d
 | `Shared` | Whether every manager may give it work. Only an administrator sets it, and only on a tenant-wide employee |
 | `HasOffice` | True for the executive |
 | `IsBuiltIn` | Shipped with Armada. It can be changed, but not renamed or retired |
-| `RuntimeKind`, `Exposure` | Reserved: `Local` and `None` on every employee. Create and update ignore them |
+| `RuntimeKind` | `Local`, or the protocol of a [remote employee](REMOTE_EMPLOYEES.md). Create and update ignore it |
+| `Exposure` | Who outside the organization can reach it over [A2A](A2A_API.md): `None` at first. Create and update ignore it; change it with `PUT /api/v1/employees/{id}/exposure` or `armada employee expose` |
 | `Duties` | What it may be asked to do. None given means `General` |
 | `PromptTemplateName` | The instructions it works from |
 | `DefaultCaptainId`, `CaptainPriorities`, `PriorityAvailability`, `PriorityExhaustion`, `SelectionStrategy`, `Ladder` | Which captain runs it. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) |
@@ -36,7 +37,7 @@ For step-by-step tasks see [EMPLOYEES_GUIDE.md](EMPLOYEES_GUIDE.md). What each d
 
 Every tenant has a built-in executive named Ask Armada, and the built-in employees report to it. An employee with no
 manager is a root and answers to a person instead. The tree may be five levels deep, and one manager may have 1,000 direct
-reports. A write that would break a limit, or put an employee below itself, is refused with a
+reports. What employees hire is held to a lower number, 12 reports unless you change the `Span` [guard](GUARDS.md). A write that would break a limit, or put an employee below itself, is refused with a
 [code that names the reason](REST_API.md#employees).
 
 Retiring keeps the record, its revisions and its history. The direct reports move to the successor you name, otherwise to
@@ -69,7 +70,7 @@ The description, prompt template, duties, captain settings and time limits are t
 them writes a revision (`erv_` prefix), numbered from 1, that holds the whole definition and the text of the prompt
 template at that moment. A change of name, title, scope, owner, manager or `Shared` writes none.
 
-A revision records its origin: `Person`, `PersonDirected` (a person asked for it in an Ask Armada conversation),
+A revision records its origin: `Person`, `PersonDirected` (a person asked for it in a conversation with an executive),
 `SelfInitiated`, `Manifest` or `Upgrade`. It also keeps the `Reason` and `Evidence` sent with the change.
 
 Templates can be shared. Editing or resetting one writes a revision for every employee that uses it. Rolling an employee
@@ -157,8 +158,8 @@ See [ORG_MANIFESTS.md](ORG_MANIFESTS.md).
 
 Armada keeps counts per employee, duty, captain, model profile and revision in the table `employee_outcome_stats`: attempts,
 successes, no-op runs, valid tool calls, repairs, and how many reviews the work passed. Recent attempts weigh more, with the
-half-life from `RoutingData.HalfLifeDays`. The Admiral recomputes the table during maintenance. No route returns it yet; the
-reliability page and the scorecard read the stage outcomes themselves.
+half-life from `RoutingData.HalfLifeDays`. The Admiral recomputes the table during maintenance. `GET /api/v1/employees/{id}/track-record`
+and the MCP tool `get_employee_track_record` return it.
 
 ## Template placeholders
 

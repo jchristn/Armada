@@ -17,6 +17,11 @@ export const FREEZE_SCOPE_TEXT: Record<FreezeScope, string> = {
   Server: 'All work on this server',
 };
 
+/** The freeze that holds the most, to name first when there are several. */
+export function widestFreeze(freezes: readonly Freeze[]): Freeze | undefined {
+  return freezes.find((freeze) => freeze.scope === 'Server') ?? freezes.find((freeze) => freeze.scope === 'Tenant') ?? (freezes.length === 1 ? freezes[0] : undefined);
+}
+
 /** Whether this person may end a freeze. The server decides; this only hides a button that would be refused. */
 export function canRelease(freeze: Pick<Freeze, 'scope'>, viewer: { isAdmin: boolean; isTenantAdmin: boolean }): boolean {
   return viewer.isAdmin || (viewer.isTenantAdmin && freeze.scope !== 'Server');

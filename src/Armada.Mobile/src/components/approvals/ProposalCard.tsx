@@ -13,6 +13,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { useLegacyServer } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useApprovals } from '../../notifications/ApprovalsContext';
+import { useNotifications } from '../../notifications/NotificationContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/typography';
 import { CodeBlock } from '../ask/CodeBlock';
@@ -58,6 +59,7 @@ export function ProposalCard({ proposal, onDecided, compact, argumentsOpen, deta
   const { colors } = useTheme();
   const { user } = useAuth();
   const { decide, decisionFor } = useApprovals();
+  const { pushToast } = useNotifications();
   const legacy = useLegacyServer();
   const [detail, setDetail] = useState<InboxItemDetail | null>(given ?? null);
   const [denying, setDenying] = useState(false);
@@ -104,6 +106,8 @@ export function ProposalCard({ proposal, onDecided, compact, argumentsOpen, deta
       done: options.allow ? t('Approved "{{title}}" and allowed it from now on.', { title }) : approve ? t('Approved "{{title}}".', { title }) : t('Denied "{{title}}".', { title }),
       send: () => decideApproval({ kind: 'proposal', proposalId: proposal.id, conversationId: proposal.conversationId || null }, approve ? 'approve' : 'deny', options),
     });
+    // Approved, but what it asked for could not be done. In Needs You the card is gone by now.
+    if (result?.proposal?.status === 'Failed') pushToast('error', `${title}: ${result.proposal.errorText || t('The action failed.')}`);
     if (result?.proposal?.id && mounted.current) onDecided?.(result.proposal);
   }
 

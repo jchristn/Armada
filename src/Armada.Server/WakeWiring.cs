@@ -56,6 +56,12 @@ namespace Armada.Server
                 scheduler.Kick();
             };
 
+            orders.Once.OnChanged = wake =>
+            {
+                outcomes.Changed(wake, null);
+                scheduler.Kick();
+            };
+
             Func<Turn, bool, string?, Task>? ended = components.AskTurns.OnTurnEnded;
             components.AskTurns.OnTurnEnded = async (turn, finished, text) =>
             {

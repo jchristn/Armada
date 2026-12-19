@@ -32,9 +32,10 @@ namespace Armada.Core.Services
         {
             EnumerationResult<Wake> page = await _Database.Wakes.EnumeratePageAsync(new EnumerationQuery { MaxResults = Math.Max(1, limit) }, ScopedEnumerationFilter.ForTenant(tenantId),
                 new WakeCriteria { EmployeeId = employeeId, State = WakeStateEnum.Ended }, token).ConfigureAwait(false);
+            // The desk is read in every conversation of the employee, so what one of them asked for stays out of it.
             return page.Objects.Select(w => new DeskWakeOutcome
             {
-                WakeId = w.Id, StandingOrderId = w.StandingOrderId, Outcome = w.Outcome?.ToString() ?? "", Summary = w.Summary ?? "", EndedUtc = w.EndedUtc ?? w.LastUpdateUtc
+                WakeId = w.Id, StandingOrderId = w.StandingOrderId, Outcome = w.Outcome?.ToString() ?? "", Summary = w.ConversationId == null ? w.Summary ?? "" : "A wake it asked for in a conversation.", EndedUtc = w.EndedUtc ?? w.LastUpdateUtc
             }).ToList();
         }
     }

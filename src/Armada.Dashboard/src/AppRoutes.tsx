@@ -1,6 +1,8 @@
 import { lazy, type ReactNode } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { ConversationRedirect, LegacyPageRedirect, PersonaRedirect, PlanningRedirect } from './components/LegacyNavRedirects';
+import AdminOnly from './components/shared/AdminOnly';
+import MemberNote from './components/shared/MemberNote';
 
 /*
  * Every dashboard page and its route, without a router or a shell. The browser dashboard renders them inside its
@@ -122,7 +124,7 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
         <Route path="missions" element={<MissionsHub />} />
         <Route path="missions/:id" element={<MissionDetail />} />
 
-        <Route path="voyages/create" element={<VoyageCreate />} />
+        <Route path="voyages/create" element={<><MemberNote start /><AdminOnly><VoyageCreate /></AdminOnly></>} />
         <Route path="voyages/:id" element={<VoyageDetail />} />
 
         <Route path="activity" element={<Activity />} />

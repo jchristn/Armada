@@ -12,6 +12,7 @@ What a new vessel needs before its first release, in order. The example publishe
    (`dotnet pack -c Release -o artifacts`). The release runs these at the approved commit.
 2. **Where the version stands.** Armada finds `<Version>` in project files, the version of `package.json` and other common places. On the
    vessel's page, under **Release settings**, add the rest: a file, and a pattern whose first group is the version.
+   A first release is proposed with the version that the files say.
 3. **The key and the registry.** Both ask for your password again.
 
    ```bash

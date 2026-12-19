@@ -45,8 +45,9 @@ namespace Armada.Core.Services.Releases
         /// <param name="current">Version of the last release, or null when nothing was released yet.</param>
         /// <param name="commit">Commit the release would be made from.</param>
         /// <param name="changes">Changes since the last release.</param>
+        /// <param name="written">Version the files name, which a first release takes, or null when they name none.</param>
         /// <returns>The proposal.</returns>
-        public static ReleaseProposal Propose(string? previousTag, ReleaseVersion? current, string commit, List<ReleaseChange> changes)
+        public static ReleaseProposal Propose(string? previousTag, ReleaseVersion? current, string commit, List<ReleaseChange> changes, ReleaseVersion? written = null)
         {
             ArgumentNullException.ThrowIfNull(changes);
             int breaking = changes.Count(c => c.Kind == ReleaseApprovalLineKindEnum.Breaking);
@@ -62,6 +63,12 @@ namespace Armada.Core.Services.Releases
                 proposal.Bump = VersionBumpEnum.Minor;
                 proposal.Version = "0.1.0";
                 proposal.Reason = "Nothing was released yet.";
+                if (written != null)
+                {
+                    proposal.Version = written.ToString();
+                    proposal.Reason = "Nothing was released yet, and the files say " + proposal.Version + ".";
+                }
+
                 proposal.Alternatives.Add(Alternative("0.1.0", VersionBumpEnum.Minor, "A first version that callers should expect to change."));
                 proposal.Alternatives.Add(Alternative("1.0.0", VersionBumpEnum.Major, "A first version that keeps its promises to callers from now on."));
                 return proposal;

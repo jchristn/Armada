@@ -94,7 +94,7 @@ namespace Test.Shared.Suites.Services
                 string newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
                 string[] lines = text.Split(newline);
                 AssertEqual("---", lines[0]);
-                AssertTrue(lines[1].StartsWith("# Added for Armada (AG-3.2)", StringComparison.Ordinal), file + " marks what Armada added");
+                AssertTrue(lines[1].StartsWith("# Added for Armada:", StringComparison.Ordinal), file + " marks what Armada added");
                 AssertEqual("duties:", lines[2]);
                 int index = 3;
                 while (lines[index].StartsWith("  - ", StringComparison.Ordinal)) index++;

@@ -165,12 +165,12 @@ When a pipeline has multiple stages:
 
 ### The Architect Special Case
 
-The Architect outputs its plan as one fenced code block whose info string is `armada-plan`. Contract v4
-(v1.3.0) adds the mission hierarchy and path ownership:
+The Architect outputs its plan as one fenced code block whose info string is `armada-plan`. Contract
+version 5 (2.0.0) is the current one; version 4 brought the mission hierarchy and path ownership:
 
 ````
 ```armada-plan
-{"contractVersion": 4, "missions": [
+{"contractVersion": 5, "missions": [
   {"title": "Add core model properties", "parent": null, "ownedPaths": ["src/Core/Models/"]},
   {"title": "Extend secondary backends", "parent": 1, "ownedPaths": ["src/Backends/"], "readsPaths": ["src/Core/Models/"]},
   {"title": "Add the CLI flags", "parent": 1, "branchStrategy": "fork", "ownedPaths": ["src/Cli/"]},
@@ -191,15 +191,15 @@ per entry.
 - `ownedPaths` are the files or directories (trailing `/`) the mission may change; `readsPaths` are context it
   must not change. Both are stored on every stage (`OwnedPathsJson`, `ReadsPathsJson`) and named in the slice
   description and the captain's merge-conflict rules. Two entries that can run at the same time (neither an
-  ancestor of the other, and neither the final integration entry) must not own overlapping paths: a v4 plan that
+  ancestor of the other, and neither the final integration entry) must not own overlapping paths: a plan of version 4 or 5 that
   does is rejected and the repair turn names both missions; a v3 plan only logs a warning.
 - `waitForOtherMissions` holds the mission until every other Worker mission in the voyage has settled
   (`WaitForVoyageWorkers`).
 
 Sequencing comes only from these fields, never from description wording. After each stage, Armada compares the
 files the attempt changed with its owned paths and with the paths of missions running alongside it; a mismatch
-is recorded on the stage outcome as `OwnershipViolation` (or added to its cause note) and shown to the Judge. In
-v1.3.0 this is a warning and never fails the mission.
+is recorded on the stage outcome as `OwnershipViolation` (or added to its cause note) and shown to the Judge. It is a
+warning and never fails the mission.
 
 ### Captain Status Signals
 

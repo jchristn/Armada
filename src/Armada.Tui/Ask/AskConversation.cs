@@ -222,6 +222,17 @@ namespace Armada.Tui.Ask
         }
 
         /// <summary>
+        /// Who wrote a message of a person when other people write in the conversation too.
+        /// </summary>
+        /// <param name="message">Message.</param>
+        /// <returns>The name of another person, or null for the person who started the conversation.</returns>
+        public string? WriterOf(ConversationMessage message)
+        {
+            if (message == null) throw new ArgumentNullException(nameof(message));
+            return String.Equals(message.UserId, Thread?.UserId, StringComparison.Ordinal) ? null : message.UserName;
+        }
+
+        /// <summary>
         /// The proposal to render for a message: the latest event-driven copy wins over the embedded one (subject to
         /// <see cref="MergeProposal"/>).
         /// </summary>

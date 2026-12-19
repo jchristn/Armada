@@ -1561,6 +1561,14 @@
     },
     {
       "kind": "api",
+      "key": "cancelWake",
+      "status": "implemented",
+      "surface": "command:armada.wake.cancel",
+      "milestone": "V5",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "captureCaptainUsage",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3801,6 +3809,14 @@
     },
     {
       "kind": "api",
+      "key": "getExecutiveReadiness",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "AG-11.11",
+      "notes": "Executives: why nobody can answer"
+    },
+    {
+      "kind": "api",
       "key": "getFailureCauseRule",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4257,6 +4273,14 @@
     },
     {
       "kind": "api",
+      "key": "getNextWake",
+      "status": "implemented",
+      "surface": "command:armada.wake.next",
+      "milestone": "V5",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getNotificationEndpoint",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4598,6 +4622,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Skills directory"
+    },
+    {
+      "kind": "api",
+      "key": "getSnoozedInbox",
+      "status": "implemented",
+      "surface": "command:armada.inbox.aside",
+      "milestone": "AG-11.11",
+      "notes": "Needs-you inbox"
     },
     {
       "kind": "api",
@@ -6678,6 +6710,14 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "scheduleWake",
+      "status": "implemented",
+      "surface": "command:armada.wake.schedule",
+      "milestone": "V5",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",

@@ -4,6 +4,7 @@
  */
 
 import * as vscode from 'vscode';
+import { showReadOnlyText } from '../readOnlyText';
 
 /** Longest text shown on one line of a picker or a problem. */
 const MAX_LINE = 400;
@@ -16,8 +17,7 @@ export function plainLine(text: string | null | undefined, max = MAX_LINE): stri
 
 /** Opens text as a plain text document, where no link or markup of an agent does anything. */
 export async function showPlainText(content: string): Promise<void> {
-  const document = await vscode.workspace.openTextDocument({ language: 'plaintext', content });
-  await vscode.window.showTextDocument(document, { preview: true, viewColumn: vscode.ViewColumn.Active });
+  await showReadOnlyText(content, 'plaintext', { preview: true, viewColumn: vscode.ViewColumn.Active });
 }
 
 /** A heading and its text, or nothing when there is no text. */

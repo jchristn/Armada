@@ -270,7 +270,7 @@ namespace Armada.Core.Services.Ask
                     if (String.Equals(mission.LandingOutcome, "Landed", StringComparison.Ordinal)) return "complete, landed";
                     return "complete";
                 case MissionStatusEnum.PullRequestOpen: return "pull request open";
-                case MissionStatusEnum.WorkProduced: return "work produced" + (String.IsNullOrEmpty(mission.BranchName) ? String.Empty : " on branch " + mission.BranchName);
+                case MissionStatusEnum.WorkProduced: return "finished and not merged yet" + (String.IsNullOrEmpty(mission.BranchName) ? String.Empty : ", on branch " + mission.BranchName);
                 case MissionStatusEnum.Failed: return "failed";
                 case MissionStatusEnum.LandingFailed: return "could not land";
                 case MissionStatusEnum.Cancelled: return "cancelled";

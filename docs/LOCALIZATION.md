@@ -32,7 +32,7 @@ someone has no language set, the employee writes in English.
 The first sign-in stores the language the client shows, or the first one of its `Accept-Language` header that Armada ships.
 Later sign-ins leave it alone. A person changes it under **Your language** in the dashboard's Settings and in the mobile
 app's Preferences, and any client can send `Locale` to `PUT /api/v1/users/{id}`. Every prompt whose answer a person reads
-(Ask, captain chat, planning and refinement) names it.
+(conversations and captain chat) names it.
 
 ## Add a sentence the server writes
 

@@ -158,7 +158,8 @@ namespace Test.Shared.Suites.Database
             InsightsIndexesSchema.Definition,
             AttributionBackfillSchema.Definition,
             TraceAndOrgAlertsSchema.Definition,
-            SessionCostSchema.Definition
+            SessionCostSchema.Definition,
+            OneTimeWakesSchema.Definition
         };
 
         /// <summary>

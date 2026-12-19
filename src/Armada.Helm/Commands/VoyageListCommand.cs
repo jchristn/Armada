@@ -7,6 +7,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
 
     /// <summary>
@@ -27,7 +28,7 @@ namespace Armada.Helm.Commands
 
             if (result == null || result.Objects == null || result.Objects.Count == 0)
             {
-                AnsiConsole.MarkupLine("[gold1]No voyages found.[/] Start one with [green]armada go \"your task\"[/].");
+                AnsiConsole.MarkupLine("[gold1]No voyages found.[/] " + MemberHints.Start(await ReadMemberAsync().ConfigureAwait(false), "Start one with [green]armada go \"your task\"[/]."));
                 return 0;
             }
 

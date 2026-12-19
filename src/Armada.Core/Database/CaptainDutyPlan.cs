@@ -8,6 +8,7 @@ namespace Armada.Core.Database
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// What a captain's allowed_personas become in 2.0 (AG-1.5): the duties it may take, and where that says something
@@ -74,26 +75,28 @@ namespace Armada.Core.Database
             {
                 // 1.x gave such a captain no stage at all. No duty row would lift the restriction, so it gets the narrowest.
                 duties.Add(DutyEnum.General);
-                finding = Found(captainName, (readable ? "Its allowed personas were an empty list" : "Its allowed personas could not be read")
-                    + ", so it took no stage. It may now take the duty General only. Set its allowed duties, or deactivate it.");
+                finding = Found(captainName, new ServerMessage(readable ? UpgradeMessages.DutiesEmptyList : UpgradeMessages.DutiesUnreadable));
             }
             else
             {
                 List<string> added = personaNames.Where(name => duties.Contains(LegacyPersonaDuties.DutyFor(name)) && !allowed.Any(a => LegacyPersonaDuties.Matches(a, name)))
                     .Distinct(StringComparer.Ordinal).OrderBy(name => name, StringComparer.Ordinal).ToList();
                 List<string> unknown = allowed.Where(a => LegacyPersonaDuties.DutyFor(a) == DutyEnum.General && !personaNames.Any(name => LegacyPersonaDuties.Matches(a, name))).ToList();
-                List<string> parts = new List<string>();
+                string wider = String.Join(", ", added);
+                string nobody = String.Join(", ", unknown);
+                string before = String.Join(", ", allowed);
                 if (added.Count > 0)
-                    parts.Add("It was allowed " + String.Join(", ", allowed) + ". By duty it may now also run " + String.Join(", ", added) + ". Name it in the captain priorities of the employees it should serve, or change its allowed duties.");
-                if (unknown.Count > 0)
-                    parts.Add("It was allowed " + String.Join(", ", unknown) + ", which no persona is called. It is allowed the duty General instead.");
-                if (parts.Count > 0) finding = Found(captainName, String.Join(" ", parts));
+                    finding = Found(captainName, unknown.Count > 0
+                        ? new ServerMessage(UpgradeMessages.DutiesWiderAndUnknown, "allowed", before, "added", wider, "unknown", nobody)
+                        : new ServerMessage(UpgradeMessages.DutiesWider, "allowed", before, "added", wider));
+                else if (unknown.Count > 0)
+                    finding = Found(captainName, new ServerMessage(UpgradeMessages.DutiesUnknown, "unknown", nobody));
             }
 
             return new CaptainDutyPlan { CaptainId = captainId, TenantId = tenantId, Duties = duties, Finding = finding };
         }
 
-        private static UpgradeFinding Found(string captainName, string message)
+        private static UpgradeFinding Found(string captainName, ServerMessage message)
         {
             return new UpgradeFinding(UpgradeFindingKindEnum.CaptainRestriction, UpgradeFindingSeverityEnum.Warning, captainName, message);
         }

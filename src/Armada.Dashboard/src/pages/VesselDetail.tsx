@@ -248,17 +248,17 @@ export default function VesselDetail() {
             </button>
             <VesselHealthButton vesselId={vessel.id} vesselName={vessel.name} defaultBranch={vessel.defaultBranch} />
             <ActionMenu id={`vessel-${vessel.id}`} items={[
-              { label: 'Dispatch', title: 'Go to Dispatch with this vessel selected, to send a captain a new mission.', onClick: handleDispatch },
+              { label: 'Dispatch', adminOnly: true, title: 'Go to Dispatch with this vessel selected, to send a captain a new mission.', onClick: handleDispatch },
               { label: 'Manage Objectives', title: 'Open the objectives (backlog) filtered to this vessel and its fleet.', onClick: handleManageObjectives },
               { label: 'View History', title: 'Open the commit history and activity heatmap for this vessel.', onClick: handleViewHistory },
               { label: 'Manage Fleet', title: 'Open the fleet this vessel belongs to. Unavailable when the vessel has no fleet.', onClick: () => navigate(`/fleets/${vessel.fleetId}`), disabled: !vessel.fleetId },
-              { label: 'Run Check', title: 'Go to Checks with this vessel and its default branch filled in, to run a build, test or other check.', onClick: () => navigate('/delivery?tab=checks', { state: { prefill: { vesselId: vessel.id, branchName: vessel.defaultBranch || '' } } }) },
+              { label: 'Run Check', adminOnly: true, title: 'Go to Checks with this vessel and its default branch filled in, to run a build, test or other check.', onClick: () => navigate('/delivery?tab=checks', { state: { prefill: { vesselId: vessel.id, branchName: vessel.defaultBranch || '' } } }) },
               { label: 'Open Workspace', title: 'Browse, edit and run commands in this vessel working directory.', onClick: () => navigate(`/workspace/${vessel.id}`) },
-              { label: 'Cleanup', title: "Inspect this vessel's docks, worktrees and Armada branches, see which are safe, in use or unknown, and remove safe ones after you confirm. Opening it deletes nothing.", onClick: () => setCleanupOpen(true) },
-              { label: 'Edit', title: 'Open the Edit Vessel form for this vessel.', onClick: openEdit },
-              { label: 'Duplicate|verb', title: 'Create a copy of this vessel with the same settings and paths, then open it for editing. Change the name and paths before using both.', onClick: () => void handleDuplicate() },
+              { label: 'Cleanup', adminOnly: true, title: "Inspect this vessel's docks, worktrees and Armada branches, see which are safe, in use or unknown, and remove safe ones after you confirm. Opening it deletes nothing.", onClick: () => setCleanupOpen(true) },
+              { label: 'Edit', adminOnly: true, title: 'Open the Edit Vessel form for this vessel.', onClick: openEdit },
+              { label: 'Duplicate|verb', adminOnly: true, title: 'Create a copy of this vessel with the same settings and paths, then open it for editing. Change the name and paths before using both.', onClick: () => void handleDuplicate() },
               { label: 'View JSON', title: 'Show the raw vessel record as JSON.', onClick: () => setJsonData({ open: true, title: t('Vessel: {{name}}', { name: vessel.name }), data: vessel }) },
-              { label: 'Delete', title: 'Delete this vessel after you confirm, with its missions, docks and Armada-managed bare clone. Your working directory is never touched.', danger: true, onClick: handleDelete },
+              { label: 'Delete', adminOnly: true, title: 'Delete this vessel after you confirm, with its missions, docks and Armada-managed bare clone. Your working directory is never touched.', danger: true, onClick: handleDelete },
             ]} />
           </>
         }
@@ -499,7 +499,7 @@ export default function VesselDetail() {
             columns={[
               { key: 'actions', label: t('Actions'), fixed: true, interactive: true, render: m => <ActionMenu id={`vessel-mission-${m.id}`} items={[
                 { label: 'Open|verb', onClick: () => navigate(`/missions/${m.id}`) },
-                { label: 'Duplicate|verb', onClick: () => navigate(`/missions?duplicate=${encodeURIComponent(m.id)}`) },
+                { label: 'Duplicate|verb', adminOnly: true, onClick: () => navigate(`/missions?duplicate=${encodeURIComponent(m.id)}`) },
               ]} /> },
               {
                 key: 'id', label: t('ID'), headerTitle: t('Mission ID (msn_...), used by the CLI, API and MCP tools.'), required: true, cellClassName: 'mono text-dim table-id-cell',

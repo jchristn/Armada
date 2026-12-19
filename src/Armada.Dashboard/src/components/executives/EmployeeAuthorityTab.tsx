@@ -39,6 +39,7 @@ export default function EmployeeAuthorityTab({ employee }: { employee: Employee 
   const [granting, setGranting] = useState(askedKind !== undefined);
   const [revoking, setRevoking] = useState<AuthorityItem | null>(null);
   const [passable, setPassable] = useState<AuthorityItem[] | null>(null);
+  const [passableError, setPassableError] = useState('');
   const userName = useUserNames();
   const read = useCallback((page: PageParams) => enumerateAuthority(employee.id, page), [employee.id]);
   const table = useServerTable(read, 'employee-authority', t('The permissions could not be read.'));
@@ -54,8 +55,9 @@ export default function EmployeeAuthorityTab({ employee }: { employee: Employee 
   }, [employee.id, t]);
   useEffect(() => { void load(); }, [load]);
   const loadPassable = useCallback(() => {
-    listAll((page) => enumerateAuthority(employee.id, page)).then((all) => setPassable(all.objects.filter(canPassDown))).catch(() => setPassable(null));
-  }, [employee.id]);
+    listAll((page) => enumerateAuthority(employee.id, page)).then((all) => { setPassable(all.objects.filter(canPassDown)); setPassableError(''); })
+      .catch((err: unknown) => setPassableError(apiErrorMessage(err, t('The permissions could not be read.'))));
+  }, [employee.id, t]);
   useEffect(() => { loadPassable(); }, [loadPassable]);
 
   const closeGranting = () => { setGranting(false); if (asked) setParams((current) => { const next = new URLSearchParams(current); next.delete('give'); next.delete('registry'); return next; }, { replace: true }); };
@@ -103,7 +105,8 @@ export default function EmployeeAuthorityTab({ employee }: { employee: Employee 
       <section aria-labelledby="authority-pass-down">
         <h3 id="authority-pass-down">{t('What it could pass down')}</h3>
         <p className="text-dim">{t('Permissions that may be passed on. A manager can give these to an employee below it, and never more than it holds.')}</p>
-        {passable === null ? <LoadingState />
+        {passableError ? <ErrorState message={passableError} onRetry={loadPassable} />
+          : passable === null ? <LoadingState />
           : passable.length === 0 ? <p className="text-dim">{t('Nothing. Every permission it holds stays with it.')}</p>
             : <ul className="authority-pass-down">{passable.map((item) => <li key={item.id}><strong>{permissionName(t, item.kind)}</strong> <span className="text-dim">{scopeText(t, item.scopes, nameOf)}</span></li>)}</ul>}
       </section>

@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Services
     using System.Text.RegularExpressions;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.ApiSurface;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -71,6 +72,18 @@ namespace Test.Shared.Suites.Services
                 }
 
                 AssertEqual(0, problems.Count, "add the translations to armada.json:\n" + String.Join("\n", problems.Take(30)));
+            }));
+
+            cases.Add(Case("upgrade_findings_have_words", "A removed setting whose replacement is words has a sentence of its own, and a finding carries the values of both its texts", () =>
+            {
+                List<string> generic = RetiredSurface.Entries.Where(e => e.Kind == RetiredSurfaceKindEnum.Setting && !LeftoverSettings.IsSecret(e) && e.Replacement.Contains(' ')
+                    && UpgradeMessages.Ignored(e).Key == UpgradeMessages.SettingIgnored).Select(e => e.Replacement).Distinct().ToList();
+                AssertEqual("", String.Join("; ", generic), "declare the sentence in UpgradeMessages");
+                UpgradeFinding finding = new UpgradeFinding(UpgradeFindingKindEnum.CaptainPreference, UpgradeFindingSeverityEnum.Warning, new ServerMessage(UpgradeMessages.SubjectCaptainsOf, "employee", "Judge"),
+                    new ServerMessage(UpgradeMessages.PreferenceLost, "employee", "Judge", "captains", "a, b"));
+                UpgradeFinding stored = JsonSerializer.Deserialize<UpgradeFinding>(JsonSerializer.Serialize(finding))!;
+                AssertEqual("Captains von Judge", ServerMessage.Fill(Catalog().Template("de", stored.SubjectKey!)!, stored.MessageParams!));
+                AssertEqual(stored.Message, ServerMessage.Fill(stored.MessageKey!, stored.MessageParams!));
             }));
 
             cases.Add(Case("no_plain_text_in_builders", "The files that build inbox items and pushes assign no literal title, detail or body", () =>

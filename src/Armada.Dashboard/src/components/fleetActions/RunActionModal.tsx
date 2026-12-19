@@ -1,4 +1,5 @@
-import RunApprovalFields, { DEFAULT_RUN_APPROVALS } from '../shared/RunApprovalFields';
+import type { RunApprovalOptions } from 'armada-ai-client/types/models';
+import RunApprovalFields, { runApprovalsValid } from '../shared/RunApprovalFields';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -82,7 +83,7 @@ export default function RunActionModal({ open, vesselIds, onClose, initialAction
   const { pushToast } = useNotifications();
   const navigate = useNavigate();
 
-  const [approvalOptions, setApprovalOptions] = useState({ ...DEFAULT_RUN_APPROVALS });
+  const [approvalOptions, setApprovalOptions] = useState<RunApprovalOptions | null>(null);
   const [mode, setMode] = useState<Mode>(initialDefinition ? 'adhoc' : 'saved');
   const [step, setStep] = useState<Step>('configure');
   const [actions, setActions] = useState<FleetAction[]>([]);
@@ -111,7 +112,7 @@ export default function RunActionModal({ open, vesselIds, onClose, initialAction
   useEffect(() => {
     if (!open) return;
     setStep('configure');
-    setApprovalOptions({ ...DEFAULT_RUN_APPROVALS });
+    setApprovalOptions(null);
     setSubmitted(false);
     setServerError('');
     setCleanTreeOverride(null);
@@ -198,7 +199,7 @@ export default function RunActionModal({ open, vesselIds, onClose, initialAction
 
   function goToConfirm() {
     setSubmitted(true);
-    if (hasErrors || !Number.isInteger(approvalOptions.timeoutSeconds) || approvalOptions.timeoutSeconds < 10 || approvalOptions.timeoutSeconds > 3600) return;
+    if (hasErrors || !runApprovalsValid(approvalOptions)) return;
     setServerError('');
     setStep('confirm');
   }
@@ -213,11 +214,11 @@ export default function RunActionModal({ open, vesselIds, onClose, initialAction
       if (mode === 'saved' && selectedAction) {
         const request: FleetActionRunRequest = buildSavedRunRequest(vesselIds, c, selectedAction, cleanTreeOverride);
         if (selectedAction.inputs?.length) request.InputValues = inputValues;
-        if (effectiveKind === 'Mission') request.Overrides = { ...request.Overrides, ApprovalOptions: approvalOptions };
+        if (effectiveKind === 'Mission' && approvalOptions) request.Overrides = { ...request.Overrides, ApprovalOptions: approvalOptions };
         result = await runFleetAction(selectedAction.id, target(request));
       } else {
         const definition: FleetActionUpsertRequest = buildAdHocDefinition(adHoc);
-        result = await runAdHocFleetAction(target({ VesselIds: vesselIds, Concurrency: c, Definition: definition, ...(inputDefinitions.length ? { InputValues: inputValues } : {}), ...(effectiveKind === 'Mission' ? { Overrides: { ApprovalOptions: approvalOptions } } : {}) }));
+        result = await runAdHocFleetAction(target({ VesselIds: vesselIds, Concurrency: c, Definition: definition, ...(inputDefinitions.length ? { InputValues: inputValues } : {}), ...(effectiveKind === 'Mission' && approvalOptions ? { Overrides: { ApprovalOptions: approvalOptions } } : {}) }));
       }
       pushToast('success', t('{count, plural, one {Fleet action started on # vessel.} other {Fleet action started on # vessels.}}', { count: result.targetCount }));
       onClose();
@@ -477,8 +478,8 @@ export default function RunActionModal({ open, vesselIds, onClose, initialAction
           )}
           <pre className="code-block" data-i18n-skip="true">{bodyText}</pre>
           <dl className="run-action-confirm-facts">
-            {effectiveKind === 'Mission' && <><dt>{t('Approve all')}</dt><dd>{approvalOptions.approveAll ? t('Yes') : t('No')}</dd>
-              {!approvalOptions.approveAll && <><dt>{t('Approval timeout (seconds)')}</dt><dd>{approvalOptions.timeoutSeconds}</dd><dt>{t('Default answer on timeout')}</dt><dd>{t(approvalOptions.timeoutDecision)}</dd></>}
+            {effectiveKind === 'Mission' && <><dt>{t('Approve all')}</dt><dd>{approvalOptions?.approveAll ? t('Yes') : t('No')}</dd>
+              {approvalOptions && !approvalOptions.approveAll && <><dt>{t('Approval timeout (seconds)')}</dt><dd>{approvalOptions.timeoutSeconds}</dd><dt>{t('Default answer on timeout')}</dt><dd>{t(approvalOptions.timeoutDecision)}</dd></>}
             </>}
             {followUpRunId
               ? <><dt title={t('The run targets the vessels of the earlier run whose result matches a checked status.')}>{t('Vessels')}</dt><dd>{t('From run {{id}}', { id: followUpRunId })}</dd></>

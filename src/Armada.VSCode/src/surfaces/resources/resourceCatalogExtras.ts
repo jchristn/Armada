@@ -19,6 +19,7 @@ import { pricingStatusRecord, testConnectionMessage, weathertopFormFields, weath
 import { listAll } from 'armada-ai-client/paging';
 import { pickCliPolicy } from './cliPolicyPicker';
 import { ResourceRecord, ResourceSpec, rowsOf } from './resourceSpec';
+import { showReadOnlyText } from '../readOnlyText';
 
 const str = (r: ResourceRecord, k: string): string => (typeof r[k] === 'string' ? (r[k] as string) : '');
 const id = (r: ResourceRecord): string => String(r.id ?? '');
@@ -373,7 +374,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
           const message = await ask(tf('Chat with {{name}}', { name: str(r, 'name') }), t('One question for the captain (it runs its CLI once to answer)'));
           if (!message) return undefined;
           const reply = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Armada: ${tf('{{name}} is answering...', { name: str(r, 'name') })}` }, () => api.chatWithCaptain(id(r), { message, history: [] }));
-          await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ language: 'markdown', content: `**${t('You')}:** ${message}\n\n**${str(r, 'name')}${reply.model ? ` (${reply.model})` : ''}:**\n\n${reply.success ? reply.reply : tf('Error: {{message}}', { message: reply.error ?? t('no reply') })}` }), { preview: false });
+          await showReadOnlyText(`**${t('You')}:** ${message}\n\n**${str(r, 'name')}${reply.model ? ` (${reply.model})` : ''}:**\n\n${reply.success ? reply.reply : tf('Error: {{message}}', { message: reply.error ?? t('no reply') })}`, 'markdown');
           return reply;
         },
       },
@@ -481,7 +482,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
           const path = files.length ? await vscode.window.showQuickPick(files, { title: t('Open which file?') }) : await ask(t('Open a pack file'), t('Path inside the pack'));
           if (!path) return undefined;
           const file = await api.readBatteryPackFile(id(r), path);
-          await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ content: String((file as unknown as { content?: string }).content ?? '') }), { preview: false });
+          await showReadOnlyText(String((file as unknown as { content?: string }).content ?? ''));
           return file;
         },
       },
@@ -508,7 +509,7 @@ function extendCatalogMore(specs: ResourceSpec[]): void {
           const picked = await vscode.window.showQuickPick(objects.map((o) => ({ label: str(o, 'name'), description: tf('{{count}} bytes', { count: String(o.sizeBytes ?? '') }), name: str(o, 'name') })), { title: t('Read which object?') });
           if (!picked) return undefined;
           const read = await api.readBlackBoxObject(id(r), picked.name);
-          await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ content: String((read as unknown as { content?: string; text?: string }).content ?? (read as unknown as { text?: string }).text ?? '') }), { preview: false });
+          await showReadOnlyText(String((read as unknown as { content?: string; text?: string }).content ?? (read as unknown as { text?: string }).text ?? ''));
           return read;
         },
       },

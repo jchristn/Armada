@@ -1719,6 +1719,14 @@
     },
     {
       "kind": "api",
+      "key": "cancelWake",
+      "status": "implemented",
+      "tui": "OneTimeWakeDialogs",
+      "workstream": "AG-16.11",
+      "notes": ""
+    },
+    {
+      "kind": "api",
       "key": "captureCaptainUsage",
       "status": "implemented",
       "tui": "UsageLimitsScreen",
@@ -3959,6 +3967,14 @@
     },
     {
       "kind": "api",
+      "key": "getExecutiveReadiness",
+      "status": "implemented",
+      "tui": "ArmadaClient.Executives.GetReadinessAsync",
+      "workstream": "W0.2",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "getFailureCauseRule",
       "status": "implemented",
       "tui": "ArmadaClient.StageOutcomes.GetFailureCauseRuleAsync",
@@ -4415,6 +4431,14 @@
     },
     {
       "kind": "api",
+      "key": "getNextWake",
+      "status": "implemented",
+      "tui": "EmployeeScreen",
+      "workstream": "AG-16.12",
+      "notes": ""
+    },
+    {
+      "kind": "api",
       "key": "getNotificationEndpoint",
       "status": "implemented",
       "tui": "ArmadaClient.NotificationEndpoints.GetAsync",
@@ -4756,6 +4780,14 @@
       "tui": "ArmadaClient.Skills.GetAsync",
       "workstream": "W0.2",
       "notes": "Skills directory"
+    },
+    {
+      "kind": "api",
+      "key": "getSnoozedInbox",
+      "status": "implemented",
+      "tui": "ArmadaClient.Inbox.GetSnoozedAsync",
+      "workstream": "W0.2",
+      "notes": "Needs-you inbox"
     },
     {
       "kind": "api",
@@ -6836,6 +6868,14 @@
       "tui": "ArmadaClient.Fleets.ScanDependenciesAsync",
       "workstream": "W0.2",
       "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "scheduleWake",
+      "status": "implemented",
+      "tui": "OneTimeWakeDialogs",
+      "workstream": "AG-16.11",
+      "notes": ""
     },
     {
       "kind": "api",

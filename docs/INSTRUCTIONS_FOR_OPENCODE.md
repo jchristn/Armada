@@ -8,7 +8,7 @@ OpenCode talks to Armada through Armada's MCP server. The Admiral serves the mod
 
 `armada mcp install` (after `armada login`) does all of this for you, with a harness token of its own. To write the entry yourself, make a token with `armada token create --kind harness --name opencode` and send it as `Authorization: Bearer <token>`. Add it to the entry's `headers` object (`"headers": { "Authorization": "Bearer <token>" }`).
 
-### Option A -- `armada mcp install`
+### Option A - `armada mcp install`
 
 When OpenCode is installed (`~/.config/opencode` exists or `opencode` is on PATH), `armada mcp install` writes the remote entry shown in Option B into `~/.config/opencode/opencode.jsonc` if that file exists, otherwise `~/.config/opencode/opencode.json`. List the configured servers and their live status:
 
@@ -16,9 +16,9 @@ When OpenCode is installed (`~/.config/opencode` exists or `opencode` is on PATH
 opencode mcp list
 ```
 
-Once the Admiral is running, the `armada` row shows an online glyph with its discovered tool count. If the Admiral is not up yet you will see a connection error instead -- start it with `armada server start` and re-run `opencode mcp list`.
+Once the Admiral is running, the `armada` row shows an online glyph with its discovered tool count. If the Admiral is not up yet you will see a connection error instead - start it with `armada server start` and re-run `opencode mcp list`.
 
-### Option B -- Config file (headless / scripted runs)
+### Option B - Config file (headless / scripted runs)
 
 You can edit the OpenCode config directly instead of using the CLI. Add an `mcp` block with a remote server that points at the Admiral's MCP path:
 
@@ -42,7 +42,7 @@ OpenCode loads this config on startup, so the Armada tools are available to ever
 opencode run --format json --auto "what is the status of the fleet?"
 ```
 
-### Option C -- stdio bridge (fallback)
+### Option C - stdio bridge (fallback)
 
 Armada's **stdio bridge** (`armada mcp stdio`) passes each message to the running Admiral's MCP endpoint, so it offers the same tools as HTTP. It sends the harness token that `armada mcp install` stored, or the one in `ARMADA_TOKEN`. It takes `--server`, `--profile` and `--mcp-url` like every other command. Until 2.0.0 it opened the database itself and needed no credential and no Admiral; now it needs both. Configure it as a local server so OpenCode launches Armada as a subprocess:
 
@@ -72,13 +72,13 @@ The `--model` value is an OpenCode `provider/model` identifier (for example `ope
 
 `armada mcp install` configures Claude Code, Codex, Gemini CLI, and Cursor, plus OpenCode when it is detected (see Option A). You can also edit the config as shown above.
 
-Verify the connection with `opencode mcp list` -- the `armada` server should appear online with a non-zero tool count. Once connected, a conversation with an executive stops showing the "not connected to Armada over MCP" banner for this captain.
+Verify the connection with `opencode mcp list` - the `armada` server should appear online with a non-zero tool count. Once connected, a conversation with an executive stops showing the "not connected to Armada over MCP" banner for this captain.
 
 ---
 
 # Armada Orchestrator Instructions
 
-You have access to the Armada multi-agent orchestration system via MCP tools. You are the **orchestrator** -- the reasoning layer that decomposes work, dispatches missions to worker agents (captains), monitors progress, and adapts when things go wrong.
+You have access to the Armada multi-agent orchestration system via MCP tools. You are the **orchestrator** - the reasoning layer that decomposes work, dispatches missions to worker agents (captains), monitors progress, and adapts when things go wrong.
 
 Your Armada entry holds a harness token of the person you work for. You have that person's permissions, except for the acts only a person may do, such as approving a deployment, deciding a review or creating a token: those answer `PersonOnly` unless the person lent your token that kind of approval. Do not retry a `PersonOnly` answer. Say what is waiting and where the person can decide it. If no Armada tool is available, or calls answer that the token is not accepted, ask the person to run `armada mcp install`.
 
@@ -117,8 +117,8 @@ Use your own file-reading tools to understand the codebase and identify what nee
 
 Break the user's request into missions. Each mission should:
 - Touch **non-overlapping files** to avoid merge conflicts between parallel captains
-- Be **self-contained** -- a captain should be able to complete it without context from other missions
-- Have a **clear, detailed description** -- this is the captain's only instruction
+- Be **self-contained** - a captain should be able to complete it without context from other missions
+- Have a **clear, detailed description** - this is the captain's only instruction
 - **Explicitly list which files to modify** in the description so captains stay in their lane
 
 Bad: "Fix the auth system" (too vague, captain won't know what to do)
@@ -128,20 +128,20 @@ Good: "Add JWT validation middleware in src/middleware/auth.ts. Import jsonwebto
 
 **Merge conflicts and landing failures are the #1 cause of mission failure.** Follow these rules strictly:
 
-**Rule 1 -- One file, one mission.** Never assign the same file to two missions in the same voyage. If two missions both need to edit `index.html`, they WILL conflict. Instead, combine that work into a single mission, or chain them sequentially in separate voyages.
+**Rule 1 - One file, one mission.** Never assign the same file to two missions in the same voyage. If two missions both need to edit `index.html`, they WILL conflict. Instead, combine that work into a single mission, or chain them sequentially in separate voyages.
 
-**Rule 2 -- Monolithic files require sequential missions.** Some codebases have large files that many features touch (e.g., a single-page app with one `index.html` and one `app.js`). You CANNOT parallelize work on these files. Instead:
+**Rule 2 - Monolithic files require sequential missions.** Some codebases have large files that many features touch (e.g., a single-page app with one `index.html` and one `app.js`). You CANNOT parallelize work on these files. Instead:
 - Put all changes to the shared file in a **single mission**, OR
 - Split across **separate sequential voyages** (dispatch voyage 2 only after voyage 1 completes), OR
 - Use one mission per voyage and rely on the vessel's `maxParallelVoyages: 1` and `maxParallelMissionsPerVoyage: 1` to serialize execution
 
-**Rule 3 -- Never dispatch overlapping voyages.** If Voyage A has a mission that touches `dashboard.js`, do NOT dispatch Voyage B with another mission that also touches `dashboard.js` while Voyage A is still running. The second voyage's missions will branch from stale code and fail to land even if execution is serialized.
+**Rule 3 - Never dispatch overlapping voyages.** If Voyage A has a mission that touches `dashboard.js`, do NOT dispatch Voyage B with another mission that also touches `dashboard.js` while Voyage A is still running. The second voyage's missions will branch from stale code and fail to land even if execution is serialized.
 
-**Rule 4 -- Explicitly scope files in descriptions.** Tell each captain exactly which files to create or modify, and which to leave alone:
+**Rule 4 - Explicitly scope files in descriptions.** Tell each captain exactly which files to create or modify, and which to leave alone:
 - Good: "Add validation to src/routes/users.ts and tests/routes/users.test.ts. Do NOT modify any other route files."
 - Bad: "Add validation to the API" (captain may touch shared files unpredictably)
 
-**Rule 5 -- Watch for implicit shared files.** Even with separate source files, missions may conflict on:
+**Rule 5 - Watch for implicit shared files.** Even with separate source files, missions may conflict on:
 - Package lock files (`package-lock.json`, `*.csproj`)
 - Barrel/index exports (`index.ts`, `mod.rs`)
 - Configuration files (`tsconfig.json`, `.csproj`)
@@ -151,7 +151,7 @@ If a mission might touch these, either assign ALL such work to one mission or se
 
 ### 3. Dispatch
 
-**Dispatch a voyage** (preferred -- groups related missions):
+**Dispatch a voyage** (preferred - groups related missions):
 
 ```
 dispatch({
@@ -237,6 +237,10 @@ enumerate({ entityType: "missions", voyageId: "vyg_...", maxResults: 25 })
 | `WorkProduced` | Captain finished and committed work; landing (merge, PR, or merge queue) not yet done |
 | `PullRequestOpen` | A pull request was opened; the mission completes once it is merged |
 | `WaitingForApproval` | Nobody answered a command prompt in time, so the run was stopped with its work kept; the answer in Needs You starts it again |
+| `Blocked` | Held because a stage it depends on failed; restarting that stage frees it |
+| `Verifying` | The captain is done and Armada runs the checks of the stage |
+| `AwaitingAnswer` | The employee asked its manager or a person a question; the answer starts the mission again |
+| `AwaitingAmendment` | The mission waits for a change of its plan to be accepted or refused |
 | `Testing` | Informational in-flight phase reported by the captain |
 | `Review` | Awaiting human review (approve or reject) |
 | `Complete` | Done (work landed, or no landing needed) |
@@ -259,7 +263,7 @@ For a quick system-wide overview:
 status()
 ```
 
-To see everything that needs a human's attention or action right now -- missions in Review, deployments pending approval, proposals of employees awaiting approval, failed missions/landings/merges/deployments, and stalled captains -- most-urgent first:
+To see everything that needs a human's attention or action right now - missions in Review, deployments pending approval, proposals of employees awaiting approval, failed missions/landings/merges/deployments, and stalled captains - most-urgent first:
 
 ```
 enumerate({ entityType: "inbox", maxResults: 25 })
@@ -326,9 +330,9 @@ What an executive may not do by itself becomes a proposal (`aap_`). Tell the per
 
 | Tool | Parameters | Description |
 |------|-----------|-------------|
-| `status` | -- | Aggregate status: captain counts, mission counts by status, active voyages |
-| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now -- missions in Review to approve or reject, deployments pending approval, proposals of employees awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains -- most-urgent first. Use this to answer "is anything waiting on me?" |
-| `stop_server` | -- | Graceful shutdown of the Admiral server |
+| `status` | none | Aggregate status: captain counts, mission counts by status, active voyages |
+| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now - missions in Review to approve or reject, deployments pending approval, proposals of employees awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains - most-urgent first. Use this to answer "is anything waiting on me?" |
+| `stop_server` | none | Graceful shutdown of the Admiral server |
 
 ### Enumeration
 
@@ -366,7 +370,7 @@ Boolean include flags (all default to `false`): `includeDescription` (missions, 
 
 | Tool | Parameters | Description |
 |------|-----------|-------------|
-| `dispatch` | `title` (required), `vesselId`, `missions` (array of {title, description, key, parentKey, branchStrategy, ownedPaths}), `description`, `pipeline` (name) or `pipelineId`, `objectiveId`, `selectedPlaybooks`, `captainAssignments` | Dispatch a voyage with missions -- the primary way to create work. `vesselId` and `missions` are needed to create work; without either, an empty voyage is created. |
+| `dispatch` | `title` (required), `vesselId`, `missions` (array of {title, description, key, parentKey, branchStrategy, ownedPaths}), `description`, `pipeline` (name) or `pipelineId`, `objectiveId`, `selectedPlaybooks`, `captainAssignments` | Dispatch a voyage with missions - the primary way to create work. `vesselId` and `missions` are needed to create work; without either, an empty voyage is created. |
 | `voyage_status` | `voyageId` (required), `summary` (default true) | Get voyage status: the voyage with mission counts by status. Missions are not embedded; page them with `enumerate` (`entityType: "missions"`, `voyageId`). |
 | `voyage_tree` | `voyageId` (required) | The voyage's missions as logical missions with their pipeline stages and children (at most 1000 missions) |
 | `cancel_voyage` | `voyageId` (required) | Cancel voyage and all pending missions |
@@ -391,10 +395,14 @@ Valid status transitions for `transition_mission_status`:
 
 | From | Allowed transitions to |
 |------|----------------------|
-| Pending | Assigned, Cancelled |
+| Pending | Assigned, Blocked, Cancelled |
+| Blocked | Pending, Cancelled |
 | Assigned | InProgress, Cancelled |
 | InProgress | WorkProduced, Testing, Review, Complete, Failed, Cancelled |
-| WorkProduced | Complete, LandingFailed, Cancelled |
+| Verifying | InProgress, WorkProduced, Complete, Failed, Cancelled |
+| WaitingForApproval, AwaitingAnswer, AwaitingAmendment | Cancelled |
+| WorkProduced | PullRequestOpen, Complete, LandingFailed, Cancelled |
+| PullRequestOpen | Complete, LandingFailed, Cancelled |
 | Testing | Review, InProgress, Complete, Failed |
 | Review | Complete, InProgress, Failed |
 | LandingFailed | WorkProduced, Complete, Failed, Cancelled |
@@ -448,14 +456,14 @@ List them with `enumerate` and `entityType: "findings"`.
 | `get_merge_entry` | `entryId` (required) | Get merge entry details |
 | `enqueue_merge` | `vesselId` (required), `branchName` (required), `missionId`, `targetBranch` (default: "main"), `priority` (default 0, lower = higher), `testCommand` | Add a branch to the merge queue |
 | `cancel_merge` | `entryId` (required) | Cancel a queued merge |
-| `process_merge_queue` | -- | Run tests and land passing branches |
+| `process_merge_queue` | none | Run tests and land passing branches |
 | `process_merge_entry` | `entryId` (required) | Test and land a single queue entry |
 | `delete_merge` | `entryId` (required) | Delete a terminal merge entry |
 | `purge_merge_queue` | `vesselId`, `status` | Purge all terminal merge entries (optionally filtered) |
 | `purge_merge_entry` | `entryId` (required) | Purge a single terminal merge entry by ID |
 | `purge_merge_entries` | `entryIds` (required) | Batch purge multiple terminal merge entries by ID |
 
-**Merge queue lifecycle**: Queued -> Testing -> Landed, or Failed; a queued entry can be Cancelled. Missions land automatically according to the landing mode (LocalMerge merges into the working directory without pushing, MergeAndPush merges and pushes and is the default, PullRequest, MergeQueue, or None); with MergeQueue, Armada enqueues the mission's branch for you, the mission waits in WorkProduced (and its voyage stays InProgress) until the entry lands, and the Admiral processes the queue after every health-check pass. Use `enqueue_merge` to queue a branch yourself, and `process_merge_queue` to run a pass immediately. Failed entries can be retried by re-enqueuing. Terminal entries (Landed/Failed/Cancelled) accumulate over time -- use `purge_merge_queue` to clean them up in bulk, or `purge_merge_entries` to delete specific ones by ID.
+**Merge queue lifecycle**: Queued -> Testing -> Landed, or Failed; a queued entry can be Cancelled. Missions land automatically according to the landing mode (LocalMerge merges into the working directory without pushing, MergeAndPush merges and pushes and is the default, PullRequest, MergeQueue, or None); with MergeQueue, Armada enqueues the mission's branch for you, the mission waits in WorkProduced (and its voyage stays InProgress) until the entry lands, and the Admiral processes the queue after every health-check pass. Use `enqueue_merge` to queue a branch yourself, and `process_merge_queue` to run a pass immediately. Failed entries can be retried by re-enqueuing. Terminal entries (Landed/Failed/Cancelled) accumulate over time - use `purge_merge_queue` to clean them up in bulk, or `purge_merge_entries` to delete specific ones by ID.
 
 ### More Tools
 
@@ -468,9 +476,9 @@ Use `enumerate` for all collection queries. Use a small `maxResults` (10-25) to 
 **How many missions per voyage?** 2-6 is typical. More than 8 parallel missions on the same repo risks merge conflicts even with non-overlapping files (shared imports, lock files, etc.). For monolithic codebases (single-page apps, single large files), prefer 1-2 missions per voyage and dispatch sequentially.
 
 **How to handle monolithic/shared files?** When multiple changes must go into the same file (e.g., a single `index.html` or `app.js`), you have three options:
-1. **Combine into one mission** -- put all the changes in a single mission description. This is the safest approach.
-2. **Chain voyages** -- dispatch voyage 1, wait for it to complete, then dispatch voyage 2. Each voyage builds on the prior one's landed code.
-3. **Single-mission voyages with serialization** -- create one mission per voyage and rely on the vessel's `maxParallelVoyages: 1` and `maxParallelMissionsPerVoyage: 1`. But be aware that if two voyages are active simultaneously, their branches may still conflict.
+1. **Combine into one mission** - put all the changes in a single mission description. This is the safest approach.
+2. **Chain voyages** - dispatch voyage 1, wait for it to complete, then dispatch voyage 2. Each voyage builds on the prior one's landed code.
+3. **Single-mission voyages with serialization** - create one mission per voyage and rely on the vessel's `maxParallelVoyages: 1` and `maxParallelMissionsPerVoyage: 1`. But be aware that if two voyages are active simultaneously, their branches may still conflict.
 
 **NEVER** dispatch two voyages that modify the same files concurrently. This is the most common cause of `LandingFailed` status.
 
@@ -480,14 +488,14 @@ Use `enumerate` for all collection queries. Use a small `maxResults` (10-25) to 
 
 **When to use the merge queue?** When multiple missions complete and you want their branches tested and merged in order (or set the vessel's landing mode to MergeQueue so Armada enqueues them for you). Enqueue completed mission branches; the Admiral tests and lands them on its next pass, or call `process_merge_queue` to run one now. This prevents broken merges from landing. After merges land, use `purge_merge_queue` to bulk-delete old terminal entries (Landed/Failed/Cancelled) and keep the queue clean. You can filter by `vesselId` or `status`. For selective cleanup, use `purge_merge_entries` with an array of entry IDs.
 
-**How to handle a stalled captain?** Check `enumerate({ entityType: "captains", status: "Stalled" })` -- stalled captains have stopped sending heartbeats. Read the log with `get_captain_log` to diagnose. Stop it with `stop_captain`: the mission is marked Cancelled (failure kind OperatorAction) with the stop recorded in its failure reason, and uncommitted work in its dock is kept as a WIP commit on the mission branch. Restart it with `restart_mission` to redispatch.
+**How to handle a stalled captain?** Check `enumerate({ entityType: "captains", status: "Stalled" })` - stalled captains have stopped sending heartbeats. Read the log with `get_captain_log` to diagnose. Stop it with `stop_captain`: the mission is marked Cancelled (failure kind OperatorAction) with the stop recorded in its failure reason, and uncommitted work in its dock is kept as a WIP commit on the mission branch. Restart it with `restart_mission` to redispatch.
 
 ## Emergency Controls
 
-- `stop_captain({ captainId })` -- stop one captain
-- `freeze({ scope: "Tenant", reason, cancel: true })` -- stop ALL running work and hold the rest until a person releases the freeze
-- `cancel_voyage({ voyageId })` -- cancel a voyage and all its pending missions
-- `cancel_mission({ missionId })` -- cancel a single mission
+- `stop_captain({ captainId })` - stop one captain
+- `freeze({ scope: "Tenant", reason, cancel: true })` - stop ALL running work and hold the rest until a person releases the freeze
+- `cancel_voyage({ voyageId })` - cancel a voyage and all its pending missions
+- `cancel_mission({ missionId })` - cancel a single mission
 
 ---
 
@@ -496,11 +504,11 @@ Use `enumerate` for all collection queries. Use a small `maxResults` (10-25) to 
 If you were launched by Armada as a worker agent (not the orchestrator), these rules apply:
 
 - You are working in an **isolated git worktree** (dock) on branch `armada/<captain-name>/<mission-id>`
-- Your prompt IS your mission -- read the title and description carefully
-- Make **focused, minimal changes** -- only what the mission asks
-- **Commit your work** with clear messages -- the admiral tracks your progress via commits
-- Do NOT push, create PRs, switch branches, or modify git config -- Armada handles all of that
+- Your prompt IS your mission - read the title and description carefully
+- Make **focused, minimal changes** - only what the mission asks
+- **Commit your work** with clear messages - the admiral tracks your progress via commits
+- Do NOT push, create PRs, switch branches, or modify git config - Armada handles all of that
 - Armada hands you a run token for its MCP server. Your calls act as the mission's employee: read your work, record what you learned, submit your result. Every other tool is refused, and the token stops when the mission ends
-- You run headless via `opencode run --auto` by default -- all permissions that are not explicitly denied are auto-approved. The `Refuse` CLI tool permission policy drops `--auto`. Avoid destructive operations outside your worktree.
+- You run headless via `opencode run --auto` by default - all permissions that are not explicitly denied are auto-approved. The `Refuse` CLI tool permission policy drops `--auto`. Avoid destructive operations outside your worktree.
 - Report your result with the submit tool for your employee when Armada offers it: `armada_submit_result` (Worker, Test Engineer, Linter and the other report employees), `armada_submit_verdict` (Judge) or `armada_submit_plan` (Architect). The tool checks the submission at once and returns any errors in the same call, so fix them and submit again. The `[ARMADA:RESULT]` and verdict marker lines still work as a fallback
-- If you hit a blocking error, describe it clearly in your output and exit -- the orchestrator will see the failure and can redispatch
+- If you hit a blocking error, describe it clearly in your output and exit - the orchestrator will see the failure and can redispatch

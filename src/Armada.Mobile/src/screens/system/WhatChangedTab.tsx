@@ -2,7 +2,7 @@ import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import type { Employee } from 'armada-ai-client/types/models';
 import { enumerateEmployees, getUpgradeReport, markUpgradeReportSeen } from 'armada-ai-client';
-import { approvalAnswer, CONNECT_COMMAND, findingGroups, HARBORS_PATH, reportLists, SIGN_IN_COMMAND, WHAT_MOVED } from '@dashboard/lib/whatChanged';
+import { approvalAnswer, CONNECT_COMMAND, findingGroups, findingMessage, findingSubject, HARBORS_PATH, reportLists, SIGN_IN_COMMAND, WHAT_MOVED } from '@dashboard/lib/whatChanged';
 import { GrantAuthoritySheet } from '../../components/executives/GrantAuthoritySheet';
 import { DetailBody, Field, FieldCard } from '../../components/resource/DetailParts';
 import { AppText } from '../../components/ui/AppText';
@@ -63,7 +63,7 @@ export function WhatChangedTab() {
           {findingGroups(report).map((group) => (
             <FieldCard key={group.key} title={t(group.title)}>
               <AppText muted>{t(group.text)}</AppText>
-              {group.findings.map((finding, index) => <Field key={`${finding.kind}-${finding.subject}-${index}`} label={finding.subject} value={finding.message} />)}
+              {group.findings.map((finding, index) => <Field key={`${finding.kind}-${finding.subject}-${index}`} label={findingSubject(t, finding)} value={findingMessage(t, finding)} />)}
               {group.findings.some((finding) => approvalAnswer(finding) === 'rules') ? <Button label={t('Open the rules for commands')} variant="secondary" onPress={() => open('/server?tab=cli-permissions')} /> : null}
               {group.key === 'approvals' && executive ? (
                 <>

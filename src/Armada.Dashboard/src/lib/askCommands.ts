@@ -34,6 +34,8 @@ export const LOCAL_COMMANDS: AskLocalCommand[] = [
   { name: 'thinking', command: '/thinking', aliases: [], usage: 'on|off', requiresArgs: false, title: 'Show thinking', description: 'Turn Show thinking on or off' },
 ];
 
+const GUEST_COMMANDS: AskLocalCommandName[] = ['new', 'help', 'thinking'];
+
 /** One entry in the `/` menu: a local command or a quick action. */
 export interface AskCommandItem {
   /** Unique per catalog (`local:new`, `quick:dispatch`). */
@@ -97,11 +99,12 @@ function spellings(item: AskCommandItem): string[] {
 }
 
 /** The `/` menu catalog: quick actions first (server order), then the local commands. A quick action whose command
- * collides with a local command is left out, so `/new`, `/clear` and the rest always mean the same thing. */
-export function buildCommandCatalog(quickActions: ConversationAction[]): AskCommandItem[] {
+ * collides with a local command is left out, so `/new`, `/clear` and the rest always mean the same thing.
+ * A guest writes in a conversation that another person shared, and gets only the commands that change nothing of it. */
+export function buildCommandCatalog(quickActions: ConversationAction[], guest = false): AskCommandItem[] {
   const reserved = new Set(LOCAL_COMMANDS.flatMap((c) => [c.command, ...c.aliases]));
   const items: AskCommandItem[] = [];
-  for (const action of quickActions) {
+  for (const action of guest ? [] : quickActions) {
     const command = quickCommand(action);
     if (reserved.has(command.toLowerCase())) continue;
     items.push({
@@ -116,6 +119,7 @@ export function buildCommandCatalog(quickActions: ConversationAction[]): AskComm
     });
   }
   for (const local of LOCAL_COMMANDS) {
+    if (guest && !GUEST_COMMANDS.includes(local.name)) continue;
     items.push({ key: `local:${local.name}`, command: local.command, aliases: local.aliases, usage: local.usage, title: local.title, description: local.description, local, action: null });
   }
   return items;
