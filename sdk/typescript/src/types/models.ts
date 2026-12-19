@@ -5178,6 +5178,10 @@ export interface AuthorityGrantRequest {
   retunePeriodHours?: number | null;
   /** Retune only: every retune under this item must be tried first. */
   trialRequired?: boolean;
+  /** PostOutward only: a run that has read text from strangers may still post without a person reading it first. Needs named channels and a rate. */
+  afterUntrusted?: boolean;
+  /** PostOutward only: most posts an hour on each channel. */
+  ratePerHour?: number | null;
   expiresUtc?: string | null;
   reason?: string | null;
 }
@@ -5200,6 +5204,8 @@ export interface AuthorityItem {
   retuneLimit?: number | null;
   retunePeriodHours?: number | null;
   trialRequired?: boolean;
+  afterUntrusted?: boolean;
+  ratePerHour?: number | null;
   grantedByUserId: string | null;
   grantedByEmployeeId: string | null;
   /** The item it was passed down from. */

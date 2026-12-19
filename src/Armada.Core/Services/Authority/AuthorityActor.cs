@@ -14,6 +14,12 @@ namespace Armada.Core.Services.Authority
 
         internal Mission? Mission { get; set; } = null;
 
+        internal string? MissionId { get; set; } = null;
+
+        internal string? ConversationId { get; set; } = null;
+
+        internal string? LineageId { get; set; } = null;
+
         internal List<AuthorityItem> Items { get; set; } = new List<AuthorityItem>();
 
         // Whether it directs others, holds an authority, or runs a turn or a conversation.

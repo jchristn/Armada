@@ -134,6 +134,8 @@ namespace Armada.Core.Services.Organization
                     RetuneLimit = item.RetuneLimit,
                     RetunePeriodHours = item.RetunePeriodHours,
                     TrialRequired = item.TrialRequired,
+                    AfterUntrusted = item.AfterUntrusted,
+                    RatePerHour = item.RatePerHour,
                     Reason = item.Reason
                 });
             }

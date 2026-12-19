@@ -320,6 +320,13 @@
         "trialRequired": {
           "type": "boolean"
         },
+        "afterUntrusted": {
+          "type": "boolean"
+        },
+        "ratePerHour": {
+          "type": "integer",
+          "minimum": 1
+        },
         "reason": {
           "type": "string",
           "description": "Why"

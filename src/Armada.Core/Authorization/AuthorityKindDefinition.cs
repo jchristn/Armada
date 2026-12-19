@@ -46,6 +46,11 @@ namespace Armada.Core.Authorization
         public bool HasTreeLimits { get; init; } = false;
 
         /// <summary>
+        /// Whether an item may allow the act after untrusted content was read, and may carry a rate per channel (AG-8.18).
+        /// </summary>
+        public bool HasOutwardLimits { get; init; } = false;
+
+        /// <summary>
         /// Plan item that brings the kind's subject, before which the kind cannot be granted, or null.
         /// </summary>
         public string? ArrivesWith { get; init; } = null;

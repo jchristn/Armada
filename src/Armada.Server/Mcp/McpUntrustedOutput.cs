@@ -16,15 +16,22 @@ namespace Armada.Server.Mcp
     /// </summary>
     public static class McpUntrustedOutput
     {
+        #region Private-Members
+
+        private static readonly JsonSerializerOptions _Readable = new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+        #endregion
+
         #region Public-Methods
 
         /// <summary>
         /// Decorate a registration delegate so each tool's result passes through <see cref="Guard"/>.
         /// </summary>
         /// <param name="register">Inner registration delegate.</param>
+        /// <param name="onUntrusted">Told the tool and the labels of the blocks in an answer to a run, or null.</param>
         /// <returns>Wrapping delegate.</returns>
         /// <exception cref="ArgumentNullException">Thrown when register is null.</exception>
-        public static RegisterToolDelegate Decorate(RegisterToolDelegate register)
+        public static RegisterToolDelegate Decorate(RegisterToolDelegate register, Func<string, List<string>, Task>? onUntrusted = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
             return (name, description, inputSchema, handler) =>
@@ -35,7 +42,18 @@ namespace Armada.Server.Mcp
                     return;
                 }
 
-                Func<JsonElement?, Task<object>> guarded = async (JsonElement? args) => Guard(await handler(args).ConfigureAwait(false));
+                Func<JsonElement?, Task<object>> guarded = async (JsonElement? args) =>
+                {
+                    object answer = Guard(await handler(args).ConfigureAwait(false));
+                    if (onUntrusted == null || answer == null) return answer!;
+
+                    // What a run reads decides later whether it may post outside without asking (AG-8.18).
+                    AuthContext? caller = McpRequestContext.Current;
+                    if (caller == null || String.IsNullOrEmpty(caller.MissionId) && String.IsNullOrEmpty(caller.ConversationId)) return answer;
+                    List<string> sources = UntrustedInputRecorder.SourcesOf(answer as string ?? JsonSerializer.Serialize(answer, answer.GetType(), _Readable));
+                    if (sources.Count > 0) await onUntrusted(name, sources).ConfigureAwait(false);
+                    return answer;
+                };
                 register(name, description, inputSchema, guarded);
             };
         }

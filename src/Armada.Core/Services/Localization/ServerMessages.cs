@@ -404,6 +404,12 @@ namespace Armada.Core.Services.Localization
         public const string AuthorityDepth = "At most {{count}} levels below it.";
 
         /// <summary>Authority limit.</summary>
+        public const string AuthorityRate = "At most {{count}} posts an hour on each channel.";
+
+        /// <summary>Authority limit.</summary>
+        public const string AuthorityAfterUntrusted = "Also after it has read text from strangers, with no person reading the post first.";
+
+        /// <summary>Authority limit.</summary>
         public const string AuthorityExpires = "Until {{time}} UTC.";
 
         /// <summary>Authority limit.</summary>

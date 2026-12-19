@@ -2481,6 +2481,8 @@ export const grantAuthority = (employeeId: string, body: AuthorityGrantRequest) 
     RetuneLimit: body.retuneLimit ?? null,
     RetunePeriodHours: body.retunePeriodHours ?? null,
     TrialRequired: !!body.trialRequired,
+    AfterUntrusted: !!body.afterUntrusted,
+    RatePerHour: body.ratePerHour ?? null,
     ExpiresUtc: body.expiresUtc ?? null,
     Reason: body.reason ?? null,
   });

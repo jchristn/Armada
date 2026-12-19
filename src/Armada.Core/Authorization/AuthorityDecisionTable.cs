@@ -96,6 +96,7 @@ namespace Armada.Core.Authorization
                 new AuthorityDecisionRow("The employee holds no such authority", f => f.Coverage == AuthorityCoverageEnum.NotGranted, asks, AuthorityReasonEnum.NotGranted, AuthorityRequiredCode),
                 new AuthorityDecisionRow("The authority does not reach the act", f => f.Coverage == AuthorityCoverageEnum.OutOfScope, asks, AuthorityReasonEnum.OutOfScope, AuthorityRequiredCode),
                 new AuthorityDecisionRow("The act would pass a limit", f => f.Coverage == AuthorityCoverageEnum.LimitReached, asks, AuthorityReasonEnum.LimitReached, AuthorityRequiredCode),
+                new AuthorityDecisionRow("The run read untrusted content before an outward post", f => f.Coverage == AuthorityCoverageEnum.ReadUntrusted, asks, AuthorityReasonEnum.ReadUntrusted, AuthorityRequiredCode),
                 new AuthorityDecisionRow("The authority has expired", f => f.Coverage == AuthorityCoverageEnum.Expired, asks, AuthorityReasonEnum.Expired, AuthorityRequiredCode),
                 new AuthorityDecisionRow("The authority stopped with its grantor's right", f => f.Coverage == AuthorityCoverageEnum.GrantorLostRights, asks, AuthorityReasonEnum.GrantorLostRights, AuthorityRequiredCode),
                 new AuthorityDecisionRow("No authority kind covers the act", f => true, asks, AuthorityReasonEnum.NoKindCovers, AuthorityRequiredCode)
