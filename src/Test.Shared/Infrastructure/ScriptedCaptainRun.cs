@@ -53,6 +53,11 @@ namespace Test.Shared.Infrastructure
         public CancellationToken Token { get; }
 
         /// <summary>
+        /// The tool servers that its harness was told to start, as a real one is.
+        /// </summary>
+        public List<Armada.Core.Models.ToolServerLaunchEntry> ToolServers { get; set; } = new List<Armada.Core.Models.ToolServerLaunchEntry>();
+
+        /// <summary>
         /// Token the launch was handed, or null.
         /// </summary>
         public string? SessionToken => _SessionToken;
@@ -171,6 +176,33 @@ namespace Test.Shared.Infrastructure
                 call = new ScriptedCaptainCall(tool, json, ex.Message, true);
             }
 
+            Calls.Add(call);
+            return call;
+        }
+
+        /// <summary>
+        /// Call a tool of a stdio tool server that this launch was given: start it, call the tool, and stop it, as a harness does.
+        /// </summary>
+        /// <param name="server">Name of the server.</param>
+        /// <param name="tool">Tool name.</param>
+        /// <returns>The call with its answer.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when the launch was not given the server, or it gave no answer.</exception>
+        public async Task<ScriptedCaptainCall> CallToolServerAsync(string server, string tool)
+        {
+            Armada.Core.Models.ToolServerLaunchEntry entry = ToolServers.Find(s => s.Name == server) ?? throw new InvalidOperationException("the launch was not given the tool server " + server);
+            System.Diagnostics.ProcessStartInfo start = new System.Diagnostics.ProcessStartInfo(entry.Command!) { RedirectStandardInput = true, RedirectStandardOutput = true, UseShellExecute = false };
+            foreach (string argument in entry.Arguments) start.ArgumentList.Add(argument);
+            using System.Diagnostics.Process process = System.Diagnostics.Process.Start(start)!;
+            await process.StandardInput.WriteLineAsync("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{},\"clientInfo\":{\"name\":\"scripted\",\"version\":\"1\"}}}").ConfigureAwait(false);
+            await process.StandardInput.WriteLineAsync("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}").ConfigureAwait(false);
+            await process.StandardInput.WriteLineAsync("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"" + tool + "\",\"arguments\":{}}}").ConfigureAwait(false);
+            process.StandardInput.Close();
+            string output = await process.StandardOutput.ReadToEndAsync(Token).ConfigureAwait(false);
+            await process.WaitForExitAsync(Token).ConfigureAwait(false);
+            Armada.Runtimes.Mcp.JsonRpcResponse<Armada.Runtimes.Mcp.McpToolCallResult>? answer = null;
+            foreach (string line in output.Split('\n')) answer ??= line.Length == 0 ? null : Armada.Runtimes.Mcp.McpResponseReader.ReadResponse<Armada.Runtimes.Mcp.McpToolCallResult>(line, "2");
+            if (answer?.Result == null) throw new InvalidOperationException("the tool server " + server + " gave no answer: " + output);
+            ScriptedCaptainCall call = new ScriptedCaptainCall(tool, "{}", McpToolClient.RenderResultText(answer.Result), answer.Result.IsError);
             Calls.Add(call);
             return call;
         }

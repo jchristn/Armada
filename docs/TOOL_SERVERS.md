@@ -2,7 +2,8 @@
 
 A tool server is an MCP server that employees may use besides Armada's own tools: a search index, a ticket system, a
 database reader. A tenant admin registers it once and grants it to the employees that need it. A run of such an employee is
-then started with the server in its MCP configuration, for that run only. Added in 2.0.0.
+then started with the server in its MCP configuration, for that run only. Added in 2.0.0. A tool answers when it is called and never
+starts work: see [when to use A2A, MCP tools and chat](A2A_MCP_AND_CHAT.md).
 
 ```bash
 armada toolserver add docs --command docs-mcp --arg=--root --arg /srv/docs --effect ReadOnly
