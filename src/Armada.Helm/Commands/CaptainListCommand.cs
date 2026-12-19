@@ -39,7 +39,7 @@ namespace Armada.Helm.Commands
             if (result == null || result.Objects == null || result.Objects.Count == 0)
             {
                 AnsiConsole.MarkupLine("[gold1]No captains found.[/]");
-                AnsiConsole.MarkupLine("Captains are auto-created when you run [green]armada go \"your task\"[/], or add one manually with [green]armada captain add <name>[/].");
+                AnsiConsole.MarkupLine(MemberHints.Add(await ReadMemberAsync().ConfigureAwait(false), "Captains are auto-created when you run [green]armada go \"your task\"[/], or add one manually with [green]armada captain add <name>[/]."));
                 return 0;
             }
 

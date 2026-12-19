@@ -64,7 +64,7 @@ export function totalMissionCount(status: Pick<DashboardStatusData, 'missionsByS
 }
 
 /** The Home alert banners for a status snapshot (stalled captains, failures, landing failures, blocked dispatch). */
-export function dashboardAlerts(status: DashboardStatusData | null | undefined): DashboardAlert[] {
+export function dashboardAlerts(status: DashboardStatusData | null | undefined, t: Translate): DashboardAlert[] {
   if (!status) return [];
   const result: DashboardAlert[] = [];
   const ms = status.missionsByStatus || {};
@@ -79,8 +79,8 @@ export function dashboardAlerts(status: DashboardStatusData | null | undefined):
   if (stalledCount > 0) {
     result.push({
       level: 'error',
-      message: `${stalledCount} captain(s) stalled -- recovery attempts exhausted.`,
-      action: 'Stop and restart stalled captains to resume work.',
+      message: t('{{count}} captain(s) stalled -- recovery attempts exhausted.', { count: stalledCount }),
+      action: t('Stop and restart stalled captains to resume work.'),
       link: '/captains',
     });
   }
@@ -88,8 +88,8 @@ export function dashboardAlerts(status: DashboardStatusData | null | undefined):
   if (failedCount > 0) {
     result.push({
       level: 'warning',
-      message: `${failedCount} mission(s) failed.`,
-      action: 'Review and restart failed missions.',
+      message: t('{{count}} mission(s) failed.', { count: failedCount }),
+      action: t('Review and restart failed missions.'),
       link: '/missions',
     });
   }
@@ -97,8 +97,8 @@ export function dashboardAlerts(status: DashboardStatusData | null | undefined):
   if (landingFailedCount > 0) {
     result.push({
       level: 'warning',
-      message: `${landingFailedCount} mission(s) failed to land -- work was produced but could not be merged.`,
-      action: 'Retry landing or restart these missions.',
+      message: t('{{count}} mission(s) failed to land -- work was produced but could not be merged.', { count: landingFailedCount }),
+      action: t('Retry landing or restart these missions.'),
       link: '/missions',
     });
   }
@@ -106,16 +106,16 @@ export function dashboardAlerts(status: DashboardStatusData | null | undefined):
   if (pendingCount > 0 && idleCount > 0 && workingCount === 0) {
     result.push({
       level: 'warning',
-      message: `${pendingCount} pending mission(s) but no captains are working. ${idleCount} captain(s) idle.`,
-      action: 'Vessels may have concurrent mission limits blocking dispatch, or missions may be assigned to a vessel with an active mission.',
+      message: t('{{pending}} pending mission(s) but no captains are working. {{idle}} captain(s) idle.', { pending: pendingCount, idle: idleCount }),
+      action: t('Vessels may have concurrent mission limits blocking dispatch, or missions may be assigned to a vessel with an active mission.'),
     });
   }
 
   if (totalCaptains === 0 && pendingCount > 0) {
     result.push({
       level: 'error',
-      message: `${pendingCount} pending mission(s) but no captains exist.`,
-      action: 'Create a captain to start processing missions.',
+      message: t('{{count}} pending mission(s) but no captains exist.', { count: pendingCount }),
+      action: t('Create a captain to start processing missions.'),
       link: '/captains',
     });
   }

@@ -562,6 +562,23 @@ namespace Armada.Helm.Commands
         }
 
         /// <summary>
+        /// The signed-in user when they have no administrator rights, so that a hint names a step they may take.
+        /// </summary>
+        /// <returns>The user, or null for an administrator and when the Admiral does not say.</returns>
+        protected async Task<UserMaster?> ReadMemberAsync()
+        {
+            try
+            {
+                UserMaster? user = (await GetAsync<WhoAmIResult>("/api/v1/whoami").ConfigureAwait(false))?.User;
+                return user == null || user.IsAdmin || user.IsTenantAdmin ? null : user;
+            }
+            catch (Exception ex) when (ex is AdmiralTargetException || ex is HttpRequestException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
         /// Send a GET request and deserialize the response.
         /// </summary>
         protected async Task<T?> GetAsync<T>(string path) where T : class

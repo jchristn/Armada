@@ -8,6 +8,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
 
     /// <summary>
@@ -34,7 +35,7 @@ namespace Armada.Helm.Commands
 
             if (result == null || result.Objects == null || result.Objects.Count == 0)
             {
-                AnsiConsole.MarkupLine("[gold1]No missions found.[/] Dispatch work with [green]armada go \"your task\"[/].");
+                AnsiConsole.MarkupLine("[gold1]No missions found.[/] " + MemberHints.Start(await ReadMemberAsync().ConfigureAwait(false), "Dispatch work with [green]armada go \"your task\"[/]."));
                 return 0;
             }
 

@@ -8,6 +8,7 @@ namespace Armada.Core.Database
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// The data step of migration 221 (AG-3.17): every planning session and objective refinement session of 1.x becomes an
@@ -108,7 +109,7 @@ namespace Armada.Core.Database
             ArgumentNullException.ThrowIfNull(context);
             long orphaned = await context.CountAsync("SELECT COUNT(*) FROM " + source.Sessions + " s WHERE NOT (" + CarriedCondition(source) + ")", token).ConfigureAwait(false);
             return orphaned == 0 ? null : new UpgradeFinding(UpgradeFindingKindEnum.Schema, UpgradeFindingSeverityEnum.Warning, source.Sessions,
-                "Sessions with no tenant, or whose tenant has no user left, cannot be private to anyone and are not carried over. The backup holds them.", orphaned);
+                new ServerMessage(UpgradeMessages.PlanningOrphaned), orphaned);
         }
 
         /// <summary>

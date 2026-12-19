@@ -800,8 +800,9 @@ namespace Armada.Core.Services.Localization
                 [DeploymentApprovalLabel.TitleOnlyTemplate] = DeploymentApprovalLabel.TitleOnlyTemplate,
                 [DeploymentApprovalLabel.UnnamedText] = DeploymentApprovalLabel.UnnamedText
             };
-            foreach (FieldInfo field in typeof(ServerMessages).GetFields(BindingFlags.Public | BindingFlags.Static))
-                if (field.IsLiteral && field.GetRawConstantValue() is string template) templates[template] = template;
+            foreach (Type list in new[] { typeof(ServerMessages), typeof(UpgradeMessages) })
+                foreach (FieldInfo field in list.GetFields(BindingFlags.Public | BindingFlags.Static))
+                    if (field.IsLiteral && field.GetRawConstantValue() is string template) templates[template] = template;
             foreach (string key in UsageSelectionText.Keys)
                 if (key.StartsWith("usageSelection.reason.", StringComparison.Ordinal)) templates[key] = UsageSelectionText.Get(key);
             return new ReadOnlyDictionary<string, string>(templates);

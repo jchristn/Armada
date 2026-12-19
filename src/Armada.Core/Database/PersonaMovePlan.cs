@@ -8,6 +8,7 @@ namespace Armada.Core.Database
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// Everything the upgrade to 2.0 does with the personas of a 1.x database (AG-1.5), decided before anything is written.
@@ -78,10 +79,10 @@ namespace Armada.Core.Database
             foreach (LegacyPersona persona in Personas.Personas.Where(p => p.TenantId == null && !p.Stored))
             {
                 Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.PersonaTenantAssigned, UpgradeFindingSeverityEnum.Info, persona.PersonaId,
-                    "Persona " + persona.Name + " had no tenant. Its employee belongs to the default tenant."));
+                    new ServerMessage(UpgradeMessages.PersonaWithoutTenant, "persona", persona.Name)));
                 if (persona.Employee.Name != persona.Name)
                     Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.PersonaRenamed, UpgradeFindingSeverityEnum.Warning, persona.PersonaId,
-                        "The default tenant has a persona called " + persona.Name + " of its own, so this one became the employee " + persona.Employee.Name + ". Retire it if it is not used."));
+                        new ServerMessage(UpgradeMessages.PersonaRenamed, "persona", persona.Name, "employee", persona.Employee.Name)));
             }
         }
 
@@ -93,10 +94,10 @@ namespace Armada.Core.Database
                 {
                     if (Personas.Resolve(use.TenantId, use.Name, out bool ambiguous) != null) continue;
                     string subject = table.Key.Table + ": " + use.Name + " (tenant " + (use.TenantId ?? "none") + ")";
-                    string rows = use.Rows.ToString(CultureInfo.InvariantCulture) + (use.Rows == 1 ? " row names " : " rows name ") + use.Name;
-                    Findings.Add(ambiguous
-                        ? new UpgradeFinding(UpgradeFindingKindEnum.NameAmbiguous, UpgradeFindingSeverityEnum.Warning, subject, rows + ", and more than one persona answers to it. They keep the name and have no employee.", use.Rows)
-                        : new UpgradeFinding(UpgradeFindingKindEnum.NameNotResolved, UpgradeFindingSeverityEnum.Warning, subject, rows + ", which no persona of the tenant is called. They keep the name and have no employee.", use.Rows));
+                    UpgradeFindingKindEnum kind = ambiguous ? UpgradeFindingKindEnum.NameAmbiguous : UpgradeFindingKindEnum.NameNotResolved;
+                    Findings.Add(new UpgradeFinding(kind, UpgradeFindingSeverityEnum.Warning, subject, use.Rows == 1
+                        ? new ServerMessage(ambiguous ? UpgradeMessages.OneNameAmbiguous : UpgradeMessages.OneNameUnknown, "persona", use.Name)
+                        : new ServerMessage(ambiguous ? UpgradeMessages.NamesAmbiguous : UpgradeMessages.NamesUnknown, "count", use.Rows.ToString(CultureInfo.InvariantCulture), "persona", use.Name), use.Rows));
                 }
             }
         }
@@ -108,8 +109,8 @@ namespace Armada.Core.Database
             List<KeyValuePair<string, string>> rows = await context.QueryAsync("SELECT name, preferred_persona FROM captains WHERE preferred_persona IS NOT NULL AND preferred_persona <> '' ORDER BY name, id", reader =>
                 new KeyValuePair<string, string>(reader.GetString(1), reader.GetString(0)), token).ConfigureAwait(false);
             return rows.GroupBy(row => row.Key, row => row.Value, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal).Select(group =>
-                new UpgradeFinding(UpgradeFindingKindEnum.CaptainPreference, UpgradeFindingSeverityEnum.Warning, "captains of " + group.Key,
-                    "These captains preferred the work of " + group.Key + ": " + String.Join(", ", group) + ". 2.0 does not carry that over: the employee names the captains it prefers. To keep it, add them to the captain priorities of " + group.Key + ".", group.Count())).ToList();
+                new UpgradeFinding(UpgradeFindingKindEnum.CaptainPreference, UpgradeFindingSeverityEnum.Warning, new ServerMessage(UpgradeMessages.SubjectCaptainsOf, "employee", group.Key),
+                    new ServerMessage(UpgradeMessages.PreferenceLost, "employee", group.Key, "captains", String.Join(", ", group)), group.Count())).ToList();
         }
     }
 }
