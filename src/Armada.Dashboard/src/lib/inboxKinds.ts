@@ -32,6 +32,8 @@ export const INBOX_KINDS = {
   lineageRenewal: 'lineage_renewal',
   /** A budget that only warns is used up; a notice, not an approval. */
   budgetWarning: 'budget_warning',
+  /** Something about an organization its owners should know; it goes when its condition ends. */
+  orgAlert: 'org_alert',
 } as const;
 
 /** Inbox kind of a pending CLI tool permission request (InboxItemKinds.CliPermission). */
@@ -44,7 +46,7 @@ export const APPROVAL_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 /** Kinds that need no answer: something to know, which a person may dismiss. */
-export const NOTICE_KINDS: ReadonlySet<string> = new Set([INBOX_KINDS.budgetWarning]);
+export const NOTICE_KINDS: ReadonlySet<string> = new Set([INBOX_KINDS.budgetWarning, INBOX_KINDS.orgAlert]);
 
 export function isApprovalKind(kind: string | null | undefined): boolean {
   return !!kind && APPROVAL_KINDS.has(kind);

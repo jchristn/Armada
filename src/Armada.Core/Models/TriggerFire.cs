@@ -1,6 +1,7 @@
 namespace Armada.Core.Models
 {
     using System;
+    using System.Text.Json.Serialization;
     using System.Collections.Generic;
     using Armada.Core.Enums;
     using Armada.Core.Services;
@@ -113,6 +114,12 @@ namespace Armada.Core.Models
         /// When what it starts was started, or null while it waits in a batch.
         /// </summary>
         public DateTime? DeliveredUtc { get; set; } = null;
+
+        /// <summary>
+        /// Trace context it came with (W3C traceparent), or null.
+        /// </summary>
+        [JsonIgnore]
+        public string? TraceParent { get; set; } = null;
 
         #endregion
     }

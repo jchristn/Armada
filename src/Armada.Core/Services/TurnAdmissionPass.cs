@@ -112,6 +112,8 @@ namespace Armada.Core.Services
                         turn.State = TurnStateEnum.Running;
                         turn.WaitReason = null;
                         turn.WaitDetail = null;
+                        await LineageTrace.EnsureAsync(_Database, turn.LineageId, token).ConfigureAwait(false);
+                        TurnTelemetry.Started(turn);
                         waiter.Complete(TurnAdmission.Admit());
                         return;
                     }

@@ -1069,7 +1069,7 @@ namespace Armada.Core.Services
                     processId =>
                     {
                         AddLiveJob(jobs, launch);
-                        jobs.Outbox.Add(new HarborStarted { CorrelationId = launch.CorrelationId, JobId = launch.JobId, ProcessId = processId });
+                        jobs.Outbox.Add(new HarborStarted { CorrelationId = launch.CorrelationId, TraceParent = launch.TraceParent, JobId = launch.JobId, ProcessId = processId });
                         LogEntry(_LogClassifier.Started(launch, processId));
                     },
                     (stream, data) =>
@@ -1096,6 +1096,7 @@ namespace Armada.Core.Services
                         bool discovered = inference != null && !inference.InferenceOptions.ContextLength.HasValue && inference.DiscoveredContextLength.HasValue;
                         jobs.Outbox.Add(new HarborExited
                         {
+                            TraceParent = launch.TraceParent,
                             JobId = launch.JobId,
                             ExitCode = exitCode,
                             DurationMs = durationMs,

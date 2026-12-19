@@ -104,7 +104,9 @@ namespace Armada.Core.Services.Releases
             if (!await _Intents.TryStartPushAsync(intent, missionId, token).ConfigureAwait(false))
                 throw new ReleaseBlockedException(ReleaseConditionEnum.PublishIntent, "A push of " + intent.Package + " " + intent.Version + " began already. Nothing is pushed twice: Armada asks the registry first.");
             CrashPoints.Hit(CrashPointNames.PublishPushStarted);
-            using System.Diagnostics.Activity? span = PublishTelemetry.StartSpan("push", run.ReleaseId, registry.Name, intent.Package);
+            await LineageTrace.EnsureAsync(_Database, run.LineageId, CancellationToken.None).ConfigureAwait(false);
+            using IDisposable logScope = RunLogScope.Push(new RunWork { LineageId = run.LineageId, EmployeeId = run.EmployeeId, MissionId = missionId, Duty = DutyEnum.Release });
+            using System.Diagnostics.Activity? span = PublishTelemetry.StartSpan("push", run.LineageId, run.ReleaseId, registry.Name, intent.Package);
 
             // From here on the push runs to its end. A caller that hangs up does not stop it in the middle.
             CheckRun check = registry.Kind == RegistryKindEnum.Oci ? await PushImageAsync(run, registry, intent, files[0], key).ConfigureAwait(false) : await PushFilesAsync(run, registry, intent, packages, files, key).ConfigureAwait(false);

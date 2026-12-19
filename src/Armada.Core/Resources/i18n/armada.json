@@ -17168,7 +17168,17 @@
         "Disputes about a finding": "Disputas sobre un hallazgo",
         "Work a guard stopped": "Trabajo detenido por una protección",
         "Lineages to renew": "Linajes por renovar",
-        "Budgets nearly used up": "Presupuestos casi agotados"
+        "Budgets nearly used up": "Presupuestos casi agotados",
+        "A question waits for an answer: {{employee}}": "Una pregunta espera respuesta: {{employee}}",
+        "Days without an answer: {{days}}. Its work may stand still until a person answers.": "Días sin respuesta: {{days}}. El trabajo puede quedar parado hasta que una persona responda.",
+        "First-pass rate fell: {{employee}}": "Bajó la tasa de éxito a la primera: {{employee}}",
+        "Passed the first time in the last 30 days: {{passed}} of {{verified}}. In the 30 days before: {{passedBefore}} of {{verifiedBefore}}. Look at what changed: its captains, its instructions or the size of its work.": "Aprobadas a la primera en los últimos 30 días: {{passed}} de {{verified}}. En los 30 días anteriores: {{passedBefore}} de {{verifiedBefore}}. Revise qué cambió: sus capitanes, sus instrucciones o el tamaño de su trabajo.",
+        "No room for another direct report: {{employee}}": "Sin lugar para otro subordinado directo: {{employee}}",
+        "Direct reports: {{reports}} of {{limit}}. A hire or a move under this manager is refused. Move some of them, or raise the limit.": "Subordinados directos: {{reports}} de {{limit}}. Se rechaza contratar o mover a alguien bajo este responsable. Mueva a algunos o suba el límite.",
+        "The same limit keeps stopping {{employee}}": "El mismo límite sigue deteniendo a {{employee}}",
+        "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.": "Límite: {{guard}}. Activaciones en los últimos 7 días: {{trips}}. Revise el trabajo que detiene o cambie el límite.",
+        "Alerts about your organization": "Alertas sobre su organización",
+        "Organization alert": "Alerta de la organización"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -33804,7 +33814,17 @@
         "Disputes about a finding": "关于问题的争议",
         "Work a guard stopped": "被防护停止的工作",
         "Lineages to renew": "需要续期的谱系",
-        "Budgets nearly used up": "即将用完的预算"
+        "Budgets nearly used up": "即将用完的预算",
+        "A question waits for an answer: {{employee}}": "有问题等待回答：{{employee}}",
+        "Days without an answer: {{days}}. Its work may stand still until a person answers.": "未回答天数：{{days}}。在有人回答之前，相关工作可能停滞。",
+        "First-pass rate fell: {{employee}}": "一次通过率下降：{{employee}}",
+        "Passed the first time in the last 30 days: {{passed}} of {{verified}}. In the 30 days before: {{passedBefore}} of {{verifiedBefore}}. Look at what changed: its captains, its instructions or the size of its work.": "最近 30 天一次通过：{{passed}} / {{verified}}。之前 30 天：{{passedBefore}} / {{verifiedBefore}}。请查看有何变化：所用的 Captain、指令或工作规模。",
+        "No room for another direct report: {{employee}}": "无法再增加直接下属：{{employee}}",
+        "Direct reports: {{reports}} of {{limit}}. A hire or a move under this manager is refused. Move some of them, or raise the limit.": "直接下属：{{reports}} / {{limit}}。在该经理之下的聘用或调动会被拒绝。请调走一些下属，或提高上限。",
+        "The same limit keeps stopping {{employee}}": "同一限制反复让 {{employee}} 停下",
+        "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.": "限制：{{guard}}。最近 7 天触发次数：{{trips}}。请查看被停止的工作，或更改上限。",
+        "Alerts about your organization": "关于您组织的提醒",
+        "Organization alert": "组织提醒"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -50411,7 +50431,17 @@
         "Disputes about a finding": "關於問題的爭議",
         "Work a guard stopped": "被防護停止的工作",
         "Lineages to renew": "需要續期的譜系",
-        "Budgets nearly used up": "即將用完的預算"
+        "Budgets nearly used up": "即將用完的預算",
+        "A question waits for an answer: {{employee}}": "有問題等待回答：{{employee}}",
+        "Days without an answer: {{days}}. Its work may stand still until a person answers.": "未回答天數：{{days}}。在有人回答之前，相關工作可能停滯。",
+        "First-pass rate fell: {{employee}}": "一次通過率下降：{{employee}}",
+        "Passed the first time in the last 30 days: {{passed}} of {{verified}}. In the 30 days before: {{passedBefore}} of {{verifiedBefore}}. Look at what changed: its captains, its instructions or the size of its work.": "最近 30 天一次通過：{{passed}} / {{verified}}。之前 30 天：{{passedBefore}} / {{verifiedBefore}}。請查看有何變化：所用的 Captain、指示或工作規模。",
+        "No room for another direct report: {{employee}}": "無法再增加直屬下屬：{{employee}}",
+        "Direct reports: {{reports}} of {{limit}}. A hire or a move under this manager is refused. Move some of them, or raise the limit.": "直屬下屬：{{reports}} / {{limit}}。在該經理之下的聘用或調動會被拒絕。請調走一些下屬，或提高上限。",
+        "The same limit keeps stopping {{employee}}": "同一限制反覆讓 {{employee}} 停下",
+        "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.": "限制：{{guard}}。最近 7 天觸發次數：{{trips}}。請查看被停止的工作，或更改上限。",
+        "Alerts about your organization": "關於您組織的提醒",
+        "Organization alert": "組織提醒"
       },
       "sections": {}
     },
@@ -66999,7 +67029,17 @@
         "Disputes about a finding": "關於問題嘅爭議",
         "Work a guard stopped": "被防護停咗嘅工作",
         "Lineages to renew": "要續期嘅譜系",
-        "Budgets nearly used up": "就快用完嘅預算"
+        "Budgets nearly used up": "就快用完嘅預算",
+        "A question waits for an answer: {{employee}}": "有問題等緊回覆：{{employee}}",
+        "Days without an answer: {{days}}. Its work may stand still until a person answers.": "未有回覆日數：{{days}}。有人回覆之前，相關工作可能會停低。",
+        "First-pass rate fell: {{employee}}": "一次過通過率跌咗：{{employee}}",
+        "Passed the first time in the last 30 days: {{passed}} of {{verified}}. In the 30 days before: {{passedBefore}} of {{verifiedBefore}}. Look at what changed: its captains, its instructions or the size of its work.": "最近 30 日一次過通過：{{passed}} / {{verified}}。之前 30 日：{{passedBefore}} / {{verifiedBefore}}。睇下有咩變咗：用嘅 Captain、指示或者工作大細。",
+        "No room for another direct report: {{employee}}": "加唔到直屬下屬喇：{{employee}}",
+        "Direct reports: {{reports}} of {{limit}}. A hire or a move under this manager is refused. Move some of them, or raise the limit.": "直屬下屬：{{reports}} / {{limit}}。喺呢個經理下面請人或者調人會被拒絕。調走部分下屬，或者提高上限。",
+        "The same limit keeps stopping {{employee}}": "同一個限制成日停咗 {{employee}}",
+        "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.": "限制：{{guard}}。最近 7 日觸發次數：{{trips}}。睇下佢停咗咩工作，或者改個上限。",
+        "Alerts about your organization": "關於你組織嘅提示",
+        "Organization alert": "組織提示"
       },
       "sections": {}
     },
@@ -83594,7 +83634,17 @@
         "Disputes about a finding": "指摘をめぐる争点",
         "Work a guard stopped": "ガードが止めた作業",
         "Lineages to renew": "更新が必要な系譜",
-        "Budgets nearly used up": "残りわずかな予算"
+        "Budgets nearly used up": "残りわずかな予算",
+        "A question waits for an answer: {{employee}}": "回答待ちの質問: {{employee}}",
+        "Days without an answer: {{days}}. Its work may stand still until a person answers.": "回答のない日数: {{days}}。人が回答するまで作業が止まっている可能性があります。",
+        "First-pass rate fell: {{employee}}": "初回合格率が下がりました: {{employee}}",
+        "Passed the first time in the last 30 days: {{passed}} of {{verified}}. In the 30 days before: {{passedBefore}} of {{verifiedBefore}}. Look at what changed: its captains, its instructions or the size of its work.": "過去 30 日の初回合格: {{verified}} 件中 {{passed}} 件。その前の 30 日: {{verifiedBefore}} 件中 {{passedBefore}} 件。キャプテン、指示、作業の大きさなど、何が変わったかを確認してください。",
+        "No room for another direct report: {{employee}}": "直属の部下をこれ以上増やせません: {{employee}}",
+        "Direct reports: {{reports}} of {{limit}}. A hire or a move under this manager is refused. Move some of them, or raise the limit.": "直属の部下: {{limit}} 人中 {{reports}} 人。このマネージャーの下への採用や異動は拒否されます。一部を異動するか、上限を上げてください。",
+        "The same limit keeps stopping {{employee}}": "同じ上限が {{employee}} を繰り返し止めています",
+        "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.": "ガード: {{guard}}。過去 7 日の発動回数: {{trips}}。止められた作業を確認するか、上限を変更してください。",
+        "Alerts about your organization": "組織に関するアラート",
+        "Organization alert": "組織のアラート"
       },
       "sections": {}
     },
@@ -100184,7 +100234,17 @@
         "Disputes about a finding": "Streitfälle zu einem Befund",
         "Work a guard stopped": "Von einer Schutzregel gestoppte Arbeit",
         "Lineages to renew": "Zu verlängernde Abstammungen",
-        "Budgets nearly used up": "Fast aufgebrauchte Budgets"
+        "Budgets nearly used up": "Fast aufgebrauchte Budgets",
+        "A question waits for an answer: {{employee}}": "Eine Frage wartet auf Antwort: {{employee}}",
+        "Days without an answer: {{days}}. Its work may stand still until a person answers.": "Tage ohne Antwort: {{days}}. Die Arbeit steht möglicherweise still, bis eine Person antwortet.",
+        "First-pass rate fell: {{employee}}": "Erfolgsquote beim ersten Versuch gesunken: {{employee}}",
+        "Passed the first time in the last 30 days: {{passed}} of {{verified}}. In the 30 days before: {{passedBefore}} of {{verifiedBefore}}. Look at what changed: its captains, its instructions or the size of its work.": "Beim ersten Versuch bestanden in den letzten 30 Tagen: {{passed}} von {{verified}}. In den 30 Tagen davor: {{passedBefore}} von {{verifiedBefore}}. Prüfen Sie, was sich geändert hat: die Captains, die Anweisungen oder der Umfang der Arbeit.",
+        "No room for another direct report: {{employee}}": "Kein Platz für weitere direkt Unterstellte: {{employee}}",
+        "Direct reports: {{reports}} of {{limit}}. A hire or a move under this manager is refused. Move some of them, or raise the limit.": "Direkt Unterstellte: {{reports}} von {{limit}}. Eine Einstellung oder Versetzung unter diese Leitung wird abgelehnt. Versetzen Sie einige davon oder erhöhen Sie das Limit.",
+        "The same limit keeps stopping {{employee}}": "Dasselbe Limit stoppt {{employee}} immer wieder",
+        "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.": "Limit: {{guard}}. Auslösungen in den letzten 7 Tagen: {{trips}}. Sehen Sie sich die gestoppte Arbeit an oder ändern Sie das Limit.",
+        "Alerts about your organization": "Hinweise zu Ihrer Organisation",
+        "Organization alert": "Hinweis zur Organisation"
       },
       "sections": {}
     },
@@ -116774,7 +116834,17 @@
         "Disputes about a finding": "Litiges sur un constat",
         "Work a guard stopped": "Travail arrêté par un garde-fou",
         "Lineages to renew": "Lignées à renouveler",
-        "Budgets nearly used up": "Budgets presque épuisés"
+        "Budgets nearly used up": "Budgets presque épuisés",
+        "A question waits for an answer: {{employee}}": "Une question attend une réponse : {{employee}}",
+        "Days without an answer: {{days}}. Its work may stand still until a person answers.": "Jours sans réponse : {{days}}. Le travail peut rester à l'arrêt jusqu'à ce qu'une personne réponde.",
+        "First-pass rate fell: {{employee}}": "Le taux de réussite du premier coup a baissé : {{employee}}",
+        "Passed the first time in the last 30 days: {{passed}} of {{verified}}. In the 30 days before: {{passedBefore}} of {{verifiedBefore}}. Look at what changed: its captains, its instructions or the size of its work.": "Réussies du premier coup ces 30 derniers jours : {{passed}} sur {{verified}}. Les 30 jours précédents : {{passedBefore}} sur {{verifiedBefore}}. Regardez ce qui a changé : ses capitaines, ses instructions ou la taille de son travail.",
+        "No room for another direct report: {{employee}}": "Plus de place pour un autre subordonné direct : {{employee}}",
+        "Direct reports: {{reports}} of {{limit}}. A hire or a move under this manager is refused. Move some of them, or raise the limit.": "Subordonnés directs : {{reports}} sur {{limit}}. Une embauche ou un déplacement sous ce responsable est refusé. Déplacez-en certains ou relevez la limite.",
+        "The same limit keeps stopping {{employee}}": "La même limite arrête sans cesse {{employee}}",
+        "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.": "Limite : {{guard}}. Déclenchements ces 7 derniers jours : {{trips}}. Regardez le travail qu'elle arrête ou changez la limite.",
+        "Alerts about your organization": "Alertes sur votre organisation",
+        "Organization alert": "Alerte de l'organisation"
       },
       "sections": {}
     },
@@ -133364,7 +133434,17 @@
         "Disputes about a finding": "Dispute su un rilievo",
         "Work a guard stopped": "Lavoro fermato da una protezione",
         "Lineages to renew": "Discendenze da rinnovare",
-        "Budgets nearly used up": "Budget quasi esauriti"
+        "Budgets nearly used up": "Budget quasi esauriti",
+        "A question waits for an answer: {{employee}}": "Una domanda attende risposta: {{employee}}",
+        "Days without an answer: {{days}}. Its work may stand still until a person answers.": "Giorni senza risposta: {{days}}. Il lavoro può restare fermo finché una persona non risponde.",
+        "First-pass rate fell: {{employee}}": "Il tasso di successo al primo tentativo è sceso: {{employee}}",
+        "Passed the first time in the last 30 days: {{passed}} of {{verified}}. In the 30 days before: {{passedBefore}} of {{verifiedBefore}}. Look at what changed: its captains, its instructions or the size of its work.": "Riuscite al primo tentativo negli ultimi 30 giorni: {{passed}} di {{verified}}. Nei 30 giorni precedenti: {{passedBefore}} di {{verifiedBefore}}. Controlli che cosa è cambiato: i capitani, le istruzioni o la dimensione del lavoro.",
+        "No room for another direct report: {{employee}}": "Nessun posto per un altro riporto diretto: {{employee}}",
+        "Direct reports: {{reports}} of {{limit}}. A hire or a move under this manager is refused. Move some of them, or raise the limit.": "Riporti diretti: {{reports}} di {{limit}}. Un'assunzione o uno spostamento sotto questo responsabile viene rifiutato. Ne sposti alcuni o alzi il limite.",
+        "The same limit keeps stopping {{employee}}": "Lo stesso limite continua a fermare {{employee}}",
+        "Guard: {{guard}}. Trips in the last 7 days: {{trips}}. Look at the work it stops, or change the limit.": "Limite: {{guard}}. Scatti negli ultimi 7 giorni: {{trips}}. Controlli il lavoro che ferma o cambi il limite.",
+        "Alerts about your organization": "Avvisi sulla sua organizzazione",
+        "Organization alert": "Avviso dell'organizzazione"
       },
       "sections": {}
     }

@@ -296,6 +296,7 @@ namespace Armada.Core.Services
         private readonly ConcurrencyInvariantMonitor _ConcurrencyInvariants;
         private readonly OrganizationTelemetry _OrganizationTelemetry;
         private readonly ControlTelemetry _ControlTelemetry;
+        private readonly OrgAlertService _OrgAlerts;
         private readonly AdmissionStuckMonitor _AdmissionStuck;
         private DatabaseDriver _Database;
         private ArmadaSettings _Settings;
@@ -384,6 +385,7 @@ namespace Armada.Core.Services
             _ConcurrencyInvariants = new ConcurrencyInvariantMonitor(_Database, _Settings, _Logging);
             _OrganizationTelemetry = new OrganizationTelemetry(_Database);
             _ControlTelemetry = new ControlTelemetry(_Database);
+            _OrgAlerts = new OrgAlertService(_Database, _Settings, _Logging, new GuardPolicy(_Database, _Settings));
             _Timeouts = new TimeoutPolicyCache(_Database, _Settings);
             _AdmissionStuck = new AdmissionStuckMonitor(_Database);
             _Captains = captains ?? throw new ArgumentNullException(nameof(captains));
@@ -701,6 +703,7 @@ namespace Armada.Core.Services
             await RunHealthPhaseAsync("concurrency invariants", () => _ConcurrencyInvariants.CheckAsync(token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("organization telemetry", () => _OrganizationTelemetry.RefreshAsync(DateTime.UtcNow, token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("control telemetry", () => _ControlTelemetry.RefreshAsync(DateTime.UtcNow, token), token).ConfigureAwait(false);
+            await RunHealthPhaseAsync("organization alerts", () => _OrgAlerts.SweepAsync(DateTime.UtcNow, token), token).ConfigureAwait(false);
             if (Freezes != null) await RunHealthPhaseAsync("freezes that cancel", () => Freezes.EnforceAsync(token), token).ConfigureAwait(false);
             if (Trials != null) await RunHealthPhaseAsync("trials", () => Trials.EvaluateAsync(token), token).ConfigureAwait(false);
             await RunHealthPhaseAsync("lineages", () => _VoyageCreation.Lineages.SweepAsync(token), token).ConfigureAwait(false);
@@ -882,6 +885,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(captainId)) throw new ArgumentNullException(nameof(captainId));
             if (String.IsNullOrEmpty(missionId)) throw new ArgumentNullException(nameof(missionId));
 
+            StageTrace.Exited(missionId, exitInfo);
             // While this runs (it can verify the stage for many minutes) the health check leaves the process alone.
             _ExitsInProgress.AddOrUpdate(processId, 1, (_, count) => count + 1);
             // An unreachable or stop-pending captain is settled by its exit.

@@ -28,6 +28,26 @@ namespace Armada.Server
         public const string LineageField = "armada.lineage.id";
 
         /// <summary>
+        /// Name of the field that carries the employee whose run wrote a log line.
+        /// </summary>
+        public const string EmployeeField = "armada.employee.id";
+
+        /// <summary>
+        /// Name of the field that carries the mission whose run wrote a log line.
+        /// </summary>
+        public const string MissionField = "armada.mission.id";
+
+        /// <summary>
+        /// Name of the field that carries the turn whose run wrote a log line.
+        /// </summary>
+        public const string TurnField = "armada.turn.id";
+
+        /// <summary>
+        /// Name of the field that carries the duty of the run that wrote a log line.
+        /// </summary>
+        public const string DutyField = "armada.duty";
+
+        /// <summary>
         /// True when a telemetry host is running.
         /// </summary>
         public bool IsRunning => _Host != null;
@@ -206,20 +226,24 @@ namespace Armada.Server
 
                 string redacted = SecretRedactor.Redact(text);
                 LogLevel level = ToLogLevel(entry.Severity);
-                string? lineageId = RunLogScope.LineageId;
-                if (lineageId == null)
+                RunWork? work = RunLogScope.Current;
+                if (work == null)
                 {
                     logger.Log(level, "{ArmadaMessage}", redacted);
                     return;
                 }
 
-                // The lineage is a field of its own beside the message, for finding its lines. It is never a Loki label.
+                // The ids are fields of their own beside the message, for finding the lines of a run. They are never Loki labels.
                 List<KeyValuePair<string, object?>> fields = new List<KeyValuePair<string, object?>>
                 {
                     new KeyValuePair<string, object?>("ArmadaMessage", redacted),
-                    new KeyValuePair<string, object?>(LineageField, lineageId),
                     new KeyValuePair<string, object?>("{OriginalFormat}", "{ArmadaMessage}")
                 };
+                if (work.LineageId != null) fields.Insert(1, new KeyValuePair<string, object?>(LineageField, work.LineageId));
+                if (work.EmployeeId != null) fields.Insert(1, new KeyValuePair<string, object?>(EmployeeField, work.EmployeeId));
+                if (work.MissionId != null) fields.Insert(1, new KeyValuePair<string, object?>(MissionField, work.MissionId));
+                if (work.TurnId != null) fields.Insert(1, new KeyValuePair<string, object?>(TurnField, work.TurnId));
+                if (work.Duty.HasValue) fields.Insert(1, new KeyValuePair<string, object?>(DutyField, TelemetryLabel.Name(work.Duty.Value)));
                 logger.Log(level, default(EventId), fields, null, (_, _) => redacted);
             }
             catch

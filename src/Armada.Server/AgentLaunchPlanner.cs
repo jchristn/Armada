@@ -131,6 +131,8 @@ namespace Armada.Server
             AgentLaunchEnvironment environment = new AgentLaunchEnvironment();
             if (remote == null) AddMcpConnection(environment, mcp);
             AddCompletionLine(environment, mission);
+            string? traceParent = HeldSpans.Find(mission.Id)?.Id ?? LineageTrace.TraceParentOf(mission.LineageId);
+            if (traceParent != null) environment.Add(LineageTrace.TraceParentVariable, traceParent, "join the trace of this work");
             if (captain.Runtime == AgentRuntimeEnum.ApiEndpoint)
             {
                 AddToolScope(environment, mission);

@@ -404,7 +404,7 @@ namespace Armada.Core.Services
                     CaptainSelectionAdmissionReceipt receipt = snapshot.Settings.Mode == UsageSelectionModeEnum.Enforce
                         ? await _Database.CaptainSelections.TryAdmitEnforcedRepairAsync(records, mission.LastUpdateUtc, _Settings.Concurrency.MaxCaptainConcurrency, token).ConfigureAwait(false)
                         : await _Database.CaptainSelections.TryAdmitObservedRepairAsync(records, mission.LastUpdateUtc, _Settings.Concurrency.MaxCaptainConcurrency, token).ConfigureAwait(false);
-                    MissionUsageSelector.RecordAdmissionTelemetry(admissionStage, snapshot, records, receipt);
+                    MissionUsageSelector.RecordAdmissionTelemetry(mission, admissionStage, snapshot, records, receipt);
                     if (receipt.Claimed) _Context.MissionUsageSelector.NotifySelectionChanged(mission, records.Decision.Id, CaptainSelectionOutcomes.Admitted);
                     return receipt.Claimed;
                 }

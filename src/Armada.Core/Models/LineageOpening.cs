@@ -38,5 +38,10 @@ namespace Armada.Core.Models
         /// <see cref="Armada.Core.Services.LineageContext.PositionOfAsync"/>, never from a request.
         /// </summary>
         public LineagePosition? Cause { get; set; } = null;
+
+        /// <summary>
+        /// Trace context that came with the signed request which starts it (W3C traceparent), or null.
+        /// </summary>
+        public string? CallerTraceParent { get; set; } = null;
     }
 }

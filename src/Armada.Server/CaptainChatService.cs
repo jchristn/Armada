@@ -230,8 +230,8 @@ namespace Armada.Server
 
             // The captain's spans and the log lines below belong to the turn that its run token was minted for.
             RunToken? run = String.IsNullOrEmpty(options.McpSessionToken) ? null : await _Database.RunTokens.ReadByHashAsync(CredentialTokens.Hash(options.McpSessionToken), token).ConfigureAwait(false);
-            using IDisposable logScope = RunLogScope.Push(run?.LineageId);
-            Activity? turnSpan = TurnTelemetry.Find(run?.TurnId);
+            using IDisposable logScope = RunLogScope.Push(new RunWork { LineageId = run?.LineageId, EmployeeId = run?.EmployeeId, TurnId = run?.TurnId, Duty = DutyEnum.Converse });
+            Activity? turnSpan = HeldSpans.Find(run?.TurnId);
             if (turnSpan != null) Activity.Current = turnSpan;
 
             // A turn in a harness session keeps one scratch directory for the session: Claude Code finds a session by the
@@ -754,10 +754,11 @@ namespace Armada.Server
                     }
                 }
 
-                if (turnSpan?.Id != null)
+                string? traceParent = turnSpan?.Id ?? LineageTrace.TraceParentOf(run?.LineageId);
+                if (traceParent != null)
                 {
                     environment ??= new Dictionary<string, string>();
-                    environment[TurnTelemetry.TraceParentVariable] = turnSpan.Id;
+                    environment[LineageTrace.TraceParentVariable] = traceParent;
                 }
 
                 try

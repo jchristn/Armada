@@ -58,7 +58,7 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("turn_has_one_root_span", "A turn has a root span of its own from its queueing to its end, with ids on the span and none on the metrics", async () =>
+            cases.Add(Case("turn_has_one_span", "A turn has one span from when it runs to its end, with ids on the span and none on the metrics", async () =>
             {
                 using EmployeeFixture fx = await EmployeeFixture.CreateAsync().ConfigureAwait(false);
                 using MeasurementLog log = new MeasurementLog("armada.turns.");
@@ -73,17 +73,19 @@ namespace Test.Shared.Suites.Services
                 using Activity request = new Activity("request").Start();
 
                 Turn turn = await RunTokenFixture.StartTurnAsync(fx.Db, EmployeeFixture.TenantA, fx.AdminA.UserId!, "conversation").ConfigureAwait(false);
+                AssertNull(HeldSpans.Find(turn.Id), "a turn in the queue holds no span");
+                TurnTelemetry.Started(turn);
                 AssertTrue(ReferenceEquals(request, Activity.Current), "the caller keeps its own span");
-                Activity span = TurnTelemetry.Find(turn.Id)!;
+                Activity span = HeldSpans.Find(turn.Id)!;
                 AssertNotNull(span, "span of a running turn");
-                AssertNull(span.ParentId, "a root");
+                AssertNull(span.ParentId, "not under the request that asked for it");
                 AssertEqual(ActivityIdFormat.W3C, span.IdFormat, "W3C trace context");
 
                 TurnService turns = new TurnService(fx.Db, Quiet());
                 AssertTrue(await turns.EndAsync(turn.Id, TurnStateEnum.Failed, "a private reason").ConfigureAwait(false), "ended");
                 await turns.EndAsync(turn.Id, TurnStateEnum.Finished, null).ConfigureAwait(false);
                 AssertTrue(ReferenceEquals(request, Activity.Current), "the caller keeps its own span at the end too");
-                AssertNull(TurnTelemetry.Find(turn.Id), "the span is let go");
+                AssertNull(HeldSpans.Find(turn.Id), "the span is let go");
                 Activity ended = stopped.Single(a => (a.GetTagItem("armada.turn.id") as string) == turn.Id);
                 AssertEqual("failed", ended.GetTagItem("outcome") as string, "outcome on the span");
                 AssertFalse(ended.TagObjects.Any(t => (t.Value as string ?? "").Contains("private", StringComparison.Ordinal)), "no reason on the span");

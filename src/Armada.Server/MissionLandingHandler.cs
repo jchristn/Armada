@@ -192,6 +192,16 @@ namespace Armada.Server
             if (String.IsNullOrEmpty(dock.WorktreePath) || String.IsNullOrEmpty(dock.BranchName))
                 return;
 
+            await LineageTrace.EnsureAsync(_Database, mission.LineageId).ConfigureAwait(false);
+            using LineageSpan span = LineageTrace.Enter(LineageTrace.LandingSpan, RunWork.Of(mission));
+            await LandAsync(mission, dock).ConfigureAwait(false);
+            MissionStatusEnum? now = (await _Database.Missions.ReadAsync(mission.Id).ConfigureAwait(false))?.Status;
+            span.End(now.HasValue ? TelemetryLabel.Name(now.Value) : TelemetryLabel.Other, now == MissionStatusEnum.LandingFailed);
+        }
+
+        private async Task LandAsync(Mission mission, Dock dock)
+        {
+            if (String.IsNullOrEmpty(dock.WorktreePath) || String.IsNullOrEmpty(dock.BranchName)) return;
             _Logging.Debug(_Header + "handling landing for mission " + mission.Id);
 
             // Look up the vessel and voyage for settings resolution

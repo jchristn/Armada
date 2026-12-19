@@ -49,6 +49,15 @@ namespace Armada.Core.Database.Interfaces
         Task<EnumerationResult<Lineage>> EnumeratePageAsync(EnumerationQuery query, ScopedEnumerationFilter filter, LineageCriteria? criteria = null, CancellationToken token = default);
 
         /// <summary>
+        /// Store the trace context of a lineage that has none.
+        /// </summary>
+        /// <param name="id">Lineage id.</param>
+        /// <param name="traceParent">W3C traceparent of the root span.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The context that is stored, which is another one when somebody was first.</returns>
+        Task<string> SetTraceParentAsync(string id, string traceParent, CancellationToken token = default);
+
+        /// <summary>
         /// Add a person the lineage runs for. Adding one twice does nothing.
         /// </summary>
         /// <param name="id">Lineage id.</param>

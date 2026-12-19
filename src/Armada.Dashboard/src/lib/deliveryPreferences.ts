@@ -25,7 +25,7 @@ export const DELIVERY_TIERS: readonly { tier: DeliveryTier; label: string; detai
     tier: 'Problem', label: 'Problems', detail: 'Something failed and needs a look.',
     kinds: [INBOX_KINDS.landingFailed, INBOX_KINDS.mergeFailed, INBOX_KINDS.deploymentFailed, INBOX_KINDS.failed, INBOX_KINDS.stalledCaptain, INBOX_KINDS.selectionBlocked, INBOX_KINDS.backgroundJobFailed],
   },
-  { tier: 'Notice', label: 'Notices', detail: 'Good to know. Nothing waits for it.', kinds: [INBOX_KINDS.modelAlert] },
+  { tier: 'Notice', label: 'Notices', detail: 'Good to know. Nothing waits for it.', kinds: [INBOX_KINDS.modelAlert, INBOX_KINDS.orgAlert] },
 ];
 
 export const DELIVERY_KIND_TEXT: Record<string, string> = {
@@ -47,6 +47,7 @@ export const DELIVERY_KIND_TEXT: Record<string, string> = {
   guard_freeze: 'Work a guard stopped',
   lineage_renewal: 'Lineages to renew',
   budget_warning: 'Budgets nearly used up',
+  org_alert: 'Alerts about your organization',
 };
 
 /** The preferences with one tier changed. */

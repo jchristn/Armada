@@ -551,7 +551,7 @@ namespace Armada.Server.Ask
                 Emit(conversation, "turn.changed", new { conversationId = conversation.Id, turnId = handle.TurnId, state = "started", messageId = (string?)null });
 
                 await WaitForAdmissionAsync(handle, conversation, handle.Cancellation.Token).ConfigureAwait(false);
-                using IDisposable logScope = RunLogScope.Push(handle.Turn.LineageId);
+                using IDisposable logScope = RunLogScope.Push(RunWork.Of(handle.Turn));
                 Conversation current = await _Conversations.ReadConversationInternalAsync(conversation.Id).ConfigureAwait(false) ?? conversation;
 
                 // Everything that waits by now is read by this turn; what arrives from here on is the next turn's.
@@ -569,6 +569,7 @@ namespace Armada.Server.Ask
                 await RecordSpeakersAsync(handle.Turn, messages).ConfigureAwait(false);
                 standingOrderId = messages.Count == 0 ? await WokenOrderAsync(held).ConfigureAwait(false) : null;
                 bool reports = messages.Count == 0 && held.All(i => i.Kind == InboxItemKindEnum.CompletionNotice);
+                if (messages.Count == 0) TurnTelemetry.Is(handle.Turn, standingOrderId != null ? TurnTelemetry.Wake : TurnTelemetry.Management);
                 replyKind = reports ? ConversationMessageKindEnum.WorkReport : ConversationMessageKindEnum.Text;
 
                 // Reserve the reply's place in the conversation now. Confirm cards, approvals, and work updates can be

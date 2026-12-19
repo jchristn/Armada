@@ -59,6 +59,7 @@ namespace Armada.Core.Services
         /// <returns>True when the database was read.</returns>
         public async Task<bool> RefreshAsync(DateTime nowUtc, CancellationToken token = default)
         {
+            HeldSpans.CloseOlderThan(nowUtc);
             await _Gate.WaitAsync(token).ConfigureAwait(false);
             try
             {
@@ -88,6 +89,8 @@ namespace Armada.Core.Services
             census.Waiting[AttentionItemKindEnum.StandingOrder] = (await _Database.StandingOrders.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1 }, new ScopedEnumerationFilter(), new StandingOrderCriteria { HeldOnly = true }, token).ConfigureAwait(false)).TotalRecords;
             census.Waiting[AttentionItemKindEnum.Escalation] = (await _Database.Escalations.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1 }, new ScopedEnumerationFilter(), new EscalationCriteria { State = EscalationStateEnum.Open, Level = EscalationLevelEnum.Person }, token).ConfigureAwait(false)).TotalRecords;
             census.Waiting[AttentionItemKindEnum.Dispute] = (await _Database.Disputes.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1 }, new ScopedEnumerationFilter(), new DisputeCriteria { State = DisputeStateEnum.Open, Level = EscalationLevelEnum.Person }, token).ConfigureAwait(false)).TotalRecords;
+            census.Waiting[AttentionItemKindEnum.ReleaseApproval] = (await _Database.ReleaseApprovals.EnumerateAsync(new EnumerationQuery { MaxResults = 1 }, null, ReleaseApprovalStateEnum.Open, null, token).ConfigureAwait(false)).TotalRecords;
+            census.Waiting[AttentionItemKindEnum.OrgAlert] = (await _Database.OrgAlerts.EnumerateOpenAsync(null, token).ConfigureAwait(false)).Count;
             foreach (LineageRootKindEnum root in Enum.GetValues<LineageRootKindEnum>())
             {
                 long open = 0;

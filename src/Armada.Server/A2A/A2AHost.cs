@@ -285,6 +285,9 @@ namespace Armada.Server.A2A
 
             ctx.Response.ChunkedTransfer = true;
             ctx.Response.Headers["Cache-Control"] = "no-cache";
+            // A stream lasts as long as its task, which may wait for a person. The span covers the request up to its first event.
+            span?.SetTag("armada.a2a.streamed", true);
+            span?.Stop();
             if (opening.Length > 0) await ctx.Response.SendChunk(opening.ToArray(), false, token).ConfigureAwait(false);
             while (more)
             {

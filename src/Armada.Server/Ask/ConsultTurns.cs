@@ -98,7 +98,7 @@ namespace Armada.Server.Ask
                 if (!admission.Admitted) throw new InvalidOperationException(admission.Refusal);
                 turn.State = TurnStateEnum.Running;
                 await onTurn(turn).ConfigureAwait(false);
-                using IDisposable logScope = RunLogScope.Push(turn.LineageId);
+                using IDisposable logScope = RunLogScope.Push(RunWork.Of(turn));
 
                 Captain captain = await _Database.Captains.ReadAsync(turn.CaptainId!, stop.Token).ConfigureAwait(false) ?? throw new InvalidOperationException("The captain of the consult no longer exists.");
                 CaptainEligibility.RequireActive(captain);

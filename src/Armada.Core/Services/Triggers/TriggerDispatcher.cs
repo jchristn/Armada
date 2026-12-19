@@ -214,7 +214,7 @@ namespace Armada.Core.Services.Triggers
             Lineage? lineage;
             try
             {
-                lineage = await OpenLineageAsync(trigger, employee, deliveries.Values, token).ConfigureAwait(false);
+                lineage = await OpenLineageAsync(trigger, employee, deliveries.Values, fires.Select(f => f.TraceParent).LastOrDefault(t => t != null), token).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is FrozenException || ex is GuardTrippedException)
             {
@@ -229,7 +229,7 @@ namespace Armada.Core.Services.Triggers
             await SettleAsync(fires, outcome.Result, outcome.Message, outcome.Kind, outcome.Id, lineage?.Id, token).ConfigureAwait(false);
         }
 
-        private async Task<Lineage?> OpenLineageAsync(Trigger trigger, Employee employee, IEnumerable<TriggerDelivery> deliveries, CancellationToken token)
+        private async Task<Lineage?> OpenLineageAsync(Trigger trigger, Employee employee, IEnumerable<TriggerDelivery> deliveries, string? traceParent, CancellationToken token)
         {
             if (Lineages == null) return null;
             LineagePosition? cause = null;
@@ -249,6 +249,7 @@ namespace Armada.Core.Services.Triggers
                 RootReference = trigger.Id,
                 RootEmployeeId = employee.Id,
                 UserIds = people,
+                CallerTraceParent = traceParent,
                 Cause = cause
             }, token).ConfigureAwait(false);
         }

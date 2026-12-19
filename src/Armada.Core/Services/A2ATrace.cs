@@ -58,19 +58,20 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Run something under the span of a turn, for work that a run asked for over MCP.
+        /// Run something under the span of a run, for work that a run asked for over MCP.
         /// </summary>
-        /// <param name="turnId">Turn, or null.</param>
+        /// <param name="runId">Turn or mission, or null.</param>
         /// <param name="act">What to run.</param>
         /// <exception cref="ArgumentNullException">Thrown when act is null.</exception>
-        public static void Under(string? turnId, Action act)
+        public static void Under(string? runId, Action act)
         {
             ArgumentNullException.ThrowIfNull(act);
-            Activity? turn = TurnTelemetry.Find(turnId);
+            Activity? run = HeldSpans.Find(runId);
             Activity? ambient = Activity.Current;
             try
             {
-                if (turn != null) Activity.Current = turn;
+                // The call of the tool has a span of its own under the run, which is the better parent.
+                if (run != null && ambient?.TraceId != run.TraceId) Activity.Current = run;
                 act();
             }
             finally

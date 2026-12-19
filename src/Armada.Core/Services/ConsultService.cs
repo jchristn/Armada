@@ -428,6 +428,8 @@ namespace Armada.Core.Services
             consult.CompletedUtc = DateTime.UtcNow;
             if (!await _Database.Consults.UpdateAsync(consult, token).ConfigureAwait(false)) return false;
             ConsultTelemetry.Count(outcome, consult.CompletedUtc - consult.CreatedUtc);
+            await LineageTrace.EnsureAsync(_Database, consult.LineageId, token).ConfigureAwait(false);
+            LineageTrace.Record(LineageTrace.ConsultSpan, new RunWork { LineageId = consult.LineageId, EmployeeId = consult.EmployeeId, MissionId = consult.AskerMissionId, TurnId = consult.TurnId }, consult.CreatedUtc, consult.CompletedUtc.Value, outcome, "armada.consult.id", consult.Id);
             await _Tasks.SettleConsultAsync(consult, token).ConfigureAwait(false);
             Changed(consult);
             return true;

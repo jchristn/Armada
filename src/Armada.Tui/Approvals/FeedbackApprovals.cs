@@ -69,6 +69,7 @@ namespace Armada.Tui.Approvals
                 case InboxItemKinds.GuardFreeze: return "Limit reached";
                 case InboxItemKinds.LineageRenewal: return "Long work";
                 case InboxItemKinds.BudgetWarning: return "Budget used up";
+                case InboxItemKinds.OrgAlert: return "Organization alert";
                 default: return null;
             }
         }
@@ -109,6 +110,7 @@ namespace Armada.Tui.Approvals
                 case InboxItemKinds.GuardFreeze:
                 case InboxItemKinds.LineageRenewal: return String.IsNullOrEmpty(inbox.LineageId) ? TabLinks.FreezesPath : "/lineages/" + Uri.EscapeDataString(inbox.LineageId);
                 case InboxItemKinds.BudgetWarning: return inbox.Href != null && (inbox.Href.StartsWith("/employees/", StringComparison.Ordinal) || inbox.Href.StartsWith("/lineages/", StringComparison.Ordinal)) ? inbox.Href : FeedbackLinks.BudgetsPath;
+                case InboxItemKinds.OrgAlert: return OrgAlertRoute(inbox.Href);
                 default: return null;
             }
         }
@@ -209,6 +211,14 @@ namespace Armada.Tui.Approvals
         #endregion
 
         #region Private-Methods
+
+        private static string? OrgAlertRoute(string? href)
+        {
+            const string question = "/inbox?item=";
+            if (href == null) return null;
+            if (href.StartsWith(question, StringComparison.Ordinal)) return FeedbackLinks.Escalation(Uri.UnescapeDataString(href.Substring(question.Length)));
+            return href.StartsWith("/employees/", StringComparison.Ordinal) ? href : null;
+        }
 
         private static GuardEvent? Trip(InboxItem inbox)
         {

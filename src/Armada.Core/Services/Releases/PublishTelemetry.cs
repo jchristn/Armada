@@ -25,13 +25,15 @@ namespace Armada.Core.Services.Releases
         /// Start a span.
         /// </summary>
         /// <param name="name">Name after <c>publish.</c>.</param>
+        /// <param name="lineageId">Lineage whose trace it belongs to, or null.</param>
         /// <param name="releaseId">Release, or null.</param>
         /// <param name="registry">Name of the registry, or null.</param>
         /// <param name="package">Package, or null.</param>
         /// <returns>The span, or null when nobody listens.</returns>
-        public static Activity? StartSpan(string name, string? releaseId, string? registry = null, string? package = null)
+        public static Activity? StartSpan(string name, string? lineageId, string? releaseId, string? registry = null, string? package = null)
         {
-            Activity? span = _Source.StartActivity("publish." + name, ActivityKind.Internal);
+            Activity? span = LineageTrace.Start("publish." + name, new RunWork { LineageId = lineageId });
+            if (span == null && lineageId == null) span = _Source.StartActivity("publish." + name, ActivityKind.Internal);
             if (releaseId != null) span?.SetTag("armada.release.id", releaseId);
             if (registry != null) span?.SetTag("armada.registry.name", registry);
             if (package != null) span?.SetTag("armada.package", package);

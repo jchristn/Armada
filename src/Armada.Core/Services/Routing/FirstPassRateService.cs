@@ -70,12 +70,23 @@ namespace Armada.Core.Services.Routing
                 }).ToList();
         }
 
-        private async Task<List<StageOutcome>> ReadOutcomesAsync(string tenantId, CancellationToken token)
+        // The missions whose stage outcomes fall between two times, judged.
+        internal async Task<List<JudgedMission>> ReadJudgedAsync(string tenantId, DateTime fromUtc, DateTime toUtc, CancellationToken token)
+        {
+            return Judge(await ReadOutcomesAsync(tenantId, fromUtc, toUtc, token).ConfigureAwait(false));
+        }
+
+        private Task<List<StageOutcome>> ReadOutcomesAsync(string tenantId, CancellationToken token)
+        {
+            DateTime now = DateTime.UtcNow;
+            return ReadOutcomesAsync(tenantId, now.AddDays(-WindowDays), now, token);
+        }
+
+        private async Task<List<StageOutcome>> ReadOutcomesAsync(string tenantId, DateTime fromUtc, DateTime toUtc, CancellationToken token)
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
-            DateTime now = DateTime.UtcNow;
             Dictionary<string, StageOutcome> outcomes = new Dictionary<string, StageOutcome>(StringComparer.Ordinal);
-            StageOutcomeQuery query = new StageOutcomeQuery { TenantId = tenantId, IsEvaluation = false, FromUtc = now.AddDays(-WindowDays), ToUtc = now, MaxResults = _PageSize };
+            StageOutcomeQuery query = new StageOutcomeQuery { TenantId = tenantId, IsEvaluation = false, FromUtc = fromUtc, ToUtc = toUtc, MaxResults = _PageSize };
             while (true)
             {
                 EnumerationResult<StageOutcome> result = await _Database.StageOutcomes.EnumerateAsync(query, token).ConfigureAwait(false);

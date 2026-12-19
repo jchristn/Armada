@@ -32,5 +32,29 @@ namespace Armada.Core.Services
 
             return label.ToString();
         }
+
+        /// <summary>
+        /// The label of a value that is shown by its name as it is written in the enum.
+        /// </summary>
+        /// <typeparam name="T">Enum.</typeparam>
+        /// <param name="value">Value.</param>
+        /// <returns>The name, or <see cref="Other"/> for a value outside the enum.</returns>
+        public static string Name<T>(T value) where T : struct, Enum
+        {
+            return Enum.IsDefined(value) ? value.ToString() : Other;
+        }
+
+        /// <summary>
+        /// A label from a short list, or <see cref="Other"/>.
+        /// </summary>
+        /// <param name="value">Value, or null.</param>
+        /// <param name="known">The list.</param>
+        /// <returns>The label.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when known is null.</exception>
+        public static string Known(string? value, params string[] known)
+        {
+            ArgumentNullException.ThrowIfNull(known);
+            return value != null && Array.IndexOf(known, value) >= 0 ? value : Other;
+        }
     }
 }

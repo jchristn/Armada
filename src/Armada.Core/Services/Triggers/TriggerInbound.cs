@@ -36,5 +36,10 @@ namespace Armada.Core.Services.Triggers
         /// X-GitHub-Delivery.
         /// </summary>
         public string? GitHubDelivery { get; set; } = null;
+
+        /// <summary>
+        /// traceparent, read only once the signature is verified.
+        /// </summary>
+        public string? TraceParent { get; set; } = null;
     }
 }

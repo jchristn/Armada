@@ -44,8 +44,8 @@ namespace Armada.Core.Database
             if (String.IsNullOrEmpty(lineage.RootLineageId)) lineage.RootLineageId = lineage.Id;
             await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
             {
-                await _Sql.ExecuteAsync(conn, tx, "INSERT INTO lineages (id, tenant_id, root_kind, root_reference, root_employee_id, root_lineage_id, caused_by_lineage_id, origin_hop, origin_depth, state, turn_count, mission_count, highest_hop, greatest_depth, created_utc, last_activity_utc, closed_utc, closed_by_user_id) "
-                    + "VALUES (@id, @tenant_id, @root_kind, @root_reference, @root_employee_id, @root_lineage_id, @caused_by_lineage_id, @origin_hop, @origin_depth, @state, @turn_count, @mission_count, @highest_hop, @greatest_depth, @created_utc, @last_activity_utc, @closed_utc, @closed_by_user_id);", cmd =>
+                await _Sql.ExecuteAsync(conn, tx, "INSERT INTO lineages (id, tenant_id, root_kind, root_reference, root_employee_id, root_lineage_id, caused_by_lineage_id, origin_hop, origin_depth, state, turn_count, mission_count, highest_hop, greatest_depth, created_utc, last_activity_utc, closed_utc, closed_by_user_id, trace_parent) "
+                    + "VALUES (@id, @tenant_id, @root_kind, @root_reference, @root_employee_id, @root_lineage_id, @caused_by_lineage_id, @origin_hop, @origin_depth, @state, @turn_count, @mission_count, @highest_hop, @greatest_depth, @created_utc, @last_activity_utc, @closed_utc, @closed_by_user_id, @trace_parent);", cmd =>
                 {
                     _Sql.Add(cmd, "@id", lineage.Id);
                     _Sql.Add(cmd, "@tenant_id", lineage.TenantId);
@@ -65,6 +65,7 @@ namespace Armada.Core.Database
                     _Sql.AddDate(cmd, "@last_activity_utc", lineage.LastActivityUtc);
                     _Sql.AddDate(cmd, "@closed_utc", lineage.ClosedUtc);
                     _Sql.Add(cmd, "@closed_by_user_id", lineage.ClosedByUserId);
+                    _Sql.Add(cmd, "@trace_parent", lineage.TraceParent);
                 }, token).ConfigureAwait(false);
                 foreach (LineagePerson person in lineage.People.DistinctBy(p => p.UserId)) await InsertPersonAsync(conn, tx, lineage.Id, lineage.TenantId, person, token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
@@ -116,6 +117,19 @@ namespace Armada.Core.Database
             List<Lineage> page = await ReadManyAsync("WHERE l.id IN (SELECT id FROM (SELECT id FROM lineages" + sql.Where + sql.OrderBy + _Sql.Page(query.Offset, query.Limit) + ") page_ids)", sql.OrderBy,
                 cmd => SqlParameterBinder.Bind(_Sql, cmd, sql.Parameters), token).ConfigureAwait(false);
             return EnumerationResult<Lineage>.Create(query, page, total);
+        }
+
+        /// <inheritdoc />
+        public async Task<string> SetTraceParentAsync(string id, string traceParent, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
+            if (String.IsNullOrEmpty(traceParent)) throw new ArgumentNullException(nameof(traceParent));
+            await _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx, "UPDATE lineages SET trace_parent = @trace_parent WHERE id = @id AND trace_parent IS NULL;", cmd =>
+            {
+                _Sql.Add(cmd, "@id", id);
+                _Sql.Add(cmd, "@trace_parent", traceParent);
+            }, token), token).ConfigureAwait(false);
+            return (await ReadAsync(id, token).ConfigureAwait(false))?.TraceParent ?? traceParent;
         }
 
         /// <inheritdoc />
@@ -379,7 +393,8 @@ namespace Armada.Core.Database
                 CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? DateTime.UtcNow,
                 LastActivityUtc = _Sql.ReadDate(reader["last_activity_utc"]) ?? DateTime.UtcNow,
                 ClosedUtc = _Sql.ReadDate(reader["closed_utc"]),
-                ClosedByUserId = BlackBoxSqlDialect.ReadString(reader["closed_by_user_id"])
+                ClosedByUserId = BlackBoxSqlDialect.ReadString(reader["closed_by_user_id"]),
+                TraceParent = BlackBoxSqlDialect.ReadString(reader["trace_parent"])
             };
         }
     }

@@ -41,7 +41,7 @@ namespace Armada.Server.A2A
         {
             request.Headers.TryAddWithoutValidation(DeliveryHeader, request.DeliveryId);
             string? trace = A2ATrace.TraceParentOf(request.Configuration.TaskId);
-            if (trace != null) request.Headers.TryAddWithoutValidation("traceparent", trace);
+            if (trace != null) request.Headers.TryAddWithoutValidation(LineageTrace.TraceParentHeader, trace);
             string? key = request.Configuration.PushNotificationConfig.Token;
             if (!String.IsNullOrEmpty(key))
                 request.Headers.TryAddWithoutValidation(SignatureHeader, NotificationSigner.Sign(key, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), request.Body.Span));
