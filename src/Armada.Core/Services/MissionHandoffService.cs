@@ -245,7 +245,7 @@ namespace Armada.Core.Services
                 {
                     string problem = PlanFitService.RepairNote(fit);
                     if (!await _Context.PlanFit.WasSentBackAsync(completedMission, token).ConfigureAwait(false)
-                        && await _Context.OutputRepairService.TryScheduleOutputRepairAsync(completedMission, problem, token).ConfigureAwait(false))
+                        && await _Context.OutputRepairService.TryScheduleOutputRepairAsync(completedMission, problem, true, token).ConfigureAwait(false))
                     {
                         await _Context.PlanFit.RecordEventAsync(completedMission, fit, PlanFitService.SentBackOutcome, token).ConfigureAwait(false);
                         _Logging.Info(_Header + "architect mission " + completedMission.Id + " sent back once: " + fit.Summary);
