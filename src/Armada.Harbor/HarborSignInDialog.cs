@@ -51,7 +51,7 @@ namespace Armada.Harbor
             StackPanel root = new StackPanel { Margin = new Avalonia.Thickness(20), Spacing = 12 };
             root.Children.Add(new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeight.SemiBold });
             root.Children.Add(HarborUi.Note(person != null
-                ? "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own credential. Harbor keeps the session until it quits."
+                ? "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own credential. Harbor also counts what waits for you in the tray. It keeps the session until it quits."
                 : "This needs proof that you are present. You are asked again after a while without such an act."));
             if (person != null)
             {

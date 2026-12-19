@@ -191,6 +191,44 @@ Batched landing (`MergeQueueBatchSize`, off by default) is measured separately. 
 the same simulated entries serially and in batches; on a six-entry run it took 3.8 seconds batched against 10.1
 seconds serially. The gain comes from verifying once per batch, so it grows with the cost of the vessel's test command.
 
+## Three executives at once (2.0.0)
+
+`benchmarks/run-organizations.py` measures how the concurrency defaults treat several organizations (AG-6.12). Ada dispatches
+three plans of four disjoint slices, Ben two and Cleo one, in that order and before any captain is free: 24 missions for
+ten captains of one slot. The captains are scripted and work for 4 seconds each; making a worktree and starting the
+process took about as long again. One run per row, on the machine above, 2026-12-18. The first row holds the defaults.
+
+| Repositories | Voyages | Missions per voyage | Slices | All done | Captains at work | Ada first, last | Ben first, last | Cleo first, last |
+|---|---|---|---|---|---|---|---|---|
+| One | 1 | 4 | 2 | 67 s | 1.5 of 10 | 0 s, 33 s | 34 s, 55 s | 56 s, 67 s |
+| One | 2 | 4 | 2 | 41 s | 2.6 of 10 | 0 s, 39 s | 1 s, 27 s | 29 s, 41 s |
+| One | 3 | 4 | 2 | 34 s | 3.1 of 10 | 0 s, 34 s | 1 s, 32 s | 2 s, 18 s |
+| One | 1 | 4 | 4 | 46 s | 2.3 of 10 | 0 s, 22 s | 24 s, 38 s | 39 s, 46 s |
+| One | 2 | 4 | 4 | 28 s | 3.6 of 10 | 0 s, 19 s | 1 s, 25 s | 21 s, 28 s |
+| One | 3 | 4 | 4 | 29 s | 3.6 of 10 | 0 s, 26 s | 1 s, 29 s | 2 s, 15 s |
+| One | 0 | 0 | 0 | 26 s | 4.0 of 10 | 0 s, 20 s | 1 s, 25 s | 2 s, 26 s |
+| One each | 1 | 4 | 2 | 44 s | 2.5 of 10 | 0 s, 44 s | 0 s, 31 s | 0 s, 15 s |
+| One each | 2 | 4 | 2 | 28 s | 4.1 of 10 | 1 s, 28 s | 0 s, 18 s | 0 s, 15 s |
+| One each | 1 | 4 | 4 | 29 s | 3.8 of 10 | 0 s, 29 s | 0 s, 22 s | 0 s, 13 s |
+| One each | 3 | 4 | 4 | 27 s | 4.3 of 10 | 0 s, 27 s | 0 s, 26 s | 0 s, 26 s |
+
+"One" is one repository for all three, "One each" a repository each. Times count from the start of the first mission, for
+each executive to its first and its last mission.
+
+- On one repository the defaults serve the executives in turn, but one plan at a time: Ben starts after 34 s and Cleo after
+  56 s, while eight captains stand idle.
+- `MaxParallelVoyages` 2 takes the whole from 67 s to 41 s, and 3 to 34 s, where every executive starts within two seconds.
+- `MaxParallelSlices` 4 alone takes it to 46 s, and Ben and Cleo still wait for whole plans.
+- With a repository each, nobody waits for anybody at the defaults, and a plan is held back only by its own slices.
+- With no limits ten captains were still not busy: preparing worktrees of one repository goes one after another. Missions of
+  minutes, not seconds, hide that.
+
+Scripted captains make no merge conflicts, so the run shows waiting and not the cost of landing more work side by side. No
+default was changed.
+
+Admission itself is as fast as in 1.8.0 (`benchmarks/run-start-latency.sh`, ten captains, 30 missions): 6.9 ms at the median
+against 7, and the agent process started after 1.03 s against 1.39 s.
+
 ## Not egregious yet, worth doing
 
 These stay within budget at 5x but grow linearly, and they are the first places to look when a larger install feels

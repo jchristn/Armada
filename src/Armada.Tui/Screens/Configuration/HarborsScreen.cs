@@ -320,7 +320,8 @@ namespace Armada.Tui.Screens.Configuration
                 Cmd(CommandPrefix + ".metrics-1h", "Activity range: last hour", () => SetMetricsRange("1h"), null),
                 Cmd(CommandPrefix + ".metrics-24h", "Activity range: last 24 hours", () => SetMetricsRange("24h"), null),
                 Cmd(CommandPrefix + ".metrics-7d", "Activity range: last 7 days", () => SetMetricsRange("7d"), null),
-                Cmd(CommandPrefix + ".token-usage", "Token usage for this Harbor", OpenTokenUsage, () => Grid.Current != null, "u")
+                Cmd(CommandPrefix + ".token-usage", "Token usage for this Harbor", OpenTokenUsage, () => Grid.Current != null, "u"),
+                Cmd(CommandPrefix + ".toolchains", "Tools on each host", () => Publishing.ToolchainsDialog.Show(Context), null, "T")
             };
         }
 

@@ -85,6 +85,8 @@ namespace Armada.Tui.Screens.Delivery
 
         #region Private-Members
 
+        private readonly Publishing.ReleasePipelinePanel _Publishing;
+        private bool _PublishingShown = false;
         private List<Vessel> _Vessels = new List<Vessel>();
         private List<WorkflowProfile> _Profiles = new List<WorkflowProfile>();
         private Dictionary<string, string> _Voyages = new Dictionary<string, string>();
@@ -107,11 +109,28 @@ namespace Armada.Tui.Screens.Delivery
         public ReleaseScreen(RouteMatch route, TuiContext context)
             : base(route, context)
         {
+            _Publishing = new Publishing.ReleasePipelinePanel(context);
         }
 
         #endregion
 
         #region Public-Methods
+
+        /// <inheritdoc/>
+        public override void OnActivated()
+        {
+            base.OnActivated();
+            if (!IsCreateMode) _Publishing.Start();
+            string? approval = Route.Query.TryGetValue("approval", out string? asked) ? asked : null;
+            if (!String.IsNullOrEmpty(approval)) new Publishing.ReleaseApprovalDialogs(Context).Open(approval);
+        }
+
+        /// <inheritdoc/>
+        public override void OnDeactivated()
+        {
+            _Publishing.Stop();
+            base.OnDeactivated();
+        }
 
         /// <summary>
         /// Save the editor (create or update).
@@ -167,7 +186,7 @@ namespace Armada.Tui.Screens.Delivery
             Task<List<CheckRun>> checks = SafeAll(new ArmadaPageQuery(), (q, ct) => Context.Client.CheckRuns.ListAsync(q, ct), token);
             Task<List<Deployment>> deployments = SafeAll(new DeploymentQuery { ReleaseId = entity.Id }, (q, ct) => Context.Client.Deployments.ListAsync(q, ct), token);
             Task<List<Objective>> objectives = SafeAll(new ObjectiveQuery { ReleaseId = entity.Id }, (q, ct) => Context.Client.Objectives.ListAsync(q, ct), token);
-            await Task.WhenAll(vessels, profiles, voyages, checks, deployments, objectives).ConfigureAwait(false);
+            await Task.WhenAll(vessels, profiles, voyages, checks, deployments, objectives, _Publishing.LoadAsync(entity.Id, token)).ConfigureAwait(false);
             _Vessels = vessels.Result;
             _Profiles = profiles.Result;
             _Voyages = voyages.Result.ToDictionary(v => v.Id, v => String.IsNullOrEmpty(v.Title) ? v.Id : v.Title);
@@ -182,6 +201,7 @@ namespace Armada.Tui.Screens.Delivery
         {
             Func<bool> manage = () => Context.Session.IsTenantAdmin;
             Func<bool> loaded = () => Entity != null && !IsCreateMode;
+            _Publishing.AddActions(AddAction, () => Entity != null && ActivePanel == Publishing.ReleasePipelinePanel.PanelKey);
             AddAction("deploy", "Deploy", OpenDeploy, loaded);
             AddAction("run-check", "Run Check", OpenRunCheck, loaded);
             AddJsonAction();
@@ -196,7 +216,12 @@ namespace Armada.Tui.Screens.Delivery
         {
             Overview.CopyRequested += (s, v) => Context.Clipboard.Copy(v, "Value");
             LinkedWork.CopyRequested += (s, v) => Context.Clipboard.Copy(v, "Value");
-            if (!IsCreateMode) AddPanel("overview", "Overview", Overview);
+            if (!IsCreateMode)
+            {
+                AddPanel("overview", "Overview", Overview);
+                AddPanel(Publishing.ReleasePipelinePanel.PanelKey, "Publishing", _Publishing.View);
+            }
+
             if (Context.Session.IsTenantAdmin)
             {
                 Editor = new ReleaseForms(Context, 8);
@@ -211,7 +236,7 @@ namespace Armada.Tui.Screens.Delivery
                         Editor.Form.MarkClean();
                     }
                 };
-                AddPanel("edit", "Release", Editor.Form.View);
+                AddPanel("edit", "Edit", Editor.Form.View);
             }
 
             if (IsCreateMode) return;
@@ -319,7 +344,7 @@ namespace Armada.Tui.Screens.Delivery
             Overview.Row("Created", EntityUi.Date(Context, r.CreatedUtc));
             Overview.Row("Last Updated", EntityUi.When(Context, r.LastUpdateUtc));
             Overview.Row("Published", EntityUi.Date(Context, r.PublishedUtc));
-            Overview.Section("Release");
+            Overview.Section("Details");
             Overview.Row("Status", EntityUi.Badge(Context, r.Status.ToString()), t => StatusBadge.Style(r.Status, t));
             Overview.Link("Vessel", EntityLookups.Name(vessels, r.VesselId), !String.IsNullOrEmpty(r.VesselId) ? () => Context.Navigate("/vessels/" + r.VesselId) : (Action?)null);
             Overview.Link("Workflow Profile", !String.IsNullOrEmpty(r.WorkflowProfileId) ? EntityLookups.Name(profiles, r.WorkflowProfileId) : T("Resolved default workflow profile"),
@@ -342,6 +367,10 @@ namespace Armada.Tui.Screens.Delivery
 
             if (!IsCreateMode)
             {
+                _Publishing.Show();
+                // A release that Armada publishes opens at its stages, once: later reads leave the tab alone.
+                if (!_PublishingShown && _Publishing.Run != null) ShowPanel(Publishing.ReleasePipelinePanel.PanelKey);
+                _PublishingShown = true;
                 BacklogItems.SetLocalRows(_Objectives);
                 Deployments.SetLocalRows(_Deployments);
                 Artifacts.SetLocalRows(r.Artifacts);

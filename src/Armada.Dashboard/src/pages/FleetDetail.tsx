@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { getFleet, listVessels, listPipelines, createFleet, updateFleet, deleteFleet, apiErrorMessage } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Fleet, Vessel, Pipeline } from 'armada-ai-client/types/models';
+import FleetDependencies from '../components/vessels/FleetDependencies';
 import ActionMenu from '../components/shared/ActionMenu';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import JsonViewer from '../components/shared/JsonViewer';
@@ -234,6 +235,7 @@ export default function FleetDetail() {
         </div>
       )}
       {vessels.length === 0 && <p className="text-dim" style={{ marginTop: '1rem' }}>{t('No vessels in this fleet.')}</p>}
+      {vessels.length > 0 && <FleetDependencies key={fleet.id} fleetId={fleet.id} />}
     </div>
   );
 }

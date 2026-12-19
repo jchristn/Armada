@@ -62348,8 +62348,8 @@
     },
     {
       "key": "push.categories",
-      "type": "array<enum PushCategoryEnum (Proposal|CliPermission|MissionReview|DeploymentApproval|MissionFailed|LandingFailed|CaptainStalled|VoyageFinished|ModelAlert|MissionTieredUp|RecoveryExhausted|RuntimeLogin|ReleaseApproval|KeyExpiry|Brief|WakeAttention)>",
-      "default": "[\"Proposal\",\"CliPermission\",\"MissionReview\",\"DeploymentApproval\",\"MissionFailed\",\"LandingFailed\",\"CaptainStalled\",\"VoyageFinished\",\"ModelAlert\",\"MissionTieredUp\",\"RecoveryExhausted\",\"RuntimeLogin\",\"ReleaseApproval\",\"KeyExpiry\",\"Brief\",\"WakeAttention\"]",
+      "type": "array<enum PushCategoryEnum (Proposal|CliPermission|MissionReview|DeploymentApproval|MissionFailed|LandingFailed|CaptainStalled|VoyageFinished|ModelAlert|MissionTieredUp|RecoveryExhausted|RuntimeLogin|ReleaseApproval|KeyExpiry|ReleaseResult|Brief|WakeAttention)>",
+      "default": "[\"Proposal\",\"CliPermission\",\"MissionReview\",\"DeploymentApproval\",\"MissionFailed\",\"LandingFailed\",\"CaptainStalled\",\"VoyageFinished\",\"ModelAlert\",\"MissionTieredUp\",\"RecoveryExhausted\",\"RuntimeLogin\",\"ReleaseApproval\",\"KeyExpiry\",\"ReleaseResult\",\"Brief\",\"WakeAttention\"]",
       "experimental": false
     },
     {

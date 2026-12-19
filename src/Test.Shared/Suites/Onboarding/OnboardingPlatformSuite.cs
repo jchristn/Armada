@@ -35,6 +35,20 @@ namespace Test.Shared.Suites.Onboarding
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
+            cases.Add(OnboardingCases.Plain(_Suite, "plan_limits_round_trip", "A plan keeps its standing order, wake, trigger and tool server limits, and hands them to the Admiral (AG-5.27)", TestTags.Positive, async () =>
+            {
+                await using OnboardingTestHarness h = await OnboardingTestHarness.CreateAsync().ConfigureAwait(false);
+                Plan plan = new Plan { Name = "Limits", DisplayName = "Limits", Entitlements = new PlanEntitlements { MaxStandingOrders = 5, MaxWakesPerDay = 200, MaxTriggers = 7, MaxToolServers = 3 } };
+                await h.Database.Plans.UpsertAsync(plan).ConfigureAwait(false);
+                plan.Entitlements.MaxTriggers = 8;
+                await h.Database.Plans.UpsertAsync(plan).ConfigureAwait(false);
+                Armada.Onboarding.Admiral.TenantEntitlements sent = PlanService.ToEntitlements((await h.Database.Plans.ReadAsync("Limits").ConfigureAwait(false))!, "ten_1");
+                AssertEqual(5, sent.MaxStandingOrders);
+                AssertEqual(200, sent.MaxWakesPerDay);
+                AssertEqual(8, sent.MaxTriggers);
+                AssertEqual(3, sent.MaxToolServers);
+            }));
+
             cases.Add(OnboardingCases.Plain(_Suite, "harbor_assets_map_from_the_recorded_release", "Harbor assets map from the recorded GitHub release per the contract table", TestTags.Positive, () =>
             {
                 GitHubRelease release = System.Text.Json.JsonSerializer.Deserialize<GitHubRelease>(File.ReadAllText(FixturePath()))!;

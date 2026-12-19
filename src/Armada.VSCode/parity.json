@@ -465,6 +465,14 @@
     },
     {
       "kind": "route",
+      "key": "/registries/:id",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/releases/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -913,6 +921,14 @@
     },
     {
       "kind": "tab",
+      "key": "DeliveryHub:registries",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V4",
+      "notes": "Registries"
+    },
+    {
+      "kind": "tab",
       "key": "DeliveryHub:releases",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1178,9 +1194,9 @@
     {
       "kind": "api",
       "key": "abandonPublishIntent",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -1306,10 +1322,10 @@
     {
       "kind": "api",
       "key": "approveObjectiveVersion",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Publishing (2.0.0)"
+      "notes": "A version that a person approves for a backlog item, over the REST API and the SDKs; a release asks for its version in Needs You, which the editor answers"
     },
     {
       "kind": "api",
@@ -1322,9 +1338,9 @@
     {
       "kind": "api",
       "key": "approveRelease",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.release.approve",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -1434,9 +1450,9 @@
     {
       "kind": "api",
       "key": "cancelRelease",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.release.cancel",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -1810,9 +1826,9 @@
     {
       "kind": "api",
       "key": "createRegistry",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -1850,9 +1866,9 @@
     {
       "kind": "api",
       "key": "createSecretReference",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Vault (2.0.0)"
     },
     {
@@ -2202,9 +2218,9 @@
     {
       "kind": "api",
       "key": "deleteRegistry",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -2266,10 +2282,10 @@
     {
       "kind": "api",
       "key": "deleteSecret",
-      "status": "not-applicable",
-      "surface": "",
-      "milestone": "AG-4.25",
-      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",
@@ -2994,26 +3010,26 @@
     {
       "kind": "api",
       "key": "enumerateSecretGrants",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Vault: scopes and networks (2.0.0)"
     },
     {
       "kind": "api",
       "key": "enumerateSecretUses",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Vault: scopes and networks (2.0.0)"
     },
     {
       "kind": "api",
       "key": "enumerateSecrets",
-      "status": "not-applicable",
-      "surface": "",
-      "milestone": "AG-4.25",
-      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",
@@ -4050,10 +4066,10 @@
     {
       "kind": "api",
       "key": "getOutwardPost",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Publishing (2.0.0)"
+      "notes": "One post by id, for scripts and agents; the list of posts shows the same"
     },
     {
       "kind": "api",
@@ -4106,9 +4122,9 @@
     {
       "kind": "api",
       "key": "getPropagation",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -4122,10 +4138,10 @@
     {
       "kind": "api",
       "key": "getPublishIntent",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Publishing (2.0.0)"
+      "notes": "One claim by id, for scripts and agents; a release's page shows the claims it holds"
     },
     {
       "kind": "api",
@@ -4138,9 +4154,9 @@
     {
       "kind": "api",
       "key": "getRegistry",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -4154,17 +4170,17 @@
     {
       "kind": "api",
       "key": "getReleaseApproval",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.release.review",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getReleaseAudit",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -4178,17 +4194,17 @@
     {
       "kind": "api",
       "key": "getReleaseRun",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaReleases",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getReleaseWorkflow",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.release.open",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -4314,18 +4330,18 @@
     {
       "kind": "api",
       "key": "getSecret",
-      "status": "not-applicable",
-      "surface": "",
-      "milestone": "AG-4.25",
-      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getSecretGrant",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Vault: scopes and networks (2.0.0)"
+      "notes": "One grant by id, for scripts and agents; the vault lists the grants of a secret"
     },
     {
       "kind": "api",
@@ -4602,17 +4618,17 @@
     {
       "kind": "api",
       "key": "getVesselReleaseSettings",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getVesselRemoteProtection",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -4738,9 +4754,9 @@
     {
       "kind": "api",
       "key": "grantSecret",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Vault: scopes and networks (2.0.0)"
     },
     {
@@ -5058,9 +5074,9 @@
     {
       "kind": "api",
       "key": "listFleetDependencies",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -5210,10 +5226,10 @@
     {
       "kind": "api",
       "key": "listObjectiveVersions",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Publishing (2.0.0)"
+      "notes": "A version that a person approves for a backlog item, over the REST API and the SDKs; a release asks for its version in Needs You, which the editor answers"
     },
     {
       "kind": "api",
@@ -5226,9 +5242,9 @@
     {
       "kind": "api",
       "key": "listOutwardPosts",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -5266,34 +5282,34 @@
     {
       "kind": "api",
       "key": "listPropagations",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.release.open",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
       "key": "listPublishIntents",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaReleases",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
       "key": "listRegistries",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.release.open",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
       "key": "listReleaseApprovals",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Approvals come to the editor in Needs You, one by one; there is no separate list"
     },
     {
       "kind": "api",
@@ -5370,18 +5386,18 @@
     {
       "kind": "api",
       "key": "listSecretGrants",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Vault: scopes and networks (2.0.0)"
+      "notes": "The paged enumerateSecretGrants reads the same list"
     },
     {
       "kind": "api",
       "key": "listSecretUses",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Vault: scopes and networks (2.0.0)"
+      "notes": "The paged enumerateSecretUses reads the same list"
     },
     {
       "kind": "api",
@@ -5434,9 +5450,9 @@
     {
       "kind": "api",
       "key": "listToolchains",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -5610,9 +5626,9 @@
     {
       "kind": "api",
       "key": "openDependentUpdates",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -5658,10 +5674,10 @@
     {
       "kind": "api",
       "key": "postOutward",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Writes where outsiders read, as a tool of an employee (post_outward); a person answers on GitHub itself"
     },
     {
       "kind": "api",
@@ -5762,9 +5778,9 @@
     {
       "kind": "api",
       "key": "previewRelease",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -5786,9 +5802,9 @@
     {
       "kind": "api",
       "key": "previewSecretGrant",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Vault: scopes and networks (2.0.0)"
     },
     {
@@ -5818,9 +5834,9 @@
     {
       "kind": "api",
       "key": "probeRegistry",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -5834,9 +5850,9 @@
     {
       "kind": "api",
       "key": "probeToolchains",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -5858,10 +5874,10 @@
     {
       "kind": "api",
       "key": "proposeReleaseVersion",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Called by the employee that prepares a release (propose_release_version); a person picks any number when they approve"
     },
     {
       "kind": "api",
@@ -6002,9 +6018,9 @@
     {
       "kind": "api",
       "key": "rejectRelease",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.release.reject",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -6194,9 +6210,9 @@
     {
       "kind": "api",
       "key": "retryRelease",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.release.retry",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -6220,8 +6236,8 @@
       "key": "revealSecret",
       "status": "not-applicable",
       "surface": "",
-      "milestone": "AG-4.25",
-      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+      "milestone": "",
+      "notes": "A secret's value never reaches a webview: the dashboard's vault page in the editor answers that it is shown in the browser only (secretGuard.ts)"
     },
     {
       "kind": "api",
@@ -6242,17 +6258,17 @@
     {
       "kind": "api",
       "key": "revokeObjectiveVersion",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Publishing (2.0.0)"
+      "notes": "A version that a person approves for a backlog item, over the REST API and the SDKs; a release asks for its version in Needs You, which the editor answers"
     },
     {
       "kind": "api",
       "key": "revokeSecretGrant",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Vault: scopes and networks (2.0.0)"
     },
     {
@@ -6314,10 +6330,10 @@
     {
       "kind": "api",
       "key": "rotateMasterKey",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Vault (2.0.0)"
+      "notes": "Replaces the vault's master key on the Admiral's own computer, with the CLI (armada secret rotate-master-key); never from an editor"
     },
     {
       "kind": "api",
@@ -6402,9 +6418,9 @@
     {
       "kind": "api",
       "key": "scanFleetDependencies",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -6578,9 +6594,9 @@
     {
       "kind": "api",
       "key": "settlePropagation",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.release.settle",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -6602,18 +6618,18 @@
     {
       "kind": "api",
       "key": "startRelease",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
       "key": "startReleaseWorkflow",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Publishing (2.0.0)"
+      "notes": "Called by Armada and by employees (start_release_workflow) once a version is approved; the release page shows the run"
     },
     {
       "kind": "api",
@@ -6978,9 +6994,9 @@
     {
       "kind": "api",
       "key": "updateRegistry",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -7018,10 +7034,10 @@
     {
       "kind": "api",
       "key": "updateSecret",
-      "status": "not-applicable",
-      "surface": "",
-      "milestone": "AG-4.25",
-      "notes": "Vault: the CLI, the socket commands and the SDKs cover it; no editor view in 2.0.0"
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Vault (2.0.0)"
     },
     {
       "kind": "api",
@@ -7098,9 +7114,9 @@
     {
       "kind": "api",
       "key": "updateVesselReleaseSettings",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -7210,9 +7226,9 @@
     {
       "kind": "api",
       "key": "withdrawRelease",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.release.withdraw",
+      "milestone": "V5",
       "notes": "Publishing (2.0.0)"
     },
     {
@@ -8097,6 +8113,14 @@
     },
     {
       "kind": "tui",
+      "key": "route:/registries",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Registries tab of Delivery (the dashboard opens the tab itself)"
+    },
+    {
+      "kind": "tui",
       "key": "route:/reports",
       "status": "implemented",
       "surface": "view:armadaReports",
@@ -8142,6 +8166,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "TUI-only route: Opens the Triggers tab of Organization (the dashboard opens the tab itself)"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/vault",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Vault tab of Server (the dashboard opens the tab itself)"
     },
     {
       "kind": "tui",
@@ -8321,6 +8353,14 @@
     },
     {
       "kind": "harbor",
+      "key": "menu:NeedsYou",
+      "status": "implemented",
+      "surface": "view:armadaNeedsYou",
+      "milestone": "V7",
+      "notes": ""
+    },
+    {
+      "kind": "harbor",
       "key": "menu:OpenDashboard",
       "status": "implemented",
       "surface": "command:armada.openDashboard",
@@ -8442,18 +8482,18 @@
     {
       "kind": "harbor",
       "key": "window:HarborReasonDialog",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
-      "milestone": "V7",
-      "notes": ""
+      "milestone": "",
+      "notes": "Asks why Harbor shows a value that it keeps; the extension never shows one"
     },
     {
       "kind": "harbor",
       "key": "window:HarborSecretDialog",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
-      "milestone": "V7",
-      "notes": ""
+      "milestone": "",
+      "notes": "A secret kept on this computer is typed into Harbor, whose store holds it; the extension never takes or shows a secret's value"
     },
     {
       "kind": "harbor",

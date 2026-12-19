@@ -274,6 +274,24 @@ namespace Armada.Core.Services.Localization
         /// <summary>Push title.</summary>
         public const string ReleaseApproval = "Release approval";
 
+        /// <summary>Push title.</summary>
+        public const string ReleasePublished = "Release published";
+
+        /// <summary>Push body. The release is its vessel and version.</summary>
+        public const string ReleasePublishedBody = "{{release}} is published.";
+
+        /// <summary>Push title.</summary>
+        public const string ReleaseFailed = "Release failed";
+
+        /// <summary>Push body.</summary>
+        public const string ReleaseFailedBody = "{{release}} failed. Open it to see why and what is published already.";
+
+        /// <summary>Push title.</summary>
+        public const string ReleaseStopped = "Release stopped";
+
+        /// <summary>Push body.</summary>
+        public const string ReleaseStoppedBody = "{{release}} waits for a person. Open it to see what is missing.";
+
         /// <summary>Inbox detail.</summary>
         public const string InboxDeploymentApprovalDetail = "A deployment is waiting for your approval before it runs.";
 

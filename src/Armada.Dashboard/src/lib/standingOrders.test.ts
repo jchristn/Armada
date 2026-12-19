@@ -3,7 +3,7 @@ import type { StandingOrder, StandingOrderDefinition, Trigger, TriggerTestResult
 import { translateTemplate } from '../i18n/runtime';
 import { healthReasonText, metricLabel, reportHref, sourceLink } from './reports';
 import { intervalPoints, intervalText, nextWakeReason, orderChanges, readCron, scheduleText, standingOrderBody, standingOrderForm, standingOrderFormError, triggersOf, wakeCauseText, writeCron } from './standingOrders';
-import { samplePayload, startedHref, testResultText, triggerBody, triggerForm, triggerFormError, webhookUrl } from './triggers';
+import { isPrivateAddress, samplePayload, startedHref, testResultText, triggerBody, triggerForm, triggerFormError, webhookUrl } from './triggers';
 import { rootHref } from './lineages';
 
 const t = (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params);
@@ -81,6 +81,7 @@ describe('triggers', () => {
   it('builds the address, a sample that names its event, and the place of what was started', () => {
     expect(webhookUrl('https://admiral.example/', { webhookPath: '/api/v1/triggers/trg_1/webhook' })).toBe('https://admiral.example/api/v1/triggers/trg_1/webhook');
     expect(webhookUrl('https://admiral.example', { webhookPath: null })).toBeNull();
+    expect(['http://localhost:7890/x', 'http://192.168.1.4:7890/x', 'http://mac.local/x', 'https://admiral.example/x', 'https://172.64.0.1/x'].map(isPrivateAddress)).toEqual([true, true, true, false, false]);
     const sample = samplePayload({ kind: 'GitHub', eventTypes: ['workflow_run'] });
     expect(sample.eventName).toBe('workflow_run');
     expect(JSON.parse(sample.payload).workflow_run.conclusion).toBe('failure');

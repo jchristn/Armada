@@ -1929,7 +1929,8 @@ export type WorkflowInputReferenceProvider =
   | 'AwsSecretsManager'
   | 'AzureKeyVaultSecret'
   | 'HashiCorpVault'
-  | 'OnePassword';
+  | 'OnePassword'
+  | 'VaultSecret';
 
 export interface WorkflowInputReference {
   provider: WorkflowInputReferenceProvider;

@@ -148,6 +148,7 @@ namespace Armada.Tui
             Wire();
             ActivitySystemScreens.Register(Screens);
             PlanningScreens.Register(Screens);
+            PublishingScreens.Register(Screens);
             Armada.Tui.Screens.Admin.SetupWizardAutoOpen.Attach(Context, !String.IsNullOrEmpty(Options.StartRoute));
         }
 

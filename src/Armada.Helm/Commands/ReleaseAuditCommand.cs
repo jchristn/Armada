@@ -1,6 +1,7 @@
 namespace Armada.Helm.Commands
 {
     using System;
+    using System.Collections.Generic;
     using System.ComponentModel;
     using System.IO;
     using System.Text.Json;
@@ -9,6 +10,7 @@ namespace Armada.Helm.Commands
     using System.Threading.Tasks;
     using Armada.Core.Models;
     using Armada.Helm.Rendering;
+    using Armada.Tui.Screens.Publishing;
     using Spectre.Console;
     using Spectre.Console.Cli;
 
@@ -39,9 +41,20 @@ namespace Armada.Helm.Commands
 
             AnsiConsole.MarkupLine("[bold]" + Markup.Escape((audit.VesselName ?? audit.VesselId ?? "-") + " " + (audit.Version ?? "-")) + "[/] " + audit.Status + (audit.PublishedUtc.HasValue ? ", " + audit.PublishedUtc.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : ""));
             Table table = TableRenderer.CreateTable("Acts (" + audit.Acts.Count + ")", null);
-            foreach (string column in new[] { "When", "What", "Outcome", "Who", "Grant", "Host", "Hash", "Address" }) table.AddColumn(column);
+            table.AddColumn(new TableColumn("When").Width(10));
+            table.AddColumn("What");
+            table.AddColumn("Who");
             foreach (ReleaseAuditAct act in audit.Acts)
-                table.AddRow(act.OccurredUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"), Markup.Escape(act.Summary), Markup.Escape(act.Outcome ?? "-"), Markup.Escape(act.EmployeeName ?? act.PersonName ?? act.EmployeeId ?? act.PersonId ?? "-"), Markup.Escape(act.SecretName ?? act.GrantId ?? "-"), Markup.Escape(act.HostId ?? "-"), Markup.Escape(act.Hash == null ? "-" : act.Hash.Substring(0, Math.Min(12, act.Hash.Length))), Markup.Escape(act.Url ?? "-"));
+            {
+                List<string> what = new List<string> { act.Summary };
+                if (act.Outcome != null) what.Add(act.Outcome);
+                if (act.SecretName != null) what.Add("Key: " + act.SecretName);
+                if (act.Hash != null) what.Add("Hash: " + PublishingText.Short(act.Hash));
+                if (act.HostId != null) what.Add("Host: " + act.HostId);
+                if (act.Url != null) what.Add(act.Url);
+                table.AddRow(ListNotes.When(act.OccurredUtc), Markup.Escape(String.Join("\n", what)), Markup.Escape(act.PersonName ?? act.EmployeeName ?? act.PersonId ?? act.EmployeeId ?? "-"));
+            }
+
             AnsiConsole.Write(table);
             foreach (string missing in audit.Missing) AnsiConsole.MarkupLine("[gold1]Not known:[/] " + Markup.Escape(missing));
             return 0;

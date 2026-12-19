@@ -36,6 +36,7 @@ namespace Test.Shared.Suites.E2E
             return new TestSuiteDescriptor(SuiteId, "Standing orders on the scripted captain", new List<TestCaseDescriptor>
             {
                 Case("wake_turn_reports_outcome", "A manual wake runs a turn of the executive with the wake prompt, and its Attention outcome holds the order", TestTags.Positive, ReportsAsync),
+                Case("waiting_wake_says_why", "A wake whose turn no captain can take says what it waits for", TestTags.Negative, WaitingAsync),
                 Case("silent_turn_unreported", "A wake turn that reports nothing ends Unreported, and a second outcome of the same turn is refused", TestTags.Negative, SilentAsync),
                 Case("cli_order_and_wake", "armada order create, wake, pause and list, and armada wake list, answer in JSON", TestTags.Positive, CliAsync)
             });
@@ -93,6 +94,16 @@ namespace Test.Shared.Suites.E2E
             AssertTrue(run.Calls[1].IsError, "a second outcome: " + run.Calls[1].Text);
             AssertContains("WakeOutcomeRefused", run.Calls[1].Text);
             AssertEqual(0, (await world.Client.StandingOrders.GetAsync(order.Id).ConfigureAwait(false))!.Order.ConsecutiveFailures, "a report resets the count");
+        }
+
+        private static async Task WaitingAsync(World world)
+        {
+            world.Captain.Active = false;
+            await world.Client.Captains.UpdateAsync(world.Captain.Id, world.Captain).ConfigureAwait(false);
+            StandingOrder order = (await world.Client.StandingOrders.CreateAsync(new StandingOrderRequest { EmployeeId = world.Executive.Id, Objective = "Keep the main branch green" }).ConfigureAwait(false))!;
+            Wake wake = (await world.Client.StandingOrders.WakeAsync(order.Id).ConfigureAwait(false))!;
+            bool said = await LiveServerSetup.WaitUntilAsync(async () => (await world.Client.Wakes.GetAsync(wake.Id).ConfigureAwait(false))!.Summary?.StartsWith("Waiting to start.", StringComparison.Ordinal) == true, 30000).ConfigureAwait(false);
+            AssertTrue(said, "the wake says it waits for a captain");
         }
 
         private static async Task CliAsync(World world)

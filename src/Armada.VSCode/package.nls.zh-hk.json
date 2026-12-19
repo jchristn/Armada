@@ -229,5 +229,20 @@
   "welcome.armadaReports.connecting": "正喺度連線到 Armada 提督...",
   "welcome.armadaReports.connect": "連去 Armada 上將，睇高階主管嘅報告。\n[連接](command:armada.connect)",
   "welcome.armadaStandingOrders.connecting": "正喺度連線到 Armada 提督...",
-  "welcome.armadaStandingOrders.connect": "連去 Armada 上將，睇員工自己睇住嘅嘢。\n[連接](command:armada.connect)"
+  "welcome.armadaStandingOrders.connect": "連去 Armada 上將，睇員工自己睇住嘅嘢。\n[連接](command:armada.connect)",
+  "command.armada.releases.refresh": "重新整理發佈",
+  "command.armada.releases.more": "載入更多發佈",
+  "command.armada.release.open": "開啟發佈...",
+  "command.armada.release.review": "睇吓發佈版本號...",
+  "command.armada.release.approve": "批准發佈",
+  "command.armada.release.reject": "拒絕發佈",
+  "command.armada.release.retry": "再試發佈...",
+  "command.armada.release.accept": "照樣繼續發佈...",
+  "command.armada.release.cancel": "停止發佈...",
+  "command.armada.release.withdraw": "撤回發佈...",
+  "command.armada.release.settle": "關閉留返畀人處理嘅儲存庫",
+  "view.armadaReleases.name": "發佈",
+  "view.armadaReleases.contextualTitle": "Armada: 發佈",
+  "welcome.armadaReleases.connecting": "正喺度連線到 Armada 提督...",
+  "welcome.armadaReleases.connect": "連接去 Armada Admiral，睇吓你嘅發佈去到邊。\n[連接](command:armada.connect)"
 }

@@ -149,6 +149,19 @@ wakes the employee once. A sender can retry a `429` or a `5xx` safely: a replay 
 GitHub signs with `X-Hub-Signature-256: sha256=<hex HMAC-SHA256 of the body>` and has no time in the signature, so a
 GitHub delivery is protected against replay by its `X-GitHub-Delivery` id only.
 
+### Through the proxy
+
+GitHub must reach the address. An Admiral at home with no public address is reached through the proxy it is connected to
+([TUNNEL_OPERATIONS.md](TUNNEL_OPERATIONS.md)). Give it a fixed `remoteControl.instanceId`, and use this as the Payload URL:
+
+```
+https://<proxy>/instances/<instanceId>/api/v1/triggers/<trigger id>/webhook
+```
+
+The proxy passes the body on as it came, so the signature still holds. It limits one address to `webhooksPerMinute` (120).
+
+### What an intake rule does
+
 An intake rule has three actions:
 
 | `IntakeAction` | What a delivery does |

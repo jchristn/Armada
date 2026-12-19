@@ -93,7 +93,7 @@ export function NeedsYouScreen({ initialShow = 'all', initialExecutiveId = null,
   // A request or a held wake appears or is answered elsewhere: reload so its card appears or disappears now.
   useEffect(() => subscribe((msg: WebSocketMessage) => {
     if (typeof msg.type !== 'string') return;
-    if (msg.type.startsWith(CLI_PERMISSION_EVENT_PREFIX) || msg.type === 'proposal.changed' || msg.type.startsWith('wake.') || FEEDBACK_EVENTS.some((prefix) => (msg.type as string).startsWith(prefix))) void refresh();
+    if (msg.type.startsWith(CLI_PERMISSION_EVENT_PREFIX) || msg.type === 'proposal.changed' || msg.type === 'release.approval' || msg.type.startsWith('wake.') || FEEDBACK_EVENTS.some((prefix) => (msg.type as string).startsWith(prefix))) void refresh();
   }), [subscribe, refresh]);
 
   // A notification names an item that the last poll may not have: read again before saying that it is gone.

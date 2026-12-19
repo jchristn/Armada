@@ -543,6 +543,22 @@
     },
     {
       "kind": "route",
+      "key": "/registries",
+      "status": "extension",
+      "tui": "RegistriesScreen",
+      "workstream": "AG-8.29",
+      "notes": "Opens the Registries tab of Delivery (the dashboard opens the tab itself)"
+    },
+    {
+      "kind": "route",
+      "key": "/registries/:id",
+      "status": "implemented",
+      "tui": "RegistryScreen",
+      "workstream": "AG-8.29",
+      "notes": "One registry: its key, its packages, and asking it about a version"
+    },
+    {
+      "kind": "route",
       "key": "/releases/:id",
       "status": "implemented",
       "tui": "ReleaseScreen",
@@ -676,6 +692,14 @@
       "tui": "TriggerScreen",
       "workstream": "AG-5.23",
       "notes": "One trigger: how the sender is set up, and the log of what arrived"
+    },
+    {
+      "kind": "route",
+      "key": "/vault",
+      "status": "extension",
+      "tui": "VaultSectionsScreen",
+      "workstream": "AG-8.29",
+      "notes": "Opens the Vault tab of Server (the dashboard opens the tab itself)"
     },
     {
       "kind": "route",
@@ -1047,6 +1071,14 @@
     },
     {
       "kind": "tab",
+      "key": "DeliveryHub:registries",
+      "status": "implemented",
+      "tui": "RegistriesScreen",
+      "workstream": "AG-8.29",
+      "notes": "Registries: where releases publish packages, and the key for each"
+    },
+    {
+      "kind": "tab",
       "key": "DeliveryHub:releases",
       "status": "implemented",
       "tui": "ReleasesScreen",
@@ -1273,9 +1305,9 @@
       "kind": "tab",
       "key": "ServerHub:vault",
       "status": "implemented",
-      "tui": "VaultScreen",
-      "workstream": "AG-4.27",
-      "notes": "Vault"
+      "tui": "VaultSectionsScreen",
+      "workstream": "AG-4.27, AG-8.29",
+      "notes": "Vault: secrets, who may use them, and where they were used"
     },
     {
       "kind": "tab",

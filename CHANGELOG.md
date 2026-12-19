@@ -225,7 +225,12 @@ All notable changes to Armada are documented in this file.
   publish stage, publishing once across crashes, confirmation and withdrawal; updates for dependent repositories; an
   exportable record. A GitHub workflow can do the publishing. See `docs/PUBLISHING.md`.
 - **Outward posts** to issues, pull requests and discussions, with rates, redaction and a footer that names the agent.
+- The dashboard, TUI, mobile app and VS Code show the vault, registries and releases, and a person approves a version on any
+  of them: behind biometrics on a phone, by typing the version in the TUI. Secrets are never entered or shown on a phone.
 - Changing a vessel saves its default pipeline, which 1.8.0 did not.
+- The Harbor app lists wakes, counts what waits for you and notifies. The Proxy relays signed webhooks (`webhookRelay`,
+  `webhooksPerMinute`). Plans of the onboarding service carry limits for standing orders, wakes, triggers and the vault.
+- A waiting wake says why it waits, and the manual landing check no longer erases a mission's completion time.
 - VS Code: command titles, settings, notifications and prompts appear in every shipped language, and two commands open the
   changelog and the Discord server. The TUI can bring a retired employee back.
 

@@ -39,6 +39,7 @@ import { CaptainsTreeProvider, FleetTreeProvider, MergeQueueTreeProvider, Missio
 import { answerProposal, ProposalAnswer } from './surfaces/ask/proposalAnswers';
 import { REPORT_EVENT, ReportsTreeProvider, registerReports } from './surfaces/executive/reportsTree';
 import { registerStandingOrders, StandingOrdersTreeProvider } from './surfaces/executive/standingOrdersTree';
+import { registerReleases, RELEASE_EVENTS, ReleasesTreeProvider } from './surfaces/releases/releasesTree';
 import { OPEN_EXECUTIVE_COMMAND } from './surfaces/dashboard/protocol';
 import { dashboardHubs, LEGACY_TAB_TARGETS } from './surfaces/nav/navLayout';
 import { isNavNode, NAV_REVEAL_COMMAND, NAV_VIEW_ID, navPages, NavTreeProvider } from './surfaces/nav/navTree';
@@ -73,6 +74,8 @@ export interface ArmadaExtensionApi {
   reports: ReportsTreeProvider;
   /** The standing orders with their latest wakes. */
   standingOrders: StandingOrdersTreeProvider;
+  /** The releases with their steps and packages. */
+  releases: ReleasesTreeProvider;
   /** The dashboard page tabs. */
   pages: DashboardPages;
   liveMode(): LiveMode;
@@ -257,6 +260,25 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
       void ops.refresh('inbox');
     },
   }));
+  // Releases: reloaded when one moves, asks for its version or changes at a registry.
+  const releases = new ReleasesTreeProvider(() => connection.connected);
+  const releasesChanged = (): void => {
+    releases.refreshIfLoaded();
+    details.reloadKinds('release', 'releaseApproval');
+  };
+  context.subscriptions.push(...registerReleases(releases, {
+    requireConnected,
+    openRelease: (id) => details.open('release', id),
+    openApproval: (id) => details.open('releaseApproval', id),
+    onChanged: () => {
+      details.reloadKinds('release', 'releaseApproval');
+      void ops.refresh('inbox');
+    },
+  }), bus.onPoll(releasesChanged), bus.subscribe((event) => {
+    if (!event.type.startsWith(RELEASE_EVENTS)) return;
+    releasesChanged();
+    if (event.type === 'release.approval') void ops.refresh('inbox');
+  }));
   context.subscriptions.push(bus.onPoll(() => {
     reports.refreshIfLoaded();
     ordersChanged();
@@ -412,6 +434,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
       organization.clear();
       reports.clear();
       standingOrders.clear();
+      releases.clear();
       restartBus();
       return;
     }
@@ -423,6 +446,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
       organization.clear();
       reports.clear();
       standingOrders.clear();
+      releases.clear();
     }
   }));
 
@@ -456,6 +480,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     organization.refreshIfLoaded();
     reports.refreshIfLoaded();
     standingOrders.refreshIfLoaded();
+    releases.refreshIfLoaded();
     nav.refresh();
     pages.reload();
   });
@@ -511,7 +536,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   const startup = setTimeout(() => void connection.restore(), 0);
   context.subscriptions.push({ dispose: () => clearTimeout(startup) });
 
-  return { connection, events: bus, store, commands, ops, details, ask: askView, resources: { specs, store: resources }, nav, organization, reports, standingOrders, pages, liveMode: () => bus.mode };
+  return { connection, events: bus, store, commands, ops, details, ask: askView, resources: { specs, store: resources }, nav, organization, reports, standingOrders, releases, pages, liveMode: () => bus.mode };
 }
 
 /** The language for Armada's labels: armada.language, or VS Code's display language when it is "auto". */

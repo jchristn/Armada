@@ -9,6 +9,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console;
     using Spectre.Console.Cli;
     using Armada.Core.Models;
+    using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
 
     /// <summary>
@@ -29,10 +30,14 @@ namespace Armada.Helm.Commands
             }
 
             Table table = TableRenderer.CreateTable("Secret reveals (" + reveals.Count + ")", null);
-            foreach (string column in new[] { "When", "Secret", "Revealed by", "Token", "Scoped by", "Reason" }) table.AddColumn(column);
+            List<Secret> secrets = await EnumerateAllAsync<Secret>("/api/v1/secrets/enumerate").ConfigureAwait(false) ?? new List<Secret>();
+            EntityNames names = await ReadNamesAsync(reveals.SelectMany(r => new[] { r.RevealedByUserId, r.ScopedByUserId })).ConfigureAwait(false);
+            table.AddColumn(new TableColumn("When").Width(10));
+            table.AddColumn(ListNotes.NamedColumn("Secret", reveals.Select(r => r.SubjectId)));
+            table.AddColumn(ListNotes.NamedColumn("Shown to, and why", reveals.Select(r => r.TokenId ?? "")));
             foreach (Reveal reveal in reveals)
-                table.AddRow(reveal.CreatedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"), Markup.Escape(reveal.SubjectId), Markup.Escape(reveal.RevealedByUserId),
-                    Markup.Escape(reveal.TokenId ?? ""), Markup.Escape(reveal.ScopedByUserId ?? ""), Markup.Escape(reveal.Reason));
+                table.AddRow(ListNotes.When(reveal.CreatedUtc), ListNotes.Named(secrets.FirstOrDefault(s => s.Id == reveal.SubjectId)?.Name ?? "Deleted", reveal.SubjectId),
+                    ListNotes.Named(names.Of(reveal.RevealedByUserId) + ": " + reveal.Reason + (reveal.ScopedByUserId == null ? "" : " (token allowed by " + names.Of(reveal.ScopedByUserId) + ")"), reveal.TokenId ?? ""));
             AnsiConsole.Write(table);
             return 0;
         }

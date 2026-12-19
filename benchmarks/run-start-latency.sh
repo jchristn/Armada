@@ -32,9 +32,9 @@ if [ -z "$BUILD_FLAG" ]; then
   dotnet build "${REPO_ROOT}/src/Armada.Benchmark/Armada.Benchmark.csproj" -c Release --nologo -v q >/dev/null || exit 1
 fi
 OUT="$("${SCRIPT_DIR}/start-bench-server.sh" --name start-latency --port "$PORT" --stub-seconds 1 ${BUILD_FLAG})" || exit 1
-PID="$(echo "$OUT" | sed -n 's/^PID=//p')"; REPO_URL="$(echo "$OUT" | sed -n 's/^REPO_URL=//p')"
+PID="$(echo "$OUT" | sed -n 's/^PID=//p')"; REPO_URL="$(echo "$OUT" | sed -n 's/^REPO_URL=//p')"; TOKEN="$(echo "$OUT" | sed -n 's/^TOKEN=//p')"
 dotnet "${REPO_ROOT}/src/Armada.Benchmark/bin/Release/net10.0/Armada.Benchmark.dll" admission \
-  --url "http://127.0.0.1:${PORT}" --repo-url "$REPO_URL" --candidates 10 --missions "$MISSIONS" \
+  --url "http://127.0.0.1:${PORT}" --token "$TOKEN" --repo-url "$REPO_URL" --candidates 10 --missions "$MISSIONS" \
   --arms Disabled --warmup 5 --submit-concurrency 1 --submit-interval-ms "$INTERVAL" \
   --output "${SCRIPT_DIR}/results/start-latency.json"
 CODE=$?

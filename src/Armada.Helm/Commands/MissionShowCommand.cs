@@ -53,24 +53,26 @@ namespace Armada.Helm.Commands
 
             string statusColor = TableRenderer.MissionStatusColor(mission.Status.ToString());
 
-            Panel panel = new Panel(
-                new Rows(
-                    new Markup($"[dodgerblue1]Id:[/]          [dim]{Markup.Escape(mission.Id)}[/]"),
-                    new Markup($"[dodgerblue1]Title:[/]       [bold]{Markup.Escape(mission.Title)}[/]"),
-                    new Markup($"[dodgerblue1]Description:[/] {Markup.Escape(mission.Description ?? "-")}"),
-                    new Markup($"[dodgerblue1]Status:[/]      [{statusColor}]{mission.Status}[/]"),
-                    new Markup($"[dodgerblue1]Priority:[/]    {mission.Priority}"),
-                    new Markup($"[dodgerblue1]Voyage:[/]      {Markup.Escape(mission.VoyageId ?? "-")}"),
-                    new Markup($"[dodgerblue1]Vessel:[/]      {Markup.Escape(mission.VesselId ?? "-")}"),
-                    new Markup($"[dodgerblue1]Employee:[/]    {Markup.Escape((mission.EmployeeName ?? "-") + (mission.Duty.HasValue ? " (" + mission.Duty.Value + ")" : ""))}"),
-                    new Markup($"[dodgerblue1]Captain:[/]     {Markup.Escape(mission.CaptainId ?? "-")}"),
-                    new Markup($"[dodgerblue1]Branch:[/]      {Markup.Escape(mission.BranchName ?? "-")}"),
-                    new Markup($"[dodgerblue1]PR:[/]          {Markup.Escape(mission.PrUrl ?? "-")}"),
-                    new Markup($"[dodgerblue1]Commit:[/]      {Markup.Escape(mission.CommitHash ?? "-")}"),
-                    new Markup($"[dodgerblue1]Recoveries:[/]  model timeouts {mission.ModelTimeoutRecoveries}, process exits {mission.ProcessExitRecoveries}, Admiral restarts {mission.AdmiralRestartRecoveries}, host losses {mission.HostLostRecoveries}, no-op {mission.NoOpRedispatchAttempts}"),
-                    new Markup($"[dodgerblue1]Created:[/]     {mission.CreatedUtc:yyyy-MM-dd HH:mm}"),
-                    new Markup($"[dodgerblue1]Started:[/]     {(mission.StartedUtc.HasValue ? mission.StartedUtc.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"),
-                    new Markup($"[dodgerblue1]Completed:[/]   {(mission.CompletedUtc.HasValue ? mission.CompletedUtc.Value.ToString("yyyy-MM-dd HH:mm") : "-")}")));
+            bool repository = mission.WorkspaceKind == WorkspaceKindEnum.Dock;
+            List<Markup> rows = new List<Markup>();
+            rows.Add(new Markup($"[dodgerblue1]Id:[/]          [dim]{Markup.Escape(mission.Id)}[/]"));
+            rows.Add(new Markup($"[dodgerblue1]Title:[/]       [bold]{Markup.Escape(mission.Title)}[/]"));
+            rows.Add(new Markup($"[dodgerblue1]Description:[/] {Markup.Escape(mission.Description ?? "-")}"));
+            rows.Add(new Markup($"[dodgerblue1]Status:[/]      [{statusColor}]{mission.Status}[/]"));
+            rows.Add(new Markup($"[dodgerblue1]Priority:[/]    {mission.Priority}"));
+            rows.Add(new Markup($"[dodgerblue1]Voyage:[/]      {Markup.Escape(mission.VoyageId ?? "-")}"));
+            rows.Add(repository ? new Markup($"[dodgerblue1]Vessel:[/]      {Markup.Escape(mission.VesselId ?? "-")}")
+                : new Markup("[dodgerblue1]Works on:[/]    " + (mission.WorkspaceKind == WorkspaceKindEnum.Scratch ? "files, no repository" : "nothing, it only answers")));
+            rows.Add(new Markup($"[dodgerblue1]Employee:[/]    {Markup.Escape((mission.EmployeeName ?? "-") + (mission.Duty.HasValue ? " (" + mission.Duty.Value + ")" : ""))}"));
+            rows.Add(new Markup($"[dodgerblue1]Captain:[/]     {Markup.Escape(mission.CaptainId ?? "-")}"));
+            if (repository) rows.Add(new Markup($"[dodgerblue1]Branch:[/]      {Markup.Escape(mission.BranchName ?? "-")}"));
+            if (repository) rows.Add(new Markup($"[dodgerblue1]PR:[/]          {Markup.Escape(mission.PrUrl ?? "-")}"));
+            if (repository) rows.Add(new Markup($"[dodgerblue1]Commit:[/]      {Markup.Escape(mission.CommitHash ?? "-")}"));
+            rows.Add(new Markup($"[dodgerblue1]Recoveries:[/]  model timeouts {mission.ModelTimeoutRecoveries}, process exits {mission.ProcessExitRecoveries}, Admiral restarts {mission.AdmiralRestartRecoveries}, host losses {mission.HostLostRecoveries}, no-op {mission.NoOpRedispatchAttempts}"));
+            rows.Add(new Markup($"[dodgerblue1]Created:[/]     {mission.CreatedUtc:yyyy-MM-dd HH:mm}"));
+            rows.Add(new Markup($"[dodgerblue1]Started:[/]     {(mission.StartedUtc.HasValue ? mission.StartedUtc.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"));
+            rows.Add(new Markup($"[dodgerblue1]Completed:[/]   {(mission.CompletedUtc.HasValue ? mission.CompletedUtc.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"));
+            Panel panel = new Panel(new Rows(rows));
             panel.Header = new PanelHeader($"[{statusColor}]Mission Details[/]");
             panel.Border = BoxBorder.Rounded;
             panel.BorderStyle = new Style(Color.DodgerBlue1);

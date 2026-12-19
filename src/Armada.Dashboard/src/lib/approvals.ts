@@ -59,12 +59,12 @@ export function scopeText(t: Translate, scopes: readonly AuthorityScope[], nameO
 }
 
 export const SCOPE_ANY: Record<string, string> = {
-  Fleet: 'Every fleet', Vessel: 'Every vessel', Pipeline: 'Every pipeline', Captain: 'Every captain', Subtree: 'Every team', Account: 'Every account',
+  Fleet: 'Every fleet', Vessel: 'Every vessel', Pipeline: 'Every pipeline', Captain: 'Every captain', Subtree: 'Every team', Account: 'Every account', Registry: 'Every registry', Channel: 'Every channel',
 };
 
 export const SCOPE_LABEL: Record<string, string> = {
   Fleet: 'Fleet', Vessel: 'Vessel', WorkspaceKind: 'Workspace', LandingMode: 'Landing mode', Pipeline: 'Pipeline', Captain: 'Captain', Login: 'Login',
-  Runtime: 'Runtime', Model: 'Model', Tier: 'Tier', Duty: 'Duty', Subtree: 'Team', RetuneClass: 'Change', Account: 'Account',
+  Runtime: 'Runtime', Model: 'Model', Tier: 'Tier', Duty: 'Duty', Subtree: 'Team', RetuneClass: 'Change', Account: 'Account', Registry: 'Registry', Channel: 'Place outside',
 };
 
 /** How long a request can be put aside, in minutes. */

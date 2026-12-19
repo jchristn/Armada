@@ -7963,6 +7963,8 @@ Delivery runs on a background worker: it never blocks or fails the operation tha
 | `landing_failed` | `LandingFailed` | A mission enters `LandingFailed` | As `failed` |
 | `release_approval` | `ReleaseApproval` | A release or a withdrawal asks for a person | Whoever started it and the tenant's admins |
 | `key_expiry` | `KeyExpiry` | A registry key enters its last three days, expires or is refused, once for each | The tenant's admins |
+| `release_published` | `ReleaseResult` | A release is published. A dry run sends nothing | As `failed` |
+| `release_failed` | `ReleaseResult` | A release fails, or stops until a person acts | As `failed` |
 | `stalled_captain` | `CaptainStalled` | A captain becomes `Stalled` | As `failed` |
 | `voyage_finished` | `VoyageFinished` | A voyage becomes `Complete` or `Failed` | As `failed` |
 
@@ -13905,7 +13907,8 @@ Ownership scope for Category B configuration entities (see [Data Scoping](#data-
 owner and the tenant's admins), `RuntimeLogin` (1.6.0: kind `login_signed_out` when verification finds a login signed
 out or expired, once until it verifies again, and kind `login_renewal_failed` when its automatic renewal fails twice in
 a row; `entityId` is the login id and `url` is `/captains/logins/{id}`; sent to the login's owner and the tenant's
-admins; expiry warnings are not pushed) (see [Push Notifications](#push-notifications)).
+admins; expiry warnings are not pushed), `ReleaseApproval`, `KeyExpiry`, `ReleaseResult` (kinds `release_published` and
+`release_failed`, `entityId` is the release), `Brief` and `WakeAttention` (see [Push Notifications](#push-notifications)).
 
 #### PushTestStatusEnum
 

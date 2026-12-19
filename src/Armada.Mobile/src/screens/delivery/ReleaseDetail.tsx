@@ -24,11 +24,14 @@ import { useNameMap, useReference, useVessels } from '../../resource/lookups';
 import { statusBadge } from '../../resource/status';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { useWorkflowProfiles } from './deliveryLookups';
+import { ReleaseProgress } from './ReleaseProgress';
 import { newReleaseValues, releaseFields, releasePayload, releaseValues, type ReleasePrefill } from './releaseForm';
 
 export interface ReleaseDetailViewProps {
   id: string;
   embedded?: boolean;
+  /** The approval a link names, shown first even after it was answered. */
+  approvalId?: string | null;
   onDeleted?: () => void;
   onChanged?: () => void;
 }
@@ -51,7 +54,7 @@ const PULL_REQUEST_PAGE_SIZE = 25;
  * items, deployment evidence, artifacts, and GitHub pull requests, with Deploy, Run Check, View JSON, Refresh Derived
  * Fields, Edit, and Delete (tenant admins edit).
  */
-export function ReleaseDetailView({ id, embedded, onDeleted, onChanged }: ReleaseDetailViewProps) {
+export function ReleaseDetailView({ id, embedded, approvalId = null, onDeleted, onChanged }: ReleaseDetailViewProps) {
   const { t, formatDateTime, formatRelativeTime } = useLocale();
   const { isAdmin, isTenantAdmin } = useAuth();
   const { pushToast } = useNotifications();
@@ -159,6 +162,8 @@ export function ReleaseDetailView({ id, embedded, onDeleted, onChanged }: Releas
         {canManage ? <Button label={t('Edit')} variant="secondary" icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="release-edit" /> : null}
         {canManage ? <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} testID="release-delete" /> : null}
       </ActionBar>
+
+      <ReleaseProgress releaseId={r.id} title={r.title} approvalId={approvalId} canManage={canManage} />
 
       <FieldCard title={t('Overview')}>
         <Field label={t('Status')} value={t(r.status)} />
@@ -310,7 +315,7 @@ export function ReleaseCreateScreen() {
 
 /** The /releases/:id route (`new` is the create form). */
 export function ReleaseDetailRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, approval } = useLocalSearchParams<{ id: string; approval?: string }>();
   if (!id || id === 'new') return <ReleaseCreateScreen />;
-  return <ReleaseDetailView id={id} />;
+  return <ReleaseDetailView id={id} approvalId={param(approval) || null} />;
 }

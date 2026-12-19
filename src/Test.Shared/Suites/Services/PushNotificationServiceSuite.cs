@@ -465,6 +465,38 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(transport.Messages.Any(m => m.To == optedOut.ExpoPushToken), "the tenant admin turned RuntimeLogin off and got nothing");
             }));
 
+            cases.Add(CaseAsync("release_result_pushes_once_for_each_end", "A release that was published, failed or stopped pushes once to whoever started it; a moving one, one that waits for its version, a cancelled one and a dry run push nothing", async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                PushTestOrg org = await CreateOrgAsync(db).ConfigureAwait(false);
+                RecordingPushTransport transport = new RecordingPushTransport();
+                ArmadaSettings settings = new ArmadaSettings();
+                settings.Push.DedupeWindowSeconds = 0;
+                using PushNotificationService push = new PushNotificationService(db, settings, Quiet(), transport);
+                push.RetryBaseDelay = TimeSpan.Zero;
+                push.Start();
+                PushDevice ownerDevice = await AddDeviceAsync(db, org.TenantId, org.Owner).ConfigureAwait(false);
+                await AddDeviceAsync(db, org.TenantId, org.TenantAdmin).ConfigureAwait(false);
+
+                ReleaseRun run = new ReleaseRun { ReleaseId = "rel_push", TenantId = org.TenantId, UserId = org.Owner, ApprovedVersion = "1.5.0", Stage = ReleaseStageEnum.ApproveVersion, State = ReleaseRunStateEnum.WaitingForPerson, Message = "the reason" };
+                push.OnReleaseMoved(run, "Widgets");
+                run.Stage = ReleaseStageEnum.Publish;
+                run.State = ReleaseRunStateEnum.Running;
+                push.OnReleaseMoved(run, "Widgets");
+                foreach (ReleaseRunStateEnum state in new[] { ReleaseRunStateEnum.WaitingForPerson, ReleaseRunStateEnum.WaitingForPerson, ReleaseRunStateEnum.Running, ReleaseRunStateEnum.Failed, ReleaseRunStateEnum.Running, ReleaseRunStateEnum.Failed, ReleaseRunStateEnum.Cancelled, ReleaseRunStateEnum.Completed, ReleaseRunStateEnum.Completed })
+                {
+                    run.State = state;
+                    push.OnReleaseMoved(run, "Widgets");
+                }
+
+                push.OnReleaseMoved(new ReleaseRun { ReleaseId = "rel_dry", TenantId = org.TenantId, UserId = org.Owner, DryRun = true, State = ReleaseRunStateEnum.Completed }, "Widgets");
+                await push.WaitForIdleAsync().WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+                AssertEqual("Release stopped,Release failed,Release failed,Release published", String.Join(",", transport.Messages.Select(m => m.Title)), "one push for each end");
+                AssertTrue(transport.Messages.All(m => m.To == ownerDevice.ExpoPushToken && m.Data.Category == "ReleaseResult" && m.Data.Url == "/releases/rel_push" && m.CategoryId == null), "to whoever started it, opening the release, never answered from the notification");
+                AssertTrue(transport.Messages.All(m => m.Body!.StartsWith("Widgets 1.5.0 ", StringComparison.Ordinal) && !m.Body.Contains("the reason", StringComparison.Ordinal)), "names the release and not the reason");
+            }));
+
             cases.Add(CaseAsync("hooks_are_async_and_announce_transitions_once", "Hooks enqueue without blocking; a status is announced once per entry; a failing transport never throws into the caller", async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

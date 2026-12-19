@@ -18,7 +18,7 @@ import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { permissionName } from '../lib/approvals';
 import { standingOrderHref, TRIGGERS_PATH } from '../lib/standingOrders';
-import { GITHUB_EVENTS, INTAKE_ACTION_TEXT, TRIGGER_KIND_TEXT, TRIGGER_TARGET_TEXT, webhookUrl } from '../lib/triggers';
+import { GITHUB_EVENTS, INTAKE_ACTION_TEXT, TRIGGER_KIND_TEXT, TRIGGER_TARGET_TEXT, isPrivateAddress, webhookUrl } from '../lib/triggers';
 import { useEmployeeName } from '../lib/useEmployeeNames';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { usePlaceNames } from '../lib/usePlaceNames';
@@ -115,6 +115,7 @@ export default function TriggerDetail() {
         <section className="card" aria-labelledby="trigger-address">
           <h3 id="trigger-address">{t('Where to send')}</h3>
           <p className="card-address"><code>{url}</code> <CopyButton text={url} /></p>
+          {isPrivateAddress(url) && <p>{t('Only this computer or its network can reach this address. A sender elsewhere needs the public address of this Admiral, or the address the proxy gives it.')} <a href="https://github.com/jchristn/Armada/blob/main/docs/TRIGGERS.md#through-the-proxy" target="_blank" rel="noopener noreferrer">{t('Find the address to use')}</a></p>}
           <p>{trigger.hasSigningSecret ? t('Every delivery is signed with the signing secret. Armada showed it once and does not show it again.') : t('This trigger has no signing secret, so it refuses every delivery. Make one.')} {admin && <button type="button" className="btn btn-sm" onClick={() => (trigger.hasSigningSecret ? setAsking('rotate') : void change({ rotateSecret: true }, t('There is a new signing secret.')))}>{t('New signing secret')}</button>}</p>
           {trigger.kind === 'GitHub' ? (
             <>
