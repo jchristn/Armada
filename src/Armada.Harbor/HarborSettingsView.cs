@@ -31,6 +31,9 @@ namespace Armada.Harbor
         private readonly TextBox _AccessKey = new TextBox { PasswordChar = '\u2022', PlaceholderText = "None: no sign-in (same-computer Admiral only)" };
         private readonly TextBox _Secret = new TextBox { PasswordChar = '\u2022', PlaceholderText = "None" };
         private readonly Button _Pair;
+        private readonly Button _Unpair;
+        private readonly TextBlock _PairMessage = new TextBlock { TextWrapping = TextWrapping.Wrap, IsVisible = false };
+        private readonly TextBlock _PairedState = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
         private readonly CheckBox _ShowSecrets = new CheckBox { Content = "Show" };
         private readonly TextBox _Capabilities = new TextBox { PlaceholderText = "git" };
         private readonly NumericUpDown _Heartbeat = new NumericUpDown { Minimum = 0, Maximum = 600000, Increment = 1000, FormatString = "0", MinWidth = 180, HorizontalAlignment = HorizontalAlignment.Left };
@@ -78,8 +81,15 @@ namespace Armada.Harbor
                 _Secret.PasswordChar = mask;
             };
             _Pair = HarborUi.Button("Pair This Harbor...", () => _ = PairAsync(), "Sign in to the Admiral and let it give this Harbor its own credential");
-            _Pair.HorizontalAlignment = HorizontalAlignment.Left;
-            AddField(connection, "Pair", _Pair, "Sign in once with your Armada account. The Admiral creates a credential for this Harbor only, and Harbor keeps that instead of your session.");
+            _Unpair = HarborUi.Button("Unpair...", () => _ = UnpairAsync(), "Revoke this Harbor's credential on the Admiral, remove it from this computer and disconnect");
+            StackPanel pairing = new StackPanel { Spacing = 8 };
+            pairing.Children.Add(_PairedState);
+            StackPanel pairButtons = HarborUi.ButtonRow();
+            pairButtons.Children.Add(_Pair);
+            pairButtons.Children.Add(_Unpair);
+            pairing.Children.Add(pairButtons);
+            pairing.Children.Add(_PairMessage);
+            AddField(connection, "Pairing", pairing, "Sign in once with your Armada account. The Admiral creates a credential for this Harbor only, and Harbor keeps that instead of your session.");
             AddField(connection, "Access key", keyRow, "This Harbor's own credential. Pairing fills it in. Or create one with: armada token create --kind harbor --harbor <this Harbor's ID>. Needed when the Admiral is on another computer or requires sign-in.");
             AddField(connection, "Secret", _Secret, null, "The secret that goes with the access key, if your credential has one. Leave it empty for a bearer token. Stored on this computer only.");
             AddField(connection, "Tenant ID", _TenantId, "Tenant to register under. The access key decides the tenant.");
@@ -143,6 +153,8 @@ namespace Armada.Harbor
 
         private void OnSessionChanged(object? sender, EventArgs e)
         {
+            ShowPairing();
+
             // The color scheme was saved elsewhere (View > Appearance); show it here without touching other edits.
             HarborAppearanceEnum saved = _Session.Settings.Appearance;
             if (saved == _SavedAppearance) return;
@@ -199,8 +211,10 @@ namespace Armada.Harbor
             _Appearance.SelectedIndex = (int)settings.Appearance;
             _SavedAppearance = settings.Appearance;
             _Loading = false;
+            ShowPairing();
             if (Application.Current is App app) app.ApplyAppearance(settings.Appearance);
             SetMessage(null, false);
+            SetPairMessage(null, false);
         }
 
         private HarborAppSettings Read()
@@ -242,7 +256,7 @@ namespace Armada.Harbor
             // Pairing talks to the address on this page, so what is on the page is saved first.
             if (!_Session.ApplySettings(Read(), out List<string> errors))
             {
-                SetMessage(String.Join("\n", errors), true);
+                SetPairMessage(String.Join("\n", errors), true);
                 return;
             }
 
@@ -252,14 +266,14 @@ namespace Armada.Harbor
                 Window? owner = TopLevel.GetTopLevel(this) as Window;
                 if (!await HarborSignInDialog.EnsureAsync(owner, _Session.Person).ConfigureAwait(true))
                 {
-                    SetMessage("Not paired: nobody signed in.", true);
+                    SetPairMessage("Not paired: nobody signed in.", true);
                     return;
                 }
 
                 HarborPairing pairing = await _Session.Person.PairAsync(_Session.Settings.HarborId, _Session.Settings.Name).ConfigureAwait(true);
                 if (pairing.AccessKey == null)
                 {
-                    SetMessage("Not paired. " + pairing.Problem, true);
+                    SetPairMessage("Not paired. " + pairing.Problem, true);
                     return;
                 }
 
@@ -268,17 +282,81 @@ namespace Armada.Harbor
                 paired.Secret = String.Empty;
                 if (!_Session.ApplySettings(paired, out errors))
                 {
-                    SetMessage("Not paired. " + String.Join("\n", errors), true);
+                    SetPairMessage("Not paired. " + String.Join("\n", errors), true);
                     return;
                 }
 
                 Load(_Session.Settings);
-                SetMessage("Paired. This Harbor now connects with its own credential" + (_Session.Window.IsLinkRunning ? "." : ". Choose Connect in the main window."), false);
+                SetPairMessage(_Session.Window.IsLinkRunning ? "The link reconnects with it." : "Choose Connect in the main window.", false);
             }
             finally
             {
                 _Pair.IsEnabled = true;
             }
+        }
+
+        private void ShowPairing()
+        {
+            bool paired = !String.IsNullOrWhiteSpace(_Session.Settings.AccessKey);
+            _PairedState.Text = paired ? "Paired: this Harbor has its own credential." : "Not paired: this Harbor has no credential.";
+            _Pair.Content = paired ? "Pair Again..." : "Pair This Harbor...";
+            _Unpair.IsVisible = paired;
+        }
+
+        private async Task UnpairAsync()
+        {
+            Window? owner = TopLevel.GetTopLevel(this) as Window;
+            int running = _Session.Window.LiveJobIds().Count;
+            string work = running == 0 ? "" : running == 1 ? " One job is running on this computer; the Admiral loses sight of it." : " " + running + " jobs are running on this computer; the Admiral loses sight of them.";
+            if (!await HarborDialog.ConfirmAsync(owner, "Unpair this Harbor?",
+                "The Admiral revokes this Harbor's credential, and Harbor removes it from this computer and disconnects." + work
+                + " No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.",
+                "Unpair").ConfigureAwait(true)) return;
+
+            _Pair.IsEnabled = false;
+            _Unpair.IsEnabled = false;
+            try
+            {
+                if (!await HarborSignInDialog.EnsureAsync(owner, _Session.Person).ConfigureAwait(true))
+                {
+                    await UnpairHereAsync(owner, "Nobody signed in.").ConfigureAwait(true);
+                    return;
+                }
+
+                string? problem = await _Session.Person.UnpairAsync(_Session.Settings.HarborId).ConfigureAwait(true);
+                if (problem != null) await UnpairHereAsync(owner, problem).ConfigureAwait(true);
+                else if (ForgetCredential()) SetPairMessage("The Admiral revoked the credential. Pair again to connect.", false);
+            }
+            finally
+            {
+                _Pair.IsEnabled = true;
+                _Unpair.IsEnabled = true;
+            }
+        }
+
+        private async Task UnpairHereAsync(Window? owner, string problem)
+        {
+            // The Admiral may be gone for good; then its credential must still be removable from this computer.
+            bool forget = await HarborDialog.ConfirmAsync(owner, "Remove the credential from this computer only?",
+                problem + " The Admiral still accepts the credential until you revoke it on the dashboard, in Settings > Access.", "Remove Here Only").ConfigureAwait(true);
+            if (!forget) SetPairMessage("Still paired. " + problem, true);
+            else if (ForgetCredential()) SetPairMessage("Removed from this computer only. Revoke the credential on the dashboard, in Settings > Access.", true);
+        }
+
+        private bool ForgetCredential()
+        {
+            _Session.Window.Disconnect();
+            HarborAppSettings unpaired = _Session.Settings.Clone();
+            unpaired.AccessKey = String.Empty;
+            unpaired.Secret = String.Empty;
+            if (!_Session.ApplySettings(unpaired, out List<string> errors))
+            {
+                SetPairMessage("The credential is still on this computer. " + String.Join("\n", errors), true);
+                return false;
+            }
+
+            Load(_Session.Settings);
+            return true;
         }
 
         private async Task RestorePreviousAsync()
@@ -356,6 +434,13 @@ namespace Armada.Harbor
             SettingsFileStore.WriteIfMissing(HarborAppSettings.DefaultPath(), _Session.Settings.Save);
             if (!PlatformShell.Reveal(HarborAppSettings.DefaultPath(), out string? error))
                 SetMessage("Could not show the file: " + error, true);
+        }
+
+        private void SetPairMessage(string? text, bool isError)
+        {
+            // Beside the buttons: the message at the end of the page is out of sight from there.
+            HarborUi.SetMessage(_PairMessage, text, isError);
+            _PairMessage.IsVisible = !String.IsNullOrEmpty(text);
         }
 
         private void SetMessage(string? text, bool isError)

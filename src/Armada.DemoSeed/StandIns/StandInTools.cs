@@ -2,6 +2,7 @@ namespace Armada.DemoSeed.StandIns
 {
     using System;
     using System.IO;
+    using System.Net.Http;
     using System.Text.Json;
     using System.Text.Json.Nodes;
     using System.Text.RegularExpressions;
@@ -14,6 +15,9 @@ namespace Armada.DemoSeed.StandIns
     public sealed class StandInTools : IDisposable
     {
         private static readonly Regex _Url = new Regex("url\\s*[=:]\\s*\"(http[^\"]+)\"", RegexOptions.Compiled);
+
+        private const int _Attempts = 60;
+        private static readonly TimeSpan _Wait = TimeSpan.FromSeconds(2);
 
         private readonly McpToolClient? _Client;
         private readonly StandInVoice _Voice;
@@ -68,19 +72,8 @@ namespace Armada.DemoSeed.StandIns
         public async Task<McpToolCallResult> CallAsync(string tool, object arguments)
         {
             if (_Client == null) throw new InvalidOperationException("This launch has no Armada tools, so it cannot call " + tool + ".");
-            if (!_Ready) await _Client.InitializeAsync().ConfigureAwait(false);
-            _Ready = true;
             string json = JsonSerializer.Serialize(arguments);
-            McpToolCallResult result;
-            try
-            {
-                result = await _Client.CallToolResultAsync(tool, json).ConfigureAwait(false);
-            }
-            catch (McpClientException ex)
-            {
-                throw new InvalidOperationException(tool + ": " + ex.Message, ex);
-            }
-
+            McpToolCallResult result = await ThroughRestartAsync(_Client, tool, json).ConfigureAwait(false);
             _Voice.Called(tool, json, McpToolClient.RenderResultText(result), !result.IsError);
             return result;
         }
@@ -89,6 +82,28 @@ namespace Armada.DemoSeed.StandIns
         public void Dispose()
         {
             _Client?.Dispose();
+        }
+
+        // On a Harbor the agent runs on while the Admiral restarts, and the real CLIs reconnect to their tools.
+        private async Task<McpToolCallResult> ThroughRestartAsync(McpToolClient client, string tool, string json)
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    if (!_Ready) await client.InitializeAsync().ConfigureAwait(false);
+                    _Ready = true;
+                    return await client.CallToolResultAsync(tool, json).ConfigureAwait(false);
+                }
+                catch (HttpRequestException) when (attempt < _Attempts)
+                {
+                    await Task.Delay(_Wait).ConfigureAwait(false);
+                }
+                catch (McpClientException ex)
+                {
+                    throw new InvalidOperationException(tool + ": " + ex.Message, ex);
+                }
+            }
         }
     }
 }

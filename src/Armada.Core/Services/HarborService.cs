@@ -318,6 +318,14 @@ namespace Armada.Core.Services
                     throw new UnauthorizedAccessException("Harbor " + harborId + " is registered to a different identity; delete the Harbor or link with its owner's credential.");
                 }
 
+                if (linking != null && String.IsNullOrEmpty(existing.TenantId) && String.IsNullOrEmpty(existing.UserId) && await IsOnlyTenantAsync(linking.TenantId, token).ConfigureAwait(false))
+                {
+                    // A Harbor on the Admiral's machine connects before anybody pairs it, so it registers without an owner.
+                    // Who pairs it owns it. Where there are more tenants it serves them all, and stays as it is.
+                    existing.TenantId = linking.TenantId;
+                    existing.UserId = linking.Id;
+                }
+
                 existing.Name = name;
                 existing.ProtocolVersion = protocolVersion;
                 existing.OsPlatform = osPlatform;
@@ -386,6 +394,12 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        private async Task<bool> IsOnlyTenantAsync(string tenantId, CancellationToken token)
+        {
+            List<TenantMetadata> tenants = await _Database.Tenants.EnumerateAsync(token).ConfigureAwait(false);
+            return tenants.All(tenant => String.Equals(tenant.Id, tenantId, StringComparison.Ordinal) || String.Equals(tenant.Id, Constants.SystemTenantId, StringComparison.Ordinal));
+        }
 
         private static bool IsVisible(AuthContext auth, Harbor harbor)
         {

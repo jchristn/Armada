@@ -308,7 +308,15 @@ Cancel stops it. The probe is `Armada.Core.Connectivity.UrlProbe`.
 first. Harbor saves the page, asks you to sign in if nobody is signed in, asks for your password again when your last
 proof of presence is too old, and has the Admiral create a credential for this Harbor ID in your name, so you become the
 Harbor's owner. It then stores the credential as the access key and reconnects. The credential is never shown. Pair again
-to replace it, and revoke the old one on the dashboard (**Settings > Access**).
+to replace it, and revoke the old one on the dashboard (**Settings > Access**). A Harbor on the Admiral's machine that
+connected before it was paired has no owner; where the Admiral has one tenant, pairing as a global administrator makes it
+yours, and from then on it connects only with its credential.
+
+**Unpair...** (beside it, while this Harbor has a credential) revokes every credential of this Harbor ID on the Admiral in
+your name, removes the access key from this computer and disconnects. The Harbor ID, its logs and its history stay, so you can
+pair again. When nobody signs in or the Admiral cannot be reached, Harbor offers to remove the access key from this computer
+only; revoke the credential on the dashboard then. A credential that is revoked or disabled on the dashboard ends the
+Harbor's link within half a minute, and the Harbor says that its credential is not valid.
 
 **Restarting the Admiral requires an administrator.** Restart Admiral sends `POST /api/v1/server/restart`, which the
 Admiral allows only for a global administrator. A Harbor credential is not one, so sign in on this tab first. Harbor asks
