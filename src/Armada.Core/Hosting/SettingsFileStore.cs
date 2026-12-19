@@ -5,6 +5,7 @@ namespace Armada.Core.Hosting
     using System.Globalization;
     using System.IO;
     using System.Text;
+    using System.Text.Json;
 
     /// <summary>
     /// Writes settings files safely for an editor: the new text goes to a temporary file in the same directory and
@@ -173,6 +174,47 @@ namespace Armada.Core.Hosting
                     // A leftover temporary file has the same access mode as the settings file.
                 }
             }
+        }
+
+        /// <summary>
+        /// Read a settings file that somebody may have edited by hand. Nothing falls back to defaults: the caller says
+        /// what is wrong and keeps the settings it has.
+        /// </summary>
+        /// <typeparam name="T">Type of the settings.</typeparam>
+        /// <param name="path">Settings file.</param>
+        /// <param name="error">Why it could not be read, or null.</param>
+        /// <returns>The settings, or null when the file could not be read.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when path is null or empty.</exception>
+        public static T? TryRead<T>(string path, out string? error) where T : class
+        {
+            if (String.IsNullOrWhiteSpace(path)) throw new ArgumentNullException(nameof(path));
+            try
+            {
+                T? loaded = JsonSerializer.Deserialize<T>(File.ReadAllText(path));
+                error = loaded == null ? "the file is empty" : null;
+                return loaded;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException)
+            {
+                error = ex.Message;
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Write a settings file only when there is none, so a file somebody is editing is never written over.
+        /// </summary>
+        /// <param name="path">Settings file.</param>
+        /// <param name="write">Writes the file.</param>
+        /// <returns>True when it was written.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static bool WriteIfMissing(string path, Action write)
+        {
+            if (String.IsNullOrWhiteSpace(path)) throw new ArgumentNullException(nameof(path));
+            if (write == null) throw new ArgumentNullException(nameof(write));
+            if (File.Exists(path)) return false;
+            write();
+            return true;
         }
 
         /// <summary>

@@ -293,7 +293,7 @@ namespace Armada.Core.Services
         // A verification that passes ends as Succeeded, so there must be a deploy that worked to verify.
         private async Task RequireDeployedAsync(Deployment deployment, CancellationToken token)
         {
-            if (deployment.Status == DeploymentStatusEnum.Succeeded || deployment.Status == DeploymentStatusEnum.VerificationFailed) return;
+            if (DeploymentActs.CanVerify(deployment.Status)) return;
             if (deployment.Status == DeploymentStatusEnum.Failed && deployment.DeployCheckRunId != null && deployment.RollbackCheckRunId == null)
             {
                 // The deploy worked and its verification was cut off.
@@ -322,7 +322,7 @@ namespace Armada.Core.Services
         {
             Deployment deployment = await ReadAsync(auth, id, token).ConfigureAwait(false)
                 ?? throw new KeyNotFoundException("Deployment not found.");
-            if (deployment.Status == DeploymentStatusEnum.PendingApproval || deployment.Status == DeploymentStatusEnum.Denied || deployment.Status == DeploymentStatusEnum.RolledBack)
+            if (!DeploymentActs.CanRollBack(deployment.Status))
                 throw new InvalidOperationException("There is no deploy to roll back (status " + deployment.Status + ").");
             if (String.IsNullOrWhiteSpace(deployment.VesselId) || String.IsNullOrWhiteSpace(deployment.EnvironmentName))
                 throw new InvalidOperationException("Deployment is missing required vessel or environment links.");
@@ -519,11 +519,13 @@ namespace Armada.Core.Services
             bool executing = deployment.Status == DeploymentStatusEnum.Running || deployment.Status == DeploymentStatusEnum.RollingBack;
             if (!executing && deployment.VerificationStatus != DeploymentVerificationStatusEnum.Running) return false;
             if (deployment.VerificationStatus == DeploymentVerificationStatusEnum.Running) deployment.VerificationStatus = DeploymentVerificationStatusEnum.NotRun;
-            string what = !executing ? "The verification" : deployment.Status == DeploymentStatusEnum.RollingBack ? "The rollback" : "The deployment";
-            deployment.Summary = what + " did not finish. " + reason + (executing ? " Check the environment before you go on." : " Verify again.");
+            // The deploy check is stored only when the deploy worked, so what was cut off is its verification.
+            bool deployed = deployment.Status == DeploymentStatusEnum.Running && deployment.DeployCheckRunId != null;
+            string what = !executing || deployed ? "The verification" : deployment.Status == DeploymentStatusEnum.RollingBack ? "The rollback" : "The deployment";
+            deployment.Summary = what + " did not finish. " + reason + (executing && !deployed ? " Check the environment before you go on." : " Verify again.");
             if (executing)
             {
-                deployment.Status = DeploymentStatusEnum.Failed;
+                deployment.Status = deployed ? DeploymentStatusEnum.VerificationFailed : DeploymentStatusEnum.Failed;
                 deployment.CompletedUtc = DateTime.UtcNow;
             }
 

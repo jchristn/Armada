@@ -114,14 +114,11 @@ namespace Armada.Core.Services
                     bool provesReset = identityProven && fixedReset && account!.ProbeStartedUtc >= resetUtc;
                     if ((provesExecution || provesReset) && account != null)
                     {
-                        string? custom = captain?.UsageCaptureMode == UsageCaptureModeEnum.Custom ? account.ConfigurationRevision : null;
-                        string? fingerprint = captain == null ? null : UsageAccountResolver.CaptureFingerprint(captain);
-                        string revision = UsageAccountResolver.ConfigurationRevision(account.HostId, account.Runtime, fingerprint);
-                        string group = UsageAccountResolver.GroupKey(row.TenantId, account.HostId, account.Runtime, fingerprint);
+                        string? custom = null;
+                        bool captured = captain != null && UsageAccountResolver.IsCapturedFor(row.TenantId, account, captain.UsageCaptureMode, captain.UsageCaptureCommand, captain.LoginId, out custom);
                         // A deleted captain's configuration can no longer be checked; the reservation's own membership already
                         // proves the account, so the capture only has to be fresh and of the same window.
-                        bool sameConfiguration = deletedCaptain || captain!.Runtime == account.Runtime && account.ConfigurationRevision == revision
-                            && account.CaptureContextKey == UsageAccountResolver.CaptureContextKey(group, revision);
+                        bool sameConfiguration = deletedCaptain || captured && captain!.Runtime == account.Runtime;
                         List<UsageWindow> matches = UsageWindowsJson.Deserialize(account.WindowsJson)
                             .Where(w => w != null && (UsageBudgetIdentity.WindowKey(w, custom) == row.WindowKey
                                 || deletedCaptain && UsageBudgetIdentity.WindowKey(w, account.ConfigurationRevision) == row.WindowKey)).ToList();
