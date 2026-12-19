@@ -169,7 +169,7 @@ namespace Armada.Tui.Screens.Configuration
         {
             List<ActionMenuItem> items = base.RowActions(row);
             int json = items.FindIndex(i => i.Key == ActionMenuItem.JsonKey);
-            items.Insert(Math.Max(0, json), new ActionMenuItem("Duplicate", () => WorkflowProfileForms.Duplicate(Context, row)));
+            items.Insert(Math.Max(0, json), new ActionMenuItem("Duplicate|verb", () => WorkflowProfileForms.Duplicate(Context, row)));
             return items;
         }
 
@@ -178,7 +178,7 @@ namespace Armada.Tui.Screens.Configuration
         {
             return new List<ArmadaCommand>
             {
-                Cmd(CommandPrefix + ".duplicate", "Duplicate", () => { if (Grid.Current != null) WorkflowProfileForms.Duplicate(Context, Grid.Current); }, () => Grid.Current != null)
+                Cmd(CommandPrefix + ".duplicate", "Duplicate|verb", () => { if (Grid.Current != null) WorkflowProfileForms.Duplicate(Context, Grid.Current); }, () => Grid.Current != null)
             };
         }
 

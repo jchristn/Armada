@@ -203,7 +203,7 @@ export default function Fleets() {
         <ActionMenu id={`fleet-${f.id}`} items={[
           { label: 'View Detail', title: 'Open the fleet page with its vessels and settings.', onClick: () => navigate(`/fleets/${f.id}`) },
           { label: 'Edit', title: 'Change the fleet name, description or default pipeline.', onClick: () => openEdit(f) },
-          { label: 'Duplicate', title: 'Create a new fleet with the same description and default pipeline. Vessels are not copied.', onClick: () => void handleDuplicate(f) },
+          { label: 'Duplicate|verb', title: 'Create a new fleet with the same description and default pipeline. Vessels are not copied.', onClick: () => void handleDuplicate(f) },
           { label: 'View JSON', title: 'Show the raw fleet record as JSON.', onClick: () => setJsonData({ open: true, title: `${t('Fleet')}: ${f.name}`, data: f }) },
           { label: 'Delete', title: 'Delete the fleet after you confirm. Its vessels are kept and left without a fleet.', danger: true, onClick: () => handleDelete(f.id, f.name) },
         ]} />

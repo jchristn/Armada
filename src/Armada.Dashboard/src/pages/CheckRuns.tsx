@@ -331,7 +331,7 @@ export default function CheckRuns() {
         <ActionMenu
           id={`check-run-${run.id}`}
           items={[
-            { label: 'Open', title: 'Open the check run with its full output, parsed results, and artifacts.', onClick: () => navigate(`/checks/${run.id}`) },
+            { label: 'Open|verb', title: 'Open the check run with its full output, parsed results, and artifacts.', onClick: () => navigate(`/checks/${run.id}`) },
             {
               label: 'Draft Release',
               title: 'Start a new release prefilled with this check run and its mission and voyage as evidence.',

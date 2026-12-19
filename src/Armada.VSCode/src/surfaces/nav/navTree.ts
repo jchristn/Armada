@@ -88,7 +88,7 @@ export class NavTreeProvider implements vscode.TreeDataProvider<NavNode>, vscode
       item.id = `nav:page:${page.route}`;
       item.iconPath = new vscode.ThemeIcon(page.icon);
       item.tooltip = page.tooltip ? `${t(page.label)}: ${t(page.tooltip)}` : t(page.label);
-      item.command = { command: OPEN_PAGE, title: t('Open'), arguments: [page.route] };
+      item.command = { command: OPEN_PAGE, title: t('Open|verb'), arguments: [page.route] };
       item.contextValue = 'armadaNavPage';
       return item;
     }
@@ -99,7 +99,7 @@ export class NavTreeProvider implements vscode.TreeDataProvider<NavNode>, vscode
     item.iconPath = new vscode.ThemeIcon(hub.icon);
     item.tooltip = hub.section ? `${t(hub.label)} (${t(hub.section)}): ${t(hub.tooltip)}` : t(hub.tooltip);
     // Clicking a hub opens its dashboard page; the arrow lists its tabs.
-    item.command = { command: OPEN_PAGE, title: t('Open'), arguments: [hub.route] };
+    item.command = { command: OPEN_PAGE, title: t('Open|verb'), arguments: [hub.route] };
     const count = this._Counts[hub.key]?.();
     item.description = count ? String(count) : undefined;
     item.contextValue = `armadaNav armadaNav.hub.${hub.key}`;

@@ -82,7 +82,7 @@ namespace Armada.Tui.Screens.Build
 
             RowActions.Add(new OpsAction<Fleet>("view", "View Detail", f => OpenRow(f), "o"));
             RowActions.Add(new OpsAction<Fleet>("edit", "Edit", f => FleetForm.Open(this, f, Pipelines, x => Refresh()), "e"));
-            RowActions.Add(new OpsAction<Fleet>("duplicate", "Duplicate", Duplicate, "u"));
+            RowActions.Add(new OpsAction<Fleet>("duplicate", "Duplicate|verb", Duplicate, "u"));
             RowActions.Add(new OpsAction<Fleet>("json", "View JSON", f => ShowJson(Tr("Fleet") + ": " + f.Name, f), "j"));
             RowActions.Add(new OpsAction<Fleet>("copy-id", "Copy ID", f => Copy(f.Id, "Fleet ID"), "y"));
             OpsAction<Fleet> delete = new OpsAction<Fleet>("delete", "Delete", Delete, "del");

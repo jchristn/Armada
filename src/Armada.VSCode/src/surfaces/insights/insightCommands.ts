@@ -51,7 +51,7 @@ async function exportView(name: InsightPageName, range: string): Promise<void> {
   if (!target) return;
   const text = format.json ? JSON.stringify(await exportInsightsJson(view, { range }), null, 2) : await exportInsights(view, { range });
   await vscode.workspace.fs.writeFile(target, new TextEncoder().encode(text));
-  const open = t('Open');
+  const open = t('Open|verb');
   if ((await vscode.window.showInformationMessage(`Armada: ${tf('{{name}} is saved.', { name: target.path.slice(target.path.lastIndexOf('/') + 1) })}`, open)) === open) await vscode.commands.executeCommand('vscode.open', target);
 }
 

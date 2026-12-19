@@ -120,7 +120,7 @@ namespace Armada.Tui.Screens.Organization
             StandingOrderDialogs dialogs = new StandingOrderDialogs(Context);
             List<ActionMenuItem> items = new List<ActionMenuItem>
             {
-                new ActionMenuItem("Open", () => OnActivate(row), "Enter"),
+                new ActionMenuItem("Open|verb", () => OnActivate(row), "Enter"),
                 new ActionMenuItem("Edit", () => dialogs.Open(row, _ => Refresh()), "e")
             };
             if (CanWake(row)) items.Add(new ActionMenuItem("Wake now", () => dialogs.Wake(row, Refresh), "k"));

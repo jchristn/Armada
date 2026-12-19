@@ -267,8 +267,8 @@ export default function ProjectProfiles() {
           <ActionMenu
             id={`project-profile-${profile.id}`}
             items={[
-              { label: 'Open', title: 'Open the full editor, including employee overrides.', onClick: () => navigate(`/project-profiles/${profile.id}`) },
-              { label: 'Duplicate', title: 'Edit a new copy before saving, including its employee overrides.', onClick: () => openDuplicate(profile) },
+              { label: 'Open|verb', title: 'Open the full editor, including employee overrides.', onClick: () => navigate(`/project-profiles/${profile.id}`) },
+              { label: 'Duplicate|verb', title: 'Edit a new copy before saving, including its employee overrides.', onClick: () => openDuplicate(profile) },
               ...(canEditRow ? [{ label: 'Edit', title: 'Quick edit of the name, scope, pipeline, workflow profile and skills. Use Open for employee overrides.', onClick: () => openEdit(profile) }] : []),
               { label: 'View JSON', title: 'Show this profile\'s full record as JSON, as the API returns it.', onClick: () => setJsonData({ open: true, title: profile.name, data: profile }) },
               ...(canEditRow ? [{ label: 'Delete', danger: true as const, title: 'Permanently delete this profile. Vessels using it fall back to their fleet or global profile. You confirm first.', onClick: () => handleDelete(profile) }] : []),

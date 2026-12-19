@@ -87,7 +87,7 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("run", "Run", () => { if (Entity != null) PipelineForms.Run(Context, Entity, _Vessels); }, () => Entity != null && CanManage() && Entity.Stages.Count > 0, "r");
             AddJsonAction();
             AddAction("edit", "Edit stages", () => { if (Entity != null) PipelineForms.Open(Context, Entity, true, n => Reload()); }, () => Entity != null && CanManage(), "e");
-            AddAction("duplicate", "Duplicate", () => { if (Entity != null) PipelineForms.Duplicate(Context, Entity); }, () => Entity != null);
+            AddAction("duplicate", "Duplicate|verb", () => { if (Entity != null) PipelineForms.Duplicate(Context, Entity); }, () => Entity != null);
             AddAction("delete", "Delete", RequestDelete, () => Entity != null && !Entity.IsBuiltIn && CanManage(), "delete");
         }
 
@@ -103,7 +103,7 @@ namespace Armada.Tui.Screens.Configuration
             Stages.AddColumn(new GridColumn<PipelineStage>("order", "Order", s => s.Order.ToString(CultureInfo.InvariantCulture)) { Width = 6 });
             Stages.AddColumn(new GridColumn<PipelineStage>("employee", "Employee Name", s => s.EmployeeName) { Weight = 2 });
             Stages.AddColumn(new GridColumn<PipelineStage>("optional", "Optional", s => s.IsOptional ? T("Yes") : T("No")) { Width = 9 });
-            Stages.AddColumn(new GridColumn<PipelineStage>("review", "Review", s => s.RequiresReview ? T("Required") : T("None")) { Width = 10, Style = (s, t) => s.RequiresReview ? t.Warning : t.Muted });
+            Stages.AddColumn(new GridColumn<PipelineStage>("review", "Review|noun", s => s.RequiresReview ? T("Required") : T("None")) { Width = 10, Style = (s, t) => s.RequiresReview ? t.Warning : t.Muted });
             Stages.AddColumn(new GridColumn<PipelineStage>("deny", "On Deny", s => s.RequiresReview ? PipelineForms.DenyLabel(Context, s.ReviewDenyAction) : "-") { Width = 14 });
             Stages.AddColumn(new GridColumn<PipelineStage>("target", "Target", s => CaptainTargetText.Describe(Context.Loc, s.CaptainTarget)) { Weight = 2 });
             Stages.AddColumn(new GridColumn<PipelineStage>("description", "Description", s => EntityUi.Dash(s.Description)) { Weight = 3 });
@@ -149,7 +149,7 @@ namespace Armada.Tui.Screens.Configuration
             Flow.Text = ordered.Count == 0 ? T("No stages defined.") : String.Join("  ->  ", ordered.Select((s, i) =>
                 T("Stage") + " " + (i + 1).ToString(CultureInfo.InvariantCulture) + ": " + s.EmployeeName
                 + (s.IsOptional ? " [" + T("Optional") + "]" : "")
-                + (s.RequiresReview ? " [" + T("Review") + "]" : "")));
+                + (s.RequiresReview ? " [" + T("Review|noun") + "]" : "")));
             Stages.SetLocalRows(ordered);
         }
 

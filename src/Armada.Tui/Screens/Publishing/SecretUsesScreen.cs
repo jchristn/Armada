@@ -40,7 +40,7 @@ namespace Armada.Tui.Screens.Publishing
             Grid.AddColumn(new GridColumn<SecretUse>("vessel", "Vessel", u => u.VesselId == null ? "-" : _Names.Vessels.TryGetValue(u.VesselId, out string? name) ? name : u.VesselId) { Weight = 2, MinWidth = 10 });
             Grid.AddColumn(new GridColumn<SecretUse>("host", "Host", u => SecretText.Host(Context.Loc, u.HarborId, _Names.Harbors)) { Weight = 1, MinWidth = 11 });
             Grid.AddColumn(new GridColumn<SecretUse>("ended", "Run ended", u => u.EndedUtc.HasValue ? ScreenOps.Relative(Context, u.EndedUtc) : Context.Loc.T("Still running")) { Width = 13, Style = (u, t) => u.EndedUtc.HasValue ? t.Muted : t.Info });
-            Grid.AddColumn(new GridColumn<SecretUse>("run", "Run", u => u.RunId) { Width = 30, DefaultVisible = false, Style = (u, t) => t.Code });
+            Grid.AddColumn(new GridColumn<SecretUse>("run", "Run|noun", u => u.RunId) { Width = 30, DefaultVisible = false, Style = (u, t) => t.Code });
             Grid.EmptyText = "No run has received a secret yet.";
             Grid.MultiSelect = false;
             Grid.Loader = LoadAsync;

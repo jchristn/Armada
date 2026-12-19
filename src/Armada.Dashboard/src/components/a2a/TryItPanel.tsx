@@ -93,7 +93,7 @@ export default function TryItPanel({ employee }: { employee: Employee }) {
           </label>
         )}
         <div className="form-actions">
-          <button type="submit" className="btn btn-primary" disabled={busy || !text.trim()}>{busy ? t('Waiting...') : answering ? t('Answer') : t('Send')}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy || !text.trim()}>{busy ? t('Waiting...') : answering ? t('Answer|verb') : t('Send')}</button>
           {busy && <button type="button" className="btn" onClick={() => abort.current?.abort()} title={t('The task goes on. You find it under Activity, Tasks.')}>{t('Stop watching')}</button>}
         </div>
       </form>

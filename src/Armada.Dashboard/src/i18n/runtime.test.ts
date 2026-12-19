@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { translateSubtree, translateText, type I18nCatalog } from './runtime';
 
@@ -102,5 +103,31 @@ describe('rendered-text patterns never recurse on their own templates', () => {
   it('still uses the catalog template when the locale has one', () => {
     const full: I18nCatalog = { defaultLocale: 'en', supportedLocales: [], locales: { de: { phrases: { 'Copy {{title}} HTTP config to clipboard': '{{title}} HTTP-Konfiguration kopieren' } } } };
     expect(translateText('de', 'Copy Claude Code HTTP config to clipboard', full)).toBe('Claude Code HTTP-Konfiguration kopieren');
+  });
+});
+
+describe('a word with two uses', () => {
+  const words: I18nCatalog = { defaultLocale: 'en', supportedLocales: [], locales: { de: { phrases: { Open: 'Offen', 'Open|verb': '\u00d6ffnen' } }, fr: { phrases: {} } } };
+
+  it('has a translation for the action and one for the state', () => {
+    expect(translateText('de', 'Open|verb', words)).toBe('\u00d6ffnen');
+    expect(translateText('de', 'Open', words)).toBe('Offen');
+  });
+
+  it('is the plain word in English and where a locale has no translation', () => {
+    expect(translateText('en', 'Open|verb', words)).toBe('Open');
+    expect(translateText('en', 'Open|verb', null)).toBe('Open');
+    expect(translateText('fr', 'Open|verb', words)).toBe('Open');
+  });
+
+  it('leaves other text with a bar alone', () => {
+    expect(translateText('en', 'a|verb Open|other Needs|verb list', null)).toBe('a|verb Open|other Needs|verb list');
+  });
+
+  it('is in every language of the shipped catalog', () => {
+    const shipped = JSON.parse(readFileSync('../Armada.Core/Resources/i18n/armada.json', 'utf8')) as I18nCatalog;
+    const uses = (locale: string) => [...Object.keys(shipped.locales![locale].phrases ?? {}), ...Object.keys(shipped.locales![locale].terms ?? {})].filter((key) => /\|(verb|noun|work)$/.test(key)).sort();
+    expect(uses('de')).toContain('Open|verb');
+    for (const locale of Object.keys(shipped.locales!)) expect(uses(locale)).toEqual(uses('de'));
   });
 });

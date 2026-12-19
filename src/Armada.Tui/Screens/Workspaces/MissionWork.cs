@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Workspaces
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Routing;
+    using Armada.Tui.Screens.Feedback;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Operations;
     using Armada.Tui.Screens.Organization;
@@ -13,7 +14,7 @@ namespace Armada.Tui.Screens.Workspaces
     using Armada.Tui.Services;
 
     /// <summary>
-    /// What a mission page says about work of 2.0.0: the files the mission handed in, the directory it works in when it has no
+    /// What a mission page says about work of 2.0.0: the files the mission handed in, what reviewers found in it, the directory it works in when it has no
     /// repository, and why its employee and captain have it. Not thread-safe; use on the UI loop thread.
     /// </summary>
     public class MissionWork
@@ -34,6 +35,16 @@ namespace Armada.Tui.Screens.Workspaces
         /// How many artifacts the mission has.
         /// </summary>
         public long ArtifactCount { get; private set; } = 0;
+
+        /// <summary>
+        /// The newest findings against the mission.
+        /// </summary>
+        public List<Finding> Findings { get; private set; } = new List<Finding>();
+
+        /// <summary>
+        /// How many findings the mission has.
+        /// </summary>
+        public long FindingCount { get; private set; } = 0;
 
         /// <summary>
         /// The scratch workspace of the mission, or null.
@@ -95,6 +106,12 @@ namespace Armada.Tui.Screens.Workspaces
                 ArtifactCount = page?.TotalRecords ?? 0;
                 _Changed();
             });
+            ScreenOps.Quiet(_Context, () => _Context.Client.Findings.EnumerateAsync(new FindingEnumerateRequest { MissionId = _MissionId, MaxResults = MaxListed }), page =>
+            {
+                Findings = page?.Objects ?? new List<Finding>();
+                FindingCount = page?.TotalRecords ?? 0;
+                _Changed();
+            });
             if (mission.WorkspaceKind != WorkspaceKindEnum.Scratch) return;
             ScreenOps.Quiet(_Context, () => _Context.Client.ScratchWorkspaces.EnumerateAsync(new EnumerationQuery { MissionId = _MissionId, MaxResults = 1 }), page =>
             {
@@ -104,7 +121,7 @@ namespace Armada.Tui.Screens.Workspaces
         }
 
         /// <summary>
-        /// Add the files and the directory to the mission page.
+        /// Add the files, the directory and the findings to the mission page.
         /// </summary>
         /// <param name="doc">Document.</param>
         /// <param name="mission">Mission.</param>
@@ -126,6 +143,15 @@ namespace Armada.Tui.Screens.Workspaces
             {
                 doc.Section("Artifacts");
                 doc.Note(Finished(mission.Status) ? "This mission handed in no file." : "The answer appears here when it is handed in.");
+            }
+
+            if (Findings.Count > 0)
+            {
+                doc.Section("What reviewers found");
+                foreach (Finding finding in Findings) doc.Text("  " + FeedbackText.FindingSign + " " + LongText.Start(finding.Scenario, 120) + "  " + doc.Loc.T(FeedbackText.Outcome(finding)));
+                doc.Note(FindingCount > Findings.Count
+                    ? doc.Loc.T("Press F to open all {{count}}.", LocalizationArgs.Of("count", _Context.Loc.FormatNumber(FindingCount)))
+                    : doc.Loc.T(Findings.Count == 1 ? "Press F to open it." : "Press F to open them."));
             }
 
             return doc;
@@ -151,6 +177,15 @@ namespace Armada.Tui.Screens.Workspaces
         public void OpenArtifacts()
         {
             _Context.Navigate(ArtifactCount == 1 && Artifacts.Count == 1 ? TabLinks.Artifact(Artifacts[0].Id) : TabLinks.MissionArtifacts(_MissionId));
+        }
+
+        /// <summary>
+        /// Open the findings: the only one, or the list of the mission's lineage.
+        /// </summary>
+        /// <param name="mission">Mission, or null.</param>
+        public void OpenFindings(Mission? mission)
+        {
+            _Context.Navigate(FindingCount == 1 && Findings.Count == 1 ? FeedbackLinks.Finding(Findings[0].Id) : FeedbackLinks.Feedback("findings", mission?.LineageId));
         }
 
         /// <summary>

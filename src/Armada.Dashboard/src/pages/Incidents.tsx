@@ -280,7 +280,7 @@ export default function Incidents() {
           id={`incident-${incident.id}`}
           items={[
             ...(canManage ? [{ label: 'Duplicate', title: 'Edit a fresh incident with the same context. Timeline and resolution are not copied.', onClick: () => openDuplicate(incident) }] : []),
-            { label: 'Open', title: 'Open the incident detail page to edit root cause, recovery, and postmortem notes or start a hotfix.', onClick: () => navigate(`/incidents/${incident.id}`, { state: carryState }) },
+            { label: 'Open|verb', title: 'Open the incident detail page to edit root cause, recovery, and postmortem notes or start a hotfix.', onClick: () => navigate(`/incidents/${incident.id}`, { state: carryState }) },
             { label: 'View JSON', title: 'Show the raw incident record as returned by the API.', onClick: () => setJsonData({ open: true, title: incident.title, data: incident }) },
             ...(canManage ? [{ label: 'Delete', title: 'Delete this incident and its saved history. Deployments, checks, and releases are not affected. Cannot be undone.', danger: true as const, onClick: () => handleDelete(incident) }] : []),
           ]}

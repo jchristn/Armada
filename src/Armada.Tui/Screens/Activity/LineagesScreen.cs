@@ -82,7 +82,7 @@ namespace Armada.Tui.Screens.Activity
         {
             return new List<ActionMenuItem>
             {
-                new ActionMenuItem("Open", () => OnActivate(row), "Enter"),
+                new ActionMenuItem("Open|verb", () => OnActivate(row), "Enter"),
                 new ActionMenuItem("Agent Acts", () => Context.Navigate(TabLinks.AgentActs(null, row.Id)))
             }.Concat(base.RowMenu(row));
         }

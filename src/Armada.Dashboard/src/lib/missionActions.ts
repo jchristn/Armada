@@ -4,6 +4,7 @@
  * complete), the landing readiness pill, runtime formatting, and the assignment-blocker titles. Pure: no React.
  */
 import type { LandingPreviewResult, Mission, MissionAssignmentBlockerReason, MissionSummary } from 'armada-ai-client/types/models';
+import { fixed } from './numbers';
 
 /** Statuses offered by the Missions list's status filter and row Transition Status modal. */
 export const MISSION_LIST_STATUSES = ['Pending', 'Blocked', 'Assigned', 'InProgress', 'WaitingForApproval', 'AwaitingAnswer', 'AwaitingAmendment', 'Verifying', 'WorkProduced', 'Testing', 'Review', 'Complete', 'Failed', 'Cancelled'];
@@ -53,7 +54,7 @@ export type MissionTranslate = (text: string, params?: Record<string, string | n
 export function formatMissionDuration(totalRuntimeMs: number | null | undefined, t: MissionTranslate): string {
   if (totalRuntimeMs == null || totalRuntimeMs < 0) return t('N/A');
   const totalSeconds = totalRuntimeMs / 1000;
-  if (totalSeconds < 60) return t('{{seconds}}s', { seconds: totalSeconds.toFixed(1) });
+  if (totalSeconds < 60) return t('{{seconds}}s', { seconds: fixed(totalSeconds, 1) });
 
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);

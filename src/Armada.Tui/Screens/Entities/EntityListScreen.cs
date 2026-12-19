@@ -83,7 +83,7 @@ namespace Armada.Tui.Screens.Entities
             get
             {
                 List<KeyValuePair<string, string>> hints = new List<KeyValuePair<string, string>>();
-                hints.Add(new KeyValuePair<string, string>("Enter", "Open"));
+                hints.Add(new KeyValuePair<string, string>("Enter", "Open|verb"));
                 hints.Add(new KeyValuePair<string, string>(".", "Actions"));
                 hints.Add(new KeyValuePair<string, string>("/", "Filter"));
                 if (HasCreate && CanCreate) hints.Add(new KeyValuePair<string, string>("n", "New"));
@@ -212,7 +212,7 @@ namespace Armada.Tui.Screens.Entities
                 list.Add(Cmd(p + ".new", CreateLabel, OpenCreate, () => CanCreate, "n"));
             }
 
-            ArmadaCommand open = Cmd(p + ".open", "Open", () => WithCurrent(Open), () => Grid.Current != null, "enter");
+            ArmadaCommand open = Cmd(p + ".open", "Open|verb", () => WithCurrent(Open), () => Grid.Current != null, "enter");
             open.Dispatch = false;
             list.Add(open);
             ArmadaCommand menu = Cmd(p + ".menu", "Row actions...", () => WithCurrent(ShowRowMenu), () => Grid.Current != null, ".");
@@ -593,7 +593,7 @@ namespace Armada.Tui.Screens.Entities
         protected virtual List<ActionMenuItem> RowActions(T row)
         {
             List<ActionMenuItem> items = new List<ActionMenuItem>();
-            if (DetailPath(row) != null) items.Add(new ActionMenuItem("Open", () => Open(row), "Enter"));
+            if (DetailPath(row) != null) items.Add(new ActionMenuItem("Open|verb", () => Open(row), "Enter"));
             if (HasEdit && CanEdit(row)) items.Add(new ActionMenuItem("Edit", () => OpenEdit(row), "e"));
             items.Add(new ActionMenuItem("View JSON", () => EntityUi.ShowJson(Context, NameOf(row), row), "j") { Key = ActionMenuItem.JsonKey });
             items.Add(new ActionMenuItem("Copy ID", () => Context.Clipboard.Copy(IdOf(row), "ID"), "y"));

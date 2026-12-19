@@ -76,7 +76,7 @@ namespace Armada.Tui.Screens.Operations
 
             RowActions.Add(new OpsAction<FleetAction>("run", "Run", a => StartRun(a.Id), "r", a => IsTenantAdmin));
             RowActions.Add(new OpsAction<FleetAction>("edit", "Edit", a => FleetActionForm.Open(this, a, true, DefaultTimeout, Saved), "e", a => IsTenantAdmin));
-            RowActions.Add(new OpsAction<FleetAction>("duplicate", "Duplicate", a => FleetActionForm.Open(this, a, false, DefaultTimeout, Saved), "u", a => IsTenantAdmin));
+            RowActions.Add(new OpsAction<FleetAction>("duplicate", "Duplicate|verb", a => FleetActionForm.Open(this, a, false, DefaultTimeout, Saved), "u", a => IsTenantAdmin));
             RowActions.Add(new OpsAction<FleetAction>("json", "View JSON", a => ShowJson(Tr("Fleet action: {{name}}", LocalizationArgs.Of("name", a.Name)), a), "j"));
             RowActions.Add(new OpsAction<FleetAction>("copy-id", "Copy ID", a => Copy(a.Id, "Fleet action ID"), "y"));
             OpsAction<FleetAction> delete = new OpsAction<FleetAction>("delete", "Delete", Delete, "del", a => IsTenantAdmin);

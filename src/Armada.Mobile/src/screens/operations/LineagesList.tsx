@@ -28,7 +28,7 @@ export function LineagesList({ selectedId, onOpen }: { selectedId?: string | nul
       renderItem={(lineage) => (
         <ResourceRow
           title={[t(ROOT_KIND_TEXT[lineage.rootKind] ?? lineage.rootKind), lineage.people.map((person) => people.get(person.userId) ?? person.userId).join(', ')].filter(Boolean).join(': ')}
-          subtitle={[names[lineage.rootEmployeeId ?? ''], t('{{missions}} missions, {{turns}} answers', { missions: lineage.missionCount, turns: lineage.turnCount })].filter(Boolean).join('. ')}
+          subtitle={[names[lineage.rootEmployeeId ?? ''], [t('{count, plural, one {# mission} other {# missions}}', { count: lineage.missionCount }), t('{count, plural, one {# answer} other {# answers}}', { count: lineage.turnCount })].join(', ')].filter(Boolean).join('. ')}
           badge={{ label: t(lineage.state), tone: statusTone(lineage.state) }}
           meta={formatRelativeTime(lineage.lastActivityUtc)}
           selected={lineage.id === selectedId}

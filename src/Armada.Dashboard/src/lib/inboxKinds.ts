@@ -104,7 +104,7 @@ export function inboxActionLabel(t: Translate, item: Pick<InboxItem, 'kind'>): s
   if (item.kind === INBOX_KINDS.selectionBlocked) return t('Open Mission');
   if (item.kind === INBOX_KINDS.releaseApproval || item.kind === INBOX_KINDS.propagationLeft) return t('Open the release');
   if (item.kind === INBOX_KINDS.keyExpiry) return t('Open the key');
-  return t('Open');
+  return t('Open|verb');
 }
 
 /** Stable list key of an inbox item. */

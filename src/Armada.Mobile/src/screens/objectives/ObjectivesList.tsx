@@ -135,7 +135,7 @@ export function ObjectivesList({ embedded = false, testID = 'objectives-list' }:
     if (canManage) {
       items.push({ key: 'up', label: t('Move Up'), icon: 'arrow-up', onPress: () => move(objective, -1) });
       items.push({ key: 'down', label: t('Move Down'), icon: 'arrow-down', onPress: () => move(objective, 1) });
-      items.push({ key: 'duplicate', label: t('Duplicate'), icon: 'copy-outline', onPress: () => duplicate(objective) });
+      items.push({ key: 'duplicate', label: t('Duplicate|verb'), icon: 'copy-outline', onPress: () => duplicate(objective) });
     }
     items.push({ key: 'json', label: t('View JSON'), icon: 'code-slash-outline', onPress: () => setJson(objective) });
     if (canManage) items.push({ key: 'delete', label: t('Delete'), icon: 'trash-outline', tone: 'danger', onPress: () => setConfirmDelete(objective) });

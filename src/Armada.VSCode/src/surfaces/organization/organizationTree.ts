@@ -83,7 +83,7 @@ export function employeeItem(node: OrganizationTreeNode, managerName?: string, e
     advice.length ? `${t(CHANGE_TEXT.advice)}:\n${advice.map((a) => `- ${escapeMarkdown(a.message)} ${escapeMarkdown(a.suggestion)}`).join('\n')}` : '',
   ].filter(Boolean).join('\n\n'));
   item.contextValue = `armadaEmployee armadaEmployee.${employee.status.toLowerCase()}${employee.isBuiltIn ? ' armadaEmployee.builtIn' : ' armadaEmployee.own'}`;
-  item.command = { command: 'armada.employee.open', title: t('Open'), arguments: [employee.id] };
+  item.command = { command: 'armada.employee.open', title: t('Open|verb'), arguments: [employee.id] };
   return item;
 }
 

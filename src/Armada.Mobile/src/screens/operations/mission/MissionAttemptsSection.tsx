@@ -94,8 +94,8 @@ export function MissionFindingsSection({ mission }: { mission: MissionRef }) {
       <View testID="mission-submissions">
         {views.map((v, index) => (
           <View key={`${v.attemptId}-${index}`} style={[styles.row, { borderBottomColor: colors.border }]} testID={`mission-submission-${index}`}>
-            <View style={styles.head} accessible accessibilityLabel={[`${v.employee} · ${t(v.kind)}`, v.outcome].filter(Boolean).join(', ')}>
-              <AppText variant="label" style={styles.flex}>{`${v.employee} · ${t(v.kind)}`}</AppText>
+            <View style={styles.head} accessible accessibilityLabel={[`${v.employee} · ${t(v.kind === 'Plan' ? 'Plan|work' : v.kind)}`, v.outcome].filter(Boolean).join(', ')}>
+              <AppText variant="label" style={styles.flex}>{`${v.employee} · ${t(v.kind === 'Plan' ? 'Plan|work' : v.kind)}`}</AppText>
               {v.outcome ? <StatusBadge label={v.outcome} tone={v.outcome === 'PASS' || v.outcome === 'Completed' ? 'success' : 'warning'} /> : null}
             </View>
             {v.summary ? <AppText selectable>{v.summary}</AppText> : null}

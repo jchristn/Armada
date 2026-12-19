@@ -239,7 +239,7 @@ namespace Armada.Tui.Screens.Delivery
             AddAction("cancel-execution", "Cancel Execution", () => ConfirmStatus(RunbookExecutionStatusEnum.Cancelled), () => SelectedExecution != null);
             AddAction("run-check", "Run Check", LaunchCheck, CanLaunchCheck);
             AddJsonAction();
-            AddAction("duplicate", "Duplicate", () => { if (Entity != null) RunbookForms.Duplicate(Context, Entity, Carry); }, () => Entity != null && CanManage());
+            AddAction("duplicate", "Duplicate|verb", () => { if (Entity != null) RunbookForms.Duplicate(Context, Entity, Carry); }, () => Entity != null && CanManage());
             AddAction("delete", "Delete", RequestDelete, () => Entity != null && CanManage(), "delete");
         }
 

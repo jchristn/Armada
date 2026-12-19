@@ -30,6 +30,7 @@ import {
 } from '../lib/apiExplorer';
 import { buildCatalogOperations, type ApiCatalog } from '../lib/apiExplorer';
 import apiCatalog from '../lib/apiCatalog.generated.json';
+import { fixed } from '../lib/numbers';
 
 function buildApiBaseForDisplay() {
   return getClientBaseUrl() || window.location.origin;
@@ -543,7 +544,7 @@ export default function ApiExplorer() {
                   <p className="text-dim api-response-meta">
                     <span className={`request-status-pill ${response.ok ? 'success' : 'error'}`} title={t('HTTP status returned by the server. 2xx means success; 4xx is a problem with the request; 5xx is a server error.')}>{response.status} {response.statusText}</span>
                     <span className="api-response-badge" title={t('Content type of the response body.')}>{response.contentType || 'n/a'}</span>
-                    <span title={t('Time from sending the request to receiving the full response, measured in this browser.')}>{response.durationMs.toFixed(2)} ms</span>
+                    <span title={t('Time from sending the request to receiving the full response, measured in this browser.')}>{fixed(response.durationMs, 2)} ms</span>
                     <span title={t('Size of the response body.')}>{formatBytes(response.sizeBytes)}</span>
                   </p>
                 )}

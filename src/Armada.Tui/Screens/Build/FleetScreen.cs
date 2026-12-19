@@ -78,7 +78,7 @@ namespace Armada.Tui.Screens.Build
             VesselGrid.Activated += (s, v) => Context.Navigate("/vessels/" + Uri.EscapeDataString(v.Id));
 
             Action("edit", "Edit", Edit, "e", () => Fleet != null, true);
-            Action("duplicate", "Duplicate", Duplicate, "u", () => Fleet != null, true);
+            Action("duplicate", "Duplicate|verb", Duplicate, "u", () => Fleet != null, true);
             Action("json", "View JSON", () => ShowJson(Tr("Fleet: {{name}}", LocalizationArgs.Of("name", Fleet!.Name)), Fleet), "j", () => Fleet != null, true);
             Action("delete", "Delete", Delete, "del", () => Fleet != null, true, true);
             Action("copy-id", "Copy ID", () => Copy(FleetId, "Fleet ID"), "y", () => !ReferenceEquals(CurrentPanel, VesselGrid));
@@ -196,7 +196,7 @@ namespace Armada.Tui.Screens.Build
             else
             {
                 foreach (Vessel v in Vessels) doc.Text(v.Name + "  " + (String.IsNullOrEmpty(v.RepoUrl) ? "-" : v.RepoUrl) + "  [" + (String.IsNullOrEmpty(v.DefaultBranch) ? "main" : v.DefaultBranch) + "]");
-                doc.Note("] " + Tr("Vessels") + ": Enter " + Tr("Open") + "  y " + Tr("Copy URL"));
+                doc.Note("] " + Tr("Vessels") + ": Enter " + Tr("Open|verb") + "  y " + Tr("Copy URL"));
             }
 
             return doc;

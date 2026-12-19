@@ -156,7 +156,7 @@ namespace Armada.Tui.Screens.Delivery
             AddAction("runbook", "Runbook", OpenRunbook, loaded);
             AddAction("workspace", "Open Workspace", () => { if (!String.IsNullOrEmpty(Entity?.VesselId)) Context.Navigate("/workspace/" + Entity!.VesselId); }, () => loaded() && !String.IsNullOrEmpty(Entity?.VesselId) && _Vessels.Any(v => v.Id == Entity!.VesselId));
             AddJsonAction();
-            AddAction("duplicate", "Duplicate", () => { if (Entity != null) EnvironmentForms.Duplicate(Context, Entity); }, () => loaded() && manage());
+            AddAction("duplicate", "Duplicate|verb", () => { if (Entity != null) EnvironmentForms.Duplicate(Context, Entity); }, () => loaded() && manage());
             AddAction("save", "Save Environment", Save, () => manage() && (IsCreateMode || Entity != null), "ctrl+s");
             AddAction("delete", "Delete", RequestDelete, () => loaded() && manage(), "delete");
         }

@@ -12,6 +12,7 @@ import type { ConversationMessage, CaptainChatMetrics } from 'armada-ai-client/t
 import { activeLocale, t, tf, TemplateParams } from '../../i18n';
 import { humanize } from '../ops/presentation';
 import { renderMarkdown } from './markdown';
+import { fixed } from '@dashboard/lib/numbers';
 
 /** A tool call chip. */
 export interface ToolChip {
@@ -186,7 +187,7 @@ function timeLocale(): string[] {
 
 function seconds(ms: number | null | undefined): string {
   if (ms === null || ms === undefined || !Number.isFinite(ms)) return '';
-  return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(ms < 10000 ? 2 : 1)}s`;
+  return ms < 1000 ? `${Math.round(ms)} ms` : `${fixed(ms / 1000, ms < 10000 ? 2 : 1)}s`;
 }
 
 function count(value: number | null | undefined): string {
@@ -220,7 +221,7 @@ export function formatMetrics(metrics: CaptainChatMetrics | null | undefined, du
 }
 
 function cost(usd: number): string {
-  return `$${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(3)}`;
+  return `$${usd < 0.01 ? fixed(usd, 4) : fixed(usd, 3)}`;
 }
 
 /** "This conversation: 4 replies · 2,468 in · 1,134 out", in the display language. */

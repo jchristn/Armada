@@ -63,7 +63,7 @@ describe('external links from server data', () => {
     const buttons = alert.mock.calls[0][2] as AlertButton[];
     buttons.find((b) => b.text === 'Cancel')?.onPress?.();
     expect(open).not.toHaveBeenCalled();
-    buttons.find((b) => b.text === 'Open')!.onPress!();
+    buttons.find((b) => b.text === 'Open|verb')!.onPress!();
     await Promise.resolve();
     expect(open).toHaveBeenCalledWith('https://evil.example/login');
   });

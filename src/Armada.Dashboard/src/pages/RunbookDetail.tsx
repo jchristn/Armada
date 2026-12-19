@@ -478,7 +478,7 @@ export default function RunbookDetail() {
               <button className="btn btn-sm" onClick={() => setJsonData({ open: true, title, data: runbook })} title={t('Show the raw runbook record as returned by the API.')}>{t('View JSON')}</button>
             )}
             {!createMode && canManage && (
-              <button className="btn btn-sm" disabled={saving} onClick={() => void handleDuplicate()} title={t('Create a copy of this runbook under a new file name and open it.')}>{t('Duplicate')}</button>
+              <button className="btn btn-sm" disabled={saving} onClick={() => void handleDuplicate()} title={t('Create a copy of this runbook under a new file name and open it.')}>{t('Duplicate|verb')}</button>
             )}
             {!createMode && canManage && (
               <button className="btn btn-sm btn-danger" onClick={handleDelete} title={t('Delete this runbook and its backing playbook. Past executions, deployments, and incidents are kept. Cannot be undone.')}>{t('Delete')}</button>

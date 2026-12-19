@@ -409,10 +409,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
       if (!readSettings().notifyOnCapture) return;
       const subject = data.missionId ?? data.voyageId ?? data.entryId;
       const where = data.step ? ` (${data.phase ? `${data.phase} / ` : ''}${data.step})` : '';
-      void vscode.window.showWarningMessage(`Armada: ${subject ? tf('Black box captured for {{subject}}.', { subject: `${subject}${where}` }) : t('Black box captured.')}`, t('Open'), t('Copy FIX THIS')).then((choice) => {
+      void vscode.window.showWarningMessage(`Armada: ${subject ? tf('Black box captured for {{subject}}.', { subject: `${subject}${where}` }) : t('Black box captured.')}`, t('Open|verb'), t('Copy FIX THIS')).then((choice) => {
         const id = data.entryId ?? data.missionId ?? undefined;
         if (!id) return;
-        if (choice === t('Open')) void commands.openBlackBox(id);
+        if (choice === t('Open|verb')) void commands.openBlackBox(id);
         if (choice === t('Copy FIX THIS')) void commands.copyFixThis(id);
       });
     },

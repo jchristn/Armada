@@ -208,8 +208,8 @@ namespace Armada.Tui.Screens.Delivery
         protected override List<ActionMenuItem> RowActions(Runbook row)
         {
             List<ActionMenuItem> items = new List<ActionMenuItem>();
-            items.Add(new ActionMenuItem("Open", () => Open(row), "Enter"));
-            items.Add(new ActionMenuItem("Duplicate", () => RunbookForms.Duplicate(Context, row, created =>
+            items.Add(new ActionMenuItem("Open|verb", () => Open(row), "Enter"));
+            items.Add(new ActionMenuItem("Duplicate|verb", () => RunbookForms.Duplicate(Context, row, created =>
             {
                 if (CarriedExecution != null) NavigationPrefill.Set(Context, PrefillSlots.RunbookExecution, CarriedExecution);
                 Context.Navigate("/runbooks/" + created.Id);

@@ -15,6 +15,7 @@ import { useNotifications } from '../../notifications/NotificationContext';
 import { param } from '../../resource/links';
 import { errorText, useLoad } from '../../resource/useLoad';
 import { spacing } from '../../theme/typography';
+import { fixed } from '@dashboard/lib/numbers';
 
 /** API Explorer link that replays a stored request (API Explorer loads the entry and prefills from it). */
 export function replayHref(entryId: string): string {
@@ -88,7 +89,7 @@ export function RequestDetailView({ id, embedded, onDeleted }: { id: string; emb
         <Field label={t('Principal')} value={entry.principalDisplay || t('Anonymous')} />
         <Field label={t('Auth Method')} value={entry.authMethod || '-'} />
         <Field label={t('Status')} value={String(entry.statusCode)} />
-        <Field label={t('Duration')} value={`${entry.durationMs.toFixed(2)} ms`} />
+        <Field label={t('Duration')} value={`${fixed(entry.durationMs, 2)} ms`} />
         <Field label={t('Captured')} value={formatDateTime(entry.createdUtc)} />
         <Field label={t('Payloads')} value={`${formatBytes(entry.requestSizeBytes)} / ${formatBytes(entry.responseSizeBytes)}`} />
       </FieldCard>

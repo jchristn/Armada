@@ -253,7 +253,7 @@ export default function Pipelines() {
         <ActionMenu id={`pipeline-${p.id}`} items={[
           { label: 'View Detail', title: 'Open this pipeline\'s page with its stages and settings.', onClick: () => navigate(`/pipelines/${encodeURIComponent(p.name)}`) },
           ...(canEditScoped(viewer, p) ? [{ label: 'Edit', title: 'Change this pipeline\'s name, description, visibility and stages.', onClick: () => openEdit(p) }] : []),
-          { label: 'Duplicate', title: 'Create a copy of this pipeline under a new name, with the same stages, then open it.', onClick: () => void handleDuplicate(p) },
+          { label: 'Duplicate|verb', title: 'Create a copy of this pipeline under a new name, with the same stages, then open it.', onClick: () => void handleDuplicate(p) },
           { label: 'View JSON', title: 'Show this pipeline\'s full record as JSON, as the API returns it.', onClick: () => setJsonData({ open: true, title: `${t('Pipeline')}: ${p.name}`, data: p }) },
           ...(!p.isBuiltIn && canEditScoped(viewer, p) ? [{ label: 'Delete', danger: true as const, title: 'Permanently delete this pipeline. Vessels, fleets and dispatches that name it can no longer use it. You confirm first.', onClick: () => handleDelete(p.name) }] : []),
         ]} />

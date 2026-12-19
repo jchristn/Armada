@@ -727,7 +727,7 @@ export default function ObjectiveDetail() {
           )}
           {!createMode && canManage && (
             <button className="btn btn-sm" disabled={saving} onClick={() => void handleDuplicate()} title={t('Create a new backlog item copying this one\'s scope and planning details, then open the copy. This item is unchanged.')}>
-              {t('Duplicate')}
+              {t('Duplicate|verb')}
             </button>
           )}
           {!createMode && canManage && (

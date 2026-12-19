@@ -6,6 +6,7 @@ import { AppText } from '../../components/ui/AppText';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/typography';
+import { fixed } from '@dashboard/lib/numbers';
 
 /**
  * Bucketed request volume with the success / failure split (the dashboard's request activity chart), drawn with
@@ -49,7 +50,7 @@ export function RequestActivityChart({ summary, rangeId }: { summary: RequestHis
           <AppText variant="caption">{t('{{count}} total', { count: bucket.totalCount })}</AppText>
           <AppText variant="caption">{t('{{count}} success', { count: bucket.successCount })}</AppText>
           <AppText variant="caption">{t('{{count}} failed', { count: bucket.failureCount })}</AppText>
-          <AppText variant="caption">{t('{{ms}} ms avg', { ms: bucket.averageDurationMs.toFixed(2) })}</AppText>
+          <AppText variant="caption">{t('{{ms}} ms avg', { ms: fixed(bucket.averageDurationMs, 2) })}</AppText>
         </View>
       ) : null}
     </View>

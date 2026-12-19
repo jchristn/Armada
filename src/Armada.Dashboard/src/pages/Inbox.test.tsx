@@ -105,7 +105,7 @@ describe('Needs You background failures', () => {
     ]);
     render(<MemoryRouter initialEntries={['/inbox']}><Routes><Route path="*" element={<><Inbox /><Probe /></>} /></Routes></MemoryRouter>);
     const interventions = await screen.findByRole('region', { name: 'Needs intervention' });
-    const open = within(interventions).getByRole('button', { name: 'Open' });
+    const open = within(interventions).getByRole('button', { name: 'Open|verb' });
     open.focus();
     expect(open).toHaveFocus();
     fireEvent.click(open);

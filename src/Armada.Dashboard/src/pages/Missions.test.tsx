@@ -116,7 +116,7 @@ describe('Mission duplication', () => {
     render(<MemoryRouter><Missions /></MemoryRouter>);
     await screen.findByText(mission.title);
     fireEvent.click(screen.getByRole('button', { name: 'Actions' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate|verb' }));
     await screen.findByRole('heading', { name: 'Duplicate Mission' });
     expect(screen.getByLabelText('Description')).toHaveValue('Complete untruncated instructions');
     expect(createMission).not.toHaveBeenCalled();

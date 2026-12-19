@@ -95,7 +95,7 @@ export function NotificationCenterScreen() {
       <AppText>{selected.message}</AppText>
       <AppText muted>{formatDateTime(selected.timestampUtc)}</AppText>
       {notificationHref(selected) ? (
-        <Button label={t('Open')} onPress={() => router.dismissTo(notificationHref(selected) as Href)} />
+        <Button label={t('Open|verb')} onPress={() => router.dismissTo(notificationHref(selected) as Href)} />
       ) : null}
       {!isTablet ? <Button label={t('Back')} variant="ghost" onPress={() => setSelectedId(null)} /> : null}
     </View>

@@ -116,7 +116,7 @@ export function PipelineDetailView({ name, embedded, onDeleted, onChanged }: Pip
       <ActionBar>
         <Button label={t('Run')} icon="play" style={resourceStyles.action} disabled={p.stages.length === 0} onPress={() => setRunning(true)} testID="pipeline-run" />
         {canManage ? <Button label={t('Edit')} variant="secondary" icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="pipeline-edit" /> : null}
-        <Button label={t('Duplicate')} variant="secondary" style={resourceStyles.action} onPress={() => void duplicate()} />
+        <Button label={t('Duplicate|verb')} variant="secondary" style={resourceStyles.action} onPress={() => void duplicate()} />
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
         {canManage ? <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} disabled={p.isBuiltIn} /> : null}
       </ActionBar>
@@ -132,7 +132,7 @@ export function PipelineDetailView({ name, embedded, onDeleted, onChanged }: Pip
             key={`${i}-${s.employeeName}`}
             testID={`pipeline-stage-${i}`}
             title={`${i + 1}. ${s.employeeName}`}
-            subtitle={[s.isOptional ? t('Optional') : null, s.requiresReview ? `${t('Review')}: ${t('Required')} (${s.reviewDenyAction === 'FailPipeline' ? t('Fail pipeline') : t('Retry stage')})` : null, s.description || null].filter(Boolean).join(' \u2022 ') || null}
+            subtitle={[s.isOptional ? t('Optional') : null, s.requiresReview ? `${t('Review|noun')}: ${t('Required')} (${s.reviewDenyAction === 'FailPipeline' ? t('Fail pipeline') : t('Retry stage')})` : null, s.description || null].filter(Boolean).join(' \u2022 ') || null}
             onPress={canManage ? () => setStage({ index: i, entry: s }) : undefined}
             actions={canManage ? [
               ...(i > 0 ? [{ key: 'up', label: t('Move up'), icon: 'arrow-up' as const, onPress: () => void saveStages(moveStage(stages, i, -1)) }] : []),

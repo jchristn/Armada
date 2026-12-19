@@ -389,7 +389,7 @@ export default function ImportWizard({ open, onClose, onImported, initialView = 
   }
 
   const stepIndex = step === 'source' || step === 'discovering' ? 0 : step === 'review' ? 1 : step === 'results' ? 2 : -1;
-  const steps = [t('Source'), t('Review'), t('Results')];
+  const steps = [t('Source'), t('Review|noun'), t('Results')];
   const importPolling = polling && batch?.status === 'Importing';
 
   let footer: ReactNode = null;

@@ -9,6 +9,7 @@ import type {
   BlackBoxTriage,
 } from 'armada-ai-client/types/blackbox';
 import { askPrefillPath, type AskNavigationState } from './askNavigation';
+import { fixed } from './numbers';
 
 // Shared helpers of the dashboard's black box surfaces (components/blackbox, pages/BlackBox*.tsx, Inbox).
 
@@ -89,7 +90,7 @@ export function formatBlackBoxBytes(bytes: number | null | undefined): string {
   let value = bytes / 1024;
   let unit = 0;
   while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
-  return `${value.toFixed(value >= 10 ? 0 : 1)} ${units[unit]}`;
+  return `${fixed(value, value >= 10 ? 0 : 1)} ${units[unit]}`;
 }
 
 /** True when a WebSocket event's data names one of the ids (entry, mission or voyage); events without data match. */

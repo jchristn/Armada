@@ -504,7 +504,7 @@ export default function VoyageDetail() {
               key: 'actions', label: t('Actions'), headerTitle: t('View the mission\'s diff or log, or open the mission.'), fixed: true, interactive: true, cellClassName: 'cell-nowrap',
               render: (m) => (
                 <ActionMenu id={`voyage-mission-${m.id}`} items={[
-                  { label: 'Duplicate', onClick: () => nav(`/missions?duplicate=${encodeURIComponent(m.id)}`) },
+                  { label: 'Duplicate|verb', onClick: () => nav(`/missions?duplicate=${encodeURIComponent(m.id)}`) },
                   { label: 'Diff', onClick: () => handleMissionDiff(m.id, m.title) },
                   { label: 'Log', onClick: () => handleMissionLog(m.id, m.title) },
                   { label: 'Detail', onClick: () => nav(`/missions/${m.id}`) },

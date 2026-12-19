@@ -16,6 +16,7 @@ import { useNotifications } from '../../notifications/NotificationContext';
 import { useVessels } from '../../resource/lookups';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { LocalBody, LocalMasterDetail, scopeBadge, scopeField, scopeValue, useLocalSelection, useViewer } from './common';
+import { fixed } from '@dashboard/lib/numbers';
 
 /** Memories per server page (the dashboard's default page size). */
 export const MEMORY_PAGE_SIZE = 25;
@@ -96,7 +97,7 @@ function MemoryDetail({ id, inSheet, onEdit, onDelete }: MemoryDetailProps) {
       <TextBlock title={t('Content')} text={m.content} />
       <FieldCard>
         <Field label={t('Key')} value={m.key} />
-        <Field label={t('Salience')} value={m.salience.toFixed(2)} />
+        <Field label={t('Salience')} value={fixed(m.salience, 2)} />
         <Field label={t('Version')} value={m.version} />
         <Field label={t('Tags')} value={m.tags.join(', ')} />
         <Field label={t('Vessel')} value={m.vesselId || m.sourceVesselId} mono />
@@ -191,7 +192,7 @@ export function MemoriesTab() {
         <ResourceRow
           testID={`memory-row-${m.id}`}
           title={m.summary || m.content}
-          subtitle={[m.topic, `${t('Salience')} ${m.salience.toFixed(2)}`, m.vesselId || m.sourceVesselId].filter(Boolean).join(' \u2022 ')}
+          subtitle={[m.topic, `${t('Salience')} ${fixed(m.salience, 2)}`, m.vesselId || m.sourceVesselId].filter(Boolean).join(' \u2022 ')}
           badge={{ label: t(m.type), tone: 'info' }}
           meta={formatRelativeTime(m.lastUpdateUtc)}
           selected={selection.selected === m.id}

@@ -73,7 +73,7 @@ export default function BatteryRuns() {
   }
 
   const columns: DataTableColumn<BatteryRun>[] = [
-    { key: 'id', label: t('Run'), required: true, cellClassName: 'cell-ident mono', render: (r) => r.id },
+    { key: 'id', label: t('Run|noun'), required: true, cellClassName: 'cell-ident mono', render: (r) => r.id },
     {
       key: 'status', label: t('Status'), cellClassName: 'cell-nowrap',
       clearFilter: () => { setStatus(''); setPageNumber(1); },

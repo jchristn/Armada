@@ -145,7 +145,7 @@ export class ResourceTreeProvider implements vscode.TreeDataProvider<ResourceNod
       item.id = `resource:type:${node.spec.key}`;
       item.iconPath = new vscode.ThemeIcon(node.spec.icon);
       item.description = loaded?.state === 'ready' ? String(leftOutTotal(loaded.records) ?? loaded.records.length) : undefined;
-      item.command = KIND_ROUTES[node.spec.key] ? { command: 'armada.page.openList', title: t('Open'), arguments: [node.spec.key] } : undefined;
+      item.command = KIND_ROUTES[node.spec.key] ? { command: 'armada.page.openList', title: t('Open|verb'), arguments: [node.spec.key] } : undefined;
       item.contextValue = `armadaResourceType${(node.spec.create && node.spec.createFields) || node.spec.createCommand ? ' armadaResourceType.creatable' : ''}`;
       return item;
     }
@@ -167,7 +167,7 @@ export class ResourceTreeProvider implements vscode.TreeDataProvider<ResourceNod
     item.tooltip = tooltip;
     const flags = [spec.update ? 'editable' : '', spec.remove ? 'deletable' : '', spec.actions?.length ? 'actionable' : ''].filter(Boolean).map((f) => ` armadaResource.${f}`).join('');
     item.contextValue = `armadaResource armadaResource.${spec.key}${flags}`;
-    item.command = { command: 'armada.resource.open', title: t('Open'), arguments: [spec.key, id] };
+    item.command = { command: 'armada.resource.open', title: t('Open|verb'), arguments: [spec.key, id] };
     return item;
   }
 

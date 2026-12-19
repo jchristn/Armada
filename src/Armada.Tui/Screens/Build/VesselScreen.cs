@@ -203,7 +203,7 @@ namespace Armada.Tui.Screens.Build
             Action("release-settings", "Release settings", () => new Publishing.VesselPublishingDialogs(Context).Open(VesselId, Vessel!.Name), "S", () => Vessel != null);
             Action("cleanup", "Cleanup", ShowCleanup, "c", () => Vessel != null, true);
             Action("edit", "Edit", Edit, "e", () => Vessel != null);
-            Action("duplicate", "Duplicate", Duplicate, "u", () => Vessel != null);
+            Action("duplicate", "Duplicate|verb", Duplicate, "u", () => Vessel != null);
             Action("json", "View JSON", () => ShowJson(Tr("Vessel: {{name}}", LocalizationArgs.Of("name", Vessel!.Name)), Vessel), "j", () => Vessel != null);
             Action("delete", "Delete", Delete, "del", () => Vessel != null, false, true);
             Action("copy-id", "Copy ID", () => Copy(VesselId, "Vessel ID"), "y");
@@ -589,7 +589,7 @@ namespace Armada.Tui.Screens.Build
             doc.Field("Last Updated", Context.Loc.FormatRelative(v.LastUpdateUtc, now) + " (" + Context.Loc.FormatDateTime(v.LastUpdateUtc) + ")");
             RenderConcurrency(doc, now);
             doc.Section("Missions", " (" + Missions.Count + ")");
-            doc.Note(Missions.Count == 0 ? "No missions yet" : "] " + Tr("Missions") + ": Enter " + Tr("Open"));
+            doc.Note(Missions.Count == 0 ? "No missions yet" : "] " + Tr("Missions") + ": Enter " + Tr("Open|verb"));
             return doc;
         }
 

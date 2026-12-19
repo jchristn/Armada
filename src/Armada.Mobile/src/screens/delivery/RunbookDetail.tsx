@@ -162,7 +162,7 @@ export function RunbookDetailView({ id, prefill = null, executionId, embedded, o
         {canLaunchCheck ? <Button label={t('Run Check')} variant="secondary" style={resourceStyles.action} onPress={launchCheck} /> : null}
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
         {canManage ? <Button label={t('Edit')} variant="secondary" icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="runbook-edit" /> : null}
-        {canManage ? <Button label={t('Duplicate')} variant="ghost" busy={busy} style={resourceStyles.action} onPress={() => void duplicate()} /> : null}
+        {canManage ? <Button label={t('Duplicate|verb')} variant="ghost" busy={busy} style={resourceStyles.action} onPress={() => void duplicate()} /> : null}
         {canManage ? <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} testID="runbook-delete" /> : null}
       </ActionBar>
 

@@ -185,7 +185,7 @@ namespace Armada.Tui.Screens.Configuration
             List<ActionMenuItem> items = new List<ActionMenuItem>();
             items.Add(new ActionMenuItem("View Detail", () => Open(row), "Enter"));
             if (CanEdit(row)) items.Add(new ActionMenuItem("Edit", () => OpenEdit(row), "e"));
-            items.Add(new ActionMenuItem("Duplicate", () => EmployeeForms.Duplicate(Context, row)));
+            items.Add(new ActionMenuItem("Duplicate|verb", () => EmployeeForms.Duplicate(Context, row)));
             items.Add(new ActionMenuItem("Edit Backing Prompt", () => Context.Navigate("/prompt-templates/" + Uri.EscapeDataString(row.PromptTemplateName))));
             items.Add(new ActionMenuItem("View JSON", () => EntityUi.ShowJson(Context, T("Employee") + ": " + row.Name, row), "j"));
             items.Add(new ActionMenuItem("Copy ID", () => Context.Clipboard.Copy(row.Id, "ID"), "y"));

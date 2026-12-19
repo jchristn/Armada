@@ -47,7 +47,7 @@ export function orderItem(order: StandingOrder): vscode.TreeItem {
     escapeMarkdown(`${name}. ${scheduleText(say, order.definition)}.`),
     order.lastOutcome ? escapeMarkdown(`${tf('Last wake: {{outcome}}', { outcome: t(order.lastOutcome) })} (${relative(order.lastWakeUtc)})`) : t('No wake yet'),
   ].filter(Boolean).join('\n\n'));
-  item.command = { command: 'armada.order.open', title: t('Open'), arguments: [order.id] };
+  item.command = { command: 'armada.order.open', title: t('Open|verb'), arguments: [order.id] };
   item.contextValue = ['armadaOrder', order.state === 'Active' || order.state === 'Frozen' ? 'armadaOrder.pausable' : '', order.state === 'Paused' || order.state === 'Draft' || held ? 'armadaOrder.resumable' : '', waits ? 'armadaOrder.wakeable' : ''].filter(Boolean).join(' ');
   return item;
 }
@@ -60,7 +60,7 @@ export function wakeItem(wake: Wake): vscode.TreeItem {
   item.description = [wake.condition || wake.summary ? t(word.text) : '', relative(wake.startedUtc ?? wake.dueUtc)].filter(Boolean).join(' \u00b7 ');
   item.iconPath = toneIcon(wake.outcome === 'Attention' ? 'bell-dot' : wake.outcome === 'Failed' ? 'error' : wake.outcome === 'Acted' ? 'check' : wake.outcome ? 'circle-outline' : 'sync', word.tone);
   item.tooltip = [wake.condition, wake.summary, [t(WAKE_SOURCE_TEXT[wake.source] ?? wake.source), wake.note].filter(Boolean).join(': ')].filter(Boolean).join('\n\n');
-  item.command = { command: 'armada.wake.open', title: t('Open'), arguments: [wake.id] };
+  item.command = { command: 'armada.wake.open', title: t('Open|verb'), arguments: [wake.id] };
   item.contextValue = 'armadaWake';
   return item;
 }

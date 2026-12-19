@@ -127,7 +127,7 @@ export function useVesselActions({ fleets, pipelines, onChanged, onDeleted, excl
       { key: 'health', label: t('Health'), icon: 'pulse-outline' },
       { key: 'context', label: hasContext ? t('Refine Context') : t('Build Context'), icon: 'sparkles-outline' },
       { key: 'edit', label: t('Edit'), icon: 'create-outline' },
-      { key: 'duplicate', label: t('Duplicate'), icon: 'copy-outline' },
+      { key: 'duplicate', label: t('Duplicate|verb'), icon: 'copy-outline' },
       { key: 'json', label: t('View JSON'), icon: 'code-slash-outline' },
       { key: 'delete', label: t('Delete'), icon: 'trash-outline', danger: true },
     ];

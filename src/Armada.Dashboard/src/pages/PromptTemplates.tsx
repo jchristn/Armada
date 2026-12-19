@@ -188,8 +188,8 @@ export default function PromptTemplates() {
         <ActionMenu id={`template-${template.id}`} items={[
           canEditScoped(viewer, template)
             ? { label: 'Edit', title: 'Open this template to change its text and see its placeholders.', onClick: () => navigate(`/prompt-templates/${encodeURIComponent(template.name)}`) }
-            : { label: 'Open', title: 'Open this template to read its text and placeholders.', onClick: () => navigate(`/prompt-templates/${encodeURIComponent(template.name)}`) },
-          { label: 'Duplicate', title: 'Create a copy of this template under a new name, then open it. Armada only uses the copy where something refers to that new name.', onClick: () => void handleDuplicate(template) },
+            : { label: 'Open|verb', title: 'Open this template to read its text and placeholders.', onClick: () => navigate(`/prompt-templates/${encodeURIComponent(template.name)}`) },
+          { label: 'Duplicate|verb', title: 'Create a copy of this template under a new name, then open it. Armada only uses the copy where something refers to that new name.', onClick: () => void handleDuplicate(template) },
           { label: 'View JSON', title: 'Show this template\'s full record as JSON, as the API returns it.', onClick: () => setJsonData({ open: true, title: `${translate('Template')}: ${template.name}`, data: template }) },
           ...(template.isBuiltIn && canEditScoped(viewer, template) ? [{ label: 'Reset to Default', danger: true as const, title: 'Replace this built-in template\'s text with the version that ships with Armada. Your edits are lost. You confirm first.', onClick: () => handleResetToDefault(template.name) }] : []),
         ]} />

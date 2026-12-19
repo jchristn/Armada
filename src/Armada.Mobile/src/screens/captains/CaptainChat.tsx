@@ -9,6 +9,7 @@ import { Disclosure } from '../../components/ui/Disclosure';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { MIN_TOUCH, radius, spacing, typography } from '../../theme/typography';
+import { fixed } from '@dashboard/lib/numbers';
 
 /** One turn of a captain chat (the dashboard's ChatTurn, without streaming: replies arrive whole). */
 export interface CaptainChatTurn {
@@ -30,9 +31,9 @@ export function chatHistory(turns: CaptainChatTurn[]): CaptainChatMessage[] {
 export function metricsLine(metrics: CaptainChatMetrics | null | undefined): string {
   if (!metrics) return '';
   const parts: string[] = [];
-  if (typeof metrics.totalMs === 'number') parts.push(`${(metrics.totalMs / 1000).toFixed(1)} s`);
+  if (typeof metrics.totalMs === 'number') parts.push(`${fixed(metrics.totalMs / 1000, 1)} s`);
   if (typeof metrics.totalTokens === 'number') parts.push(`${metrics.totalTokens} tokens`);
-  if (typeof metrics.tokensPerSecond === 'number') parts.push(`${metrics.tokensPerSecond.toFixed(0)} tok/s`);
+  if (typeof metrics.tokensPerSecond === 'number') parts.push(`${fixed(metrics.tokensPerSecond, 0)} tok/s`);
   return parts.join(' \u00b7 ');
 }
 

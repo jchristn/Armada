@@ -182,7 +182,7 @@ export default function UsageOverTimeChart({ limits, tokens, fromUtc, toUtc, sel
 
   const flagText = (series: UsageSeries, index: number, kind: PanelKind, resets: Set<number>): string => {
     const flags: string[] = [];
-    if (kind === 'limits' && resets.has(index)) flags.push(t('Reset'));
+    if (kind === 'limits' && resets.has(index)) flags.push(t('Reset|noun'));
     if (series.points[index].estimated) flags.push(t('Estimated'));
     return flags.join(', ');
   };
@@ -393,7 +393,7 @@ export default function UsageOverTimeChart({ limits, tokens, fromUtc, toUtc, sel
             {limitResets.some((r) => r.resets.length > 0) && (
               <li key="legend-reset" className="usage-chart-legend-reset">
                 <span className="usage-chart-swatch usage-chart-swatch-reset" aria-hidden="true" />
-                {t('Reset')}
+                {t('Reset|noun')}
               </li>
             )}
           </ul>

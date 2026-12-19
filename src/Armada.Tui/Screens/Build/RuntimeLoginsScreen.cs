@@ -223,7 +223,7 @@ namespace Armada.Tui.Screens.Build
         protected override List<ActionMenuItem> RowActions(RuntimeLogin row)
         {
             List<ActionMenuItem> items = new List<ActionMenuItem>();
-            items.Add(new ActionMenuItem("Open", () => Open(row), "Enter"));
+            items.Add(new ActionMenuItem("Open|verb", () => Open(row), "Enter"));
             if (CanCreate)
             {
                 items.Add(new ActionMenuItem("Verify", () => RuntimeLoginForms.Verify(Context, row, l => Reload()), "v"));

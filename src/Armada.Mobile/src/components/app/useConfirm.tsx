@@ -9,6 +9,8 @@ export interface ConfirmRequest {
   danger?: boolean;
   /** The dashboard's typed confirmation (for example 'delete'). */
   typedConfirmation?: string;
+  /** The dialog only tells something: one button, and no Cancel. */
+  tellOnly?: boolean;
   onConfirm: () => void | Promise<void>;
 }
 
@@ -26,7 +28,7 @@ export function useConfirm(testID = 'confirm'): [ReactElement, (request: Confirm
       title={request?.title ?? ''}
       message={request?.message ?? ''}
       confirmLabel={request?.confirmLabel ?? t('Confirm')}
-      cancelLabel={t('Cancel')}
+      cancelLabel={request?.tellOnly ? undefined : t('Cancel')}
       danger={request?.danger}
       typedConfirmation={request?.typedConfirmation}
       typedLabel={request?.typedConfirmation ? t('Type "{{word}}" to confirm', { word: request.typedConfirmation }) : undefined}

@@ -134,7 +134,7 @@ namespace Armada.Tui.Screens.Organization
         /// <inheritdoc />
         protected override IEnumerable<ActionMenuItem> RowMenu(A2APeer row)
         {
-            List<ActionMenuItem> items = new List<ActionMenuItem> { new ActionMenuItem("Open", () => OnActivate(row), "Enter") };
+            List<ActionMenuItem> items = new List<ActionMenuItem> { new ActionMenuItem("Open|verb", () => OnActivate(row), "Enter") };
             if (CanManage(Context) && row.State != A2APeerStateEnum.Removed)
             {
                 items.Add(new ActionMenuItem("Edit", () => new PeerDialogs(Context).Open(row, Refresh), "e"));

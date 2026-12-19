@@ -68,6 +68,7 @@ namespace Armada.Tui.Services
         #region Private-Members
 
         private static readonly Regex _IcuPluralStart = new Regex(@"\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*plural\s*,", RegexOptions.Compiled);
+        private static readonly Regex _WordWithUse = new Regex(@"^(\s*[A-Z][a-z]+)\|(?:verb|noun|work)(\s*)$", RegexOptions.Compiled);
         private volatile I18nCatalog? _Catalog = null;
         private volatile string _Locale = "en";
 
@@ -242,15 +243,15 @@ namespace Armada.Tui.Services
         {
             if (String.IsNullOrEmpty(text)) return text ?? "";
             bool selectionKey = text.StartsWith("usageSelection.", StringComparison.Ordinal);
-            if (_Locale == "en") return selectionKey ? Armada.Core.Services.UsageSelectionText.Get(text) : text;
+            if (_Locale == "en") return selectionKey ? Armada.Core.Services.UsageSelectionText.Get(text) : WithoutUse(text);
             I18nCatalog? catalog = _Catalog;
             if (_Locale == PseudoLocale.Code)
             {
                 if (selectionKey) return PseudoLocale.Write(Armada.Core.Services.UsageSelectionText.Get(text));
-                return IsCatalogMessage(catalog, text.Trim()) ? Preserve(text, PseudoLocale.Write(text)) : text;
+                return IsCatalogMessage(catalog, text.Trim()) ? Preserve(text, PseudoLocale.Write(WithoutUse(text))) : WithoutUse(text);
             }
 
-            if (catalog == null || !catalog.Locales.TryGetValue(_Locale, out I18nLocalePack? pack) || pack == null) return selectionKey ? Armada.Core.Services.UsageSelectionText.Get(text) : text;
+            if (catalog == null || !catalog.Locales.TryGetValue(_Locale, out I18nLocalePack? pack) || pack == null) return selectionKey ? Armada.Core.Services.UsageSelectionText.Get(text) : WithoutUse(text);
             string trimmed = text.Trim();
             if (trimmed.Length == 0) return text;
 
@@ -260,7 +261,14 @@ namespace Armada.Tui.Services
             if (!trimmed.Contains(' ') && !trimmed.Contains('\n') && pack.Terms != null && pack.Terms.TryGetValue(trimmed, out string? term))
                 return Preserve(text, term);
 
-            return selectionKey ? Armada.Core.Services.UsageSelectionText.Get(text) : text;
+            return selectionKey ? Armada.Core.Services.UsageSelectionText.Get(text) : WithoutUse(text);
+        }
+
+        // One English word can need two translations: "Open" is an action in a key hint and a state in a table. The second use has
+        // its own catalog key, the word and what it is there ("Open|verb", "Review|noun"). English shows the word alone.
+        private static string WithoutUse(string text)
+        {
+            return text.Contains('|') ? _WordWithUse.Replace(text, "$1$2") : text;
         }
 
         private static bool IsCatalogMessage(I18nCatalog? catalog, string text)

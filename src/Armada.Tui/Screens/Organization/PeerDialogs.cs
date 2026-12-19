@@ -147,7 +147,7 @@ namespace Armada.Tui.Screens.Organization
                 lines.Add(PeerText.Rates(_Context.Loc, request.TasksPerHour!.Value, request.TasksAtOnce!.Value, request.TasksPerDay!.Value));
                 if (peer != null)
                 {
-                    _Context.Confirm("Change this peer?", String.Join("\n", lines), () => Update(peer.Id, request, "Saved.", saved), "Change");
+                    _Context.Confirm("Change this peer?", String.Join("\n", lines), () => Update(peer.Id, request, "Saved.", saved), "Change|verb");
                     return;
                 }
 

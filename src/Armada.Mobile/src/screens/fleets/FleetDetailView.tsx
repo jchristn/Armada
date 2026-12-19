@@ -78,7 +78,7 @@ export function FleetDetailView({ id, embedded, onDeleted, onChanged, onOpenFlee
         <AppText variant="title" accessibilityRole="header" style={styles.title}>{fleet.name}</AppText>
         <ActionRow>
           <Button label={t('Edit')} icon="create-outline" variant="secondary" onPress={() => setEditing(true)} testID="fleet-detail-edit" />
-          <Button label={t('Duplicate')} icon="copy-outline" variant="secondary" busy={busy === 'duplicate'} onPress={() => void duplicate()} testID="fleet-detail-duplicate" />
+          <Button label={t('Duplicate|verb')} icon="copy-outline" variant="secondary" busy={busy === 'duplicate'} onPress={() => void duplicate()} testID="fleet-detail-duplicate" />
           <Button label={t('View JSON')} icon="code-slash-outline" variant="ghost" onPress={() => setJson(true)} testID="fleet-detail-json" />
           <Button label={t('Delete')} icon="trash-outline" variant="danger" busy={busy === 'delete'} onPress={() => setConfirmDelete(true)} testID="fleet-detail-delete" />
         </ActionRow>

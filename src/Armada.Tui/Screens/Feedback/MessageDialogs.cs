@@ -99,7 +99,7 @@ namespace Armada.Tui.Screens.Feedback
             return Send(modal, check, () => request, sent =>
             {
                 string thread = sent.MessageThreadId;
-                _Context.Notifications.Toast(NotificationSeverityEnum.Success, _Context.Loc.T("The message is sent."), "Open", () => _Context.Navigate(FeedbackLinks.Thread(thread)), FeedbackLinks.Thread(thread));
+                _Context.Notifications.Toast(NotificationSeverityEnum.Success, _Context.Loc.T("The message is sent."), "Open|verb", () => _Context.Navigate(FeedbackLinks.Thread(thread)), FeedbackLinks.Thread(thread));
             });
         }
 
