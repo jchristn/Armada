@@ -7,6 +7,7 @@ import type { Captain, CliPermissionPolicy, Employee, EmployeeDefinition, Prompt
 import { STRATEGY_TEXT } from '@dashboard/lib/captainTarget';
 import { prioritySummary } from '@dashboard/lib/employeePriorities';
 import { EMPLOYEE_CLI_POLICY_TOOLTIP } from '@dashboard/lib/employees';
+import { isRemote } from '@dashboard/lib/remoteAgents';
 import { loginIdentity } from '@dashboard/lib/runtimeLogins';
 import { canEdit } from '@dashboard/lib/scoping';
 import { useRuntimeLoginOptions } from '@dashboard/lib/useRuntimeLoginOptions';
@@ -39,6 +40,7 @@ import { EmployeeSummary } from './EmployeeSummary';
 import { EmployeeTrackRecord } from './EmployeeTrackRecord';
 import { PinnedNotes } from './PinnedNotes';
 import { EmployeeOrders } from '../standingOrders/EmployeeOrders';
+import { EmployeeWakes } from '../standingOrders/EmployeeWakes';
 import { useRestoreEmployee } from './useRestoreEmployee';
 import { useRetireEmployee } from './useRetireEmployee';
 
@@ -219,6 +221,7 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
         <>
           <EmployeeSummary employee={p} employees={employees} />
           <EmployeeTrackRecord employee={p} captainName={(captainId) => captains.find((c) => c.id === captainId)?.name} />
+          {!retired && !isRemote(p) ? <EmployeeWakes employee={p} /> : null}
           {!retired ? <EmployeeOrders employeeId={p.id} employeeName={p.name} /> : null}
           <FieldCard>
             <Field label={t('Job title')} value={p.title} />

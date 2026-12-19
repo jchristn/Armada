@@ -39,6 +39,11 @@ namespace Armada.Tui.Screens.Organization
         public LinkDetailView Preview { get; } = new LinkDetailView();
 
         /// <summary>
+        /// Template it starts from, or empty for a blank one.
+        /// </summary>
+        public SelectField<string> Template { get; } = new SelectField<string>();
+
+        /// <summary>
         /// Name.
         /// </summary>
         public InputField Name { get; } = new InputField();
@@ -64,6 +69,11 @@ namespace Armada.Tui.Screens.Organization
         public MultiSelectField<string> Vessels { get; } = new MultiSelectField<string>();
 
         /// <summary>
+        /// Whether the standing order of the template starts at once.
+        /// </summary>
+        public ToggleField StartOrder { get; } = new ToggleField();
+
+        /// <summary>
         /// True once the choices of the form were loaded.
         /// </summary>
         public bool Ready { get; private set; } = false;
@@ -75,7 +85,6 @@ namespace Armada.Tui.Screens.Organization
         private const int _PreviewFrom = 36;
         private const string _Chosen = "chosen";
         private const string _Any = "any";
-        private readonly SelectField<string> _Template = new SelectField<string>();
         private readonly InputField _Title = new InputField();
         private readonly InputField _Description = new InputField();
         private readonly SelectField<string> _Owner = new SelectField<string>();
@@ -84,6 +93,7 @@ namespace Armada.Tui.Screens.Organization
         private readonly MultiSelectField<string> _Fleets = new MultiSelectField<string>();
         private readonly SelectField<string> _CaptainChoice = new SelectField<string>();
         private readonly MultiSelectField<string> _Captains = new MultiSelectField<string>();
+        private readonly Dictionary<string, StandingOrderDefinition> _Orders = new Dictionary<string, StandingOrderDefinition>(StringComparer.Ordinal);
         private ExecutivePreview? _Last = null;
         private int _PreviewCall = 0;
         private bool _Setting = false;
@@ -129,11 +139,13 @@ namespace Armada.Tui.Screens.Organization
         {
             return new ExecutiveDraft
             {
-                Template = _Template.Value ?? "",
+                Template = Template.Value ?? "",
                 Name = Name.Value,
                 Title = _Title.Value,
                 Description = _Description.Value,
                 OwnerUserId = _Owner.Value ?? "",
+                StartOrder = StartOrder.Value,
+                OrderTimeZone = _Orders.TryGetValue(Template.Value ?? "", out StandingOrderDefinition? order) ? order.TimeZone ?? "" : "",
                 Permissions = Permissions.Values.Select(Enum.Parse<AuthorityKindEnum>).ToList(),
                 Headcount = _Headcount.Value,
                 AnyPlace = Place.Value == _Any,
@@ -159,6 +171,8 @@ namespace Armada.Tui.Screens.Organization
 
             if (_Saving) return;
             string message = Context.Loc.T("Without asking you") + ": " + Summary(draft);
+            string order = OrderSummary(draft);
+            if (order.Length > 0) message += "\n" + order;
             if (draft.Permissions.Count > 0) message += "\n" + Context.Loc.T("You are asked for your password, because it may act without asking.");
             Context.Confirm("Create executive", message, () => Send(draft), "Create executive");
         }
@@ -196,7 +210,7 @@ namespace Armada.Tui.Screens.Organization
         private void Build()
         {
             Form.AddSection("Who is it?");
-            Select(Form.AddField("Start from", _Template), "Start from", Option("", "Blank"));
+            Select(Form.AddField("Start from", Template), "Start from", Option("", "Blank"));
             Form.AddField("Name", Name);
             Form.AddField("Job title", _Title);
             Form.AddField("Description", _Description);
@@ -225,10 +239,14 @@ namespace Armada.Tui.Screens.Organization
             Select(Form.AddField("Captains", _CaptainChoice, "Captains are the coding agents that run on your computers. The executive runs on them and gives them work."), "Which captains may it use?",
                 Option(_Any, "Any captain"), Option(_Chosen, "Only the captains I choose"));
             Multi(Form.AddField("Chosen captains", _Captains), "Captains");
+            Form.AddSection("What does it look after by itself?");
+            StartOrder.Caption = Context.Loc.T("Start it as soon as the executive is created");
+            Form.AddField("Standing order", StartOrder, "It comes with the template. Off keeps it as a draft that wakes nobody. F3 shows it in full.");
+            StartOrder.ValueChanged += (s, e) => Changed();
             Point.ValueChanged += (s, e) => ApplyPoint();
             _ShipBy.ValueChanged += (s, e) => ApplyPoint();
             _Headcount.ValueChanged += (s, e) => Changed();
-            foreach (SelectField<string> field in new SelectField<string>[] { _Template, Place, _CaptainChoice }) field.ValueChanged += (s, e) => Changed();
+            foreach (SelectField<string> field in new SelectField<string>[] { Template, Place, _CaptainChoice }) field.ValueChanged += (s, e) => Changed();
             foreach (MultiSelectField<string> field in new MultiSelectField<string>[] { Permissions, Vessels, _Fleets, _Captains }) field.ValueChanged += (s, e) => Changed();
         }
 
@@ -273,6 +291,7 @@ namespace Armada.Tui.Screens.Organization
             Vessels.Visible = Place.Visible && !draft.AnyPlace;
             _Fleets.Visible = Vessels.Visible;
             _Captains.Visible = !draft.AnyCaptain;
+            StartOrder.Visible = _Orders.ContainsKey(draft.Template);
             Banner = "";
             _Setting = false;
             LoadPreview(draft);
@@ -304,6 +323,31 @@ namespace Armada.Tui.Screens.Organization
             string? problem = Draft().ChoiceProblem();
             if (_Last != null) AuthorityPreviewText.Fill(Context, view, _Last);
             else view.Row("", Context.Loc.T(problem ?? "Loading..."), t => t.Muted);
+            view.Section("What does it look after by itself?");
+            if (!_Orders.TryGetValue(Template.Value ?? "", out StandingOrderDefinition? order))
+            {
+                view.Row("", Context.Loc.T("Nothing yet. It works only when somebody talks to it. You can add a standing order after you create it."), t => t.Muted);
+                return;
+            }
+
+            view.Row("Standing order", Context.Loc.T(order.Title));
+            view.Row("When it wakes", Schedule(order));
+            view.Row("What it watches or does", Context.Loc.T(order.Objective));
+            if (!String.IsNullOrEmpty(order.Healthy)) view.Row("What healthy looks like", Context.Loc.T(order.Healthy));
+            if (!String.IsNullOrEmpty(order.MayDo)) view.Row("What it may do", Context.Loc.T(order.MayDo));
+            if (!String.IsNullOrEmpty(order.EscalateTo)) view.Row("Who it tells", Context.Loc.T(order.EscalateTo));
+        }
+
+        private string Schedule(StandingOrderDefinition order)
+        {
+            return WakeText.Schedule(Context.Loc, order, order.MinIntervalMinutes ?? 0, order.MaxIntervalMinutes ?? 0);
+        }
+
+        private string OrderSummary(ExecutiveDraft draft)
+        {
+            if (!_Orders.TryGetValue(draft.Template, out StandingOrderDefinition? order)) return "";
+            return Context.Loc.T("Standing order") + ": " + Context.Loc.T(order.Title) + ", " + Schedule(order) + ". "
+                + Context.Loc.T(draft.StartOrder ? "Each wake runs an agent and uses your allowance. You can pause it at any time." : "It is kept as a draft and wakes nobody until you start it.");
         }
 
         private string Summary(ExecutiveDraft draft)
@@ -333,7 +377,17 @@ namespace Armada.Tui.Screens.Organization
         {
             bool manager = Context.Session.IsGlobalAdmin || Context.Session.IsTenantAdmin;
             _Owner.Visible = false;
-            Quiet(() => Context.Client.Executives.GetTemplatesAsync(), list => _Template.Options.AddRange((list?.Templates ?? new List<ExecutiveTemplate>()).Select(t => Option(t.Id, t.Title, t.Description))));
+            Quiet(() => Context.Client.Executives.GetTemplatesAsync(), list =>
+            {
+                foreach (ExecutiveTemplate template in list?.Templates ?? new List<ExecutiveTemplate>())
+                {
+                    Template.Options.Add(Option(template.Id, template.Title, template.Description));
+                    StandingOrderDefinition? order = template.StandingOrder;
+                    if (String.IsNullOrEmpty(order?.Objective)) continue;
+                    if (order.Schedule == StandingOrderScheduleEnum.Cron && String.IsNullOrEmpty(order.TimeZone)) order.TimeZone = StandingOrderDialogs.LocalZone();
+                    _Orders[template.Id] = order;
+                }
+            });
             Quiet(() => EntityLookups.VesselsAsync(Context.Client), rows => Vessels.Options = rows.Select(v => new SelectOption<string>(v.Id, v.Name)).ToList());
             Quiet(() => EntityLookups.FleetsAsync(Context.Client), rows => _Fleets.Options = rows.Select(f => new SelectOption<string>(f.Id, f.Name)).ToList());
             Quiet(() => EntityLookups.CaptainsAsync(Context.Client), rows =>

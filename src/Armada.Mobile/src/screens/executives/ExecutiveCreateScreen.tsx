@@ -3,8 +3,9 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { createExecutive, listCaptains, listExecutiveTemplates, listUsers, previewExecutive } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import type { AuthorityKind, Captain, ExecutiveStartingPoint, UserMaster } from 'armada-ai-client/types/models';
+import type { AuthorityKind, Captain, ExecutiveStartingPoint, StandingOrderDefinition, UserMaster } from 'armada-ai-client/types/models';
 import { choiceProblem, executiveBody, executiveErrorText, executiveForm, formProblem, needsPlace, PERMISSION_TEXT, PERMISSIONS, permissionsOf, STARTING_POINTS, startingPointOf, type ExecutiveForm, type FormProblem, type ShipBy } from '@dashboard/lib/executives';
+import { scheduleText, standingOrderBody, templateOrderForm } from '@dashboard/lib/standingOrders';
 import { useAuth } from '../../auth/AuthContext';
 import { AuthorityPreviewPanel } from '../../components/executives/AuthorityPreviewPanel';
 import { DetailBody, FieldCard } from '../../components/resource/DetailParts';
@@ -48,7 +49,7 @@ export function ExecutiveCreateScreen() {
 
   const missing = choiceProblem(form);
   // Typing a name does not change what it may do, so it asks for no new preview.
-  const previewKey = useMemo(() => JSON.stringify(executiveBody({ ...form, name: '', title: '', description: '', ownerUserId: '' })), [form]);
+  const previewKey = useMemo(() => JSON.stringify(executiveBody({ ...form, name: '', title: '', description: '', ownerUserId: '', order: null })), [form]);
   const preview = useLoad(() => previewExecutive(JSON.parse(previewKey) as ReturnType<typeof executiveBody>), [previewKey], { enabled: !missing, fallbackError: t('The preview could not be loaded.') });
 
   const point = startingPointOf(form.permissions);
@@ -83,7 +84,7 @@ export function ExecutiveCreateScreen() {
         <SelectField
           label={t('Start from')}
           value={form.template}
-          onChange={(template) => set({ template })}
+          onChange={(template) => { const brought = templates.find((row) => row.id === template)?.standingOrder; set({ template, order: brought ? templateOrderForm(brought, t) : null }); }}
           closeLabel={t('Close')}
           options={[{ value: '', label: t('Blank'), description: t('General instructions. You describe the job.') }, ...templates.map((row) => ({ value: row.id, label: t(row.title), description: t(row.description) }))]}
           testID="executive-template"
@@ -145,6 +146,17 @@ export function ExecutiveCreateScreen() {
         <SwitchRow label={t('Any captain')} value={form.anyCaptain} onChange={(anyCaptain) => set({ anyCaptain })} testID="executive-any-captain" />
         {!form.anyCaptain ? <Choices title={t('Captains')} items={captains.map((captain) => ({ id: captain.id, name: captain.name, note: captain.runtime }))} selected={form.captainIds} onChange={(captainIds) => set({ captainIds })} empty={t('No captains yet.')} testID="executive-captains" /> : null}
         {problemLine('captains')}
+      </FieldCard>
+      <FieldCard title={t('What does it look after by itself?')} testID="executive-order">
+        {!form.order ? <AppText muted>{t('Nothing yet. It works only when somebody talks to it. You can add a standing order after you create it.')}</AppText> : (
+          <>
+            <AppText muted>{t('This standing order comes with the template. Without one, it works only when somebody talks to it.')}</AppText>
+            <AppText variant="subheading">{form.order.title}</AppText>
+            <AppText variant="caption" muted>{scheduleText(t, standingOrderBody(form.order, null) as StandingOrderDefinition)}</AppText>
+            <AppText>{form.order.objective}</AppText>
+            <SwitchRow label={t('Start it as soon as the executive is created')} hint={form.order.start ? t('Each wake runs an agent and uses your allowance. You can pause it at any time.') : t('It is kept as a draft and wakes nobody until you start it.')} value={form.order.start} onChange={(start) => set({ order: form.order && { ...form.order, start } })} testID="executive-order-start" />
+          </>
+        )}
       </FieldCard>
       <FieldCard title={t('What this means')}>
         {missing ? <AppText muted>{t(missing.message)}</AppText>

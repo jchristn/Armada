@@ -1318,6 +1318,26 @@
         "category": "Armada"
       },
       {
+        "command": "armada.wake.schedule",
+        "title": "%command.armada.wake.schedule%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.wake.waiting",
+        "title": "%command.armada.wake.waiting%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.wake.cancel",
+        "title": "%command.armada.wake.cancel%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.wake.next",
+        "title": "%command.armada.wake.next%",
+        "category": "Armada"
+      },
+      {
         "command": "armada.releases.refresh",
         "title": "%command.armada.releases.refresh%",
         "category": "Armada",
@@ -2051,6 +2071,22 @@
         {
           "command": "armada.wake.open",
           "when": "false"
+        },
+        {
+          "command": "armada.wake.schedule",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.wake.waiting",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.wake.cancel",
+          "when": "false"
+        },
+        {
+          "command": "armada.wake.next",
+          "when": "armada.connected"
         },
         {
           "command": "armada.releases.refresh",
@@ -3047,6 +3083,16 @@
           "command": "armada.employee.send",
           "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.active\\b/",
           "group": "1_open@3"
+        },
+        {
+          "command": "armada.wake.next",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.active\\b/",
+          "group": "2_wake@1"
+        },
+        {
+          "command": "armada.wake.schedule",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.active\\b/",
+          "group": "2_wake@2"
         },
         {
           "command": "armada.employee.hire",
