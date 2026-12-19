@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { StandingOrder, StandingOrderDefinition, Trigger, TriggerTestResult, Wake } from 'armada-ai-client/types/models';
 import { translateTemplate } from '../i18n/runtime';
 import { healthReasonText, metricLabel, reportHref, sourceLink } from './reports';
-import { idleOrdersText, intervalPoints, intervalText, nextWakeReason, nextWakeText, oneTimeWakeAsker, oneTimeWakeBody, oneTimeWakeError, oneTimeWakeNote, orderChanges, readCron, scheduleText, standingOrderBody, standingOrderForm, standingOrderFormError, triggersOf, wakeCauseText, writeCron } from './standingOrders';
+import { idleOrdersText, intervalPoints, intervalText, nextWakeReason, nextWakeText, oneTimeWakeAsker, oneTimeWakeBody, oneTimeWakeError, oneTimeWakeNote, orderChanges, readCron, scheduleText, standingOrderBody, standingOrderForm, standingOrderFormError, triggersOf, wakeCauseText, wakeMoment, wasCancelled, writeCron } from './standingOrders';
 import { isPrivateAddress, samplePayload, startedHref, testResultText, triggerBody, triggerForm, triggerFormError, webhookUrl } from './triggers';
 import { rootHref } from './lineages';
+import { executiveForm, executiveReadyText } from './executives';
 
 const t = (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params);
 const definition = (over: Partial<StandingOrderDefinition> = {}): StandingOrderDefinition => ({
@@ -51,6 +52,21 @@ describe('standing orders', () => {
     expect(wakeCauseText(t, { source: 'Schedule', employeeId: 'emp_1', sourceReference: null })).toBe('Its schedule');
     const triggers = [{ id: 'a', enabled: true, standingOrderId: 'sor_1' }, { id: 'b', enabled: false, standingOrderId: 'sor_1' }, { id: 'c', enabled: true, standingOrderId: 'sor_2' }] as Trigger[];
     expect(triggersOf(order(), triggers).map((trigger) => trigger.id)).toEqual(['a']);
+  });
+
+  it('tells a wake that somebody cancelled from one that was passed over at its time', () => {
+    const early = { source: 'Once', outcome: 'Skipped', startedUtc: null, endedUtc: '2026-12-19T10:00:00Z', dueUtc: '2026-12-19T12:00:00Z' } as Wake;
+    expect([wasCancelled(early), wakeMoment(early)]).toEqual([true, early.endedUtc]);
+    const late = { ...early, endedUtc: '2026-12-19T12:00:05Z' } as Wake;
+    expect([wasCancelled(late), wakeMoment(late)]).toEqual([false, late.dueUtc]);
+    expect(wasCancelled({ ...early, source: 'Schedule' } as Wake)).toBe(false);
+  });
+
+  it('names the draft order of a new executive, and only when there is one', () => {
+    const order = standingOrderForm(null, 'emp_ada');
+    expect(executiveReadyText({ ...executiveForm(), order: { ...order, start: false } }, 'Ada', t)).toBe('Ada is ready. Its standing order is a draft that you can start.');
+    expect(executiveReadyText({ ...executiveForm(), order: { ...order, start: true } }, 'Ada', t)).toBe('Ada is ready.');
+    expect(executiveReadyText(executiveForm(), 'Ada', t)).toBe('Ada is ready.');
   });
 
   it('shows only what a revision changed', () => {

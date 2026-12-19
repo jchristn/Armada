@@ -10,7 +10,7 @@ import { idleOrdersText, intervalText, nextWakeText, ONE_TIME_DELAYS, oneTimeWak
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { listEmployees } from '../organization/employeeSpec';
-import { moment, say } from './executivePages';
+import { say } from './executivePages';
 import { relative } from './recordTree';
 
 /** Waiting wakes offered at once. */
@@ -65,7 +65,7 @@ async function schedule(arg: unknown, hooks: OneTimeWakeHooks): Promise<void> {
   const wake = await scheduleWake(oneTimeWakeBody(form, employee.id));
   hooks.onChanged(wake.id);
   const open = t('Open|verb');
-  if ((await vscode.window.showInformationMessage(`Armada: ${tf('It wakes {{when}}.', { when: moment(wake.dueUtc) })}`, open)) === open) await hooks.openWake(wake.id);
+  if ((await vscode.window.showInformationMessage(`Armada: ${tf('It wakes {{when}}.', { when: relative(wake.dueUtc) })}`, open)) === open) await hooks.openWake(wake.id);
 }
 
 async function waiting(hooks: OneTimeWakeHooks): Promise<void> {

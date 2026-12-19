@@ -12,7 +12,7 @@ import { OrderRow } from './OrderRow';
 import { useOrderActions } from './useOrderActions';
 
 /** The standing orders of one employee, on its page and on an executive's. */
-export function EmployeeOrders({ employeeId, employeeName }: { employeeId: string; employeeName: string }) {
+export function EmployeeOrders({ employeeId }: { employeeId: string }) {
   const { t } = useLocale();
   const router = useRouter();
   const orders = usePagedLoad((page) => enumerateStandingOrders({ ...page, employeeId, maxResults: 25 }), [employeeId], { live: ['wake.'], fallbackError: t('The standing orders could not be read.') });
@@ -20,9 +20,9 @@ export function EmployeeOrders({ employeeId, employeeName }: { employeeId: strin
   const actions = useOrderActions(() => void orders.reload());
   return (
     <FieldCard title={t('Standing orders')} testID="employee-orders">
-      {orders.loading ? <AppText muted style={resourceStyles.pad}>{t('Loading...')}</AppText> : null}
-      {orders.error ? <AppText color="danger" accessibilityRole="alert" style={resourceStyles.pad}>{orders.error}</AppText> : null}
-      {!orders.loading && !orders.error && orders.items.length === 0 ? <AppText muted style={resourceStyles.pad}>{t('{{name}} has no standing orders, so it works only when someone asks it to.', { name: employeeName })}</AppText> : null}
+      {orders.loading ? <AppText muted style={resourceStyles.panel}>{t('Loading...')}</AppText> : null}
+      {orders.error ? <AppText color="danger" accessibilityRole="alert" style={resourceStyles.panel}>{orders.error}</AppText> : null}
+      {!orders.loading && !orders.error && orders.items.length === 0 ? <AppText muted style={resourceStyles.panel}>{t('No standing orders yet')}</AppText> : null}
       {orders.items.map((order) => <OrderRow key={order.id} order={order} actions={actions} showEmployee={false} onPress={() => router.push(standingOrderPath(order.id) as Href)} />)}
       {orders.hasMore ? <Button label={t('Load more')} variant="ghost" onPress={orders.loadMore} busy={orders.loadingMore} /> : null}
       {actions.dialog}

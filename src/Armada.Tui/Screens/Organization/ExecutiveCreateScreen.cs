@@ -241,7 +241,7 @@ namespace Armada.Tui.Screens.Organization
             Multi(Form.AddField("Chosen captains", _Captains), "Captains");
             Form.AddSection("What does it look after by itself?");
             StartOrder.Caption = Context.Loc.T("Start it as soon as the executive is created");
-            Form.AddField("Standing order", StartOrder, "It comes with the template. Off keeps it as a draft that wakes nobody. F3 shows it in full.");
+            Form.AddField("Standing order", StartOrder, "A draft wakes nobody. F3 shows the whole order.");
             StartOrder.ValueChanged += (s, e) => Changed();
             Point.ValueChanged += (s, e) => ApplyPoint();
             _ShipBy.ValueChanged += (s, e) => ApplyPoint();
@@ -367,7 +367,7 @@ namespace Armada.Tui.Screens.Organization
             {
                 _Saving = false;
                 if (made == null) return;
-                ScreenOps.Toast(Context, NotificationSeverityEnum.Success, "{{name}} is ready.", LocalizationArgs.Of("name", made.Name));
+                ScreenOps.Toast(Context, NotificationSeverityEnum.Success, _Orders.ContainsKey(draft.Template) && !draft.StartOrder ? "{{name}} is ready. Its standing order is a draft that you can start." : "{{name}} is ready.", LocalizationArgs.Of("name", made.Name));
                 Context.Ask?.Executives.Load();
                 Context.Navigate("/employees/" + Uri.EscapeDataString(made.Id) + "?tab=authority");
             }, "The executive was not created. Nothing was changed.", ex => _Saving = false);

@@ -122,7 +122,17 @@ Open **Issues and pull requests** of the VP of Product. It says when the VP wake
 wakes, where nothing had to be done, are the dots under **Recent wakes**. Click **Wake now**: a wake starts and ends after a few
 seconds.
 
-Elsewhere: `armada order list`. The terminal UI and the phone can pause, resume and wake.
+**One-time wakes**, beside Orders, lists what wakes an employee only once. About five minutes after the first start the VP
+looks at issue 7 again, because it was asked to in the conversation **Is anybody on issue 7?**, and answers there. Click
+**+ One-time wake** to set one yourself, and cancel it while it waits. In any conversation with the VP,
+`Look at issue 7 again in 2 minutes.` does the same.
+
+The **Org Chart** says when each employee wakes next. Most are woken by nothing: they work when somebody gives them work. At
+**Executives > New**, choose a template to see the standing order it brings, and tick the box to start it.
+Left off, the order is a draft on the executive's **Standing Orders** tab: open it and click **Start**.
+
+Elsewhere: `armada order list`, `armada wake list`, `armada employee show "VP of Product"`. The terminal UI and the phone can
+pause, resume and wake, and set and cancel a one-time wake.
 
 ### 8. Something outside starts work: Organization > Standing Orders > Triggers
 

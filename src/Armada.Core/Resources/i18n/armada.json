@@ -19705,11 +19705,10 @@
         "Each wake runs an agent and uses your allowance. You can pause it at any time.": "Cada despertar ejecuta un agente y consume tu cuota. Puedes pausarla cuando quieras.",
         "It is kept as a draft and wakes nobody until you start it.": "Se guarda como borrador y no despierta a nadie hasta que la inicies.",
         "Read it in full or change it": "Leerla completa o cambiarla",
-        "Wakes at": "Despierta a las",
+        "Wakes at": "Despierta el",
         "Asked for in": "Pedido en",
         "It answers in": "Responde en",
         "The conversation": "La conversación",
-        "It comes with the template. Off keeps it as a draft that wakes nobody. F3 shows it in full.": "Viene con la plantilla. Desactivado, queda como borrador que no despierta a nadie. F3 la muestra completa.",
         "Wake it after": "Despertarlo tras",
         "Such as 30m, 2h or 1d; at most 30d.": "Como 30m, 2h o 1d; como máximo 30d.",
         "Wake an Employee Once": "Despertar a un empleado una vez",
@@ -20131,7 +20130,11 @@
         "The app was not allowed everything.": "No se permitió todo a la aplicación.",
         "New Chat connection": "Nueva conexión de chat",
         "Delete Chat connection": "Eliminar la conexión de chat",
-        "Slack and Microsoft Teams...": "Slack y Microsoft Teams..."
+        "Slack and Microsoft Teams...": "Slack y Microsoft Teams...",
+        "A draft wakes nobody. F3 shows the whole order.": "Un borrador no despierta a nadie. F3 muestra la orden completa.",
+        "Why it wakes": "Por qué despierta",
+        "Asked on": "Pedido el",
+        "{{name}} is ready. Its standing order is a draft that you can start.": "{{name}} está listo. Su orden permanente es un borrador que puedes iniciar."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -39383,7 +39386,6 @@
         "Asked for in": "提出于",
         "It answers in": "回复到",
         "The conversation": "对话",
-        "It comes with the template. Off keeps it as a draft that wakes nobody. F3 shows it in full.": "随模板提供。关闭则保存为不唤醒任何人的草稿。F3 显示全文。",
         "Wake it after": "多久后唤醒",
         "Such as 30m, 2h or 1d; at most 30d.": "例如 30m、2h 或 1d；最多 30d。",
         "Wake an Employee Once": "唤醒员工一次",
@@ -39805,7 +39807,11 @@
         "The app was not allowed everything.": "应用没有获得全部权限。",
         "New Chat connection": "新建聊天连接",
         "Delete Chat connection": "删除聊天连接",
-        "Slack and Microsoft Teams...": "Slack 和 Microsoft Teams..."
+        "Slack and Microsoft Teams...": "Slack 和 Microsoft Teams...",
+        "A draft wakes nobody. F3 shows the whole order.": "草稿不会唤醒任何人。F3 显示整条指令。",
+        "Why it wakes": "唤醒原因",
+        "Asked on": "请求时间",
+        "{{name}} is ready. Its standing order is a draft that you can start.": "{{name}} 已就绪。它的常设指令是草稿，您可以启动它。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -59035,7 +59041,6 @@
         "Asked for in": "提出於",
         "It answers in": "回覆到",
         "The conversation": "對話",
-        "It comes with the template. Off keeps it as a draft that wakes nobody. F3 shows it in full.": "隨範本提供。關閉則儲存為不喚醒任何人的草稿。F3 顯示全文。",
         "Wake it after": "多久後喚醒",
         "Such as 30m, 2h or 1d; at most 30d.": "例如 30m、2h 或 1d；最多 30d。",
         "Wake an Employee Once": "喚醒員工一次",
@@ -59457,7 +59462,11 @@
         "The app was not allowed everything.": "應用程式沒有獲得全部權限。",
         "New Chat connection": "新增聊天連線",
         "Delete Chat connection": "刪除聊天連線",
-        "Slack and Microsoft Teams...": "Slack 與 Microsoft Teams..."
+        "Slack and Microsoft Teams...": "Slack 與 Microsoft Teams...",
+        "A draft wakes nobody. F3 shows the whole order.": "草稿不會喚醒任何人。F3 顯示整條指令。",
+        "Why it wakes": "喚醒原因",
+        "Asked on": "請求時間",
+        "{{name}} is ready. Its standing order is a draft that you can start.": "{{name}} 已就緒。它的常設指令是草稿，您可以啟動它。"
       },
       "sections": {}
     },
@@ -78672,7 +78681,6 @@
         "Asked for in": "喺邊度提出",
         "It answers in": "喺邊度答",
         "The conversation": "對話",
-        "It comes with the template. Off keeps it as a draft that wakes nobody. F3 shows it in full.": "跟範本嚟。閂咗就存做唔會喚醒人嘅草稿。F3 睇全文。",
         "Wake it after": "幾耐之後喚醒",
         "Such as 30m, 2h or 1d; at most 30d.": "例如 30m、2h 或者 1d；最多 30d。",
         "Wake an Employee Once": "喚醒員工一次",
@@ -79094,7 +79102,11 @@
         "The app was not allowed everything.": "應用程式未獲全部權限。",
         "New Chat connection": "新增聊天連線",
         "Delete Chat connection": "刪除聊天連線",
-        "Slack and Microsoft Teams...": "Slack 同 Microsoft Teams..."
+        "Slack and Microsoft Teams...": "Slack 同 Microsoft Teams...",
+        "A draft wakes nobody. F3 shows the whole order.": "草稿唔會喚醒任何人。F3 睇成條指令。",
+        "Why it wakes": "點解喚醒",
+        "Asked on": "幾時要求",
+        "{{name}} is ready. Its standing order is a draft that you can start.": "{{name}} 已就緒。佢嘅常設指令係草稿，你可以開始佢。"
       },
       "sections": {}
     },
@@ -98315,7 +98327,6 @@
         "Asked for in": "依頼元",
         "It answers in": "回答先",
         "The conversation": "会話",
-        "It comes with the template. Off keeps it as a draft that wakes nobody. F3 shows it in full.": "テンプレートに付いています。オフなら誰も起動しない下書きのままです。F3 で全文を表示します。",
         "Wake it after": "起動までの時間",
         "Such as 30m, 2h or 1d; at most 30d.": "例: 30m、2h、1d。最長 30d。",
         "Wake an Employee Once": "従業員を一度だけ起動",
@@ -98737,7 +98748,11 @@
         "The app was not allowed everything.": "アプリにすべての権限が与えられていません。",
         "New Chat connection": "新しいチャット接続",
         "Delete Chat connection": "チャット接続を削除",
-        "Slack and Microsoft Teams...": "Slack と Microsoft Teams..."
+        "Slack and Microsoft Teams...": "Slack と Microsoft Teams...",
+        "A draft wakes nobody. F3 shows the whole order.": "下書きは誰も起動しません。F3 で指示の全文を表示します。",
+        "Why it wakes": "起動する理由",
+        "Asked on": "依頼日時",
+        "{{name}} is ready. Its standing order is a draft that you can start.": "{{name}} の準備ができました。継続指示は下書きで、いつでも開始できます。"
       },
       "sections": {}
     },
@@ -114005,7 +114020,7 @@
         "What was sent to a notification address longer ago than this is deleted (0-3650, default 90).": "Was vor längerer Zeit an eine Benachrichtigungsadresse gesendet wurde, wird gelöscht (0-3650, Standard 90).",
         "What {{name}} told you, and what its team reported to it.": "Was {{name}} Ihnen mitgeteilt hat und was das Team dorthin berichtet hat.",
         "When it finds this, it ends quietly and tells nobody.": "Findet er das vor, endet er ruhig und benachrichtigt niemanden.",
-        "When it wakes": "Wann er weckt",
+        "When it wakes": "Wann geweckt wird",
         "When it wakes next. A trigger or a person can wake it sooner.": "Wann er das nächste Mal weckt. Ein Auslöser oder eine Person kann früher wecken.",
         "Where to send": "Wohin senden",
         "While it finds nothing, it waits longer each time: from {{min}} up to {{max}}.": "Solange er nichts findet, wartet er jedes Mal länger: von {{min}} bis zu {{max}}.",
@@ -117906,7 +117921,7 @@
         "One-time wakes": "Einmalige Weckvorgänge",
         "Cancel the wake": "Wecken abbrechen",
         "See all {{count}}": "Alle {{count}} ansehen",
-        "It wakes {{when}}.": "Geweckt wird {{when}}.",
+        "It wakes {{when}}.": "Er wird {{when}} geweckt.",
         "Who asked": "Wer gefragt hat",
         "The employee does not wake for it.": "Der Mitarbeiter wird dafür nicht geweckt.",
         "An employee wakes once, at a time you or the employee chose, to look at something again.": "Ein Mitarbeiter wird einmal geweckt, zu einer von Ihnen oder ihm gewählten Zeit, um etwas noch einmal anzusehen.",
@@ -117923,7 +117938,7 @@
         "Set the wake": "Weckvorgang festlegen",
         "What it should look at or do": "Was er ansehen oder tun soll",
         "Example: Check that the release is still healthy, and tell me what you find.": "Beispiel: Prüfe, ob das Release noch gesund ist, und sag mir, was du findest.",
-        "In {{time}}": "In {{time}}",
+        "In {{time}}": "{{time}} ab jetzt",
         "At a time I choose": "Zu einer Zeit meiner Wahl",
         "Wakes set for one time, by you or by the employee itself.": "Einmalige Weckvorgänge, von Ihnen oder vom Mitarbeiter selbst festgelegt.",
         "The wake is cancelled.": "Der Weckvorgang ist abgebrochen.",
@@ -117943,9 +117958,9 @@
         "Choose a time from one minute to 30 days from now.": "Wählen Sie eine Zeit zwischen einer Minute und 30 Tagen ab jetzt.",
         "It asked for this itself": "Er hat selbst darum gebeten",
         "Asked for in a conversation with another person, so its text is not shown.": "In einem Gespräch mit einer anderen Person angefragt, daher wird der Text nicht gezeigt.",
-        "What does it look after by itself?": "Worum kümmert er sich von selbst?",
-        "Nothing yet. It works only when somebody talks to it. You can add a standing order after you create it.": "Noch um nichts. Er arbeitet nur, wenn jemand mit ihm spricht. Nach dem Anlegen können Sie einen Dauerauftrag hinzufügen.",
-        "This standing order comes with the template. Without one, it works only when somebody talks to it.": "Dieser Dauerauftrag gehört zur Vorlage. Ohne ihn arbeitet er nur, wenn jemand mit ihm spricht.",
+        "What does it look after by itself?": "Worum kümmert sie sich von selbst?",
+        "Nothing yet. It works only when somebody talks to it. You can add a standing order after you create it.": "Noch um nichts. Sie arbeitet nur, wenn jemand mit ihr spricht. Nach dem Anlegen können Sie einen Dauerauftrag hinzufügen.",
+        "This standing order comes with the template. Without one, it works only when somebody talks to it.": "Dieser Dauerauftrag gehört zur Vorlage. Ohne ihn arbeitet sie nur, wenn jemand mit ihr spricht.",
         "Start it as soon as the executive is created": "Starten, sobald die Führungskraft angelegt ist",
         "Each wake runs an agent and uses your allowance. You can pause it at any time.": "Jeder Weckvorgang startet einen Agenten und verbraucht Ihr Kontingent. Sie können ihn jederzeit pausieren.",
         "It is kept as a draft and wakes nobody until you start it.": "Er bleibt ein Entwurf und weckt niemanden, bis Sie ihn starten.",
@@ -117954,7 +117969,6 @@
         "Asked for in": "Angefragt in",
         "It answers in": "Antwortet in",
         "The conversation": "Das Gespräch",
-        "It comes with the template. Off keeps it as a draft that wakes nobody. F3 shows it in full.": "Gehört zur Vorlage. Aus bleibt er ein Entwurf, der niemanden weckt. F3 zeigt ihn ganz.",
         "Wake it after": "Wecken nach",
         "Such as 30m, 2h or 1d; at most 30d.": "Etwa 30m, 2h oder 1d; höchstens 30d.",
         "Wake an Employee Once": "Mitarbeiter einmal wecken",
@@ -118376,7 +118390,11 @@
         "The app was not allowed everything.": "Der App wurde nicht alles erlaubt.",
         "New Chat connection": "Neue Chatverbindung",
         "Delete Chat connection": "Chatverbindung löschen",
-        "Slack and Microsoft Teams...": "Slack und Microsoft Teams..."
+        "Slack and Microsoft Teams...": "Slack und Microsoft Teams...",
+        "A draft wakes nobody. F3 shows the whole order.": "Ein Entwurf weckt niemanden. F3 zeigt den ganzen Auftrag.",
+        "Why it wakes": "Warum er geweckt wird",
+        "Asked on": "Angefragt am",
+        "{{name}} is ready. Its standing order is a draft that you can start.": "{{name}} ist bereit. Der Dauerauftrag ist ein Entwurf, den Sie starten können."
       },
       "sections": {}
     },
@@ -137587,11 +137605,10 @@
         "Each wake runs an agent and uses your allowance. You can pause it at any time.": "Chaque réveil lance un agent et consomme votre quota. Vous pouvez la suspendre à tout moment.",
         "It is kept as a draft and wakes nobody until you start it.": "Elle reste un brouillon et ne réveille personne tant que vous ne la démarrez pas.",
         "Read it in full or change it": "La lire en entier ou la modifier",
-        "Wakes at": "Se réveille à",
+        "Wakes at": "Se réveille le",
         "Asked for in": "Demandé dans",
         "It answers in": "Répond dans",
         "The conversation": "La conversation",
-        "It comes with the template. Off keeps it as a draft that wakes nobody. F3 shows it in full.": "Vient avec le modèle. Désactivé, elle reste un brouillon qui ne réveille personne. F3 l'affiche en entier.",
         "Wake it after": "Le réveiller après",
         "Such as 30m, 2h or 1d; at most 30d.": "Par exemple 30m, 2h ou 1d ; 30d au plus.",
         "Wake an Employee Once": "Réveiller un employé une fois",
@@ -138013,7 +138030,11 @@
         "The app was not allowed everything.": "L'application n'a pas reçu toutes les autorisations.",
         "New Chat connection": "Nouvelle connexion de chat",
         "Delete Chat connection": "Supprimer la connexion de chat",
-        "Slack and Microsoft Teams...": "Slack et Microsoft Teams..."
+        "Slack and Microsoft Teams...": "Slack et Microsoft Teams...",
+        "A draft wakes nobody. F3 shows the whole order.": "Un brouillon ne réveille personne. F3 affiche la consigne entière.",
+        "Why it wakes": "Pourquoi il se réveille",
+        "Asked on": "Demandé le",
+        "{{name}} is ready. Its standing order is a draft that you can start.": "{{name}} est prêt. Sa consigne permanente est un brouillon que vous pouvez démarrer."
       },
       "sections": {}
     },
@@ -157224,11 +157245,10 @@
         "Each wake runs an agent and uses your allowance. You can pause it at any time.": "Ogni risveglio esegue un agente e usa la tua quota. Puoi metterlo in pausa in qualsiasi momento.",
         "It is kept as a draft and wakes nobody until you start it.": "Resta una bozza e non sveglia nessuno finché non lo avvii.",
         "Read it in full or change it": "Leggilo per intero o modificalo",
-        "Wakes at": "Si sveglia alle",
+        "Wakes at": "Si sveglia il",
         "Asked for in": "Chiesto in",
         "It answers in": "Risponde in",
         "The conversation": "La conversazione",
-        "It comes with the template. Off keeps it as a draft that wakes nobody. F3 shows it in full.": "Arriva con il template. Se disattivato resta una bozza che non sveglia nessuno. F3 lo mostra per intero.",
         "Wake it after": "Sveglialo dopo",
         "Such as 30m, 2h or 1d; at most 30d.": "Ad esempio 30m, 2h o 1d; al massimo 30d.",
         "Wake an Employee Once": "Sveglia un dipendente una volta",
@@ -157650,7 +157670,11 @@
         "The app was not allowed everything.": "All'app non è stato concesso tutto.",
         "New Chat connection": "Nuova connessione di chat",
         "Delete Chat connection": "Elimina la connessione di chat",
-        "Slack and Microsoft Teams...": "Slack e Microsoft Teams..."
+        "Slack and Microsoft Teams...": "Slack e Microsoft Teams...",
+        "A draft wakes nobody. F3 shows the whole order.": "Una bozza non sveglia nessuno. F3 mostra l'ordine intero.",
+        "Why it wakes": "Perché si sveglia",
+        "Asked on": "Chiesto il",
+        "{{name}} is ready. Its standing order is a draft that you can start.": "{{name}} è pronto. Il suo ordine permanente è una bozza che puoi avviare."
       },
       "sections": {}
     }

@@ -188,7 +188,7 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual("emp_ada 120 Check release 4.", sent.EmployeeId + " " + sent.AfterMinutes + " " + sent.Note, "sent");
 
                 host.Tui.Context.Navigate("/organization?tab=orders&view=wakes");
-                AssertTrue(host.WaitForText("One-time wake"), "listed\n" + host.Screen());
+                AssertTrue(host.WaitForText("Check release 4."), "listed\n" + host.Screen());
                 TuiCase.Contains(host.Screen(), "Waiting", "its state");
                 host.Tui.Context.Navigate("/wakes/wak_once");
                 AssertTrue(host.WaitForText("It waits for its time."), "page\n" + host.Screen());
@@ -198,6 +198,12 @@ namespace Test.Shared.Suites.Tui
                 host.Press("y");
                 TuiEntityFixtures.WaitFor(host, () => stub.CountFor("POST", "/api/v1/wakes/wak_once/cancel") == 1, "cancelled");
                 AssertEqual(0, stub.CountFor("GET", "/api/v1/standing-orders/"), "no order is asked for");
+                waiting.State = WakeStateEnum.Ended;
+                waiting.Outcome = WakeOutcomeEnum.Skipped;
+                waiting.EndedUtc = waiting.DueUtc.AddHours(-1);
+                AssertEqual("Cancelled", OneTimeWakeText.Outcome(waiting), "ended before its time");
+                waiting.EndedUtc = waiting.DueUtc.AddSeconds(5);
+                AssertEqual(WakeText.Outcome(WakeOutcomeEnum.Skipped), OneTimeWakeText.Outcome(waiting), "passed over at its time");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "revisions", "The revisions show what changed in the order", () =>
