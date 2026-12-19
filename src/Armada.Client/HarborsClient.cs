@@ -195,6 +195,32 @@ namespace Armada.Client
             return _Transport.PostAsync<Harbor>($"/api/v1/harbors/{ArmadaQueryString.Escape(id)}/disable", null, null, token);
         }
 
+        /// <summary>
+        /// POST /api/v1/toolchains/enumerate: one page of the tools on each host and their versions, or those of one host.
+        /// </summary>
+        /// <param name="hostId">Only those of one host: admiral or a Harbor id, or null for all.</param>
+        /// <param name="query">Paging, or null for the first page.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("listToolchains")]
+        public Task<EnumerationResult<HostToolchain>?> ListToolchainsAsync(string? hostId = null, EnumerationQuery? query = null, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<EnumerationResult<HostToolchain>>("/api/v1/toolchains/enumerate" + (hostId == null ? "" : "?hostId=" + ArmadaQueryString.Escape(hostId)), query ?? new EnumerationQuery(), null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/toolchains/probe: ask every connected host for its tools now. Tenant admins.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("probeToolchains")]
+        public Task<EnumerationResult<HostToolchain>?> ProbeToolchainsAsync(CancellationToken token = default)
+        {
+            return _Transport.PostAsync<EnumerationResult<HostToolchain>>("/api/v1/toolchains/probe", null, null, token);
+        }
+
         #endregion
     }
 }

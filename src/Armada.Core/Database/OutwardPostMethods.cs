@@ -97,6 +97,7 @@ namespace Armada.Core.Database
             if (!String.IsNullOrEmpty(query.VesselId)) conditions.Add("vessel_id = @vessel_id");
             if (!String.IsNullOrEmpty(query.MissionId)) conditions.Add("mission_id = @mission_id");
             if (!String.IsNullOrEmpty(query.Employee)) conditions.Add("employee_id = @employee_id");
+            if (!String.IsNullOrEmpty(query.UserId)) conditions.Add("user_id = @user_id");
             string where = conditions.Count > 0 ? " WHERE " + String.Join(" AND ", conditions) : "";
             string direction = query.Order == EnumerationOrderEnum.CreatedAscending ? "ASC" : "DESC";
             Action<DbCommand> bind = cmd =>
@@ -109,6 +110,7 @@ namespace Armada.Core.Database
                 if (!String.IsNullOrEmpty(query.VesselId)) _Sql.Add(cmd, "@vessel_id", query.VesselId);
                 if (!String.IsNullOrEmpty(query.MissionId)) _Sql.Add(cmd, "@mission_id", query.MissionId);
                 if (!String.IsNullOrEmpty(query.Employee)) _Sql.Add(cmd, "@employee_id", query.Employee);
+                if (!String.IsNullOrEmpty(query.UserId)) _Sql.Add(cmd, "@user_id", query.UserId);
             };
             long total = await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM " + _Table + where + ";", bind, token).ConfigureAwait(false);
             List<OutwardPost> page = await _Sql.QueryAsync("SELECT * FROM " + _Table + where + " ORDER BY created_utc " + direction + ", id " + direction + _Sql.Page(query.Offset, query.Limit) + ";", bind, FromReader, token).ConfigureAwait(false);

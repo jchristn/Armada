@@ -482,6 +482,12 @@ export interface Vessel {
   requirePassingChecksToLand: boolean;
   protectedBranchPatterns: string[];
   releaseBranchPrefix: string;
+  /** Who publishes its releases: the agent, or a workflow of the repository. */
+  releasePublisher?: ReleasePublisher;
+  /** File name of the workflow that publishes, such as release.yml. */
+  releaseWorkflow?: string | null;
+  /** Its release tags, such as v*. */
+  releaseTagPattern?: string | null;
   hotfixBranchPrefix: string;
   requirePullRequestForProtectedBranches: boolean;
   requireMergeQueueForReleaseBranches: boolean;
@@ -8597,3 +8603,371 @@ export interface EmployeeTool {
 export interface EmployeeToolRequest { toolName?: string | null; description?: string | null }
 
 export interface EmployeeToolWithdrawal { withdrawn: boolean }
+
+// ==================== Publishing (2.0.0, AG-8.16 to AG-8.21) ====================
+export type PropagationState = 'Open' | 'Completed';
+export type PropagationTargetState = 'Waiting' | 'Running' | 'Updated' | 'Failed' | 'Skipped' | 'LeftForPerson';
+export type PropagationHoldReason = 'Cycle' | 'PropagatesBack' | 'PipelinePublishes';
+export type PackageEcosystem = 'NuGet' | 'Npm' | 'PyPi' | 'ContainerImage';
+export type OutwardPostKind = 'IssueComment' | 'PullRequestComment' | 'ReleaseNotes' | 'DiscussionReply';
+export type OutwardPostState = 'Sending' | 'Posted' | 'Failed' | 'Unconfirmed';
+export type ReleasePublisher = 'Agent' | 'WorkflowDispatch' | 'WorkflowOnTag';
+export type ReleaseWorkflowState = 'Claimed' | 'Started' | 'Running' | 'Succeeded' | 'Failed';
+export type RemoteProtectionState = 'Protected' | 'Unprotected' | 'Unknown';
+export type ReleaseAuditActKind = 'Approval' | 'Build' | 'Verify' | 'Publish' | 'OtherStage' | 'SecretDelivery' | 'RegistryPush' | 'OutwardPost' | 'DependentUpdates';
+
+/** One use of a package by a vessel. With PublisherVesselId set, another vessel of the tenant publishes that package (AG-8.16). */
+export interface FleetDependency {
+  /** Tenant. */
+  tenantId: string;
+  /** The vessel that uses the package. */
+  vesselId: string;
+  /** Name of that vessel, when it was read with the row. */
+  vesselName: string | null;
+  /** Where the package comes from. */
+  ecosystem: PackageEcosystem;
+  /** Name as it is written in the manifest. */
+  packageName: string;
+  /** The version or range the manifest asks for, or null when it names none. */
+  versionSpec: string | null;
+  /** The file that names it, from the root of the repository. */
+  manifestPath: string;
+  /** The vessel that publishes the package, or null when no vessel of the tenant does. */
+  publisherVesselId: string | null;
+  /** Name of that vessel. */
+  publisherVesselName: string | null;
+  /** Whether the two vessels depend on each other, directly or through others. A propagation leaves such a vessel for a person. */
+  inCycle: boolean;
+  /** When the manifest was read. */
+  scannedUtc: string;
+}
+
+/** What a scan of the manifests of a fleet found (AG-8.16). */
+export interface FleetDependencyScanResult {
+  /** The fleet, or null when the whole tenant was scanned. */
+  fleetId: string | null;
+  /** Vessels whose manifests were read. */
+  scanned: number;
+  /** Packages those vessels publish. */
+  packages: number;
+  /** Uses of packages that other vessels of the tenant publish. */
+  dependencies: number;
+  /** Vessels that could not be read, each with the reason. What was known about them before is kept. */
+  unread: string[];
+}
+
+/** One repository of a propagation: a vessel that uses what was released (AG-8.16). */
+export interface PropagationTarget {
+  /** The propagation. */
+  propagationId: string;
+  /** Tenant. */
+  tenantId: string;
+  /** The vessel. */
+  vesselId: string;
+  /** Its name when the propagation opened. */
+  vesselName: string;
+  /** Place in the order, from 0. A repository comes after the ones it depends on. */
+  position: number;
+  /** The batch it belongs to, from 0. A batch starts when the one before it has finished. */
+  batch: number;
+  /** Where it stands. */
+  state: PropagationTargetState;
+  /** Why it was left for a person, or null. */
+  holdReason: PropagationHoldReason | null;
+  /** What happened, or what holds it, in a sentence. */
+  message: string | null;
+  /** What it uses of the release, with the version each manifest asks for. */
+  uses: string;
+  /** The lineage of its update, caused by the release, or null while it has none. */
+  lineageId: string | null;
+  /** The fleet action run that dispatched it, or null. */
+  fleetActionRunId: string | null;
+  /** The voyage of its update, or null. */
+  voyageId: string | null;
+  /** Created. */
+  createdUtc: string;
+  /** Last changed. */
+  lastUpdateUtc: string;
+  /** When it finished, or null. */
+  completedUtc: string | null;
+}
+
+/** The update work that one release opened in the repositories that depend on it (AG-8.16, docs/PUBLISHING.md). Every update is a lineage caused by the release, so all of it counts on one root. A propagation updates and never releases: a dependent's own release needs its own approval. */
+export interface Propagation {
+  /** Unique identifier (prefix: pgn_). */
+  id: string;
+  /** Tenant. */
+  tenantId: string;
+  /** The release. */
+  releaseId: string;
+  /** The vessel that was released. */
+  sourceVesselId: string;
+  /** Its name when the propagation opened. */
+  sourceVesselName: string;
+  /** The version that was released. */
+  version: string | null;
+  /** The packages that were published. */
+  packages: string[];
+  /** Where it stands. */
+  state: PropagationState;
+  /** What it waits for, or how it ended, in a sentence. */
+  message: string | null;
+  /** The lineage of the release. Every update records it as its cause. */
+  causeLineageId: string;
+  /** The root everything is counted on. */
+  rootLineageId: string;
+  /** Agent-to-agent hands between the root and the updates. */
+  hop: number;
+  /** Delegations between the root and the updates. */
+  depth: number;
+  /** Most updates in one batch: the fan-out width when it opened. */
+  batchWidth: number;
+  /** The employee that released, or null. */
+  employeeId: string | null;
+  /** That employee's revision at the time. */
+  revisionId: string | null;
+  /** The root of that employee's tree at the time. */
+  executiveId: string | null;
+  /** The person it runs for, or null. */
+  userId: string | null;
+  /** Repositories in it. */
+  targetCount: number;
+  /** Repositories left for a person. */
+  leftForPersonCount: number;
+  /** The repositories in order. Filled when one propagation is read, and empty in a list. */
+  targets: PropagationTarget[];
+  /** Created. */
+  createdUtc: string;
+  /** Last changed. */
+  lastUpdateUtc: string;
+  /** When it finished, or null. */
+  completedUtc: string | null;
+}
+
+/** A tool that publishing relies on, as one host reports it (AG-8.17). */
+export interface HostToolchain {
+  /** Tenant of the Harbor, or null for the Admiral's own host. */
+  tenantId: string | null;
+  /** The Harbor (hbr_), or admiral. */
+  hostId: string;
+  /** Name of the host. */
+  hostName: string;
+  /** Name of the tool, such as dotnet or docker buildx. */
+  tool: string;
+  /** Whether the host has it. */
+  available: boolean;
+  /** The version it reports, or null. */
+  version: string | null;
+  /** Why the probe found none, or null. */
+  message: string | null;
+  /** When the host was asked. */
+  probedUtc: string;
+}
+
+/** A post that an employee or a person made through Armada where outsiders read (AG-8.18). */
+export interface OutwardPost {
+  /** Unique identifier (prefix: owp_). */
+  id: string;
+  /** Tenant. */
+  tenantId: string;
+  /** What it is. */
+  kind: OutwardPostKind;
+  /** The channel, as an authority names it: github:owner/repository/issues, for example. */
+  channel: string;
+  /** The issue, pull request, discussion or tag in that channel. */
+  target: string;
+  /** The vessel whose token was used. */
+  vesselId: string | null;
+  /** The release it was made for, or null. */
+  releaseId: string | null;
+  /** The text as it was sent: after the redactor and with the footer. */
+  text: string;
+  /** SHA-256 of that text. */
+  textHash: string;
+  /** Whether the redactor took something out. */
+  redacted: boolean;
+  /** What became of it. */
+  state: OutwardPostState;
+  /** Link to the post, or null. */
+  url: string | null;
+  /** Why it failed, or null. */
+  message: string | null;
+  /** The employee that posted, or null for a person. */
+  employeeId: string | null;
+  /** That employee's name. */
+  employeeName: string | null;
+  /** That employee's revision at the time. */
+  revisionId: string | null;
+  /** The root of that employee's tree at the time. */
+  executiveId: string | null;
+  /** The person who posted or approved the post, or null. */
+  userId: string | null;
+  /** The mission it was made in, or null. */
+  missionId: string | null;
+  /** The conversation it was made in, or null. */
+  conversationId: string | null;
+  /** The lineage it belongs to, or null. */
+  lineageId: string | null;
+  /** Whether the run had read text from outside before it posted. */
+  afterUntrusted: boolean;
+  /** When it was sent. */
+  createdUtc: string;
+  /** When the other side answered, or null. */
+  completedUtc: string | null;
+}
+
+/** A release that a workflow of the repository publishes (AG-8.20). */
+export interface ReleaseWorkflow {
+  /** The release. */
+  releaseId: string;
+  /** Tenant. */
+  tenantId: string;
+  /** The vessel. */
+  vesselId: string;
+  /** How the workflow is started. */
+  publisher: ReleasePublisher;
+  /** File name of the workflow, or null for a tag that any workflow may watch. */
+  workflow: string | null;
+  /** The approved version. */
+  version: string;
+  /** The approved commit. */
+  commit: string;
+  /** The tag of the release. */
+  tagName: string;
+  /** The approval it was started under. */
+  approvalId: string;
+  /** Where it stands. */
+  state: ReleaseWorkflowState;
+  /** The run at GitHub, or null until it is found. */
+  runId: number | null;
+  /** Link to the run. */
+  runUrl: string | null;
+  /** What it waits for, or why it failed. */
+  message: string | null;
+  /** The employee that started it, or null. */
+  employeeId: string | null;
+  /** The lineage it belongs to, or null. */
+  lineageId: string | null;
+  /** When it was started. */
+  createdUtc: string;
+  /** Last changed. */
+  lastUpdateUtc: string;
+  /** When the run finished, or null. */
+  completedUtc: string | null;
+}
+
+/** What the remote of a vessel stops, as Armada read it (AG-8.19). Nothing is changed on the remote. */
+export interface RemoteProtection {
+  /** The vessel. */
+  vesselId: string;
+  /** Owner and name of the repository, or null when the remote is not one Armada can ask. */
+  repository: string | null;
+  /** The branch releases are made from. */
+  branch: string;
+  /** Whether a person with push access can move that branch. */
+  branchState: RemoteProtectionState;
+  /** The tags of releases, such as v*. */
+  tagPattern: string;
+  /** Whether a person with push access can move or delete such a tag. */
+  tagState: RemoteProtectionState;
+  /** Whether a person with push access is stopped from pushing a new such tag. It matters where a workflow publishes on a tag. */
+  tagCreationState: RemoteProtectionState;
+  /** Who publishes this vessel's releases. */
+  publisher: ReleasePublisher;
+  /** Whether the remote protects what the vessel's way of publishing relies on. */
+  readyToPublish: boolean;
+  /** What is open or could not be read, one sentence each, with what to do. */
+  findings: string[];
+  /** When it was read. */
+  checkedUtc: string;
+}
+
+/** One act in the record of a release (AG-8.21). */
+export interface ReleaseAuditAct {
+  /** What it was. */
+  kind: ReleaseAuditActKind;
+  /** What happened, in a sentence. */
+  summary: string;
+  /** How it ended, or null. */
+  outcome: string | null;
+  /** The person who did it, or null. */
+  personId: string | null;
+  /** That person's name. */
+  personName: string | null;
+  /** The employee that did it, or null. */
+  employeeId: string | null;
+  /** That employee's name at the time. */
+  employeeName: string | null;
+  /** The employee's revision at the time. */
+  revisionId: string | null;
+  /** The mission, or null. */
+  missionId: string | null;
+  /** The secret grant it used, or null. */
+  grantId: string | null;
+  /** The name of the secret, never its value. */
+  secretName: string | null;
+  /** The host it ran on: a Harbor, or admiral. */
+  hostId: string | null;
+  /** The hash of what was built, pushed or posted, or null. */
+  hash: string | null;
+  /** Where it can be seen, or null. */
+  url: string | null;
+  /** The record behind it: an approval, a publish intent, a post, a propagation. */
+  referenceId: string | null;
+  /** When. */
+  occurredUtc: string;
+}
+
+/** The exportable record of one release: who approved the version, which employees built, verified and published it, under which grant, on which host, with which hashes, to which addresses, and what was posted for it (AG-8.21). It holds names and hashes and never a secret value. */
+export interface ReleaseAudit {
+  /** The release. */
+  releaseId: string;
+  /** Tenant. */
+  tenantId: string | null;
+  /** The vessel. */
+  vesselId: string | null;
+  /** Its name. */
+  vesselName: string | null;
+  /** Title of the release. */
+  title: string | null;
+  /** Version. */
+  version: string | null;
+  /** Tag. */
+  tagName: string | null;
+  /** Where the release stands. */
+  status: ReleaseStatus;
+  /** When it was published, or null. */
+  publishedUtc: string | null;
+  /** What was built. */
+  artifacts: ReleaseArtifact[];
+  /** What was done, in order. */
+  acts: ReleaseAuditAct[];
+  /** What the record cannot say, one sentence each. An approval that was never given is named here. */
+  missing: string[];
+  /** Whether there were more acts than the record keeps. */
+  truncated: boolean;
+  /** When it was put together. */
+  generatedUtc: string;
+}
+
+/** Open the updates of the repositories that use what a release published (AG-8.16). */
+export interface PropagationOpenRequest {
+  /** The release (rel_), which has shipped. */
+  releaseId?: string | null;
+  /** The packages to update to its version, or empty for every package its repository publishes. */
+  packages?: string[];
+}
+
+/** A post where outsiders read (AG-8.18). */
+export interface OutwardPostRequest {
+  /** What it is. */
+  kind?: OutwardPostKind | null;
+  /** The vessel whose repository it goes to. */
+  vesselId?: string | null;
+  /** The number of the issue, pull request or discussion, or the tag of the release. */
+  target?: string | null;
+  /** What it says, in Markdown. */
+  text?: string | null;
+  /** The release it is made for, or null. */
+  releaseId?: string | null;
+}

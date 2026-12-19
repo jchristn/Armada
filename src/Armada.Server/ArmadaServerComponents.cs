@@ -418,6 +418,8 @@ namespace Armada.Server
         internal IOutboundAddressPolicy OutboundPolicy { get; set; } = null!;
 
         /// <summary>Tool servers and their grants (AG-6.10).</summary>
+        internal Publishing.ServerPublishing? Publishing { get; set; } = null;
+
         internal ToolServerService ToolServers { get; set; } = null!;
 
         /// <summary>Freeze gate shared by run tokens, MCP calls and the dispatcher.</summary>

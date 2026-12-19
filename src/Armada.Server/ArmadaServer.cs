@@ -191,6 +191,11 @@ namespace Armada.Server
         public System.Net.Http.HttpMessageHandler? PricingHttpHandler { get; set; } = null;
 
         /// <summary>
+        /// Answers the release calls to GitHub instead of the network (AG-8.18 to AG-8.20), for tests. Set it before <see cref="StartAsync"/>.
+        /// </summary>
+        public System.Net.Http.HttpMessageHandler? GitHubHttpHandler { get; set; } = null;
+
+        /// <summary>
         /// The Weathertop pricing service, available after <see cref="StartAsync"/>.
         /// </summary>
         public Armada.Core.Services.Pricing.UsagePricingService? UsagePricing => _Components.UsagePricing;
@@ -699,6 +704,7 @@ namespace Armada.Server
             _Components.RuntimeLoginAccess = new RuntimeLoginAccessService(_Components.Database, _Components.RuntimeLogins!, _Components.Settings, _Components.RuntimeLoginOperations, _Components.UsageAccess);
             _Components.UsageCapture.SnapshotCommitted += (snapshot, captainIds) => _Components.WebSocketHub?.BroadcastToTenant(snapshot.TenantId, "usage.snapshot", new { tenantId = snapshot.TenantId, snapshotId = snapshot.Id, hostId = snapshot.HostId, runtime = snapshot.Runtime, provider = snapshot.Provider, captainIds, capturedUtc = snapshot.CapturedUtc, status = snapshot.Status });
             _Components.FleetActionService = new FleetActionService(_Components.Database, _Components.Settings, _Components.FleetActionRunner, fleetActionSeeder, _Components.Logging);
+            _Components.Publishing = new Publishing.ServerPublishing(_Components, GitHubHttpHandler);
             try
             {
                 await fleetActionSeeder.SeedAllTenantsAsync().ConfigureAwait(false);
@@ -749,6 +755,7 @@ namespace Armada.Server
             _Components.AgentLifecycle = new AgentLifecycleHandler(
                 _Components.Logging, _Components.Database, _Components.Settings, _Components.RuntimeFactory, _Components.Admiral, _Components.TemplateService, _Components.PromptTemplateService, null, Events.EmitEventAsync);
             _Components.AgentLifecycle.Transitions = _Components.Transitions;
+            _Components.AgentLifecycle.Toolchains = _Components.Publishing.Toolchains;
             _Components.AgentLifecycle.EmitPayloadEventAsync = (eventType, message, entityType, entityId, captainId, missionId, vesselId, voyageId, payload)
                 => Events.EmitEventCoreAsync(eventType, message, entityType, entityId, captainId, missionId, vesselId, voyageId, null, payload);
 

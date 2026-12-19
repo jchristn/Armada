@@ -21,12 +21,24 @@ namespace Armada.Core.Services.Publishing
         /// </summary>
         public string? Message { get; init; } = null;
 
-        internal static PublishingOutcome<T> Ok(T value, int status = 200)
+        /// <summary>
+        /// The act was done.
+        /// </summary>
+        /// <param name="value">Value.</param>
+        /// <param name="status">HTTP status.</param>
+        /// <returns>The outcome.</returns>
+        public static PublishingOutcome<T> Ok(T value, int status = 200)
         {
             return new PublishingOutcome<T> { Value = value, Status = status };
         }
 
-        internal static PublishingOutcome<T> Fail(int status, string message)
+        /// <summary>
+        /// The act was refused.
+        /// </summary>
+        /// <param name="status">HTTP status.</param>
+        /// <param name="message">Why.</param>
+        /// <returns>The outcome.</returns>
+        public static PublishingOutcome<T> Fail(int status, string message)
         {
             return new PublishingOutcome<T> { Status = status, Message = message };
         }

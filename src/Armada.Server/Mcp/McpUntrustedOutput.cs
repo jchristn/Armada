@@ -8,6 +8,7 @@ namespace Armada.Server.Mcp
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Untrusted;
+    using Armada.Server.Mcp.Tools;
 
     /// <summary>
     /// Wraps the outside text in what Armada's MCP tools answer (AG-2.28): imported backlog items, check and merge test output,
@@ -48,8 +49,8 @@ namespace Armada.Server.Mcp
                     if (onUntrusted == null || answer == null) return answer!;
 
                     // What a run reads decides later whether it may post outside without asking (AG-8.18).
-                    AuthContext? caller = McpRequestContext.Current;
-                    if (caller == null || String.IsNullOrEmpty(caller.MissionId) && String.IsNullOrEmpty(caller.ConversationId)) return answer;
+                    AuthContext caller = McpToolHelpers.ResolveCallerContext();
+                    if (String.IsNullOrEmpty(caller.MissionId) && String.IsNullOrEmpty(caller.ConversationId)) return answer;
                     List<string> sources = UntrustedInputRecorder.SourcesOf(answer as string ?? JsonSerializer.Serialize(answer, answer.GetType(), _Readable));
                     if (sources.Count > 0) await onUntrusted(name, sources).ConfigureAwait(false);
                     return answer;

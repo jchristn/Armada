@@ -1,6 +1,7 @@
 import type { A2ASigningKey, AgentTask, AgentTaskDetail, AgentTaskQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeRequest, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
+import type { FleetDependency, FleetDependencyScanResult, HostToolchain, OutwardPost, OutwardPostRequest, Propagation, PropagationOpenRequest, ReleaseAudit, ReleaseWorkflow, RemoteProtection } from '../types/models.ts';
 import type { EmployeeToolGrant, EmployeeToolGrants, ToolServer, ToolServerProbeResult, ToolServerRequest } from '../types/models.ts';
 import type { OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretKind, SecretWriteRequest } from '../types/models.ts';
 import type { A2AMessageRequest, A2APeer, A2APeerQuery, A2APeerRegistration, A2APeerRequest, EmployeeTool, EmployeeToolRequest, EmployeeToolWithdrawal, RemoteAnnouncement, RemoteAnnouncementResult, RemoteEmployee, RemoteEmployeeRequest, RemoteHireRequest, A2AStreamUpdate } from '../types/models.ts';
@@ -1352,6 +1353,36 @@ export const listEmployeeToolGrants = (employeeId: string) => get<EmployeeToolGr
 export const grantToolServer = (employeeId: string, serverIdOrName: string) => post<EmployeeToolGrant>(`/api/v1/employees/${encodeURIComponent(employeeId)}/tool-grants`, { ToolServerId: serverIdOrName });
 /** Take a tool server away from an employee. */
 export const revokeToolServerGrant = (employeeId: string, serverIdOrName: string) => del<void>(`/api/v1/employees/${encodeURIComponent(employeeId)}/tool-grants/${encodeURIComponent(serverIdOrName)}`);
+
+// ==================== Publishing (2.0.0) ====================
+/** One page of the packages that vessels of a fleet use and another vessel publishes. */
+export const listFleetDependencies = (id: string, params?: PageParams) => post<EnumerationResult<FleetDependency>>(`/api/v1/fleets/${encodeURIComponent(id)}/dependencies/enumerate`, pageBody(params));
+/** Read the manifests of a fleet's vessels now. */
+export const scanFleetDependencies = (id: string) => post<FleetDependencyScanResult>(`/api/v1/fleets/${encodeURIComponent(id)}/dependencies/scan`);
+/** One page of the updates that releases opened, or those of one release. */
+export const listPropagations = (params?: PageParams, releaseId?: string) => post<EnumerationResult<Propagation>>(`/api/v1/propagations/enumerate${releaseId ? `?releaseId=${encodeURIComponent(releaseId)}` : ''}`, pageBody(params));
+/** A propagation with its targets. */
+export const getPropagation = (propagationId: string) => get<Propagation>(`/api/v1/propagations/${encodeURIComponent(propagationId)}`);
+/** Open the updates of the repositories that use a shipped release. Tenant admins. */
+export const openDependentUpdates = (request: PropagationOpenRequest) => post<Propagation>('/api/v1/propagations', request);
+/** One page of the posts made where outsiders read, or those of one release. */
+export const listOutwardPosts = (params?: PageParams, releaseId?: string) => post<EnumerationResult<OutwardPost>>(`/api/v1/outward-posts/enumerate${releaseId ? `?releaseId=${encodeURIComponent(releaseId)}` : ''}`, pageBody(params));
+/** The record of one outward post. */
+export const getOutwardPost = (postId: string) => get<OutwardPost>(`/api/v1/outward-posts/${encodeURIComponent(postId)}`);
+/** Post where outsiders read. The answer's state says whether it was made. Tenant admins. */
+export const postOutward = (request: OutwardPostRequest) => post<OutwardPost>('/api/v1/outward-posts', request);
+/** The workflow that publishes a release. */
+export const getReleaseWorkflow = (id: string) => get<ReleaseWorkflow>(`/api/v1/releases/${encodeURIComponent(id)}/workflow`);
+/** Start the workflow that publishes an approved release. Tenant admins. */
+export const startReleaseWorkflow = (id: string) => post<ReleaseWorkflow>(`/api/v1/releases/${encodeURIComponent(id)}/workflow`);
+/** Who approved, built, verified and published a release, with every outward post made for it. */
+export const getReleaseAudit = (id: string) => get<ReleaseAudit>(`/api/v1/releases/${encodeURIComponent(id)}/audit`);
+/** One page of the tools on each host and their versions, or those of one host. */
+export const listToolchains = (params?: PageParams, hostId?: string) => post<EnumerationResult<HostToolchain>>(`/api/v1/toolchains/enumerate${hostId ? `?hostId=${encodeURIComponent(hostId)}` : ''}`, pageBody(params));
+/** Ask every connected host for its tools now. Tenant admins. */
+export const probeToolchains = () => post<EnumerationResult<HostToolchain>>('/api/v1/toolchains/probe');
+/** What GitHub protects on a vessel's release branch and tags. */
+export const getVesselRemoteProtection = (id: string) => get<RemoteProtection>(`/api/v1/vessels/${encodeURIComponent(id)}/remote-protection`);
 
 // ==================== Vault: scopes and networks (2.0.0) ====================
 /** The secrets a personal token may reveal. */

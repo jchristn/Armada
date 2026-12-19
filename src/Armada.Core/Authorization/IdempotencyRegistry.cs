@@ -177,6 +177,11 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/secrets");
             Stores("POST /api/v1/artifacts");
             None("POST /api/v1/artifacts/{id}/attachments", "A repeat finds the attachment and changes nothing.");
+            Stores("POST /api/v1/outward-posts");
+            None("POST /api/v1/propagations", "A release has one propagation: a repeat returns it.");
+            None("POST /api/v1/releases/{id}/workflow", "A release and its approval have one workflow: a repeat returns it.");
+            None("POST /api/v1/fleets/{id}/dependencies/scan", "A scan replaces what the last one stored.");
+            None("POST /api/v1/toolchains/probe", "A probe replaces what the last one stored.");
             Stores("POST /api/v1/tool-servers");
             None("POST /api/v1/employees/{id}/tool-grants", "A grant is keyed by the employee and the server: a repeat changes nothing.");
             None("POST /api/v1/tool-servers/{id}/probe", "A probe stores only the server's last health, and a repeat probes again.");
@@ -266,6 +271,9 @@ namespace Armada.Core.Authorization
             Stores("create_workflow_profile");
             Stores("create_employee");
             Stores("create_skill");
+            Stores("post_outward");
+            None("open_dependent_updates", "A release has one propagation: a repeat returns it.");
+            None("start_release_workflow", "A release and its approval have one workflow: a repeat returns it.");
             Stores("register_tool_server");
             None("grant_tool_server", "A grant is keyed by the employee and the server: a repeat changes nothing.");
             None("probe_tool_server", "A probe stores only the server's last health, and a repeat probes again.");
