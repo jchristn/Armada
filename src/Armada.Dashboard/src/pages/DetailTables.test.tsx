@@ -37,6 +37,7 @@ vi.mock('armada-ai-client', () => ({
   deleteCheckRun: vi.fn(), getCheckRun: vi.fn(), getVessel: vi.fn(), getWorkflowProfile: vi.fn(), listCheckRuns: vi.fn(), retryCheckRun: vi.fn(),
   getDoctor: vi.fn(),
   getInsights: vi.fn(() => Promise.reject(new Error('not used'))),
+  enumerateFreezes: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0, success: true, totalMs: 0 })),
   getFleet: vi.fn(), listFleets: vi.fn(), listVessels: vi.fn(), listPipelines: vi.fn(), createFleet: vi.fn(), updateFleet: vi.fn(), deleteFleet: vi.fn(),
   createPipeline: vi.fn(), getPipeline: vi.fn(), updatePipeline: vi.fn(), deletePipeline: vi.fn(), enumerateEmployees: vi.fn(), createVoyage: vi.fn(),
   getStatus: vi.fn(), listCaptains: vi.fn(), deleteMission: vi.fn(), restartMission: vi.fn(), enumerateFleetActionRuns: vi.fn(),
