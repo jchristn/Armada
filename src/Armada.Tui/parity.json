@@ -1673,7 +1673,7 @@
       "kind": "api",
       "key": "createSecretReference",
       "status": "implemented",
-      "tui": "ArmadaClient.CreateSecretReferenceAsync",
+      "tui": "ArmadaClient.Secrets.CreateAsync",
       "workstream": "W0.2",
       "notes": "Vault (2.0.0)"
     },
@@ -5521,7 +5521,7 @@
       "kind": "api",
       "key": "rotateMasterKey",
       "status": "implemented",
-      "tui": "ArmadaClient.RotateMasterKeyAsync",
+      "tui": "ArmadaClient.Secrets.RotateMasterKeyAsync",
       "workstream": "W0.2",
       "notes": "Vault (2.0.0)"
     },

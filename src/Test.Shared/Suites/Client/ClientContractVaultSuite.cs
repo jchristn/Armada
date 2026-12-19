@@ -61,6 +61,9 @@ namespace Test.Shared.Suites.Client
             AssertEqual(secret.Id, (await bearer.Secrets.GetRevealScopeAsync(credentialId))!.Secrets.Single().SecretId);
             AssertEqual(value, (await bearer.Secrets.RevealAsync(secret.Name))!.Value, "the scoped token");
             await c.Secrets.SetRevealScopeAsync(credentialId, new List<string>());
+            MasterKeyChange change = (await c.Secrets.RotateMasterKeyAsync())!;
+            AssertTrue(change.Secrets >= 1, "encrypted again");
+            AssertEqual(value, (await c.Secrets.RevealAsync(secret.Id, "after the key change"))!.Value);
             await c.Secrets.DeleteAsync(secret.Id);
             await ClientContract.ExpectErrorAsync(() => c.Secrets.GetAsync(secret.Id), "deleted", 404, 404);
         }

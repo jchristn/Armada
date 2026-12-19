@@ -96,6 +96,7 @@ namespace Armada.Client
         /// <returns>The secret, without its value.</returns>
         /// <exception cref="ArgumentNullException">Thrown when secret is null.</exception>
         /// <exception cref="ArmadaApiException">Thrown on a non-success response.</exception>
+        [DashboardExport("createSecretReference")]
         public Task<Secret?> CreateAsync(SecretWriteRequest secret, CancellationToken token = default)
         {
             if (secret == null) throw new ArgumentNullException(nameof(secret));
@@ -109,6 +110,7 @@ namespace Armada.Client
         /// <param name="token">Cancellation token.</param>
         /// <returns>What was encrypted again.</returns>
         /// <exception cref="ArmadaApiException">Thrown on a non-success response.</exception>
+        [DashboardExport("rotateMasterKey")]
         public Task<MasterKeyChange?> RotateMasterKeyAsync(CancellationToken token = default)
         {
             return _Transport.PostAsync<MasterKeyChange>("/api/v1/vault/rotate-key", null, null, token);

@@ -13,6 +13,7 @@ namespace Test.Shared.Suites.Upgrade
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Security;
     using Armada.Core.Services;
     using Armada.Core.Settings;
     using SyslogLogging;
@@ -39,6 +40,7 @@ namespace Test.Shared.Suites.Upgrade
     {
         #region Private-Members
 
+        private const string _VesselToken = "canary-upgrade-vessel-token-91";
         private const string SuiteId = "Upgrade.FromBaseline";
 
         // Statuses every supported baseline can reach by manual transitions. Statuses added later (for example Blocked and
@@ -437,6 +439,7 @@ namespace Test.Shared.Suites.Upgrade
 
                 // A ladder, a captain restriction with a preference, and an outcome, as 1.7.0 stores them.
                 await isolated.QueryStringsAsync("INSERT INTO persona_escalation_rungs (persona_id, rung_order, runtime, minimum_tier) SELECT id, 0, 'ClaudeCode', 'Premium' FROM personas WHERE name = '" + _Seed.PrioritizedPersonaName + "'", ct).ConfigureAwait(false);
+                await isolated.QueryStringsAsync("UPDATE vessels SET github_token_override = '" + _VesselToken + "' WHERE id = '" + _Seed.LooseVesselId + "'", ct).ConfigureAwait(false);
                 await isolated.QueryStringsAsync("UPDATE vessels SET auto_approve = false WHERE id = '" + _Seed.LooseVesselId + "'", ct).ConfigureAwait(false);
                 await isolated.QueryStringsAsync("UPDATE captains SET runtime_options_json = '{\"autoApprove\":false}' WHERE id = '" + _Seed.CaptainId + "'", ct).ConfigureAwait(false);
                 await isolated.QueryStringsAsync("UPDATE captains SET allowed_personas = '[\"Worker\",\"" + _Seed.CustomPersonaName + "\"]', preferred_persona = 'Worker' WHERE id = '" + _Seed.CaptainId + "'", ct).ConfigureAwait(false);
@@ -474,6 +477,8 @@ namespace Test.Shared.Suites.Upgrade
 
             using (DatabaseDriver driver = DatabaseDriverFactory.Create(isolated.Settings, QuietLogging()))
             {
+                // The key the server of this data directory uses: plain-text tokens are encrypted under it (AG-8.3).
+                driver.Secrets = new SecretProtector(MasterKeyProvider.ForSettings(settings));
                 _Seed.BaselineSchemaVersion = await driver.GetSchemaVersionAsync(ct).ConfigureAwait(false);
                 int latest = driver.GetLatestSchemaVersion();
                 AssertTrue(_Seed.BaselineSchemaVersion > 0, "baseline left a migrated schema");
@@ -620,6 +625,9 @@ namespace Test.Shared.Suites.Upgrade
             AssertEqual(1, vessel.MaxParallelMissionsPerVoyage, "a serial vessel keeps one mission at a time");
             Vessel loose = await GetAsync<Vessel>(api, "/api/v1/vessels/" + _Seed.LooseVesselId).ConfigureAwait(false);
             AssertEqual(0, loose.MaxParallelVoyages, "an unlimited vessel stays unlimited");
+            Vessel token = (await _Current.Server!.Database.Vessels.ReadAsync(_Seed.LooseVesselId, ct).ConfigureAwait(false))!;
+            AssertEqual(_VesselToken, await EntitySecrets.ReadTokenAsync(_Current.Server.Database, token, ct).ConfigureAwait(false), "its GitHub token works, now from the vault");
+            AssertEqual(1, (await isolated.QueryStringsAsync("SELECT id FROM secrets WHERE encrypted_value IS NOT NULL AND encrypted_value NOT LIKE '%" + _VesselToken + "%'", ct).ConfigureAwait(false)).Count, "stored encrypted");
             AssertEqual(0, loose.MaxParallelMissionsPerVoyage, "an unlimited vessel stays unlimited");
             foreach (string missionId in _Seed.MissionStatuses.Keys)
             {
@@ -827,7 +835,9 @@ namespace Test.Shared.Suites.Upgrade
             // AG-3.17 drops the planning and refinement tables and columns the baseline has (1.7.0 kept planning sessions in
             // SQLite only, so PostgreSQL reports fewer); the other drops are the eleven of the 2.0 move.
             string[] planningDrops = new[] { "table planning_session_messages", "table planning_sessions", "table objective_refinement_messages", "table objective_refinement_sessions", "column voyages.source_planning_session_id", "column voyages.source_planning_message_id", "column objectives.planning_session_ids_json", "column objectives.refinement_session_ids_json" };
-            AssertEqual(11, report.Detail.Dropped.Count(d => !planningDrops.Contains(d)), "dropped: " + string.Join(", ", report.Detail.Dropped));
+            string[] vaultDrops = new[] { "column model_endpoints.api_key", "column vessels.github_token_override", "column workflow_profiles.required_secrets_json" };
+            foreach (string drop in vaultDrops) AssertTrue(report.Detail.Dropped.Contains(drop), drop);
+            AssertEqual(11, report.Detail.Dropped.Count(d => !planningDrops.Contains(d) && !vaultDrops.Contains(d)), "dropped: " + string.Join(", ", report.Detail.Dropped));
             foreach (string required in new[] { "table objective_refinement_messages", "table objective_refinement_sessions", "column objectives.planning_session_ids_json", "column objectives.refinement_session_ids_json" })
                 AssertTrue(report.Detail.Dropped.Contains(required), required + " is reported dropped");
             foreach (string table in new[] { "planning_sessions.", "planning_session_messages.", "objective_refinement_sessions.", "objective_refinement_messages." })
