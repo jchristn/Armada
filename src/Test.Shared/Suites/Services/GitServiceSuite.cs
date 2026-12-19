@@ -99,6 +99,7 @@ namespace Test.Shared.Suites.Services
                 File.AppendAllText(Path.Combine(sourceDir, tracked), "mine");
                 await AssertThrowsAsync<GitCommandException>(() => service.MergeBranchesAsync(bareDir, "armada/work", "main", true)).ConfigureAwait(false);
                 AssertFalse(File.Exists(Path.Combine(sourceDir, "landed.txt")), "a modified checkout stays as it is");
+                AssertEqual((await RunGitAsync(sourceDir, "rev-parse", "main").ConfigureAwait(false)).Trim(), (await RunGitAsync(bareDir, "rev-parse", "main").ConfigureAwait(false)).Trim(), "and nothing counts as merged");
 
                 await RunGitAsync(sourceDir, "checkout", "--", tracked).ConfigureAwait(false);
                 await service.MergeBranchesAsync(bareDir, "armada/work", "main", true).ConfigureAwait(false);

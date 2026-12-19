@@ -95,6 +95,7 @@ namespace Armada.Core.Services.Publishing
             if (!await _Database.Propagations.TryCreateAsync(propagation, token).ConfigureAwait(false))
                 return (await _Database.Propagations.ReadByReleaseAsync(opening.TenantId, release.Id, token).ConfigureAwait(false))!;
 
+            _Database.Changes.Raise(new RecordChange(RecordChange.PropagationChanged, propagation.TenantId, propagation.Id));
             PublishingTelemetry.RecordPropagation(propagation);
             await RecordAsync(propagation, "propagation.opened", "Release " + release.Id + " of " + vessel.Name + " " + release.Version + " opened updates in " + propagation.TargetCount + " repositories; " + propagation.LeftForPersonCount + " are left for a person.", token).ConfigureAwait(false);
             _Logging.Info(_Header + "opened " + propagation.Id + " for release " + release.Id + ": " + propagation.TargetCount + " targets, " + propagation.LeftForPersonCount + " left for a person");
@@ -163,6 +164,7 @@ namespace Armada.Core.Services.Publishing
             if (propagation.State == PropagationStateEnum.Completed) Settle(propagation);
             propagation.LastUpdateUtc = DateTime.UtcNow;
             await _Database.Propagations.UpdateAsync(propagation, token).ConfigureAwait(false);
+            _Database.Changes.Raise(new RecordChange(RecordChange.PropagationChanged, propagation.TenantId, propagation.Id));
             await RecordAsync(propagation, "propagation.settled", "A person took care of " + String.Join(", ", left.Select(t => t.VesselName)) + ".", token).ConfigureAwait(false);
             return propagation;
         }
@@ -222,6 +224,7 @@ namespace Armada.Core.Services.Publishing
                 Settle(propagation);
                 propagation.LastUpdateUtc = DateTime.UtcNow;
                 await _Database.Propagations.UpdateAsync(propagation, token).ConfigureAwait(false);
+                _Database.Changes.Raise(new RecordChange(RecordChange.PropagationChanged, propagation.TenantId, propagation.Id));
                 if (propagation.State == PropagationStateEnum.Completed) await RecordAsync(propagation, "propagation.completed", propagation.Message!, token).ConfigureAwait(false);
             }
             finally
@@ -530,10 +533,11 @@ namespace Armada.Core.Services.Publishing
             return SaveAsync(target, token);
         }
 
-        private Task SaveAsync(PropagationTarget target, CancellationToken token)
+        private async Task SaveAsync(PropagationTarget target, CancellationToken token)
         {
             target.LastUpdateUtc = DateTime.UtcNow;
-            return _Database.Propagations.UpdateTargetAsync(target, token);
+            await _Database.Propagations.UpdateTargetAsync(target, token).ConfigureAwait(false);
+            _Database.Changes.Raise(new RecordChange(RecordChange.PropagationChanged, target.TenantId, target.PropagationId));
         }
 
         private async Task RecordAsync(Propagation propagation, string type, string message, CancellationToken token)

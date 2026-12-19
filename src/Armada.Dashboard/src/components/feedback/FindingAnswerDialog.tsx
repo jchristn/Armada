@@ -9,17 +9,20 @@ import DialogShell from '../shared/DialogShell';
 export default function FindingAnswerDialog({ finding, onClose, onAnswered }: { finding: Finding; onClose: () => void; onAnswered: () => void }) {
   const { t } = useLocale();
   const id = useId();
-  const [disposition, setDisposition] = useState<FindingDisposition | null>(null);
+  const [disposition, setDisposition] = useState<FindingDisposition | null>(finding.disputeUpheld ? 'Fixed' : null);
   const [reason, setReason] = useState('');
   const [commitHash, setCommitHash] = useState('');
   const [duplicateOf, setDuplicateOf] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // The server takes nothing else once a manager upheld the finding, and a reason with every answer but Fixed.
+  const choices = finding.disputeUpheld ? FINDING_DISPOSITIONS.filter((choice) => choice === 'Fixed') : FINDING_DISPOSITIONS;
+  const needsReason = disposition !== null && disposition !== 'Fixed';
   const needsCommit = disposition === 'Fixed' && finding.subjectKind === 'Change';
   const ready = disposition !== null
     && (!needsCommit || !!commitHash.trim())
     && (disposition !== 'Duplicate' || !!duplicateOf.trim())
-    && ((disposition !== 'Rejected' && disposition !== 'Deferred') || !!reason.trim());
+    && (!needsReason || !!reason.trim());
 
   async function send(event: FormEvent) {
     event.preventDefault();
@@ -45,9 +48,10 @@ export default function FindingAnswerDialog({ finding, onClose, onAnswered }: { 
       )}>
       <form id={id} className="dialog-stack" onSubmit={(event) => void send(event)}>
         {error && <div className="alert alert-error" role="alert">{error}</div>}
+        {finding.disputeUpheld && <p className="alert alert-info" role="note">{t('A manager upheld this finding, so it must be fixed.')}</p>}
         <fieldset className="choice-list" disabled={busy}>
           <legend>{t('What is done about it')}</legend>
-          {FINDING_DISPOSITIONS.map((choice) => (
+          {choices.map((choice) => (
             <label key={choice} className="choice">
               <input type="radio" name={`${id}-choice`} checked={disposition === choice} onChange={() => setDisposition(choice)} />
               <span className="choice-name">{t(FINDING_DISPOSITION_TEXT[choice])}</span>
@@ -58,8 +62,8 @@ export default function FindingAnswerDialog({ finding, onClose, onAnswered }: { 
         {needsCommit && <div className="form-group"><label htmlFor={`${id}-commit`}>{t('Commit that fixes it')}</label><input id={`${id}-commit`} className="mono" required value={commitHash} onChange={(event) => setCommitHash(event.target.value)} /></div>}
         {disposition === 'Duplicate' && <div className="form-group"><label htmlFor={`${id}-duplicate`}>{t('Id of the finding that says the same')}</label><input id={`${id}-duplicate`} className="mono" required value={duplicateOf} placeholder="fnd_" onChange={(event) => setDuplicateOf(event.target.value)} /></div>}
         <div className="form-group">
-          <label htmlFor={`${id}-reason`}>{disposition === 'Rejected' || disposition === 'Deferred' ? t('Why') : t('Note (optional)')}</label>
-          <textarea id={`${id}-reason`} rows={3} value={reason} maxLength={8000} onChange={(event) => setReason(event.target.value)} />
+          <label htmlFor={`${id}-reason`}>{needsReason ? t('Why') : t('Note (optional)')}</label>
+          <textarea id={`${id}-reason`} rows={3} required={needsReason} value={reason} maxLength={8000} onChange={(event) => setReason(event.target.value)} />
         </div>
       </form>
     </DialogShell>

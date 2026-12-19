@@ -96,7 +96,8 @@ export default function ReleasePipeline({ release, vesselName, approvalId, propa
   const mayManage = isAdmin || isTenantAdmin || (!!run?.userId && run.userId === user?.user?.id);
   const registry = (id: string | null | undefined) => registries?.find((entry) => entry.id === id) ?? null;
   // A release that was written down by hand has no pipeline. Its record and its updates can still say something.
-  const cardId = proposedCard ?? approvalId ?? (run?.stage === 'ApproveVersion' ? run.approvalId : null);
+  // The card the release waits for comes first: a link, or a version proposed here, can name one that is settled.
+  const cardId = (run?.stage === 'ApproveVersion' ? run.approvalId : null) ?? proposedCard ?? approvalId;
   const actions = run ? releaseActions(run) : null;
   const version = releaseVersionOf(run, release);
   const facts: ApprovalFact[] = [];

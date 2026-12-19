@@ -149,6 +149,7 @@ namespace Armada.Core.Services.Publishing
 
             // The post is out, so a caller that went away does not stop its record.
             await _Database.OutwardPosts.SettleAsync(post, CancellationToken.None).ConfigureAwait(false);
+            _Database.Changes.Raise(new RecordChange(RecordChange.OutwardChanged, post.TenantId, post.Id, post.EmployeeId));
             PublishingTelemetry.RecordPost(post);
             _Logging.Info(_Header + "post " + post.Id + " to " + post.Channel + " " + post.Target + ": " + post.State);
             return PublishingOutcome<OutwardPost>.Ok(post, 201);
@@ -228,6 +229,7 @@ namespace Armada.Core.Services.Publishing
                 if (posted >= _Settings.Outward.MaxPostsPerHour)
                     return "This Admiral allows " + _Settings.Outward.MaxPostsPerHour + " posts an hour to " + post.Channel + ", and they are used. Try again later.";
                 await _Database.OutwardPosts.CreateAsync(post, token).ConfigureAwait(false);
+                _Database.Changes.Raise(new RecordChange(RecordChange.OutwardChanged, post.TenantId, post.Id, post.EmployeeId));
                 return null;
             }
             finally

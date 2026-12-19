@@ -53,6 +53,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [employee.changed](#employeechanged)
   - [lineage.changed and freeze.changed](#lineagechanged-and-freezechanged)
   - [employee.retuned and trial.changed](#employeeretuned-and-trialchanged)
+  - [Records that clients show](#records-that-clients-show)
   - [employee.hired](#employeehired)
   - [task.changed](#taskchanged)
   - [plan.fit](#planfit)
@@ -737,6 +738,25 @@ trial or shadow run, or writes a project override; `trial.changed` when a trial 
 
 A retune is also stored as an `employee.retuned` record in the events list, with the employee that retuned (or none for a
 person), the revision, the executive above the employee and the lineage ([TELEMETRY.md](TELEMETRY.md)).
+
+### Records that clients show
+
+Broadcast (2.0.0) to the tenant when a record of these kinds is created, changed or removed. The event names the record and
+holds nothing of it, so a client that shows it reads it again with its own rights.
+
+| Event | Record | `data.id` |
+|-------|--------|-----------|
+| `propagation.changed` | The updates a release opened in other repositories | `pgn_` |
+| `outward.changed` | A post where strangers read | `owp_` |
+| `budget.changed` | A budget | `bdg_` |
+| `authority.changed` | What an employee may do without asking; `data.employeeId` is the employee | `aui_` |
+| `registry.changed` | A package registry, its key state included | `reg_` |
+
+```json
+{ "type": "authority.changed", "data": { "id": "aui_abc123", "employeeId": "emp_abc123" }, "timestamp": "2026-12-19T09:00:00Z" }
+```
+
+---
 
 ### employee.hired
 

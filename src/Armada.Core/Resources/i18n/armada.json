@@ -18864,7 +18864,9 @@
         "Review and merge": "Revisar e integrar",
         "{{count}} finished and not merged yet": "{{count}} terminadas y aún sin integrar",
         "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "Ha iniciado sesión con una contraseña creada por Armada. Ya no está guardada en ningún sitio, así que nadie puede consultarla por usted. Elija ahora la suya o conserve la que tiene anotada.",
-        "Keep the password I used": "Conservar la contraseña que usé"
+        "Keep the password I used": "Conservar la contraseña que usé",
+        "Landing...": "Integrando...",
+        "A manager upheld this finding, so it must be fixed.": "Un responsable confirmó este hallazgo, así que debe corregirse."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -37201,7 +37203,9 @@
         "Review and merge": "审查并合并",
         "{{count}} finished and not merged yet": "{{count}} 个已完成但尚未合并",
         "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "您使用了 Armada 生成的密码登录。它已不再保存在任何地方，因此没有人能替您查到它。请现在设置自己的密码，或继续使用您已记下的密码。",
-        "Keep the password I used": "保留我使用的密码"
+        "Keep the password I used": "保留我使用的密码",
+        "Landing...": "正在合并...",
+        "A manager upheld this finding, so it must be fixed.": "一位经理维持了此发现，因此必须修复。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -55509,7 +55513,9 @@
         "Review and merge": "審查並合併",
         "{{count}} finished and not merged yet": "{{count}} 個已完成但尚未合併",
         "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "您使用了 Armada 產生的密碼登入。它已不再儲存於任何地方，因此沒有人能替您查到它。請現在設定自己的密碼，或繼續使用您已記下的密碼。",
-        "Keep the password I used": "保留我使用的密碼"
+        "Keep the password I used": "保留我使用的密碼",
+        "Landing...": "正在合併...",
+        "A manager upheld this finding, so it must be fixed.": "一位經理維持了此發現，因此必須修復。"
       },
       "sections": {}
     },
@@ -73798,7 +73804,9 @@
         "Review and merge": "審查同合併",
         "{{count}} finished and not merged yet": "{{count}} 個已完成但仲未合併",
         "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "你用咗 Armada 產生嘅密碼登入。呢個密碼已經冇再儲存喺任何地方，所以冇人可以幫你搵返。請而家設定自己嘅密碼，或者繼續用你記低咗嗰個。",
-        "Keep the password I used": "保留我用嘅密碼"
+        "Keep the password I used": "保留我用嘅密碼",
+        "Landing...": "合併緊...",
+        "A manager upheld this finding, so it must be fixed.": "有經理維持咗呢個發現，所以一定要修復。"
       },
       "sections": {}
     },
@@ -92094,7 +92102,9 @@
         "Review and merge": "レビューしてマージ",
         "{{count}} finished and not merged yet": "{{count}} 件が完了、未マージ",
         "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "Armada が作成したパスワードでサインインしました。このパスワードはもうどこにも保存されていないため、誰も調べることができません。今すぐ自分のパスワードを選ぶか、書き留めたパスワードをそのまま使ってください。",
-        "Keep the password I used": "使用したパスワードをそのまま使う"
+        "Keep the password I used": "使用したパスワードをそのまま使う",
+        "Landing...": "ランディング中...",
+        "A manager upheld this finding, so it must be fixed.": "マネージャーがこの指摘を支持したため、修正が必要です。"
       },
       "sections": {}
     },
@@ -110387,7 +110397,9 @@
         "Review and merge": "Prüfen und mergen",
         "{{count}} finished and not merged yet": "{{count}} fertig und noch nicht gemergt",
         "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "Sie haben sich mit einem Passwort angemeldet, das Armada erstellt hat. Es ist nirgends mehr gespeichert, niemand kann es für Sie nachsehen. Wählen Sie jetzt ein eigenes oder behalten Sie das notierte.",
-        "Keep the password I used": "Das verwendete Passwort behalten"
+        "Keep the password I used": "Das verwendete Passwort behalten",
+        "Landing...": "Landing läuft...",
+        "A manager upheld this finding, so it must be fixed.": "Eine Führungskraft hat diesen Befund bestätigt, er muss also behoben werden."
       },
       "sections": {}
     },
@@ -128678,7 +128690,9 @@
         "Review and merge": "Vérifier et fusionner",
         "{{count}} finished and not merged yet": "{{count}} terminée(s) et pas encore fusionnée(s)",
         "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "Vous vous êtes connecté avec un mot de passe créé par Armada. Il n'est plus enregistré nulle part et personne ne peut le retrouver pour vous. Choisissez le vôtre maintenant ou gardez celui que vous avez noté.",
-        "Keep the password I used": "Garder le mot de passe utilisé"
+        "Keep the password I used": "Garder le mot de passe utilisé",
+        "Landing...": "Intégration en cours...",
+        "A manager upheld this finding, so it must be fixed.": "Un responsable a confirmé ce constat, il doit donc être corrigé."
       },
       "sections": {}
     },
@@ -146969,7 +146983,9 @@
         "Review and merge": "Rivedi e unisci",
         "{{count}} finished and not merged yet": "{{count}} finite e non ancora unite",
         "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "Hai effettuato l'accesso con una password creata da Armada. Non è più salvata da nessuna parte, quindi nessuno può recuperarla per te. Scegline una tua adesso o tieni quella che hai annotato.",
-        "Keep the password I used": "Mantieni la password usata"
+        "Keep the password I used": "Mantieni la password usata",
+        "Landing...": "Landing in corso...",
+        "A manager upheld this finding, so it must be fixed.": "Un responsabile ha confermato questo rilievo, quindi va corretto."
       },
       "sections": {}
     }
