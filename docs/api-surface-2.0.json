@@ -8685,6 +8685,23 @@
       "experimental": false
     },
     {
+      "method": "POST",
+      "route": "/api/v1/propagations/{id}/settle",
+      "auth": "Authenticated",
+      "resource": "Propagation:Update",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "Propagation",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Settle what was left",
+      "experimental": false
+    },
+    {
       "method": "GET",
       "route": "/api/v1/publish-intents",
       "auth": "Authenticated",
@@ -17858,7 +17875,7 @@
           "required": false
         }
       ],
-      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, trials, peers, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals, secrets (the vault by name and kind, never a value), artifacts (files that are not commits), scratch_workspaces, propagations, outward_posts, registries, publish_intents and tool_servers. Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, trials, peers, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals, secrets (the vault by name and kind, never a value), secret_grants (who may use which of them), secret_uses (which run received which), artifacts (files that are not commits), scratch_workspaces, propagations, outward_posts, registries, publish_intents and tool_servers. Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
       "experimental": false
     },
     {
@@ -26926,6 +26943,7 @@
       "set_slice_target",
       "set_tenant_state",
       "set_vessel_health_override",
+      "settle_propagation",
       "snooze_inbox_item",
       "start_release",
       "start_release_workflow",
@@ -27560,6 +27578,7 @@
       "set_slice_target": "PUT /api/v1/plans/{id}/slices/{n}/target",
       "set_tenant_state": "PUT /api/v1/tenants/{id}/state",
       "set_vessel_health_override": "PUT /api/v1/vessels/{id}/health/overrides/{criterion}",
+      "settle_propagation": "POST /api/v1/propagations/{id}/settle",
       "snooze_inbox_item": "POST /api/v1/inbox/{id}/snooze",
       "start_release": "POST /api/v1/releases/start",
       "start_release_workflow": "POST /api/v1/releases/{id}/workflow",
@@ -28760,6 +28779,19 @@
         "hasMessage": false,
         "payloadType": "RunbookExecution",
         "fields": [],
+        "generic": false
+      },
+      {
+        "type": "secret.expiring",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "secretId",
+          "stage",
+          "message",
+          "createdUtc"
+        ],
         "generic": false
       },
       {
@@ -44942,6 +44974,60 @@
       "command": "release list",
       "description": "List releases",
       "parameters": [
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "release settle",
+      "description": "Say that the repositories a release left for you are updated",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "PROPAGATION",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
         {
           "kind": "option",
           "name": "json",

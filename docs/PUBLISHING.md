@@ -40,6 +40,86 @@ registry. Armada follows the run on its health check, so GitHub does not have to
 Choose trusted publishing where the registry offers it and the repository already builds in Actions. Choose a key where the
 registry has no such route, or where the build needs a machine of your own.
 
+## Registries and keys
+
+A registry says where packages go, and which secret of the vault opens it. [REGISTRIES.md](REGISTRIES.md) has the kinds, a NuGet
+and a container example, and what happens when a key expires.
+
+## The release pipeline
+
+A person starts a release. No employee, standing order or other repository's release can.
+
+```bash
+armada release start my-library --dry-run      # what would happen: version, packages, commands, what is missing
+armada release start my-library
+armada release approve rel_... --version 1.5.0 # or without --version for the proposed number
+armada release status rel_...
+```
+
+| Stage | What happens |
+|---|---|
+| Prepare | An employee with the `Release` duty reads the diff, proposes the version and writes the notes |
+| ApproveVersion | A person approves the number, in Needs You. No authority stands in for that. The approval is for this commit: when more lands, it goes stale and a new one is asked |
+| BuildAndTest | Armada writes the version into the version locations, builds, tests and packs at the approved commit |
+| Verify | An employee who did not build it, with the `Judge` duty, checks the result |
+| Publish | One small stage for each registry, below |
+| Confirm | Armada asks each registry until it serves the version with the right digest, then installs it into an empty directory and runs the `SmokeCommand` |
+| Tag | The tag is pushed. For GitHub Releases and tag-driven workflows it is pushed first |
+| Propagate | Repositories that use the package get an update, see [Dependent updates](#dependent-updates) |
+
+`GET` and `PUT /api/v1/vessels/{id}/release-settings` hold the tag pattern, the smoke command and the **version locations**: a file and a
+pattern for each place that names the version. Armada finds the common ones itself. A change to one of them outside a release is
+refused, unless a person approved that version for the objective.
+
+A **dry run of a pipeline** (`DryRun` on the start request) also builds, verifies and runs the registry tool's own dry run, then stops. It
+claims no version, pushes nothing and makes no tag. It names each registry that has no dry run.
+
+### The Publish stage
+
+It starts only when all of these hold, and they are checked again right before the push: the employee has `Publish` for this registry and
+vessel; a person approved the version; somebody else verified this commit; the files are the ones that were verified; a secret
+grant covers the registry; the release holds the publish intent; the key is there and has not expired. A refusal names the first one that does
+not hold.
+
+The stage has no source tree. Its directory holds the verified files and one script for each push, with a home directory of
+its own. The key is in no file. A request to run anything else is refused, and so is a script or a package that changed. With
+`--brokered true`, or a brokered grant, the agent never has the key: it calls `publish_package`, and Armada pushes. Choose that
+where you can.
+
+**What remains.** An agent that holds a key can use it in another way than its script does. A captain that runs outside the CLI
+permission prompt is not stopped by it. The reach of the key and the registry's own rules are the last line, so prefer brokered registries.
+
+### Once, and what happens after a crash
+
+A version can be pushed once and never taken back, so Armada never pushes to find out. Before a push it writes a
+**publish intent** for the registry, package and version; only one release can hold it. After a push that stopped, for any reason, the
+registry is asked:
+
+| The registry says | Armada does |
+|---|---|
+| The version is there with the same digest | Counts it as published |
+| It is there with another digest | Stops. A person decides |
+| It was there and was deleted | Marks the version as used up. The release ends and needs another number |
+| Part of it is there | Pushes what is missing |
+| Nothing is there | Waits `Publishing.SettleMinutes` from the start of the push, asks again, and then pushes again |
+| No clear answer | Pushes nothing and asks later |
+
+A release stage that stopped is never simply started again ([RECOVERY.md](RECOVERY.md)). `armada release status` shows each intent.
+`POST /api/v1/publish-intents/{id}/abandon` frees a version that nothing was pushed for, for example after a cancelled release.
+
+A registry that shows a push later than `SettleMinutes` can be asked to take it a second time. The registry then refuses it, and
+nothing is published twice. Raise the setting for a registry that is slow to show what it took.
+
+### Withdrawal
+
+`armada release withdraw rel_... --reason "..."` asks for a withdrawal. A person approves it, and then Armada unlists, deprecates or
+deletes, whatever the registry offers. The number stays used, and whoever downloaded the package keeps it.
+
+### What does not work yet
+
+A release runs on the Admiral's own host: a vessel whose captains run on a Harbor, or a hosted Admiral, is refused with the
+reason.
+
 ## Release branches and tags
 
 Armada checks the remote before a vessel counts as ready to publish. `GET /api/v1/vessels/{id}/remote-protection` reads, and never
@@ -81,7 +161,8 @@ theirs, in dependency order. They run in batches no wider than the fan-out width
   update cannot mark a release shipped.
 - **It cannot come back.** A release in the chain never updates a repository that was released earlier in the same chain.
 - **Left for a person.** Repositories that depend on each other in a circle, and those whose default pipeline would publish, are
-  named on the propagation and not updated.
+  named on the propagation and not updated. They wait in Needs You as `propagation_left`, until a person closes that with
+  `armada release settle <propagation>`.
 
 `GET /api/v1/propagations/{id}` shows each target, its state and why it was left. `open_dependent_updates` opens one by hand;
 calling it again returns the same propagation.

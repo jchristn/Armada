@@ -6023,6 +6023,14 @@
     },
     {
       "kind": "api",
+      "key": "settlePropagation",
+      "status": "implemented",
+      "tui": "ArmadaClient.Releases.SettlePropagationAsync",
+      "workstream": "W0.2",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "signOut",
       "status": "implemented",
       "tui": "ArmadaClient.Auth.SignOutAsync",

@@ -6001,6 +6001,14 @@
     },
     {
       "kind": "api",
+      "key": "settlePropagation",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "signOut",
       "status": "implemented",
       "surface": "view:armadaNav",

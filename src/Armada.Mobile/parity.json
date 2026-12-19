@@ -6105,6 +6105,14 @@
     },
     {
       "kind": "api",
+      "key": "settlePropagation",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-8.31",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "signOut",
       "status": "implemented",
       "mobile": "src/auth/AuthContext.tsx",

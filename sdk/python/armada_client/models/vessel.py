@@ -69,7 +69,6 @@ _WIRE_NAMES = camel_names(
     "WorkerEnvelope",
     "BlackBoxRetentionDays",
     "ReleaseWorkflow",
-    "ReleaseTagPattern",
     "DefaultPipelineId",
 )
 
@@ -127,7 +126,6 @@ class Vessel:
         worker_envelope (None | Unset | WorkerEnvelope):
         black_box_retention_days (int | None | Unset):
         release_workflow (None | str | Unset):
-        release_tag_pattern (None | str | Unset):
         default_pipeline_id (None | str | Unset):
     """
 
@@ -180,7 +178,6 @@ class Vessel:
     worker_envelope: None | Unset | WorkerEnvelope = UNSET
     black_box_retention_days: int | None | Unset = UNSET
     release_workflow: None | str | Unset = UNSET
-    release_tag_pattern: None | str | Unset = UNSET
     default_pipeline_id: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -375,12 +372,6 @@ class Vessel:
         else:
             release_workflow = self.release_workflow
 
-        release_tag_pattern: None | str | Unset
-        if isinstance(self.release_tag_pattern, Unset):
-            release_tag_pattern = UNSET
-        else:
-            release_tag_pattern = self.release_tag_pattern
-
         default_pipeline_id: None | str | Unset
         if isinstance(self.default_pipeline_id, Unset):
             default_pipeline_id = UNSET
@@ -463,8 +454,6 @@ class Vessel:
             field_dict["BlackBoxRetentionDays"] = black_box_retention_days
         if release_workflow is not UNSET:
             field_dict["ReleaseWorkflow"] = release_workflow
-        if release_tag_pattern is not UNSET:
-            field_dict["ReleaseTagPattern"] = release_tag_pattern
         if default_pipeline_id is not UNSET:
             field_dict["DefaultPipelineId"] = default_pipeline_id
 
@@ -748,15 +737,6 @@ class Vessel:
 
         release_workflow = _parse_release_workflow(d.pop("ReleaseWorkflow", UNSET))
 
-        def _parse_release_tag_pattern(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        release_tag_pattern = _parse_release_tag_pattern(d.pop("ReleaseTagPattern", UNSET))
-
         def _parse_default_pipeline_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -816,7 +796,6 @@ class Vessel:
             worker_envelope=worker_envelope,
             black_box_retention_days=black_box_retention_days,
             release_workflow=release_workflow,
-            release_tag_pattern=release_tag_pattern,
             default_pipeline_id=default_pipeline_id,
         )
 

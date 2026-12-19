@@ -18,6 +18,9 @@ every place that used to decide.
 - **A stage that runs too long is moved, not waited on.** With a stage budget or first-response timeout set, an
   overrun reroutes the stage to another eligible captain, keeping its branch and commits; then tiers up; then holds
   it for a person. Nothing waits silently for hours. See [Stage time budgets](#stage-time-budgets).
+- **A release stage is never started again as it was.** It may have published already, and that cannot be undone. The stage
+  fails, and the release asks every registry what is there before it decides whether anything is left to push. See
+  [PUBLISHING.md](PUBLISHING.md#once-and-what-happens-after-a-crash).
 - **Work that exists is never thrown away by recovery.** A landing cut off by a restart is resumed in every landing
   mode; when its allowance is used up the work is held as LandingFailed with its branch kept, never discarded.
 
@@ -260,7 +263,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 `RecoveryDecisionTable` (Core) is the table as data. A situation is keyed by status, landing mode, cause
 (`RecoveryCauseEnum`: ModelTimeout, ProcessExit, AdmiralRestart, HostLost, NoOp, RemoteUnavailable), whether the cause's allowance is
 left (`RecoveryBudgetStateEnum`), and stage kind (`RecoveryEmployeeKindEnum`: Work; Review is Judge; Planning is
-Architect, Product Manager, Recorder), and whether a freeze holds the stage (`RecoveryAdmissionStateEnum`: Open,
+Architect, Product Manager, Recorder; Release is the Release duty), and whether a freeze holds the stage (`RecoveryAdmissionStateEnum`: Open,
 Frozen), and where the stage works (`WorkspaceKindEnum`: Dock, Scratch, None; AG-6.7). The rows above
 `frozen_stage_held` that cover stopped stages, and the two `remote_unavailable` rows, apply only when it is Open; every other row applies to both. The four
 landing rows (`restart_resume_landing`, `restart_requeue_merge_entry`, `restart_landing_held` and
@@ -268,8 +271,11 @@ landing rows (`restart_resume_landing`, `restart_requeue_merge_entry`, `restart_
 all three. Every key matches exactly one row; `Services.RecoveryDecisionTable` fails when it
 does not, and when a new mission status is neither in the table nor listed as needing no recovery.
 
+The other rows for stopped stages do not apply to a stage of kind Release.
+
 | Row | Statuses | Modes | Cause | Allowance | Kind | Action | Event |
 |---|---|---|---|---|---|---|---|
+| release_never_relaunched | stopped | any | AdmiralRestart, stage failures, HostLost, RemoteUnavailable | any | Release | Fail | mission.failed |
 | restart_requeue_unlaunched | Assigned | any | AdmiralRestart | left | any | Requeue | mission.redispatched |
 | restart_relaunch | InProgress, Testing, Review, Verifying | any | AdmiralRestart | left | any | Relaunch | mission.resumed |
 | restart_exhausted | stopped | any | AdmiralRestart | used up | any | Fail | mission.failed |

@@ -3810,6 +3810,14 @@
    "auth": "Authenticated"
   },
   {
+   "method": "post",
+   "path": "/api/v1/propagations/{id}/settle",
+   "summary": "Settle what was left",
+   "tag": "Publishing",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
    "method": "get",
    "path": "/api/v1/releases/{id}/audit",
    "summary": "Get a release's audit record",

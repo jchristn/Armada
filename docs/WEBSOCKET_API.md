@@ -1520,7 +1520,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-634 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+636 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1651,6 +1651,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `scan_fleet_dependencies` | `POST /api/v1/fleets/{id}/dependencies/scan` | `id` |  | Authenticated |
 | `list_propagations` | `POST /api/v1/propagations/enumerate` |  | `EnumerationQuery` | Authenticated |
 | `get_propagation` | `GET /api/v1/propagations/{id}` | `id` |  | Authenticated |
+| `settle_propagation` | `POST /api/v1/propagations/{id}/settle` | `id` |  | Authenticated |
 | `open_dependent_updates` | `POST /api/v1/propagations` |  | `PropagationOpenRequest` | TenantAdmin |
 | `list_outward_posts` | `POST /api/v1/outward-posts/enumerate` |  | `EnumerationQuery` | Authenticated |
 | `get_outward_post` | `GET /api/v1/outward-posts/{id}` | `id` |  | Authenticated |

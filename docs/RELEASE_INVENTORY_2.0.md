@@ -59,6 +59,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Employee and duty pages | `docs/DUTIES.md`, `docs/EMPLOYEES.md`, `docs/EMPLOYEES_GUIDE.md` | AG-1.34 |
 | Executives, authority, freezes and lineages, and the Ask Armada page that points to them | `docs/ASK_ARMADA_HOME_BASE.md`, `docs/AUTHORITY.md`, `docs/EXECUTIVES.md`, `docs/FREEZES.md` and 1 more | AG-2.44 |
 | The vault: secrets, reveals and the outbound address policy | `docs/VAULT.md` | AG-4.33 |
+| Publishing: registries, the release pipeline, dependent updates and outward posts | `docs/PUBLISHING.md`, `docs/REGISTRIES.md` | AG-8.35 |
 | Workspaces and artifacts | `docs/ARTIFACTS.md`, `docs/WORKSPACES.md` | AG-6.30 |
 | Tool servers: registration, grants and what a run is given | `docs/TOOL_SERVERS.md` | AG-6.10 |
 | The organization: assigning work and agent tasks, the directory, Agent Cards and skills | `docs/AGENT_CARDS.md`, `docs/AGENT_TASKS.md`, `docs/DIRECTORY.md`, `docs/SKILLS.md` | AG-3.29 |

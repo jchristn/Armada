@@ -272,6 +272,9 @@ app never acts on one that does not name a device it registered, but it can stil
 belongs to one user at a time: when another account registers the same phone, the previous registration is deleted
 and the new one gets a new device id.
 
+Two categories belong to publishing: `ReleaseApproval` when a version or a withdrawal waits for a person, and `KeyExpiry` when a
+registry key has three days left, expired or was refused.
+
 The device API (`/api/v1/push/devices`) and the payload format are documented in
 [REST_API.md](REST_API.md#push-notifications).
 

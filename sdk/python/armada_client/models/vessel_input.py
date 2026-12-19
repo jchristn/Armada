@@ -67,7 +67,6 @@ _WIRE_NAMES = camel_names(
     "RequireMergeQueueForReleaseBranches",
     "ReleasePublisher",
     "ReleaseWorkflow",
-    "ReleaseTagPattern",
     "DefaultPipelineId",
     "Active",
     "CreatedUtc",
@@ -126,7 +125,6 @@ class VesselInput:
         require_merge_queue_for_release_branches (bool | Unset):
         release_publisher (ReleasePublisherEnum | Unset):
         release_workflow (None | str | Unset):
-        release_tag_pattern (None | str | Unset):
         default_pipeline_id (None | str | Unset):
         active (bool | Unset):
         created_utc (datetime.datetime | Unset):
@@ -180,7 +178,6 @@ class VesselInput:
     require_merge_queue_for_release_branches: bool | Unset = UNSET
     release_publisher: ReleasePublisherEnum | Unset = UNSET
     release_workflow: None | str | Unset = UNSET
-    release_tag_pattern: None | str | Unset = UNSET
     default_pipeline_id: None | str | Unset = UNSET
     active: bool | Unset = UNSET
     created_utc: datetime.datetime | Unset = UNSET
@@ -390,12 +387,6 @@ class VesselInput:
         else:
             release_workflow = self.release_workflow
 
-        release_tag_pattern: None | str | Unset
-        if isinstance(self.release_tag_pattern, Unset):
-            release_tag_pattern = UNSET
-        else:
-            release_tag_pattern = self.release_tag_pattern
-
         default_pipeline_id: None | str | Unset
         if isinstance(self.default_pipeline_id, Unset):
             default_pipeline_id = UNSET
@@ -509,8 +500,6 @@ class VesselInput:
             field_dict["ReleasePublisher"] = release_publisher
         if release_workflow is not UNSET:
             field_dict["ReleaseWorkflow"] = release_workflow
-        if release_tag_pattern is not UNSET:
-            field_dict["ReleaseTagPattern"] = release_tag_pattern
         if default_pipeline_id is not UNSET:
             field_dict["DefaultPipelineId"] = default_pipeline_id
         if active is not UNSET:
@@ -808,15 +797,6 @@ class VesselInput:
 
         release_workflow = _parse_release_workflow(d.pop("ReleaseWorkflow", UNSET))
 
-        def _parse_release_tag_pattern(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        release_tag_pattern = _parse_release_tag_pattern(d.pop("ReleaseTagPattern", UNSET))
-
         def _parse_default_pipeline_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -890,7 +870,6 @@ class VesselInput:
             require_merge_queue_for_release_branches=require_merge_queue_for_release_branches,
             release_publisher=release_publisher,
             release_workflow=release_workflow,
-            release_tag_pattern=release_tag_pattern,
             default_pipeline_id=default_pipeline_id,
             active=active,
             created_utc=created_utc,

@@ -79,6 +79,8 @@ tenant's plan limits how many it has.
 
 `--expires` takes a date or a number of days. A secret is in its notice when a quarter of its life is left, urgent at three
 days, and then expired. `armada secret list` and `armada doctor` show it, and `armada_vault_secrets_expiring` counts it.
+Each stage is announced once as the `secret.expiring` WebSocket event. The key of a registry is also a `key_expiry` item in Needs
+You ([REGISTRIES.md](REGISTRIES.md#when-a-key-expires)). `MaxRegistries` of the tenant's plan limits how many registries it has.
 
 ## Changing the master key
 

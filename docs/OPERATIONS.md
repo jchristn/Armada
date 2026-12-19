@@ -723,6 +723,22 @@ repositories on the Admiral instead, set `scaffolding.localRepositoryRoot` to a 
 its error, and its working copy stays in `scaffolds/` under the data directory. See
 [NEW_REPOSITORIES.md](NEW_REPOSITORIES.md).
 
+## Publishing
+
+Settings of the [release pipeline](PUBLISHING.md#the-release-pipeline):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `Publishing.SettleMinutes` | `15` | How long after the start of a push a registry may still show it. Nothing is pushed again before that |
+| `Publishing.ConfirmMinutes` | `60` | How long Armada waits for a registry to serve a pushed version before it asks a person |
+| `Publishing.ProbeBackoffSeconds` | `10` | The first pause between two questions to a registry |
+| `Publishing.MaxPublishAttempts` | `3` | Publish stages for one registry before a person has to look |
+| `Publishing.CommandMinutes` | `60` | The most a build, test or publish command may run |
+| `Publishing.RequestSeconds` | `60` | The most one request to a registry may take |
+| `Publishing.LoopbackOnly` | `false` | Talk to registries on this machine only. For tests |
+
+Alerts for keys and the Armada Publishing dashboard are in [TELEMETRY.md](TELEMETRY.md).
+
 ## Outward posts
 
 An employee with the `PostOutward` authority writes on GitHub ([PUBLISHING.md](PUBLISHING.md#outward-posts)). Two settings apply to all of them:

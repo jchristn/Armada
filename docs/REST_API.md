@@ -1578,6 +1578,20 @@ What follows a release, and what it needs: see [PUBLISHING.md](PUBLISHING.md) fo
 | `GET /api/v1/toolchains`, `POST /api/v1/toolchains/enumerate` | Authenticated | The tools on each host; query `hostId` |
 | `POST /api/v1/toolchains/probe` | TenantAdmin | Asks every connected host now |
 | `GET /api/v1/vessels/{id}/remote-protection` | Authenticated | What GitHub protects on the release branch and tags. `200` also when it could not be read |
+| `POST /api/v1/propagations/{id}/settle` | A person who started it, or an admin | Takes it out of Needs You; `403` for a token |
+| `GET /api/v1/registries`, `POST /api/v1/registries/enumerate`, `GET /api/v1/registries/{id}` | Authenticated | Where packages go ([REGISTRIES.md](REGISTRIES.md)), with `Key`: its stage, never its value |
+| `POST /api/v1/registries`, `PUT` and `DELETE /api/v1/registries/{id}` | TenantAdmin | `Name`, `Kind`, `Url`, `PublishUrl`, `SecretId`, `Brokered`, `KeyReach`, `Packages: [{ "VesselId", "Package", "ArtifactPattern" }]`. `409` over `MaxRegistries` |
+| `POST /api/v1/registries/{id}/probe` | Authenticated | `{ "Package", "Version" }`. What the registry holds now: `State` and `Digest` |
+| `GET`, `PUT /api/v1/vessels/{id}/release-settings` | Authenticated, TenantAdmin | `TagPattern`, `SmokeCommand`, `GuardVersions` and `Locations` |
+| `POST /api/v1/releases/preview` | Authenticated | `{ "VesselId", "EmployeeId" }`. Version, packages, commands and what is missing. Changes nothing |
+| `POST /api/v1/releases/start` | A person | The same body with `DryRun` and `Title`. `201` with the `ReleaseRun`; `403` `PersonOnly` for a token |
+| `GET /api/v1/releases/{id}/run` | Authenticated | The stage, its state and message, the commit, the packages with their hashes |
+| `POST /api/v1/releases/{id}/retry`, `/cancel`, `/withdraw` | Whoever started it, or an admin | Go on after it waited for a person; stop it; ask for a withdrawal, with `Reason` |
+| `POST /api/v1/releases/{id}/version` | The release's employee | Proposes another version while it is prepared |
+| `GET /api/v1/release-approvals`, `POST .../enumerate`, `GET /api/v1/release-approvals/{id}` | Authenticated | Versions and withdrawals that people were asked for |
+| `POST /api/v1/release-approvals/{id}/approve`, `/reject` | A person, elevated session | `Version` (to approve another number) and `Comment`. `409` when the commit moved on; a new one is asked |
+| `GET /api/v1/publish-intents`, `POST .../enumerate`, `GET /api/v1/publish-intents/{id}` | Authenticated | The claim of one release on one version, its state and digests |
+| `POST /api/v1/publish-intents/{id}/abandon` | Whoever started the release, or an admin | `Reason` is required. Frees the version; `409` after a push began |
 | `GET /api/v1/releases/{id}/workflow` | Authenticated | The workflow that publishes the release; `404` when none was started |
 | `POST /api/v1/releases/{id}/workflow` | TenantAdmin | Starts it. `409` says what is missing: the approval, the commit, or the remote's protection |
 | `GET /api/v1/releases/{id}/audit` | Authenticated | The release's record |
@@ -7912,6 +7926,8 @@ Delivery runs on a background worker: it never blocks or fails the operation tha
 | `deployment_approval` | `DeploymentApproval` | A deployment enters `PendingApproval` | The owner and the tenant's admins |
 | `failed` | `MissionFailed` | A mission enters `Failed` | The owner; the tenant's admins when the mission has no active owner |
 | `landing_failed` | `LandingFailed` | A mission enters `LandingFailed` | As `failed` |
+| `release_approval` | `ReleaseApproval` | A release or a withdrawal asks for a person | Whoever started it and the tenant's admins |
+| `key_expiry` | `KeyExpiry` | A registry key enters its last three days, expires or is refused, once for each | The tenant's admins |
 | `stalled_captain` | `CaptainStalled` | A captain becomes `Stalled` | As `failed` |
 | `voyage_finished` | `VoyageFinished` | A voyage becomes `Complete` or `Failed` | As `failed` |
 
@@ -9150,6 +9166,9 @@ then `Warning`), then by `Title`. Every item is returned (no category is capped)
 | `merge_failed` | `Critical` | `merge_entry` | Merge queue entry in `Failed` |
 | `deployment_approval` | `Warning` | `deployment` | Deployment pending approval |
 | `deployment_failed` | `Critical` | `deployment` | Deployment `Failed` or `VerificationFailed` |
+| `release_approval` | `Warning` | `release_approval` | [Version or withdrawal](PUBLISHING.md#the-release-pipeline) that waits for a person |
+| `key_expiry` | `Info`, and `Warning` in the last three days, when expired, or when the registry refused it | `secret` | Key of an enabled registry, for tenant admins; `RegistryKey` holds its state. One item for each secret |
+| `propagation_left` | `Warning` | `propagation` | Dependent updates with repositories left for a person, until `POST /api/v1/propagations/{id}/settle` |
 | `proposal` | `Warning` | `proposal` | Pending proposal the caller may approve (`Href` is `/ask/{conversationId}`, or `/missions/{id}` for one of a mission). `MissingKind` names the authority that would have allowed it. A proposal of `request_authority` asks for authority itself: its options are `approve_and_allow` (grant what it asks) and `deny`, with no plain `approve` |
 | `cli_permission` | `Warning` | `cli_permission_request` | Pending, unexpired [CLI permission request](#cli-permissions) the caller may see (`Href` is `/ask/{conversationId}` for a request from the caller's own conversation, otherwise `/server?tab=cli-permissions&request={id}`; the pre-v1.2.0 `/cli-permissions?request={id}` still redirects there) |
 
