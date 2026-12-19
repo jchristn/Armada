@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada report list</c>.
     /// </summary>
-    public class ReportListSettings : OutputSettings
+    public class ReportListSettings : BaseSettings
     {
         /// <summary>
         /// Filed by this employee.
@@ -35,12 +35,5 @@ namespace Armada.Helm.Commands
         [Description("Only this health: Healthy, AtRisk, Unhealthy or Unknown")]
         [CommandOption("--health")]
         public string? Health { get; set; } = null;
-
-        /// <summary>
-        /// Page size.
-        /// </summary>
-        [Description("Reports to show, 1 to 1000 (default 25)")]
-        [CommandOption("--max")]
-        public int Max { get; set; } = 25;
     }
 }

@@ -1125,8 +1125,6 @@ namespace Armada.Server
             // HttpListener cannot bind the literal 0.0.0.0 (the MCP listener silently never started in containers
             // configured that way); "*" is the HttpListener spelling of "all interfaces".
             string mcpHostname = String.Equals(_Components.Settings.Rest.Hostname, "0.0.0.0", StringComparison.Ordinal) ? "*" : _Components.Settings.Rest.Hostname;
-            string? loopbackLiteralWarning = ArmadaMcpConfigBuilder.LoopbackLiteralHostWarning(_Components.Settings.Rest.Hostname, _Components.Settings.McpPort);
-            if (loopbackLiteralWarning != null) _Components.Logging.Warn(_Header + loopbackLiteralWarning);
             _Components.McpServer = new McpHttpServer(mcpHostname, _Components.Settings.McpPort);
             _Components.McpServer.ServerName = ArmadaConstants.ProductName;
             _Components.McpServer.ServerVersion = ArmadaConstants.ProductVersion;

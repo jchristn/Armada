@@ -13,7 +13,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for captain stop command.
     /// </summary>
-    public class CaptainStopSettings : BaseSettings
+    public class CaptainStopSettings : OutputSettings
     {
         /// <summary>
         /// Captain identifier or name.

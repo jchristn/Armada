@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the a2a peer remove command.
     /// </summary>
-    public class PeerRemoveSettings : BaseSettings
+    public class PeerRemoveSettings : OutputSettings
     {
         /// <summary>
         /// Peer id.

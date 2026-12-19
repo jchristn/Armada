@@ -88,6 +88,9 @@ namespace Armada.Server
                     + (cause != null ? cause.Message : "the listener stopped immediately"), cause);
             }
 
+            foreach (string failed in Armada.Server.Mcp.VoltaicLoopbackHosts.AddMissing(_Components.McpServer, _Components.Settings.Rest.Hostname, _Components.Settings.McpPort))
+                _Components.Logging.Warn(_Header + "MCP clients of this machine must use " + Armada.Core.Services.ArmadaMcpConfigBuilder.GetMcpUrl(_Components.Settings.McpPort, Armada.Core.Services.ArmadaMcpConfigBuilder.ClientHostFor(_Components.Settings.Rest.Hostname)) + ": the MCP listener does not answer to " + failed);
+
             _Components.McpListenTask = listen.ContinueWith(t =>
             {
                 if (t.IsFaulted && !_Components.TokenSource.IsCancellationRequested)

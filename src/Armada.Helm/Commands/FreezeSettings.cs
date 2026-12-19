@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada freeze &lt;scope&gt;</c>.
     /// </summary>
-    public class FreezeSettings : BaseSettings
+    public class FreezeSettings : OutputSettings
     {
         /// <summary>
         /// Employee or lineage ID, for the scopes that need one.

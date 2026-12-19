@@ -13,7 +13,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for mission show command.
     /// </summary>
-    public class MissionShowSettings : BaseSettings
+    public class MissionShowSettings : OutputSettings
     {
         /// <summary>
         /// Mission identifier or title substring.

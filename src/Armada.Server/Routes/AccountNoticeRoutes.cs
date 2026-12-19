@@ -77,7 +77,7 @@ namespace Armada.Server.Routes
                     string id = req.Parameters["id"];
                     await _Database.AccountNotices.MarkSentAsync(id, DateTime.UtcNow).ConfigureAwait(false);
                     AccountNotice? notice = await _Database.AccountNotices.ReadAsync(id).ConfigureAwait(false);
-                    return notice == null ? Error(req, 404, ApiResultEnum.NotFound, "Not found") : notice;
+                    return notice == null ? Error(req, 404, ApiResultEnum.NotFound, "Notice not found. Check the id: a record you may not see gives the same answer.") : notice;
                 }),
                 api => api.WithTag(_Tag).WithSummary("Mark an account notice as sent (admin only)")
                     .WithDescription("Records that everybody in Recipients was sent the email. The account portal calls it after sending. A repeat keeps the first time.")

@@ -168,7 +168,7 @@ namespace Armada.Server
                     {
                         ctx.Response.StatusCode = 401;
                         ctx.Response.ContentType = "application/json";
-                        await ctx.Response.Send(app.Serializer.SerializeJson(new ApiErrorResponse { Error = ApiResultEnum.NotAuthorized, Message = "Authentication required: pass a token as ?token= or in Sec-WebSocket-Protocol, or the REST credential headers" }, false)).ConfigureAwait(false);
+                        await ctx.Response.Send(app.Serializer.SerializeJson(new ApiErrorResponse { Error = ApiResultEnum.NotAuthorized, Message = WebSocket.ArmadaWebSocketHub.ExtractCredentials(ctx).UnauthenticatedMessage() }, false)).ConfigureAwait(false);
                     }
                     return;
                 }

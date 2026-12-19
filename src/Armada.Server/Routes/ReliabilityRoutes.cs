@@ -249,7 +249,7 @@ namespace Armada.Server.Routes
             {
                 return JsonSerializer.Deserialize<GateReportQuery>(body, _JsonOptions) ?? new GateReportQuery();
             }
-            catch (JsonException ex) { throw new ArgumentException("Invalid request body: " + ex.Message, ex); }
+            catch (JsonException ex) { throw new ArgumentException(JsonValueErrorTranslator.Describe(ex).Message, ex); }
         }
 
         private static bool? ReadBool(ApiRequest req, string name)
@@ -280,7 +280,7 @@ namespace Armada.Server.Routes
             }
             catch (JsonException ex)
             {
-                throw new ArgumentException("Invalid request body: " + ex.Message, ex);
+                throw new ArgumentException(JsonValueErrorTranslator.Describe(ex).Message, ex);
             }
         }
 

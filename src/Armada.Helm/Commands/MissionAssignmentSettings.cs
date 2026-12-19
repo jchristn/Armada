@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada mission assignment</c>.
     /// </summary>
-    public class MissionAssignmentSettings : BaseSettings
+    public class MissionAssignmentSettings : OutputSettings
     {
         /// <summary>
         /// Mission ID.

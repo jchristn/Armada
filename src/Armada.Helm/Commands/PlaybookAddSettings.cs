@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for playbook add command.
     /// </summary>
-    public class PlaybookAddSettings : BaseSettings
+    public class PlaybookAddSettings : OutputSettings
     {
         /// <summary>
         /// Markdown file name.

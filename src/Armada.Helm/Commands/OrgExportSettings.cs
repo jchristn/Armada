@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada org export</c>.
     /// </summary>
-    public class OrgExportSettings : BaseSettings
+    public class OrgExportSettings : OutputSettings
     {
         /// <summary>
         /// Employee at the top of the subtree to write.
@@ -19,7 +19,7 @@ namespace Armada.Helm.Commands
         /// File to write.
         /// </summary>
         [Description("Write the manifest to this file instead of the terminal")]
-        [CommandOption("--out <FILE>")]
+        [CommandOption("-o|--output <FILE>")]
         public string? Out { get; set; }
 
         /// <summary>

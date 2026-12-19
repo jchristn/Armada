@@ -89,7 +89,7 @@ namespace Armada.Server.Routes
                 catch (JsonException ex)
                 {
                     req.Http.Response.StatusCode = 400;
-                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Invalid request body: " + ex.Message };
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = JsonValueErrorTranslator.Describe(ex).Message };
                 }
                 catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
                 {
@@ -441,7 +441,7 @@ namespace Armada.Server.Routes
                 catch (JsonException ex)
                 {
                     req.Http.Response.StatusCode = 400;
-                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Invalid request body: " + ex.Message };
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = JsonValueErrorTranslator.Describe(ex).Message };
                 }
                 catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
                 {
@@ -473,7 +473,7 @@ namespace Armada.Server.Routes
                 catch (JsonException ex)
                 {
                     req.Http.Response.StatusCode = 400;
-                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Invalid request body: " + ex.Message };
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = JsonValueErrorTranslator.Describe(ex).Message };
                 }
                 catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
                 {
@@ -508,7 +508,7 @@ namespace Armada.Server.Routes
                 return JsonSerializer.Deserialize<T>(req.Http.Request.DataAsString ?? "", _JsonOptions)
                     ?? throw new ArgumentException("A request body is required.");
             }
-            catch (JsonException ex) { throw new ArgumentException("Invalid request body: " + ex.Message, ex); }
+            catch (JsonException ex) { throw new ArgumentException(JsonValueErrorTranslator.Describe(ex).Message, ex); }
         }
 
         private T? ReadOptionalBody<T>(ApiRequest req) where T : class
@@ -519,7 +519,7 @@ namespace Armada.Server.Routes
             {
                 return JsonSerializer.Deserialize<T>(body, _JsonOptions);
             }
-            catch (JsonException ex) { throw new ArgumentException("Invalid request body: " + ex.Message, ex); }
+            catch (JsonException ex) { throw new ArgumentException(JsonValueErrorTranslator.Describe(ex).Message, ex); }
         }
 
         private static BatteryRunQuery ReadRunQuery(ApiRequest req)
@@ -550,7 +550,7 @@ namespace Armada.Server.Routes
             }
             catch (JsonException ex)
             {
-                throw new ArgumentException("Invalid request body: " + ex.Message, ex);
+                throw new ArgumentException(JsonValueErrorTranslator.Describe(ex).Message, ex);
             }
         }
 
@@ -564,7 +564,7 @@ namespace Armada.Server.Routes
             }
             catch (JsonException ex)
             {
-                throw new ArgumentException("Invalid request body: " + ex.Message, ex);
+                throw new ArgumentException(JsonValueErrorTranslator.Describe(ex).Message, ex);
             }
         }
 

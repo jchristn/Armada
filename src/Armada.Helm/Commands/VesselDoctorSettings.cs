@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada vessel doctor</c>.
     /// </summary>
-    public class VesselDoctorSettings : VesselIdSettings
+    public class VesselDoctorSettings : VesselRecordsSettings
     {
         /// <summary>
         /// Window in days.

@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the org connect command.
     /// </summary>
-    public class OrgConnectSettings : BaseSettings
+    public class OrgConnectSettings : OutputSettings
     {
         /// <summary>
         /// Top of one team.

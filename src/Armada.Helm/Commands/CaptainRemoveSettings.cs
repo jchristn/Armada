@@ -13,7 +13,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for captain remove command.
     /// </summary>
-    public class CaptainRemoveSettings : BaseSettings
+    public class CaptainRemoveSettings : OutputSettings
     {
         /// <summary>
         /// Captain identifier or name.

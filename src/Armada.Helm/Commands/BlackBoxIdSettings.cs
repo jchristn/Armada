@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for black box commands that take one id.
     /// </summary>
-    public class BlackBoxIdSettings : BaseSettings
+    public class BlackBoxIdSettings : OutputSettings
     {
         /// <summary>
         /// Entry, mission, or voyage id.

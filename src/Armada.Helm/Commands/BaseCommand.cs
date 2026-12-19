@@ -293,7 +293,7 @@ namespace Armada.Helm.Commands
                 {
                     throw new AdmiralTargetException(
                         AdmiralTargetErrorEnum.Unreachable,
-                        "Cannot reach the Admiral at " + target.Describe() + ": GET /api/v1/status/health failed. Check the URL, that the Admiral listens on a "
+                        "Cannot reach " + target.DescribeAdmiral() + ": GET /api/v1/status/health failed. Check the URL, that the Admiral listens on a "
                         + "non-loopback rest.hostname (or sits behind your proxy), and the firewall. Armada never starts a local server for a remote target.");
                 }
 
@@ -1056,7 +1056,7 @@ namespace Armada.Helm.Commands
             {
                 return new AdmiralTargetException(
                     AdmiralTargetErrorEnum.Forbidden,
-                    "HTTP 403 on " + description + ": the Admiral at " + target.Describe() + " accepted the credential (" + target.DescribeCredential()
+                    "HTTP 403 on " + description + ": " + target.DescribeAdmiral() + " accepted the credential (" + target.DescribeCredential()
                     + ") but its user may not do this. Ask an administrator for the needed role, or use a credential of a user who has it.");
             }
 
@@ -1064,13 +1064,13 @@ namespace Armada.Helm.Commands
             {
                 return new AdmiralTargetException(
                     AdmiralTargetErrorEnum.Unauthorized,
-                    "HTTP 401 on " + description + ": the Admiral at " + target.Describe() + " requires a credential and none was sent. Sign in with 'armada login', pass --token <token>, or set "
+                    "HTTP 401 on " + description + ": " + target.DescribeAdmiral() + " requires a credential and none was sent. Sign in with 'armada login', pass --token <token>, or set "
                     + AdmiralTargetResolver.TokenEnvironmentVariable + ".");
             }
 
             return new AdmiralTargetException(
                 AdmiralTargetErrorEnum.Unauthorized,
-                "HTTP 401 on " + description + ": the Admiral at " + target.Describe() + " rejected the credential (" + target.DescribeCredential()
+                "HTTP 401 on " + description + ": " + target.DescribeAdmiral() + " rejected the credential (" + target.DescribeCredential()
                 + "). It may be wrong, revoked or expired. Sign in again with 'armada login', or pass a personal token with --token.");
         }
 

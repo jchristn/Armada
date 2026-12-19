@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for playbook remove command.
     /// </summary>
-    public class PlaybookRemoveSettings : BaseSettings
+    public class PlaybookRemoveSettings : OutputSettings
     {
         /// <summary>
         /// Playbook ID or file name.

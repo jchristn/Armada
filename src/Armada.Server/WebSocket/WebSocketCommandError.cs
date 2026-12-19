@@ -2,8 +2,10 @@ namespace Armada.Server.WebSocket
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Text.Json;
     using System.Text.Json.Serialization;
+    using Armada.Core;
     using Armada.Core.ApiSurface;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -84,7 +86,14 @@ namespace Armada.Server.WebSocket
         /// <returns>The reply.</returns>
         public static WebSocketCommandError Unhandled(string? action, RetiredSurfaceEntry? retired)
         {
-            if (retired == null) return Create(action, WebSocketCommandErrorCodeEnum.UnknownAction, "Unknown action: " + action);
+            if (retired == null)
+            {
+                string? near = NearestName.Of(action, WebSocketSurface.Commands.Select(c => c.Name));
+                return Create(action, WebSocketCommandErrorCodeEnum.UnknownAction, String.IsNullOrWhiteSpace(action)
+                    ? "action is required: the name of the command, such as status. docs/WEBSOCKET_API.md lists the commands."
+                    : "Unknown action: " + action + ". " + (near == null ? "docs/WEBSOCKET_API.md lists the commands." : "Did you mean " + near + "?"));
+            }
+
             RemovedNotice notice = RemovedNotice.FromEntry(retired);
             WebSocketCommandError reply = Create(action, WebSocketCommandErrorCodeEnum.Removed, notice.ToMessage());
             reply.Data = notice;
@@ -103,7 +112,7 @@ namespace Armada.Server.WebSocket
             // A provider unique-constraint violation that escaped the database layer is reported as a duplicate, never
             // with the provider's own text.
             Exception effective = (Exception?)UniqueConstraintViolation.Translate(ex) ?? ex;
-            return Create(action, CodeFor(effective), effective.Message);
+            return Create(action, CodeFor(effective), effective is JsonException json ? Routes.JsonValueErrorTranslator.Describe(json).Message : effective.Message);
         }
 
         #endregion

@@ -234,7 +234,7 @@ namespace Armada.Server.Routes
         private static ApiErrorResponse NotFound(ApiRequest req)
         {
             req.Http.Response.StatusCode = 404;
-            return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" };
+            return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Trigger not found. Check the id: a record you may not see gives the same answer." };
         }
 
         private static void NoStore(ApiRequest req)

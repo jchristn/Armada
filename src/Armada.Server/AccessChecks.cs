@@ -6,6 +6,7 @@ namespace Armada.Server
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -198,7 +199,7 @@ namespace Armada.Server
         {
             ScopedEnumerationFilter scope = caller.IsAdmin ? new ScopedEnumerationFilter() : ScopedEnumerationFilter.ForTenant(caller.TenantId!);
             List<Employee> executives = (await _Database.Employees.EnumerateAsync(scope, null, token).ConfigureAwait(false))
-                .Where(e => e.HasOffice && e.Status == EmployeeStatusEnum.Active && !String.IsNullOrEmpty(e.TenantId)).OrderBy(e => e.Name, StringComparer.Ordinal).ToList();
+                .Where(e => e.HasOffice && e.TenantId != Constants.SystemTenantId && e.Status == EmployeeStatusEnum.Active && !String.IsNullOrEmpty(e.TenantId)).OrderBy(e => e.Name, StringComparer.Ordinal).ToList();
             List<Captain> captains = await _Database.Captains.EnumerateAsync(token).ConfigureAwait(false);
             List<string> stuck = executives.Where(e => ExecutiveCaptainReader.Read(e, captains).SupportApproval == 0).Select(e => e.Name).ToList();
             return new DoctorCheckResult

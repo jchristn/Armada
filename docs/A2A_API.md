@@ -5,6 +5,23 @@ both bindings (JSON-RPC and HTTP+JSON), streaming, push notifications and signed
 vendor's agent, or a script with an A2A client talks to it the way it talks to any A2A agent. Every task it asks for is an
 agent task ([AGENT_TASKS.md](AGENT_TASKS.md)): the same record MCP's `assign_work` makes, with the caller recorded.
 
+## First call
+
+On the computer that runs the Admiral, with a captain already added ([GETTING_STARTED.md](../GETTING_STARTED.md)):
+
+```bash
+armada employee expose Judge Tenant
+armada token create --name "my agent"                # shows the token once
+TOKEN=<the token>
+AGENT=http://localhost:7890/a2a/default/judge
+curl -s $AGENT/.well-known/agent-card.json -H "Authorization: Bearer $TOKEN"
+curl -s -X POST $AGENT/message:send -H "Authorization: Bearer $TOKEN" -H "A2A-Version: 1.0" -H "Content-Type: application/json" \
+  -d '{"message":{"role":"ROLE_USER","messageId":"first-1","parts":[{"text":"What do you check in a change?"}]}}'
+```
+
+The last command waits for the answer, which is in `status.message`. Use a new `messageId` for every question: the same one
+returns the first answer again. [A complete exchange](#a-complete-exchange) shows the same without waiting.
+
 ## Addresses
 
 | What | Address | Credential |
@@ -132,7 +149,7 @@ armada a2a peer add partner --employee Judge         # an agent of somebody else
 
 ```bash
 AGENT=https://proxy.example.com/instances/home/a2a/default/judge
-curl -s $AGENT/.well-known/agent-card.json
+curl -s $AGENT/.well-known/agent-card.json -H "Authorization: Bearer $TOKEN"     # a Public employee needs no token here
 ```
 
 ```json

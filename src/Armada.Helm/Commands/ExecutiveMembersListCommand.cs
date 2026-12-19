@@ -17,10 +17,10 @@ namespace Armada.Helm.Commands
     /// List the people of an office.
     /// </summary>
     [Description("List the people who may talk to an executive")]
-    public class ExecutiveMembersListCommand : ExecutiveCommandBase<EmployeeNameSettings>
+    public class ExecutiveMembersListCommand : ExecutiveCommandBase<EmployeeRecordsSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, EmployeeNameSettings settings, CancellationToken cancellationToken)
+        public override async Task<int> ExecuteAsync(CommandContext context, EmployeeRecordsSettings settings, CancellationToken cancellationToken)
         {
             Employee executive = await ReadExecutiveAsync(settings.Name).ConfigureAwait(false);
             EnumerationResult<OfficeMember>? page = await PostAsync<EnumerationResult<OfficeMember>>(AppendPagination(OfficeOf(executive) + "/members/enumerate", settings), new { }).ConfigureAwait(false);
