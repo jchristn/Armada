@@ -16,6 +16,7 @@ from ..wire import camel_names, utc_text
 if TYPE_CHECKING:
     from ..models.brief_lint_finding import BriefLintFinding
     from ..models.captain_assignment_override import CaptainAssignmentOverride
+    from ..models.dispatch_assignment import DispatchAssignment
     from ..models.mission_overlap_warning import MissionOverlapWarning
     from ..models.run_approval_options import RunApprovalOptions
     from ..models.selected_playbook import SelectedPlaybook
@@ -54,6 +55,7 @@ _WIRE_NAMES = camel_names(
     "LastBlackBoxEntryId",
     "OverlapWarnings",
     "BriefLintWarnings",
+    "Assigned",
 )
 
 
@@ -91,6 +93,7 @@ class Voyage:
         last_black_box_entry_id (None | str | Unset):
         overlap_warnings (list[MissionOverlapWarning] | None | Unset):
         brief_lint_warnings (list[BriefLintFinding] | None | Unset):
+        assigned (list[DispatchAssignment] | None | Unset):
     """
 
     id: str
@@ -123,6 +126,7 @@ class Voyage:
     last_black_box_entry_id: None | str | Unset = UNSET
     overlap_warnings: list[MissionOverlapWarning] | None | Unset = UNSET
     brief_lint_warnings: list[BriefLintFinding] | None | Unset = UNSET
+    assigned: list[DispatchAssignment] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -290,6 +294,18 @@ class Voyage:
         else:
             brief_lint_warnings = self.brief_lint_warnings
 
+        assigned: list[dict[str, Any]] | None | Unset
+        if isinstance(self.assigned, Unset):
+            assigned = UNSET
+        elif isinstance(self.assigned, list):
+            assigned = []
+            for assigned_type_0_item_data in self.assigned:
+                assigned_type_0_item = assigned_type_0_item_data.to_dict()
+                assigned.append(assigned_type_0_item)
+
+        else:
+            assigned = self.assigned
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -345,6 +361,8 @@ class Voyage:
             field_dict["OverlapWarnings"] = overlap_warnings
         if brief_lint_warnings is not UNSET:
             field_dict["BriefLintWarnings"] = brief_lint_warnings
+        if assigned is not UNSET:
+            field_dict["Assigned"] = assigned
 
         return field_dict
 
@@ -352,6 +370,7 @@ class Voyage:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.brief_lint_finding import BriefLintFinding  # noqa: PLC0415
         from ..models.captain_assignment_override import CaptainAssignmentOverride  # noqa: PLC0415
+        from ..models.dispatch_assignment import DispatchAssignment  # noqa: PLC0415
         from ..models.mission_overlap_warning import MissionOverlapWarning  # noqa: PLC0415
         from ..models.run_approval_options import RunApprovalOptions  # noqa: PLC0415
         from ..models.selected_playbook import SelectedPlaybook  # noqa: PLC0415
@@ -618,6 +637,28 @@ class Voyage:
 
         brief_lint_warnings = _parse_brief_lint_warnings(d.pop("BriefLintWarnings", UNSET))
 
+        def _parse_assigned(data: object) -> list[DispatchAssignment] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                assigned_type_0 = []
+                _assigned_type_0 = data
+                for assigned_type_0_item_data in _assigned_type_0:
+                    assigned_type_0_item = DispatchAssignment.from_dict(assigned_type_0_item_data)
+
+                    assigned_type_0.append(assigned_type_0_item)
+
+                return assigned_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[DispatchAssignment] | None | Unset, data)
+
+        assigned = _parse_assigned(d.pop("Assigned", UNSET))
+
         voyage = cls(
             id=id,
             title=title,
@@ -649,6 +690,7 @@ class Voyage:
             last_black_box_entry_id=last_black_box_entry_id,
             overlap_warnings=overlap_warnings,
             brief_lint_warnings=brief_lint_warnings,
+            assigned=assigned,
         )
 
         voyage.additional_properties = d

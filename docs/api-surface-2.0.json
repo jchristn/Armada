@@ -19879,7 +19879,7 @@
           "required": false
         }
       ],
-      "description": "Dispatch a new voyage with missions to a vessel",
+      "description": "Dispatch a new voyage with missions to a vessel. The answer's Assigned says who does each mission, and over whom a duty chose them: check it against what the person asked",
       "experimental": false
     },
     {
