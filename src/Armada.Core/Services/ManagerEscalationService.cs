@@ -548,7 +548,7 @@ namespace Armada.Core.Services
             }
 
             if (why != null) text.Append("\nIt came up to you: ").Append(why);
-            return text.Append("\nIf your authority covers it, answer with answer_escalation, escalationId ").Append(escalation.Id).Append(" and an option number or an answer. If not, pass it up with passUp true and a reason.").ToString();
+            return text.Append("\nIf your authority covers it, answer with answer_escalation, escalationId ").Append(escalation.Id).Append(" and an option number or an answer. If not, pass it up with passUp true and a reason, also when only the owner can know the answer. A question in your reply reaches nobody, and it waits until you use the tool.").ToString();
         }
 
         private async Task<string> RaiseOwnAsync(Escalation escalation, Employee? employee, string? otherEmployeeId, CancellationToken token)

@@ -58,6 +58,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(EscalationLevelEnum.Manager, raised.Level);
             AssertEqual(rig.Fx.Vp.Id, raised.ExecutiveId);
             EmployeeInboxItem note = rig.Turns.Filed.Single();
+            AssertContains("A question in your reply reaches nobody", note.Body, "a manager that asks the owner in its reply would hold the question");
             AssertEqual(rig.Fx.Director.Id, note.EmployeeId);
             AssertContains("2. 9090: leaves 8080 to the proxy (recommended)", note.Body);
             AssertContains(raised.Id, note.Body);
@@ -254,6 +255,16 @@ namespace Test.Shared.Suites.Services
             AssertContains("9090", MissionNotes.Get(again, MissionNoteKindEnum.Resume) ?? "");
             AssertNull(await rig.Db.MissionWaits.ReadAsync(waiting.Id));
             AssertEqual(0, again.ModelTimeoutRecoveries + again.ProcessExitRecoveries + again.AdmiralRestartRecoveries + again.HostLostRecoveries + again.StallRecoveryAttempts, "nothing is spent");
+
+            // Whoever reviews the work reads the answer too, and not only whoever asked.
+            again.VoyageId = "vyg_answers";
+            AssertNull(await UpstreamAnswersSection.BuildAsync(rig.Db, again), "it has its own note");
+            Voyage voyage = await rig.Db.Voyages.CreateAsync(new Voyage("Answers") { Id = again.VoyageId, TenantId = again.TenantId });
+            await rig.Db.Missions.UpdateAsync(again);
+            Mission review = await rig.Db.Missions.CreateAsync(new Mission("Review", "Review it") { TenantId = again.TenantId, VoyageId = voyage.Id, Duty = DutyEnum.Judge, DependsOnMissionId = again.Id });
+            string told = await UpstreamAnswersSection.BuildAsync(rig.Db, review) ?? "";
+            AssertContains("Which port?", told);
+            AssertContains("A manager answered (" + raised.Id + "): Option 2, 9090.", told);
         }
 
         private static async Task MissionGoneAsync(EscalationRig rig)
