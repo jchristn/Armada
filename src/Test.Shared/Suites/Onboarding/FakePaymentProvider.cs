@@ -21,6 +21,11 @@ namespace Test.Shared.Suites.Onboarding
         #region Public-Members
 
         /// <summary>
+        /// Whether cancelling a subscription is refused.
+        /// </summary>
+        public bool FailCancel { get; set; } = false;
+
+        /// <summary>
         /// Webhook signing secret.
         /// </summary>
         public const string WebhookSecret = "whsec_test_onboarding";
@@ -190,6 +195,7 @@ namespace Test.Shared.Suites.Onboarding
         /// <inheritdoc />
         public Task CancelNowAsync(string subscriptionId, CancellationToken token = default)
         {
+            if (FailCancel) throw new PaymentProviderException("The payment provider refused the request.");
             lock (_Lock)
             {
                 CanceledNow.Add(subscriptionId);

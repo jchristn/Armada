@@ -37,8 +37,9 @@ namespace Armada.Core.Database
         public async Task<IdempotencyRecord> ClaimAsync(IdempotencyRecord record, DateTime nowUtc, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(record);
-            IdempotencyRecord stored = record;
-            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
+            IdempotencyRecord? stored = null;
+            // On PostgreSQL the call that holds the key may release it between the insert and the read. The key is free then, so try again.
+            for (int attempt = 0; attempt < 5 && stored == null; attempt++) await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
             {
                 await _Sql.ExecuteAsync(conn, tx, "DELETE FROM " + IdempotencySchema.Table + _ByKey + " AND expires_utc <= @now;", cmd =>
                 {
@@ -58,12 +59,17 @@ namespace Armada.Core.Database
                     _Sql.AddDate(cmd, "@created_utc", record.CreatedUtc);
                     _Sql.AddDate(cmd, "@expires_utc", record.ExpiresUtc);
                 }, token).ConfigureAwait(false);
-                if (added > 0) return;
+                if (added > 0)
+                {
+                    stored = record;
+                    return;
+                }
+
                 List<IdempotencyRecord> rows = await _Sql.QueryAsync(conn, tx, "SELECT * FROM " + IdempotencySchema.Table + _ByKey + ";",
                     cmd => BindKey(cmd, record.Caller, record.Key), FromReader, token).ConfigureAwait(false);
-                stored = rows.FirstOrDefault() ?? throw new InvalidOperationException("An idempotency key was neither free nor taken.");
+                stored = rows.FirstOrDefault();
             }, token).ConfigureAwait(false);
-            return stored;
+            return stored ?? throw new InvalidOperationException("An idempotency key was neither free nor taken.");
         }
 
         /// <inheritdoc />

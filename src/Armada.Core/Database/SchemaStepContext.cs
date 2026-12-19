@@ -75,6 +75,8 @@ namespace Armada.Core.Database
             DbCommand command = Connection.CreateCommand();
             command.Transaction = Transaction;
             command.CommandText = sql;
+            // A step over a large table may take longer than the provider's default.
+            command.CommandTimeout = 0;
             return command;
         }
 

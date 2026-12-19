@@ -511,6 +511,8 @@ namespace Test.Shared.Suites.Services
             AssertEqual(6, left.Count);
             AssertTrue(left.Any(w => w.Id == open.Id), "the open wake stays");
             AssertEqual(0, await retention.PruneWakesAsync(), "nothing more");
+            await rig.ReportAsync(open, rig.Fx.Director, WakeOutcomeEnum.Quiet);
+            AssertEqual(1, await rig.Db.Wakes.DeleteEndedBeforeAsync(rig.Now.AddDays(1), 5, 1), "a page of one finds the wake past the five, not a kept one");
             rig.Settings.Retention.WakeRetentionDays = 0;
             AssertEqual(0, await retention.PruneWakesAsync(), "0 keeps them");
         }

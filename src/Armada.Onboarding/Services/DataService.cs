@@ -164,7 +164,6 @@ namespace Armada.Onboarding.Services
             await _Accounts.RequirePasswordAsync(session, request.Password, token).ConfigureAwait(false);
             DateTime now = _Context.Now;
             DateTime purgeAfter = now.AddDays(_Context.Settings.DeletionGraceDays);
-            await _States.SetAsync(account, AccountStateEnum.PendingDeletion, "Deletion requested", purgeAfter, actor, token).ConfigureAwait(false);
             DeletionRequest deletion = new DeletionRequest
             {
                 Id = OnboardingIds.New(OnboardingIds.Deletion),
@@ -174,7 +173,20 @@ namespace Armada.Onboarding.Services
                 RequestedUtc = now,
                 PurgeAfterUtc = purgeAfter
             };
+            // The request first: an account that waits for a deletion nobody recorded could be neither purged nor kept.
             await _Context.Database.DeletionRequests.CreateAsync(deletion, token).ConfigureAwait(false);
+            try
+            {
+                await _States.SetAsync(account, AccountStateEnum.PendingDeletion, "Deletion requested", purgeAfter, actor, token).ConfigureAwait(false);
+            }
+            catch
+            {
+                deletion.Cancelled = true;
+                deletion.CancelledUtc = _Context.Now;
+                await _Context.Database.DeletionRequests.UpdateAsync(deletion, CancellationToken.None).ConfigureAwait(false);
+                throw;
+            }
+
             await _Context.Audit.WriteAsync(account.Id, actor, "deletion.request", "purge after " + purgeAfter.ToString("o"), token).ConfigureAwait(false);
             await _Context.SendEmailAsync(_Context.Templates.DeletionRequested(account.OwnerEmail, account.TenantName, purgeAfter), token).ConfigureAwait(false);
             return await GetDeletionAsync(account, token).ConfigureAwait(false);
@@ -219,7 +231,10 @@ namespace Armada.Onboarding.Services
             {
                 token.ThrowIfCancellationRequested();
                 Account? account = await _Context.Database.Accounts.ReadAsync(deletion.AccountId, token).ConfigureAwait(false);
-                if (account == null || account.State != AccountStateEnum.PendingDeletion) continue;
+                // Deleted and still listed: the last steps did not finish, and each is safe to take again.
+                if (account == null || account.State != AccountStateEnum.PendingDeletion && account.State != AccountStateEnum.Deleted) continue;
+                DeletionRequest? latest = await _Context.Database.DeletionRequests.ReadLatestByAccountAsync(account.Id, token).ConfigureAwait(false);
+                if (latest != null && latest.Id != deletion.Id) continue;
                 if (await PurgeAsync(account, deletion, token).ConfigureAwait(false)) purged++;
             }
 
@@ -241,7 +256,7 @@ namespace Armada.Onboarding.Services
             }
             catch (AdmiralGatewayException e) when (e.StatusCode == 404)
             {
-                receipt = OnboardingJson.Serialize(new TenantPurgeReceipt { TenantId = account.TenantId, PurgedUtc = _Context.Now });
+                receipt = deletion.Receipt ?? OnboardingJson.Serialize(new TenantPurgeReceipt { TenantId = account.TenantId, PurgedUtc = _Context.Now });
                 _Context.Logging.Info(_Header + "tenant " + account.TenantId + " was already purged by the Admiral");
             }
             catch (AdmiralGatewayException e)
@@ -254,17 +269,7 @@ namespace Armada.Onboarding.Services
             }
 
             await _Context.Audit.WriteAsync(account.Id, RequestActor.System, "admiral.tenant.purge", account.TenantId, token).ConfigureAwait(false);
-            deletion.Completed = true;
-            deletion.CompletedUtc = _Context.Now;
             deletion.Receipt = receipt;
-            deletion.LastError = null;
-            await _Context.Database.DeletionRequests.UpdateAsync(deletion, token).ConfigureAwait(false);
-
-            account.State = AccountStateEnum.Deleted;
-            account.StateReason = "Deleted at the owner's request";
-            account.LastUpdateUtc = _Context.Now;
-            await _Context.Database.Accounts.UpdateAsync(account, token).ConfigureAwait(false);
-
             Subscription? subscription = await _Context.Database.Subscriptions.ReadByAccountAsync(account.Id, token).ConfigureAwait(false);
             if (subscription?.ProviderSubscriptionId != null && _Context.Payments.Enabled)
             {
@@ -274,7 +279,12 @@ namespace Armada.Onboarding.Services
                 }
                 catch (PaymentProviderException e)
                 {
-                    _Context.Logging.Warn(_Header + "could not cancel the provider subscription of " + account.Id + ": " + e.Message);
+                    // The deletion is not complete while the customer is still billed: the next run tries again.
+                    deletion.Attempts++;
+                    deletion.LastError = "The subscription could not be cancelled: " + e.Message;
+                    await _Context.Database.DeletionRequests.UpdateAsync(deletion, token).ConfigureAwait(false);
+                    _Context.Logging.Warn(_Header + "could not cancel the provider subscription of " + account.Id + " (attempt " + deletion.Attempts + "): " + e.Message);
+                    return false;
                 }
             }
 
@@ -287,6 +297,14 @@ namespace Armada.Onboarding.Services
 
             await _Context.Database.Sessions.DeleteByTenantAsync(account.TenantId, token).ConfigureAwait(false);
             await _Context.Database.AccountUsers.DeleteByTenantAsync(account.TenantId, token).ConfigureAwait(false);
+            account.State = AccountStateEnum.Deleted;
+            account.StateReason = "Deleted at the owner's request";
+            account.LastUpdateUtc = _Context.Now;
+            await _Context.Database.Accounts.UpdateAsync(account, token).ConfigureAwait(false);
+            deletion.Completed = true;
+            deletion.CompletedUtc = _Context.Now;
+            deletion.LastError = null;
+            await _Context.Database.DeletionRequests.UpdateAsync(deletion, token).ConfigureAwait(false);
             await _Context.Audit.WriteAsync(account.Id, RequestActor.System, "account.deleted", deletion.Id, token).ConfigureAwait(false);
             await _Context.SendEmailAsync(_Context.Templates.DeletionCompleted(account.OwnerEmail, account.TenantName), token).ConfigureAwait(false);
             return true;
