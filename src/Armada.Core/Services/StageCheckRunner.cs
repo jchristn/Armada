@@ -105,7 +105,8 @@ namespace Armada.Core.Services
 
         internal async Task CommitLeftoverWorkAsync(Mission mission, Captain captain, Dock dock, CancellationToken token)
         {
-            // A judge reports through its verdict and an architect through its plan: neither should change the branch.
+            // A judge reports through its verdict and an architect through its plan: neither should change the branch. Landing
+            // clears what a reviewer left.
             if (DutyCatalog.For(DutyResolver.Of(mission)).ProducesPlanOrVerdict) return;
             if (String.IsNullOrEmpty(dock.WorktreePath)) return;
 
@@ -126,6 +127,7 @@ namespace Armada.Core.Services
                     && !String.Equals(startCommit, headCommit, StringComparison.OrdinalIgnoreCase))
                 {
                     _Logging.Info(_Header + "mission " + mission.Id + ": captain " + captain.Id + " committed its work; leaving any uncommitted changes in dock " + dock.Id + " (typically build output) off the branch");
+                    await SetAsideAsync(git, mission, captain, dock, token).ConfigureAwait(false);
                     return;
                 }
 
@@ -137,11 +139,30 @@ namespace Armada.Core.Services
                     _LeftoverCommitted.Set(mission.Id);
                     _Logging.Info(_Header + "mission " + mission.Id + ": captain " + captain.Id + " left uncommitted changes in dock " + dock.Id + "; committed them");
                 }
+
+                await SetAsideAsync(git, mission, captain, dock, token).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is InvalidOperationException || ex is TimeoutException || ex is IOException)
             {
                 _Logging.Warn(_Header + "mission " + mission.Id + ": could not commit leftover changes in dock " + dock.Id + ": " + ex.Message);
             }
+        }
+
+        // What stays off the branch is kept and named, and the dock is left as landing needs it: exactly the commit.
+        private async Task SetAsideAsync(IGitService git, Mission mission, Captain captain, Dock dock, CancellationToken token)
+        {
+            string refName = "refs/armada/left/" + mission.Id + "/" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", System.Globalization.CultureInfo.InvariantCulture);
+            GitWorkingTreeStatus? left = await git.SetAsideChangesAsync(dock.WorktreePath!, refName, "Armada: changes " + captain.Name + " left out of its commit\n\nMission " + mission.Id, token).ConfigureAwait(false);
+            if (left == null) return;
+            int count = left.ModifiedCount + left.UntrackedCount;
+            string files = String.Join(", ", left.Paths) + (count > left.Paths.Count ? " and " + (count - left.Paths.Count) + " more" : "");
+            _Logging.Info(_Header + "mission " + mission.Id + ": set " + count + " uncommitted file(s) aside in " + refName + ": " + files);
+            await _Database.Events.CreateAsync(new ArmadaEvent("mission.changes_set_aside",
+                captain.Name + " left " + count + " file(s) out of its commit: " + files + ". They are not on the branch. Armada kept them in the vessel's repository as " + refName + ".")
+            {
+                TenantId = mission.TenantId, UserId = mission.UserId, EntityType = "mission", EntityId = mission.Id,
+                MissionId = mission.Id, CaptainId = captain.Id, VesselId = mission.VesselId, VoyageId = mission.VoyageId
+            }, token).ConfigureAwait(false);
         }
 
         internal DockHost? HarborHostFor(Dock? dock)

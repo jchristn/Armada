@@ -772,6 +772,27 @@ namespace Armada.Core.Services
             return true;
         }
 
+        /// <inheritdoc />
+        public async Task<GitWorkingTreeStatus?> SetAsideChangesAsync(string worktreePath, string refName, string message, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(worktreePath)) throw new ArgumentNullException(nameof(worktreePath));
+            if (String.IsNullOrEmpty(refName)) throw new ArgumentNullException(nameof(refName));
+            if (String.IsNullOrEmpty(message)) throw new ArgumentNullException(nameof(message));
+
+            GitWorkingTreeStatus status = await GetWorkingTreeStatusAsync(worktreePath, token).ConfigureAwait(false);
+            if (status.IsClean) return null;
+            await Processes.RunGitAsync(worktreePath, token, "add", "-A").ConfigureAwait(false);
+            string tree = (await Processes.RunGitAsync(worktreePath, token, "write-tree").ConfigureAwait(false)).Trim();
+            List<string> commit = new List<string> { "commit-tree", tree, "-p", "HEAD", "-m", message };
+            if (!await HasCommitIdentityAsync(worktreePath, token).ConfigureAwait(false)) commit.InsertRange(0, new[] { "-c", "user.name=Armada", "-c", "user.email=armada@localhost" });
+            string stored = (await Processes.RunGitAsync(worktreePath, token, commit.ToArray()).ConfigureAwait(false)).Trim();
+            await Processes.RunGitAsync(worktreePath, token, "update-ref", refName, stored).ConfigureAwait(false);
+
+            // Only now, with the ref written, may the worktree lose them.
+            await Processes.RunGitAsync(worktreePath, token, "reset", "--hard", "-q", "HEAD").ConfigureAwait(false);
+            return status;
+        }
+
         /// <summary>
         /// Summarize the working tree (git status --porcelain).
         /// </summary>

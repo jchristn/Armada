@@ -17,6 +17,7 @@ namespace Test.Shared.Infrastructure
     {
         // R17-3.3: no longer default interface methods; the behavior a double without its own answer had.
         public Task<bool> CommitAllAsync(string worktreePath, string message, CancellationToken token = default) => Task.FromResult(false);
+        public Task<Armada.Core.Models.GitWorkingTreeStatus?> SetAsideChangesAsync(string worktreePath, string refName, string message, CancellationToken token = default) => Task.FromResult<Armada.Core.Models.GitWorkingTreeStatus?>(null);
         public Task CreateWorktreeFromFetchedRefsAsync(string repoPath, string worktreePath, string branchName, string baseBranch, CancellationToken token = default) => CreateWorktreeAsync(repoPath, worktreePath, branchName, baseBranch, token);
         public Task FastForwardVerifiedCommitAsync(string targetWorkDir, string sourceRepoPath, string commitHash, string targetBranch, CancellationToken token = default) => throw new NotSupportedException("This git service cannot fast-forward a verified commit.");
         public Task FetchBranchAsync(string repoPath, string branch, CancellationToken token = default) => FetchRemotesAsync(repoPath, token);

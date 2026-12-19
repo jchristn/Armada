@@ -1546,6 +1546,44 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("set_aside_keeps_every_change_under_a_ref", "SetAsideChangesAsync returns the worktree to HEAD and keeps changed, deleted, new and scratch files under the ref", TestTags.Positive, async () =>
+            {
+                GitService service = CreateService();
+                string repoDir = TestGitRepoHelper.CreateWorkingRepoCopy();
+                try
+                {
+                    await RunGitAsync(repoDir, "config", "user.email", "t@t").ConfigureAwait(false);
+                    await RunGitAsync(repoDir, "config", "user.name", "t").ConfigureAwait(false);
+                    await File.WriteAllTextAsync(Path.Combine(repoDir, ".gitignore"), "out/\n").ConfigureAwait(false);
+                    await File.WriteAllTextAsync(Path.Combine(repoDir, "a.txt"), "one\n").ConfigureAwait(false);
+                    await File.WriteAllTextAsync(Path.Combine(repoDir, "b.txt"), "b\n").ConfigureAwait(false);
+                    AssertTrue(await service.CommitAllAsync(repoDir, "base").ConfigureAwait(false));
+                    string head = (await service.GetHeadCommitHashAsync(repoDir).ConfigureAwait(false))!;
+                    AssertNull(await service.SetAsideChangesAsync(repoDir, "refs/armada/left/msn_1/0", "left").ConfigureAwait(false), "a clean worktree");
+
+                    await File.WriteAllTextAsync(Path.Combine(repoDir, "a.txt"), "two\n").ConfigureAwait(false);
+                    File.Delete(Path.Combine(repoDir, "b.txt"));
+                    await File.WriteAllTextAsync(Path.Combine(repoDir, "new file.txt"), "new\n").ConfigureAwait(false);
+                    await File.WriteAllTextAsync(Path.Combine(repoDir, "a.txt.orig"), "old\n").ConfigureAwait(false);
+                    Directory.CreateDirectory(Path.Combine(repoDir, "out"));
+                    await File.WriteAllTextAsync(Path.Combine(repoDir, "out", "x"), "ignored\n").ConfigureAwait(false);
+                    Armada.Core.Models.GitWorkingTreeStatus? left = await service.SetAsideChangesAsync(repoDir, "refs/armada/left/msn_1/1", "left").ConfigureAwait(false);
+
+                    AssertEqual(2, left!.ModifiedCount);
+                    AssertEqual(2, left.UntrackedCount);
+                    AssertTrue((await service.GetWorkingTreeStatusAsync(repoDir).ConfigureAwait(false)).IsClean, "the worktree is the commit");
+                    AssertEqual(head, await service.GetHeadCommitHashAsync(repoDir).ConfigureAwait(false), "the branch did not move");
+                    AssertTrue(File.Exists(Path.Combine(repoDir, "out", "x")), "ignored files stay");
+                    AssertEqual("two", (await RunGitAsync(repoDir, "show", "refs/armada/left/msn_1/1:a.txt").ConfigureAwait(false)).Trim());
+                    string kept = await RunGitAsync(repoDir, "show", "--name-status", "--format=", "refs/armada/left/msn_1/1").ConfigureAwait(false);
+                    foreach (string line in new[] { "M\ta.txt", "D\tb.txt", "A\tnew file.txt", "A\ta.txt.orig" }) AssertContains(line, kept);
+                }
+                finally
+                {
+                    TestTemp.TryDelete(repoDir);
+                }
+            }));
+
             cases.Add(CaseAsync("commit_all_with_only_scratch_files_commits_nothing", "CommitAllAsync makes no commit when only scratch files are left", TestTags.Negative, async () =>
             {
                 GitService service = CreateService();
