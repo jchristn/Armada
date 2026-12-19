@@ -250,6 +250,104 @@
           "legendFormat": "{{guard}} {{action}}"
         }
       ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Findings raised",
+      "description": "Findings per hour by what they are about and whether they block. Many about plans or specifications mean the work is planned badly, not built badly.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 29
+      },
+      "targets": [
+        {
+          "expr": "sum by (target,severity) (increase(armada_findings_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{target}} {{severity}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Answers to findings",
+      "description": "What addressees answer, and what the authors say about the answers. Many reopened answers mean fixes that do not hold.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 29
+      },
+      "targets": [
+        {
+          "expr": "sum by (disposition,verification) (increase(armada_findings_dispositions_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{disposition}} {{verification}}"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Time to the first answer of a finding (p95)",
+      "description": "How long a finding waits before its addressee answers it.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,disposition) (rate(armada_findings_time_to_disposition_seconds_bucket[6h])))",
+          "refId": "A",
+          "legendFormat": "{{disposition}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Disputes",
+      "description": "Findings that two employees argued over, and how they were decided.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_disputes_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
     }
   ]
 }

@@ -260,7 +260,7 @@ namespace Test.Shared.Suites.Services
             LineageTelemetry.Tripped(new GuardEvent());
             HiringTelemetry.Hired(false, HireOutcomeEnum.Hired);
             TurnTelemetry.Ended(new Turn(), TurnStateEnum.Finished, DateTime.UtcNow);
-            foreach (Type instruments in new[] { typeof(RetuneTelemetry), typeof(AgentTaskTelemetry), typeof(DirectoryTelemetry), typeof(OrganizationTelemetry), typeof(ConsultTelemetry), typeof(MessageTelemetry) })
+            foreach (Type instruments in new[] { typeof(RetuneTelemetry), typeof(AgentTaskTelemetry), typeof(DirectoryTelemetry), typeof(OrganizationTelemetry), typeof(ConsultTelemetry), typeof(MessageTelemetry), typeof(FindingTelemetry), typeof(EscalationTelemetry) })
                 System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(instruments.TypeHandle);
             using TestDatabase unused = TestDatabaseHelper.CreateDatabaseAsync().GetAwaiter().GetResult();
             _ = new ControlTelemetry(unused.Driver);

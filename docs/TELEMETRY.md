@@ -238,7 +238,7 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_lineages_hops`, `armada_lineages_work_items`, `armada_lineages_duration_seconds` | histogram | `root` | Size and length of a lineage, recorded when it closes |
 
 The gauges are counted by the health check, at most once a minute. "Armada Attention and Escalations" and "Armada Guards and
-Freezes" and "Armada Organization" show these series, and "Armada Agent Traffic" those of consults and messages.
+Freezes" and "Armada Organization" show these series, and "Armada Agent Traffic" those of consults, messages and findings.
 
 ### Findings and reviews
 
