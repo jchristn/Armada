@@ -104,6 +104,14 @@ namespace Test.Shared.Suites.Tui
                 None(problems, "Keep every {{name}} as it is");
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "translations_fit_80_columns", "A text that is whole in English at 80 columns is whole in the longer languages", () =>
+            {
+                I18nCatalog catalog = Catalog();
+                List<string> problems = new List<string>();
+                foreach (TuiFocusRoute route in TuiFocusSweepSuite.DataRoutes()) problems.AddRange(TuiTextFit.Cut(catalog, route, 80, 60, new[] { "de", "fr", "es", "it", "ja" }));
+                File.WriteAllLines(Environment.GetEnvironmentVariable("ARMADA_TUI_FIT_FILE")!, problems);
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "new_text_is_caught", "The rules report a new text and leave keys, argument names and allowed text alone", () =>
             {
                 const string source = "class S { void Build() { Button(T(\"Frobnicate the gizmo\")); form.Text(\"Gizmo count\", v); Draw(\"Total \" + count); Draw($\"{n} gizmos left over\");"

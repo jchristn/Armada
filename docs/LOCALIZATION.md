@@ -55,6 +55,22 @@ that builds them assigns plain text. Clients word a sentence with `serverWords` 
 | Event and audit messages, logs | Records |
 | The CLI (`armada`) | It has no translations |
 
+## Add text to the TUI
+
+Pass the English text to `T(...)`, as a whole sentence with `{{name}}` placeholders, and add it to every locale of
+`armada.json`. Draw an enum value with `StatusBadge.Label(status, loc)` or `T(value.ToString())`, and add the value too.
+
+`Tui.TextCatalog` reads the TUI sources and fails when
+
+- a text is not in the catalog of every locale,
+- a text is joined to other text, or has values written into it, without `T(...)`,
+- "New ..." or "Delete ..." of an entity screen, or a value of an enum the TUI writes as words, has no translation, or
+- a translation is cut at 80 columns where the English text is whole.
+
+What is not prose (product names, key names, example values, prompts an employee reads, names of stored records) is
+listed in `TuiTextAllowlist` with the reason. An entry that no longer matches anything fails too. The check reads tokens
+and not types, so it does not see a single lowercase word outside `T(...)`, or a text the server sends.
+
 ## Check a screen in the pseudo-locale
 
 The locale `en-XA` shows every catalog message with accented letters, in brackets and about a third longer:
