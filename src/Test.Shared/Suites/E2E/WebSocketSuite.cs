@@ -595,7 +595,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 int restPort = fx.RestPort;
 
-                JsonElement resp = await WsCommandAsync(restPort, "create_voyage", new { data = new { title = "ws-voyage", description = "test voyage" } }).ConfigureAwait(false);
+                JsonElement resp = await WsCommandAsync(restPort, "create_voyage", new { data = new { title = "ws-voyage", description = "test voyage", draft = true } }).ConfigureAwait(false);
                 AssertEqual("command.result", resp.GetProperty("type").GetString());
                 AssertEqual("create_voyage", resp.GetProperty("action").GetString());
                 Voyage data = DeserializeData<Voyage>(resp);
@@ -683,7 +683,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 int restPort = fx.RestPort;
 
-                await WsCommandAsync(restPort, "create_voyage", new { data = new { title = "ws-list-voyage" } }).ConfigureAwait(false);
+                await WsCommandAsync(restPort, "create_voyage", new { data = new { title = "ws-list-voyage", draft = true } }).ConfigureAwait(false);
                 JsonElement resp = await WsCommandAsync(restPort, "list_voyages").ConfigureAwait(false);
                 EnumerationResult<Voyage> data = DeserializeData<EnumerationResult<Voyage>>(resp);
                 AssertTrue(data.TotalRecords >= 1);
@@ -1680,7 +1680,7 @@ namespace Test.Shared.Suites.E2E
                 int restPort = fx.RestPort;
 
                 // Create bare voyage
-                JsonElement createResp = await WsCommandAsync(restPort, "create_voyage", new { data = new { title = "lifecycle-voyage", description = "test" } }).ConfigureAwait(false);
+                JsonElement createResp = await WsCommandAsync(restPort, "create_voyage", new { data = new { title = "lifecycle-voyage", description = "test", draft = true } }).ConfigureAwait(false);
                 AssertEqual("command.result", createResp.GetProperty("type").GetString());
                 Voyage createdVoyage = DeserializeData<Voyage>(createResp);
                 string voyageId = createdVoyage.Id;
@@ -1690,7 +1690,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual("command.result", getResp.GetProperty("type").GetString());
 
                 // Create another voyage for purge test
-                JsonElement create2Resp = await WsCommandAsync(restPort, "create_voyage", new { data = new { title = "purge-voyage" } }).ConfigureAwait(false);
+                JsonElement create2Resp = await WsCommandAsync(restPort, "create_voyage", new { data = new { title = "purge-voyage", draft = true } }).ConfigureAwait(false);
                 Voyage createdVoyage2 = DeserializeData<Voyage>(create2Resp);
                 string purgeId = createdVoyage2.Id;
 
@@ -2030,7 +2030,7 @@ namespace Test.Shared.Suites.E2E
         private static async Task<string> CreateVoyageViaRestAsync(HttpClient authClient, string title)
         {
             HttpResponseMessage resp = await authClient.PostAsync("/api/v1/voyages",
-                JsonHelper.ToJsonContent(new { Title = title })).ConfigureAwait(false);
+                JsonHelper.ToJsonContent(new { Title = title, Draft = true })).ConfigureAwait(false);
             resp.EnsureSuccessStatusCode();
             Voyage voyage = await JsonHelper.DeserializeAsync<Voyage>(resp).ConfigureAwait(false);
             return voyage.Id;

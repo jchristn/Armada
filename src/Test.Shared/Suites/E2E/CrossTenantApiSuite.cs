@@ -490,7 +490,8 @@ namespace Test.Shared.Suites.E2E
                 HttpResponseMessage response = await _ClientA!.PostAsync("/api/v1/voyages",
                     JsonHelper.ToJsonContent(new
                     {
-                        Title = "xt-voyage-A-" + Guid.NewGuid().ToString("N").Substring(0, 8)
+                        Title = "xt-voyage-A-" + Guid.NewGuid().ToString("N").Substring(0, 8),
+                        Draft = true
                     })).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.Created, response.StatusCode);
 

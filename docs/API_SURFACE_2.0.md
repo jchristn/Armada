@@ -1023,7 +1023,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `disconnect_teams` | Authenticated | `teamConnectionId*: string` |  |
 | `discover_runtime_logins` | TenantAdmin | `harborId: string`, `idempotencyKey: string` |  |
 | `discover_vessels` | TenantAdmin | `directories: array<string>`, `idempotencyKey: string`, `maxDepth: integer`, `roots: array<string>`, `runInBackground: boolean` |  |
-| `dispatch` | TenantAdmin | `approvalOptions: object`, `captainAssignments: array<object>`, `captainTarget: object`, `description: string`, `idempotencyKey: string`, `isEvaluation: boolean`, `landingMode: string`, `missions: array<object>`, `objectiveId: string`, `pipeline: string`, `pipelineId: string`, `selectedPlaybooks: array<object>`, `title*: string`, `vesselId: string` |  |
+| `dispatch` | TenantAdmin | `approvalOptions: object`, `captainAssignments: array<object>`, `captainTarget: object`, `description: string`, `draft: boolean`, `idempotencyKey: string`, `isEvaluation: boolean`, `landingMode: string`, `missions: array<object>`, `objectiveId: string`, `pipeline: string`, `pipelineId: string`, `selectedPlaybooks: array<object>`, `title*: string`, `vesselId: string` |  |
 | `dispose_finding` | Authenticated | `commitHash: string`, `disposition*: string`, `duplicateOfFindingId: string`, `findingId*: string`, `idempotencyKey: string`, `objectiveId: string`, `reason: string` |  |
 | `draft_failure_cause_rule` | Authenticated | `outcomeId*: string` |  |
 | `duplicate_model_endpoint` | Authenticated | `configuration*: object`, `endpointId*: string`, `idempotencyKey: string` |  |

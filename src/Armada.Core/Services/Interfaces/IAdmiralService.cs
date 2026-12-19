@@ -192,7 +192,7 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="pipelineName">Optional pipeline name to resolve (used when no id is supplied).</param>
         /// <param name="vesselId">Target vessel id.</param>
         /// <param name="missionCount">Number of missions in the request. At most CollectionLimits.MaxRequestItems.</param>
-        /// <param name="allowBareVoyage">Whether a missing vessel / zero missions should be treated as a bare voyage rather than an error.</param>
+        /// <param name="allowBareVoyage">Whether the request asks for a bare voyage, which needs no vessel and takes no missions.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The typed validation result.</returns>
         /// <exception cref="Armada.Core.Services.CollectionLimitExceededException">Thrown when the request carries more than

@@ -3704,6 +3704,8 @@ export interface VoyageCreateRequest {
   landingMode?: string;
   /** Default captain target for every mission that names neither its own target nor a requested captain (1.6.0). */
   captainTarget?: CaptainTarget | null;
+  /** Create the voyage empty (missions: []) and add its missions later with their voyageId. Otherwise vesselId and one mission are required. */
+  draft?: boolean;
 }
 
 export interface TransitionRequest {

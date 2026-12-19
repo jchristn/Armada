@@ -2405,7 +2405,8 @@ namespace Test.Shared.Suites.E2E
             StringContent content = JsonHelper.ToJsonContent(new
             {
                 Title = title,
-                Description = "Test voyage"
+                Description = "Test voyage",
+                Draft = true
             });
             HttpResponseMessage resp = await client.PostAsync("/api/v1/voyages", content);
             string body = await resp.Content.ReadAsStringAsync();

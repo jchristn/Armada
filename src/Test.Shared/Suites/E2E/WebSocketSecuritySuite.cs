@@ -479,7 +479,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task<string> CreateAndCancelVoyageAsync(HttpClient client)
         {
-            HttpResponseMessage create = await client.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { Title = "ws-security-" + Guid.NewGuid().ToString("N").Substring(0, 8) })).ConfigureAwait(false);
+            HttpResponseMessage create = await client.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { Title = "ws-security-" + Guid.NewGuid().ToString("N").Substring(0, 8), Draft = true })).ConfigureAwait(false);
             create.EnsureSuccessStatusCode();
             Voyage voyage = await JsonHelper.DeserializeAsync<Voyage>(create).ConfigureAwait(false);
 

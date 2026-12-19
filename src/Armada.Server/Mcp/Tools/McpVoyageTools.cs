@@ -85,6 +85,7 @@ namespace Armada.Server.Mcp.Tools
                             }
                         },
                         landingMode = new { type = "string", description = "Optional landing mode for this voyage: LocalMerge, MergeAndPush, PullRequest, MergeQueue, or None (overrides the vessel and server default)" },
+                        draft = new { type = "boolean", description = "True to create the voyage empty and add its missions later with create_mission and voyageId. Without it vesselId and at least one mission are required. Default false." },
                         isEvaluation = new { type = "boolean", description = "True for evaluation work (fixture battery, model evaluation): the voyage and its missions are flagged and their stage outcomes never count as production data. Default false." },
                         pipelineId = new { type = "string", description = "Pipeline ID to use for this dispatch (overrides vessel/fleet default)" },
                         pipeline = new { type = "string", description = "Pipeline name to use (convenience alias for pipelineId -- resolves by name)" },
@@ -155,7 +156,7 @@ namespace Armada.Server.Mcp.Tools
                         ApprovalOptions = request.ApprovalOptions,
                         IsEvaluation = request.IsEvaluation,
                         ObjectiveId = request.ObjectiveId,
-                        AllowBareVoyage = true
+                        AllowBareVoyage = request.Draft
                     }).ConfigureAwait(false);
 
                     return (object)voyage;
