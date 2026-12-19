@@ -23,6 +23,8 @@ namespace Armada.Core.Database
                 new SchemaColumn("thread_id", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("source_key", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("text", SchemaColumnTypeEnum.Text, nullable: false),
+                new SchemaColumn("mentions", SchemaColumnTypeEnum.Text),
+                new SchemaColumn("thread_post_id", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("employee_id", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("author_name", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("lineage_id", SchemaColumnTypeEnum.Text),
@@ -40,6 +42,7 @@ namespace Armada.Core.Database
             .CreateIndex(new SchemaIndex("idx_chat_posts_state", Table, false, "connection_id", "state", "created_utc"))
             .CreateIndex(new SchemaIndex("idx_chat_posts_channel", Table, false, "connection_id", "channel_id", "sent_utc"))
             .CreateIndex(new SchemaIndex("idx_chat_posts_message", Table, false, "connection_id", "provider_message_id"))
+            .CreateIndex(new SchemaIndex("idx_chat_posts_link", Table, false, "link_id", "lineage_id"))
             .CreateIndex(new SchemaIndex("idx_chat_posts_tenant_created", Table, false, "tenant_id", "created_utc"));
 
         internal static SchemaMigration Migration(DatabaseTypeEnum provider)

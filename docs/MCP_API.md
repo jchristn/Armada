@@ -1729,6 +1729,7 @@ proposal without it. No tool returns a secret value. `enumerate` lists `registri
 | Tool | Arguments | Authority |
 |---|---|---|
 | `post_outward` | `kind`, `vesselId`, `target`, `text` (required), `releaseId` | `PostOutward` on the channel |
+| `post_to_chat` | `channel`, `text` (required), `mention`, `replyTo` | `UseChat` for the channel, `PostOutward` where people from outside read it ([CHAT.md](CHAT.md#employees-write-first)) |
 | `open_dependent_updates` | `releaseId` (required), `packages` | `Dispatch` for any vessel |
 | `start_release_workflow` | `vesselId`, `releaseId` (required) | `Publish` |
 | `preview_release` | `vesselId` (required), `employeeId` | None. Starts nothing |

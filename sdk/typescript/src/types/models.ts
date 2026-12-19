@@ -418,6 +418,12 @@ export interface ChatLinkCodeResult {
   instruction: string;
 }
 
+/** A linked person that a post calls by name. */
+export interface ChatMention {
+  accountId: string;
+  name: string;
+}
+
 /** What Armada posted, or could not. */
 export interface ChatPost {
   id: string;
@@ -428,6 +434,10 @@ export interface ChatPost {
   threadId: string | null;
   sourceKey: string | null;
   text: string;
+  /** The people it calls by name, before its text. */
+  mentions: ChatMention[];
+  /** The post (`cho_`) that opens its thread, when that was not sent yet. */
+  threadPostId: string | null;
   employeeId: string | null;
   authorName: string | null;
   lineageId: string | null;
@@ -5931,7 +5941,7 @@ export interface ConversationCreateRequest {
 /** What an employee can be allowed to do without asking. */
 export type AuthorityKind =
   | 'Dispatch' | 'ChoosePipeline' | 'ChooseCaptain' | 'Hire' | 'Retune' | 'Retire' | 'Land' | 'OpenPullRequest'
-  | 'Publish' | 'PostOutward' | 'CreateVessel' | 'UseToolServer' | 'ConsultOutside' | 'ActForTeam' | 'ReadAcross' | 'SetStandingOrders';
+  | 'Publish' | 'PostOutward' | 'CreateVessel' | 'UseToolServer' | 'ConsultOutside' | 'ActForTeam' | 'ReadAcross' | 'SetStandingOrders' | 'UseChat';
 
 /** One limit of an authority, such as a vessel. The value `*` allows any of the kind. */
 export interface AuthorityScope {

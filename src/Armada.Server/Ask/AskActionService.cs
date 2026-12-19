@@ -417,6 +417,9 @@ namespace Armada.Server.Ask
             string tool = AskToolPolicy.NormalizeToolName(toolName);
             switch (tool)
             {
+                case Armada.Core.Services.Chat.ChatVoice.Tool:
+                    string said = Str("text");
+                    return "Post to the channel " + Str("channel") + ": \"" + (said.Length > 2000 ? said.Substring(0, 2000) + "..." : said) + "\"";
                 case "post_outward":
                     string post = Str("text");
                     return "Post to " + Str("kind") + " " + Str("target") + " of vessel " + Vessel("vesselId") + ", where outsiders read: \"" + (post.Length > 2000 ? post.Substring(0, 2000) + "..." : post) + "\"";
@@ -662,7 +665,8 @@ namespace Armada.Server.Ask
         // A hire that names no manager is for the employee that asked. Run as the person who approved it, it would report to nobody.
         private static string ArgumentsOf(Proposal proposal)
         {
-            if (!String.Equals(proposal.ToolName, HiringService.Tool, StringComparison.Ordinal) || String.IsNullOrEmpty(proposal.EmployeeId)) return proposal.ArgumentsText;
+            bool chat = String.Equals(proposal.ToolName, Armada.Core.Services.Chat.ChatVoice.Tool, StringComparison.Ordinal);
+            if ((!chat && !String.Equals(proposal.ToolName, HiringService.Tool, StringComparison.Ordinal)) || String.IsNullOrEmpty(proposal.EmployeeId)) return proposal.ArgumentsText;
             if (JsonNode.Parse(proposal.ArgumentsText) is not JsonObject args) return proposal.ArgumentsText;
             KeyValuePair<string, JsonNode?> named = args.FirstOrDefault(a => String.Equals(a.Key, "parentEmployeeId", StringComparison.OrdinalIgnoreCase));
             if (!String.IsNullOrWhiteSpace(named.Value?.ToString())) return proposal.ArgumentsText;

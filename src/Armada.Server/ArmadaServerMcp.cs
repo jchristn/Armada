@@ -399,6 +399,7 @@ namespace Armada.Server
                 _Components.StandingOrders,
                 _Components.WakeOutcomes,
                 _Components.Triggers,
+                () => _Components.Chat?.Voice,
                 _Components.Insights);
         }
 

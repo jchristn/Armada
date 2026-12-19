@@ -26,6 +26,8 @@ namespace Armada.Core.Services.Publishing
         {
             if (!item.RatePerHour.HasValue) return true;
             if (!demand.Subjects.TryGetValue(AuthorityScopeKindEnum.Channel, out List<string>? channels)) return false;
+            if (channels[0].StartsWith(Constants.ChatLinkIdPrefix, StringComparison.Ordinal))
+                return await _Database.ChatPosts.CountByEmployeeSinceAsync(channels[0], actor.Employee!.Id, DateTime.UtcNow.AddHours(-1), token).ConfigureAwait(false) < item.RatePerHour.Value;
             return await _Database.OutwardPosts.CountSinceAsync(actor.TenantId, channels[0], actor.Employee!.Id, DateTime.UtcNow.AddHours(-1), token).ConfigureAwait(false) < item.RatePerHour.Value;
         }
 
