@@ -46,7 +46,7 @@ namespace Armada.Server.Ask
         public void Observe(CaptainToolActivity activity)
         {
             if (activity == null) return;
-            // A call through the search tool is shown as the tool that ran.
+            // A call through call_read_tool or call_acting_tool is shown as the tool that ran.
             FoundToolCall? found = FoundToolCall.Read(activity.Name, activity.Arguments);
             if (found != null)
             {
@@ -72,7 +72,7 @@ namespace Armada.Server.Ask
                     }
                 }
 
-                if (FoundToolCall.IsFindTool(activity.Name) && !String.IsNullOrEmpty(call.ToolName)) activity.Name = call.ToolName;
+                if (FoundToolCall.IsCaller(activity.Name) && !String.IsNullOrEmpty(call.ToolName)) activity.Name = call.ToolName;
                 if (!String.IsNullOrEmpty(activity.Name)) call.ToolName = activity.Name!;
                 if (!String.IsNullOrEmpty(activity.Arguments)) call.ArgumentsText = activity.Arguments;
                 if (activity.PermissionDenied == true)

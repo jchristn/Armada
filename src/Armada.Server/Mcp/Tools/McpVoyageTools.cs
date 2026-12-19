@@ -163,7 +163,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "voyage_status",
-                "Get status of a specific voyage: the voyage with its mission counts (TotalMissions, MissionCountsByStatus) and LastBlackBoxEntryId (its current black box entry, read it with get_blackbox). Missions are never embedded; read them one page at a time with enumerate (entityType missions, voyageId).",
+                "Get a voyage with its mission counts (TotalMissions, MissionCountsByStatus) and LastBlackBoxEntryId (its current black box entry, read it with get_blackbox). Read its missions with enumerate (entityType missions, voyageId).",
                 new
                 {
                     type = "object",

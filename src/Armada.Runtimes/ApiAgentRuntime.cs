@@ -718,7 +718,7 @@ namespace Armada.Runtimes
                                 if (fetched != null) remoteTools.Add(fetched);
                             }
 
-                            if (settings.AllowedTools != null) remoteTools.RemoveAll(t => t.Name == ToolOffers.FindTool);
+                            if (settings.AllowedTools != null) remoteTools.RemoveAll(t => ToolOffers.IsReach(t.Name));
                         }
 
                         List<PolyToolDefinition> remoteDefinitions = new List<PolyToolDefinition>();

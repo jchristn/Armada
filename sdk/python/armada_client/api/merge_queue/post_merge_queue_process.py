@@ -47,8 +47,8 @@ def sync(
 ) -> IdempotentReplayNotice | OperationStatus:
     """Process the merge queue
 
-     Triggers processing of all queued entries: creates integration branches, runs tests, and lands
-    passing batches.
+     Triggers processing of every queued entry of the caller's tenant (of every tenant for a global
+    admin): creates integration branches, runs tests, and lands passing batches.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -72,8 +72,8 @@ async def asyncio(
 ) -> IdempotentReplayNotice | OperationStatus:
     """Process the merge queue
 
-     Triggers processing of all queued entries: creates integration branches, runs tests, and lands
-    passing batches.
+     Triggers processing of every queued entry of the caller's tenant (of every tenant for a global
+    admin): creates integration branches, runs tests, and lands passing batches.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

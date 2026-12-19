@@ -14,7 +14,7 @@ namespace Armada.Server.Mcp
 
     /// <summary>
     /// Sends a caller of <c>tools/list</c> the tools of its duty and authority inside a token budget, and answers the search
-    /// tool that reaches the rest. Voltaic has no hook for either, so its methods are wrapped the way
+    /// tool and the two tools that call the rest. Voltaic has no hook for either, so its methods are wrapped the way
     /// <see cref="McpRequiredArgumentGuard"/> wraps <c>tools/call</c>.
     /// </summary>
     public static class McpToolListFilter
@@ -61,12 +61,15 @@ namespace Armada.Server.Mcp
 
         private static async Task<object> CallAsync(McpToolCatalog catalog, Func<RpcParameters, CancellationToken, Task<object>> call, RpcParameters parameters, CancellationToken token)
         {
-            if (parameters?.HasValue != true || Parse(parameters.RawJson) is not JsonObject sent || Text(sent["name"]) != ToolOffers.FindTool) return await call(parameters!, token).ConfigureAwait(false);
+            if (parameters?.HasValue != true || Parse(parameters.RawJson) is not JsonObject sent || !ToolOffers.IsReach(Text(sent["name"]))) return await call(parameters!, token).ConfigureAwait(false);
+            string through = Text(sent["name"])!;
             string arguments = sent["arguments"]?.ToJsonString() ?? "{}";
-            FoundToolCall? found = FoundToolCall.Read(ToolOffers.FindTool, arguments);
-            if (found != null)
+            if (through != ToolOffers.FindTool)
             {
-                if (found.Name == ToolOffers.FindTool) return Refuse(ToolOffers.FindTool + " cannot call itself.");
+                FoundToolCall? found = FoundToolCall.Read(through, arguments);
+                if (found == null) return Refuse("Give name, the tool to run, and arguments, a JSON object. Find the tool with " + ToolOffers.FindTool + ".");
+                string? refusal = await catalog.RefusalAsync(McpToolHelpers.ResolveCallerContext(), through, found.Name, token).ConfigureAwait(false);
+                if (refusal != null) return Refuse(refusal);
                 JsonNode? inner = Parse(found.ArgumentsJson);
                 if (inner is not JsonObject) return Refuse("arguments must be a JSON object.");
                 // The rest of the request, such as a progress token, goes with it.
@@ -84,7 +87,7 @@ namespace Armada.Server.Mcp
             {
             }
 
-            if (String.IsNullOrWhiteSpace(search?.Query)) return Refuse("Give query to search for a tool, or name and arguments to call one. arguments must be a JSON object.");
+            if (String.IsNullOrWhiteSpace(search?.Query)) return Refuse(ToolOffers.FindTool + " only searches: give query, the name of a tool or a few words. The answer says how to call what it finds.");
             ToolSearchResult result = await catalog.SearchAsync(McpToolHelpers.ResolveCallerContext(), search!.Query!, search.Offset ?? 0, token).ConfigureAwait(false);
             return McpToolCallResult.FromText(McpToolCatalog.Render(result));
         }

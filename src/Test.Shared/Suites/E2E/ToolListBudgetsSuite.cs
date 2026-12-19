@@ -4,11 +4,13 @@ namespace Test.Shared.Suites.E2E
     using System.Collections.Generic;
     using System.IO;
     using System.Linq;
+    using System.Net.Http;
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client;
     using Armada.Core;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -42,6 +44,7 @@ namespace Test.Shared.Suites.E2E
             {
                 Case("every_caller_is_inside_its_budget", "Each kind of caller is offered a list inside its budget", TestTags.Positive, BudgetsAsync),
                 Case("what_is_left_out_is_found_and_called", "The search tool reaches every other tool, with the checks of that tool", TestTags.Negative, ReachAsync),
+                Case("a_person_is_asked_by_the_name_of_the_tool", "A person's harness is told what each tool does, and a destructive tool runs only under its own name", TestTags.Negative, AskedByNameAsync),
                 Case("pages_repeat_nothing", "A list in pages of any size is the same list", TestTags.Positive, PagesAsync),
                 Case("a_window_too_small_is_refused_before_launch", "A model whose window cannot hold the work is never started, and the refusal says what to change", TestTags.Negative, WindowAsync)
             });
@@ -59,7 +62,7 @@ namespace Test.Shared.Suites.E2E
             foreach (OfferedTools caller in callers)
             {
                 long list = ListBudget(caller.Caller);
-                AssertTrue(caller.ToolTokens <= list, caller.Caller + " is sent " + caller.ToolTokens + " tokens of tools, over its " + list + ". Shorten a description, or move a tool behind find_tools (ToolOffers).\n" + table);
+                AssertTrue(caller.ToolTokens <= list, caller.Caller + " is sent " + caller.ToolTokens + " tokens of tools, over its " + list + ". Shorten a description, or leave a tool out of ToolOffers.\n" + table);
                 AssertEqual(caller.Tools.Count, caller.Tools.Select(t => t.Name).Distinct(StringComparer.Ordinal).Count(), caller.Caller + " sees no tool twice");
                 if (!caller.Caller.EndsWith("mission", StringComparison.Ordinal)) AssertTrue(caller.Tools.Any(t => t.Name == ToolOffers.FindTool), caller.Caller + " can search for the rest");
             }
@@ -126,7 +129,7 @@ namespace Test.Shared.Suites.E2E
         {
             HashSet<string> listed = (await run.ListToolsAsync().ConfigureAwait(false)).Select(t => t.Name).ToHashSet(StringComparer.Ordinal);
             ToolSearchResult all = await SearchAsync(run, "*").ConfigureAwait(false);
-            AssertEqual("", String.Join(", ", listed.Where(n => n != ToolOffers.FindTool).Except(all.Names!)), "the search knows every tool listed");
+            AssertEqual("", String.Join(", ", listed.Where(n => !ToolOffers.IsReach(n)).Except(all.Names!)), "the search knows every tool listed");
             AssertTrue(all.Names!.Count > 300, "and everything else an executive may call or propose: " + all.Names.Count);
             AssertFalse(all.Names.Contains("approve_proposal"), "and nothing it may never call");
 
@@ -140,19 +143,81 @@ namespace Test.Shared.Suites.E2E
             AssertTrue((await SearchAsync(run, "fleet").ConfigureAwait(false)).Tools.Any(t => t.Name == "get_fleet"), "words find a tool");
 
             AssertFalse(listed.Contains("usage_status"), "the case needs a tool that is not listed");
-            ScriptedCaptainCall found = await run.CallAsync(ToolOffers.FindTool, new { name = "usage_status", arguments = new { } }).ConfigureAwait(false);
+            AssertEqual("Call call_read_tool with {\"name\":\"usage_status\",\"arguments\":{}}", (await SearchAsync(run, "usage_status").ConfigureAwait(false)).Tools[0].HowToCall, "the search says how to call a read");
+            AssertEqual("Call call_acting_tool with {\"name\":\"create_fleet\",\"arguments\":{\"name\":\"<name>\"}}", (await SearchAsync(run, "create_fleet").ConfigureAwait(false)).Tools[0].HowToCall, "and an act");
+            AssertEqual("It is in your list: call whoami directly with {}", (await SearchAsync(run, "whoami").ConfigureAwait(false)).Tools[0].HowToCall, "and a tool it already has");
+
+            ScriptedCaptainCall found = await run.CallAsync(ToolOffers.CallReadTool, new { name = "usage_status", arguments = new { } }).ConfigureAwait(false);
             AssertFalse(found.IsError, "a tool found runs: " + found.Text);
-            ScriptedCaptainCall asText = await run.CallAsync(ToolOffers.FindTool, new { name = "mcp__armada__usage_status", arguments = "{}" }).ConfigureAwait(false);
+            ScriptedCaptainCall asText = await run.CallAsync(ToolOffers.CallReadTool, new { name = "mcp__armada__usage_status", arguments = "{}" }).ConfigureAwait(false);
             AssertFalse(asText.IsError, "also with the prefix of a client and arguments as text: " + asText.Text);
 
-            ScriptedCaptainCall unknown = await run.CallAsync(ToolOffers.FindTool, new { name = "usage_status", arguments = new { nonsense = 1 } }).ConfigureAwait(false);
-            AssertTrue(unknown.IsError && unknown.Text.Contains("nonsense", StringComparison.Ordinal), "its arguments are checked as its own: " + unknown.Text);
-            ScriptedCaptainCall refused = await run.CallAsync(ToolOffers.FindTool, new { name = "approve_proposal", arguments = new { proposalId = "cpa_none" } }).ConfigureAwait(false);
-            AssertTrue(refused.IsError, "what a run may not call stays refused: " + refused.Text);
-            ScriptedCaptainCall proposed = await run.CallAsync(ToolOffers.FindTool, new { name = "create_fleet", arguments = new { name = "found" } }).ConfigureAwait(false);
+            await RefusedAsync(ToolOffers.CallReadTool, new { name = "usage_status", arguments = new { nonsense = 1 } }, "nonsense", "its arguments are checked as its own").ConfigureAwait(false);
+            await RefusedAsync(ToolOffers.CallActingTool, new { name = "approve_proposal", arguments = new { proposalId = "cpa_none" } }, "", "what a run may not call stays refused").ConfigureAwait(false);
+            await RefusedAsync(ToolOffers.CallReadTool, new { name = "create_fleet", arguments = new { name = "found" } }, "Call call_acting_tool with the same name and arguments", "the reading tool runs no act").ConfigureAwait(false);
+            await RefusedAsync(ToolOffers.FindTool, new { name = "create_fleet", arguments = new { name = "found" } }, "only searches", "the search runs nothing").ConfigureAwait(false);
+            await RefusedAsync(ToolOffers.FindTool, new { name = "usage_status" }, "only searches", "also no read").ConfigureAwait(false);
+            await RefusedAsync(ToolOffers.CallActingTool, new { name = ToolOffers.CallActingTool, arguments = new { name = "create_fleet" } }, "cannot call", "no nesting").ConfigureAwait(false);
+            await RefusedAsync(ToolOffers.CallReadTool, new { name = "no_such_tool" }, "Search for it with find_tools", "an unknown name says what to do").ConfigureAwait(false);
+            await RefusedAsync(ToolOffers.CallActingTool, new { }, "Give name", "nothing named is an error").ConfigureAwait(false);
+            ScriptedCaptainCall proposed = await run.CallAsync(ToolOffers.CallActingTool, new { name = "create_fleet", arguments = new { name = "found" } }).ConfigureAwait(false);
             AssertTrue(proposed.Text.StartsWith("Proposed as aap_", StringComparison.Ordinal), "an act still becomes a proposal: " + proposed.Text);
-            AssertTrue((await run.CallAsync(ToolOffers.FindTool, new { name = ToolOffers.FindTool, arguments = new { query = "*" } }).ConfigureAwait(false)).IsError, "it cannot call itself");
-            AssertTrue((await run.CallAsync(ToolOffers.FindTool, new { }).ConfigureAwait(false)).IsError, "nothing asked is an error");
+
+            async Task RefusedAsync(string tool, object arguments, string says, string because)
+            {
+                ScriptedCaptainCall call = await run.CallAsync(tool, arguments).ConfigureAwait(false);
+                AssertTrue(call.IsError && call.Text.Contains(says, StringComparison.Ordinal), because + ": " + call.Text);
+            }
+        }
+
+        private static async Task AskedByNameAsync(InProcessArmadaServer server, ArmadaClient client)
+        {
+            AssertEqual("", String.Join(", ", McpToolAuthorizationRegistry.GetDeclaredTools().Where(n => McpToolAuthorizationRegistry.GetOrDefault(n).Operation == ResourceOperationEnum.Delete && !ToolOffers.IsDestructive(n))), "every tool that deletes is destructive");
+            foreach (string token in new[] { await HarnessTokenAsync(server).ConfigureAwait(false), server.AdminToken })
+            {
+                using McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + server.Server!.Components.Settings.McpPort + "/mcp", token);
+                await mcp.InitializeAsync().ConfigureAwait(false);
+                HashSet<string> listed = (await mcp.ListToolsAsync().ConfigureAwait(false)).Select(t => t.Name).ToHashSet(StringComparer.Ordinal);
+                List<string> all = (await mcp.ListEveryToolAsync().ConfigureAwait(false)).Select(t => t.Name).ToList();
+                AssertEqual("", String.Join(", ", all.Where(n => ToolOffers.IsDestructive(n) && !listed.Contains(n))), "every destructive tool is in the list itself");
+
+                foreach (string name in new[] { "purge_mission", "delete_blackbox_entries" }.Where(all.Contains))
+                {
+                    Armada.Runtimes.Mcp.McpToolCallResult refused = await mcp.CallToolResultAsync(ToolOffers.CallActingTool, "{\"name\":\"" + name + "\",\"arguments\":{}}").ConfigureAwait(false);
+                    AssertTrue(refused.IsError && refused.Text.Contains("directly", StringComparison.Ordinal), name + " is not run under another name: " + refused.Text);
+                }
+
+                string act = all.First(n => !listed.Contains(n) && !Armada.Core.Services.Ask.AskToolPolicy.IsReadOnly(n));
+                Armada.Runtimes.Mcp.McpToolCallResult arrived = await mcp.CallToolResultAsync(ToolOffers.CallActingTool, "{\"name\":\"" + act + "\",\"arguments\":{\"nonsense\":1}}").ConfigureAwait(false);
+                AssertFalse(arrived.Text.Contains("directly", StringComparison.Ordinal), act + " is reached, whatever it says to its arguments: " + arrived.Text);
+            }
+
+            string sent = await RawListAsync(server).ConfigureAwait(false);
+            foreach (string name in new[] { ToolOffers.FindTool, ToolOffers.CallReadTool }) AssertContains("\"readOnlyHint\":true", Entry(sent, name), name + " is marked as a read");
+            foreach (string part in new[] { "\"readOnlyHint\":false", "\"destructiveHint\":true", "\"title\":\"Run the acting Armada tool in name\"" }) AssertContains(part, Entry(sent, ToolOffers.CallActingTool), "an act is marked as one");
+        }
+
+        // The list as a harness receives it: the typed client of Armada drops the marks.
+        private static async Task<string> RawListAsync(InProcessArmadaServer server)
+        {
+            using HttpClient http = new HttpClient();
+            http.DefaultRequestHeaders.Add("Authorization", "Bearer " + server.AdminToken);
+            http.DefaultRequestHeaders.Add("Accept", "application/json, text/event-stream");
+            string url = "http://127.0.0.1:" + server.Server!.Components.Settings.McpPort + "/mcp";
+            using HttpResponseMessage opened = await http.PostAsync(url, Json("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"raw\",\"version\":\"1\"}}}")).ConfigureAwait(false);
+            if (opened.Headers.TryGetValues("Mcp-Session-Id", out IEnumerable<string>? session)) http.DefaultRequestHeaders.Add("Mcp-Session-Id", session.First());
+            using HttpResponseMessage listed = await http.PostAsync(url, Json("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}")).ConfigureAwait(false);
+            return await listed.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            static StringContent Json(string body) => new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+        }
+
+        private static string Entry(string list, string name)
+        {
+            int start = list.IndexOf("{\"name\":\"" + name + "\"", StringComparison.Ordinal);
+            AssertTrue(start >= 0, name + " is in the list: " + list.Substring(0, Math.Min(400, list.Length)));
+            int end = list.IndexOf(",{\"name\":\"", start + 1, StringComparison.Ordinal);
+            return end < 0 ? list.Substring(start) : list.Substring(start, end - start);
         }
 
         private static async Task<ToolSearchResult> SearchAsync(ScriptedCaptainRun run, string query)

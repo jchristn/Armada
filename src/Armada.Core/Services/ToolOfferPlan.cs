@@ -5,7 +5,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// What one kind of caller is sent of its MCP tools: the tools that come first, and the tokens its list may cost. What is
-    /// left out is found and called through <see cref="ToolOffers.FindTool"/>.
+    /// left out is found with <see cref="ToolOffers.FindTool"/> and called through the two tools beside it.
     /// </summary>
     public sealed class ToolOfferPlan
     {

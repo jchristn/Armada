@@ -1140,7 +1140,7 @@ namespace Armada.Server
             if (!Armada.Server.Mcp.McpRequiredArgumentGuard.Install(_Components.McpServer, Armada.Server.Mcp.Tools.McpUsageTools.ProtocolRequiredArguments))
                 _Components.Logging.Warn(_Header + "MCP required-argument guard not installed; the MCP library's tools/call dispatcher could not be captured");
             // Employees offered as tools (AG-4.15): in each caller's own list, and called through the unknown tool handler.
-            _Components.EmployeeTools.IsServerTool = name => name == ToolOffers.FindTool || Armada.Core.Authorization.McpToolAuthorizationRegistry.TryGet(name, out _);
+            _Components.EmployeeTools.IsServerTool = name => ToolOffers.IsReach(name) || Armada.Core.Authorization.McpToolAuthorizationRegistry.TryGet(name, out _);
             Armada.Server.Mcp.McpEmployeeToolHost.Install(_Components.McpServer, _Components.EmployeeTools);
             // Outermost, so a call through the search tool passes every check as the tool it names.
             if (!Armada.Server.Mcp.McpToolListFilter.Install(_Components.McpServer, _Components.Authority, _Components.EmployeeTools))

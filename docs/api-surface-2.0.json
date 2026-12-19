@@ -16637,7 +16637,7 @@
           "required": false
         }
       ],
-      "description": "End your wake: call it once, from the wake's turn, when you have checked what the standing order names. Quiet: all is healthy and you did nothing, so the next wake comes later. Acted: you found something and dealt with it. Attention: a person needs to look; give the condition. Escalated: you raised it with your manager; give the condition. Failed: you could not check. Attention and Escalated hold the order until the item is answered. nextWakeMinutes asks for the next wake, kept within the order's interval; after Quiet or Failed it can only bring it forward. A second call is refused with WakeOutcomeRefused.",
+      "description": "End your wake: call it once, from the wake's turn, when you have checked what the standing order names. Quiet: all is healthy and you did nothing, so the next wake comes later. Acted: you found something and dealt with it. Attention: a person needs to look; give the condition. Escalated: you raised it with your manager; give the condition. Failed: you could not check. Attention and Escalated hold the order until the item is answered. nextWakeMinutes asks for the next wake, kept within the order's interval; after Quiet or Failed it can only bring it forward.",
       "experimental": false
     },
     {
@@ -21662,7 +21662,7 @@
           "required": false
         }
       ],
-      "description": "Get the session log for a mission. Supports pagination.",
+      "description": "Get the session log for a mission.",
       "experimental": false
     },
     {
@@ -21812,7 +21812,7 @@
           "required": true
         }
       ],
-      "description": "Inspect one objective including linked repositories, conversations, voyages, releases, deployments, incidents, and acceptance criteria.",
+      "description": "Read one objective with its acceptance criteria and everything linked to it.",
       "experimental": false
     },
     {
@@ -23703,7 +23703,7 @@
           "required": true
         }
       ],
-      "description": "Get status of a specific mission. LastBlackBoxEntryId names its current black box entry when it failed (read it with get_blackbox). A Pending mission carries AssignmentBlocker; includeWaits adds Waits, its recorded scheduling waits (gate, start, end and detail).",
+      "description": "Get status of a specific mission. LastBlackBoxEntryId names its current black box entry when it failed (read it with get_blackbox). A Pending mission carries AssignmentBlocker; includeWaits adds its scheduling waits.",
       "experimental": false
     },
     {
@@ -24586,7 +24586,7 @@
           "required": false
         }
       ],
-      "description": "Process the merge queue: creates integration branches, runs tests, and lands passing batches",
+      "description": "Process every queued entry of your tenant, on all its vessels: creates integration branches, runs tests, and lands passing batches. For one entry use process_merge_entry.",
       "experimental": false
     },
     {
@@ -29556,7 +29556,7 @@
           "required": true
         }
       ],
-      "description": "Get status of a specific voyage: the voyage with its mission counts (TotalMissions, MissionCountsByStatus) and LastBlackBoxEntryId (its current black box entry, read it with get_blackbox). Missions are never embedded; read them one page at a time with enumerate (entityType missions, voyageId).",
+      "description": "Get a voyage with its mission counts (TotalMissions, MissionCountsByStatus) and LastBlackBoxEntryId (its current black box entry, read it with get_blackbox). Read its missions with enumerate (entityType missions, voyageId).",
       "experimental": false
     },
     {

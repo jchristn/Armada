@@ -4,12 +4,14 @@ namespace Armada.Server.Mcp
     using System.Collections.Generic;
     using System.Linq;
     using System.Text.Json;
+    using System.Text.Json.Nodes;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Authorization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Ask;
     using Armada.Core.Services.Authority;
     using Armada.Server.Mcp.Tools;
     using Voltaic.Core;
@@ -29,24 +31,52 @@ namespace Armada.Server.Mcp
         private static readonly ToolDefinition _FindTool = new ToolDefinition
         {
             Name = ToolOffers.FindTool,
-            Description = "Find and call the Armada tools this list leaves out. Every tool you read about that is not in your list is reached here. "
-                + "First search: query takes a tool name or a few words (such as \"captain log\"), and the answer gives the arguments of each match. Then call: name and arguments run that tool.",
+            Title = "Find Armada tools",
+            Description = "Search the Armada tools that are not in your list. Use it for any tool you read about and do not have. Each match says in howToCall how to run it. Runs nothing itself.",
             InputSchema = new
             {
                 type = "object",
                 properties = new
                 {
-                    query = new { type = "string", description = "What to search for. * lists every tool by name" },
-                    offset = new { type = "integer", description = "Matches to pass over" },
-                    name = new { type = "string", description = "The tool to call" },
-                    arguments = new { type = "object", description = "The arguments of the tool called" }
-                }
-            }
+                    query = new { type = "string", description = "A tool name or a few words (\"captain log\"); * for every name" },
+                    offset = new { type = "integer", description = "Matches to pass over" }
+                },
+                required = new[] { "query" }
+            },
+            Annotations = new McpAnnotations { ReadOnlyHint = true, DestructiveHint = false }
+        };
+        private static readonly ToolDefinition _CallReadTool = new ToolDefinition
+        {
+            Name = ToolOffers.CallReadTool,
+            Title = "Run the reading Armada tool in name",
+            Description = "Run an Armada tool that only reads and that find_tools found. Refuses a tool that changes something.",
+            InputSchema = CallSchema,
+            Annotations = new McpAnnotations { ReadOnlyHint = true, DestructiveHint = false }
+        };
+        private static readonly ToolDefinition _CallActingTool = new ToolDefinition
+        {
+            Name = ToolOffers.CallActingTool,
+            Title = "Run the acting Armada tool in name",
+            Description = "Run an Armada tool that changes something and that find_tools found.",
+            InputSchema = CallSchema,
+            // One mark stands for every tool behind it, so it is that of the strongest.
+            Annotations = new McpAnnotations { ReadOnlyHint = false, DestructiveHint = true }
         };
 
         private readonly Func<RpcParameters, CancellationToken, Task<object>> _Registered;
         private readonly AuthorityService _Authority;
         private readonly EmployeeToolService _Employees;
+
+        private static object CallSchema => new
+        {
+            type = "object",
+            properties = new
+            {
+                name = new { type = "string", description = "The tool to run" },
+                arguments = new { type = "object", description = "Its arguments" }
+            },
+            required = new[] { "name" }
+        };
 
         #endregion
 
@@ -87,7 +117,7 @@ namespace Armada.Server.Mcp
         /// </summary>
         /// <param name="allowed">Every tool the caller may call.</param>
         /// <param name="plan">What its kind of caller is sent.</param>
-        /// <returns>The tools by name, each once, with the search tool when something is left out.</returns>
+        /// <returns>The tools by name, each once. When something is left out, the search tool and the tools that call what it finds come with them.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         public static List<ToolDefinition> Choose(IReadOnlyList<ToolDefinition> allowed, ToolOfferPlan plan)
         {
@@ -105,21 +135,49 @@ namespace Armada.Server.Mcp
                 order.AddRange(byName.Keys.Where(n => !first.Contains(n)).OrderBy(Rank));
             }
 
-            List<ToolDefinition> chosen;
-            if (order.Count == byName.Count && tokens.Values.Sum() <= plan.BudgetTokens) chosen = byName.Values.ToList();
-            else
+            if (order.Count == byName.Count && tokens.Values.Sum() <= plan.BudgetTokens) return Sorted(byName.Values);
+            // Room for all three, also when the list turns out to need only two of them.
+            long used = TokensOf(_FindTool) + TokensOf(_CallReadTool) + TokensOf(_CallActingTool);
+            List<ToolDefinition> chosen = new List<ToolDefinition>();
+            foreach (string name in order)
             {
-                long used = TokensOf(_FindTool);
-                chosen = new List<ToolDefinition> { _FindTool };
-                foreach (string name in order)
-                {
-                    if (used + tokens[name] > plan.BudgetTokens) continue;
-                    used += tokens[name];
-                    chosen.Add(byName[name]);
-                }
+                if (used + tokens[name] > plan.BudgetTokens) continue;
+                used += tokens[name];
+                chosen.Add(byName[name]);
             }
 
-            return chosen.OrderBy(t => t.Name, StringComparer.Ordinal).ToList();
+            List<string> left = byName.Keys.Except(chosen.Select(t => t.Name), StringComparer.Ordinal).ToList();
+            if (left.Count > 0) chosen.Add(_FindTool);
+            if (left.Any(AskToolPolicy.IsReadOnly)) chosen.Add(_CallReadTool);
+            if (left.Any(n => !AskToolPolicy.IsReadOnly(n))) chosen.Add(_CallActingTool);
+            return Sorted(chosen);
+        }
+
+        /// <summary>
+        /// Why a tool is not run through one of the two tools that call another, or null when it is.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="through">The tool called: call_read_tool or call_acting_tool.</param>
+        /// <param name="name">The tool named in it.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The refusal, which says what to call instead.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task<string?> RefusalAsync(AuthContext caller, string through, string name, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(caller);
+            ArgumentNullException.ThrowIfNull(through);
+            ArgumentNullException.ThrowIfNull(name);
+            if (name == ToolOffers.FindTool) return "Call " + ToolOffers.FindTool + " directly; it is in your list.";
+            if (ToolOffers.IsReach(name)) return through + " cannot call " + name + ". Put the tool you want to run in name.";
+            bool declared = McpToolAuthorizationRegistry.TryGet(name, out AuthorizationRequirement? _);
+            if (!declared && (await McpEmployeeToolHost.ListAsync(_Employees, caller, token).ConfigureAwait(false)).All(t => t.Name != name))
+                return "Armada has no tool named " + name + ". Search for it with " + ToolOffers.FindTool + ".";
+            if (through == ToolOffers.CallReadTool && !AskToolPolicy.IsReadOnly(name))
+                return name + " changes something, so " + ToolOffers.CallReadTool + " does not run it. Call " + ToolOffers.CallActingTool + " with the same name and arguments.";
+            // A person's harness asks by the name of the tool, and an answer given once for call_acting_tool must not cover these.
+            if (CallerKinds.Of(caller) != AuthorityCallerEnum.Employee && ToolOffers.IsDestructive(name))
+                return name + " is destructive, so it runs only under its own name. Call " + name + " directly; it is in your list.";
+            return null;
         }
 
         /// <summary>
@@ -186,12 +244,14 @@ namespace Armada.Server.Mcp
         {
             ArgumentNullException.ThrowIfNull(query);
             List<ToolDefinition> allowed = await AllowedAsync(caller, token).ConfigureAwait(false);
-            string sought = query.Trim().ToLowerInvariant();
+            HashSet<string> listed = Choose(allowed, await _Authority.PlanToolsAsync(caller, token).ConfigureAwait(false)).Select(t => t.Name).ToHashSet(StringComparer.Ordinal);
+            string sought = FoundToolCall.WithoutPrefix(query).ToLowerInvariant();
             ToolSearchResult result = new ToolSearchResult { Offset = Math.Max(0, offset) };
             if (sought == "*")
             {
                 result.Total = allowed.Count;
                 result.Names = allowed.Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal).Skip(result.Offset).ToList();
+                result.Message = "These are names only. Search for one by its exact name to learn its arguments and how to call it.";
                 return result;
             }
 
@@ -206,13 +266,14 @@ namespace Armada.Server.Mcp
                 long cost = TokensOf(tool);
                 bool whole = result.Tools.Count == 0 || used + cost <= _MatchTokens;
                 if (whole) used += cost;
-                result.Tools.Add(new ToolSearchMatch { Name = tool.Name, Description = whole ? tool.Description : FirstSentence(tool.Description), InputSchema = whole ? tool.InputSchema : null });
+                result.Tools.Add(new ToolSearchMatch { Name = tool.Name, HowToCall = HowToCall(tool, listed.Contains(tool.Name)), Description = whole ? tool.Description : FirstSentence(tool.Description), InputSchema = whole ? tool.InputSchema : null });
             }
 
             if (result.Offset + result.Tools.Count < matches.Count) result.NextOffset = result.Offset + result.Tools.Count;
             result.Message = matches.Count == 0
                 ? "No tool you may call matches. Try other words, or * for every name."
-                : "Call one with " + ToolOffers.FindTool + ", name and arguments. A match without inputSchema gives it when you search its exact name.";
+                : "Found. Make the call that howToCall of a match gives, with your values in place of the <...>. A match without inputSchema gives it when you search its exact name."
+                    + (matches.Any(t => !listed.Contains(t.Name)) ? " The name of a tool that is not in your list is no tool of your harness: called by itself it answers that it was not found, so run it through the tool named in howToCall." : "");
             return result;
         }
 
@@ -231,6 +292,11 @@ namespace Armada.Server.Mcp
         #endregion
 
         #region Private-Methods
+
+        private static List<ToolDefinition> Sorted(IEnumerable<ToolDefinition> tools)
+        {
+            return tools.OrderBy(t => t.Name, StringComparer.Ordinal).ToList();
+        }
 
         private async Task<List<ToolDefinition>> RegisteredAsync(CancellationToken token)
         {
@@ -251,6 +317,17 @@ namespace Armada.Server.Mcp
         private static bool IsForConsult(string name)
         {
             return McpToolAuthorizationRegistry.GetOrDefault(name).ActionClass == ToolActionClassEnum.Read || name == McpRunScope.ConsultTool || name == CliPermissionPolicyResolver.PromptToolName;
+        }
+
+        private static string HowToCall(ToolDefinition tool, bool listed)
+        {
+            JsonObject arguments = new JsonObject();
+            if (JsonSerializer.SerializeToNode(tool.InputSchema) is JsonObject schema && schema["required"] is JsonArray required)
+                foreach (JsonNode? name in required)
+                    if (name != null) arguments[name.ToString()] = "<" + name + ">";
+            if (listed) return "It is in your list: call " + tool.Name + " directly with " + arguments.ToJsonString(_Json);
+            string through = AskToolPolicy.IsReadOnly(tool.Name) ? ToolOffers.CallReadTool : ToolOffers.CallActingTool;
+            return "Call " + through + " with " + new JsonObject { ["name"] = tool.Name, ["arguments"] = arguments }.ToJsonString(_Json);
         }
 
         private static int Score(ToolDefinition tool, string[] words)

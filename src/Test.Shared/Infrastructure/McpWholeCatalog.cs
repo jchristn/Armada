@@ -19,13 +19,13 @@ namespace Test.Shared.Infrastructure
         /// Read the list and everything it leaves out.
         /// </summary>
         /// <param name="client">An initialized client.</param>
-        /// <returns>The tools, without the search tool.</returns>
+        /// <returns>The tools, without the search tool and the two that call what it finds.</returns>
         /// <exception cref="ArgumentNullException">Thrown when client is null.</exception>
         public static async Task<List<McpRemoteTool>> ListEveryToolAsync(this McpToolClient client)
         {
             ArgumentNullException.ThrowIfNull(client);
             List<McpRemoteTool> tools = await client.ListToolsAsync().ConfigureAwait(false);
-            if (tools.RemoveAll(t => t.Name == ToolOffers.FindTool) == 0) return tools;
+            if (tools.RemoveAll(t => ToolOffers.IsReach(t.Name)) == 0) return tools;
             HashSet<string> listed = tools.Select(t => t.Name).ToHashSet(StringComparer.Ordinal);
             foreach (string name in (await SearchAsync(client, "*").ConfigureAwait(false)).Names!.Where(n => !listed.Contains(n)))
             {

@@ -516,21 +516,31 @@ at 3.2 characters per token:
 
 | Caller | Budget of the list | What is listed |
 |---|---|---|
-| A person's token | 90,000 tokens, the employees offered as tools included | Everything that fits; tools that diagnose and measure models are left out first |
+| A person's token | 90,000 tokens, the employees offered as tools included | Everything that fits; destructive tools come first, and tools that diagnose and measure models are left out first |
 | A turn or a wake of an executive | 14,500 of the 20,000 tokens its tools and prompt may take together | The tools an executive needs, and those of the authority it holds |
 | A turn of another employee | 7,300 of 12,000 | The tools a manager needs, and those of the authority it holds |
 | A mission, or a turn that answers a consult | 6,000 | The tools of its duty; for a consult, reads |
 
-When something is left out, the list holds `find_tools`, which reaches the rest:
+When something is left out, three more tools reach it. A list holds the ones it needs:
 
-- `find_tools` with `query` (a name, some words, or `*` for every name) and `offset` searches the tools the caller may call. A
-  match carries its `inputSchema`; when the matches are long, the later ones leave it out, and a search by exact name gives it.
-- `find_tools` with `name` and `arguments` calls that tool. Every check is that of the tool named: its arguments, the caller's
-  authority, a freeze, CLI permission rules, proposals, idempotency and the audit record.
+| Tool | What it does | Marked as |
+|---|---|---|
+| `find_tools` | Searches the tools the caller may call, by `query` (a name, some words, or `*` for every name) and `offset`. It runs none of them | `readOnlyHint` |
+| `call_read_tool` | Runs the reading tool in `name` with `arguments`, and refuses one that changes something | `readOnlyHint` |
+| `call_acting_tool` | Runs the tool in `name` with `arguments` | `destructiveHint` |
 
-Leaving a tool out of a list takes no right away: a client that knows a tool may also call it directly. A client that asks
-before each tool asks about `find_tools` with the name and arguments in it. The list is ordered by name, and `nextCursor`
-continues after the last name of the page.
+Each match of a search carries `howToCall`, the call to make with its required arguments, and its `inputSchema`. When the
+matches are long, the later ones leave the schema out, and a search by exact name gives it. Every check is that of the tool
+named in `name`: its arguments, the caller's authority, a freeze, CLI permission rules, proposals, idempotency and the audit
+record. A CLI permission rule about `mcp__armada__dispatch` therefore holds for every runtime, however it spells the name, and
+also when `dispatch` runs through `call_acting_tool`.
+
+A client that asks a person before each tool asks by the tool's name, and a person may allow `call_acting_tool` for good. So a
+person's list always holds every destructive tool (one that deletes, ends, takes back, approves or publishes), and
+`call_acting_tool` refuses to run one for a person's token: it is asked for by its own name.
+
+Leaving a tool out of a list takes no right away: a client that knows a tool may also call it directly. The list is ordered by
+name, and `nextCursor` continues after the last name of the page.
 
 A model that cannot hold its prompt and its tools is not started. A conversation says so with `ContextWindowTooSmall`, and a
 mission fails with the window, the tokens it needs, and what to change. This needs a known window: the context length of a
@@ -8102,7 +8112,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `get_model_probe_run` | Get one Evaluate run visible to the caller, with its per-probe results (Pass, Fail, or CouldNotRun with the reason) and the observations each probe recorded. | `id`* | Authenticated |
 | `get_model_profile` | Get one model profile visible to the caller (the model as served: runtime, provider, model and served context) with its capabilities, rendering overrides, recovery policy overrides (recovery) and the policy in effect for its captains (effectiveRecovery: maxResumes, unclassifiedResumes, transientGraceMinutes, judgeReworkRounds, outputRepairAttempts, tierUpAfterResumes), notes and immutable revisions (runtime version, model digest, sampling, tool configuration, compatibleWith, firstSeenUtc), oldest first. | `id`* | Authenticated |
 | `get_model_scorecard` | Get the read-only scorecard of one (model profile, employee), optionally one vessel, over a rolling window: the last windowDays days or the last windowMissions missions, whichever is smaller (default 30 days, 50 missions). | `id`*, `duty`, `employee`, `vesselId`, `windowDays`, `windowMissions`, `workspaceKind` | Authenticated |
-| `get_objective` | Inspect one objective including linked repositories, conversations, voyages, releases, deployments, incidents, and acceptance criteria. | `objectiveId`* | Authenticated |
+| `get_objective` | Read one objective with its acceptance criteria and everything linked to it. | `objectiveId`* | Authenticated |
 | `get_organization_advice` | Read advice about the organization: employees with no work in 30 days, managers at their span limit, two employees with the same definition, employees no captain may serve, and Agent Cards that fail the lint. | `continuationToken`, `employeeId`, `kind`, `maxResults`, `skip` | Authenticated |
 | `get_organization_tree` | Read who reports to whom: the tree below one employee, or a page of whole trees by the name of the root. | `continuationToken`, `employeeId`, `includeRetired`, `maxResults`, `skip` | Authenticated |
 | `get_pipeline` | Get a pipeline by name, including its stages | `name`* | Authenticated |
@@ -8186,7 +8196,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `probe_registry` | Ask whether a package registry answers and takes its key. | `registryId`* | Authenticated |
 | `probe_tool_server` | Ask a tool server for its tools and record its health: Healthy, Unhealthy, or NotProbed for a stdio server that runs only on Harbors. | `toolServerId`* | TenantAdmin |
 | `process_merge_entry` | Process a single merge queue entry by ID: creates integration branch, runs tests, and lands if passing | `entryId`*, `idempotencyKey` | TenantAdmin |
-| `process_merge_queue` | Process the merge queue: creates integration branches, runs tests, and lands passing batches | `idempotencyKey` | TenantAdmin |
+| `process_merge_queue` | Process every queued entry of your tenant, on all its vessels: creates integration branches, runs tests, and lands passing batches. | `idempotencyKey` | TenantAdmin |
 | `propose_version` | Propose the version of a release with a reason a person can judge by, while the version is open. | `reason`*, `releaseId`*, `version`* | Authenticated |
 | `propose_withdrawal` | Ask a person to withdraw a published release, with the reason. | `reason`*, `releaseId`* | Authenticated |
 | `publish_package` | For the Publish stage of a release at a brokered registry: Armada pushes the verified files of one publish intent itself, with a key you never see. | `intentId`* | Authenticated |
@@ -8304,7 +8314,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `verify_runtime_login` | Probe a runtime login on its host now and record the observed status, account and expiry. | `loginId`*, `idempotencyKey` | TenantAdmin |
 | `vessel_concurrency` | Get a vessel's concurrency: voyage slots in use against MaxParallelVoyages, the voyages holding them (running and Pending counts), Pending missions waiting on a recorded gate (longest first, at most 100; WaitingCount is the total) and slot wait p50/p95/max over 24 hours and 7 days. | `vesselId`* | Authenticated |
 | `vessel_health` | Get one vessel's health: the row with effective (override-aware) statuses, raw findings (criterion, status, detailCode, valueA, valueB), manual overrides, and dependencyCount. | `vesselId`* | Authenticated |
-| `voyage_status` | Get status of a specific voyage: the voyage with its mission counts (TotalMissions, MissionCountsByStatus) and LastBlackBoxEntryId (its current black box entry, read it with get_blackbox). | `voyageId`*, `includeBlockers`, `summary` | Authenticated |
+| `voyage_status` | Get a voyage with its mission counts (TotalMissions, MissionCountsByStatus) and LastBlackBoxEntryId (its current black box entry, read it with get_blackbox). | `voyageId`*, `includeBlockers`, `summary` | Authenticated |
 | `voyage_tree` | Get a voyage's missions arranged as logical missions. | `voyageId`* | Authenticated |
 | `wake_standing_order` | Wake a standing order now. | `standingOrderId`*, `idempotencyKey`, `reason` | Authenticated |
 | `whoami` | Say who you are in Armada: your definition as an employee, your place in the organization (your managers and direct reports, each with how to reach it), your skills, what you may do without asking with its limits, and the work this run belongs to. |  | Authenticated |

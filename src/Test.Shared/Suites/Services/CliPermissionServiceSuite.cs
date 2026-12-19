@@ -173,24 +173,40 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(events.Contains(CliPermissionService.RequestedEvent + " " + outcome.Request.Id), "it was never announced as waiting");
             }));
 
-            cases.Add(Case("a_rule_holds_through_the_search_tool", "A tool called through find_tools is judged by the rules of that tool, in every spelling of a harness", async () =>
+            cases.Add(Case("a_rule_holds_through_the_calling_tools", "A tool called through call_read_tool or call_acting_tool is judged by the rules of that tool, in every spelling of a harness", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 CliPermissionService svc = Service(h);
                 Conversation thread = await NewThreadAsync(h, "usr_cpo_find").ConfigureAwait(false);
-                await h.Db.Driver.CliPermissionRules.CreateAsync(new CliPermissionRule { TenantId = thread.TenantId, Pattern = "mcp__armada__dispatch", Action = CliPermissionRuleActionEnum.Deny }).ConfigureAwait(false);
-                await h.Db.Driver.CliPermissionRules.CreateAsync(new CliPermissionRule { TenantId = thread.TenantId, Pattern = "mcp__armada__find_tools", Action = CliPermissionRuleActionEnum.Allow }).ConfigureAwait(false);
+                async Task RuleAsync(string pattern, CliPermissionRuleActionEnum action) => await h.Db.Driver.CliPermissionRules.CreateAsync(new CliPermissionRule { TenantId = thread.TenantId, Pattern = pattern, Action = action }).ConfigureAwait(false);
+                await RuleAsync("mcp__armada__dispatch", CliPermissionRuleActionEnum.Deny).ConfigureAwait(false);
+                await RuleAsync("mcp__armada__create_memory", CliPermissionRuleActionEnum.Allow).ConfigureAwait(false);
+                foreach (string always in new[] { ToolOffers.FindTool, ToolOffers.CallReadTool, ToolOffers.CallActingTool }) await RuleAsync("mcp__armada__" + always, CliPermissionRuleActionEnum.Allow).ConfigureAwait(false);
 
-                foreach (string input in new[] { "{\"name\":\"dispatch\",\"arguments\":{\"title\":\"x\"}}", "{\"name\":\"mcp__armada__dispatch\",\"arguments\":\"{}\"}" })
+                // Claude Code and pi, Gemini, Mux, OpenCode, and a runtime that gives no prefix.
+                foreach (string prefix in new[] { "mcp__armada__", "mcp_armada_", "armada.", "armada_", "" })
                 {
-                    CliPermissionPromptOutcome outcome = await svc.PromptAsync(ThreadContext(thread, null), "mcp__armada__find_tools", input).ConfigureAwait(false);
-                    AssertFalse(outcome.Allowed, "the rule against dispatch holds for " + input);
-                    AssertEqual("mcp__armada__dispatch", outcome.Request!.ToolName, "and the record names the tool that would run");
+                    foreach (string through in new[] { ToolOffers.CallReadTool, ToolOffers.CallActingTool })
+                    {
+                        AssertTrue(FoundToolCall.IsCaller(prefix + through), prefix + through);
+                        foreach (string input in new[] { "{\"name\":\"dispatch\",\"arguments\":{\"title\":\"x\"}}", "{\"name\":\"mcp__armada__dispatch\",\"arguments\":\"{}\"}" })
+                            AssertEqual(prefix + "dispatch", FoundToolCall.Read(prefix + through, input)!.PrefixedName, "the tool that would run");
+                    }
+
+                    if (prefix.Length == 0) continue;
+                    CliPermissionPromptOutcome denied = await svc.PromptAsync(ThreadContext(thread, null), prefix + ToolOffers.CallActingTool, "{\"name\":\"dispatch\",\"arguments\":{}}").ConfigureAwait(false);
+                    AssertFalse(denied.Allowed, "the rule against dispatch holds for " + prefix);
+                    AssertEqual(prefix + "dispatch", denied.Request!.ToolName, "and the record names the tool that would run");
+                    AssertFalse((await svc.PromptAsync(ThreadContext(thread, null), prefix + "dispatch", "{}").ConfigureAwait(false)).Allowed, "and for a direct call of " + prefix);
+                    AssertTrue((await svc.PromptAsync(ThreadContext(thread, null), prefix + ToolOffers.CallActingTool, "{\"name\":\"create_memory\",\"arguments\":{}}").ConfigureAwait(false)).Allowed, "a rule that allows the tool holds too for " + prefix);
                 }
 
                 AssertTrue((await svc.PromptAsync(ThreadContext(thread, null), "mcp__armada__find_tools", "{\"query\":\"dispatch\"}").ConfigureAwait(false)).Allowed, "a search is judged as a search");
-                foreach (string name in new[] { "find_tools", "mcp__armada__find_tools", "armada_find_tools", "armada.find_tools" }) AssertTrue(FoundToolCall.IsFindTool(name), name);
-                foreach (string name in new[] { "mcp__other__find_tools", "other_find_tools", "find_tools2", "" }) AssertFalse(FoundToolCall.IsFindTool(name), name);
+                foreach (string name in new[] { "mcp__other__call_acting_tool", "other_call_acting_tool", "call_acting_tool2", "find_tools", "" }) AssertFalse(FoundToolCall.IsCaller(name), name);
+                AssertNull(FoundToolCall.Read("call_acting_tool", "{\"name\":\"status\",\"name\":\"purge_mission\"}"), "a name given twice names no tool");
+                AssertEqual("armada_submit_result", FoundToolCall.WithoutPrefix("mcp__armada__armada_submit_result"), "a tool whose own name begins with armada_");
+                AssertEqual("armada_submit_result", FoundToolCall.WithoutPrefix("armada_submit_result"), "also without a prefix");
+                AssertFalse(CliPermissionRuleMatcher.Evaluate(new[] { new CliPermissionRule { Pattern = "mcp__armada__dispatch", Action = CliPermissionRuleActionEnum.Allow } }, "mcp__other__dispatch", "{}", null).Action.HasValue, "a tool of another server is not covered");
             }));
 
             cases.Add(Case("card_post_retries_a_transient_failure", "A card post that fails once with SQLite busy is retried after the backoff, and the prompt then waits with its card", async () =>

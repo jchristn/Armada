@@ -3,6 +3,8 @@ namespace Armada.Core.Services
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Core.Authorization;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
@@ -15,9 +17,19 @@ namespace Armada.Core.Services
         #region Public-Members
 
         /// <summary>
-        /// The tool that finds and calls the tools a list leaves out.
+        /// The tool that searches the tools a list leaves out. It runs none of them, so a person can allow it for good.
         /// </summary>
         public const string FindTool = "find_tools";
+
+        /// <summary>
+        /// The tool that calls a tool which only reads and is not in the list.
+        /// </summary>
+        public const string CallReadTool = "call_read_tool";
+
+        /// <summary>
+        /// The tool that calls a tool which changes something and is not in the list.
+        /// </summary>
+        public const string CallActingTool = "call_acting_tool";
 
         /// <summary>
         /// Budget of the list a person's harness gets, the employees offered as tools included.
@@ -93,6 +105,10 @@ namespace Armada.Core.Services
         // Diagnosis and measurement of models: a person's list leaves these out first, because they are the longest and the
         // least used. get_blackbox stays, because it is where a failure is read first.
         private static readonly string[] _Person = { "get_blackbox" };
+
+        // Acts that end, take back or publish something, beyond those declared as Delete, Admin or Approve.
+        private static readonly string[] _DestructivePrefixes = { "cancel_", "delete_", "deny_", "disconnect_", "purge_", "reject_", "remove_", "reset_", "retire_", "revert_", "revoke_", "rollback_", "stop_" };
+        private static readonly string[] _Destructive = { "post_outward", "process_merge_entry", "process_merge_queue", "publish_package", "run_blackbox_gc", "start_release_workflow" };
         private static readonly string[] _Last = { "blackbox", "battery", "model_alert", "failure_cause", "gate_report", "model_probe", "stage_outcome", "model_scorecard", "reliability" };
 
         #endregion
@@ -100,12 +116,13 @@ namespace Armada.Core.Services
         #region Public-Methods
 
         /// <summary>
-        /// What a person's credential is sent: everything, as far as the budget goes.
+        /// What a person's credential is sent: everything, as far as the budget goes. The destructive tools come first, because a
+        /// harness asks for permission by the name of a tool, and an answer for a destructive one must be about that one.
         /// </summary>
         /// <returns>The plan.</returns>
         public static ToolOfferPlan ForPerson()
         {
-            return new ToolOfferPlan(PersonTokens, _Person, true);
+            return new ToolOfferPlan(PersonTokens, _Person.Concat(McpToolAuthorizationRegistry.GetDeclaredTools().Where(IsDestructive)).ToList(), true);
         }
 
         /// <summary>
@@ -148,6 +165,31 @@ namespace Armada.Core.Services
             first.Add("put_artifact");
             first.AddRange(held);
             return new ToolOfferPlan(ContributorTokens, first.Distinct(StringComparer.Ordinal).ToList(), false);
+        }
+
+        /// <summary>
+        /// Whether a tool is one that searches for other tools or calls them.
+        /// </summary>
+        /// <param name="toolName">Tool, without a client's prefix.</param>
+        /// <returns>True for find_tools, call_read_tool and call_acting_tool.</returns>
+        public static bool IsReach(string? toolName)
+        {
+            return toolName == FindTool || toolName == CallReadTool || toolName == CallActingTool;
+        }
+
+        /// <summary>
+        /// Whether a tool deletes, ends, takes back, approves or publishes something, or performs an act that is for people only.
+        /// </summary>
+        /// <param name="toolName">Tool, without a client's prefix.</param>
+        /// <returns>True when it is destructive. A tool with no declaration is not: it is an employee offered as a tool.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when toolName is null.</exception>
+        public static bool IsDestructive(string toolName)
+        {
+            ArgumentNullException.ThrowIfNull(toolName);
+            if (!McpToolAuthorizationRegistry.TryGet(toolName, out AuthorizationRequirement? requirement) || requirement!.ActionClass == ToolActionClassEnum.Read) return false;
+            return requirement.Operation == ResourceOperationEnum.Delete || requirement.Operation == ResourceOperationEnum.Admin
+                || requirement.ActionClass == ToolActionClassEnum.Approve || requirement.PersonOnly.Count > 0
+                || _Destructive.Contains(toolName, StringComparer.Ordinal) || _DestructivePrefixes.Any(p => toolName.StartsWith(p, StringComparison.Ordinal));
         }
 
         /// <summary>

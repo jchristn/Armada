@@ -12,6 +12,10 @@ namespace Armada.Core.Models
         [JsonPropertyName("name")]
         public string Name { get; set; } = String.Empty;
 
+        /// <summary>The call to make, complete but for the values in angle brackets.</summary>
+        [JsonPropertyName("howToCall")]
+        public string HowToCall { get; set; } = String.Empty;
+
         /// <summary>What it does.</summary>
         [JsonPropertyName("description")]
         public string? Description { get; set; } = null;
