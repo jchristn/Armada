@@ -65,3 +65,8 @@ export function wakePath(id: string): string {
 export function reportsPath(employeeId: string, reportId?: string | null): string {
   return build(`/executives/${encodeURIComponent(employeeId)}`, { tab: 'reports' }, { report: reportId }, []);
 }
+
+/** One artifact in its viewer. */
+export function artifactPath(id: string): string {
+  return `/artifacts/${encodeURIComponent(id)}`;
+}

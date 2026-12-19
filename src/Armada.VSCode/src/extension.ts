@@ -27,6 +27,7 @@ import { DetailPanelManager } from './surfaces/ops/detailPanels';
 import { registerExtraCommands } from './surfaces/ops/extraCommands';
 import { registerLocalCommands, watchNeedsYou } from './surfaces/ops/localCommands';
 import { registerLoginCommands } from './surfaces/ops/loginCommands';
+import { ARTIFACT_EVENT, registerArtifacts } from './surfaces/artifacts/artifactFiles';
 import { registerVesselWorkspace } from './surfaces/workspace/vesselFileSystem';
 import { ARMADA_DOCUMENT_SCHEME, ArmadaDocumentProvider } from './surfaces/ops/opsDocuments';
 import { registerOpsCommands, workspaceVessel } from './surfaces/ops/opsCommands';
@@ -285,6 +286,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
 
   context.subscriptions.push(...registerExtraCommands({ store: ops, connection, openPlanningConversation }));
   context.subscriptions.push(...registerLocalCommands(connection, String((context.extension.packageJSON as { version?: string } | undefined)?.version ?? '')));
+  // Artifacts open in an editor tab; a mission's page lists them, so it reads again when one is stored.
+  context.subscriptions.push(...registerArtifacts(requireConnected), bus.subscribe((event) => {
+    if (event.type === ARTIFACT_EVENT) details.reloadKinds('mission');
+  }));
   context.subscriptions.push(...registerVesselWorkspace((vesselId) => ops.vesselName(vesselId)));
   context.subscriptions.push(watchNeedsYou(ops, () => vscode.workspace.getConfiguration('armada').get<boolean>('notifications.needsYou', true) !== false));
 

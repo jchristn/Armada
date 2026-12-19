@@ -8414,6 +8414,27 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/plans/{id}/fit",
+      "auth": "Authenticated",
+      "resource": "Plan:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "PlanFitReport",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Plans"
+      ],
+      "summary": "Get a plan's slices with their fit",
+      "experimental": false
+    },
+    {
       "method": "PUT",
       "route": "/api/v1/plans/{id}/slices/{n}/target",
       "auth": "TenantAdmin",
@@ -26800,6 +26821,7 @@
       "get_outbound_allowed_networks",
       "get_peer",
       "get_pipeline",
+      "get_plan_fit",
       "get_playbook",
       "get_project_profile",
       "get_prompt_template",
@@ -27421,6 +27443,7 @@
       "get_outbound_allowed_networks": "GET /api/v1/outbound/allowed-networks",
       "get_peer": "GET /api/v1/a2a/peers/{id}",
       "get_pipeline": "GET /api/v1/pipelines/{name}",
+      "get_plan_fit": "GET /api/v1/plans/{id}/fit",
       "get_playbook": "GET /api/v1/playbooks/{id}",
       "get_project_profile": "GET /api/v1/project-profiles/{id}",
       "get_prompt_template": "GET /api/v1/prompt-templates/{name}",

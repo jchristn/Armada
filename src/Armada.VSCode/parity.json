@@ -3689,6 +3689,14 @@
     },
     {
       "kind": "api",
+      "key": "getPlanFit",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "getPlaybook",
       "status": "implemented",
       "surface": "view:armadaNav",

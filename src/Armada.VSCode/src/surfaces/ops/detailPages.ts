@@ -4,6 +4,7 @@
  */
 
 import type { Captain, CaptainSelectionDecisionView, MergeEntry, Mission, MissionAttempt, MissionAttemptHistory, MissionSummary, VoyageProgress } from 'armada-ai-client/types/models';
+import { WORKSPACE_TEXT, worksInRepository } from '@dashboard/lib/workspaceKinds';
 import { selectionBandText, selectionReasonKey } from '@dashboard/lib/usageSelection';
 import { t, tf } from '../../i18n';
 import { describeTarget, isLoginReason, loginKey, STRATEGY_TEXT, TARGET_SOURCE_TEXT } from './captainTargets';
@@ -138,14 +139,18 @@ export function blockerSection(mission: Mission): DetailSection | undefined {
   return { kind: 'text', title: humanize(blocker.reason), text: text || humanize(blocker.reason), tone: 'warn' };
 }
 
-/** The mission page. logTail is the end of the log for a running mission; history is its attempt history. */
-export function missionPage(mission: Mission, store: OpsStore, logTail: string | undefined, now: Date = new Date(), history?: MissionAttemptHistory, selection?: DetailSection): DetailPage {
+/**
+ * The mission page. logTail is the end of the log for a running mission; history is its attempt history; work is what
+ * workSections.ts says about its plan, who does it and its artifacts.
+ */
+export function missionPage(mission: Mission, store: OpsStore, logTail: string | undefined, now: Date = new Date(), history?: MissionAttemptHistory, work: DetailSection[] = []): DetailPage {
   const active = ACTIVE_MISSION_STATUSES.includes(mission.status);
   const finished = FINISHED_MISSION_STATUSES.includes(mission.status);
   const actions: DetailAction[] = [
     { label: 'View Log', command: 'armada.mission.viewLog', args: [mission.id], primary: true },
-    { label: 'View Changes', command: 'armada.mission.viewDiff', args: [mission.id] },
   ];
+  // Work without a repository has no branch, changes or pull request, so nothing here speaks of them.
+  if (worksInRepository(mission)) actions.push({ label: 'View Changes', command: 'armada.mission.viewDiff', args: [mission.id] });
   if (mission.status === 'Review') {
     actions.push({ label: 'Approve', command: 'armada.mission.approve', args: [mission.id], primary: true });
     actions.push({ label: 'Deny', command: 'armada.mission.deny', args: [mission.id] });
@@ -162,7 +167,8 @@ export function missionPage(mission: Mission, store: OpsStore, logTail: string |
     {
       kind: 'fields',
       rows: [
-        { label: 'Vessel', value: store.vesselName(mission.vesselId), link: mission.vesselId ? { command: 'armada.resource.open', args: ['vessel', mission.vesselId] } : undefined },
+        { label: 'Where it works', value: worksInRepository(mission) ? '' : t(WORKSPACE_TEXT[mission.workspaceKind!]) },
+        { label: 'Vessel', value: mission.vesselId ? store.vesselName(mission.vesselId) : '', link: mission.vesselId ? { command: 'armada.resource.open', args: ['vessel', mission.vesselId] } : undefined },
         { label: 'Captain', value: store.captainName(mission.captainId), link: mission.captainId ? { command: 'armada.captain.open', args: [mission.captainId] } : undefined },
         { label: 'Voyage', value: mission.voyageId ? store.voyages.find((v) => v.voyage.id === mission.voyageId)?.voyage.title ?? mission.voyageId : '', link: mission.voyageId ? { command: 'armada.voyage.open', args: [mission.voyageId] } : undefined },
         { label: 'Parent', value: mission.parentMissionId ?? '', code: true, link: mission.parentMissionId ? { command: 'armada.mission.open', args: [mission.parentMissionId] } : undefined },
@@ -185,7 +191,7 @@ export function missionPage(mission: Mission, store: OpsStore, logTail: string |
   const blockerReason = blocker ? (mission.assignmentBlocker?.reason as string | undefined) : undefined;
   if (blockerReason === 'HarborLacksRuntimeLogins') actions.splice(actions.length - 2, 0, { label: 'Open Harbors', command: 'armada.page.open', args: ['/configuration?tab=harbors'] });
   else if (isLoginReason(blockerReason)) actions.splice(actions.length - 2, 0, { label: 'Open Logins', command: 'armada.page.open', args: ['/captains?tab=logins'] });
-  if (selection) sections.push(selection);
+  sections.push(...work);
   if (mission.failureReason) sections.push({ kind: 'text', title: humanize(mission.failureKind) || 'Failure', text: mission.failureReason, tone: 'error' });
   sections.push(...attemptSections(history));
   if (mission.status === 'Review' && mission.reviewComment) sections.push({ kind: 'text', title: 'Review', text: mission.reviewComment });

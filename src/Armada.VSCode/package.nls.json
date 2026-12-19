@@ -211,6 +211,7 @@
   "command.armada.reports.briefsOnly": "Show Only Briefs",
   "command.armada.reports.showAll": "Show All Reports",
   "command.armada.report.open": "Open Brief or Report...",
+  "command.armada.artifact.open": "Open Artifact...",
   "command.armada.orders.refresh": "Refresh Standing Orders",
   "command.armada.orders.more": "Load More Standing Orders",
   "command.armada.order.open": "Open Standing Order...",

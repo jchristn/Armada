@@ -6,18 +6,20 @@
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import { getCaptain, getCaptainLog, getCaptainSelection, getMergeEntry, getMission, getMissionLog, getReport, getStandingOrder, getVoyage, getWake, listMissionSummaries } from 'armada-ai-client';
+import { enumerateArtifacts, explainAssignment, getCaptain, getCaptainLog, getCaptainSelection, getMergeEntry, getMission, getMissionLog, getPlanFit, getReport, getStandingOrder, getVoyage, getWake, listMissionSummaries } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import type { MissionSummary } from 'armada-ai-client/types/models';
+import type { Mission, MissionAssignmentExplanation, MissionSummary } from 'armada-ai-client/types/models';
 import { activeLocale, t } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { getMissionAttempts, getRuntimeLogin } from '../../transport/hostClient';
 import { openAsPage } from '../dashboard/pageRouting';
 import { entityRoute } from '../dashboard/routes';
+import { worksInRepository } from '@dashboard/lib/workspaceKinds';
 import { orderPage, reportPage, wakePage } from '../executive/executivePages';
 import { DetailPage, escapeHtml, isDetailMessage, renderDetailContent, renderDetailHtml } from './detailHtml';
 import { captainPage, mergePage, missionPage, selectionSection, voyagePage } from './detailPages';
 import { ACTIVE_MISSION_STATUSES, OpsDomain, OpsStore } from './opsStore';
+import { artifactSections, assignmentSections, planSections } from './workSections';
 
 /** The kinds of detail page that the dashboard has too, so a setting may open the dashboard's. */
 type EntityKind = 'mission' | 'voyage' | 'captain' | 'merge';
@@ -29,6 +31,9 @@ const isEntity = (kind: DetailKind): kind is EntityKind => kind !== 'report' && 
 
 /** Lines of live log shown on a page. */
 const LOG_TAIL_LINES = 60;
+
+/** Artifacts listed on a mission's page, newest first. */
+const MISSION_ARTIFACTS = 50;
 
 /** Domains whose changes reload each kind of page. */
 const RELOAD_ON: Record<DetailKind, OpsDomain[]> = {
@@ -48,6 +53,8 @@ interface OpenPage {
   html: string;
   live: boolean;
   loading: boolean;
+  /** Why a mission runs where it does, kept until something it depends on changes: a live page reloads every few seconds. */
+  assignment?: { key: string; answer: MissionAssignmentExplanation | undefined };
 }
 
 /** Opens and maintains detail pages. */
@@ -138,6 +145,20 @@ export class DetailPanelManager implements vscode.Disposable {
     }
   }
 
+  /** Reads the names of logins not read before; one that cannot be read keeps its id. */
+  private async readLoginNames(ids: Array<string | null | undefined>): Promise<void> {
+    const unread = [...new Set(ids)].filter((id): id is string => !!id && !this._LoginNames.has(id));
+    for (const login of await Promise.all(unread.map((id) => getRuntimeLogin(id).catch(() => undefined)))) {
+      if (login) this._LoginNames.set(login.id, login.accountEmail || login.name);
+    }
+  }
+
+  private async assignmentOf(page: OpenPage, mission: Mission): Promise<MissionAssignmentExplanation | undefined> {
+    const key = [mission.status, mission.employeeId, mission.captainId, mission.tierUpCount].join('|');
+    if (page.assignment?.key !== key) page.assignment = { key, answer: await explainAssignment(mission.id).catch(() => undefined) };
+    return page.assignment.answer;
+  }
+
   private async build(page: OpenPage): Promise<DetailPage> {
     const now = new Date();
     switch (page.kind) {
@@ -148,12 +169,21 @@ export class DetailPanelManager implements vscode.Disposable {
         const history = await getMissionAttempts(page.id).catch(() => undefined);
         // Who ran it and why (1.6.0): absent on an older Admiral or before the first selection.
         const decision = await getCaptainSelection(page.id).then((s) => s.currentAttempt ?? s.latestDecision ?? null, () => null);
-        if (decision?.selectedLoginId && !this._LoginNames.has(decision.selectedLoginId)) {
-          const login = await getRuntimeLogin(decision.selectedLoginId).catch(() => undefined);
-          if (login) this._LoginNames.set(login.id, login.accountEmail || login.name);
-        }
+        await this.readLoginNames([decision?.selectedLoginId]);
         const selection = selectionSection(decision, (id) => this._LoginNames.get(id));
-        return missionPage(mission, this._Store, tail, now, history, selection);
+        // The plan, the assignment and the artifacts (2.0.0): each is left out when the Admiral does not answer it.
+        const [plan, artifacts, assignment] = await Promise.all([
+          mission.duty === 'Plan' ? getPlanFit(page.id).catch(() => undefined) : undefined,
+          enumerateArtifacts({ missionId: page.id, maxResults: MISSION_ARTIFACTS }).catch(() => undefined),
+          this.assignmentOf(page, mission),
+        ]);
+        const planLogins = (plan?.slices ?? []).map((slice) => slice.captainTarget?.loginId);
+        await this.readLoginNames(planLogins);
+        return missionPage(mission, this._Store, tail, now, history, [
+          ...planSections(plan, (id) => this._Store.captainName(id) || undefined, (id) => this._LoginNames.get(id)),
+          ...assignmentSections(assignment, selection, decision),
+          ...artifactSections(artifacts, !worksInRepository(mission)),
+        ]);
       }
       case 'voyage': {
         const progress = await getVoyage(page.id);

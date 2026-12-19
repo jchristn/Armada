@@ -3785,6 +3785,14 @@
     },
     {
       "kind": "api",
+      "key": "getPlanFit",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Executives"
+    },
+    {
+      "kind": "api",
       "key": "getPlaybook",
       "status": "implemented",
       "mobile": "src/screens/configuration/PlaybooksTab, PlaybookDetail",
