@@ -14,6 +14,15 @@ namespace Armada.Tui.Services
     /// </summary>
     public class KnownNames
     {
+        #region Public-Members
+
+        /// <summary>
+        /// Raised when names arrived that stood as ids until then.
+        /// </summary>
+        public event Action? Changed;
+
+        #endregion
+
         #region Private-Members
 
         private readonly TuiContext _Context;
@@ -112,7 +121,11 @@ namespace Armada.Tui.Services
                 try
                 {
                     List<T> rows = await read().ConfigureAwait(false);
-                    _Context.Dispatcher.Post(() => keep(rows));
+                    _Context.Dispatcher.Post(() =>
+                    {
+                        keep(rows);
+                        Changed?.Invoke();
+                    });
                 }
                 catch (ArmadaApiException)
                 {

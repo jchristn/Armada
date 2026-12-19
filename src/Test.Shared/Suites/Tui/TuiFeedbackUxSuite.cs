@@ -2,13 +2,16 @@ namespace Test.Shared.Suites.Tui
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
     using System.Net;
     using Armada.Client;
+    using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Screens.Feedback;
     using Test.Shared.Infrastructure;
+    using Test.Shared.Infrastructure.ApiSurface;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
 
@@ -55,11 +58,12 @@ namespace Test.Shared.Suites.Tui
 
         private static void Frames(int width, int height, string locale, string name)
         {
-            using TuiTestHost host = TuiCase.SignedIn(width, height, "/missions?tab=feedback", TuiFeedbackFixtures.Server());
+            using TuiTestHost host = TuiCase.SignedIn(width, height, "/server?tab=guards", TuiFeedbackFixtures.Server());
+            host.Tui.Context.Loc.SetCatalog(ArmadaJson.Deserialize<I18nCatalog>(File.ReadAllText(Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "src", "Armada.Core", "Resources", "i18n", "armada.json"))));
             host.Tui.Context.Loc.SetLocale(locale);
             foreach (string[] list in _Lists.Chunk(3)) Shot(host, list[1], "feedback-" + list[0] + "-" + name);
-            Shot(host, "/server?tab=guards", "feedback-limits-" + name);
-            Shot(host, "/server?tab=guards&view=freezes", "feedback-freezes-" + name);
+            Shot(host, "/server?tab=guards&view=limits", "feedback-limits-" + name);
+            Shot(host, "/server?tab=guards", "feedback-freezes-" + name);
             Shot(host, "/findings/fnd_1", "feedback-finding-" + name);
             Shot(host, "/findings/fnd_2", "feedback-dispute-" + name);
             Shot(host, "/findings/fnd_2?tab=history", "feedback-finding-history-" + name);
@@ -82,7 +86,7 @@ namespace Test.Shared.Suites.Tui
             foreach (string[] form in new[]
             {
                 new[] { "/findings/fnd_1", "a", "answer" }, new[] { "/findings/fnd_2", "d", "decide" }, new[] { "/escalations/esc_1", "a", "escalation" }, new[] { "/message-threads/mth_1", "w", "reply" },
-                new[] { "/employees/emp_builder", "m", "message" }, new[] { "/server?tab=guards", "e", "limit" }, new[] { "/server?tab=guards", "enter", "limit-explained" }, new[] { "/server?tab=guards&view=trips", "enter", "trip" },
+                new[] { "/employees/emp_builder", "m", "message" }, new[] { "/server?tab=guards&view=limits", "e", "limit" }, new[] { "/server?tab=guards&view=limits", "enter", "limit-explained" }, new[] { "/server?tab=guards&view=trips", "enter", "trip" },
                 new[] { "/server?tab=guards&view=budgets", "n", "budget" }, new[] { "/inbox?item=frz_1", "l", "raise" }, new[] { "/inbox?item=frz_1", "c", "end" }
             })
             {

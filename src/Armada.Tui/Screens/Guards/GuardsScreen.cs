@@ -90,11 +90,11 @@ namespace Armada.Tui.Screens.Guards
             string? employee = String.IsNullOrEmpty(For.Value) ? null : For.Value;
             GuardSetting? setting = GuardSettingCatalog.Find(row.Limit.Setting);
             FormView form = new FormView();
+            InputField limit = form.AddField("Limit", new InputField { Value = row.Limit.Limit.ToString(CultureInfo.InvariantCulture) }, setting?.HigherIsStricter == true ? "A higher number is stricter." : "A lower number is stricter.");
             // A team's limit can only be stricter, so only the tenant's can be switched off, and only where the guard allows it.
             ToggleField? on = employee == null && setting?.OnWith == null && row.Limit.Setting != GuardSettingCatalog.ReviewRounds ? form.AddField("In force", new ToggleField(row.Limit.Enabled)) : null;
-            InputField limit = form.AddField("Limit", new InputField { Value = row.Limit.Limit.ToString(CultureInfo.InvariantCulture) }, setting?.HigherIsStricter == true ? "A higher number is stricter." : "A lower number is stricter.");
             form.MarkClean();
-            form.Scope.Focus(limit);
+            form.Scope.FocusFirst();
             FormModal modal = new FormModal("Change the limit", form, Context, "Save")
             {
                 Intro = Label(row) + "\n" + Context.Loc.T(GuardText.Help(row.Guard.Guard)) + " " + Context.Loc.T("At the limit:") + " " + Context.Loc.T(GuardText.Action(row.Guard.Action)) + "\n" + Context.Loc.T("For:") + " " + (For.Selected?.Label ?? Context.Loc.T("Everyone in this tenant"))

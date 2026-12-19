@@ -47,9 +47,9 @@ namespace Armada.Tui.Routing
         /// frozen, and the budgets people set.
         /// </summary>
         public static HubDefinition GuardSections { get; } = new HubDefinition(FeedbackLinks.ViewParam,
+            new HubTab("freezes", "Freezes", "FreezesScreen", "AG-2.38"),
             new HubTab("limits", "Limits", "GuardsScreen", "AG-7.24"),
             new HubTab("trips", "Limits reached", "GuardTripsScreen", "AG-7.24"),
-            new HubTab("freezes", "Freezes", "FreezesScreen", "AG-2.38"),
             new HubTab("budgets", "Budgets", "BudgetsScreen", "AG-7.24"));
 
         #endregion

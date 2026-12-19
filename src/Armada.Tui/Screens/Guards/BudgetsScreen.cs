@@ -43,7 +43,7 @@ namespace Armada.Tui.Screens.Guards
             Header.AddButton("Refresh", Refresh, "F5");
             AddFixed(Header, w => Header.HeightFor(w));
             Grid.AddColumn(new GridColumn<Budget>("scope", "For", Dialogs.Name) { Weight = 3, MinWidth = 16, Primary = true });
-            Grid.AddColumn(new GridColumn<Budget>("used", "Used", b => BudgetWords.Used(Context.Loc, b)) { Weight = 4, MinWidth = 20, Style = (b, t) => b.Status?.Reached == true ? t.Warning : t.Text });
+            Grid.AddColumn(new GridColumn<Budget>("used", "Used", b => BudgetWords.Used(Context.Loc, b)) { Width = 23, Style = (b, t) => b.Status?.Reached == true ? t.Warning : t.Text });
             Grid.AddColumn(new GridColumn<Budget>("measure", "What is counted", b => Context.Loc.T(BudgetWords.Measure(b.Measure))) { Weight = 2, MinWidth = 10 });
             Grid.AddColumn(new GridColumn<Budget>("period", "For how long", b => Context.Loc.T(BudgetWords.Period(b.Period))) { Width = 15 });
             Grid.AddColumn(new GridColumn<Budget>("action", "When it is used up", b => Context.Loc.T(BudgetWords.Action(b.Action))) { Weight = 2, MinWidth = 14 });

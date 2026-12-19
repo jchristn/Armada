@@ -18,7 +18,7 @@ namespace Armada.Tui.Routing
         /// <summary>
         /// The Guards tab of Settings.
         /// </summary>
-        public const string GuardsPath = "/server?tab=guards";
+        public const string GuardsPath = "/server?tab=guards&view=limits";
 
         /// <summary>
         /// The budgets, in the Guards tab of Settings.

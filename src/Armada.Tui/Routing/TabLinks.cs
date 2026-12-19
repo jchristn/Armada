@@ -57,7 +57,7 @@ namespace Armada.Tui.Routing
         /// <summary>
         /// Settings, Freezes tab.
         /// </summary>
-        public const string FreezesPath = "/server?tab=guards&view=freezes";
+        public const string FreezesPath = "/server?tab=guards";
 
         /// <summary>
         /// Activity, Lineages tab.
