@@ -26,9 +26,14 @@ namespace Armada.Core.Services.Triggers
         public const string CursorKind = "TriggerEventCursor";
 
         /// <summary>
-        /// The most events one pass reads.
+        /// The most events one page of a pass reads.
         /// </summary>
         public const int MaxPerPass = 500;
+
+        /// <summary>
+        /// The most pages one pass reads.
+        /// </summary>
+        public const int MaxPagesPerPass = 20;
 
         #endregion
 
@@ -96,25 +101,36 @@ namespace Armada.Core.Services.Triggers
                     return 0;
                 }
 
-                EnumerationQuery query = new EnumerationQuery { CreatedAfter = cursor - _Overlap, Order = EnumerationOrderEnum.CreatedAscending, MaxResults = MaxPerPass };
-                EnumerationResult<ArmadaEvent> page = await _Database.Events.EnumerateAsync(query, token).ConfigureAwait(false);
                 int fired = 0;
                 DateTime newest = cursor;
-                foreach (ArmadaEvent armadaEvent in page.Objects)
+                for (int pageIndex = 0; pageIndex < MaxPagesPerPass; pageIndex++)
                 {
-                    if (armadaEvent.CreatedUtc > newest) newest = armadaEvent.CreatedUtc;
-                    if (armadaEvent.EventType.StartsWith("trigger.", StringComparison.Ordinal)) continue;
-                    foreach (Trigger trigger in triggers.Where(t => String.Equals(t.TenantId, armadaEvent.TenantId, StringComparison.Ordinal)))
+                    EnumerationQuery query = new EnumerationQuery { CreatedAfter = cursor - _Overlap, Order = EnumerationOrderEnum.CreatedAscending, MaxResults = MaxPerPass, Skip = pageIndex * MaxPerPass };
+                    EnumerationResult<ArmadaEvent> page = await _Database.Events.EnumerateAsync(query, token).ConfigureAwait(false);
+                    foreach (ArmadaEvent armadaEvent in page.Objects)
                     {
-                        try
+                        if (armadaEvent.CreatedUtc > newest) newest = armadaEvent.CreatedUtc;
+                        if (armadaEvent.EventType.StartsWith("trigger.", StringComparison.Ordinal)) continue;
+                        foreach (Trigger trigger in triggers.Where(t => String.Equals(t.TenantId, armadaEvent.TenantId, StringComparison.Ordinal)))
                         {
-                            if (await _Receiver.ReceiveEventAsync(trigger, armadaEvent, token).ConfigureAwait(false) != null) fired++;
-                        }
-                        catch (DuplicateEntityException)
-                        {
-                            // Received by another pass already.
+                            try
+                            {
+                                if (await _Receiver.ReceiveEventAsync(trigger, armadaEvent, token).ConfigureAwait(false) != null) fired++;
+                            }
+                            catch (DuplicateEntityException)
+                            {
+                                // Received by another pass already.
+                            }
+                            catch (Exception ex) when (!(ex is OperationCanceledException))
+                            {
+                                // The overlap reads it again for a while; an event that always fails does not hold up the ones after it.
+                                _Logging?.Warn(_Header + "event " + armadaEvent.Id + " was not received by trigger " + trigger.Id + ": " + ex.Message);
+                            }
                         }
                     }
+
+                    // A busy overlap may fill whole pages with events read before, so a pass goes on to the ones behind them.
+                    if (page.Objects.Count < MaxPerPass) break;
                 }
 
                 // Events written in the same instant as the newest, or committed a little late, are read again by the overlap.

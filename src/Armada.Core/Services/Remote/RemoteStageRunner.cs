@@ -148,6 +148,12 @@ namespace Armada.Core.Services.Remote
                 _ = Task.Run(() => RunAsync(mission.Id, employee, agent, task));
                 return true;
             }
+            catch (Exception) when (mission.Status == MissionStatusEnum.Assigned || mission.Status == MissionStatusEnum.InProgress)
+            {
+                // Nothing was sent and no task holds the stage, so it waits for the next pass instead of staying InProgress.
+                await _Missions.Transitions.TryTransitionAsync(mission, new[] { mission.Status }, MissionStatusEnum.Pending, m => { m.StartedUtc = null; }, CancellationToken.None).ConfigureAwait(false);
+                throw;
+            }
             finally
             {
                 if (!started) _Running.TryRemove(mission.Id, out _);
@@ -172,6 +178,18 @@ namespace Armada.Core.Services.Remote
                 Mission? mission = await _Database.Missions.ReadAsync(task.MissionId, token).ConfigureAwait(false);
                 if (mission != null && await _Missions.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.Assigned, MissionStatusEnum.InProgress }, MissionStatusEnum.Pending,
                     m => { m.StartedUtc = null; }, token).ConfigureAwait(false)) requeued++;
+            }
+
+            // The Admiral may have stopped after it took a stage and before it stored the task, so no task names the stage.
+            foreach (MissionStatusEnum status in new[] { MissionStatusEnum.Assigned, MissionStatusEnum.InProgress })
+            {
+                foreach (Mission mission in await _Database.Missions.EnumerateByStatusAsync(status, token).ConfigureAwait(false))
+                {
+                    if (!String.IsNullOrEmpty(mission.CaptainId) || String.IsNullOrEmpty(mission.EmployeeId) || _Running.ContainsKey(mission.Id)) continue;
+                    Employee? employee = await _Database.Employees.ReadAsync(mission.EmployeeId, token).ConfigureAwait(false);
+                    if (employee == null || employee.RuntimeKind != EmployeeRuntimeKindEnum.Remote) continue;
+                    if (await _Missions.Transitions.TryTransitionAsync(mission, new[] { status }, MissionStatusEnum.Pending, m => { m.StartedUtc = null; }, token).ConfigureAwait(false)) requeued++;
+                }
             }
 
             if (requeued > 0) _Missions.Context.MissionWaitCoordinator.RequestDispatch();
@@ -224,12 +242,29 @@ namespace Armada.Core.Services.Remote
             catch (Exception ex)
             {
                 _Logging.Warn(_Header + "stage " + missionId + " of remote employee " + employee.Id + " failed: " + ex.Message);
+                if (!Stopping.IsCancellationRequested) await FailAbandonedAsync(missionId, employee, task, ex.Message).ConfigureAwait(false);
             }
             finally
             {
                 ended.Cancel();
                 _Running.TryRemove(missionId, out _);
                 _Missions.Context.MissionWaitCoordinator.RequestDispatch();
+            }
+        }
+
+        // Nothing follows the stage any more, so it must not stay InProgress. A stage that already moved on is left as it is.
+        private async Task FailAbandonedAsync(string missionId, Employee employee, AgentTask task, string detail)
+        {
+            string error = "Armada could not finish the stage of " + employee.Name + " (remote): " + detail;
+            try
+            {
+                if (task.State == AgentTaskStateEnum.Submitted || task.State == AgentTaskStateEnum.Working) await EndTaskAsync(task, AgentTaskStateEnum.Failed, null, error).ConfigureAwait(false);
+                Mission? mission = await _Database.Missions.ReadAsync(missionId, CancellationToken.None).ConfigureAwait(false);
+                if (mission != null && mission.Status == MissionStatusEnum.InProgress) await FailAsync(mission, new[] { MissionStatusEnum.InProgress }, error, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "stage " + missionId + " could not be failed and is requeued at the next start: " + ex.Message);
             }
         }
 

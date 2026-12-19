@@ -248,6 +248,38 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, h.Invocations.Count, "nothing executed");
             }));
 
+            cases.Add(CaseAsync("interrupted_act_settles", "An act that was approved and never finished fails at the next start, so nothing waits for it for ever", TestTags.Negative, async () =>
+            {
+                using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
+                Conversation thread = await h.Threads.CreateConversationAsync(AskTestHarness.User("usr_cut"), null).ConfigureAwait(false);
+                Proposal cut = new Proposal { ToolName = "dispatch", ArgumentsText = DispatchArgs, SummaryText = "cut", Status = ProposalStatusEnum.Approved, DecidedUtc = DateTime.UtcNow.AddMinutes(-5) };
+                cut = await h.Threads.CreateProposalAsync(thread, cut, false).ConfigureAwait(false);
+                Proposal runs = new Proposal { ToolName = "dispatch", ArgumentsText = DispatchArgs, SummaryText = "runs", Status = ProposalStatusEnum.Approved, DecidedUtc = DateTime.UtcNow.AddMinutes(5) };
+                runs = await h.Threads.CreateProposalAsync(thread, runs, false).ConfigureAwait(false);
+
+                await h.Actions.Decisions.LapseDueAsync().ConfigureAwait(false);
+                Proposal? settled = await h.Db.Driver.Proposals.ReadAsync(Constants.DefaultTenantId, cut.Id).ConfigureAwait(false);
+                AssertEqual(ProposalStatusEnum.Failed, settled!.Status, "approved before this process started");
+                AssertContains("not known", settled.ErrorText ?? "");
+                AssertEqual(ProposalStatusEnum.Approved, (await h.Db.Driver.Proposals.ReadAsync(Constants.DefaultTenantId, runs.Id).ConfigureAwait(false))!.Status, "one that runs now is left alone");
+                AssertEqual(0, h.Invocations.Count, "nothing ran twice");
+            }));
+
+            cases.Add(CaseAsync("caller_leaves_after_approval", "A caller that goes away after the answer is stored does not leave the act half done", TestTags.Negative, async () =>
+            {
+                using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
+                AuthContext owner = AskTestHarness.User("usr_gone");
+                Conversation thread = await h.Threads.CreateConversationAsync(owner, null).ConfigureAwait(false);
+                await h.CallAsync("cancel_voyage", "{\"voyageId\":\"vyg_x\"}", owner, thread.Id).ConfigureAwait(false);
+                Proposal pending = (await h.Db.Driver.Proposals.EnumerateByConversationAsync(Constants.DefaultTenantId, thread.Id, null).ConfigureAwait(false)).Single();
+                using CancellationTokenSource request = new CancellationTokenSource();
+                h.RegisterStub("cancel_voyage", _ => { request.Cancel(); return new { Status = "Cancelled" }; });
+
+                AskProposalDecision decision = await h.Actions.ApproveAsync(owner, thread.Id, pending.Id, request.Token).ConfigureAwait(false);
+                AssertEqual(ProposalStatusEnum.Executed, decision.Proposal!.Status);
+                AssertEqual(ProposalStatusEnum.Executed, (await h.Db.Driver.Proposals.ReadAsync(Constants.DefaultTenantId, pending.Id).ConfigureAwait(false))!.Status, "the outcome is stored");
+            }));
+
             cases.Add(CaseAsync("outcome_from_typed_result", "Success comes from the typed result: an Error-named field is not a failure and a huge McpToolError still fails", TestTags.Negative, async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);

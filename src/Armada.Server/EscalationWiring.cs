@@ -73,7 +73,7 @@ namespace Armada.Server
                         await admiral.Waiting.SweepAsync(stop).ConfigureAwait(false);
                         await Task.Delay(SweepInterval, stop).ConfigureAwait(false);
                     }
-                    catch (OperationCanceledException)
+                    catch (OperationCanceledException) when (stop.IsCancellationRequested)
                     {
                         break;
                     }

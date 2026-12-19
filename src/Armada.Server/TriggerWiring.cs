@@ -68,7 +68,7 @@ namespace Armada.Server
                         await watcher.PassAsync(stop).ConfigureAwait(false);
                         await dispatcher.FlushDueAsync(stop).ConfigureAwait(false);
                     }
-                    catch (OperationCanceledException)
+                    catch (OperationCanceledException) when (stop.IsCancellationRequested)
                     {
                         break;
                     }

@@ -262,6 +262,11 @@ namespace Test.Shared.Suites.Services
             AssertEqual(0, await watcher.PassAsync(ct).ConfigureAwait(false), "each event once");
             AssertEqual(0, await new TriggerEventWatcher(kit.Db, kit.Receiver, kit.Clock).PassAsync(ct).ConfigureAwait(false), "and after a restart, from the stored cursor");
 
+            for (int i = 0; i < TriggerEventWatcher.MaxPerPass; i++)
+                await kit.Db.Events.CreateAsync(new ArmadaEvent("mission.completed", "done") { TenantId = EmployeeFixture.TenantA, CreatedUtc = at }, ct).ConfigureAwait(false);
+            await kit.Db.Events.CreateAsync(new ArmadaEvent("mission.failed", "Mission failed: late") { TenantId = EmployeeFixture.TenantA, LineageId = cause.Id, CreatedUtc = at.AddMilliseconds(1) }, ct).ConfigureAwait(false);
+            AssertEqual(1, await watcher.PassAsync(ct).ConfigureAwait(false), "an event behind a full page is read");
+
             kit.Clock.Advance(TriggerDispatcher.QuietPeriod);
             await kit.Dispatcher.FlushDueAsync(ct).ConfigureAwait(false);
             TriggerWakeRequest wake = kit.Wakes.Requests.Single();

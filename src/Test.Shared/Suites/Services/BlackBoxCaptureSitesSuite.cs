@@ -335,6 +335,27 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(BlackBoxStepEnum.OperatorTransition, (await CurrentAsync(t.Driver, queued.Id).ConfigureAwait(false)).Step, "its missions are operator transitions");
             }));
 
+            cases.Add(Case("cancel_of_a_mission_that_moved", "A cancel that finds the mission started meanwhile cancels it as it is now and frees its captain", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                ArmadaSettings settings = Settings();
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver, settings);
+                Services s = Services.Create(t.Driver, settings, bb.Capture, new StubGitService());
+                Mission seen = await t.Driver.Missions.CreateAsync(new Mission("moving") { Status = MissionStatusEnum.Pending }).ConfigureAwait(false);
+                Captain captain = await CaptainAssignmentFixture.CreateAsync(t.Driver, new Captain("bb-moving-" + Short()) { State = CaptainStateEnum.Working }).ConfigureAwait(false);
+                Mission started = (await t.Driver.Missions.ReadAsync(seen.Id).ConfigureAwait(false))!;
+                started.Status = MissionStatusEnum.InProgress;
+                started.CaptainId = captain.Id;
+                await t.Driver.Missions.UpdateAsync(started).ConfigureAwait(false);
+                captain.Assignment = started;
+                await CaptainAssignmentFixture.UpdateAsync(t.Driver, captain).ConfigureAwait(false);
+
+                Mission cancelled = await s.Admiral.CancelMissionAsync(seen).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Cancelled, cancelled.Status);
+                AssertEqual(MissionStatusEnum.Cancelled, (await t.Driver.Missions.ReadAsync(seen.Id).ConfigureAwait(false))!.Status, "stored");
+                AssertEqual(0, (await t.Driver.Captains.ReadAsync(captain.Id).ConfigureAwait(false))!.ActiveMissionCount, "the captain is free");
+            }));
+
             cases.Add(Case("cancel_with_options", "CancelMissionAsync with MissionCancelOptions records exactly one entry with the caller's step, kind, reason and note (a vessel delete is one VesselDeleted entry); without options it stays one OperatorTransition entry", TestTags.Positive, async () =>
             {
                 using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

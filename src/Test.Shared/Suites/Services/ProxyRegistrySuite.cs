@@ -108,7 +108,10 @@ namespace Test.Shared.Suites.Services
                 RemoteInstanceSummary stale = registry.ListSummaries().Single();
                 AssertEqual(RemoteInstanceStateEnum.Stale, stale.State);
 
-                registry.MarkDisconnected("armada-123");
+                RemoteInstanceSession replaced = new RemoteInstanceSession((envelope, token) => Task.CompletedTask);
+                AssertFalse(registry.MarkDisconnected("armada-123", replaced), "the end of an old connection leaves the new one");
+                AssertEqual(RemoteInstanceStateEnum.Stale, registry.ListSummaries().Single().State);
+                AssertTrue(registry.MarkDisconnected("armada-123", session));
                 RemoteInstanceSummary offline = registry.ListSummaries().Single();
                 AssertEqual(RemoteInstanceStateEnum.Offline, offline.State);
             }));

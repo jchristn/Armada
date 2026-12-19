@@ -334,7 +334,7 @@ namespace Armada.Core.Services.Remote
                         if (agent.State != before) changed++;
                     }
                 }
-                catch (Exception ex) when (!(ex is OperationCanceledException))
+                catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
                 {
                     _Logging.Warn(_Header + "sweep of remote employee " + agent.EmployeeId + " failed: " + ex.Message);
                 }
@@ -397,7 +397,7 @@ namespace Armada.Core.Services.Remote
             {
                 check = await _Client.FetchCardAsync(agent.TenantId, agent.Endpoint, agent.PendingCardJson == null ? agent.CardETag : null, token).ConfigureAwait(false);
             }
-            catch (Exception ex) when (!(ex is OperationCanceledException) && !(ex is ArgumentException))
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested) && !(ex is ArgumentException))
             {
                 PeerTelemetry.CardFetch("failed");
                 agent.LastError = "The Agent Card could not be fetched: " + ex.Message;
