@@ -176,6 +176,7 @@ namespace Armada.Core.Authorization
             Credential("POST /api/v1/credentials/{id}/rotate");
             Stores("POST /api/v1/secrets");
             Stores("POST /api/v1/secret-grants");
+            None("POST /api/v1/vault/rotate-key", "A repeat makes another new key, and nothing stored is lost.");
             Stores("POST /api/v1/artifacts");
             None("POST /api/v1/artifacts/{id}/attachments", "A repeat finds the attachment and changes nothing.");
             Stores("POST /api/v1/tool-servers");
