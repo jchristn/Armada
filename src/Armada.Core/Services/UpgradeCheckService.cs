@@ -171,7 +171,7 @@ namespace Armada.Core.Services
             foreach (RetiredSurfaceEntry key in secrets)
             {
                 // The settings read the password every 1.x installation shipped with as none, so there is nothing to move.
-                bool shipped = String.Equals(key.Name, "remoteControl.password", StringComparison.OrdinalIgnoreCase) && _Settings.RemoteControl.Password == null;
+                bool shipped = SettingsSecretSlot.All.Any(slot => String.Equals(slot.Path, key.Name, StringComparison.OrdinalIgnoreCase) && slot.SecretName == "settings.remote-control-password" && slot.ReadValue(_Settings) == null);
                 report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, shipped
                     ? "It is the password every 1.x installation started with. 2.0 does not accept it and takes it out of settings.json. Remote access needs a password of your own before it can be turned on."
                     : "The first start moves " + key.Name + " into the vault and takes it out of settings.json. It becomes " + key.Replacement + "."));
