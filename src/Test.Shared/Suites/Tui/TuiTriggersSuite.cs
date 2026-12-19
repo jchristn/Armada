@@ -71,7 +71,7 @@ namespace Test.Shared.Suites.Tui
                 using TuiTestHost host = TuiEntityFixtures.Open(stub, "/triggers/trg_1?tab=fires");
                 AssertTrue(host.WaitForText("Checkout fails on an empty cart"), "listed\n" + host.Screen());
                 TuiCase.Contains(host.Screen(), "Wrong signature", "refused one");
-                TuiCase.Contains(host.Screen(), "Sent twice", "replayed one");
+                TuiCase.Contains(host.Screen(), "Sent before", "replayed one");
                 TriggerScreen screen = TuiEntityFixtures.Screen<TriggerScreen>(host);
                 host.Press("down").Press("enter");
                 AssertTrue(host.WaitForText("Make a new signing secret and enter it at the sender."), "advice\n" + host.Screen());

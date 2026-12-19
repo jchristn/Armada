@@ -438,7 +438,7 @@ describe('AskArmada list resizing', () => {
     expect(again.closest<HTMLElement>('.ask-home')!.style.getPropertyValue('--ask-list-width')).toBe('640px');
     fireEvent.doubleClick(again);
     expect(again.closest<HTMLElement>('.ask-home')!.style.getPropertyValue('--ask-list-width')).toBe('');
-    expect(again).not.toHaveAttribute('aria-valuenow');
+    expect(again).toHaveAttribute('aria-valuenow', '280');
   });
 });
 

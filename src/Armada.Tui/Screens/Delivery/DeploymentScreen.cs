@@ -254,7 +254,7 @@ namespace Armada.Tui.Screens.Delivery
             else
             {
                 RequestSummary.Row("Total Requests", EntityUi.Number(Context, summary.TotalCount));
-                RequestSummary.Row("Success Rate", summary.SuccessRate.ToString("0.##", CultureInfo.InvariantCulture) + "%");
+                RequestSummary.Row("Success Rate", summary.SuccessRate.ToString("0.##", Context.Loc.Culture) + "%");
                 RequestSummary.Row("Average Duration", Math.Round(summary.AverageDurationMs).ToString(CultureInfo.InvariantCulture) + " ms");
                 RequestSummary.Row("Buckets", summary.Buckets.Count.ToString(CultureInfo.InvariantCulture));
                 ChartSeries series = new ChartSeries("Total Requests", summary.Buckets.Select(b => (double)b.TotalCount));

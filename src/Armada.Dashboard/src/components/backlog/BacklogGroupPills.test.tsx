@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { LocaleProvider } from '../../context/LocaleContext';
 import BacklogGroupPills from './BacklogGroupPills';
 import { BACKLOG_GROUPS } from './backlogUtils';
 
@@ -8,12 +9,12 @@ describe('BacklogGroupPills', () => {
     const onChange = vi.fn();
 
     render(
-      <BacklogGroupPills
+      <LocaleProvider><BacklogGroupPills
         groups={BACKLOG_GROUPS}
         activeGroup="planning"
         counts={{ all: 9, inbox: 4, planning: 2, dispatch: 1, blocked: 2 }}
         onChange={onChange}
-      />,
+      /></LocaleProvider>,
     );
 
     expect(screen.getByRole('group', { name: 'Backlog group views' })).toBeInTheDocument();

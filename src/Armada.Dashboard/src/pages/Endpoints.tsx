@@ -859,7 +859,7 @@ export default function Endpoints() {
 
       <div className="card" style={{ padding: '1rem', marginBottom: '1rem' }}>
         <div className="playbook-filter-row">
-          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} title={t('Show only endpoints whose name, base URL, model or ID contains this text.')} placeholder={t('Search by name, base URL, model, or ID...')} />
+          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} title={t('Show only endpoints whose name, base URL, model or ID contains this text.')} aria-label={t('Search by name, base URL, model, or ID...')} placeholder={t('Search by name, base URL, model, or ID...')} />
           <select aria-label={t('All kinds')} title={t('Show all endpoints, or only inference or only embedding ones.')} value={kindFilter} onChange={(e) => setKindFilter(e.target.value)}>
             <option value="all">{t('All kinds')}</option>
             {KINDS.map((k) => <option key={k} value={k}>{k}</option>)}

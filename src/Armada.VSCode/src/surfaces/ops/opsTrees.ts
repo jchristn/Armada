@@ -491,10 +491,10 @@ function mergeItem(entry: MergeEntry, idPrefix: string, store: OpsStore, now: Da
 
 /** A question, a dispute and a freeze each with an icon and a color of their own. */
 const FEEDBACK_ICONS: Record<FeedbackKind, { icon: string; color: string }> = {
-  escalation: { icon: 'question', color: 'charts.blue' },
-  dispute: { icon: 'git-compare', color: 'charts.yellow' },
+  escalation: { icon: 'arrow-up', color: 'charts.yellow' },
+  dispute: { icon: 'git-compare', color: 'charts.purple' },
   guard_freeze: { icon: 'stop-circle', color: 'charts.red' },
-  lineage_renewal: { icon: 'watch', color: 'charts.purple' },
+  lineage_renewal: { icon: 'watch', color: 'charts.blue' },
 };
 
 function inboxItem(entry: InboxItem, index: number, idPrefix: string, now: Date): vscode.TreeItem {

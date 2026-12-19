@@ -58,7 +58,7 @@ namespace Test.Shared.Suites.Tui
                             for (int i = 0; i < (page.StartsWith("/fleets", StringComparison.Ordinal) ? 2 : 0); i++) host.Press("]");
                             host.SettleRequests();
                             string frame = TuiUxCaptureSuite.Save(host, suffix + Name(page));
-                            if (german) foreach (string english in new[] { "Loading", "Secret ", "Stages" }) TuiCase.NotContains(frame, english, page);
+                            if (german) foreach (string english in new[] { "Loading", "Secret ", "Waiting" }) TuiCase.NotContains(frame, english, page);
                         }
 
                         Dialogs(host, suffix);

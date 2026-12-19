@@ -5962,10 +5962,12 @@ a:hover { text-decoration: underline; }
         position: fixed;
         left: -180px;
         width: 180px;
-        transition: left 0.2s;
+        /* Closed, it is out of reach of the Tab key and of screen readers too, not only out of sight. */
+        visibility: hidden;
+        transition: left 0.2s, visibility 0.2s;
         z-index: 200;
     }
-    .sidebar.sidebar-open { left: 0; }
+    .sidebar.sidebar-open { left: 0; visibility: visible; }
     .sidebar-overlay {
         display: none;
         position: fixed;

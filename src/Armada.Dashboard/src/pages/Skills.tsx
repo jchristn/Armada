@@ -298,7 +298,7 @@ export default function Skills() {
 
       <div className="card" style={{ padding: '1rem', marginBottom: '1rem' }}>
         <div className="playbook-filter-row">
-          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} title={t('Show only skills whose name, description or ID contains this text.')} placeholder={t('Search by name, description, or ID...')} />
+          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} title={t('Show only skills whose name, description or ID contains this text.')} aria-label={t('Search by name, description, or ID...')} placeholder={t('Search by name, description, or ID...')} />
           <select aria-label={t('All categories')} title={t('Show skills from every category, or only one.')} value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
             <option value="all">{t('All categories')}</option>
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}

@@ -79,7 +79,7 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(host.WaitForText("Partner Reviewer"), "page\n" + host.Screen());
                     host.SettleRequests();
                     string page = TuiUxCaptureSuite.Save(host, "outside-remote-page-" + suffix);
-                    TuiCase.Contains(page, "Waits: its Agent Card changed", "what needs the person is on the first page");
+                    TuiCase.Contains(page, "Changes that wait for you", "what needs the person is on the first page");
                     host.Press("a");
                     AssertTrue(host.PumpUntil(() => host.App.Modals.Top is ConfirmDialog), "confirmation");
                     Whole(host, "outside-remote-accept-" + suffix);

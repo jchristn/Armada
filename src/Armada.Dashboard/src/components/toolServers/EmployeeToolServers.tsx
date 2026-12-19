@@ -59,7 +59,7 @@ export default function EmployeeToolServers({ employee, canChange }: { employee:
               <Link to={toolServerHref(grant.toolServerId)} data-i18n-skip="true">{grant.toolServerName}</Link>
               <EffectBadge effectClass={grant.effectClass} />
               {refusedInShadowRuns(grant.effectClass) && <span className="text-dim">{t('Left out of shadow runs.')}</span>}
-              {canChange && <button type="button" className="btn btn-sm" onClick={() => setTaking(grant)} aria-label={t('Take {{name}} away', { name: grant.toolServerName })}>{t('Take away')}</button>}
+              {canChange && <button type="button" className="btn btn-sm" onClick={() => setTaking(grant)} aria-label={`${t('Take away')}: ${grant.toolServerName}`}>{t('Take away')}</button>}
             </li>
           ))}
         </ul>

@@ -125,8 +125,8 @@ export default function AskThreadList(props: AskThreadListProps) {
               onClick={onRefresh}
               disabled={loading}
               aria-busy={loading}
-              aria-label="Refresh conversations"
-              title="Refresh conversations"
+              aria-label={t('Refresh conversations')}
+              title={t('Refresh conversations')}
             >
               <span className="refresh-btn-icon" aria-hidden="true">{'\u21BB'}</span>
             </button>

@@ -28,6 +28,11 @@ export function atMost(value: number, decimals: number): string {
   return write(value, 0, decimals);
 }
 
+/** A share from 0 to 1 as a percentage. Every client writes the sign right behind the number, in every language. */
+export function percentOf(share: number, decimals = 0): string {
+  return `${atMost(share * 100, decimals)}%`;
+}
+
 /** Text of the API that holds numbers written the English way ("1,234 of 2,000 (61.7%)"), with the reader's separators. */
 export function localizeNumbers(text: string): string {
   const sample = /^12(\D*)345(\D+)6$/.exec(write(12345.6, 1, 1));

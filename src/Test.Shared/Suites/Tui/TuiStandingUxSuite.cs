@@ -32,9 +32,9 @@ namespace Test.Shared.Suites.Tui
         {
             new[] { "orders", "/organization?tab=orders", "Nightly build" },
             new[] { "order", "/standing-orders/sor_1", "Keep the nightly build green" },
-            new[] { "order-wakes", "/standing-orders/sor_1?tab=wakes", "It was due" },
+            new[] { "order-wakes", "/standing-orders/sor_1?tab=wakes", "Its schedule" },
             new[] { "order-revisions", "/standing-orders/sor_1?tab=revisions", "Created" },
-            new[] { "wakes", "/organization?tab=orders&view=wakes", "It was due" },
+            new[] { "wakes", "/organization?tab=orders&view=wakes", "Its schedule" },
             new[] { "wake", "/wakes/wak_2", "The checkout test was red" },
             new[] { "triggers", "/organization?tab=orders&view=triggers", "Storefront issues" },
             new[] { "trigger", "/triggers/trg_1", "contoso/storefront" },

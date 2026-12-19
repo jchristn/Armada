@@ -1,6 +1,6 @@
 import type { DeliveryMode, ReportAudience, ReportHealth, ReportMetric, StandingOrder, Wake, WakeOutcome } from 'armada-ai-client/types/models';
 import type { BadgeTone } from './badgeTypes';
-import { CRON_REPEAT_TEXT, WAKE_SOURCE_TEXT } from './standingOrders';
+import { CRON_REPEAT_TEXT, WAKE_OUTCOME_NAME, WAKE_SOURCE_TEXT } from './standingOrders';
 import { DELIVERY_KIND_TEXT, DELIVERY_MODE_TEXT, DELIVERY_TIERS } from './deliveryPreferences';
 import { COUNTED_METRIC_TEXT, REPORT_HEALTH_TEXT, REPORT_KIND_TEXT } from './reports';
 
@@ -39,7 +39,7 @@ const ORDER_TONE: Record<StandingOrder['state'], BadgeTone> = { Active: 'success
 
 /** Where a wake stands: how it ended, or that it runs or waits. */
 export function wakeWord(wake: Pick<Wake, 'state' | 'outcome'>): RecordWord {
-  if (wake.outcome) return { text: wake.outcome, tone: OUTCOME_TONE[wake.outcome] ?? 'skipped' };
+  if (wake.outcome) return { text: WAKE_OUTCOME_NAME[wake.outcome] ?? wake.outcome, tone: OUTCOME_TONE[wake.outcome] ?? 'skipped' };
   return wake.state === 'Running' ? WAKE_RUNNING : WAKE_WAITING;
 }
 

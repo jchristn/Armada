@@ -101,7 +101,7 @@ describe('Standing Orders', () => {
     const row = (await screen.findByRole('link', { name: 'Watch main' })).closest('tr') as HTMLElement;
     expect(row).toHaveTextContent('Every 30 minutes to 1 day');
     expect(row).toHaveTextContent('2026-12-02T10:00:00Z');
-    expect(await within(row).findByRole('img', { name: 'The last 2 wakes: Quiet 1, Acted 1' })).toBeInTheDocument();
+    expect(await within(row).findByRole('img', { name: 'The last 2 wakes: Nothing found 1, Acted 1' })).toBeInTheDocument();
   });
 
   it('stops an order that wakes every minute before it is sent, and sends one that is sound', async () => {

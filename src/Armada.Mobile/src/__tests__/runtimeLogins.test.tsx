@@ -425,14 +425,14 @@ describe('voyage assignments and mission explanations', () => {
     };
     expect(hasExplanation(fields)).toBe(true);
     expect(hasExplanation({})).toBe(false);
-    const lines = explanationLines(fields, new Map([['rlg_personal', PERSONAL]]), t, 'en');
+    const lines = explanationLines(fields, new Map([['rlg_personal', PERSONAL]]), t);
     expect(lines.map((l) => `${l.label}: ${l.value}`)).toEqual([
       'Asked for: Lowest usage of Claude Code (strict) from the mission',
       'Strategy: Lowest usage from the mission',
       'Runs as: personal@example.com (Signed in), Comfortable, 62% left',
       'Matched by: Requested target',
     ]);
-    expect(explanationLines({ targetSource: 'Server' }, new Map(), t, 'en')[2].value).toBe('Host default login');
+    expect(explanationLines({ targetSource: 'Server' }, new Map(), t)[2].value).toBe('Host default login');
   });
 
   it('shows the runtime login step that frees a waiting mission', async () => {

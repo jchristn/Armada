@@ -27,10 +27,10 @@ namespace Armada.Tui.Screens.Organization
             switch (origin)
             {
                 case EmployeeRevisionOriginEnum.Person: return "A person";
-                case EmployeeRevisionOriginEnum.PersonDirected: return "An employee, asked by a person";
+                case EmployeeRevisionOriginEnum.PersonDirected: return "An agent, directed by a person";
                 case EmployeeRevisionOriginEnum.SelfInitiated: return "An employee, on its own";
-                case EmployeeRevisionOriginEnum.Manifest: return "Manifest";
-                default: return "Upgrade";
+                case EmployeeRevisionOriginEnum.Manifest: return "A manifest";
+                default: return "Armada (installation or upgrade)";
             }
         }
     }

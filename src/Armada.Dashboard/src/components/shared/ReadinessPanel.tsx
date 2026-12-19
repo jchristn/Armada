@@ -42,7 +42,7 @@ export default function ReadinessPanel(props: ReadinessPanelProps) {
           )}
           {!compact && readiness && readiness.setupChecklistTotalCount > 0 && (
             <div className="readiness-panel-meta" title={t('Setup checklist items this vessel satisfies, out of the total.')}>
-              Onboarding: <strong>{readiness.setupChecklistSatisfiedCount}/{readiness.setupChecklistTotalCount}</strong> steps complete
+              {t('Onboarding: {{done}}/{{total}} steps complete', { done: readiness.setupChecklistSatisfiedCount, total: readiness.setupChecklistTotalCount })}
             </div>
           )}
         </div>

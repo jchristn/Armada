@@ -50,6 +50,8 @@ namespace Armada.Tui.Widgets
         private readonly List<FilterBarItem> _Items = new List<FilterBarItem>();
         private readonly IModalHost? _Modals;
         private bool _Suppress = false;
+        /// <summary>The choices of a select as its screen wrote them, in English, until the screen replaces them with names.</summary>
+        private readonly Dictionary<string, List<SelectOption<string>>> _Choices = new Dictionary<string, List<SelectOption<string>>>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _Pending = new Dictionary<string, string>(StringComparer.Ordinal);
 
         #endregion
@@ -99,7 +101,8 @@ namespace Armada.Tui.Widgets
             field.ModalHost = _Modals;
             field.PickerTitle = allLabel;
             field.Placeholder = allLabel;
-            field.Options = BuildOptions(allLabel, options);
+            _Choices[key] = options == null ? new List<SelectOption<string>>() : options.ToList();
+            field.Options = BuildOptions(allLabel, Translated(_Choices[key]));
             field.SetValue("");
             field.ValueChanged += (s, e) =>
             {
@@ -136,6 +139,7 @@ namespace Armada.Tui.Widgets
             if (item == null || !(item.Field is SelectField<string> select)) return;
             string current = select.Value ?? "";
             string allLabel = select.Placeholder;
+            _Choices.Remove(key);
             select.Options = BuildOptions(allLabel, options);
             _Suppress = true;
             try
@@ -317,6 +321,19 @@ namespace Armada.Tui.Widgets
 
         #region Private-Methods
 
+        /// <inheritdoc />
+        protected override void OnLocalizerChanged(Armada.Tui.Services.ITextLocalizer localizer)
+        {
+            base.OnLocalizerChanged(localizer);
+            foreach (FilterBarItem item in _Items)
+            {
+                if (item.Field is not SelectField<string> select) continue;
+                string current = select.Value ?? "";
+                select.Options = BuildOptions(select.Placeholder, _Choices.TryGetValue(item.Key, out List<SelectOption<string>>? choices) ? Translated(choices) : select.Options.Skip(1).ToList());
+                select.SetValue(current);
+            }
+        }
+
         private void Add(FilterBarItem item)
         {
             _Items.Add(item);
@@ -373,6 +390,11 @@ namespace Armada.Tui.Widgets
             list.Add(all);
             if (options != null) list.AddRange(options);
             return list;
+        }
+
+        private List<SelectOption<string>> Translated(List<SelectOption<string>> options)
+        {
+            return options.Select(o => new SelectOption<string>(o.Value, T(o.Label), o.Detail) { Enabled = o.Enabled, Pinned = o.Pinned }).ToList();
         }
 
         #endregion

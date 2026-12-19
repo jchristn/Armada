@@ -65,6 +65,7 @@ interface RenderContext {
   colors: Palette;
   preserveLineBreaks: boolean;
   onLink: (target: LinkTarget) => void;
+  t: (text: string) => string;
 }
 
 function inlineText(raw: string, ctx: RenderContext): string {
@@ -211,12 +212,12 @@ function renderBlock(token: Token, ctx: RenderContext, key: string): ReactNode {
           {list.items.map((item, i) => {
             const checkbox = item.task ? (item.checked ? '\u2611' : '\u2610') : null;
             const bullet = checkbox ?? (list.ordered ? `${start + i}.` : '\u2022');
-            const body = item.tokens.filter((t) => t.type !== 'checkbox');
+            const body = item.tokens.filter((part) => part.type !== 'checkbox');
             return (
               <View key={`${key}.${i}`} style={styles.listItem}>
                 <Text
                   style={[typography.body, styles.bullet, { color: colors.textMuted }]}
-                  accessibilityLabel={item.task ? (item.checked ? 'checked' : 'unchecked') : undefined}
+                  accessibilityLabel={item.task ? ctx.t(item.checked ? 'checked' : 'unchecked') : undefined}
                 >
                   {bullet}
                 </Text>
@@ -283,6 +284,7 @@ export const Markdown = memo(function Markdown({ children, preserveLineBreaks = 
   const ctx: RenderContext = {
     colors,
     preserveLineBreaks,
+    t,
     onLink: (target) => {
       if (target.kind === 'app') router.push(target.path as Href);
       else if (target.kind === 'external') confirmOpenExternalUrl(target.url, t);

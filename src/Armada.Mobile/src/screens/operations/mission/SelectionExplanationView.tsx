@@ -5,6 +5,7 @@ import type { CaptainSelectionCandidateView, CaptainSelectionStrategy, CaptainTa
 import { KeyValueRow } from '../../../components/ui';
 import type { Translate } from '../../../i18n/LocaleContext';
 import { useLocale } from '../../../i18n/LocaleContext';
+import { percentOf } from '@dashboard/lib/numbers';
 
 /** The 1.6.0 explanation fields a decision or preview carries. */
 export interface SelectionExplanationFields {
@@ -34,11 +35,11 @@ export interface ExplanationLine {
   loginId?: string | null;
 }
 
-export function explanationLines(fields: SelectionExplanationFields, logins: Map<string, RuntimeLogin | null>, t: Translate, locale?: string): ExplanationLine[] {
+export function explanationLines(fields: SelectionExplanationFields, logins: Map<string, RuntimeLogin | null>, t: Translate): ExplanationLine[] {
   const login = fields.selectedLoginId ? logins.get(fields.selectedLoginId) : undefined;
   const percent = fields.selectedAvailablePercent;
   const left = percent == null || !Number.isFinite(percent) ? null
-    : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(Math.max(0, Math.min(100, percent)) / 100);
+    : percentOf(Math.max(0, Math.min(100, percent)) / 100, 0);
   const source = (s: CaptainTargetSource | null | undefined) => (s ? ` ${t(targetSourceText[s])}` : '');
   const asked = fields.target
     ? describeCaptainTarget(fields.target, t, {
@@ -71,10 +72,10 @@ export function SelectionExplanationView({ fields, logins, onOpen, testID = 'sel
   onOpen: (path: string) => void;
   testID?: string;
 }) {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   return (
     <>
-      {explanationLines(fields, logins, t, locale).map((line) => (
+      {explanationLines(fields, logins, t).map((line) => (
         <KeyValueRow
           key={line.key}
           label={line.label}

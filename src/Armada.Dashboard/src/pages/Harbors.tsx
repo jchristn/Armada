@@ -347,7 +347,7 @@ export default function Harbors() {
 
       <div className="card" style={{ padding: '1rem', marginBottom: '1rem' }}>
         <div className="playbook-filter-row">
-          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} title={t('Show only Harbors whose name, platform or ID contains this text.')} placeholder={t('Search by name, platform, or ID...')} />
+          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} title={t('Show only Harbors whose name, platform or ID contains this text.')} aria-label={t('Search by name, platform, or ID...')} placeholder={t('Search by name, platform, or ID...')} />
           <select aria-label={t('All statuses')} title={t('Show Harbors with any connection status, or only one.')} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
             <option value="all">{t('All statuses')}</option>
             <option value="Connected">{t('Connected')}</option>
