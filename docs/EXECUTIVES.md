@@ -97,7 +97,7 @@ and the person whose message raised it. Each of them may approve only an act the
 | Approve | The act runs once, as the approving person |
 | Approve and allow from now on | The act runs, and the executive gets the authority item that would have covered it. Needs your password again |
 | Deny, with an optional reason | Nothing runs. The executive reads the reason |
-| Snooze | The item leaves Needs You for a while |
+| Snooze | The item leaves Needs You for a while. It stays under Put aside, where it can be brought back (`armada inbox --snoozed`) |
 
 A proposal waits until somebody answers it. When the branch, the mission run or the definition it was based on has moved
 on, approving it runs nothing and it becomes `Stale`. From the CLI: `armada inbox answer aap_abc123 approve`, or

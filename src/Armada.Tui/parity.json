@@ -4759,6 +4759,14 @@
     },
     {
       "kind": "api",
+      "key": "getSnoozedInbox",
+      "status": "implemented",
+      "tui": "ArmadaClient.GetSnoozedInboxAsync",
+      "workstream": "W0.2",
+      "notes": "Needs-you inbox"
+    },
+    {
+      "kind": "api",
       "key": "getStageOutcome",
       "status": "implemented",
       "tui": "ArmadaClient.StageOutcomes.GetAsync",

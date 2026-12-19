@@ -19587,7 +19587,11 @@
         "The people of this office can read this conversation and write in it. Only you can change it.": "Las personas de esta oficina pueden leer esta conversación y escribir en ella. Solo tú puedes cambiarla.",
         "The people of this office can read it and write in it.": "Las personas de esta oficina pueden leerla y escribir en ella.",
         "Shared by {{name}}": "Compartida por {{name}}",
-        "This conversation was not found. It was deleted, or is no longer shared with you.": "No se encontró esta conversación. Se eliminó o ya no se comparte contigo."
+        "This conversation was not found. It was deleted, or is no longer shared with you.": "No se encontró esta conversación. Se eliminó o ya no se comparte contigo.",
+        "Select several": "Seleccionar varios",
+        "Put aside ({{count}})": "Apartados ({{count}})",
+        "Run this mission again from the start.": "Ejecuta esta misión de nuevo desde el principio.",
+        "Requests are approved one at a time, so that each is read.": "Las solicitudes se aprueban de una en una, para que se lea cada una."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -38717,7 +38721,11 @@
         "The people of this office can read this conversation and write in it. Only you can change it.": "此办公室的人可以阅读此对话并在其中写入。只有你可以更改它。",
         "The people of this office can read it and write in it.": "此办公室的人可以阅读它并在其中写入。",
         "Shared by {{name}}": "由 {{name}} 共享",
-        "This conversation was not found. It was deleted, or is no longer shared with you.": "找不到此对话。它已被删除，或不再与你共享。"
+        "This conversation was not found. It was deleted, or is no longer shared with you.": "找不到此对话。它已被删除，或不再与你共享。",
+        "Select several": "选择多项",
+        "Put aside ({{count}})": "已搁置（{{count}}）",
+        "Run this mission again from the start.": "从头重新运行此任务。",
+        "Requests are approved one at a time, so that each is read.": "请求需逐一批准，以确保每项都被阅读。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -57825,7 +57833,11 @@
         "The people of this office can read this conversation and write in it. Only you can change it.": "此辦公室的人可以閱讀此對話並在其中撰寫。只有你可以變更它。",
         "The people of this office can read it and write in it.": "此辦公室的人可以閱讀它並在其中撰寫。",
         "Shared by {{name}}": "由 {{name}} 共用",
-        "This conversation was not found. It was deleted, or is no longer shared with you.": "找不到此對話。它已被刪除，或不再與你共用。"
+        "This conversation was not found. It was deleted, or is no longer shared with you.": "找不到此對話。它已被刪除，或不再與你共用。",
+        "Select several": "選擇多項",
+        "Put aside ({{count}})": "已擱置（{{count}}）",
+        "Run this mission again from the start.": "從頭重新執行此任務。",
+        "Requests are approved one at a time, so that each is read.": "請求需逐一核准，以確保每項都被閱讀。"
       },
       "sections": {}
     },
@@ -76918,7 +76930,11 @@
         "The people of this office can read this conversation and write in it. Only you can change it.": "呢個辦公室嘅人可以睇呢個對話，亦可以喺入面寫。淨係你可以更改。",
         "The people of this office can read it and write in it.": "呢個辦公室嘅人可以睇，亦可以喺入面寫。",
         "Shared by {{name}}": "由 {{name}} 分享",
-        "This conversation was not found. It was deleted, or is no longer shared with you.": "搵唔到呢個對話。佢已經刪除咗，或者唔再同你分享。"
+        "This conversation was not found. It was deleted, or is no longer shared with you.": "搵唔到呢個對話。佢已經刪除咗，或者唔再同你分享。",
+        "Select several": "揀多項",
+        "Put aside ({{count}})": "擱置咗（{{count}}）",
+        "Run this mission again from the start.": "由頭再行一次呢個任務。",
+        "Requests are approved one at a time, so that each is read.": "請求要逐個批准，等每個都有人睇過。"
       },
       "sections": {}
     },
@@ -96017,7 +96033,11 @@
         "The people of this office can read this conversation and write in it. Only you can change it.": "このオフィスの人はこの会話を読み、書き込めます。変更できるのはあなただけです。",
         "The people of this office can read it and write in it.": "このオフィスの人が読み、書き込めます。",
         "Shared by {{name}}": "{{name}} が共有",
-        "This conversation was not found. It was deleted, or is no longer shared with you.": "この会話が見つかりません。削除されたか、あなたとの共有が終わりました。"
+        "This conversation was not found. It was deleted, or is no longer shared with you.": "この会話が見つかりません。削除されたか、あなたとの共有が終わりました。",
+        "Select several": "複数を選択",
+        "Put aside ({{count}})": "後回しにした項目（{{count}}）",
+        "Run this mission again from the start.": "このミッションを最初からやり直します。",
+        "Requests are approved one at a time, so that each is read.": "依頼は一件ずつ承認します。それぞれを読むためです。"
       },
       "sections": {}
     },
@@ -115112,7 +115132,11 @@
         "The people of this office can read this conversation and write in it. Only you can change it.": "Die Personen dieses Büros können diese Unterhaltung lesen und darin schreiben. Nur Sie können sie ändern.",
         "The people of this office can read it and write in it.": "Die Personen dieses Büros können sie lesen und darin schreiben.",
         "Shared by {{name}}": "Geteilt von {{name}}",
-        "This conversation was not found. It was deleted, or is no longer shared with you.": "Diese Unterhaltung wurde nicht gefunden. Sie wurde gelöscht oder wird nicht mehr mit Ihnen geteilt."
+        "This conversation was not found. It was deleted, or is no longer shared with you.": "Diese Unterhaltung wurde nicht gefunden. Sie wurde gelöscht oder wird nicht mehr mit Ihnen geteilt.",
+        "Select several": "Mehrere auswählen",
+        "Put aside ({{count}})": "Zurückgestellt ({{count}})",
+        "Run this mission again from the start.": "Diese Mission noch einmal von vorn ausführen.",
+        "Requests are approved one at a time, so that each is read.": "Anfragen werden einzeln genehmigt, damit jede gelesen wird."
       },
       "sections": {}
     },
@@ -134205,7 +134229,11 @@
         "The people of this office can read this conversation and write in it. Only you can change it.": "Les personnes de ce bureau peuvent lire cette conversation et y écrire. Vous seul pouvez la modifier.",
         "The people of this office can read it and write in it.": "Les personnes de ce bureau peuvent la lire et y écrire.",
         "Shared by {{name}}": "Partagée par {{name}}",
-        "This conversation was not found. It was deleted, or is no longer shared with you.": "Cette conversation est introuvable. Elle a été supprimée ou n'est plus partagée avec vous."
+        "This conversation was not found. It was deleted, or is no longer shared with you.": "Cette conversation est introuvable. Elle a été supprimée ou n'est plus partagée avec vous.",
+        "Select several": "Sélectionner plusieurs éléments",
+        "Put aside ({{count}})": "Mis de côté ({{count}})",
+        "Run this mission again from the start.": "Relancer cette mission depuis le début.",
+        "Requests are approved one at a time, so that each is read.": "Les demandes s'approuvent une par une, pour que chacune soit lue."
       },
       "sections": {}
     },
@@ -153298,7 +153326,11 @@
         "The people of this office can read this conversation and write in it. Only you can change it.": "Le persone di questo ufficio possono leggere questa conversazione e scriverci. Solo tu puoi modificarla.",
         "The people of this office can read it and write in it.": "Le persone di questo ufficio possono leggerla e scriverci.",
         "Shared by {{name}}": "Condivisa da {{name}}",
-        "This conversation was not found. It was deleted, or is no longer shared with you.": "Questa conversazione non è stata trovata. È stata eliminata o non è più condivisa con te."
+        "This conversation was not found. It was deleted, or is no longer shared with you.": "Questa conversazione non è stata trovata. È stata eliminata o non è più condivisa con te.",
+        "Select several": "Seleziona più elementi",
+        "Put aside ({{count}})": "Messi da parte ({{count}})",
+        "Run this mission again from the start.": "Esegui di nuovo questa missione dall'inizio.",
+        "Requests are approved one at a time, so that each is read.": "Le richieste si approvano una alla volta, così ognuna viene letta."
       },
       "sections": {}
     }

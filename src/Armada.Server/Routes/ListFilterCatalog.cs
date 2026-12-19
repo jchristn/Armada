@@ -155,7 +155,7 @@ namespace Armada.Server.Routes
                 Post("/conversations/{id}/work/enumerate", query, "status", "order"),
                 Post("/conversations/{id}/work/{workId}/missions/enumerate", query, "order"),
                 Post("/conversations/{id}/work/{workId}/targets/enumerate", query),
-                Post("/inbox/enumerate", query),
+                Post("/inbox/enumerate", query, "status").Statuses<InboxStatusEnum>(),
                 Post("/lineages/enumerate", typeof(LineageEnumerateRequest), With(new string[] { "*", "status" }, _Dates)),
                 Pair("/lineages/{id}/timeline", query),
                 Post("/consults/enumerate", typeof(ConsultEnumerateRequest), With(new string[] { "*", "lineageId", "status" }, _Dates)),

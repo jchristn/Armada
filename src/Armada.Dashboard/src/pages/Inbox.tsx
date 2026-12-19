@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { answerInboxItem, apiErrorMessage, dismissInboxNotices, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, retryMissionLanding } from 'armada-ai-client';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { answerInboxItem, apiErrorMessage, dismissInboxNotices, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, getSnoozedInbox, retryMissionLanding } from 'armada-ai-client';
 import { copyToClipboard } from '../components/shared/CopyButton';
 import { blackBoxAskHref, blackBoxAskPrompt, blackBoxAskState, blackBoxErrorStatus } from '../lib/blackbox';
 import type { InboxItem, InboxSeverity } from 'armada-ai-client/types/models';
@@ -17,7 +17,7 @@ import { useAutoRefresh } from '../lib/useAutoRefresh';
 import { inboxItemDetail, inboxItemTitle } from '../lib/deploymentApprovalLabel';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { CLI_PERMISSION_EVENT_PREFIX } from '../lib/cliPermissions';
-import PendingApprovals, { isCardItem } from '../components/approvals/PendingApprovals';
+import { isCardItem, RequestCard } from '../components/approvals/PendingApprovals';
 import CliPermissionCountdown from '../components/cliPermissions/CliPermissionCountdown';
 import EmployeeRef from '../components/employees/EmployeeRef';
 import KeyExpiryNote from '../components/registries/KeyExpiryNote';
@@ -25,9 +25,11 @@ import ModelAlertActions from '../components/ModelAlertActions';
 import { DELIVERY_KIND_TEXT, DELIVERY_TIERS } from '../lib/deliveryPreferences';
 import AnsweredItemNote from '../components/inbox/AnsweredItemNote';
 import FeedbackItemCard, { isFeedbackItem } from '../components/inbox/FeedbackItemCard';
-import InboxGroup from '../components/inbox/InboxGroup';
+import InboxAside from '../components/inbox/InboxAside';
+import InboxGroup, { AnswerAllButton, sharedAnswer } from '../components/inbox/InboxGroup';
+import SnoozeButton from '../components/approvals/SnoozeButton';
 import { FEEDBACK_EVENT_PREFIXES } from '../lib/feedback';
-import { APPROVAL_KINDS, INBOX_KINDS, inboxActionLabel, groupInbox, inboxItemKey, NOTICE_KINDS, splitInboxTiers } from '../lib/inboxKinds';
+import { APPROVAL_KINDS, INBOX_KINDS, inboxActionLabel, groupInbox, inboxItemKey, isNotice, NOTICE_KINDS, splitInboxTiers } from '../lib/inboxKinds';
 
 
 function severityColor(severity: InboxSeverity): string {
@@ -38,12 +40,19 @@ function severityColor(severity: InboxSeverity): string {
 
 /** Unread alerts previewed under Recent alerts; the rest are in the notification panel. */
 const RECENT_ALERT_LIMIT = 8;
+/** Decisions shown at first. Each card reads its own request, so a long list opens in steps. */
+const DECISION_STEP = 10;
 
 export default function Inbox() {
   const navigate = useNavigate();
   const { t, formatRelativeTime, formatDateTime } = useLocale();
   const { notifications, unreadCount, markRead, markAllRead, pushToast } = useNotifications();
   const [items, setItems] = useState<InboxItem[]>([]);
+  // What the person put aside; it is not in the list and not in the counts.
+  const [aside, setAside] = useState<InboxItem[]>([]);
+  // Keys of the items picked to be handled together, or null outside of that mode.
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const [limit, setLimit] = useState(DECISION_STEP);
   // The first load has finished; until then the counts are unknown (not 0). Refreshes keep the shown values.
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
@@ -64,6 +73,7 @@ export default function Inbox() {
     } finally {
       setLoaded(true);
     }
+    getSnoozedInbox().then((list) => setAside(list ?? [])).catch(() => setAside([]));
   }
 
   useEffect(() => { load(); }, []);
@@ -86,7 +96,8 @@ export default function Inbox() {
     setParams(next, { replace: true });
   }
   const { decisions: approvals, problems: interventions, notices } = useMemo(() => splitInboxTiers(listed), [listed]);
-  const cards = useMemo(() => approvals.filter(isCardItem), [approvals]);
+  const entries = useMemo(() => groupInbox(approvals), [approvals]);
+  const pickedItems = useMemo(() => listed.filter((item) => item.id && picked?.includes(item.id)), [listed, picked]);
 
   // A link from a notification or another page points at one item: bring it into view once, and mark it.
   const wanted = params.get('item');
@@ -98,6 +109,9 @@ export default function Inbox() {
 
   // The card that was answered goes away with the button that had the focus: go on at the top of what is left.
   const listRef = useRef<HTMLDivElement>(null);
+  const selectable = listed.filter((item) => item.id && !isNotice(item));
+  // An item that a link points at is shown, however far down it waits.
+  const entriesShown = Math.max(limit, entries.findIndex((group) => group.some(isWanted)) + 1);
   async function acted() {
     await load();
     window.setTimeout(() => {
@@ -125,6 +139,18 @@ export default function Inbox() {
       setError(apiErrorMessage(err, t('Landing failed.')));
     }
     void load();
+  }
+
+  async function restart(item: InboxItem) {
+    setAnswering(item.id ?? null);
+    try {
+      await answerInboxItem(item.id as string, { option: 'restart' });
+      pushToast('success', t('Answered "{{title}}".', { title: inboxItemTitle(t, item) }));
+    } catch (err: unknown) {
+      setError(apiErrorMessage(err, t('The answer could not be sent.')));
+    }
+    setAnswering(null);
+    void acted();
   }
 
   // What a wake raised holds its standing order until a person answers: resume puts it back on its schedule, pause stops it.
@@ -182,7 +208,8 @@ export default function Inbox() {
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <div style={{ minWidth: 0, flex: '1 1 240px' }}>
-            <strong>{inboxItemTitle(t, item)}</strong>
+            <strong><Link className="inbox-title-link" to={item.href} onClick={(e) => e.stopPropagation()}>{inboxItemTitle(t, item)}</Link></strong>
+            {item.waitingSinceUtc && <span className="text-dim inbox-since" title={formatDateTime(item.waitingSinceUtc)}> {formatRelativeTime(item.waitingSinceUtc)}</span>}
             {item.kind === INBOX_KINDS.landingFailed ? (
               <pre className="text-dim inbox-failure-reason" style={{ margin: '0.2rem 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'monospace', fontSize: '0.85em' }}>{inboxItemDetail(t, item)}</pre>
             ) : (
@@ -211,6 +238,9 @@ export default function Inbox() {
               {t(item.severity)}
             </span>
             {item.timeoutDecision && <CliPermissionCountdown expiresUtc={item.expiresUtc} active timeoutDecision={item.timeoutDecision} />}
+            {item.kind === INBOX_KINDS.failed && item.id && item.options?.includes('restart') && (
+              <button type="button" className="btn btn-sm btn-primary" disabled={answering === item.id} onClick={(e) => { e.stopPropagation(); void restart(item); }} title={t('Run this mission again from the start.')}>{t('Restart')}</button>
+            )}
             {item.kind === INBOX_KINDS.landingFailed && item.entityId && (
               <button
                 type="button"
@@ -289,20 +319,35 @@ export default function Inbox() {
                 {inboxActionLabel(t, item)}
               </button>
             )}
+            {!isNotice(item) && item.id && <span onClick={(e) => e.stopPropagation()}><SnoozeButton itemId={item.id} onSnoozed={() => { void acted(); }} /></span>}
           </div>
         </div>
       </div>
     );
   }
 
+  // While several are picked, each item stands beside its checkbox.
+  function pickable(item: InboxItem, index: number, node: ReactNode) {
+    if (!picked || !item.id) return node;
+    const id = item.id;
+    return (
+      <div key={inboxItemKey(item, index)} className="inbox-pick">
+        <input type="checkbox" checked={picked.includes(id)} aria-label={t('Select {{title}}', { title: inboxItemTitle(t, item) })} onChange={(e) => setPicked(e.target.checked ? [...picked, id] : picked.filter((other) => other !== id))} />
+        {node}
+      </div>
+    );
+  }
+
   // Several items of one kind from one piece of work stand under one line.
-  function renderList(list: InboxItem[], render: (item: InboxItem, index: number) => ReactNode, openGroups = false) {
-    return groupInbox(list).map((group, index) => (group.length === 1 ? render(group[0], index) : (
-      <InboxGroup key={group[0].groupKey} items={group} open={openGroups || group.some(isWanted)} onChanged={() => { void acted(); }}>{group.map(render)}</InboxGroup>
+  function renderList(groups: InboxItem[][], renderOne: (item: InboxItem, index: number) => ReactNode, openGroups = false) {
+    const render = (item: InboxItem, index: number) => pickable(item, index, renderOne(item, index));
+    return groups.map((group, index) => (group.length === 1 ? render(group[0], index) : (
+      <InboxGroup key={group[0].groupKey} items={group} open={(openGroups && group.length <= DECISION_STEP) || group.some(isWanted) || (!!picked && group.length <= DECISION_STEP)} onChanged={() => { void acted(); }}>{group.map(render)}</InboxGroup>
     )));
   }
 
   function renderDecision(item: InboxItem, index: number) {
+    if (isCardItem(item)) return <div key={inboxItemKey(item, index)} id={isWanted(item) ? `item-${wanted}` : undefined}><RequestCard item={item} onChanged={() => { void acted(); }} /></div>;
     if (isFeedbackItem(item)) return <FeedbackItemCard key={inboxItemKey(item, index)} item={item} highlighted={isWanted(item)} onChanged={() => { void acted(); }} />;
     return renderItem(item, index);
   }
@@ -319,6 +364,7 @@ export default function Inbox() {
         subtitle={t('Everything across the fleet that is waiting on a decision or intervention from you.')}
         actions={(
           <>
+            {listed.length > 1 && <button type="button" className="btn btn-sm" aria-pressed={!!picked} onClick={() => setPicked(picked ? null : [])}>{picked ? t('Done') : t('Select several')}</button>}
             <AutoRefreshSelect seconds={refreshSeconds} onChange={setRefreshSeconds} />
             <RefreshButton onRefresh={load} title={t('Reload everything waiting on you from the server now.')} />
           </>
@@ -350,6 +396,21 @@ export default function Inbox() {
         </div>
       </div>
 
+      {picked && (
+        <div className="inbox-bulk" role="group" aria-label={t('Select several')}>
+          <strong aria-live="polite">{t('{{count}} selected', { count: pickedItems.length })}</strong>
+          <button type="button" className="btn btn-sm" onClick={() => setPicked(selectable.map((item) => item.id as string))}>{t('Select all')}</button>
+          {pickedItems.length > 0 && (
+            <>
+              <button type="button" className="btn btn-sm" onClick={() => setPicked([])}>{t('Clear selection')}</button>
+              <AnswerAllButton items={pickedItems} onChanged={() => { setPicked([]); void acted(); }} />
+              <SnoozeButton itemId={pickedItems.map((item) => item.id as string)} onSnoozed={() => { setPicked([]); void acted(); }} />
+            </>
+          )}
+          {pickedItems.length > 0 && !sharedAnswer(pickedItems) && <span className="text-dim">{t('Requests are approved one at a time, so that each is read.')}</span>}
+        </div>
+      )}
+
       <div ref={listRef}>
       {!loaded ? (
         <LoadingIndicator compact label={t('Loading...')} />
@@ -366,8 +427,8 @@ export default function Inbox() {
             <section aria-label={t('Waiting for your approval')} style={{ marginBottom: '1rem' }}>
               <h2 tabIndex={-1} data-inbox-heading style={{ fontSize: '1rem', margin: '0 0 0.5rem' }} title={t('Requests that cannot continue until you approve or deny them, such as review gates, deployments and captain tool permissions.')}>{t('Waiting for your approval')} ({approvals.length})</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                {cards.length > 0 && <PendingApprovals items={cards} onChanged={() => { void acted(); }} />}
-                {renderList(approvals.filter((item) => !isCardItem(item)), renderDecision, true)}
+                {renderList(entries.slice(0, entriesShown), renderDecision, true)}
+                {entries.length > entriesShown && <button type="button" className="btn btn-sm" onClick={() => setLimit(entriesShown + DECISION_STEP)}>{t('Show more ({{count}} left)', { count: entries.slice(entriesShown).flat().length })}</button>}
               </div>
             </section>
           )}
@@ -375,7 +436,7 @@ export default function Inbox() {
             <section aria-label={t('Needs intervention')}>
               <h2 tabIndex={-1} data-inbox-heading style={{ fontSize: '1rem', margin: '0 0 0.5rem' }} title={t('Problems Armada could not resolve on its own, such as failed missions, failed landings or merges, and stalled captains.')}>{t('Needs intervention')} ({interventions.length})</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                {renderList(interventions, renderItem)}
+                {renderList(groupInbox(interventions), renderItem)}
               </div>
             </section>
           )}
@@ -393,6 +454,8 @@ export default function Inbox() {
         </>
       )}
       </div>
+
+      <InboxAside items={aside} onChanged={() => { void load(); }} />
 
       {unreadAlerts.length > 0 && (
         <div style={{ marginTop: '1.5rem' }}>

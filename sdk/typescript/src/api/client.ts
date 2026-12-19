@@ -2793,6 +2793,9 @@ export const removeOfficeMember = (id: string, userId: string) => del<void>(offi
 // Needs-you inbox
 export const getInbox = () => enumerateEvery<InboxItem>('/api/v1/inbox/enumerate');
 
+/** What the caller put aside and did not come back yet; getInbox leaves it out. */
+export const getSnoozedInbox = () => enumerateEvery<InboxItem>('/api/v1/inbox/enumerate', { Status: 'Snoozed' });
+
 /** The answers an item takes, and for a proposal what approving it would allow. `id` is the item's entityId. */
 export const getInboxItem = (id: string, opts?: RequestOptions) => get<InboxItemDetail>(`/api/v1/inbox/${encodeURIComponent(id)}`, opts);
 

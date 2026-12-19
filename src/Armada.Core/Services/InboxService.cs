@@ -82,7 +82,8 @@ namespace Armada.Core.Services
         /// <summary>
         /// Read one page of the inbox. Each kind is read from its own source one page at a time (missions, merge entries,
         /// and deployments are paged and counted in the database under the caller's scope), and the kinds follow
-        /// <see cref="KindOrder"/>, newest first within a kind. TotalRecords is the exact count across kinds.
+        /// <see cref="KindOrder"/>, newest first within a kind. TotalRecords is the exact count across kinds. With the Status
+        /// <see cref="InboxStatusEnum.Snoozed"/> the page holds what the caller put aside instead.
         /// </summary>
         /// <param name="auth">Caller authentication context, used to scope inbox items to the caller.</param>
         /// <param name="query">Paging query.</param>
@@ -93,7 +94,8 @@ namespace Armada.Core.Services
         {
             if (auth == null) throw new ArgumentNullException(nameof(auth));
             if (query == null) throw new ArgumentNullException(nameof(query));
-            return await SectionedPaging.PageAsync(query, await BuildSectionsAsync(auth, null, token).ConfigureAwait(false), token).ConfigureAwait(false);
+            bool aside = String.Equals(query.Status, nameof(InboxStatusEnum.Snoozed), StringComparison.OrdinalIgnoreCase);
+            return await SectionedPaging.PageAsync(query, await (aside ? BuildAsideAsync(auth, token) : BuildSectionsAsync(auth, null, token)).ConfigureAwait(false), token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -168,10 +170,38 @@ namespace Armada.Core.Services
 
         private const int _BacklogPages = 4;
 
-        private async Task<List<PagedSection<InboxItem>>> BuildSectionsAsync(AuthContext auth, HashSet<string>? kinds, CancellationToken token)
+        // What a person put aside is a handful, so it is read from the same sources and picked out by its ids.
+        private async Task<List<PagedSection<InboxItem>>> BuildAsideAsync(AuthContext auth, CancellationToken token)
         {
             List<PagedSection<InboxItem>> sections = new List<PagedSection<InboxItem>>();
-            HashSet<string> away = String.IsNullOrEmpty(auth.UserId) ? new HashSet<string>() : await _Database.InboxSnoozes.ReadActiveKindsAsync(auth.UserId, DateTime.UtcNow, token).ConfigureAwait(false);
+            if (String.IsNullOrEmpty(auth.UserId)) return sections;
+            HashSet<string> away = await _Database.InboxSnoozes.ReadActiveKindsAsync(auth.UserId, DateTime.UtcNow, token).ConfigureAwait(false);
+            foreach (string kind in KindOrder.Where(away.Contains))
+            {
+                HashSet<string> ids = await _Database.InboxSnoozes.ReadActiveIdsAsync(auth.UserId, kind, DateTime.UtcNow, token).ConfigureAwait(false);
+                List<PagedSection<InboxItem>> sources = await BuildSectionsAsync(auth, new HashSet<string>(StringComparer.Ordinal) { kind }, token, true).ConfigureAwait(false);
+                sections.Add(MemorySection(new HashSet<string>(), kind, async inner =>
+                {
+                    List<InboxItem> found = new List<InboxItem>();
+                    EnumerationQuery query = new EnumerationQuery(500);
+                    EnumerationResult<InboxItem> page;
+                    do
+                    {
+                        page = await SectionedPaging.PageAsync(query, sources, inner).ConfigureAwait(false);
+                        found.AddRange(page.Objects.Where(item => item.EntityId != null && ids.Contains(item.EntityId)));
+                    }
+                    while (found.Count < ids.Count && query.MoveNext(page));
+                    return found;
+                }));
+            }
+
+            return sections;
+        }
+
+        private async Task<List<PagedSection<InboxItem>>> BuildSectionsAsync(AuthContext auth, HashSet<string>? kinds, CancellationToken token, bool withSnoozed = false)
+        {
+            List<PagedSection<InboxItem>> sections = new List<PagedSection<InboxItem>>();
+            HashSet<string> away = withSnoozed || String.IsNullOrEmpty(auth.UserId) ? new HashSet<string>() : await _Database.InboxSnoozes.ReadActiveKindsAsync(auth.UserId, DateTime.UtcNow, token).ConfigureAwait(false);
             foreach (string kind in KindOrder)
             {
                 if (kinds != null && !kinds.Contains(kind)) continue;
