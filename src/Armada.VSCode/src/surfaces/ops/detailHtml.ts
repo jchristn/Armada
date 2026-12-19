@@ -165,6 +165,7 @@ export function renderDetailHtml(page: DetailPage, nonce: string): string {
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${escapeHtml(page.title)}</title>
 <style>
 body { font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); color: var(--vscode-foreground); padding: 0 20px 24px; line-height: 1.5; overflow-wrap: anywhere; }
 header { padding-top: 16px; }
@@ -179,6 +180,7 @@ h2 { font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.04em; color
 .text.warn { border-left-color: var(--vscode-charts-yellow); }
 .subtitle { color: var(--vscode-descriptionForeground); font-size: 0.92em; }
 a { color: var(--vscode-textLink-foreground); text-decoration: none; cursor: pointer; }
+ul.list a, .subtitle a, .prose a { text-decoration: underline; }
 a:hover { text-decoration: underline; color: var(--vscode-textLink-activeForeground); }
 h1:focus { outline: none; }
 a:focus-visible, button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px; }
@@ -206,9 +208,10 @@ ul.list .detail { margin-top: 2px; }
 ul.list li { overflow-wrap: anywhere; padding: 4px 0; border-bottom: 1px solid var(--vscode-widget-border, transparent); }
 .pill { font-size: 0.72rem; font-weight: 600; padding: 1px 8px; border-radius: 10px; white-space: nowrap; border: 1px solid; vertical-align: middle; }
 .pill.info { color: var(--vscode-charts-blue); border-color: var(--vscode-charts-blue); }
-.pill.ok { color: var(--vscode-testing-iconPassed); border-color: var(--vscode-testing-iconPassed); }
-.pill.warn { color: var(--vscode-charts-yellow); border-color: var(--vscode-charts-yellow); }
-.pill.error { color: var(--vscode-errorForeground); border-color: var(--vscode-errorForeground); }
+/* The charts' colors are made for shapes. Mixed with the text color they can be read as words on a light page too. */
+.pill.ok { color: color-mix(in srgb, var(--vscode-testing-iconPassed) 40%, var(--vscode-foreground)); border-color: var(--vscode-testing-iconPassed); }
+.pill.warn { color: color-mix(in srgb, var(--vscode-charts-yellow) 55%, var(--vscode-foreground)); border-color: var(--vscode-charts-yellow); }
+.pill.error { color: color-mix(in srgb, var(--vscode-errorForeground) 60%, var(--vscode-foreground)); border-color: var(--vscode-errorForeground); }
 .pill.muted { color: var(--vscode-descriptionForeground); border-color: var(--vscode-descriptionForeground); }
 .progress { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--vscode-progressBar-background, var(--vscode-panel-border)); opacity: 0.9; max-width: 560px; }
 .bars { max-width: 760px; }
@@ -225,7 +228,7 @@ ul.list li { overflow-wrap: anywhere; padding: 4px 0; border-bottom: 1px solid v
 </style>
 </head>
 <body>
-<div id="content">${renderDetailContent(page)}</div>
+<main id="content">${renderDetailContent(page)}</main>
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();
 document.addEventListener('click', (event) => {

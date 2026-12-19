@@ -115,6 +115,12 @@ export function ActionBar({ children }: { children: ReactNode }) {
   return <View style={styles.actions}>{children}</View>;
 }
 
+/** What deletes or ends the record: at the end of the page, under a line, so no thumb meets it on the way to the other actions. */
+export function DangerActions({ children }: { children: ReactNode }) {
+  const { colors } = useTheme();
+  return <View style={[styles.danger, { borderTopColor: colors.border }]} testID="danger-actions">{children}</View>;
+}
+
 /** The dashboard's "View JSON": the raw record, pretty-printed and selectable. */
 export function JsonSheet({ open, title, data, onClose }: { open: boolean; title: string; data: unknown; onClose: () => void }) {
   const { t } = useLocale();
@@ -143,5 +149,6 @@ const styles = StyleSheet.create({
   cardTitle: { marginHorizontal: spacing.lg, marginBottom: spacing.sm, textTransform: 'uppercase' },
   card: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', marginHorizontal: spacing.md },
   textCard: { padding: spacing.md },
+  danger: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginHorizontal: spacing.md, marginTop: spacing.md, paddingTop: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginHorizontal: spacing.md, marginBottom: spacing.lg },
 });

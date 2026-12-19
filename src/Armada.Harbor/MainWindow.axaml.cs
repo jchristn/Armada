@@ -483,9 +483,10 @@ namespace Armada.Harbor
             {
                 string? command = HarborRuntimeDetector.CommandFor(Enum.Parse<Armada.Core.Enums.AgentRuntimeEnum>(runtime.Name));
                 if (command == null) continue;
-                if (runtime.Available) available.Add(runtime.Name);
-                else missing.Add(runtime.Name + " (" + command + ")");
-                details.Add(runtime.Name + ": " + (runtime.Detail ?? (runtime.Available ? "found" : "not found")));
+                string name = Armada.Runtimes.Logins.RuntimeLoginLocalInventory.RuntimeNameOf(runtime.Name);
+                if (runtime.Available) available.Add(name);
+                else missing.Add(name + " (" + command + ")");
+                details.Add(name + ": " + (runtime.Detail ?? (runtime.Available ? "found" : "not found")));
             }
 
             string summary = "Agents this computer can run: " + (available.Count > 0 ? String.Join(", ", available) : "none") + "."

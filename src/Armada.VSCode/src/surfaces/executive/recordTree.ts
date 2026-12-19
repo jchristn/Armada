@@ -43,6 +43,17 @@ export function toneIcon(icon: string, tone: BadgeTone): vscode.ThemeIcon {
   return color ? new vscode.ThemeIcon(icon, new vscode.ThemeColor(color)) : new vscode.ThemeIcon(icon);
 }
 
+/**
+ * Names a row for a screen reader: its label and its state. Without this a row with a plain text tooltip is read as the
+ * tooltip alone, which leaves out what the row is and where it stands.
+ */
+export function speak(item: vscode.TreeItem): vscode.TreeItem {
+  const label = typeof item.label === 'string' ? item.label : item.label?.label ?? '';
+  const more = typeof item.tooltip === 'string' && item.tooltip !== label ? item.tooltip : '';
+  item.accessibilityInformation = { label: [label, typeof item.description === 'string' ? item.description : '', more].filter(Boolean).join('. ').replace(/\s*\n+\s*/g, ' ') };
+  return item;
+}
+
 /** The words of a list's own rows, as catalog keys. `failed` takes {{error}}. */
 export interface RecordTreeText {
   empty: string;

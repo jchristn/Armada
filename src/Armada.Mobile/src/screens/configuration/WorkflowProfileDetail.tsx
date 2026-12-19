@@ -9,7 +9,7 @@ import type {
 } from 'armada-ai-client/types/models';
 import { blankInputReference, blankWorkflowEnvironment, WORKFLOW_INPUT_PROVIDERS } from '@dashboard/lib/configuration';
 import { buildWorkflowProfileDuplicatePayload } from '@dashboard/lib/duplicates';
-import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet } from '../../components/resource/DetailParts';
+import { ActionBar, DangerActions, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet } from '../../components/resource/DetailParts';
 import { FormSheet, str } from '../../components/resource/FormSheet';
 import { ResourceRow, useConfirm } from '../../components/resource/ResourceRow';
 import { resourceStyles } from '../../components/resource/styles';
@@ -150,7 +150,6 @@ export function WorkflowProfileDetailView({ id, embedded, onDeleted, onChanged }
         <Button label={t('Preview for vessel')} variant="secondary" style={resourceStyles.action} onPress={() => setPreviewOpen(true)} testID="workflow-preview" />
         {canManage ? <Button label={t('Duplicate|verb')} variant="ghost" style={resourceStyles.action} onPress={() => void duplicate()} /> : null}
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
-        {canManage ? <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} /> : null}
       </ActionBar>
 
       {validation ? (
@@ -272,6 +271,7 @@ export function WorkflowProfileDetailView({ id, embedded, onDeleted, onChanged }
           setPreviewOpen(false);
         }}
       />
+      {canManage ? <DangerActions><Button label={t('Delete')} variant="dangerQuiet" style={resourceStyles.action} onPress={remove} /></DangerActions> : null}
       <JsonSheet open={jsonOpen} title={p.name} data={p} onClose={() => setJsonOpen(false)} />
       {dialog}
     </DetailBody>

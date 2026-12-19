@@ -43,8 +43,8 @@ export function inboxShow(show: string | undefined, tier?: string): InboxShow {
 }
 
 const TIERS: readonly { tier: Tier; title: string; testID: string }[] = [
-  { tier: 'Decision', title: 'Waiting for your answer', testID: 'inbox-decisions' },
-  { tier: 'Problem', title: 'Problems to fix', testID: 'inbox-problems' },
+  { tier: 'Decision', title: 'Waiting for your approval', testID: 'inbox-decisions' },
+  { tier: 'Problem', title: 'Needs intervention', testID: 'inbox-problems' },
   { tier: 'Notice', title: 'Good to know', testID: 'inbox-notices' },
 ];
 

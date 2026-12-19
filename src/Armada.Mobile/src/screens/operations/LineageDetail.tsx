@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { closeLineage, getLineage } from 'armada-ai-client';
 import { FREEZES_PATH, GUARD_TEXT } from '@dashboard/lib/freezes';
-import { lineageHref, lineageSteps, ROOT_KIND_TEXT, rootHref, type LineageStep } from '@dashboard/lib/lineages';
+import { askedText, lineageHref, lineageSteps, ROOT_KIND_TEXT, rootHref, type LineageStep } from '@dashboard/lib/lineages';
 import { useNames } from '../../approvals/names';
 import { useAuth } from '../../auth/AuthContext';
 import { statusTone } from '../../components/ask/statusTone';
@@ -73,7 +73,7 @@ export function LineageDetail({ id, embedded }: OperationsDetailProps) {
   return (
     <DetailBody embedded={embedded} refreshing={refreshing} onRefresh={() => void refresh()} testID="lineage-detail">
       {!embedded ? <Stack.Screen options={{ title: t('Lineage') }} /> : null}
-      <DetailHeader title={started} subtitle={lineage.id} badges={<StatusBadge label={t(lineage.state)} tone={statusTone(lineage.state)} />} />
+      <DetailHeader title={askedText(data.missions) ?? t(ROOT_KIND_TEXT[lineage.rootKind] ?? lineage.rootKind)} subtitle={lineage.id} badges={<StatusBadge label={t(lineage.state)} tone={statusTone(lineage.state)} />} />
       <AppText muted style={resourceStyles.pad}>{t('Everything that one piece of work caused, from its start.')}</AppText>
       {hold ? (
         <View>
@@ -83,11 +83,12 @@ export function LineageDetail({ id, embedded }: OperationsDetailProps) {
       ) : null}
       {mayStop && lineage.state !== 'Closed' ? (
         <ActionBar>
-          {lineage.state === 'Open' ? <Button label={t('Freeze')} variant="danger" onPress={() => setFreezing(true)} style={resourceStyles.action} testID="lineage-freeze" /> : null}
+          {lineage.state === 'Open' ? <Button label={t('Freeze')} variant="dangerQuiet" onPress={() => setFreezing(true)} style={resourceStyles.action} testID="lineage-freeze" /> : null}
           <Button label={t('Close')} variant="secondary" onPress={close} accessibilityHint={t('Let nothing new start from this work. What runs now finishes.')} style={resourceStyles.action} testID="lineage-close" />
         </ActionBar>
       ) : null}
       <FieldCard>
+        <Field label={t('Started by')} value={started} onPress={start ? () => go(start) : undefined} testID="lineage-started-by" />
         <Field label={t('Executive')} value={lineage.rootEmployeeId ? names[lineage.rootEmployeeId] ?? lineage.rootEmployeeId : t('None, a person sent it directly')} onPress={lineage.rootEmployeeId ? () => go(`/employees/${encodeURIComponent(lineage.rootEmployeeId!)}`) : undefined} />
         <Field label={t('Work so far')} value={[t('{count, plural, one {# mission} other {# missions}}', { count: rootTotals.missions }), t('{count, plural, one {# answer} other {# answers}}', { count: rootTotals.turns }), t('{count, plural, one {# lineage} other {# lineages}}', { count: rootTotals.lineages })].join(', ')} />
         {lineage.causedByLineageId ? <Field label={t('Caused by')} value={lineage.causedByLineageId} onPress={() => go(lineageHref(lineage.causedByLineageId!))} /> : null}

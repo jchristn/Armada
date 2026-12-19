@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { createSkill, deleteSkill, getSkill, updateSkill } from 'armada-ai-client';
 import type { Skill } from 'armada-ai-client/types/models';
 import { canEdit } from '@dashboard/lib/scoping';
-import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
+import { ActionBar, DangerActions, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
 import { FormSheet } from '../../components/resource/FormSheet';
 import { useConfirm } from '../../components/resource/ResourceRow';
 import { resourceStyles } from '../../components/resource/styles';
@@ -76,7 +76,6 @@ export function SkillDetailView({ id, embedded, onDeleted, onChanged }: SkillDet
       <ActionBar>
         {canManage ? <Button label={t('Edit')} icon="create-outline" style={resourceStyles.action} onPress={() => setEditing(true)} testID="skill-edit" /> : null}
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
-        {canManage ? <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} /> : null}
       </ActionBar>
       <FieldCard>
         <Field label={t('Category')} value={p.category} />
@@ -101,6 +100,7 @@ export function SkillDetailView({ id, embedded, onDeleted, onChanged }: SkillDet
           onChanged?.();
         }}
       />
+      {canManage ? <DangerActions><Button label={t('Delete')} variant="dangerQuiet" style={resourceStyles.action} onPress={remove} /></DangerActions> : null}
       <JsonSheet open={jsonOpen} title={p.name} data={p} onClose={() => setJsonOpen(false)} />
       {dialog}
     </DetailBody>
