@@ -18,6 +18,7 @@ import { useWebSocket } from '../context/WebSocketContext';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import OrganizationCards from '../components/home/OrganizationCards';
 import LatestBriefs from '../components/reports/LatestBriefs';
+import AdminOnly from '../components/shared/AdminOnly';
 import PageHeader from '../components/shared/PageHeader';
 import ErrorModal from '../components/shared/ErrorModal';
 import type { WebSocketMessage } from 'armada-ai-client/types/models';
@@ -49,6 +50,7 @@ import {
   type DashboardStatusData,
   type VoyageProgress,
 } from '../lib/dashboardStatus';
+import { useIsMember } from '../context/MemberContext';
 import { useRuntimeLoginAttention } from '../lib/useRuntimeLoginAttention';
 
 export default function Dashboard() {
@@ -217,7 +219,10 @@ export default function Dashboard() {
 
   // Compute alerts from status data
   const loginAttention = useRuntimeLoginAttention(historyRefresh);
-  const alerts = useMemo(() => [...dashboardAlerts(status), ...runtimeLoginAlerts(loginAttention, t)], [status, loginAttention, t]);
+  const member = useIsMember();
+  const alerts = useMemo(() => member
+    ? dashboardAlerts(status).map((alert) => ({ ...alert, action: t('Ask an executive what to do about it.'), link: '/executives' }))
+    : [...dashboardAlerts(status), ...runtimeLoginAlerts(loginAttention, t)], [member, status, loginAttention, t]);
 
   const totalMissions = useMemo(() => totalMissionCount(status), [status]);
 
@@ -257,28 +262,30 @@ export default function Dashboard() {
         subtitle={t('Overview of fleet health, active missions, and recent activity.')}
         actions={(
           <>
-            <button
-              className="btn btn-sm"
-              onClick={openSetupWizard}
-              title={t('Open the setup wizard: add a repository, choose an agent and ask your first question.')}
-              aria-label={t('Open Setup Wizard')}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="m12 3-1.9 4.8L5 9.7l4.1 2.1L12 17l2.9-5.2L19 9.7l-5.1-1.9Z" />
-                <path d="M5 3v4" />
-                <path d="M3 5h4" />
-                <path d="M19 16v5" />
-                <path d="M16.5 18.5h5" />
-              </svg>
-              <span>{t('Setup Wizard')}</span>
-            </button>
-            <button className="btn btn-primary btn-sm" onClick={() => navigate('/dispatch')} title={t('Open Dispatch to describe work in plain language and send it to a vessel as a voyage.')}>
-              + {t('Dispatch')}
-            </button>
-            <button className="btn btn-primary btn-sm" onClick={() => navigate('/voyages/create')} title={t('Create a voyage by hand: a named batch of missions for one vessel, each with its own title and instructions.')}>
-              + {t('Voyage')}
-            </button>
+            <AdminOnly>
+              <button
+                className="btn btn-sm"
+                onClick={openSetupWizard}
+                title={t('Open the setup wizard: add a repository, choose an agent and ask your first question.')}
+                aria-label={t('Open Setup Wizard')}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m12 3-1.9 4.8L5 9.7l4.1 2.1L12 17l2.9-5.2L19 9.7l-5.1-1.9Z" />
+                  <path d="M5 3v4" />
+                  <path d="M3 5h4" />
+                  <path d="M19 16v5" />
+                  <path d="M16.5 18.5h5" />
+                </svg>
+                <span>{t('Setup Wizard')}</span>
+              </button>
+              <button className="btn btn-primary btn-sm" onClick={() => navigate('/dispatch')} title={t('Open Dispatch to describe work in plain language and send it to a vessel as a voyage.')}>
+                + {t('Dispatch')}
+              </button>
+              <button className="btn btn-primary btn-sm" onClick={() => navigate('/voyages/create')} title={t('Create a voyage by hand: a named batch of missions for one vessel, each with its own title and instructions.')}>
+                + {t('Voyage')}
+              </button>
+            </AdminOnly>
             <AutoRefreshSelect seconds={refreshSeconds} onChange={setRefreshSeconds} />
             <RefreshButton onRefresh={refreshHome} title="Reload every panel on this page from the server now." />
           </>

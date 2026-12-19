@@ -5,6 +5,7 @@ import { listAll } from 'armada-ai-client/paging';
 import type { ModelEndpoint, ModelEvaluationOptions, ModelProbeDepth } from 'armada-ai-client/types/models';
 import type { Captain, CaptainToolAccessResult } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
+import AdminOnly from '../components/shared/AdminOnly';
 import ActionMenu from '../components/shared/ActionMenu';
 import StatusBadge from '../components/shared/StatusBadge';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
@@ -532,16 +533,16 @@ export default function Captains() {
           { label: 'View Detail', title: 'Open this captain\'s page with its state, settings, missions and log.', onClick: () => navigate(`/captains/${c.id}`) },
           { label: 'View Usage', title: 'Open Activity > Captain Usage to view usage over time.', onClick: () => navigate('/activity?source=usage-overview') },
           { label: 'Evaluations', title: 'All evaluations of this captain', onClick: () => navigate(evaluationsListPath(c.id)) },
-          { label: 'Edit', title: 'Change this captain\'s name, runtime, model, tier, permissions and instructions.', onClick: () => openEdit(c) },
-          { label: 'Duplicate|verb', title: 'Create a new idle captain with a copy of this one\'s name, runtime, model, instructions, employees and runtime options, then open it.', onClick: () => void handleDuplicate(c) },
+          { label: 'Edit', adminOnly: true, title: 'Change this captain\'s name, runtime, model, tier, permissions and instructions.', onClick: () => openEdit(c) },
+          { label: 'Duplicate|verb', adminOnly: true, title: 'Create a new idle captain with a copy of this one\'s name, runtime, model, instructions, employees and runtime options, then open it.', onClick: () => void handleDuplicate(c) },
           { label: 'View Tools', title: 'Show the MCP servers and tools this captain\'s runtime can reach, checked live where Armada can.', onClick: () => void handleViewTools(c) },
           ...(canEvaluate ? [{ label: 'Evaluate', title: 'Start evaluation', onClick: () => setEvaluateTarget(c) }] : []),
           { label: 'View JSON', title: 'Show this captain\'s full record as JSON, as the API returns it.', onClick: () => setJsonData({ open: true, title: `${t('Captain')}: ${c.name}`, data: c }) },
           { label: 'View Notifications', title: 'Open the inbox of items waiting on a person, such as reviews, failures and stalled captains.', onClick: () => navigate('/inbox') },
-          { label: 'Stop', title: 'Kill the captain\'s process and return it to Idle. A mission it is running is marked Failed and its dock is reclaimed. You confirm first.', onClick: () => handleStop(c.id, c.name) },
-          { label: 'Recall', title: 'Pull the captain off its current mission and return it to Idle. The mission is marked Failed. You confirm first.', onClick: () => handleRecall(c.id, c.name) },
-          { label: 'Restart', title: 'Delete this captain and create a new one with the same name, runtime, model, instructions and employees. The new captain gets a new ID.', onClick: () => handleRestart(c.id, c.name) },
-          { label: 'Delete', danger: true, title: 'Permanently remove this captain. You confirm first; this cannot be undone.', onClick: () => handleDelete(c.id, c.name) },
+          { label: 'Stop', adminOnly: true, title: 'Kill the captain\'s process and return it to Idle. A mission it is running is marked Failed and its dock is reclaimed. You confirm first.', onClick: () => handleStop(c.id, c.name) },
+          { label: 'Recall', adminOnly: true, title: 'Pull the captain off its current mission and return it to Idle. The mission is marked Failed. You confirm first.', onClick: () => handleRecall(c.id, c.name) },
+          { label: 'Restart', adminOnly: true, title: 'Delete this captain and create a new one with the same name, runtime, model, instructions and employees. The new captain gets a new ID.', onClick: () => handleRestart(c.id, c.name) },
+          { label: 'Delete', adminOnly: true, danger: true, title: 'Permanently remove this captain. You confirm first; this cannot be undone.', onClick: () => handleDelete(c.id, c.name) },
         ]} />
       ),
     },
@@ -560,8 +561,10 @@ export default function Captains() {
                 {t('Delete Selected')} ({selected.length})
               </button>
             )}
-            <button className="btn btn-sm btn-danger" onClick={handleStopAll} title={t('Stop all running work now and hold the rest until you release the freeze. While work is frozen, this button releases it. You confirm first.')}>{t('Stop All')}</button>
-            <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create a captain: an AI agent worker that picks up and runs missions.')}>+ {t('Captain')}</button>
+            <AdminOnly>
+              <button className="btn btn-sm btn-danger" onClick={handleStopAll} title={t('Stop all running work now and hold the rest until you release the freeze. While work is frozen, this button releases it. You confirm first.')}>{t('Stop All')}</button>
+              <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create a captain: an AI agent worker that picks up and runs missions.')}>+ {t('Captain')}</button>
+            </AdminOnly>
           </div>
         )}
       />
@@ -740,6 +743,7 @@ export default function Captains() {
         onRefresh={load}
         refreshTitle={t('Refresh captain data')}
         selection={{
+          adminOnly: true,
           isSelected: (c) => selected.includes(c.id),
           onToggle: (c) => toggleSelect(c.id),
           allSelected,

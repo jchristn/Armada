@@ -4,6 +4,7 @@ import { listVoyages, cancelVoyage, purgeVoyage, getVoyageStatus } from 'armada-
 import { pageAt, pageCount } from 'armada-ai-client/paging';
 import type { Voyage, VoyageCancelResult } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
+import AdminOnly from '../components/shared/AdminOnly';
 import ActionMenu from '../components/shared/ActionMenu';
 import StatusBadge from '../components/shared/StatusBadge';
 import EvaluationBadge from '../components/shared/EvaluationBadge';
@@ -256,8 +257,8 @@ export default function Voyages() {
           { label: 'View Detail', title: 'Open the voyage page with its missions, progress and landing settings.', onClick: () => navigate(`/voyages/${v.id}`) },
           { label: 'View Status', title: 'Show the voyage\'s progress summary from the server as raw JSON.', onClick: () => handleViewStatus(v.id) },
           { label: 'View JSON', title: 'Show the raw voyage record as the API returns it.', onClick: () => setJsonData({ open: true, title: `${t('Voyage')}: ${v.title}`, data: v }) },
-          { label: 'Cancel', danger: true, title: 'Cancel the voyage and its pending and assigned missions. Missions already running are not stopped. The records are kept.', onClick: () => handleCancel(v.id, v.title) },
-          { label: 'Delete', danger: true, title: 'Permanently delete the voyage and all of its missions. Refused while the voyage or any mission is still active. Cannot be undone.', onClick: () => handleDelete(v.id, v.title) },
+          { label: 'Cancel', adminOnly: true, danger: true, title: 'Cancel the voyage and its pending and assigned missions. Missions already running are not stopped. The records are kept.', onClick: () => handleCancel(v.id, v.title) },
+          { label: 'Delete', adminOnly: true, danger: true, title: 'Permanently delete the voyage and all of its missions. Refused while the voyage or any mission is still active. Cannot be undone.', onClick: () => handleDelete(v.id, v.title) },
         ]} />
       ),
     },
@@ -281,7 +282,9 @@ export default function Voyages() {
                 {deleting ? t('Deleting...') : t('Delete Multiple')} ({table.selected.length})
               </button>
             )}
-            <button className="btn btn-primary btn-sm" onClick={() => navigate('/voyages/create')} title={t('Create a voyage: a named batch of missions for one vessel that are dispatched together.')}>+ {t('Voyage')}</button>
+            <AdminOnly>
+              <button className="btn btn-primary btn-sm" onClick={() => navigate('/voyages/create')} title={t('Create a voyage: a named batch of missions for one vessel that are dispatched together.')}>+ {t('Voyage')}</button>
+            </AdminOnly>
           </>
         )}
       />
@@ -321,6 +324,7 @@ export default function Voyages() {
         onRefresh={load}
         refreshTitle="Reload the voyage list from the server now."
         selection={{
+          adminOnly: true,
           isSelected: (v) => table.selected.includes(v.id),
           onToggle: (v) => table.toggleSelect(v.id),
           allSelected: table.allSelected,

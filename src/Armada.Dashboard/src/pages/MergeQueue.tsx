@@ -10,6 +10,7 @@ import { listAll, pageAt, pageCount } from 'armada-ai-client/paging';
 import { reconcileServerPage, useListRequestGuard } from '../lib/serverPage';
 import type { MergeEntry, Vessel } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
+import AdminOnly from '../components/shared/AdminOnly';
 import ActionMenu from '../components/shared/ActionMenu';
 import StatusBadge from '../components/shared/StatusBadge';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
@@ -383,14 +384,14 @@ export default function MergeQueue() {
       render: (entry) => (
         <ActionMenu id={`merge-${entry.id}`} items={[
           { label: 'View Detail', title: 'Open the merge entry page with its status, test output and linked mission.', onClick: () => navigate(`/merge-queue/${entry.id}`) },
-          { label: 'Process|verb', title: 'Merge, test and land this entry now instead of waiting for the next automatic pass.', onClick: () => handleProcess(entry.id) },
-          { label: 'Cancel', title: 'Take this entry out of the queue without merging it. The record is kept.', onClick: () => handleCancel(entry.id) },
+          { label: 'Process|verb', adminOnly: true, title: 'Merge, test and land this entry now instead of waiting for the next automatic pass.', onClick: () => handleProcess(entry.id) },
+          { label: 'Cancel', adminOnly: true, title: 'Take this entry out of the queue without merging it. The record is kept.', onClick: () => handleCancel(entry.id) },
           ...(entry.missionId ? [
             { label: 'Mission Diff', title: 'Show the code changes made by the mission this entry merges.', onClick: () => handleMissionDiff(entry.missionId!) },
             { label: 'Mission Log', title: 'Show the captain\'s session log for the mission this entry merges.', onClick: () => handleMissionLog(entry.missionId!) },
           ] : []),
           { label: 'View JSON', title: 'Show the raw merge entry record as the API returns it.', onClick: () => setJsonData({ open: true, title: `${t('Merge Entry')}: ${entry.id}`, data: entry }) },
-          { label: 'Delete', danger: true as const, title: 'Permanently delete a finished entry (Landed, Failed or Cancelled), or cancel one that is still active. You confirm first.', onClick: () => handleDelete(entry.id) },
+          { label: 'Delete', adminOnly: true, danger: true as const, title: 'Permanently delete a finished entry (Landed, Failed or Cancelled), or cancel one that is still active. You confirm first.', onClick: () => handleDelete(entry.id) },
         ]} />
       ),
     },
@@ -409,11 +410,13 @@ export default function MergeQueue() {
                 {t('Delete Selected')} ({selected.length})
               </button>
             )}
-            <button className="btn btn-sm" onClick={handleProcessAll} title={t('Run a queue pass now: merge, test and land every Queued entry, one at a time per vessel and target branch. The Admiral also does this automatically on each health check.')}>{t('Process All')}</button>
-            <button className="btn btn-primary btn-sm" onClick={() => {
-              setEnqueueForm(emptyEnqueueMergeForm());
-              setShowEnqueue(true);
-            }} title={t('Add a branch to the merge queue by hand. Missions whose vessel lands by MergeQueue are added automatically.')}>+ {t('Enqueue')}</button>
+            <AdminOnly>
+              <button className="btn btn-sm" onClick={handleProcessAll} title={t('Run a queue pass now: merge, test and land every Queued entry, one at a time per vessel and target branch. The Admiral also does this automatically on each health check.')}>{t('Process All')}</button>
+              <button className="btn btn-primary btn-sm" onClick={() => {
+                setEnqueueForm(emptyEnqueueMergeForm());
+                setShowEnqueue(true);
+              }} title={t('Add a branch to the merge queue by hand. Missions whose vessel lands by MergeQueue are added automatically.')}>+ {t('Enqueue')}</button>
+            </AdminOnly>
           </>
         )}
       />
@@ -489,6 +492,7 @@ export default function MergeQueue() {
         onRefresh={load}
         refreshTitle={t('Reload the merge queue from the server now.')}
         selection={{
+          adminOnly: true,
           isSelected: (entry) => selected.includes(entry.id),
           onToggle: (entry) => toggleSelect(entry.id),
           allSelected,

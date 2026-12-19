@@ -64,8 +64,9 @@ namespace Armada.Core.Services.Interfaces
 
         /// <summary>
         /// Get aggregate status scoped to a caller: a global administrator sees every tenant (the same as
-        /// <see cref="GetStatusAsync(CancellationToken)"/>); any other caller sees only its own tenant's captains,
-        /// missions, voyages, and events.
+        /// <see cref="GetStatusAsync(CancellationToken)"/>); a tenant administrator sees the tenant's captains, missions,
+        /// voyages and events, and a member sees the tenant's captain counts and only the missions,
+        /// voyages and events that are theirs, as their lists do.
         /// </summary>
         /// <param name="caller">Caller identity.</param>
         /// <param name="token">Cancellation token.</param>

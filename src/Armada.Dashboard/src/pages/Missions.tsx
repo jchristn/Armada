@@ -18,6 +18,7 @@ import type { Mission, MissionSummary, Vessel, Captain, Voyage, MissionMode, Dut
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import LoadingIndicator from '../components/shared/LoadingIndicator';
 import LoadingValue from '../components/shared/LoadingValue';
+import AdminOnly from '../components/shared/AdminOnly';
 import ActionMenu from '../components/shared/ActionMenu';
 import StatusBadge from '../components/shared/StatusBadge';
 import EvaluationBadge from '../components/shared/EvaluationBadge';
@@ -432,18 +433,18 @@ export default function Missions() {
       key: 'actions', label: t('Actions'), headerTitle: t('Open, restart, retry landing, view the diff or log, change status, cancel or purge a mission.'), fixed: true, interactive: true, className: 'text-right',
       render: (m) => (
         <ActionMenu id={`mission-${m.id}`} items={[
-          { label: 'Duplicate|verb', title: 'Edit a fresh standalone mission with the same instructions. Execution state and dependencies are reset.', onClick: () => void openDuplicate(m) },
+          { label: 'Duplicate|verb', adminOnly: true, title: 'Edit a fresh standalone mission with the same instructions. Execution state and dependencies are reset.', onClick: () => void openDuplicate(m) },
           { label: 'View Detail', title: 'Open the mission page with its description, captain activity, diff and log.', onClick: () => navigate(`/missions/${m.id}`) },
-          { label: 'Edit', title: 'Open the mission page, where Edit changes its title, description and priority.', onClick: () => navigate(`/missions/${m.id}`) },
+          { label: 'Edit', adminOnly: true, title: 'Open the mission page, where Edit changes its title, description and priority.', onClick: () => navigate(`/missions/${m.id}`) },
           ...(m.status === 'Pending' ? [{ label: 'Start', title: 'Start this Pending mission now. A free captain takes it at once; if none is free it stays Pending until one is.', onClick: () => handleRestart(m) }]
-            : canRestartFromHome(m.status) ? [{ label: 'Restart', title: 'Reset a Failed or Cancelled mission to Pending so it is dispatched again. Clears its captain, branch, pull request and timing.', onClick: () => handleRestart(m) }] : []),
-          ...(canRetryLanding(m.status) ? [{ label: 'Retry Landing', title: 'Rebase the mission branch onto the current target branch and try to merge, push or open the pull request again.', onClick: () => handleRetryLanding(m) }] : []),
+            : canRestartFromHome(m.status) ? [{ label: 'Restart', adminOnly: true, title: 'Reset a Failed or Cancelled mission to Pending so it is dispatched again. Clears its captain, branch, pull request and timing.', onClick: () => handleRestart(m) }] : []),
+          ...(canRetryLanding(m.status) ? [{ label: 'Retry Landing', adminOnly: true, title: 'Rebase the mission branch onto the current target branch and try to merge, push or open the pull request again.', onClick: () => handleRetryLanding(m) }] : []),
           { label: 'View Diff', title: 'Show the code changes the mission made, from its live worktree or the snapshot saved at completion.', onClick: () => handleViewDiff(m.id) },
           { label: 'View Log', title: 'Show the last lines of the captain\'s output for this mission.', onClick: () => handleViewLog(m.id, `${t('Log')}: ${m.title}`) },
-          { label: 'Transition Status', title: 'Move the mission to another status by hand, such as InProgress to Failed. Only valid moves are accepted. Use it to correct a stuck mission.', onClick: () => { setTransitionModal({ missionId: m.id, currentStatus: m.status }); setTransitionTarget(''); } },
+          { label: 'Transition Status', adminOnly: true, title: 'Move the mission to another status by hand, such as InProgress to Failed. Only valid moves are accepted. Use it to correct a stuck mission.', onClick: () => { setTransitionModal({ missionId: m.id, currentStatus: m.status }); setTransitionTarget(''); } },
           { label: 'View JSON', title: 'Show the raw mission record as the API returns it.', onClick: () => setJsonData({ open: true, title: `${t('Mission')}: ${m.title}`, data: m }) },
-          { label: 'Cancel', danger: true, title: 'Mark the mission Cancelled. The record is kept and can be restarted later; use Purge to delete it.', onClick: () => handleDelete(m.id, m.title) },
-          { label: 'Purge (permanent)', danger: true, title: 'Permanently delete the mission and clean up its resources. This cannot be undone.', onClick: () => handlePurge(m.id, m.title) },
+          { label: 'Cancel', adminOnly: true, danger: true, title: 'Mark the mission Cancelled. The record is kept and can be restarted later; use Purge to delete it.', onClick: () => handleDelete(m.id, m.title) },
+          { label: 'Purge (permanent)', adminOnly: true, danger: true, title: 'Permanently delete the mission and clean up its resources. This cannot be undone.', onClick: () => handlePurge(m.id, m.title) },
         ]} />
       ),
     },
@@ -466,7 +467,9 @@ export default function Missions() {
                 {t('Delete Selected')} ({selected.length})
               </button>
             )}
-            <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create a single mission by hand. It waits in Pending until an idle captain for its vessel picks it up.')}>+ {t('Mission')}</button>
+            <AdminOnly>
+              <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create a single mission by hand. It waits in Pending until an idle captain for its vessel picks it up.')}>+ {t('Mission')}</button>
+            </AdminOnly>
           </div>
         )}
       />
@@ -566,6 +569,7 @@ export default function Missions() {
         onRefresh={load}
         refreshTitle="Reload the mission list from the server now."
         selection={{
+          adminOnly: true,
           isSelected: (m) => selected.includes(m.id),
           onToggle: (m) => toggleSelect(m.id),
           allSelected,

@@ -349,17 +349,17 @@ export default function CaptainDetail() {
 
   function getActionItems() {
     if (!captain) return [];
-    const items: { label: string; danger?: boolean; title?: string; onClick: () => void }[] = [
-      { label: 'Edit', title: 'Change this captain\'s name, runtime, model, tier, permissions, employees and instructions.', onClick: openEdit },
-      { label: 'Duplicate|verb', title: 'Create a new idle captain with a copy of this one\'s name, runtime, model, instructions, employees and runtime options, then open it.', onClick: () => void handleDuplicate() },
+    const items: { label: string; danger?: boolean; adminOnly?: boolean; title?: string; onClick: () => void }[] = [
+      { label: 'Edit', adminOnly: true, title: 'Change this captain\'s name, runtime, model, tier, permissions, employees and instructions.', onClick: openEdit },
+      { label: 'Duplicate|verb', adminOnly: true, title: 'Create a new idle captain with a copy of this one\'s name, runtime, model, instructions, employees and runtime options, then open it.', onClick: () => void handleDuplicate() },
       { label: 'View Tools', title: 'Show the MCP servers and tools this captain\'s runtime can reach, checked live where Armada can.', onClick: () => void handleViewTools() },
       { label: 'View Log', title: 'Show this captain\'s agent output log below the details.', onClick: handleViewLog },
       { label: 'View JSON', title: 'Show this captain\'s full record as JSON, as the API returns it.', onClick: () => setJsonData({ open: true, title: t('Captain: {{name}}', { name: captain.name }), data: captain }) },
     ];
     const lifecycle = captainDetailActions(captain.state);
-    if (lifecycle.recall) items.push({ label: 'Recall Captain', title: 'Pull the captain off its current mission and return it to Idle. The mission is marked Failed. You confirm first.', onClick: handleRecall });
-    if (lifecycle.stop) items.push({ label: 'Stop Captain', danger: true, title: 'Kill the captain\'s process and return it to Idle. A mission it is running is marked Failed. You confirm first.', onClick: handleStop });
-    items.push({ label: 'Remove', danger: true, title: 'Permanently delete this captain. You confirm first; this cannot be undone.', onClick: handleRemove });
+    if (lifecycle.recall) items.push({ label: 'Recall Captain', adminOnly: true, title: 'Pull the captain off its current mission and return it to Idle. The mission is marked Failed. You confirm first.', onClick: handleRecall });
+    if (lifecycle.stop) items.push({ label: 'Stop Captain', adminOnly: true, danger: true, title: 'Kill the captain\'s process and return it to Idle. A mission it is running is marked Failed. You confirm first.', onClick: handleStop });
+    items.push({ label: 'Remove', adminOnly: true, danger: true, title: 'Permanently delete this captain. You confirm first; this cannot be undone.', onClick: handleRemove });
     return items;
   }
 
@@ -772,7 +772,7 @@ export default function CaptainDetail() {
               },
               { key: 'actions', label: t('Actions'), fixed: true, interactive: true, className: 'text-right', render: m => <ActionMenu id={`captain-mission-${m.id}`} items={[
                 { label: 'Open|verb', onClick: () => navigate(`/missions/${m.id}`) },
-                { label: 'Duplicate|verb', onClick: () => navigate(`/missions?duplicate=${encodeURIComponent(m.id)}`) },
+                { label: 'Duplicate|verb', adminOnly: true, onClick: () => navigate(`/missions?duplicate=${encodeURIComponent(m.id)}`) },
               ]} /> },
             ]}
           />

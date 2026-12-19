@@ -119,7 +119,7 @@ export default function Vault() {
       <PageHeader title={t('Vault')} subtitle={t('Passwords, tokens and keys. Everybody sees the names; only an administrator can show a value. An employee has one only when you give it.')}
         actions={admin && <button type="button" className="btn btn-primary btn-sm" onClick={() => setForm({ mode: 'create' })}>+ {t('Secret')}</button>} />
       {table.error && <ErrorState message={table.error} onRetry={() => void table.reload()} />}
-      {openId && <SecretDetailCard id={openId} harborName={harborName} userName={person} onClose={() => without('secret')} />}
+      {openId && <SecretDetailCard id={openId} harborName={harborName} userName={person} onClose={() => without('secret')} onReplace={admin ? (secret) => setForm({ mode: 'replace', secret }) : undefined} />}
       <DataTable tableKey="vault" columns={columns} rows={table.rows} rowKey={(row) => row.id} rowClassName={(row) => (row.id === openId ? 'is-wanted-row' : undefined)} pagination={table.pagination} loading={table.loading} onRefresh={table.reload} ariaLabel={t('Vault')}
         emptyMessage={admin ? t('The vault is empty. Add the first secret with the button above.') : t('The vault is empty.')} />
       {admin && <p className="text-dim">{t('To let a script read a secret, open Access and choose "Secrets it can read" on its token.')} <Link to="/server?tab=access">{t('Open Access')}</Link></p>}

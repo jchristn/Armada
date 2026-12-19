@@ -46,6 +46,16 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("pi_mcp_install_target", "armada mcp install offers pi only when detected, writes mcpServers.armada into ~/.pi/agent/mcp.json (or $PI_CODING_AGENT_DIR) and keeps existing entries", TestTags.Positive, PiMcpInstallAsync));
 
+            cases.Add(Case("secret_grant_names_the_variable", "armada secret grant without --variable suggests the secret's name in capitals, and nothing for an ID, a broker or a registry", TestTags.Positive, () =>
+            {
+                SecretGrantSettings settings = new SecretGrantSettings { Secret = "stripe-test" };
+                AssertEqual("STRIPE_TEST", SecretGrantCommand.BuildRequest(settings, DateTime.UtcNow).VariableName);
+                settings.Variable = "MY_KEY";
+                AssertEqual("MY_KEY", SecretGrantCommand.BuildRequest(settings, DateTime.UtcNow).VariableName);
+                AssertNull(SecretGrantCommand.BuildRequest(new SecretGrantSettings { Secret = "sec_abc" }, DateTime.UtcNow).VariableName);
+                AssertNull(SecretGrantCommand.BuildRequest(new SecretGrantSettings { Secret = "stripe-test", Brokered = true }, DateTime.UtcNow).VariableName);
+            }));
+
             cases.Add(Case("redirected_stderr_plain_under_ci", "Redirected Helm stderr carries no ANSI codes under GitHub Actions, where Spectre's default enrichers would turn ANSI back on", TestTags.Positive, () =>
             {
                 string? previous = Environment.GetEnvironmentVariable("GITHUB_ACTIONS");

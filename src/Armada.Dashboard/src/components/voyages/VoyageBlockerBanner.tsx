@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { approveMissionReview, restartMission, retryMissionLanding, transitionMission } from 'armada-ai-client';
 import { Link } from 'react-router-dom';
+import { useIsMember } from '../../context/MemberContext';
 import { useLocale } from '../../context/LocaleContext';
 import { FREEZES_PATH } from '../../lib/freezes';
 import { BLOCKER_ACTION_LABEL, BLOCKER_REASON_LABEL, blockerNeedsPerson, blockerSummary, parseBudgetMinutes } from '../../lib/voyageBlockers';
@@ -20,6 +21,7 @@ interface VoyageBlockerBannerProps {
  * request, and the suggested actions as buttons (retry landing, release hold, extend budget, choose captain, restart).
  */
 export default function VoyageBlockerBanner({ report, captains, onChanged, onError }: VoyageBlockerBannerProps) {
+  const member = useIsMember();
   const { t, formatRelativeTime } = useLocale();
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -57,7 +59,7 @@ export default function VoyageBlockerBanner({ report, captains, onChanged, onErr
   }
 
   function renderActions(blocker: VoyageBlocker) {
-    if (blocker.actions.length === 0 || !blocker.missionId) return null;
+    if (member || blocker.actions.length === 0 || !blocker.missionId) return null;
     const key = blocker.missionId;
     return (
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6, alignItems: 'center' }}>

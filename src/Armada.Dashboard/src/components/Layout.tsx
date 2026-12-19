@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { MemberContext } from '../context/MemberContext';
+import MemberNote from './shared/MemberNote';
 import FreezeBanner from './freezes/FreezeBanner';
 import LoadingIndicator from './shared/LoadingIndicator';
 import LoadingValue from './shared/LoadingValue';
@@ -430,14 +432,17 @@ export default function Layout() {
 
           <FreezeBanner />
           <main className="main" id="main-content" tabIndex={-1}>
+            <MemberContext.Provider value={!!user && !isAdmin && !isTenantAdmin}>
             <DashboardBreadcrumbProvider>
               <div className="view">
                 <DashboardBreadcrumbs />
+                <MemberNote path={location.pathname} />
                 <Suspense fallback={<LoadingIndicator fullHeight label={t('Loading page...')} />}>
                   <Outlet />
                 </Suspense>
               </div>
             </DashboardBreadcrumbProvider>
+            </MemberContext.Provider>
           </main>
         </div>
       </div>

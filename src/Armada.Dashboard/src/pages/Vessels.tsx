@@ -10,6 +10,7 @@ import VesselCleanupModal from '../components/vessels/VesselCleanupModal';
 import type { Fleet, Vessel, Pipeline } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
 import LoadingValue from '../components/shared/LoadingValue';
+import AdminOnly from '../components/shared/AdminOnly';
 import ActionMenu from '../components/shared/ActionMenu';
 import BuildContextModal from '../components/vessels/BuildContextModal';
 import StatusBadge from '../components/shared/StatusBadge';
@@ -317,19 +318,19 @@ export default function Vessels() {
       key: 'actions', label: t('Actions'), headerTitle: t('Dispatch, branches, history, workspace, context, edit, duplicate or delete.'), fixed: true, interactive: true, className: 'text-right',
       render: (v) => (
         <ActionMenu id={`vessel-${v.id}`} items={[
-          { label: 'Dispatch', title: 'Go to Dispatch with this vessel selected, to send a captain a new mission.', onClick: () => navigate('/dispatch', { state: { fromVessel: true, vesselId: v.id } }) },
+          { label: 'Dispatch', adminOnly: true, title: 'Go to Dispatch with this vessel selected, to send a captain a new mission.', onClick: () => navigate('/dispatch', { state: { fromVessel: true, vesselId: v.id } }) },
           { label: 'Manage Branches', title: 'List branches with ahead/behind counts, push a branch, or merge one branch into another.', onClick: () => setBranchesModal({ vesselId: v.id, vesselName: v.name }) },
-          { label: 'Cleanup', title: "Inspect this vessel's docks, worktrees and Armada branches, see which are safe, in use or unknown, and remove safe ones after you confirm. Opening it deletes nothing.", onClick: () => setCleanupModal({ vesselId: v.id, vesselName: v.name }) },
+          { label: 'Cleanup', adminOnly: true, title: "Inspect this vessel's docks, worktrees and Armada branches, see which are safe, in use or unknown, and remove safe ones after you confirm. Opening it deletes nothing.", onClick: () => setCleanupModal({ vesselId: v.id, vesselName: v.name }) },
           { label: 'View History', title: 'Open the commit history and activity heatmap for this vessel.', onClick: () => navigate(`/vessels/${v.id}/history`) },
           { label: 'Manage Objectives', title: 'Open the objectives (backlog) filtered to this vessel and its fleet.', onClick: () => manageObjectives(v) },
           { label: 'Manage Fleet', title: 'Open the fleet this vessel belongs to. Unavailable when the vessel has no fleet.', onClick: () => navigate(`/fleets/${v.fleetId}`), disabled: !v.fleetId },
           { label: 'Open Workspace', title: 'Browse, edit and run commands in this vessel working directory.', onClick: () => navigate(`/workspace/${v.id}`) },
           { label: 'View Detail', title: 'Open the vessel page with its settings, readiness, missions and docks.', onClick: () => navigate(`/vessels/${v.id}`) },
           { label: v.modelContext && v.modelContext.trim().length > 0 ? 'Refine Context' : 'Build Context', title: 'Launch a captain to study the repository and write or refine its Model Context. Takes a few minutes and uses model tokens.', onClick: () => setBuildContextVessel(v) },
-          { label: 'Edit', title: 'Open the Edit Vessel form for this vessel.', onClick: () => openEdit(v) },
-          { label: 'Duplicate|verb', title: 'Create a copy of this vessel with the same settings and paths, then open it for editing. Change the name and paths before using both.', onClick: () => void handleDuplicate(v) },
+          { label: 'Edit', adminOnly: true, title: 'Open the Edit Vessel form for this vessel.', onClick: () => openEdit(v) },
+          { label: 'Duplicate|verb', adminOnly: true, title: 'Create a copy of this vessel with the same settings and paths, then open it for editing. Change the name and paths before using both.', onClick: () => void handleDuplicate(v) },
           { label: 'View JSON', title: 'Show the raw vessel record as JSON.', onClick: () => setJsonData({ open: true, title: `${t('Vessel')}: ${v.name}`, data: v }) },
-          { label: 'Delete', title: 'Delete this vessel after you confirm, with its missions, docks and Armada-managed bare clone. Your working directory is never touched.', danger: true, onClick: () => handleDelete(v.id, v.name) },
+          { label: 'Delete', adminOnly: true, title: 'Delete this vessel after you confirm, with its missions, docks and Armada-managed bare clone. Your working directory is never touched.', danger: true, onClick: () => handleDelete(v.id, v.name) },
         ]} />
       ),
     },
@@ -348,7 +349,9 @@ export default function Vessels() {
                 {t('Import repositories')}
               </button>
             )}
-            <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Register one git repository as a new vessel.')}>+ {t('Vessel')}</button>
+            <AdminOnly>
+              <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Register one git repository as a new vessel.')}>+ {t('Vessel')}</button>
+            </AdminOnly>
           </div>
         )}
       />
@@ -426,6 +429,7 @@ export default function Vessels() {
         onRefresh={reloadAll}
         refreshTitle={t('Reload the vessel list, sync status and branch counts now.')}
         selection={{
+          adminOnly: true,
           isSelected: (v) => table.selected.includes(v.id),
           onToggle: (v) => table.toggleSelect(v.id),
           allSelected: table.allSelected,

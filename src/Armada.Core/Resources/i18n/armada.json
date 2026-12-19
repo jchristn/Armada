@@ -19585,7 +19585,11 @@
         "Write a reason first.": "Escribe primero un motivo.",
         "It is frozen, so it answers when the freeze is released.": "Está congelado, así que responde cuando se libere la congelación.",
         "Stage \"{{stage}}\" is frozen until a person releases the freeze.": "La etapa «{{stage}}» está congelada hasta que una persona libere la congelación.",
-        "Stage \"{{stage}}\" is frozen: {{reason}}.": "La etapa «{{stage}}» está congelada: {{reason}}."
+        "Stage \"{{stage}}\" is frozen: {{reason}}.": "La etapa «{{stage}}» está congelada: {{reason}}.",
+        "The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.": "El día en que vence el valor nuevo. La fecha anterior desaparece con el valor anterior, y Armada solo avisa si conoce una fecha.",
+        "Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.": "Aquí solo inicia trabajo un administrador de su inquilino. Pídalo a un ejecutivo: él inicia el trabajo por usted.",
+        "You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.": "Aquí solo ve lo que es suyo. Los administradores de su inquilino lo ven todo, configuran los repositorios y los capitanes y gestionan el trabajo a mano.",
+        "Ask an executive what to do about it.": "Pregunte a un ejecutivo qué hacer al respecto."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -38713,7 +38717,11 @@
         "Write a reason first.": "请先填写原因。",
         "It is frozen, so it answers when the freeze is released.": "它已冻结，因此会在解除冻结后回答。",
         "Stage \"{{stage}}\" is frozen until a person releases the freeze.": "阶段“{{stage}}”已冻结，直到有人解除冻结。",
-        "Stage \"{{stage}}\" is frozen: {{reason}}.": "阶段“{{stage}}”已冻结：{{reason}}。"
+        "Stage \"{{stage}}\" is frozen: {{reason}}.": "阶段“{{stage}}”已冻结：{{reason}}。",
+        "The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.": "新值到期的日期。旧日期会随旧值一起移除，Armada 只有知道日期时才会提醒你。",
+        "Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.": "只有您租户的管理员可以从这里启动工作。请向高管提出：它会替您启动工作。",
+        "You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.": "您在这里只能看到属于您的内容。您租户的管理员可以看到全部内容，设置仓库和船长，并手动管理工作。",
+        "Ask an executive what to do about it.": "请询问高管该如何处理。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -57819,7 +57827,11 @@
         "Write a reason first.": "請先填寫原因。",
         "It is frozen, so it answers when the freeze is released.": "它已凍結，因此會在解除凍結後回答。",
         "Stage \"{{stage}}\" is frozen until a person releases the freeze.": "階段「{{stage}}」已凍結，直到有人解除凍結。",
-        "Stage \"{{stage}}\" is frozen: {{reason}}.": "階段「{{stage}}」已凍結：{{reason}}。"
+        "Stage \"{{stage}}\" is frozen: {{reason}}.": "階段「{{stage}}」已凍結：{{reason}}。",
+        "The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.": "新值到期的日期。舊日期會隨舊值一起移除，Armada 只有知道日期時才會提醒你。",
+        "Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.": "只有您租戶的管理員可以從這裡啟動工作。請向高階主管提出：它會替您啟動工作。",
+        "You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.": "您在這裡只能看到屬於您的內容。您租戶的管理員可以看到全部內容，設定儲存庫和船長，並手動管理工作。",
+        "Ask an executive what to do about it.": "請詢問高階主管該如何處理。"
       },
       "sections": {}
     },
@@ -76910,7 +76922,11 @@
         "Write a reason first.": "請先寫原因。",
         "It is frozen, so it answers when the freeze is released.": "佢已凍結，所以解除凍結之後先會答。",
         "Stage \"{{stage}}\" is frozen until a person releases the freeze.": "階段「{{stage}}」已凍結，直至有人解除凍結。",
-        "Stage \"{{stage}}\" is frozen: {{reason}}.": "階段「{{stage}}」已凍結：{{reason}}。"
+        "Stage \"{{stage}}\" is frozen: {{reason}}.": "階段「{{stage}}」已凍結：{{reason}}。",
+        "The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.": "新值到期嘅日子。舊日期會同舊值一齊移除，Armada 知道日期先會提你。",
+        "Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.": "只有你租戶嘅管理員可以喺呢度開始工作。請同高階主管講：佢會幫你開始工作。",
+        "You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.": "你喺呢度只會見到屬於你嘅嘢。你租戶嘅管理員可以睇到全部，設定儲存庫同船長，同埋手動管理工作。",
+        "Ask an executive what to do about it.": "問下高階主管應該點處理。"
       },
       "sections": {}
     },
@@ -96007,7 +96023,11 @@
         "Write a reason first.": "先に理由を書いてください。",
         "It is frozen, so it answers when the freeze is released.": "凍結されているため、凍結が解除されてから答えます。",
         "Stage \"{{stage}}\" is frozen until a person releases the freeze.": "ステージ「{{stage}}」は、人が凍結を解除するまで凍結中です。",
-        "Stage \"{{stage}}\" is frozen: {{reason}}.": "ステージ「{{stage}}」は凍結中です：{{reason}}。"
+        "Stage \"{{stage}}\" is frozen: {{reason}}.": "ステージ「{{stage}}」は凍結中です：{{reason}}。",
+        "The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.": "新しい値の有効期限の日です。古い日付は古い値とともに消え、Armada は日付がわかる場合だけ警告します。",
+        "Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.": "ここから作業を開始できるのはテナントの管理者だけです。エグゼクティブに依頼すると、代わりに作業を開始します。",
+        "You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.": "ここにはあなた自身のものだけが表示されます。テナントの管理者はすべてを表示し、リポジトリとキャプテンを設定し、作業を手動で管理します。",
+        "Ask an executive what to do about it.": "対応方法をエグゼクティブに聞いてください。"
       },
       "sections": {}
     },
@@ -115100,7 +115120,11 @@
         "Write a reason first.": "Schreiben Sie zuerst einen Grund.",
         "It is frozen, so it answers when the freeze is released.": "Er ist eingefroren und antwortet, sobald das Einfrieren aufgehoben ist.",
         "Stage \"{{stage}}\" is frozen until a person releases the freeze.": "Die Stage „{{stage}}“ ist eingefroren, bis eine Person das Einfrieren aufhebt.",
-        "Stage \"{{stage}}\" is frozen: {{reason}}.": "Die Stage „{{stage}}“ ist eingefroren: {{reason}}."
+        "Stage \"{{stage}}\" is frozen: {{reason}}.": "Die Stage „{{stage}}“ ist eingefroren: {{reason}}.",
+        "The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.": "Der Tag, an dem der neue Wert abläuft. Das alte Datum entfällt mit dem alten Wert, und Armada warnt Sie nur, wenn es ein Datum kennt.",
+        "Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.": "Nur ein Administrator Ihres Mandanten startet hier Arbeit. Bitten Sie eine Führungskraft: Sie startet die Arbeit für Sie.",
+        "You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.": "Hier sehen Sie nur, was Ihnen gehört. Administratoren Ihres Mandanten sehen alles, richten Repositorys und Captains ein und verwalten Arbeit von Hand.",
+        "Ask an executive what to do about it.": "Fragen Sie eine Führungskraft, was zu tun ist."
       },
       "sections": {}
     },
@@ -134191,7 +134215,11 @@
         "Write a reason first.": "Indiquez d'abord un motif.",
         "It is frozen, so it answers when the freeze is released.": "Il est gelé, il répondra donc quand le gel sera levé.",
         "Stage \"{{stage}}\" is frozen until a person releases the freeze.": "L'étape « {{stage}} » est gelée jusqu'à ce qu'une personne lève le gel.",
-        "Stage \"{{stage}}\" is frozen: {{reason}}.": "L'étape « {{stage}} » est gelée : {{reason}}."
+        "Stage \"{{stage}}\" is frozen: {{reason}}.": "L'étape « {{stage}} » est gelée : {{reason}}.",
+        "The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.": "Le jour où la nouvelle valeur expire. L'ancienne date disparaît avec l'ancienne valeur, et Armada ne vous avertit que s'il connaît une date.",
+        "Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.": "Seul un administrateur de votre locataire lance du travail ici. Demandez à un dirigeant : il lance le travail pour vous.",
+        "You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.": "Vous ne voyez ici que ce qui vous appartient. Les administrateurs de votre locataire voient tout, configurent les dépôts et les capitaines et gèrent le travail à la main.",
+        "Ask an executive what to do about it.": "Demandez à un dirigeant que faire."
       },
       "sections": {}
     },
@@ -153282,7 +153310,11 @@
         "Write a reason first.": "Scrivi prima un motivo.",
         "It is frozen, so it answers when the freeze is released.": "È congelato, quindi risponde quando il congelamento viene rilasciato.",
         "Stage \"{{stage}}\" is frozen until a person releases the freeze.": "La fase «{{stage}}» è congelata finché una persona non rilascia il congelamento.",
-        "Stage \"{{stage}}\" is frozen: {{reason}}.": "La fase «{{stage}}» è congelata: {{reason}}."
+        "Stage \"{{stage}}\" is frozen: {{reason}}.": "La fase «{{stage}}» è congelata: {{reason}}.",
+        "The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.": "Il giorno in cui scade il nuovo valore. La vecchia data sparisce con il vecchio valore, e Armada ti avvisa solo se conosce una data.",
+        "Only an administrator of your tenant starts work from here. Ask an executive: it starts the work for you.": "Solo un amministratore del tuo tenant avvia il lavoro da qui. Chiedi a un dirigente: avvia il lavoro per te.",
+        "You see only what is yours here. Administrators of your tenant see everything, set up vessels and captains, and manage work by hand.": "Qui vedi solo ciò che è tuo. Gli amministratori del tuo tenant vedono tutto, configurano repository e capitani e gestiscono il lavoro a mano.",
+        "Ask an executive what to do about it.": "Chiedi a un dirigente cosa fare."
       },
       "sections": {}
     }

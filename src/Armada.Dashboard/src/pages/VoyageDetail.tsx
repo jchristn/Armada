@@ -1,4 +1,5 @@
 import Breadcrumbs from '../components/shared/Breadcrumbs';
+import AdminOnly from '../components/shared/AdminOnly';
 import ActionMenu from '../components/shared/ActionMenu';
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
@@ -299,33 +300,37 @@ export default function VoyageDetail() {
 
       {/* Action buttons */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
-        <button className="btn-sm" onClick={() => nav('/delivery?tab=checks', { state: { prefill: { vesselId: detail?.vesselId || missions[0]?.vesselId || '', voyageId: voyage.id, branchName: missions[0]?.branchName || null, label: voyage.title } } })} title={t('Open Checks with this voyage and its first mission\'s vessel and branch filled in, to run a build, test or other check.')}>{t('Run Check')}</button>
-        <button
-          className="btn-sm"
-          onClick={() => nav('/releases/new', {
-            state: {
-              prefill: {
-                vesselId: detail?.vesselId || missions[0]?.vesselId || null,
-                // The release links the voyage; its missions follow from it.
-                voyageIds: [voyage.id],
-                title: voyage.title ? `${voyage.title} Release` : 'Voyage Release',
+        <AdminOnly>
+          <button className="btn-sm" onClick={() => nav('/delivery?tab=checks', { state: { prefill: { vesselId: detail?.vesselId || missions[0]?.vesselId || '', voyageId: voyage.id, branchName: missions[0]?.branchName || null, label: voyage.title } } })} title={t('Open Checks with this voyage and its first mission\'s vessel and branch filled in, to run a build, test or other check.')}>{t('Run Check')}</button>
+          <button
+            className="btn-sm"
+            onClick={() => nav('/releases/new', {
+              state: {
+                prefill: {
+                  vesselId: detail?.vesselId || missions[0]?.vesselId || null,
+                  // The release links the voyage; its missions follow from it.
+                  voyageIds: [voyage.id],
+                  title: voyage.title ? `${voyage.title} Release` : 'Voyage Release',
+                },
               },
-            },
-          })}
-          title={t('Start a new release draft that includes this voyage and all of its missions.')}
-        >
-          {t('Draft Release')}
-        </button>
-        {isVoyageActive(voyage.status) && (
-          <button className="btn-sm btn-danger" onClick={handleCancel} title={t('Cancel the voyage and its pending and assigned missions. Missions already running are not stopped. The records are kept.')}>{t('Cancel Voyage')}</button>
-        )}
-        {failedCount > 0 && (
-          <button className="btn-sm" onClick={handleRetryFailed} title={t('Start every failed mission again as it was defined, with its employee, duty and place in the voyage.')}>{t('Retry Failed')} ({failedCount})</button>
-        )}
+            })}
+            title={t('Start a new release draft that includes this voyage and all of its missions.')}
+          >
+            {t('Draft Release')}
+          </button>
+          {isVoyageActive(voyage.status) && (
+            <button className="btn-sm btn-danger" onClick={handleCancel} title={t('Cancel the voyage and its pending and assigned missions. Missions already running are not stopped. The records are kept.')}>{t('Cancel Voyage')}</button>
+          )}
+          {failedCount > 0 && (
+            <button className="btn-sm" onClick={handleRetryFailed} title={t('Start every failed mission again as it was defined, with its employee, duty and place in the voyage.')}>{t('Retry Failed')} ({failedCount})</button>
+          )}
+        </AdminOnly>
         <button className="btn-sm" onClick={handleViewJson} title={t('Show the raw voyage record and its missions as the API returns them.')}>{t('View JSON')}</button>
-        {!isVoyageActive(voyage.status) && (
-          <button className="btn-sm btn-danger" onClick={handleDelete} title={t('Permanently delete this voyage and all of its missions. Cannot be undone.')}>{t('Delete')}</button>
-        )}
+        <AdminOnly>
+          {!isVoyageActive(voyage.status) && (
+            <button className="btn-sm btn-danger" onClick={handleDelete} title={t('Permanently delete this voyage and all of its missions. Cannot be undone.')}>{t('Delete')}</button>
+          )}
+        </AdminOnly>
       </div>
 
       {/* Detail grid */}
@@ -502,7 +507,7 @@ export default function VoyageDetail() {
               key: 'actions', label: t('Actions'), headerTitle: t('View the mission\'s diff or log, or open the mission.'), fixed: true, interactive: true, cellClassName: 'cell-nowrap',
               render: (m) => (
                 <ActionMenu id={`voyage-mission-${m.id}`} items={[
-                  { label: 'Duplicate|verb', onClick: () => nav(`/missions?duplicate=${encodeURIComponent(m.id)}`) },
+                  { label: 'Duplicate|verb', adminOnly: true, onClick: () => nav(`/missions?duplicate=${encodeURIComponent(m.id)}`) },
                   { label: 'Diff', onClick: () => handleMissionDiff(m.id, m.title) },
                   { label: 'Log', onClick: () => handleMissionLog(m.id, m.title) },
                   { label: 'Detail', onClick: () => nav(`/missions/${m.id}`) },

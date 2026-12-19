@@ -172,6 +172,11 @@ fi
 rm -rf "${DATA}/dashboard"
 cp -R "${DIR}/dashboard" "${DATA}/dashboard"
 
+# Another Admiral on this port would answer the check below in place of this one.
+for port in "$REVIEW_PORT" "$REVIEW_MCP_PORT"; do
+    if (exec 3<>"/dev/tcp/127.0.0.1/${port}") 2>/dev/null; then die "Port ${port} of this review environment is used by another program. Stop that program, or start over with --reset, which takes a free port."; fi
+done
+
 say "Starting the Admiral..."
 (
     # No setting of another Armada reaches this one.

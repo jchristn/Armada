@@ -61,7 +61,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Variable that holds the value, or the path of its file with --file
         /// </summary>
-        [Description("Variable that holds the value, or the path of its file with --file")]
+        [Description("Variable that holds the value, or the path of its file with --file (default: the name of the secret in capitals)")]
         [CommandOption("--variable")]
         public string? Variable { get; set; }
 

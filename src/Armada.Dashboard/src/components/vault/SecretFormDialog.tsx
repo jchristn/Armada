@@ -3,7 +3,7 @@ import { apiErrorMessage, createSecretReference, updateSecret } from 'armada-ai-
 import type { Secret, SecretKind, SecretProvider } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import {
-  MIN_SECRET_LENGTH, SECRET_KIND_TEXT, SECRET_KINDS, SECRET_PROVIDER_TEXT, SECRET_PROVIDERS, SECRET_REFERENCE_TEXT, secretChange, secretDraft, secretDraftError, secretNameError, secretRequest, takesValue, type SecretDraft,
+  endOfDay, MIN_SECRET_LENGTH, SECRET_KIND_TEXT, SECRET_KINDS, SECRET_PROVIDER_TEXT, SECRET_PROVIDERS, SECRET_REFERENCE_TEXT, secretChange, secretDraft, secretDraftError, secretNameError, secretRequest, takesValue, type SecretDraft,
 } from '../../lib/secrets';
 import { useHarbors } from '../../lib/useHarbors';
 import DialogShell from '../shared/DialogShell';
@@ -23,7 +23,7 @@ interface SecretFormDialogProps {
 /** Add a secret, change what is known about it, or replace its value. A value is typed here, goes into one request and is never read back. */
 export default function SecretFormDialog({ mode, secret, start, onClose, onSaved }: SecretFormDialogProps) {
   const { t } = useLocale();
-  const [draft, setDraft] = useState<SecretDraft>(() => secretDraft(secret, start));
+  const [draft, setDraft] = useState<SecretDraft>(() => secretDraft(secret, mode === 'replace' ? { expires: '' } : start));
   const [value, setValue] = useState('');
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -46,7 +46,7 @@ export default function SecretFormDialog({ mode, secret, start, onClose, onSaved
       setBusy(true);
       setError('');
       onSaved(creating ? await createSecretReference({ ...secretRequest(draft), ...(asksValue ? { value } : {}) })
-        : await updateSecret(secret?.id ?? '', mode === 'replace' ? { value } : secretChange(draft, secret as Secret)));
+        : await updateSecret(secret?.id ?? '', mode === 'replace' ? { value, ...(draft.expires ? { expiresUtc: endOfDay(draft.expires) } : {}) } : secretChange(draft, secret as Secret)));
     } catch (err: unknown) {
       setError(apiErrorMessage(err, t('The secret could not be saved.')));
       setBusy(false);
@@ -117,13 +117,11 @@ export default function SecretFormDialog({ mode, secret, start, onClose, onSaved
             <label className="checkbox-row"><input type="checkbox" checked={visible} onChange={(event) => setVisible(event.target.checked)} /> {t('Show what I type')}</label>
           </>
         )}
-        {mode !== 'replace' && (
-          <label className="form-field">
-            <span>{t('Expires on (optional)')}</span>
-            <input type="date" value={draft.expires} onChange={(event) => change({ expires: event.target.value })} disabled={busy} aria-describedby="secret-expiry-help" />
-            <span id="secret-expiry-help" className="text-dim">{t('The day the other system stops accepting it. Armada warns you before.')}</span>
-          </label>
-        )}
+        <label className="form-field">
+          <span>{t('Expires on (optional)')}</span>
+          <input type="date" value={draft.expires} onChange={(event) => change({ expires: event.target.value })} disabled={busy} aria-describedby="secret-expiry-help" />
+          <span id="secret-expiry-help" className="text-dim">{mode === 'replace' ? t('The day the new value expires. The old date goes with the old value, and Armada warns you only when it knows a date.') : t('The day the other system stops accepting it. Armada warns you before.')}</span>
+        </label>
         {mode === 'edit' && secret?.harborId && secret.location === 'Harbor' && <p className="text-dim">{t('The value is only on {{harbor}}. Replace it there.', { harbor: harborName(secret.harborId) })}</p>}
       </form>
     </DialogShell>

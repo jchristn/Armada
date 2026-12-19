@@ -32,6 +32,7 @@ import type { Captain, CheckRun, Deployment, Harbor, LandingPreviewResult, Missi
 import { loadPullRequestEvidence, type PullRequestEvidence } from '../lib/pullRequestEvidence';
 import ErrorModal from '../components/shared/ErrorModal';
 import StatusBadge from '../components/shared/StatusBadge';
+import { useIsMember } from '../context/MemberContext';
 import ActionMenu from '../components/shared/ActionMenu';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import JsonViewer from '../components/shared/JsonViewer';
@@ -67,6 +68,7 @@ import { MISSION_TRANSITION_STATUSES, formatMissionDuration, isMissionLogComplet
 const MISSION_STATUSES = MISSION_TRANSITION_STATUSES;
 
 export default function MissionDetail() {
+  const member = useIsMember();
   const { t, formatDateTime, formatRelativeTime } = useLocale();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -461,9 +463,10 @@ export default function MissionDetail() {
   const landing = missionLandingState(mission, landingPreview);
   // Work with no repository has no diff, no branch and nothing to land.
   const hasRepository = usesRepository(mission);
-  const { canResolveReview, canMarkComplete } = landing;
-  const showManualMerge = landing.showManualMerge && hasRepository;
-  const showLand = landing.showLand && hasRepository;
+  const canResolveReview = landing.canResolveReview && !member;
+  const canMarkComplete = landing.canMarkComplete && !member;
+  const showManualMerge = landing.showManualMerge && hasRepository && !member;
+  const showLand = landing.showLand && hasRepository && !member;
   const landLabel = landing.isRetry ? t('Retry Landing') : t('Land');
   const landingPill = { className: landing.pill.tone, label: t(landing.pill.label) };
   // The first preview of this mission is still on its way (a refresh keeps the previous one on screen).
@@ -490,7 +493,7 @@ export default function MissionDetail() {
             {hasRepository && <button className="btn btn-sm" onClick={handleViewDiff} title={t('Show the code changes this mission made, from its worktree or the snapshot saved when it finished.')}>{t('Diff')}</button>}
             <button className="btn btn-sm" onClick={handleViewLog} title={t('Show the captain\'s session log for this mission, newest 200 lines by default.')}>{t('Log')}</button>
             <button className="btn btn-sm" onClick={handleViewInstructions} title={t('Show the instruction file Armada generated for the captain, such as CLAUDE.md or AGENTS.md, including the mission description.')}>{t('Instructions')}</button>
-            {hasRepository && mission.vesselId && (
+            {hasRepository && mission.vesselId && !member && (
               <button className="btn btn-sm" onClick={() => navigate('/delivery?tab=checks', { state: { prefill: { vesselId: mission.vesselId, missionId: mission.id, voyageId: mission.voyageId || null, branchName: mission.branchName || null, commitHash: mission.commitHash || null, label: mission.title } } })} title={t('Open Checks with this mission\'s vessel, branch and commit filled in, to run a build, test or other check against its work.')}>
                 {t('Run Check')}
               </button>
@@ -502,24 +505,24 @@ export default function MissionDetail() {
               <button className="btn btn-sm btn-primary" onClick={() => setBranchesOpen(true)} title={t('This vessel lands by hand (Landing Mode None). Merge the mission branch in Manage Branches; the mission completes once its branch is merged.')}>{t('Merge in Manage Branches')}</button>
             )}
             <ActionMenu id={`mission-action-${mission.id}`} items={[
-              { label: 'Edit', title: 'Change the mission title, description (the captain\'s instructions) and priority.', onClick: openEdit },
+              { label: 'Edit', adminOnly: true, title: 'Change the mission title, description (the captain\'s instructions) and priority.', onClick: openEdit },
               ...(canResolveReview ? [
-                { label: 'Resolve Review', title: 'Decide this review gate: approve, conditionally approve, request more work, or deny (which fails the pipeline).', onClick: () => setReviewDecision({ comment: mission.reviewComment || '' }) },
+                { label: 'Resolve Review', adminOnly: true, title: 'Decide this review gate: approve, conditionally approve, request more work, or deny (which fails the pipeline).', onClick: () => setReviewDecision({ comment: mission.reviewComment || '' }) },
               ] : []),
               ...(canMarkComplete ? [
-                { label: 'Mark Complete', title: 'Move this mission from Review to Complete without landing anything. Use it when the work has already been merged.', onClick: handleMarkComplete },
+                { label: 'Mark Complete', adminOnly: true, title: 'Move this mission from Review to Complete without landing anything. Use it when the work has already been merged.', onClick: handleMarkComplete },
               ] : []),
               ...(hasRepository ? [{ label: 'View Diff', title: 'Show the code changes this mission made, from its worktree or the snapshot saved when it finished.', onClick: handleViewDiff }] : []),
               { label: 'View Log', title: 'Show the captain\'s session log for this mission, newest 200 lines by default.', onClick: handleViewLog },
               { label: 'View Instructions', title: 'Show the instruction file Armada generated for the captain, such as CLAUDE.md or AGENTS.md, including the mission description.', onClick: handleViewInstructions },
-              ...(hasRepository && mission.vesselId ? [{ label: 'Run Check', title: 'Open Checks with this mission\'s vessel, branch and commit filled in, to run a build, test or other check against its work.', onClick: () => navigate('/delivery?tab=checks', { state: { prefill: { vesselId: mission.vesselId, missionId: mission.id, voyageId: mission.voyageId || null, branchName: mission.branchName || null, commitHash: mission.commitHash || null, label: mission.title } } }) }] : []),
-              { label: 'Transition Status', title: 'Move the mission to another status by hand, such as InProgress to Failed. Only valid moves are accepted. Use it to correct a stuck mission.', onClick: () => setShowTransition(true) },
+              ...(hasRepository && mission.vesselId ? [{ label: 'Run Check', adminOnly: true, title: 'Open Checks with this mission\'s vessel, branch and commit filled in, to run a build, test or other check against its work.', onClick: () => navigate('/delivery?tab=checks', { state: { prefill: { vesselId: mission.vesselId, missionId: mission.id, voyageId: mission.voyageId || null, branchName: mission.branchName || null, commitHash: mission.commitHash || null, label: mission.title } } }) }] : []),
+              { label: 'Transition Status', adminOnly: true, title: 'Move the mission to another status by hand, such as InProgress to Failed. Only valid moves are accepted. Use it to correct a stuck mission.', onClick: () => setShowTransition(true) },
               { label: 'View JSON', title: 'Show the raw mission record as the API returns it.', onClick: () => setJsonData({ open: true, title: t('Mission: {{title}}', { title: mission.title }), data: mission }) },
-              { label: 'Restart', title: 'Reset a Failed or Cancelled mission to Pending so it is dispatched again. Clears its captain, branch, pull request and timing.', onClick: handleRestart },
+              { label: 'Restart', adminOnly: true, title: 'Reset a Failed or Cancelled mission to Pending so it is dispatched again. Clears its captain, branch, pull request and timing.', onClick: handleRestart },
               ...(showLand ? [{ label: mission.status === 'LandingFailed' ? 'Retry Landing' : 'Land', title: 'Rebase the mission branch onto its target branch and land it using the vessel\'s landing mode (merge, pull request or merge queue).', onClick: handleLand }] : []),
-              ...(showManualMerge ? [{ label: 'Merge in Manage Branches', title: 'Open Manage Branches with this mission\'s branch selected so you can merge it by hand. The vessel\'s landing mode is None.', onClick: () => setBranchesOpen(true) }] : []),
-              { label: 'Purge', danger: true, title: 'Permanently delete the mission and clean up its branch, worktree and other resources. This cannot be undone.', onClick: handlePurge },
-              { label: 'Delete', danger: true, title: 'Cancel the mission: its status becomes Cancelled and the record is kept. Use Purge to remove it for good.', onClick: handleDelete },
+              ...(showManualMerge ? [{ label: 'Merge in Manage Branches', adminOnly: true, title: 'Open Manage Branches with this mission\'s branch selected so you can merge it by hand. The vessel\'s landing mode is None.', onClick: () => setBranchesOpen(true) }] : []),
+              { label: 'Purge', adminOnly: true, danger: true, title: 'Permanently delete the mission and clean up its branch, worktree and other resources. This cannot be undone.', onClick: handlePurge },
+              { label: 'Delete', adminOnly: true, danger: true, title: 'Cancel the mission: its status becomes Cancelled and the record is kept. Use Purge to remove it for good.', onClick: handleDelete },
             ]} />
           </>
         }
