@@ -2245,7 +2245,11 @@ Launches a replacement Admiral process that waits for this instance to exit, the
 
 #### POST /api/v1/server/reset
 
-Performs a factory reset: deletes the log, docks, and repos directories and the database file, then re-creates the empty directory structure. The settings file is preserved. **This cannot be undone.**
+Performs a factory reset: replaces the SQLite database with a new one, then deletes the docks, repos and log directories
+and re-creates them empty. The settings file is preserved. **This cannot be undone.** The new database is copied over the
+open one with SQLite's online backup, so the running Admiral reads it at once and the file is never deleted under it.
+Restart Armada afterwards: the default administrator and the built-in employees, pipelines and templates are created on
+start.
 
 **Permission:** AdminOnly
 
@@ -2254,10 +2258,18 @@ Performs a factory reset: deletes the log, docks, and repos directories and the 
 ```json
 {
   "Status": "reset_complete",
-  "Message": "Factory reset complete. Deleted: logs, docks, repos, database. Settings file preserved.",
-  "Deleted": ["logs", "docks", "repos", "database"]
+  "Message": "Factory reset complete. Reset: database, docks, repos, logs. Settings file preserved. Restart Armada to create the default administrator again.",
+  "Deleted": ["database", "docks", "repos", "logs"]
 }
 ```
+
+**Errors:** each with `Data.Code`, and nothing is deleted unless it says so.
+
+- `400` `FactoryResetSqliteOnly`: the database is PostgreSQL, which Armada does not own. Stop Armada, drop and create the
+  database with PostgreSQL's tools, delete the docks and repos directories, then start Armada.
+- `409` `FactoryResetWorkRunning`: a captain is working (or stopping, or analyzing). Stop all captains, then reset again.
+- `500` `FactoryResetIncomplete`: a step failed. `Data.Deleted` lists what was already reset and `Data.Failed` the step
+  that failed. Stop Armada, delete what is left by hand, then start Armada.
 
 ---
 

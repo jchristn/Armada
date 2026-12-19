@@ -1126,46 +1126,25 @@ namespace Armada.Server.Routes
                 }
                 _logging.Warn(_Header + "factory reset requested via API");
 
-                List<string> deleted = new List<string>();
-
-                if (Directory.Exists(_settings.LogDirectory))
+                try
                 {
-                    Directory.Delete(_settings.LogDirectory, true);
-                    deleted.Add("logs");
+                    return await new FactoryResetService(_database, _settings, _logging).ResetAsync(req.Http.Token).ConfigureAwait(false);
                 }
-
-                if (Directory.Exists(_settings.DocksDirectory))
+                catch (FactoryResetRefusedException ex)
                 {
-                    Directory.Delete(_settings.DocksDirectory, true);
-                    deleted.Add("docks");
+                    req.Http.Response.StatusCode = ex.StatusCode;
+                    ApiResultEnum error = ex.StatusCode == 400 ? ApiResultEnum.BadRequest : ex.StatusCode == 409 ? ApiResultEnum.Conflict : ApiResultEnum.InternalError;
+                    return new ApiErrorResponse { Error = error, Message = ex.Message, Data = ex.Detail };
                 }
-
-                if (Directory.Exists(_settings.ReposDirectory))
-                {
-                    Directory.Delete(_settings.ReposDirectory, true);
-                    deleted.Add("repos");
-                }
-
-                if (File.Exists(_settings.DatabasePath))
-                {
-                    File.Delete(_settings.DatabasePath);
-                    deleted.Add("database");
-                }
-
-                _settings.InitializeDirectories();
-
-                return new ServerResetResult
-                {
-                    Status = "reset_complete",
-                    Message = "Factory reset complete. Deleted: " + String.Join(", ", deleted) + ". Settings file preserved.",
-                    Deleted = deleted
-                };
             },
             api => api
                 .WithTag("Settings")
                 .WithSummary("Factory reset")
-                .WithDescription("Deletes database, logs, docks, and repos directories. Preserves settings file.")
-                .WithResponse(200, OpenApiJson.For<ServerResetResult>("What was deleted")));
+                .WithDescription("Resets the SQLite database to a new one (copied over the open database, never deleted under it) and deletes the docks, repos and logs directories, in that order. Preserves the settings file. Restart Armada afterwards to create the default administrator again. Refused with 400 (Data.Code FactoryResetSqliteOnly) on PostgreSQL, where nothing is deleted, and with 409 (FactoryResetWorkRunning) while a captain is working. A step that fails answers 500 (FactoryResetIncomplete) with what was already reset in Data.Deleted.")
+                .WithResponse(200, OpenApiJson.For<ServerResetResult>("What was deleted"))
+                .WithResponse(400, OpenApiJson.For<ApiErrorResponse>("The database is not SQLite; nothing was deleted"))
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A captain is working; nothing was deleted"))
+                .WithResponse(500, OpenApiJson.For<ApiErrorResponse>("A step failed; Data says what was already reset")));
         }
 
         /// <summary>
