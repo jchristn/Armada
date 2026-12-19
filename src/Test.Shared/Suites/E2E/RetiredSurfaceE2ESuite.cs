@@ -4,12 +4,15 @@ namespace Test.Shared.Suites.E2E
     using System.Collections.Generic;
     using System.Linq;
     using System.Net.Http;
+    using System.Net.WebSockets;
     using System.Text;
+    using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client;
     using Armada.Client.Socket;
     using Armada.Core.ApiSurface;
     using Armada.Core.Enums;
+    using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Test.Shared.Infrastructure;
     using Test.Shared.Infrastructure.ApiSurface;
@@ -38,6 +41,7 @@ namespace Test.Shared.Suites.E2E
                 Case("page_numbers_rest", "pageNumber, pageSize and threadId, in a query or a body, answer the notice and change nothing", PageNumbersRestAsync),
                 Case("page_numbers_tools", "Every list tool answers the notice for pageNumber and pageSize", PageNumbersToolsAsync),
                 Case("page_numbers_socket", "A WebSocket list with a page number or a page size answers code Removed", PageNumbersSocketAsync),
+                Case("old_harbor", "A 1.x Harbor is told to install 2.0, not to get another key; a 2.x Harbor with a person's key is told about the key", OldHarborAsync),
                 Case("command_line", "Each removed command and option matches its own entry and names its replacement", fx => CommandLineAsync())
             };
             return new TestSuiteDescriptor(SuiteId, "Removed names answer with their notice", cases);
@@ -239,6 +243,26 @@ namespace Test.Shared.Suites.E2E
             EnumerationResult<Employee> all = (await client.Employees.EnumerateAsync(new EmployeeEnumerateRequest { MaxResults = 1000 }).ConfigureAwait(false))!;
             AssertTrue(all.Objects.Any(e => e.Name == "Worker"), "the server has employees");
             return String.Join("\n", all.Objects.OrderBy(e => e.Id, StringComparer.Ordinal).Select(e => e.Id + " " + e.Name + " " + e.Status + " " + e.ChangeNumber));
+        }
+
+        private async Task OldHarborAsync(E2EServerFixture fx)
+        {
+            AssertContains("Install Armada Harbor 2.0.0 or later", await RefusalAsync(fx, "1.0").ConfigureAwait(false));
+            AssertContains("not a Harbor credential", await RefusalAsync(fx, HarborProtocol.Version).ConfigureAwait(false));
+        }
+
+        private static async Task<string> RefusalAsync(E2EServerFixture fx, string version)
+        {
+            using ClientWebSocket socket = new ClientWebSocket();
+            socket.Options.SetRequestHeader("x-access-key", fx.AdminToken);
+            await socket.ConnectAsync(new Uri("ws://127.0.0.1:" + fx.RestPort + "/v1.0/harbor/connect"), CancellationToken.None).ConfigureAwait(false);
+            string handshake = HarborProtocol.Serialize(new HarborHandshake { HarborId = "hbr_old_version", Name = "old", ProtocolVersion = version });
+            await socket.SendAsync(Encoding.UTF8.GetBytes(handshake), WebSocketMessageType.Text, true, CancellationToken.None).ConfigureAwait(false);
+            byte[] buffer = new byte[65536];
+            WebSocketReceiveResult read = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None).ConfigureAwait(false);
+            HarborHandshakeAck ack = (HarborHandshakeAck)HarborProtocol.Deserialize(Encoding.UTF8.GetString(buffer, 0, read.Count));
+            AssertFalse(ack.Accepted, "refused");
+            return ack.Reason ?? "";
         }
 
         private TestCaseDescriptor Case(string id, string name, Func<E2EServerFixture, Task> body)
