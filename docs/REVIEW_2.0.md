@@ -200,8 +200,8 @@ Elsewhere: `armada audit agents`.
 
 ### 17. What they learned and made: an employee's notes, and artifacts
 
-On the page of the **VP of Product**, **Activity > Memory** has the notes that it keeps from one conversation to the next. Filter **Missions** for `Specify partial refunds`: on its page, the
-file `partial-refunds.md` is an artifact: a result that is not code. Click it to read it here.
+On the page of the **VP of Product**, **Activity > Memory** has the notes that it keeps from one conversation to the next. The
+lineage of step 9 has `partial-refunds.md` under **Artifacts**: a result that is not code. Click it to read it here.
 
 Elsewhere: `armada employee memory list "VP of Product"`, `armada artifact list`.
 
