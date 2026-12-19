@@ -10,6 +10,7 @@ namespace Armada.Tui.Screens.Delivery
     using Armada.Client.Socket;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Tui.Approvals;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Entities;
@@ -20,7 +21,7 @@ namespace Armada.Tui.Screens.Delivery
     /// <summary>
     /// Deployment detail (dashboard <c>DeploymentDetail.tsx</c>, route <c>/deployments/:id</c>, and
     /// <c>/deployments/new</c> for create): actions Open Workspace, Run Check, Sync GitHub Actions, Runbook, Create
-    /// Incident, Open Release, View JSON, Approve and Deny (pending approval), Verify and Rollback (otherwise), Edit,
+    /// Incident, Open Release, View JSON, Approve and Deny (pending approval), Verify and Rollback (in the statuses the server takes them), Edit,
     /// and Delete, each with the dashboard's confirmation; panels Overview (status, verification, profile,
     /// environment, timing, approval, monitoring window, regression alerts, the deployment's fields, the monitoring
     /// summary, and identifiers with links), Checks (linked check runs), Runbooks (runbook executions), and Requests
@@ -144,8 +145,8 @@ namespace Armada.Tui.Screens.Delivery
             AddJsonAction();
             AddAction("approve", "Approve", () => Decide("approve"), () => Entity?.Status == DeploymentStatusEnum.PendingApproval && manage(), "a");
             AddAction("deny", "Deny", () => Decide("deny"), () => Entity?.Status == DeploymentStatusEnum.PendingApproval && manage(), "r");
-            AddAction("verify", "Verify", () => Decide("verify"), () => Entity != null && Entity.Status != DeploymentStatusEnum.PendingApproval && manage());
-            AddAction("rollback", "Rollback", () => Decide("rollback"), () => Entity != null && Entity.Status != DeploymentStatusEnum.PendingApproval && manage());
+            AddAction("verify", "Verify", () => Decide("verify"), () => Entity != null && DeploymentActs.CanVerify(Entity.Status) && manage());
+            AddAction("rollback", "Rollback", () => Decide("rollback"), () => Entity != null && DeploymentActs.CanRollBack(Entity.Status) && manage());
             AddAction("edit", "Edit", () => { if (Entity != null) DeploymentForms.Open(Context, Entity, null, d => Reload()); }, () => Entity != null && manage(), "e");
             AddAction("delete", "Delete", RequestDelete, () => Entity != null && manage(), "delete");
         }

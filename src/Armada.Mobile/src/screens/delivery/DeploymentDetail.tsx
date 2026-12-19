@@ -6,6 +6,7 @@ import {
 } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Deployment, RunbookExecution } from 'armada-ai-client/types/models';
+import { canRollBackDeployment, canVerifyDeployment } from '@dashboard/lib/deploymentActs';
 import { deploymentApprovalLabel } from '@dashboard/lib/deploymentApprovalLabel';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { useAuth } from '../../auth/AuthContext';
@@ -205,11 +206,11 @@ export function DeploymentDetailView({ id, embedded, onDeleted, onChanged }: Dep
             <Button label={t('Deny')} variant="secondary" style={resourceStyles.action} onPress={() => act('deny')} testID="deployment-deny" />
           </>
         ) : null}
-        {canManage && d.status !== 'PendingApproval' ? (
-          <>
-            <Button label={t('Verify')} variant="secondary" style={resourceStyles.action} onPress={() => act('verify')} testID="deployment-verify" />
-            <Button label={t('Rollback')} variant="secondary" style={resourceStyles.action} onPress={() => act('rollback')} testID="deployment-rollback" />
-          </>
+        {canManage && canVerifyDeployment(d.status) ? (
+          <Button label={t('Verify')} variant="secondary" style={resourceStyles.action} onPress={() => act('verify')} testID="deployment-verify" />
+        ) : null}
+        {canManage && canRollBackDeployment(d.status) ? (
+          <Button label={t('Rollback')} variant="secondary" style={resourceStyles.action} onPress={() => act('rollback')} testID="deployment-rollback" />
         ) : null}
         <Button label={t('Run Check')} variant="secondary" style={resourceStyles.action} onPress={() => go(runCheckLink)} />
         {d.vesselId ? <Button label={syncing ? t('Syncing GitHub...') : t('Sync GitHub Actions')} variant="secondary" busy={syncing} style={resourceStyles.action} onPress={() => void syncGitHub()} testID="deployment-sync-github" /> : null}

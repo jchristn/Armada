@@ -199,7 +199,13 @@ namespace Test.Shared.Suites.Services
                     cut.Status = DeploymentStatusEnum.RollingBack;
                     await testDb.Driver.Deployments.UpdateAsync(cut).ConfigureAwait(false);
                     await deployments.MonitorRolloutWindowsAsync().ConfigureAwait(false);
-                    AssertEqual(DeploymentStatusEnum.Failed, (await testDb.Driver.Deployments.ReadAsync(later.Id).ConfigureAwait(false))!.Status, "no process rolls it back any more");
+                    cut = (await testDb.Driver.Deployments.ReadAsync(later.Id).ConfigureAwait(false))!;
+                    AssertEqual(DeploymentStatusEnum.Failed, cut.Status, "no process rolls it back any more");
+                    cut.Status = DeploymentStatusEnum.Running;
+                    await testDb.Driver.Deployments.UpdateAsync(cut).ConfigureAwait(false);
+                    await deployments.MonitorRolloutWindowsAsync().ConfigureAwait(false);
+                    cut = (await testDb.Driver.Deployments.ReadAsync(later.Id).ConfigureAwait(false))!;
+                    AssertTrue(cut.Status == DeploymentStatusEnum.VerificationFailed && DeploymentActs.CanVerify(cut.Status), "its deploy worked, so it can be verified again");
 
                     // What was never deployed is not verified into a success or rolled back, and an edit does not undo a running deploy.
                     await AssertThrowsAsync<InvalidOperationException>(() => deployments.VerifyAsync(auth, denied.Id)).ConfigureAwait(false);
