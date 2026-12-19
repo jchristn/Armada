@@ -70,7 +70,9 @@ export function employeeItem(node: OrganizationTreeNode, managerName?: string, e
   item.description = [adviceText(advice), employeeDescription({ title: employee.title, duties: employee.duties, status: employee.status }), skills.join(', ')].filter(Boolean).join(' \u00b7 ');
   item.iconPath = employee.status === 'Frozen'
     ? new vscode.ThemeIcon('debug-pause', new vscode.ThemeColor('list.warningForeground'))
-    : new vscode.ThemeIcon(employee.status === 'Retired' ? 'circle-slash' : employee.runtimeKind === 'Remote' ? 'globe' : employee.hasOffice ? 'briefcase' : 'account');
+    : new vscode.ThemeIcon(employee.status === 'Retired' ? 'circle-slash' : employee.runtimeKind === 'Remote' ? 'globe' : employee.hasOffice ? 'briefcase' : 'account',
+      // As the Org Chart's dot: an employee with advice is marked in the warning color.
+      advice.length && employee.status !== 'Retired' ? new vscode.ThemeColor('list.warningForeground') : undefined);
   item.tooltip = new vscode.MarkdownString([
     `**${escapeMarkdown(employee.name)}**${employee.title ? ` \u00b7 ${escapeMarkdown(employee.title)}` : ''}`,
     employee.description ? escapeMarkdown(employee.description) : '',
