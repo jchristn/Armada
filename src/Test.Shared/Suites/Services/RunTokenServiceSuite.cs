@@ -120,8 +120,8 @@ namespace Test.Shared.Suites.Services
                             await RunTokenFixture.ForMissionAsync(fx.Db, fx.Mission.Id).ConfigureAwait(false);
                             break;
                         case "revoked":
-                            AssertEqual(0, await fx.Tokens.RevokeForMissionAsync(fx.Mission.Id, "cpt_other", "another captain exited").ConfigureAwait(false), "another captain's exit does not touch it");
-                            AssertEqual(1, await fx.Tokens.RevokeForMissionAsync(fx.Mission.Id, fx.Captain.Id, "the process exited").ConfigureAwait(false), "revoked");
+                            AssertEqual(0, await fx.Db.RunTokens.RevokeForMissionAsync(fx.Mission.Id, "cpt_other", "another captain exited").ConfigureAwait(false), "another captain's exit does not touch it");
+                            AssertEqual(1, await fx.Db.RunTokens.RevokeForMissionAsync(fx.Mission.Id, fx.Captain.Id, "the process exited").ConfigureAwait(false), "revoked");
                             break;
                         default:
                             fx.Owner.Active = false;

@@ -317,8 +317,8 @@ commands, `d` discovers logins already on a host (the Admiral or a Harbor) that 
 one you pick under a name (adopting verifies it), `n` adds a login, `e` edits it, `.` opens the row menu (Verify, Sign-in commands, Edit, Set API key for
 API-key logins, Drain, View JSON, Copy ID, Copy account, Delete), and `Del` deletes it after asking; deleting a login
 returns its captains to the host default login and does not sign the account out. Adding, verifying, and changing
-logins needs a tenant administrator; everyone else sees the list read-only. The list refreshes on `login.changed`,
-`login.deleted`, and `usage.snapshot`.
+logins needs a tenant administrator; everyone else sees the list read-only. The list refreshes on `login.changed`
+and `usage.snapshot`.
 
 The Add Login form takes a name, the harness, the host (the Admiral host or a Harbor), the mode (sign in to an account
 in its own directory, use the host default login, or API key), the config directory (blank picks a managed directory

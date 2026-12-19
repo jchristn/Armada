@@ -3,7 +3,7 @@ import { toolCallsToEvents } from './askFormat';
 import type { ToolEvent } from './toolEvents';
 import { fixed } from './numbers';
 
-// Per-turn statistics of a captain reply ("Turn statistics"), shared by the dashboard's ChatMetricsInfo / ChatMetricsBar
+// Per-turn statistics of a captain reply ("Turn statistics"), shared by the dashboard's ChatMetricsInfo
 // and the mobile app, so both show the same rows, labels, and number formats.
 
 /** Translator shape used by the shared libs (the dashboard's and the app's `t`). */
@@ -109,8 +109,8 @@ export function chatTurnStatistics(
 }
 
 /**
- * Statistics of an Ask Armada reply. A reply the Admiral recorded telemetry for (`metrics`) shows the full set, as a
- * Planning reply does (see chatTurnStatistics), with the tool rows from its tool calls. An older reply has only the
+ * Statistics of an Ask Armada reply. A reply the Admiral recorded telemetry for (`metrics`) shows the full set
+ * (see chatTurnStatistics), with the tool rows from its tool calls. An older reply has only the
  * turn's total time (`durationMs`) and each tool call's own time (`toolCalls[].elapsedMs`), so it shows those: total,
  * tool calls, and tool time. Empty when the reply has none of them.
  */

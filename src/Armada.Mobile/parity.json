@@ -597,7 +597,7 @@
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/signals/index.tsx",
       "workstream": "W0.5",
-      "notes": "redirect to /activity?source=signals"
+      "notes": "redirect to /activity?source=events"
     },
     {
       "kind": "route",

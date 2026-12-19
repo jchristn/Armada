@@ -14,7 +14,7 @@ interface BacklogGroupPillsProps {
 const GROUP_TOOLTIPS: Record<BacklogGroupKey, string> = {
   all: 'Show every backlog item, whatever its stage.',
   inbox: 'Show items still being shaped: the Inbox, Triaged and Refining stages, not blocked.',
-  planning: 'Show items in the ReadyForPlanning stage, scoped well enough to start a planning session.',
+  planning: 'Show items in the ReadyForPlanning stage, scoped well enough to plan.',
   dispatch: 'Show items in the ReadyForDispatch or Dispatched stages, ready for or already sent to captains.',
   blocked: 'Show items whose status is Blocked or that are waiting on other backlog items.',
 };

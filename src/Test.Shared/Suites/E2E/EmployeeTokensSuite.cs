@@ -214,7 +214,7 @@ namespace Test.Shared.Suites.E2E
                 {
                     LoggingModule quiet = new LoggingModule();
                     quiet.Settings.EnableConsole = false;
-                    AssertEqual(1, await new RunTokenService(db, quiet).RevokeForMissionAsync(_ReportMissionId, null, "revoked by the test").ConfigureAwait(false), "one token revoked");
+                    AssertEqual(1, await db.RunTokens.RevokeForMissionAsync(_ReportMissionId, null, "revoked by the test").ConfigureAwait(false), "one token revoked");
                     AssertEqual(MissionStatusEnum.InProgress, (await db.Missions.ReadAsync(_ReportMissionId).ConfigureAwait(false))!.Status, "the mission still runs");
                 }
 

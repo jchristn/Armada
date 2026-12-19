@@ -502,7 +502,7 @@ export default function Objectives() {
           <strong><LoadingValue loading={!loaded}>{objectives.length}</LoadingValue></strong>
         </div>
         <div className="card playbook-overview-card">
-          <span title={t('Items in the ReadyForPlanning stage: scoped well enough to start a planning session.')}>{t('Ready For Planning')}</span>
+          <span title={t('Items in the ReadyForPlanning stage: scoped well enough to plan.')}>{t('Ready For Planning')}</span>
           <strong><LoadingValue loading={!loaded}>{planningReadyCount}</LoadingValue></strong>
         </div>
         <div className="card playbook-overview-card">

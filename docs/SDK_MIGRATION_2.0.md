@@ -354,6 +354,7 @@ Stop all answered `409` when a captain did not confirm its stop. A freeze answer
 | `CliPermissionSettings.AskDefaultPolicy`, `PromptTimeoutSeconds`, `TimeoutDecision` | `TurnDefaultPolicy`, `PromptParkSeconds`; nothing replaces `TimeoutDecision` |
 | `CliPermissionRequest.TimeoutDecision` | Nullable: `Approve` or null. `ParkedUtc` says when the run was stopped to wait for the answer |
 | `MissionStatusEnum` without a waiting status | `WaitingForApproval`: handle it where code waits for a mission to end |
+| `ArmadaEventTypes.LoginDeleted` (`login.deleted`) | Removed, the server never sent it. A deleted login is a `login.changed` event with `Kind` `Deleted` |
 | WebSocket events `mission.escalated`, `mission.stage_escalated_for_time` | `mission.tiered_up`, `mission.stage_tiered_up_for_time` |
 
 ## Credentials

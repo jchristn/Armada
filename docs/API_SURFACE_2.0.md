@@ -32,7 +32,7 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 | MCP tools | 390 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 709 | 0 |
-| WebSocket event types | 107 | 0 |
+| WebSocket event types | 108 | 0 |
 | CLI commands | 321 | 0 |
 | Settings keys | 559 | 12 |
 | A2A protocol endpoints | 15 | 0 |
@@ -1438,6 +1438,7 @@ Generic events carry a `message` and the payload `{ entityType, entityId, captai
 | `usage.snapshot` | tenant | `tenantId`, `snapshotId`, `hostId`, `runtime`, `provider`, `captainIds`, `capturedUtc`, `status` |
 | `vessel.batch_deleted` | tenant | generic |
 | `voyage.batch_deleted` | tenant | generic |
+| `voyage.blockers_changed` | tenant | `VoyageBlockersChange` |
 | `voyage.changed` | tenant | `id`, `title`, `status` |
 | `voyage.deleted` | tenant | generic |
 | `wake.changed` | tenant | `id`, `standingOrderId`, `employeeId`, `state`, `outcome`, `orderState` |
