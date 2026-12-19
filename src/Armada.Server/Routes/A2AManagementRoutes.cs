@@ -126,15 +126,8 @@ namespace Armada.Server.Routes
         private T? ReadBody<T>(ApiRequest req) where T : class
         {
             string? text = req.Http.Request.DataAsString;
-            if (String.IsNullOrWhiteSpace(text)) return null;
-            try
-            {
-                return JsonSerializer.Deserialize<T>(text, _JsonOptions);
-            }
-            catch (JsonException ex)
-            {
-                throw new ArgumentException("The body is not valid: " + ex.Message);
-            }
+            // A value of the wrong type is answered by the server's own error, which names the field.
+            return String.IsNullOrWhiteSpace(text) ? null : JsonSerializer.Deserialize<T>(text, _JsonOptions);
         }
 
         private static OpenApiRouteMetadata Errors(OpenApiRouteMetadata api)

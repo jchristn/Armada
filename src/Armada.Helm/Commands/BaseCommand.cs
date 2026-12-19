@@ -976,21 +976,23 @@ namespace Armada.Helm.Commands
         private async Task<string?> ActRefusalAsync(HttpResponseMessage response)
         {
             await response.Content.LoadIntoBufferAsync().ConfigureAwait(false);
-            string? code;
+            Armada.Core.Client.ApiErrorEnvelope? body;
             try
             {
-                code = JsonSerializer.Deserialize<Armada.Core.Client.ApiErrorEnvelope>(await response.Content.ReadAsStringAsync().ConfigureAwait(false), _JsonOptions)?.Data?.Code;
+                body = JsonSerializer.Deserialize<Armada.Core.Client.ApiErrorEnvelope>(await response.Content.ReadAsStringAsync().ConfigureAwait(false), _JsonOptions);
             }
             catch (JsonException)
             {
                 return null;
             }
 
+            string? code = body?.Data?.Code;
             if (String.Equals(code, ActRefusal.ElevationRequired, StringComparison.Ordinal))
                 return "this needs your password, and armada asks for it on a terminal only: not with --json, and not through a pipe. Run the same command in a terminal, or do it signed in to the dashboard.";
             if (String.Equals(code, ActRefusal.PersonOnly, StringComparison.Ordinal))
                 return "only a signed-in person can do this, and no token can. Sign in with: armada login";
-            return null;
+            // A refusal with a code knows its cause better than "ask for the needed role" does.
+            return String.IsNullOrEmpty(code) || String.IsNullOrEmpty(body!.Message) ? null : body.Message + " (" + code + ")";
         }
 
         /// <summary>

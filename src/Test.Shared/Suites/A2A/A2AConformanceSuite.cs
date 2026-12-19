@@ -150,6 +150,10 @@ namespace Test.Shared.Suites.A2A
                 AssertEqual(HttpStatusCode.BadRequest, response.StatusCode, body);
                 AssertEqual(EmployeeExposureEnum.Tenant, (await world.Db.Employees.ReadAsync(world.Executive.Id).ConfigureAwait(false))!.Exposure, "unchanged by " + body);
             }
+
+            string misspelled = await (await http.PutAsync(world.Server.BaseUrl + "/api/v1/employees/" + world.Executive.Id + "/exposure", new StringContent("{\"Exposure\":\"Publik\"}", Encoding.UTF8, "application/json")).ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false);
+            AssertContains("None, Tenant or Public", misspelled, "a wrong value is told the right ones");
+            AssertContains("InvalidJsonValue", misspelled, "with a code");
         }
 
         private static async Task DirectoryAsync(A2AWorld world)

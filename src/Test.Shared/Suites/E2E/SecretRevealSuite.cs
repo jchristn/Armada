@@ -60,6 +60,8 @@ namespace Test.Shared.Suites.E2E
             E2ETenantUser regular = await E2ETenantUser.CreateAsync(server.Client, "writer", false, Constants.DefaultTenantId).ConfigureAwait(false);
             TestAdmin user = await TestAdmin.SignInAsync(server.Server!, regular.TenantId, regular.UserId).ConfigureAwait(false);
             CredentialApi.AssertStatus(403, await Send(client, HttpMethod.Post, "/api/v1/secrets", body, user.Session, user.Elevation).ConfigureAwait(false), "a user");
+            string unknownKind = await (await Send(client, HttpMethod.Post, "/api/v1/secrets", new { Name = "registry", Kind = "ApiKey", Value = Value }, server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false)).Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            AssertContains("Kind must be one of", unknownKind, "a wrong kind names the field and the kinds");
 
             Secret secret = await CreateAsync(server, client, "registry").ConfigureAwait(false);
             CredentialApi.AssertStatus(409, await Send(client, HttpMethod.Post, "/api/v1/secrets", body, server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false), "the same name");

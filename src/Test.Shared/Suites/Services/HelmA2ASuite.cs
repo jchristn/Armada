@@ -117,6 +117,16 @@ namespace Test.Shared.Suites.Services
                 AssertContains("employee expose", run.StandardError + run.Output);
             }));
 
+            cases.Add(CaseAsync("coded_refusal_keeps_its_cause", "A 403 with a code prints the Admiral's cause and the code, not advice about roles", TestTags.Negative, async () =>
+            {
+                using RecordingAdmiralStub stub = new RecordingAdmiralStub();
+                stub.Replies["POST /api/v1/secrets/signing/reveal"] = StubAdmiralReply.Json("{\"Error\":\"Forbidden\",\"StatusCode\":403,\"Message\":\"This token may not reveal signing.\",\"Data\":{\"Code\":\"OutsideRevealScope\"}}", 403);
+                HelmCliRun run = await HelmCliHarness.RunHandledAsync("secret", "reveal", "signing", "--server", stub.BaseUrl, "--token", AdmiralToken).ConfigureAwait(false);
+                AssertTrue(run.ExitCode != 0, "refused");
+                AssertContains("This token may not reveal signing.", run.StandardError, "the cause");
+                AssertContains("OutsideRevealScope", run.StandardError, "the code");
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "The CLI's A2A client", cases: cases);
         }
 
