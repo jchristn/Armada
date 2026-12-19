@@ -11,7 +11,7 @@ The live `UsageSelection` settings group supports `FirstAvailable`, `MostRemaini
 
 Migrations 119–121 complete the storage transition. Captain responses contain `MaxConcurrency`, `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; `CurrentMissionId` and `CurrentDockId` are removed. Read each mission for its `DockId`, `ProcessId`, heartbeat and recovery attempts. Captain `ProcessId` is reserved for exclusive sessions. Vessel requests use `MaxParallelVoyages` and `MaxParallelMissionsPerVoyage`; `AllowConcurrentMissions` is removed. Helm rejects `--allow-concurrent` with replacement options.
 
-Mission metadata adds `RescueOfMissionId`, `BranchStrategy`, `BaseBranchName`, `ReadyUtc`, `AssignedUtc`, `Depth`, `OwnedPathsJson` and `ReadsPathsJson`. Rescue links migrate out of `ParentMissionId`; deleting the original clears the rescue link. Assignment time is recorded atomically with the slot claim. A live agent’s `Testing` marker is progress information; execution remains `InProgress` so capacity and exit ownership are retained. Migration 121 normalizes live legacy Testing jobs and preserves their process handles. Hierarchy execution, branch strategies and wait reporting remain separate plan items; persisted metadata and wait storage do not imply those operations are available yet.
+Mission metadata adds `RescueOfMissionId`, `BranchStrategy`, `BaseBranchName`, `ReadyUtc`, `AssignedUtc`, `Depth`, `OwnedPathsJson` and `ReadsPathsJson`. Rescue links migrate out of `ParentMissionId`; deleting the original clears the rescue link. Assignment time is recorded atomically with the slot claim. A live agent’s `Testing` marker is progress information; execution remains `InProgress` so capacity and exit ownership are retained. Migration 121 normalizes live legacy Testing jobs and preserves their process handles.
 
 This is an owner-approved compatibility exception for v1.3.0; see [compatibility](COMPATIBILITY.md#history) and [upgrade guidance](UPGRADING.md#v120-to-v130). Back up before upgrading and restore that backup before running an older release.
 
@@ -767,7 +767,7 @@ Every REST error is an `ApiErrorResponse` with a stable `Error` code that matche
 - Unhandled exceptions become `500 InternalError` with the exception message in `Message`. A database unique-constraint
   violation is never one of them: it is a `409 Conflict` duplicate (below) whose message is Armada's own, so database
   provider text (for example `SQLite Error 19: UNIQUE constraint failed`) never reaches a client.
-- Exceptions to the shape, frozen for 1.0 and documented with their routes: `POST /api/v1/authenticate` returns
+- Exceptions to the shape, documented with their routes: `POST /api/v1/authenticate` returns
   `AuthenticateResult { Success: false, ... }` with 401 on bad credentials, `POST /api/v1/onboarding` returns
   `OnboardingResult { Success: false, ErrorMessage }` with 400/403/409, and the vessel git helpers
   (`GET /api/v1/vessels/{id}/git-status`, `POST /api/v1/vessels/{id}/branches/enumerate`, `GET /api/v1/vessels/{id}/history/activity`,
@@ -2140,7 +2140,7 @@ Initiates a graceful shutdown of the Admiral server.
 
 #### POST /api/v1/server/rebuild
 
-**Experimental:** excluded from the 1.0 compatibility promise; the Harbor-supervised cutover is not yet live-verified (see [COMPATIBILITY.md](COMPATIBILITY.md)).
+**Experimental:** excluded from the compatibility promise; the Harbor-supervised cutover is not yet live-verified (see [COMPATIBILITY.md](COMPATIBILITY.md)).
 
 Rebuilds the Admiral from source and cuts over to the new build. Publishes the configured Armada source (resolved from `SelfVesselId`, or an explicit `SourcePath`) into a fresh versioned slot from a detached `git worktree` at the requested ref, backs up the database, flips the active-slot pointer, and hands over to the new build. The build runs while the current instance keeps serving; only a successful server publish triggers a cutover. Returns immediately with the initial status; poll `GET /api/v1/server/rebuild/status` for progress. See [SERVER_REBUILD.md](SERVER_REBUILD.md).
 
@@ -2171,7 +2171,7 @@ Rebuilds the Admiral from source and cuts over to the new build. Publishes the c
 
 #### GET /api/v1/server/rebuild/status
 
-**Experimental:** excluded from the 1.0 compatibility promise; the Harbor-supervised cutover is not yet live-verified (see [COMPATIBILITY.md](COMPATIBILITY.md)).
+**Experimental:** excluded from the compatibility promise; the Harbor-supervised cutover is not yet live-verified (see [COMPATIBILITY.md](COMPATIBILITY.md)).
 
 Returns the most recent rebuild status and its accumulated build log, or `{"status":"none"}` when no rebuild has run. Values for `Status`: `Building`, `CuttingOver`, `Succeeded`, `Failed`, `RolledBack`.
 
@@ -2183,7 +2183,7 @@ Returns the most recent rebuild status and its accumulated build log, or `{"stat
 
 #### POST /api/v1/server/rollback
 
-**Experimental:** excluded from the 1.0 compatibility promise; the Harbor-supervised cutover is not yet live-verified (see [COMPATIBILITY.md](COMPATIBILITY.md)).
+**Experimental:** excluded from the compatibility promise; the Harbor-supervised cutover is not yet live-verified (see [COMPATIBILITY.md](COMPATIBILITY.md)).
 
 Rolls the last rebuild back to the previous slot. When the rebuild migrated the database schema (the live schema version differs from the version recorded before the rebuild), the pre-rebuild backup is restored first, discarding any data written since the cutover; otherwise the previous slot is relaunched with no restore. Then this instance stops so the previous slot binds.
 
@@ -2986,9 +2986,9 @@ Every vessel created by an import gets `RepoUrl` set to the repository's `origin
 
 | Field | Default | Range | Description |
 |---|---|---|---|
-| `AllowedRoots` | `[]` | -- | Roots that browse and discover are limited to. Empty means the user profile directory. |
+| `AllowedRoots` | `[]` | none | Roots that browse and discover are limited to. Empty means the user profile directory. |
 | `MaxDepth` | `6` | 1-16 | Directory levels below a scan root that discovery searches. |
-| `ExcludedDirectoryNames` | `bin`, `obj`, `node_modules`, `dist`, `.git`, `.vs`, `packages`, `TestResults`, `.armada`, `target`, `venv`, `.venv`, `__pycache__` | -- | Names never descended into. Names starting with `.` are always skipped. |
+| `ExcludedDirectoryNames` | `bin`, `obj`, `node_modules`, `dist`, `.git`, `.vs`, `packages`, `TestResults`, `.armada`, `target`, `venv`, `.venv`, `__pycache__` | none | Names never descended into. Names starting with `.` are always skipped. |
 | `InlineBatchLimit` | `25` | 1-500 | Largest selection imported inside the request; larger selections run as a background job. |
 | `CategorizationTimeoutMinutes` | `20` | 1-240 | Longest a captain may spend recommending fleets for an import before its process is stopped and the categorization fails. |
 
@@ -4305,7 +4305,7 @@ branch yourself, for example from Manage Branches), and `MissionStatus`. A `Comp
 
 #### PUT /api/v1/missions/{id}
 
-Update a mission. Does not change status -- use the status transition endpoint for that.
+Update a mission. Does not change status - use the status transition endpoint for that.
 
 **Permission:** TenantAdmin
 
@@ -4590,7 +4590,7 @@ Dry-run the vessel's auto-land predicate against the mission's captured diff wit
 |---|---|
 | `id` | Mission ID (`msn_` prefix) |
 
-**Response:** `200 OK` -- `{ "Land": true }` or `{ "Land": false, "HoldReason": "..." }`
+**Response:** `200 OK` - `{ "Land": true }` or `{ "Land": false, "HoldReason": "..." }`
 **Errors:** `404` mission not found; `400` mission has no associated vessel
 
 ---
@@ -8203,7 +8203,7 @@ Paginated enumeration of docks with optional filtering and sorting.
 }
 ```
 
-**Response:** `200 OK` -- Same shape as `GET /api/v1/docks`.
+**Response:** `200 OK` - Same shape as `GET /api/v1/docks`.
 
 ---
 
@@ -8530,7 +8530,7 @@ Skipped entries include the entry ID and the reason (e.g., "Not found" or "Not i
 
 ### Harbors
 
-Harbor records register host-side runners that let the Admiral run detached (in Docker or on another host) while agent CLIs, git, and worktrees execute on a developer machine over an authenticated client-to-server link. These routes manage the Harbor registrations only -- creating, reading, updating, enabling, disabling, and deleting them. Runtime state such as `ConnectionStatus`, `LastSeenUtc`, `ProtocolVersion`, `OsPlatform`, and `Architecture` is reported by the link and is not operator-editable; the operator-editable fields are `Name`, `MaxConcurrentJobs`, and `Enabled`. **Experimental:** the Harbor routes are excluded from the 1.0 compatibility promise (their OpenAPI summaries start with `[Experimental]`), because Harbor split mode and its link transport are experimental (see [docs/HARBOR.md](HARBOR.md), [docs/HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md), and [COMPATIBILITY.md](COMPATIBILITY.md)).
+Harbor records register host-side runners that let the Admiral run detached (in Docker or on another host) while agent CLIs, git, and worktrees execute on a developer machine over an authenticated client-to-server link. These routes manage the Harbor registrations only - creating, reading, updating, enabling, disabling, and deleting them. Runtime state such as `ConnectionStatus`, `LastSeenUtc`, `ProtocolVersion`, `OsPlatform`, and `Architecture` is reported by the link and is not operator-editable; the operator-editable fields are `Name`, `MaxConcurrentJobs`, and `Enabled`. **Experimental:** the Harbor routes are excluded from the compatibility promise (their OpenAPI summaries start with `[Experimental]`), because Harbor split mode and its link transport are experimental (see [docs/HARBOR.md](HARBOR.md), [docs/HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md), and [COMPATIBILITY.md](COMPATIBILITY.md)).
 
 #### POST /api/v1/harbors/enumerate
 
@@ -13605,7 +13605,7 @@ A managed reference to an external embedding or inference model behind a provide
 | `Dimensionality` | int | 0 | Embedding dimensionality |
 | `TimeoutMs` | int | 120000 | Request timeout in milliseconds (clamped to [1000, 600000]) |
 | `Enabled` | bool | true | Whether the endpoint participates in health sweeps |
-| `ApiKey` | string | -- | Write-only input (provider key / service-account JSON / AWS secret). Accepted on create/update; never returned on reads. |
+| `ApiKey` | string | none | Write-only input (provider key / service-account JSON / AWS secret). Accepted on create/update; never returned on reads. |
 | `HasApiKey` | bool | false | Read-only. Indicates whether a provider key/credential is stored. |
 | `AuthType` | string | `ProviderDefault` | `ProviderDefault`, `None`, `Bearer`, `Basic`, `Header`, or `QueryParameter`; see Create Model Endpoint. |
 | `AuthUsername` | string? | null | User name for `Basic` authentication. |
@@ -15322,8 +15322,8 @@ All responses include permissive CORS headers:
 ```
 Access-Control-Allow-Origin: *
 Access-Control-Allow-Methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
-Access-Control-Allow-Headers: Content-Type, X-Token, Authorization, X-Armada-Elevation, X-Armada-Contract
-Access-Control-Expose-Headers: Retry-After
+Access-Control-Allow-Headers: Content-Type, X-Token, Authorization, X-Armada-Elevation, Idempotency-Key, X-Armada-Contract
+Access-Control-Expose-Headers: Retry-After, Idempotency-Replayed, X-Armada-Contract
 ```
 
 ### .NET SDK employee priorities

@@ -8,7 +8,7 @@ Set `captainPriorities` on an employee through REST, MCP, or its configuration e
 
 | Field | Meaning |
 |---|---|
-| `runtime` | Exact Armada runtime: ClaudeCode, Codex, Gemini, Cursor, Mux, OpenCode, Pi, ApiEndpoint, or Custom |
+| `runtime` | Exact Armada runtime: ClaudeCode, Codex, Gemini, Cursor, Mux, OpenCode, Pi, Antigravity, ApiEndpoint, or Custom |
 | `model` | Exact captain model identifier, ignoring case (maximum 1024 characters); no wildcard or substring matching |
 | `endpoint` | For `runtime: Mux`, an exact endpoint name ignoring case. For `runtime: ApiEndpoint`, the exact, case-sensitive managed inference endpoint ID (`mep_...`), matched against `Captain.ModelEndpointId`. Maximum 1024 characters. Other runtimes cannot set this field. |
 | `minimumTier` | Minimum effective Economy, Standard, or Premium tier; explicit captain tier overrides model classification (see Effective tier below) |
@@ -120,8 +120,8 @@ The .NET SDK uses the same contract: set `endpoint.InferenceOptions = new Infere
 The following controls remain future work and are not implied by enabling function tools:
 
 - Remote API captain approval prompts over the scoped MCP transport, with cancel/timeout and reconnect handling. Current behavior safely refuses shell calls when approval cannot be requested.
-- Per-tool approval and argument/path/command policies, tool execution deadlines, maximum tool-result size, and an MCP read-only classification contract. The present allowlist controls names, not argument-level permissions or a filesystem sandbox.
-- Per-endpoint retry/backoff and rate/concurrency/cost budgets. Request timeout exists separately as `timeoutMs`; turn limits are now configurable.
+- Per-tool approval and argument/path/command policies, tool execution deadlines, and an MCP read-only classification contract. The present allowlist controls names, not argument-level permissions or a filesystem sandbox.
+- Per-endpoint retry/backoff and rate and cost budgets. The request timeout is `timeoutMs`, and `maxIterations` and `maxConcurrentMissions` limit turns and missions.
 - Provider-specific reasoning effort, structured output/JSON schemas, native hosted tools, parallel calls and tool-choice settings. These require capability negotiation and PolyPrompt support per provider/model rather than assuming all endpoints support them.
 
 ### Context discovery
@@ -512,7 +512,7 @@ that assigns the mission to the captain: a capped login's row is locked and its 
 again, and a claim that would exceed the limit is refused and held with `LoginConcurrencyLimit`.
 
 A Harbor that cannot run logins is judged only while it is connected. A captain bound to a login (other than a host
-default login) on a connected Harbor without the `runtime-logins` capability (a 1.5.0 Harbor) is held at admission with
+default login) on a connected Harbor without the `runtime-logins` capability is held at admission with
 `HarborLacksRuntimeLogins` and the action "update the Harbor", instead of failing at launch. If the Harbor's
 capabilities are unknown (it is not connected), the captain stays eligible and placement decides; a launch that still
 reaches such a Harbor fails on the Admiral with `RuntimeLoginUnavailable` and the same message, never silently as the
@@ -529,9 +529,9 @@ usage, and off for a captain, and you can change it before you dispatch.
 
 | Surface | Where the picker is | Strict |
 |---|---|---|
-| Dashboard | "Who runs it" on Dispatch, Voyage create and the planning dispatch card; the stage target dialog on a pipeline | Follows the kind; the live preview says whether a strict mission would wait or fall back |
+| Dashboard | "Who runs it" on Dispatch and Voyage create; the stage target dialog on a pipeline | Follows the kind; the live preview says whether a strict mission would wait or fall back |
 | Mobile | "Who runs it" on Dispatch, Voyage create and the conversation dispatch form | Same defaults (the mobile app uses the dashboard's target rules) |
-| TUI | The target selector on Dispatch, Voyage create, Planning, the dispatch form of a conversation and the pipeline stage form | Follows the kind ("Strict: wait for a match instead of running elsewhere") |
+| TUI | The target selector on Dispatch, Voyage create, the dispatch form of a conversation and the pipeline stage form | Follows the kind ("Strict: wait for a match instead of running elsewhere") |
 | VS Code | The captain target fields of the dispatch commands | "Default (on for a login or runtime, off for a captain)", or on or off |
 | Helm CLI | `--captain`, `--login` or `--runtime` with `--strategy` on `mission create`, `voyage create`, `go` and `pipeline stage-target` | `--strict` is the default for `--login` and `--runtime`; pass `--no-strict` for a preference |
 

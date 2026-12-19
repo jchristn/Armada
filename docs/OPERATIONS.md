@@ -46,7 +46,7 @@ names, creates the master key when it is missing, and recreates the stack withou
 
 ### Split mode with a Harbor (experimental)
 
-Split mode is marked **experimental** for 1.0 and is excluded from the compatibility promise. It works, but its
+Split mode is marked **experimental** and is excluded from the compatibility promise. It works, but its
 transport and settings may still change.
 
 In split mode the Admiral runs detached (typically in Docker via `docker/armada/compose.split.yaml`) and a Harbor
@@ -69,7 +69,7 @@ An Admiral restart leaves Harbor-hosted mission agents running. Before accepting
 restores ownership from the persisted mission, captain, dock and Harbor job records. The reconnect acknowledgement
 retains those jobs, and their output and exit events continue through the mission lifecycle. Mission ID, process ID,
 branch, dock, start time and `RedispatchAttempts` remain unchanged when no new agent was launched. The mission log
-records an explicit reattachment note rather than another “Agent starting” entry. Explicit captain stop and recall
+records an explicit reattachment note rather than another "Agent starting" entry. Explicit captain stop and recall
 operations still stop remote agents.
 
 Startup allows restored jobs `harbor.heartbeatTimeoutSeconds` to reconnect before normal stall recovery applies;
@@ -130,16 +130,15 @@ address.
 
 ## TLS
 
-Armada's TLS story for 1.0 is to terminate TLS in front of it. The Admiral has a `rest.ssl` flag that turns on TLS in
+Terminate TLS in front of Armada. The Admiral has a `rest.ssl` flag that turns on TLS in
 the underlying web server, but there is no setting for a certificate path, and the MCP listener has no TLS option at
 all, so the flag alone does not give you a working HTTPS endpoint on every platform. Treat it as unsupported.
 
 The reliable setup is a reverse proxy (nginx, Caddy, Traefik, or a cloud load balancer) on the same host that holds
 the certificate and forwards to `localhost:7890` and `localhost:7891`. Forward WebSocket upgrades for `/ws` and, in
-split mode, `/v1.0/harbor/connect`. Keep the Admiral bound to loopback behind the proxy so nothing bypasses it. Three
+split mode, `/v1.0/harbor/connect`. Keep the Admiral bound to loopback behind the proxy so nothing bypasses it. Two
 details matter, each verified through Caddy: the MCP listener answers only the `Host` it is bound to, so the proxy
-must send `Host: localhost:7891` upstream (otherwise MCP returns 404); with `rest.hostname: localhost` the MCP
-listener may bind only `[::1]` (it did on macOS), so point the upstream at `localhost` rather than `127.0.0.1`; and
+must send `Host: localhost:7891` upstream (otherwise MCP returns 404); and
 because the proxy connects from loopback, set `harbor.requireAuth: true`, or a Harbor without a credential is
 accepted through it, without an owner. A tested Caddyfile and
 the client setup are in [REMOTE_SERVER.md](REMOTE_SERVER.md#3-tls-with-a-reverse-proxy).
@@ -167,7 +166,7 @@ a `schema_migrations` table, writes a safety backup of the current database to `
 replaces the database. Restart the server afterward; in-memory state is not reloaded until you do. Full request and
 response details are in [REST_API.md](REST_API.md#backup-and-restore).
 
-Two cautions. The backup ZIP includes `settings.json`, which can contain `gitHubToken` and database credentials, so
+Two cautions. The backup ZIP includes `settings.json`, which can contain the database password, so
 store backups as secrets. It does not include the master key, and should not: see
 [The master key and token reveals](#the-master-key-and-token-reveals) for where the key is and how to keep it. And the built-in backup only understands SQLite. For PostgreSQL, use the database's
 own tools (`pg_dump`) and copy the settings file separately. Restore those with the matching native tools while the Admiral is stopped.
@@ -1042,7 +1041,7 @@ single box, `~/.armada/dashboard`). Re-run `scripts/common/deploy-dashboard.sh`,
 connected Harbor owned by the same user that advertises the requested runtime. A Harbor's owner comes only from the
 credential it presents (`AccessKey` in the Harbor app): the user who created it. Create it as the mission's user, with
 `armada token create --kind harbor --harbor <id>`. Check the Harbors page; a Harbor shows Disconnected once its
-link closes (the Admiral does not time out heartbeats). Missions that were already running on a Harbor when it
+link closes or stays silent for more than 45 seconds. Missions that were already running on a Harbor when it
 disconnected are not moved to another Harbor: the stall watchdog (`stallThresholdMinutes`) relaunches them on that Harbor
 once it is back; while it is still offline and the policy is on, each recovery attempt waits another stall interval, and
 the mission fails with `StallRecoveryExhausted` when `maxRecoveryAttempts` run out.

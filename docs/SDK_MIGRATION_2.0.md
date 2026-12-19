@@ -62,7 +62,7 @@ new route. To convert it, replace each call:
 | `Personas.GetAsync(name)` | `Employees.GetByNameAsync(name)` |
 | `Personas.CreateAsync(persona)` | `Employees.CreateAsync(request)`. Name the duties: without any the employee gets `General`, which has no output contract |
 | `Personas.UpdateAsync(name, persona)` | `Employees.UpdateAsync(id, request)`, with only the fields to change |
-| `Personas.DeleteAsync(name)` | `Employees.RetireAsync(id)`. The record and its name stay, and nothing brings it back |
+| `Personas.DeleteAsync(name)` | `Employees.RetireAsync(id)`. The record and its name stay. `Employees.RestoreAsync(id)` gives it work again |
 | `CaptainSelection.PreviewPersonaPrioritiesAsync(request)` | `CaptainSelection.PreviewEmployeePrioritiesAsync(request)` |
 | `Persona.EscalationLadder` | `Employee.Ladder` |
 | `Persona.Active` | `Employee.Status`: `Active`, `Frozen` or `Retired` |
@@ -440,5 +440,5 @@ The .NET and TypeScript clients send an `Idempotency-Key` with every `POST` that
 call once with the same key when the connection is lost. You need to change nothing. To repeat such a call yourself, for example
 after a restart of your program, choose the key: in .NET set `ArmadaRequestOptions.IdempotencyKey`. An answer that held a
 credential is not repeated: its repeat has status `208`, the `Id` of what was made and `ValueShownOnce`. This is new for
-`Tenants.CreateAsync` with `CreateCredential`, whose repeat returned the bearer token in earlier builds of 2.0. See
+`Tenants.CreateAsync` with `CreateCredential`. See
 [REST_API.md](REST_API.md#idempotency-keys).

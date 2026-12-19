@@ -251,15 +251,6 @@ Admiral, and the latest report shows on the Reliability tab and at `GET /api/v1/
 
 ## Measured results
 
-The 1.5.0 numbers are recorded here after the release gate run, measure by measure, with the 1.4.0 baseline beside
-them. The measures are the twelve gate measures in `archive/RELIABILITY_SIMPLICITY_PLAN.md`: voyages finishing with no human
-intervention (target 99 percent), no stuck missions, no duplicate work, format failures repaired without a rerun, the
-`Unclassified` share of runtime failures (under 2 percent), no Judge PASS on a seeded defect, no open-model Judge of its
-own tier's work without an exception, crash consistency, dispatch latency, queries per dispatch pass, and tier-ups
-that went strictly up.
-
-<!-- RS-10.6 gate numbers -->
-
 ### End-to-end matrix, 2026-12-02
 
 Nine staffings (four single-model, four mixed, one local Qwen) times five tasks (two on an empty repository, three on
@@ -281,11 +272,11 @@ What it showed for open models:
   Kimi and GLM on the other three. That is why 1.7.0 adds stage budgets, reroute on overrun and routing by observed
   speed.
 - **Open-model Judges rarely reject.** 85 Pass against 2 NeedsRevision verdicts, and only GLM among the open models
-  drove a rework loop; whether Judges catch real defects is still unproven (seeded-defect tasks come after 1.7.0).
+  drove a rework loop. This run does not say whether Judges catch real defects. Since 2.0.0 the reviewer battery measures
+  that for your own captains ([CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#do-the-reviewers-catch-defects)).
 
-1.7.0 is released only after `benchmarks/e2e/matrix.release.json` passes (see [RELEASING.md](RELEASING.md)), including a
-staffing with a local Qwen Worker that has to finish every cell inside the cap through at least one reroute or
-tier-up.
+A release waits for `benchmarks/e2e/matrix.release.json` to pass (see [RELEASING.md](RELEASING.md)). One of its staffings has
+a local Qwen Worker, which has to finish every cell inside the cap through at least one reroute or tier-up.
 
 ## Known limits
 
@@ -300,8 +291,6 @@ Some limits are in the plumbing:
   `contextLength` set by hand, and with no known window nothing is compacted.
 - The text tool-call recovery, the correcting turns and the repeat guard are in the ApiEndpoint runtime. Mux,
   OpenCode and pi run their own tool loops; they get reasoning stripping and error classification, not the rest.
-- A Harbor older than 1.5.0 keeps its 1.4.0 behavior for streaming, context discovery and the tool-output limits, and
-  is marked "Harbor update recommended". Update Harbors with the Admiral.
 - Outcome ranking and tier suggestions are off by default and need history once on. A fresh install routes as 1.4.0
   did until each model has 20 results for an employee. Ranking slows dispatch (see above).
 - Tier-up spends frontier tokens. A pipeline where the open model tiers up on most stages costs more than running
