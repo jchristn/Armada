@@ -606,8 +606,19 @@ namespace Armada.Core.Services
             if (options?.FailureKind != null) mission.FailureKind = options.FailureKind;
             if (options?.FailureReason != null) mission.FailureReason = options.FailureReason;
             // Cancelling a cancelled mission changes nothing, and a completed one stays complete.
-            if (cancelStatusBefore != MissionStatusEnum.Cancelled && cancelStatusBefore != MissionStatusEnum.Complete)
-                await Transitions.TryTransitionAsync(mission, new[] { cancelStatusBefore }, MissionStatusEnum.Cancelled, null, token).ConfigureAwait(false);
+            if (cancelStatusBefore != MissionStatusEnum.Cancelled && cancelStatusBefore != MissionStatusEnum.Complete
+                && !await Transitions.TryTransitionAsync(mission, new[] { cancelStatusBefore }, MissionStatusEnum.Cancelled, null, token).ConfigureAwait(false))
+            {
+                // The mission moved on while the cancel ran, for example the dispatcher started it. Cancel it as it is now,
+                // with the captain it has now, instead of reporting a cancel that did not happen.
+                Mission? moved = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
+                if (moved != null && moved.Status != cancelStatusBefore)
+                {
+                    if (MissionStateMachine.IsTerminal(moved.Status)) return moved;
+                    return await CancelMissionAsync(moved, options, token).ConfigureAwait(false);
+                }
+            }
+
             Mission cancelled = mission;
             // A completion still running for the mission (its Definition-of-Done build and tests) is stopped as well.
             _Missions.StopCompletionCommands(mission.Id);

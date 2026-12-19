@@ -456,6 +456,10 @@ namespace Test.Shared.Suites.Database
                 query.TenantId = "ten_other";
                 AssertEqual(0L, (await db.Proposals.EnumerateAsync(query).ConfigureAwait(false)).TotalRecords, "another tenant sees nothing");
                 AssertEqual(lapsed.Id, (await db.Proposals.EnumerateLapsedAsync(now).ConfigureAwait(false)).Single().Id, "the lapsed one");
+                Proposal approved = new Proposal { TenantId = Constants.DefaultTenantId, ToolName = "dispatch", ArgumentsText = "{}", SummaryText = "approved", Status = ProposalStatusEnum.Approved, DecidedUtc = now.AddMinutes(-2) };
+                await db.Proposals.CreateAsync(approved).ConfigureAwait(false);
+                AssertEqual(approved.Id, (await db.Proposals.EnumerateApprovedBeforeAsync(now).ConfigureAwait(false)).Single().Id, "approved without an outcome");
+                AssertEqual(0, (await db.Proposals.EnumerateApprovedBeforeAsync(now.AddMinutes(-3)).ConfigureAwait(false)).Count, "approved later");
 
                 ProposalAnswer answer = new ProposalAnswer { UserId = "usr_query", Client = CredentialClientEnum.Cli, CredentialId = "crd_q", Reason = "not now" };
                 AssertTrue(await db.Proposals.TryAnswerAsync(Constants.DefaultTenantId, open.Id, ProposalStatusEnum.Rejected, answer).ConfigureAwait(false), "answered");
