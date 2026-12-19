@@ -498,11 +498,20 @@ namespace Armada.Core.Services.Authority
             return requirement.PersonOnly.All(o => !o.IsWholeOperation || lent.Any(l => l.Kind == o.Act.LendableKind));
         }
 
+        // A tool for runs that the duty does not name. A model calls only what it is shown, so a turn sees what it assigns,
+        // reports and ends a wake with; the submit tools of stages and releases stay out of its list.
+        private static bool IsRunToolShown(AuthContext actor, AuthorityActor employee, AuthorizationRequirement requirement)
+        {
+            if (requirement.ResourceType == "CliPermission") return true;
+            if (employee.Mission != null) return employee.Directs && (requirement.ResourceType == "Proposal" || requirement.ResourceType == "Employee");
+            return String.IsNullOrEmpty(actor.ConversationId) || employee.Directs && requirement.ResourceType != "Mission" && requirement.ResourceType != "Release";
+        }
+
         private static bool IsShown(AuthContext actor, AuthorityActor employee, string name, AuthorizationRequirement requirement)
         {
             if (requirement.ActionClass == null || requirement.Audience == ToolAudienceEnum.PeopleOnly) return false;
             if (IsDutyTool(employee, name)) return true;
-            if (requirement.Audience == ToolAudienceEnum.RunsOnly) return requirement.ResourceType == "CliPermission" || (requirement.ResourceType == "Proposal" || requirement.ResourceType == "Employee") && employee.Directs || employee.Mission == null && String.IsNullOrEmpty(actor.ConversationId);
+            if (requirement.Audience == ToolAudienceEnum.RunsOnly) return IsRunToolShown(actor, employee, requirement);
 
             // What a turn may not do itself it may propose, so it sees the tools of every kind it could be granted, and those that
             // only a person's approval covers.
