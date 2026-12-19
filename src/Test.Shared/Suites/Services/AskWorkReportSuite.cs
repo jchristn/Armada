@@ -167,8 +167,12 @@ namespace Test.Shared.Suites.Services
                 AskFinishedVoyage v = await CreateFinishedVoyageAsync(h, thread, captain).ConfigureAwait(false);
 
                 TrackedWorkSnapshot snapshot = await h.Threads.Snapshots.BuildAsync(v.Work).ConfigureAwait(false);
+                string leftOut = "Reporter left 1 file(s) out of its commit: test/new.test.js. They are not on the branch.";
+                await db.Events.CreateAsync(new ArmadaEvent(StageCheckRunner.ChangesSetAsideEvent, leftOut) { TenantId = Constants.DefaultTenantId, MissionId = snapshot.Missions.Single().Id }).ConfigureAwait(false);
                 AskWorkResult result = await h.Tracker.Results.BuildAsync(v.Work, snapshot).ConfigureAwait(false);
                 AskWorkMissionResult row = result.Missions.Single();
+                AssertContains("  - " + leftOut, AskWorkOutcomeFormatter.FormatOutcome(snapshot, result), "a person reads what is not on the branch");
+                AssertContains("  " + leftOut, AskWorkOutcomeFormatter.FormatReportContext(snapshot, result), "and so does the one who reports");
                 AssertEqual("DocConverter", row.VesselName);
                 AssertEqual("All 412 tests passed.", row.FinalMessage, "the captain's final message");
                 AssertEqual(185000L, row.DurationMs, "mission runtime");
