@@ -27,6 +27,11 @@ namespace Armada.Proxy
         /// </summary>
         public Action? OnStopping { get; set; }
 
+        /// <summary>
+        /// The relay of A2A requests.
+        /// </summary>
+        public A2ARelay A2A => _A2A;
+
         private readonly string _Header = "[ArmadaProxyServer] ";
         private readonly LoggingModule _Logging;
         private readonly ProxySettings _Settings;
@@ -35,6 +40,7 @@ namespace Armada.Proxy
         private readonly ProxyAuthService _Auth;
         private readonly ProxyRoutePolicyService _RoutePolicy;
         private readonly ProxyLoginRateLimiter _LoginLimiter;
+        private readonly A2ARelay _A2A;
         private readonly string _WwwrootDirectory;
         private readonly string _DashboardDirectory;
         private readonly DateTime _StartUtc = DateTime.UtcNow;
@@ -62,6 +68,7 @@ namespace Armada.Proxy
             _Auth = new ProxyAuthService(_Settings, utcNow);
             _RoutePolicy = new ProxyRoutePolicyService();
             _LoginLimiter = new ProxyLoginRateLimiter(_Settings, ProxyLoginRateLimiter.DefaultStatePath(_Settings.DataDirectory));
+            _A2A = new A2ARelay(_Registry, _Settings, _Logging);
             _WwwrootDirectory = Path.Combine(AppContext.BaseDirectory, "wwwroot");
             _DashboardDirectory = Path.Combine(AppContext.BaseDirectory, "dashboard");
             _Registry.EventReceived += HandleInstanceEvent;
@@ -305,6 +312,19 @@ namespace Armada.Proxy
                     count = instances.Count,
                     instances = instances.Select(BuildInstanceSummaryPayload).ToList()
                 };
+            });
+
+            server.Get("/proxy-api/v1/instances/{instanceId}/a2a", async (ApiRequest req) =>
+            {
+                if (!TryGetBrowserSession(req.Http, ProxyCredentialScopeEnum.ProxyApi, out ProxyAuthService.ProxyBrowserSession? _))
+                {
+                    req.Http.Response.StatusCode = 401;
+                    return (object)new { error = "Proxy authentication required. Sign in again." };
+                }
+
+                string instanceId = req.Parameters["instanceId"] ?? String.Empty;
+                RemoteTunnelA2APublished? published = _Settings.A2ARelay ? await _A2A.ReadPublishedAsync(instanceId, req.Http.Token).ConfigureAwait(false) : null;
+                return new { instanceId = instanceId, relayed = _A2A.CountOf(instanceId), published = A2ARelay.Describe(published) };
             });
 
             MapJsonGet(server, "/proxy-api/v1/session/context", (req) =>
@@ -776,6 +796,8 @@ namespace Armada.Proxy
                         continue;
                     }
 
+                    if (_A2A.TryTake(instanceId, envelope)) continue;
+
                     if (envelope.Kind == RemoteTunnelEnvelopeTypeEnum.Event ||
                         envelope.Kind == RemoteTunnelEnvelopeTypeEnum.Error)
                     {
@@ -807,6 +829,7 @@ namespace Armada.Proxy
                 if (!String.IsNullOrWhiteSpace(instanceId))
                 {
                     _Registry.MarkDisconnected(instanceId);
+                    _A2A.Drop(instanceId);
                     await CloseBrowserSocketsForInstanceAsync(instanceId, "Remote deployment disconnected from the proxy.").ConfigureAwait(false);
                 }
 
@@ -918,6 +941,8 @@ namespace Armada.Proxy
                 await SendJsonErrorAsync(ctx, 400, "Request path is not in canonical form (" + path.Rejection + ").").ConfigureAwait(false);
                 return;
             }
+
+            if (await _A2A.TryHandleAsync(ctx, path, ResolveRequesterIp(ctx)).ConfigureAwait(false)) return;
 
             if (IsRelayedApiPath(path))
             {
@@ -1484,6 +1509,7 @@ namespace Armada.Proxy
                 "dashboard.static",
                 "dashboard.http.relay",
                 "dashboard.websocket.relay",
+                RemoteTunnelProtocol.A2ARelayCapability,
                 "instances.summary",
                 "instances.selection",
                 "tunnel.handshake",

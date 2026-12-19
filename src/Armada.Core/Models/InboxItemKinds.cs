@@ -59,6 +59,11 @@ namespace Armada.Core.Models
         /// <summary>A budget that only warns is used up. A notice: work goes on and nothing needs an answer.</summary>
         public const string BudgetWarning = "budget_warning";
 
+        /// <summary>
+        /// A remote employee's agent published another Agent Card, and the employee takes no work until a person accepts it.
+        /// </summary>
+        public const string CardChanged = "card_changed";
+
         #endregion
     }
 }

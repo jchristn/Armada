@@ -216,6 +216,16 @@ namespace Test.Shared.Suites.Services
             });
             AssertEqual("caller", await reader.ReadNameAsync(proposal), "the caller of the waiting task");
 
+            // The protocol side saves the copy it read before the proposal was stored, while the task is followed.
+            await rig.Db.A2A.SetBindingProposalAsync(task.Id, null);
+            A2ATaskBinding early = (await rig.Db.A2A.ReadBindingByTaskAsync(task.Id))!;
+            await rig.Db.A2A.SetBindingProposalAsync(task.Id, proposal.Id);
+            early.ProtocolState = AgentTaskStateEnum.Working;
+            await rig.Db.A2A.UpdateBindingAsync(early);
+            A2ATaskBinding after = (await rig.Db.A2A.ReadBindingByTaskAsync(task.Id))!;
+            AssertEqual(proposal.Id, after.ProposalId, "saving an earlier copy keeps the proposal");
+            AssertEqual(AgentTaskStateEnum.Working, after.ProtocolState);
+
             proposal.Status = ProposalStatusEnum.Approved;
             AssertNull(await reader.ReadNameAsync(proposal), "nobody waits for an answered proposal");
             AssertNull(await reader.ReadNameAsync(new Proposal { TenantId = EmployeeFixture.TenantA, ToolName = "dispatch" }), "no peer in it");

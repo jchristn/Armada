@@ -253,18 +253,7 @@ namespace Armada.Core.Services.Peers
             ArgumentNullException.ThrowIfNull(employee);
             PeerAdmission admission = await DecideAsync(peer, employee, duty, token).ConfigureAwait(false);
             PeerTelemetry.PeerTask(admission.Allowed ? PeerTelemetry.Admitted : admission.Code == "SlowDown" ? PeerTelemetry.RateLimited : PeerTelemetry.OutOfScope);
-            if (!admission.Allowed)
-            {
-                await _Database.AgentActs.CreateAsync(new[]
-                {
-                    new AgentAct
-                    {
-                        TenantId = peer.TenantId, PeerId = peer.Id, Tool = TaskAct, SubjectId = employee.Id, Decision = AgentActDecisionEnum.Refused,
-                        Result = AgentActResultEnum.NotPerformed, ErrorCode = admission.Code, Summary = Clip(admission.Message)
-                    }
-                }, token).ConfigureAwait(false);
-            }
-
+            if (!admission.Allowed) await RefusedAsync(peer, employee, admission.Code, admission.Message, token).ConfigureAwait(false);
             return admission;
         }
 
@@ -297,9 +286,12 @@ namespace Armada.Core.Services.Peers
                 string? sentId = await _Database.RemoteAgents.FindSentTaskAsync(tenantId, key, token).ConfigureAwait(false);
                 AgentTask? sent = sentId == null ? null : await _Database.AgentTasks.ReadAsync(sentId, token).ConfigureAwait(false);
                 if (sent == null || String.IsNullOrEmpty(sent.LineageId)) continue;
-                return new LineagePosition { LineageId = sent.LineageId, Hop = Math.Max(sent.Hop, start) + 1, Depth = sent.Depth + 1 };
+                LineagePosition joined = new LineagePosition { LineageId = sent.LineageId, Hop = Math.Max(sent.Hop, start) + 1, Depth = sent.Depth + 1 };
+                await CheckHopAsync(peer, employee, joined.LineageId, joined.Hop, token).ConfigureAwait(false);
+                return joined;
             }
 
+            await CheckHopAsync(peer, employee, null, start + 1, token).ConfigureAwait(false);
             Lineage lineage = await _Lineages.OpenAsync(new LineageOpening
             {
                 TenantId = tenantId,
@@ -359,6 +351,32 @@ namespace Armada.Core.Services.Peers
         #endregion
 
         #region Private-Methods
+
+        // The hop limit holds for a chain that left Armada and came back: the hop a peer declares counts (AG-4.16).
+        private async Task CheckHopAsync(A2APeer peer, Employee employee, string? lineageId, int hop, CancellationToken token)
+        {
+            try
+            {
+                await _Lineages!.Guard.CheckHopAsync(peer.TenantId, employee.Id, lineageId, hop, token).ConfigureAwait(false);
+            }
+            catch (GuardTrippedException ex)
+            {
+                await RefusedAsync(peer, employee, "GuardTripped", ex.Message, token).ConfigureAwait(false);
+                throw;
+            }
+        }
+
+        private Task RefusedAsync(A2APeer peer, Employee employee, string? code, string? message, CancellationToken token)
+        {
+            return _Database.AgentActs.CreateAsync(new[]
+            {
+                new AgentAct
+                {
+                    TenantId = peer.TenantId, PeerId = peer.Id, Tool = TaskAct, SubjectId = employee.Id, Decision = AgentActDecisionEnum.Refused,
+                    Result = AgentActResultEnum.NotPerformed, ErrorCode = code, Summary = Clip(message)
+                }
+            }, token);
+        }
 
         private async Task<PeerAdmission> DecideAsync(A2APeer peer, Employee employee, DutyEnum? duty, CancellationToken token)
         {

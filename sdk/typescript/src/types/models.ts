@@ -6844,7 +6844,7 @@ export type FreezeScope = 'Employee' | 'Subtree' | 'Lineage' | 'Tenant' | 'Serve
 export type FreezeState = 'Active' | 'Released';
 export type FreezePlacer = 'Person' | 'Manager' | 'Guard';
 export type FreezableWorkKind = 'Mission' | 'Turn' | 'CheckRun' | 'FleetActionRun' | 'BatteryRun';
-export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'HopLimit' | 'ConsultStack' | 'ConsultTime' | 'ThreadSize' | 'SendRate' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate' | 'HopLimit' | 'ConsultStack' | 'ConsultTime' | 'FanOutWidth' | 'RepeatEscalation' | 'ReviewRounds' | 'NoProgress' | 'PingPong' | 'ThreadSize' | 'SendRate' | 'WakeRate' | 'EscalationServiceTime' | 'ReEscalation' | 'InboundPeerRate' | 'Budget' | 'Budget';
+export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'HopLimit' | 'ConsultStack' | 'ConsultTime' | 'ThreadSize' | 'SendRate' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate' | 'FanOutWidth' | 'RepeatEscalation' | 'ReviewRounds' | 'NoProgress' | 'PingPong' | 'WakeRate' | 'EscalationServiceTime' | 'ReEscalation' | 'InboundPeerRate' | 'Budget';
 export type GuardAction = 'Refuse' | 'FreezeLineage' | 'FreezeOrganization' | 'RequestApproval' | 'Skip' | 'Escalate' | 'Stop' | 'FreezeThread' | 'CloseThread' | 'ReturnOpen' | 'FreezeScope' | 'Warn';
 export type GuardLimitScope = 'Server' | 'Tenant' | 'Subtree' | 'Lineage';
 
@@ -7461,6 +7461,16 @@ export interface A2AMessageRequest {
   contextId?: string | null;
   /** Ask for work in this vessel instead of an answer. */
   vesselId?: string | null;
+  title?: string | null;
+}
+
+/** What a person asks one employee. */
+export interface AgentTaskCreateRequest {
+  /** The employee, by id or name. */
+  employee: string;
+  /** What to do or answer. */
+  text: string;
+  /** Null takes the first line of the text. */
   title?: string | null;
 }
 

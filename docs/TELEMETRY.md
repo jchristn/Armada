@@ -190,7 +190,9 @@ Added in 2.0.0 (AG-4.32). Peer names, employee names and endpoints never appear 
 | `armada_a2a_remote_task_duration_seconds` | histogram | `protocol`, `state` | How long a task sent to a remote employee took, to its end |
 | `armada_a2a_card_fetches_total` | counter | `outcome` (`unchanged`, `changed`, `refused`, `failed`) | Fetches of remote Agent Cards. `refused` is a signature that does not verify |
 
-A rising `armada_a2a_auth_failures_total` is a peer with an old credential, or someone guessing. Many `rate_limited`
+The alert `ArmadaA2AAuthenticationFailures` fires when more than 20 credentials are refused in 15 minutes for 5 minutes:
+a peer with an old credential, or someone guessing. The "Armada A2A" dashboard shows these series and those of the A2A
+server. Many `rate_limited`
 outcomes mean a peer's rates or the tenant's `MaxPeerTasksPerHour` are too low for what it sends.
 
 ### WebSocket commands
@@ -257,7 +259,8 @@ Added in 2.0.0. No id, name, reason or message text is ever a label. A value tha
 | `armada_lineages_hops`, `armada_lineages_work_items`, `armada_lineages_duration_seconds` | histogram | `root` | Size and length of a lineage, recorded when it closes |
 
 The gauges are counted by the health check, at most once a minute. "Armada Attention and Escalations" and "Armada Guards and
-Freezes" and "Armada Organization" show these series, and "Armada Agent Traffic" those of consults, messages and findings.
+Freezes" and "Armada Organization" show these series, "Armada Agent Traffic" those of consults, messages and findings, and
+"Armada A2A" those of A2A.
 
 ### Findings and reviews
 
@@ -272,6 +275,14 @@ Added in 2.0.0. No id, name or text is ever a label.
 
 A reviewer's precision is not a metric. Each finding stores `Upheld`: true when its addressee fixed or deferred it, or when a
 dispute over it was decided for its author. Precision is the upheld findings over the findings raised.
+
+### Traces across A2A
+
+An A2A request with a W3C `traceparent` header is answered under the caller's trace: the request's span
+(`armada.a2a.request`) is a child of the caller's, and so is the span of the turn that works on it. A task Armada sends to
+a remote employee has the span `armada.a2a.remote_task`, under the turn that assigned it, and every request of the task
+carries its context. Push notifications carry the context of the request that created the task, so a receiver can tell
+which call of its own a notification answers. The spans hold ids only, never what was said.
 
 ### One trace per turn
 
@@ -291,9 +302,10 @@ label. Search for it as structured metadata:
 
 ### Alert rules
 
-The stack loads `docker/armada/observability/prometheus-rules.yml`. Its first rule, `ArmadaLineageFrozen`, fires when a lineage has
-been frozen for more than an hour, by a guard or by a person. `ArmadaGuardTripsHigh` fires when guards tripped more than 20 times
-in the last hour, for ten minutes: agents go in circles, or a limit is too low. Prometheus lists alerts at http://127.0.0.1:9090/alerts. The stack has no
+The stack loads `docker/armada/observability/prometheus-rules.yml`. `ArmadaLineageFrozen` fires when a lineage has been
+frozen for more than an hour, by a guard or by a person. `ArmadaGuardTripsHigh` fires when guards tripped more than 20 times
+in the last hour, for ten minutes: agents go in circles, or a limit is too low. `ArmadaA2AAuthenticationFailures` fires when
+many A2A requests carry a credential Armada refuses. Prometheus lists alerts at http://127.0.0.1:9090/alerts. The stack has no
 Alertmanager, so nobody is notified until you add yours to `prometheus.yml`.
 
 ## Docker stack
@@ -307,7 +319,7 @@ Alertmanager, so nobody is notified until you add yours to `prometheus.yml`.
 - **grafana** (loopback port `3001`, username `admin`, configured password) includes
   Prometheus, Loki and Tempo datasources and the Reliability, Fleet Operations,
   Storage, Usage, Captain Selection, Concurrency, Runtime Logins, Attention and
-  Escalations, and Guards and Freezes dashboards.
+  Escalations, Guards and Freezes, Organization, and A2A dashboards.
 
 Bring everything up with:
 
@@ -331,6 +343,11 @@ Config files live under `docker/armada/observability/`:
 - `grafana/dashboards/armada-usage.json` -- usage capture operations
 - `grafana/dashboards/armada-captain-selection.json` -- captain selection, admission and reservations
 - `grafana/dashboards/armada-concurrency.json` -- slot wait, waits by gate, slot utilization, admission locks and limit violations
+- `grafana/dashboards/armada-organization.json` -- headcount, depth and span, hires, retunes, trials, assignments, directory lookups and the guard trips of hiring and retuning
+- `grafana/dashboards/armada-attention.json` -- what waits for a person, answers and decisions with the time they took, elevations and reveals, and turns
+- `grafana/dashboards/armada-guards.json` -- guard trips, freezes and the time to release them, and lineages
+- `grafana/dashboards/armada-a2a.json` -- A2A requests, cards, tasks in and out, refused credentials, push notifications and chains stopped at the hop limit
+- `grafana/dashboards/armada-storage.json` -- file bytes, database allocation and storage collections
 - `grafana/dashboards/armada-runtime-logins.json` -- logins by runtime and status, signed-out or expired logins, verifications by result, login cooldowns, and selections by strategy and by target kind
 
 ## Local (non-Docker) use

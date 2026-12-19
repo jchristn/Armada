@@ -39,7 +39,7 @@ explain`. The limit is the setting to change.
 
 | Guard | Limit and default | What it counts | When it trips |
 |---|---|---|---|
-| `HopLimit` | `hopLimit` 8 | Hands from agent to agent in one chain, from its root | Refuses the hand and escalates |
+| `HopLimit` | `hopLimit` 8 | Hands from agent to agent in one chain, from its root, across Admirals and other products too | Refuses the hand and escalates |
 | `LineageWork` | `lineageWork` 200 | Turns and missions under one root | Freezes the lineage |
 | `LineageAge` | `lineageAge` 7 days; `objectiveAge` 30 days for an objective | Age of a root that still has work | Freezes the lineage |
 | `RootsOpened` | `rootsOpened` 200 a day | Lineages an organization opens by itself | Refuses the next until the day ends (UTC) |

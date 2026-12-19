@@ -193,6 +193,10 @@ namespace Armada.Core.Services
                     case InboxItemKinds.SelectionBlocked:
                         sections.Add(SelectionBlockedSection(auth, snoozed));
                         break;
+                    case InboxItemKinds.CardChanged:
+                        // Remote employees are a registered set too.
+                        sections.Add(MemorySection(snoozed, kind, t => ChangedCardItemsAsync(auth, t)));
+                        break;
                     case InboxItemKinds.StalledCaptain:
                         // Captains are a registered set (not operational rows that accumulate), so the stalled ones are read
                         // together and paged here.
@@ -637,6 +641,29 @@ namespace Armada.Core.Services
                 EntityId = captain.Id,
                 Href = "/captains/" + captain.Id
             }.Say(new ServerMessage(ServerMessages.InboxStalledCaptain, "captain", captain.Name), new ServerMessage(ServerMessages.InboxStalledCaptainDetail));
+        }
+
+        private async Task<List<InboxItem>> ChangedCardItemsAsync(AuthContext auth, CancellationToken token)
+        {
+            List<InboxItem> items = new List<InboxItem>();
+            if (!auth.IsAdmin && String.IsNullOrEmpty(auth.TenantId)) return items;
+            foreach (RemoteAgent agent in await _Database.RemoteAgents.EnumerateChangedCardsAsync(auth.IsAdmin ? null : auth.TenantId, token).ConfigureAwait(false))
+            {
+                Employee? employee = await _Database.Employees.ReadAsync(agent.EmployeeId, token).ConfigureAwait(false);
+                if (employee == null || employee.Status == EmployeeStatusEnum.Retired) continue;
+                if (!auth.IsAdmin && !auth.IsTenantAdmin && !String.Equals(employee.UserId, auth.UserId, StringComparison.Ordinal)) continue;
+                items.Add(new InboxItem
+                {
+                    Kind = InboxItemKinds.CardChanged,
+                    Severity = InboxSeverityEnum.Warning,
+                    EntityName = employee.Name,
+                    EntityType = "employee",
+                    EntityId = employee.Id,
+                    Href = "/employees/" + employee.Id + "?tab=agent-card"
+                }.Say(new ServerMessage(ServerMessages.InboxCardChanged, "employee", employee.Name), new ServerMessage(ServerMessages.InboxCardChangedDetail)));
+            }
+
+            return items;
         }
 
         private static InboxItem DeploymentApprovalItem(Deployment deployment)

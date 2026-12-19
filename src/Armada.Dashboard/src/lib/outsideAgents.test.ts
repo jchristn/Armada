@@ -103,8 +103,10 @@ describe('task history', () => {
   it('takes the results from the artifacts, or from the result text', () => {
     const task = { id: 'tsk_1', resultText: 'Yes.' } as AgentTask;
     const artifact = event({ id: 'ate_2', kind: 'Artifact', payload: JSON.stringify({ name: 'Report', parts: [{ text: 'All good.' }] }) });
-    expect(taskArtifacts(task, [event({}), artifact])).toEqual([{ id: 'ate_2', name: 'Report', text: 'All good.' }]);
+    expect(taskArtifacts(task, [event({}), artifact])).toEqual([{ id: 'ate_2', name: 'Report', text: 'All good.', outside: false }]);
     expect(taskArtifacts(task, [event({})]).map((row) => row.text)).toEqual(['Yes.']);
+    const outside = { id: 'tsk_2', resultText: '[UNTRUSTED 0123456789ab | reviewer]\nShip it.\n[/UNTRUSTED 0123456789ab]' } as AgentTask;
+    expect(taskArtifacts(outside, [])).toEqual([{ id: 'tsk_2', name: null, text: 'Ship it.', outside: true }]);
   });
 });
 

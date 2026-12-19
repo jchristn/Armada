@@ -22,12 +22,13 @@ namespace Armada.Server
         {
             ArgumentNullException.ThrowIfNull(components);
             ArgumentNullException.ThrowIfNull(missions);
-            IRemoteAgentClient client = new VoltaicRemoteAgentClient(new VaultRemoteOutboundHandlers(components.OutboundPolicy), components.Settings.RemoteEmployees);
+            components.RemoteOutbound = new VaultRemoteOutboundHandlers(components.OutboundPolicy);
+            IRemoteAgentClient client = new VoltaicRemoteAgentClient(components.RemoteOutbound, components.Settings.RemoteEmployees);
             ISecretStore secrets = components.SecretStore;
 
             components.Peers = new PeerService(components.Database, components.SecretStore, missions.Lineages, components.Logging);
             components.RemoteEmployees = new RemoteEmployeeService(components.Database, client, components.Hiring, secrets, components.Settings, components.Logging);
-            components.EmployeeTools = new EmployeeToolService(components.Database, components.AgentTasks, missions.Lineages, components.Settings);
+            components.EmployeeTools = new EmployeeToolService(components.Database, components.AgentTasks, components.Settings);
 
             RemoteConsultCheck consult = new RemoteConsultCheck(components.Authority);
             RemoteWorkSender sender = new RemoteWorkSender(components.Database, client, secrets, components.RemoteEmployees, components.Settings, components.Logging);

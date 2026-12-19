@@ -51,6 +51,7 @@ namespace Test.Shared.Suites.Tui
             foreach (string act in new[] { "refresh", "accept-card", "hire" }) stub.Json("POST", "/api/v1/remote-employees/emp_remote/" + act, ArmadaJson.Serialize(RemoteRecord()));
             stub.Json("POST", "/api/v1/remote-employees", ArmadaJson.Serialize(RemoteRecord()));
             stub.Page("/api/v1/agent-tasks/enumerate", "[" + ArmadaJson.Serialize(Task(AgentTaskStateEnum.Working)) + "]");
+            stub.Json("POST", "/api/v1/agent-tasks", ArmadaJson.Serialize(Task(AgentTaskStateEnum.Submitted)));
             stub.Json("GET", "/api/v1/agent-tasks/tsk_1", ArmadaJson.Serialize(Detail(AgentTaskStateEnum.Working)));
             stub.Json("POST", "/api/v1/agent-tasks/tsk_1/cancel", ArmadaJson.Serialize(Task(AgentTaskStateEnum.Canceled)));
             stub.Page("/api/v1/secrets/enumerate", "[" + ArmadaJson.Serialize(Secret()) + "]");

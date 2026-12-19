@@ -37,7 +37,8 @@ export interface EmployeeSummaryProps {
 
 /**
  * The phone's summary of an employee, above its Overview: who hired it and when, how large its team is, who can reach it from outside, and a Talk
- * action that opens a conversation with it (any employee the person can see, AG-3.13).
+ * action that opens a conversation with it (any employee the person can see, AG-3.13). A remote employee holds no
+ * conversation, so its summary says where to send it a task.
  */
 export function EmployeeSummary({ employee, employees }: EmployeeSummaryProps) {
   const { t, formatDate } = useLocale();
@@ -80,7 +81,8 @@ export function EmployeeSummary({ employee, employees }: EmployeeSummaryProps) {
         testID="employee-summary-team"
       />
       {employee.exposure && employee.status !== 'Retired' ? <Field label={t('Reachable from outside')} value={t(EXPOSURE_TEXT[employee.exposure] ?? employee.exposure)} testID="employee-summary-exposure" /> : null}
-      {employee.status !== 'Retired' ? (
+      {employee.status !== 'Retired' && employee.runtimeKind === 'Remote' ? <Field label={t('Works')} value={t('An agent outside Armada does its work. Send it a task from the dashboard, the editor or the command line.')} testID="employee-summary-remote" /> : null}
+      {employee.status !== 'Retired' && employee.runtimeKind !== 'Remote' ? (
         <ActionBar>
           <Button label={t('Talk')} icon="chatbubbles-outline" style={resourceStyles.action} busy={opening} onPress={() => void talk()} accessibilityHint={t('Open a conversation with {{name}}', { name: employee.name })} testID="employee-talk" />
         </ActionBar>

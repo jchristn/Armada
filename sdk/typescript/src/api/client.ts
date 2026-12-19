@@ -1,4 +1,4 @@
-import type { A2ASigningKey, AgentMessage, AgentMessageQuery, Dispute, DisputeDecisionRequest, DisputeQuery, Escalation, EscalationAnswerRequest, EscalationDetail, EscalationPassUpRequest, EscalationQuery, InboxDismissRequest, InboxDismissResult, AgentTask, AgentTaskDetail, AgentTaskQuery, Consult, ConsultQuery, Finding, FindingDetail, FindingDisposeRequest, FindingQuery, FindingVerifyRequest, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeReleaseRequest, FreezeRequest, GuardEvent, GuardEventQuery, GuardLimit, GuardLimitInForce, GuardSetRequest, GuardsInForce, GuardSubject, GuardTable, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery, MessageSendRequest, MessageThread, MessageThreadDetail, MessageThreadQuery } from '../types/models.ts';
+import type { A2ASigningKey, AgentMessage, AgentMessageQuery, AgentTask, AgentTaskCreateRequest, AgentTaskDetail, AgentTaskQuery, Consult, ConsultQuery, Dispute, DisputeDecisionRequest, DisputeQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Escalation, EscalationAnswerRequest, EscalationDetail, EscalationPassUpRequest, EscalationQuery, Finding, FindingDetail, FindingDisposeRequest, FindingQuery, FindingVerifyRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeReleaseRequest, FreezeRequest, GuardEvent, GuardEventQuery, GuardLimit, GuardLimitInForce, GuardSetRequest, GuardSubject, GuardTable, GuardsInForce, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, InboxDismissRequest, InboxDismissResult, Lineage, LineageDetail, LineageQuery, MessageSendRequest, MessageThread, MessageThreadDetail, MessageThreadQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { Budget, BudgetQuery, BudgetRequest, LineageRetrospective } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
@@ -3511,6 +3511,12 @@ export const clearBudget = (id: string) => del<Budget>(`/api/v1/budgets/${encode
 /** One page of the tasks the caller may see, newest first. Assigning work is an employee's act, through the MCP tool assign_work. */
 export const enumerateAgentTasks = (query: AgentTaskQuery = {}, opts?: RequestOptions) =>
   post<EnumerationResult<AgentTask>>('/api/v1/agent-tasks/enumerate', query, opts);
+/**
+ * Ask an employee as a person. It is how a person sends work to a remote employee: the task comes back at once, and its
+ * result arrives when the agent answers (read it with getAgentTask, or follow `task.changed`). 409 RemoteUnavailable when
+ * the agent takes no work now.
+ */
+export const createAgentTask = (body: AgentTaskCreateRequest) => post<AgentTask>('/api/v1/agent-tasks', body);
 /** A task with its history. */
 export const getAgentTask = (id: string, opts?: RequestOptions) => get<AgentTaskDetail>(`/api/v1/agent-tasks/${encodeURIComponent(id)}`, opts);
 

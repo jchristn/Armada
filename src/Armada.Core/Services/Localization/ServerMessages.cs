@@ -337,6 +337,12 @@ namespace Armada.Core.Services.Localization
         /// <summary>Inbox detail of a budget in percent of a runtime login's usage window.</summary>
         public const string InboxBudgetAllowanceDetail = "It reached its limit of {{limit}} percent of the login's usage window. Work goes on. Raise the budget, or freeze the work if it should stop.";
 
+        /// <summary>Inbox title.</summary>
+        public const string InboxCardChanged = "Agent Card changed: {{employee}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxCardChangedDetail = "This remote employee takes no work until a person accepts its new Agent Card. Open it to see what changed.";
+
         /// <summary>Model alert. The subject lists the model, the employee and the vessel.</summary>
         public const string AlertFirstPass = "First pass {{count}} of {{of}} ({{rate}}): {{subject}}";
 

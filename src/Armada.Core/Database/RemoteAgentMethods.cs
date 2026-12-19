@@ -76,6 +76,13 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public Task<List<RemoteAgent>> EnumerateChangedCardsAsync(string? tenantId, CancellationToken token = default)
+        {
+            return _Sql.QueryAsync("SELECT * FROM " + _Table + " WHERE pending_card_json IS NOT NULL" + (tenantId == null ? "" : " AND tenant_id = @tenant_id") + " ORDER BY last_update_utc DESC, employee_id;",
+                cmd => { if (tenantId != null) _Sql.Add(cmd, "@tenant_id", tenantId); }, FromReader, token);
+        }
+
+        /// <inheritdoc />
         public Task<List<RemoteAgent>> EnumerateDueAsync(DateTime nowUtc, int limit, CancellationToken token = default)
         {
             return _Sql.QueryAsync("SELECT * FROM " + _Table + " WHERE (card_refresh_utc IS NOT NULL AND card_refresh_utc <= @now) "
@@ -96,6 +103,21 @@ namespace Armada.Core.Database
                 _Sql.Add(cmd, "@remote_task_id", remoteTaskId);
                 _Sql.Add(cmd, "@remote_context_id", remoteContextId);
             }, token), token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public async Task<string?> FindPeerContextAsync(string tenantId, string lineageId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (String.IsNullOrEmpty(lineageId)) throw new ArgumentNullException(nameof(lineageId));
+            List<string> contexts = await _Sql.QueryAsync("SELECT context_id FROM " + _Tasks + " WHERE tenant_id = @tenant_id AND lineage_id = @lineage AND caller_kind = @peer AND context_id IS NOT NULL "
+                + "ORDER BY created_utc" + _Sql.Page(0, 1) + ";", cmd =>
+            {
+                _Sql.Add(cmd, "@tenant_id", tenantId);
+                _Sql.Add(cmd, "@lineage", lineageId);
+                _Sql.Add(cmd, "@peer", nameof(AgentTaskCallerKindEnum.Peer));
+            }, r => r["context_id"].ToString()!, token).ConfigureAwait(false);
+            return contexts.FirstOrDefault();
         }
 
         /// <inheritdoc />

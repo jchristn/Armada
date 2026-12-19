@@ -90,7 +90,10 @@ namespace Test.Shared.Suites.Services
                 AssertContains("remoteControl.requests", String.Join(",", manifest.Features), "Request capability should be advertised");
                 AssertContains("dashboard.http.relay", String.Join(",", manifest.Features), "Dashboard HTTP relay capability should be advertised");
                 AssertContains("dashboard.websocket.relay", String.Join(",", manifest.Features), "Dashboard websocket relay capability should be advertised");
-                AssertEqual(6, manifest.Features.Count, "Relay-only capability manifest should stay intentionally small");
+                AssertContains("a2a.http.relay", String.Join(",", manifest.Features), "A2A relay capability should be advertised");
+                settings.A2A.Enabled = false;
+                AssertFalse(manager.BuildCapabilityManifest().Features.Contains("a2a.http.relay"), "not with A2A off");
+                AssertEqual(7, manifest.Features.Count, "Relay-only capability manifest should stay intentionally small");
                 AssertFalse(manifest.Features.Contains("status.health"), "Legacy feature-specific capabilities should no longer be advertised");
                 AssertFalse(manifest.Features.Contains("objective.create"), "Legacy objective tunnel methods should no longer be advertised");
             }));

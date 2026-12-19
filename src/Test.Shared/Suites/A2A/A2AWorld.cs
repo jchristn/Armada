@@ -27,10 +27,14 @@ namespace Test.Shared.Suites.A2A
         internal const int TimeoutMs = 60000;
 
         private TestDatabase? _SharedDatabase = null;
+        private string? _OwnDatabase = null;
 
         internal InProcessArmadaServer Server { get; private set; } = null!;
 
         internal ArmadaClient Client { get; private set; } = null!;
+
+        // The admin signed in to the dashboard, with the password given: what only a person may do.
+        internal ArmadaClient Person { get; private set; } = null!;
 
         internal DatabaseDriver Db { get; private set; } = null!;
 
@@ -49,7 +53,7 @@ namespace Test.Shared.Suites.A2A
 
         internal string AgentUrl => TenantUrl + "/" + Executive.Handle;
 
-        internal static async Task<A2AWorld> StartAsync(string label)
+        internal static async Task<A2AWorld> StartAsync(string label, Action<ArmadaSettings>? configure = null, string? ownDatabase = null)
         {
             A2AWorld world = new A2AWorld();
             string dataDirectory = TestTemp.NewDirectory(label);
@@ -58,6 +62,14 @@ namespace Test.Shared.Suites.A2A
             {
                 database = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(dataDirectory, "armada.db") };
             }
+            else if (ownDatabase != null)
+            {
+                // A second Admiral of one test: it shares nothing with the first.
+                world._OwnDatabase = TestDatabaseConfig.BaseDatabaseName + "_" + ownDatabase;
+                await TestDatabaseProvisioner.DropDatabaseAsync(world._OwnDatabase).ConfigureAwait(false);
+                await TestDatabaseProvisioner.CreateDatabaseAsync(world._OwnDatabase).ConfigureAwait(false);
+                database = TestDatabaseConfig.BuildSettings(world._OwnDatabase);
+            }
             else
             {
                 world._SharedDatabase = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -65,8 +77,9 @@ namespace Test.Shared.Suites.A2A
                 database = TestDatabaseConfig.BuildSettings(TestDatabaseConfig.BaseDatabaseName + "_shared");
             }
 
-            world.Server = await InProcessArmadaServer.StartAsync(dataDirectory, database).ConfigureAwait(false);
+            world.Server = await InProcessArmadaServer.StartAsync(dataDirectory, database, configure).ConfigureAwait(false);
             world.Client = new ArmadaClient(new ArmadaClientOptions(world.Server.BaseUrl) { BearerToken = world.Server.AdminToken });
+            world.Person = new ArmadaClient(new ArmadaClientOptions(world.Server.BaseUrl) { Token = world.Server.Admin.Session, Elevation = world.Server.Admin.Elevation });
             world.Db = world.Server.Server!.Components.Database;
             world.Organization.Install(world.Server.Server!);
             world.Server.Server!.Components.A2A!.UsePushPolicy(new Voltaic.Core.OutboundAddressPolicy().Allow("127.0.0.0/8"));
@@ -138,7 +151,9 @@ namespace Test.Shared.Suites.A2A
         public void Dispose()
         {
             Client?.Dispose();
+            Person?.Dispose();
             Server?.Dispose();
+            if (_OwnDatabase != null) TestDatabaseProvisioner.DropDatabaseAsync(_OwnDatabase).GetAwaiter().GetResult();
         }
     }
 }

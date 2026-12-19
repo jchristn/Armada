@@ -8,8 +8,8 @@ namespace Armada.Client
     using Armada.Core.Models;
 
     /// <summary>
-    /// Agent task API calls (<c>/api/v1/agent-tasks</c>): the tasks that assignments made. Assigning work is an employee's act,
-    /// through the MCP tool assign_work.
+    /// Agent task API calls (<c>/api/v1/agent-tasks</c>): asking an employee as a person, and reading or cancelling a task,
+    /// whoever made it. An employee's run assigns work through the MCP tool assign_work.
     /// </summary>
     public sealed class AgentTasksClient
     {
@@ -42,6 +42,22 @@ namespace Armada.Client
         public Task<EnumerationResult<AgentTask>?> EnumerateAsync(AgentTaskEnumerateRequest? query = null, CancellationToken token = default)
         {
             return _Transport.PostAsync<EnumerationResult<AgentTask>>(Root + "/enumerate", query ?? new AgentTaskEnumerateRequest(), null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/agent-tasks: ask an employee as a person. It is how a person sends work to a remote employee. The task
+        /// comes back at once; read it with <see cref="GetAsync"/> until its state is final.
+        /// </summary>
+        /// <param name="request">Whom to ask, and what.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The task, Submitted.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response (409 when a remote employee takes no work now), timeout, or transport failure.</exception>
+        [DashboardExport("createAgentTask")]
+        public Task<AgentTask?> CreateAsync(AgentTaskCreateRequest request, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            return _Transport.PostAsync<AgentTask>(Root, request, null, token);
         }
 
         /// <summary>

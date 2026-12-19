@@ -423,6 +423,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Guards", "explain_guard", "GET", "/guards/effective"));
 
             // Agent tasks
+            list.Add(Call("Agent tasks", "create_agent_task", "POST", "/agent-tasks"));
             list.Add(Call("Agent tasks", "get_agent_task", "GET", "/agent-tasks/{id}"));
             list.Add(Call("Escalations", "get_escalation", "GET", "/escalations/{id}"));
             list.Add(Call("Escalations", "answer_escalation", "POST", "/escalations/{id}/answer"));

@@ -215,6 +215,9 @@ namespace Armada.Server
         /// <summary>Remote employees (AG-4.13, AG-4.14).</summary>
         internal Armada.Core.Services.Remote.RemoteEmployeeService RemoteEmployees { get; set; } = null!;
 
+        /// <summary>Handlers of the calls to remote employees, and the keys their cards are checked with.</summary>
+        internal Armada.Server.Remote.VaultRemoteOutboundHandlers RemoteOutbound { get; set; } = null!;
+
         /// <summary>Employees offered as MCP tools (AG-4.15).</summary>
         internal EmployeeToolService EmployeeTools { get; set; } = null!;
 
@@ -284,6 +287,9 @@ namespace Armada.Server
 
         /// <summary>The server's remote dashboard relay.</summary>
         internal RemoteDashboardRelayService RemoteDashboardRelay { get; set; } = null!;
+
+        /// <summary>Answers the A2A requests the proxy relays (AG-4.17).</summary>
+        internal RemoteA2ARelayService RemoteA2ARelay { get; set; } = null!;
         internal RelayedTrafficGuard RelayedTraffic { get; } = new RelayedTrafficGuard();
 
         /// <summary>The server's workspace.</summary>

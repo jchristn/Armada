@@ -158,21 +158,21 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// Hands from agent to agent in one causal chain, counted from its root, across Admirals too. Default 8.
+        /// </summary>
+        public GuardLimitSettings HopLimit
+        {
+            get => _HopLimit;
+            set => _HopLimit = value ?? new GuardLimitSettings(8);
+        }
+
+        /// <summary>
         /// Hires by one manager in a day (UTC).
         /// </summary>
         public GuardLimitSettings HireRate
         {
             get => _HireRate;
             set => _HireRate = value ?? new GuardLimitSettings(10);
-        }
-
-        /// <summary>
-        /// Agent-to-agent hands in one causal chain, counted from its root. Default 8.
-        /// </summary>
-        public GuardLimitSettings HopLimit
-        {
-            get => _HopLimit;
-            set => _HopLimit = value ?? new GuardLimitSettings(8);
         }
 
         /// <summary>

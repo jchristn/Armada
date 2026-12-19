@@ -433,6 +433,7 @@ namespace Armada.Server.Ask
                 options.TenantId = conversation.TenantId;
                 options.UserId = conversation.UserId;
                 options.EmployeeId = handle.Turn.EmployeeId;
+                options.LineageId = handle.Turn.LineageId;
                 options.TimeoutMs = limits.NarrationTimeoutSeconds * 1000;
                 options.Display = HarborLaunchDisplayBuilder.ForAskTurn(conversation.Id, null, captain);
 
@@ -581,6 +582,7 @@ namespace Armada.Server.Ask
                 options.TenantId = conversation.TenantId;
                 options.UserId = handle.Turn.UserId;
                 options.EmployeeId = handle.Turn.EmployeeId;
+                options.LineageId = handle.Turn.LineageId;
                 options.McpSessionToken = await MintTokenAsync(handle, TimeSpan.FromMinutes(limits.TurnTimeoutMinutes + 5)).ConfigureAwait(false);
                 options.TimeoutMs = limits.TurnTimeoutMinutes * 60000;
                 options.Display = HarborLaunchDisplayBuilder.ForAskTurn(conversation.Id, messages.Count > 0 ? messages[messages.Count - 1].ContentText : history.FindLast(m => m.Role == ConversationMessageRoleEnum.User)?.ContentText, captain);
@@ -714,6 +716,7 @@ namespace Armada.Server.Ask
                         options.TenantId = conversation.TenantId;
                         options.UserId = conversation.UserId;
                         options.EmployeeId = handle.Turn.EmployeeId;
+                        options.LineageId = handle.Turn.LineageId;
                         options.McpSessionToken = await MintTokenAsync(handle, TimeSpan.FromMinutes(limits.TurnTimeoutMinutes + 5)).ConfigureAwait(false);
                         options.TimeoutMs = limits.TurnTimeoutMinutes * 60000;
                         options.Display = HarborLaunchDisplayBuilder.ForAskTurn(conversation.Id, null, captain);

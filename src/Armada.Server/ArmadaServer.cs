@@ -625,6 +625,7 @@ namespace Armada.Server
                 FirstCredentialService.IsLoopbackHostname(_Components.Settings.Rest.Hostname));
             _Components.RemoteTunnel = new RemoteTunnelManager(_Components.Logging, _Components.Settings);
             _Components.RemoteDashboardRelay = new RemoteDashboardRelayService(_Components.Logging, _Components.Settings, _Components.RemoteTunnel.PublishEventAsync, _Components.RelayedTraffic);
+            _Components.RemoteA2ARelay = new RemoteA2ARelayService(_Components.Logging, _Components.Settings, _Components.RemoteTunnel.PublishEventAsync, _Components.RelayedTraffic);
             // Seed built-in prompt templates, employees, and pipelines
             await _Components.PromptTemplateService.SeedDefaultsAsync().ConfigureAwait(false);
             _Components.Logging.Debug(_Header + "prompt template seeding completed");
@@ -1126,6 +1127,7 @@ namespace Armada.Server
 
             _Components.RemoteTunnel.Start(_Components.TokenSource.Token);
             _Components.Logging.Info(_Header + "remote tunnel manager started");
+            A2APublishedReader.ReportAddress(_Components);
 
             try
             {
@@ -1233,6 +1235,7 @@ namespace Armada.Server
             _Components.PushNotifications?.Dispose();
             _Components.FleetActionRunner?.Stop();
             _Components.RemoteTunnel?.StopAsync().GetAwaiter().GetResult();
+            _Components.RemoteA2ARelay?.Dispose();
             _Components.RemoteDashboardRelay?.DisposeAsync().GetAwaiter().GetResult();
             _Components.McpServer?.Stop();
             _Components.AgentAudit?.DisposeAsync().AsTask().GetAwaiter().GetResult();

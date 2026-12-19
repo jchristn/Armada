@@ -202,6 +202,7 @@ namespace Armada.Core.Services
                 },
                 new InboxKind { Name = InboxItemKinds.StalledCaptain, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.CaptainIdPrefix },
                 new InboxKind { Name = InboxItemKinds.SelectionBlocked, IdPrefix = Constants.MissionIdPrefix },
+                new InboxKind { Name = InboxItemKinds.CardChanged, IdPrefix = Constants.EmployeeIdPrefix },
                 new InboxKind { Name = InboxItemKinds.BackgroundJobFailed, IdPrefix = Constants.JobIdPrefix },
                 new InboxKind
                 {

@@ -19,7 +19,7 @@ The handle is the employee's (see [AGENT_CARDS.md](AGENT_CARDS.md)). A retired e
 `None`, and every employee of another tenant answer 404. A missing or bad credential answers 401 with
 `WWW-Authenticate: Bearer`. The full list is the "A2A protocol" section of [API_SURFACE_2.0.md](API_SURFACE_2.0.md).
 
-A peer ([REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md)) sends its credential as its bearer token, and only to its own tenant. It
+A peer ([PEERS.md](PEERS.md)) sends its credential as its bearer token, and only to its own tenant. It
 sees the employees its scope names, by ID or by duty; any other answers 404. Each task it sends is checked against its rates
 and the tenant's (`SlowDown` when one is used up), joins the lineage of a task Armada sent it when it names one, else opens a
 lineage whose root is the peer, and is recorded in the agent audit with the peer as its principal.
@@ -51,7 +51,7 @@ secret of the tenant in the vault (kind `SigningKey`), read only to sign, and de
 | Employee | Message | Task |
 |---|---|---|
 | Runs turns (an executive, a manager, a contributor with turns) | A question | A turn in the employee's conversation; the conversation a `contextId` names when it is the same employee's. The reply completes the task |
-| Has a mission duty | Names a workspace (message `metadata.vesselId`, optional `title`) | A mission on that vessel |
+| Has a mission duty | Names a workspace (message `metadata.vesselId`, optional `title`) | A mission on that vessel. A peer works on no vessel: `Rejected`, `armadaCode` `Forbidden` |
 | No fitting duty | Anything | `Rejected`, `armadaCode` `NoFittingDuty` |
 | Frozen | Anything | `Rejected`, `armadaCode` `Frozen`. The card is still served |
 
@@ -67,6 +67,20 @@ When a turn leaves a proposal (an act outside the employee's authority):
 
 `CancelTask`, `POST /api/v1/agent-tasks/{id}/cancel`, the MCP tool `cancel_agent_task` and `armada a2a` all cancel the same
 task, with the voyage it stands for.
+
+## The chain a task belongs to
+
+A message may carry `metadata["armada.dev"]`, an object Armada writes on every task it sends and reads on those it gets:
+
+| Field | Meaning |
+|---|---|
+| `taskId` | The sender's task |
+| `lineageId` | The sender's name for the chain. A task that names a lineage this Admiral started joins it |
+| `hop` | How many times the work has been handed on. This Admiral counts one more, and never below 1 for a peer |
+| `duty` | The duty asked for, for information |
+
+All four are optional, and an agent that does not know the key loses nothing. An agent that passes work on should send it
+along with `hop` raised by one. Past `guards.hopLimit` (8) hands the task is refused with `armadaCode` `GuardTripped`.
 
 ## Errors
 
@@ -98,6 +112,66 @@ secret of the tenant in the vault (kind `WebhookSecret`), deleted with the confi
 
 They are read from `settings.json` at start; the settings route does not change them.
 
+## A complete exchange
+
+The address here is an Admiral published through the proxy ([TUNNEL_OPERATIONS.md](TUNNEL_OPERATIONS.md)); on the Admiral
+itself it is `https://armada.example.com/a2a/default/judge`. `$TOKEN` is a personal token of the tenant or a peer's credential.
+Long answers are shortened.
+
+```bash
+AGENT=https://proxy.example.com/instances/home/a2a/default/judge
+curl -s $AGENT/.well-known/agent-card.json
+```
+
+```json
+{"name":"Judge","version":"1","supportedInterfaces":[{"url":"https://proxy.example.com/instances/home/a2a/default/judge","protocolBinding":"JSONRPC","protocolVersion":"1.0"}, ...],
+ "capabilities":{"streaming":true,"pushNotifications":true,"extendedAgentCard":true},"skills":[{"id":"duty-judge","name":"Judging", ...}],"signatures":[...]}
+```
+
+Send a message and do not wait for the answer:
+
+```bash
+curl -s -X POST $AGENT/message:send -H "Authorization: Bearer $TOKEN" -H "A2A-Version: 1.0" -H "Content-Type: application/json" \
+  -d '{"message":{"role":"ROLE_USER","messageId":"m-1","parts":[{"text":"Is the retry change safe?"}]},"configuration":{"returnImmediately":true}}'
+```
+
+```json
+{"task":{"id":"565925f8945b4b369c62bba4cad64b39","contextId":"3805872d90354bd5be4e022c6fa75370","status":{"state":"TASK_STATE_SUBMITTED","timestamp":"2026-12-18T23:24:16.611Z"}, ...}}
+```
+
+Read it until its state is final. Without `returnImmediately`, the first call waits for that itself:
+
+```bash
+curl -s $AGENT/tasks/565925f8945b4b369c62bba4cad64b39 -H "Authorization: Bearer $TOKEN" -H "A2A-Version: 1.0"
+```
+
+```json
+{"id":"565925f8945b4b369c62bba4cad64b39","contextId":"3805872d90354bd5be4e022c6fa75370","status":{"state":"TASK_STATE_COMPLETED", ...},
+ "artifacts":[{"artifactId":"result","name":"Result","parts":[{"text":"Yes. The retry stops after three attempts."}]}]}
+```
+
+Or follow it as it happens. Each event is one `data:` line; a comment line keeps a quiet connection open:
+
+```bash
+curl -sN -X POST $AGENT/message:stream -H "Authorization: Bearer $TOKEN" -H "A2A-Version: 1.0" -H "Content-Type: application/json" \
+  -d '{"message":{"role":"ROLE_USER","messageId":"m-2","contextId":"3805872d90354bd5be4e022c6fa75370","parts":[{"text":"And the timeout?"}]}}'
+```
+
+```
+data: {"task":{"id":"5a7d0e9d573443f2bb23d1e70a8811fc","contextId":"3805872d90354bd5be4e022c6fa75370","status":{"state":"TASK_STATE_SUBMITTED", ...},"history":[...]}}
+data: {"statusUpdate":{"taskId":"5a7d0e9d573443f2bb23d1e70a8811fc", "status":{"state":"TASK_STATE_WORKING", ...}}}
+data: {"artifactUpdate":{"taskId":"5a7d0e9d573443f2bb23d1e70a8811fc", "artifact":{"artifactId":"result","name":"Result","parts":[{"text":"It stays at 30 seconds."}]},"lastChunk":true}}
+data: {"statusUpdate":{"taskId":"5a7d0e9d573443f2bb23d1e70a8811fc", "status":{"state":"TASK_STATE_COMPLETED", ...}}}
+```
+
+Without a credential:
+
+```
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer
+{"code":"NotAuthorized","message":"Send a credential of this tenant (Authorization: Bearer ...): a session, a personal token, or a peer's credential."}
+```
+
 ## Calling an employee
 
 C# with Voltaic's client:
@@ -115,7 +189,53 @@ await foreach (StreamResponse update in client.SubscribeToTaskAsync(new Subscrib
     Console.WriteLine(update.StatusUpdate?.Status.State);
 ```
 
-The same call over HTTP+JSON, in TypeScript and Python:
+In TypeScript with the public client library `@a2a-js/sdk` (run against Armada with 1.3.0):
+
+```ts
+import { Role } from '@a2a-js/sdk';
+import { ClientFactory, DefaultAgentCardResolver, JsonRpcTransportFactory } from '@a2a-js/sdk/client';
+
+const withToken: typeof fetch = (url, init) => {
+  const headers = new Headers(init?.headers);
+  headers.set('Authorization', `Bearer ${token}`);
+  return fetch(url, { ...init, headers });
+};
+const factory = new ClientFactory({
+  cardResolver: new DefaultAgentCardResolver({ fetchImpl: withToken }),
+  transports: [new JsonRpcTransportFactory({ fetchImpl: withToken })],
+});
+const client = await factory.createFromUrl('https://armada.example.com/a2a/default/judge/.well-known/agent-card.json', '');
+const answer = await client.sendMessage({
+  tenant: '', metadata: undefined, configuration: undefined,
+  message: {
+    messageId: crypto.randomUUID(), contextId: '', taskId: '', role: Role.ROLE_USER, metadata: undefined, extensions: [], referenceTaskIds: [],
+    parts: [{ content: { $case: 'text', value: 'Is the retry change safe?' }, metadata: undefined, filename: '', mediaType: 'text/plain' }],
+  },
+});
+console.log(JSON.stringify(answer));
+```
+
+In Python with the public client library `a2a-sdk` (run against Armada with 1.4.1):
+
+```python
+import asyncio
+import httpx
+from a2a.client import ClientConfig, create_client
+from a2a.helpers import get_artifact_text, new_text_message
+from a2a.types import Role, SendMessageRequest
+
+async def main(agent: str, token: str) -> None:
+    async with httpx.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=120) as http:
+        client = await create_client(f"{agent}/", ClientConfig(httpx_client=http, streaming=False), relative_card_path=".well-known/agent-card.json")
+        request = SendMessageRequest(message=new_text_message("Is the retry change safe?", role=Role.ROLE_USER))
+        async for update in client.send_message(request):
+            for artifact in update.task.artifacts:
+                print(get_artifact_text(artifact))
+
+asyncio.run(main("https://armada.example.com/a2a/default/judge", token))
+```
+
+The same call over HTTP+JSON without a library, in TypeScript and Python:
 
 ```ts
 const res = await fetch('https://armada.example.com/a2a/default/judge/message:send', {
@@ -150,18 +270,21 @@ armada a2a tasks
 
 | Surface | Names |
 |---|---|
-| REST | `PUT /api/v1/employees/{id}/exposure`, `GET /api/v1/a2a/signing-keys`, `POST /api/v1/a2a/signing-keys/rotate`, `POST /api/v1/agent-tasks/{id}/cancel` |
+| REST | `PUT /api/v1/employees/{id}/exposure`, `GET /api/v1/a2a/signing-keys`, `POST /api/v1/a2a/signing-keys/rotate`, `POST /api/v1/agent-tasks`, `POST /api/v1/agent-tasks/{id}/cancel` |
 | MCP | `set_employee_exposure` (lowers only), `cancel_agent_task` |
-| WebSocket | `set_employee_exposure`, `list_a2a_signing_keys`, `rotate_a2a_signing_key`, `cancel_agent_task` |
-| .NET | `client.A2A.SetExposureAsync`, `ListSigningKeysAsync`, `RotateSigningKeyAsync`; `client.AgentTasks.CancelAsync` |
-| TypeScript | `setEmployeeExposure`, `listA2ASigningKeys`, `rotateA2ASigningKey`, `cancelAgentTask` |
-| Postman | the `A2A` folder |
+| WebSocket | `set_employee_exposure`, `list_a2a_signing_keys`, `rotate_a2a_signing_key`, `create_agent_task`, `cancel_agent_task` |
+| .NET | `client.A2A.SetExposureAsync`, `ListSigningKeysAsync`, `RotateSigningKeyAsync`; `client.AgentTasks.CreateAsync`, `CancelAsync` |
+| TypeScript | `setEmployeeExposure`, `listA2ASigningKeys`, `rotateA2ASigningKey`, `createAgentTask`, `cancelAgentTask` |
+| Postman | The folders `A2A` (the protocol) and `Peers and remote employees` (management). `postman/mocks/a2a-peer` is an agent to hire: `PORT=4919 node postman/mocks/a2a-peer/default.js` |
+
+Peers and remote employees have their own names in [PEERS.md](PEERS.md) and [REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md).
 
 ## Metrics and traces
 
 `armada.a2a.requests.total` (by method), `armada.a2a.tasks.total` (by outcome), `armada.a2a.push.deliveries.total` (by
-outcome) and `armada.a2a.cards.total` (by kind). A request's `traceparent` is kept, and push deliveries send one. See
-[TELEMETRY.md](TELEMETRY.md).
+outcome) and `armada.a2a.cards.total` (by kind). A request's `traceparent` is
+the parent of the request, of the turn that works on it and of its push notifications. The "Armada A2A" dashboard and the
+alert on refused credentials are in [TELEMETRY.md](TELEMETRY.md).
 
 ## Conformance
 

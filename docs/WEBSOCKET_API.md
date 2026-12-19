@@ -895,6 +895,26 @@ reveal scope, `tokenId` names the token and `scopedByUserId` the admin who scope
 
 ---
 
+### peer.changed
+
+Broadcast (2.0.0) to the sockets of the tenant when a peer is registered, changed or removed ([PEERS.md](PEERS.md)), and when
+the agent of a remote employee changes ([REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md)). The payload carries the id and the states
+only: read the peer or the remote employee again for the rest. A credential is never in it.
+
+```json
+{ "type": "peer.changed", "data": { "id": "apr_abc123", "change": "registered", "peerState": "Active", "agentState": null }, "timestamp": "2026-12-18T09:00:00Z" }
+{ "type": "peer.changed", "data": { "id": "emp_abc123", "change": "card_changed", "peerState": null, "agentState": "CardChanged" }, "timestamp": "2026-12-18T09:00:00Z" }
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `data.id` | string | The peer (`apr_`) or the remote employee (`emp_`) |
+| `data.change` | string | `registered`, `changed` or `removed` for a peer; `added`, `announced`, `accepted`, `expired`, `card_changed`, `card_accepted`, `available` or `unavailable` for a remote employee |
+| `data.peerState` | string? | The state of the peer, or null |
+| `data.agentState` | string? | The state of the remote employee's agent, or null |
+
+---
+
 ### account.changed_from_outside
 
 Broadcast (2.0.0) when somebody outside a tenant, such as a global admin or the sign-up service, added an administrator to
@@ -1530,7 +1550,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-578 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+560 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2001,6 +2021,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 | Command | Route | Fields | Body | Who |
 |---|---|---|---|---|
+| `create_agent_task` | `POST /api/v1/agent-tasks` |  | `AgentTaskCreateRequest` | Authenticated |
 | `get_agent_task` | `GET /api/v1/agent-tasks/{id}` | `id` |  | Authenticated |
 | `cancel_agent_task` | `POST /api/v1/agent-tasks/{id}/cancel` | `id` |  | Authenticated |
 

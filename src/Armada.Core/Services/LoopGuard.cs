@@ -129,7 +129,7 @@ namespace Armada.Core.Services
         /// Refuse a hand from one agent to another that goes past the hop limit, counted from the root of the chain.
         /// </summary>
         /// <param name="tenantId">Tenant id.</param>
-        /// <param name="employeeId">The employee that hands the work on, or null.</param>
+        /// <param name="employeeId">The employee that hands the work on, or that would take it from a peer; null for neither.</param>
         /// <param name="lineageId">The lineage.</param>
         /// <param name="hop">Hop the work would have.</param>
         /// <param name="token">Cancellation token.</param>

@@ -23,6 +23,7 @@ export const fake = {
   writtenFiles: new Map<string, string>(),
   workspaceFolders: [] as Array<{ uri: Uri; name: string; index: number }>,
   quickPick: [] as Responder[],
+  progressCancelled: false,
   inputBox: [] as Responder[],
   warning: [] as Responder[],
   info: [] as Responder[],
@@ -55,6 +56,7 @@ export const fake = {
     this.writtenFiles.clear();
     this.workspaceFolders = [];
     this.quickPick = [];
+    this.progressCancelled = false;
     this.inputBox = [];
     this.warning = [];
     this.info = [];
@@ -211,6 +213,8 @@ function message(level: 'info' | 'warning' | 'error', queue: Responder[], text: 
   return Promise.resolve(respond(queue, text, options, items));
 }
 
+export const ProgressLocation = { SourceControl: 1, Window: 10, Notification: 15 };
+
 export const window = {
   get activeTextEditor() {
     return fake.activeTextEditor;
@@ -220,6 +224,7 @@ export const window = {
   showWarningMessage: (text: string, ...rest: any[]) => message('warning', fake.warning, text, ...rest),
   showErrorMessage: (text: string, ...rest: any[]) => message('error', fake.error, text, ...rest),
   showQuickPick: (items: any, options?: any) => Promise.resolve(items).then((resolved) => respond(fake.quickPick, resolved, options)),
+  withProgress: (_options: any, task: (progress: any, token: any) => Promise<unknown>) => task({ report: () => undefined }, { isCancellationRequested: fake.progressCancelled }),
   showInputBox: (options?: any) => Promise.resolve(respond(fake.inputBox, options)),
   showTextDocument: (doc: any) => Promise.resolve({ document: doc }),
   createOutputChannel: () => {

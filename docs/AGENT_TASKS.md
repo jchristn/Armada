@@ -38,7 +38,37 @@ A task can also come from outside the tree: a person or another agent sends a me
 over A2A); only the caller differs, `Person` or `Peer`, and the protocol's task id is kept beside it. Each change
 sends `task.changed` on the WebSocket with `id`, `kind`, `state`, `employeeId`, `callerEmployeeId` and `lineageId`.
 
-## Refusals
+### A person asks an employee
+
+`POST /api/v1/agent-tasks` with `{"Employee": "Outside Reviewer", "Text": "Is the retry change safe?", "Title": "Retry"}` sends
+an employee a question from a person. `Employee` is an ID or a name, and `Title` is optional: without it the first line of
+the text is used. It answers `201` with the task at once; read the task until it ends.
+
+| Surface | Name |
+|---|---|
+| WebSocket | `create_agent_task` |
+| .NET, TypeScript, Python | `client.AgentTasks.CreateAsync`, `createAgentTask`, `post_agent_tasks` |
+| CLI | `armada employee say "Outside Reviewer" "Is the retry change safe?" --follow` |
+| Dashboard | **Send a task** on the page of a remote employee |
+| TUI | `s` on the page of a remote employee |
+| VS Code | **Armada: Send to Employee...** and **Armada: Talk With Employee...** |
+
+A remote employee's agent gets the text and nothing else, and its answer is stored as untrusted content; the clients show it
+without the marks and say that an agent outside Armada wrote it. An employee of this Admiral answers with a turn, so it must
+run turns; to talk with one of those, start a conversation. There is no MCP tool: an employee's run uses `assign_work`.
+
+| Case | Answer |
+|---|---|
+| No text, an employee that is not active, or one that runs no turns | `400` |
+| The caller is a run, not a person | `403`, `PersonOnly` |
+| No such employee, or one the caller may not see | `404` |
+| The remote agent takes no work now (its card changed, or it cannot be reached) | `409`, `RemoteUnavailable` |
+| A freeze holds the remote employee | `409`, `Frozen` |
+
+Cancelling such a task cancels it at the agent too. If Armada stops while an agent works on one, the task fails and says to
+ask again.
+
+## Refusals of assign_work
 
 | Case | Answer |
 |---|---|
@@ -46,6 +76,7 @@ sends `task.changed` on the WebSocket with `id`, `kind`, `state`, `employeeId`, 
 | The employee is not a direct report of the caller | `Forbidden`, `NotDirectReport`, with the names of the direct reports |
 | A `Mission` or a `Voyage` without the caller's `Dispatch` | `Forbidden`, `AuthorityRequired`; ask the manager above, or `request_authority` |
 | The assignment would be nested deeper than `guards.delegationDepth` (4) | `GuardTripped`, recorded as a guard trip with the guard `delegation_depth` |
+| The work was handed from agent to agent more than `guards.hopLimit` (8) times since the request that started it | `GuardTripped`, recorded with the guard `hop_limit` |
 | A field the kind needs is missing, or the report cannot take the kind | `InvalidArgument` |
 | A freeze holds the work | `Frozen` |
 

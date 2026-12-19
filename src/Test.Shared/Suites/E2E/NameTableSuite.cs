@@ -111,8 +111,9 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Task")
             {
                 Word = "agent_task",
-                Routes = new List<string> { "POST /api/v1/agent-tasks/enumerate", "GET /api/v1/agent-tasks/{id}", "POST /api/v1/agent-tasks/{id}/cancel" },
+                Routes = new List<string> { "POST /api/v1/agent-tasks/enumerate", "POST /api/v1/agent-tasks", "GET /api/v1/agent-tasks/{id}", "POST /api/v1/agent-tasks/{id}/cancel" },
                 Tools = new List<string> { "assign_work", "get_agent_task", "cancel_agent_task" },
+                SocketCommands = new List<string> { "create_agent_task" },
                 EntityTypes = new List<string> { "agent_tasks" },
                 Client = "AgentTasksClient",
                 Events = new List<string> { "task.changed" },

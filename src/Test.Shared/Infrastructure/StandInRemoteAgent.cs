@@ -58,6 +58,11 @@ namespace Test.Shared.Infrastructure
         public ConcurrentQueue<string> Authorizations { get; } = new ConcurrentQueue<string>();
 
         /// <summary>
+        /// The traceparent headers it was sent.
+        /// </summary>
+        public ConcurrentQueue<string> Traces { get; } = new ConcurrentQueue<string>();
+
+        /// <summary>
         /// The tasks it was told to cancel, or that were cancelled while it worked.
         /// </summary>
         public ConcurrentQueue<string> Cancelled { get; } = new ConcurrentQueue<string>();
@@ -73,6 +78,8 @@ namespace Test.Shared.Infrastructure
             Server = new A2AHttpServer("127.0.0.1", port, card, this, null, "/a2a");
             Server.AuthenticationHandler = request =>
             {
+                string? trace = request.Headers["traceparent"];
+                if (!String.IsNullOrEmpty(trace)) Traces.Enqueue(trace);
                 string? header = request.Headers["Authorization"];
                 if (!String.IsNullOrEmpty(header)) Authorizations.Enqueue(header);
                 return Task.FromResult(new Voltaic.Core.AuthenticationResult { IsAuthenticated = true, Principal = "caller" });

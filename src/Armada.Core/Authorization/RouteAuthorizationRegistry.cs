@@ -480,7 +480,7 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/message-threads/enumerate", "AgentMessage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/message-threads/{id}", "AgentMessage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
 
-            // AgentTaskRoutes: AgentTaskService decides who may see a task.
+            // EscalationRoutes and DisputeRoutes: their services decide who may see one and who may answer.
             Add("POST", "/api/v1/escalations/enumerate", "Escalation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/escalations/{id}", "Escalation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/escalations/{id}/answer", "Escalation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
@@ -488,6 +488,9 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/disputes/enumerate", "Dispute", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/disputes/{id}", "Dispute", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/disputes/{id}/decide", "Dispute", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+
+            // AgentTaskRoutes: AgentTaskService decides who may see a task, and whom a person may ask.
+            Add("POST", "/api/v1/agent-tasks", "AgentTask", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/agent-tasks/enumerate", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/agent-tasks/{id}", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/lineages/{id}/retrospective", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

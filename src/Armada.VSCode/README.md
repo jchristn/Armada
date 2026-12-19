@@ -82,7 +82,8 @@ background, appears while work is frozen (click it for the freezes and who can r
     window, so it reads that repository.
   - **Send to Employee...**: pick the employee and write what it should do. From the editor's context menu, or with
     lines selected, the file's path and those lines go with the message. It opens a conversation with the answer in the
-    chat, on the vessel open in this window. Remote employees take work from their manager, not from a conversation.
+    chat, on the vessel open in this window. A remote employee gets a task in place of a
+    conversation: the text leaves Armada for the agent behind it, and the agent's answer opens here.
   - **Search the Directory...**: words from a name, title or description, narrowed with `duty:Build`, `skill:name` or
     `tag:name` (quote a value with spaces). The view lists who matches until you clear the search.
   - **Show Retired Employees** (the view's ... menu) and **Bring Back Employee...**: it takes work again with the
@@ -341,7 +342,7 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | Armada: Employee Trials... | An employee's trials and shadow runs; stop a running one |
 | Armada: Bring Back Employee... | Give a retired employee work again, under its old manager or another one |
 | Armada: Talk With Employee... | A conversation with any employee on the vessel open in this window |
-| Armada: Send to Employee... | Send an employee a message with the lines selected in the editor |
+| Armada: Send to Employee... | Send an employee a message with the lines selected in the editor; a remote employee gets a task and its answer opens here |
 | Armada: Search the Directory..., Clear Directory Search | Show who matches words, a duty, a skill or a tag in the Organization view |
 | Armada: Show Retired Employees, Hide Retired Employees | Show or hide retired employees in the Organization view |
 | Armada: Refresh Organization | Read the organization again |
