@@ -20,16 +20,6 @@ namespace Armada.Server
     internal sealed class ChatOfficeHandler : IChatMessageHandler
     {
         /// <summary>
-        /// What somebody from outside is told.
-        /// </summary>
-        internal const string LinkFirst = "I do not know who you are in Armada, so I did not act on this. To link your account, open Armada, go to your account page, choose Link a chat account, and send me the code in a direct message.";
-
-        /// <summary>
-        /// What a linked person is told whom the channel's link does not name.
-        /// </summary>
-        internal const string NotNamed = "Only the people that an admin named may give work in this channel. Ask an admin to add you to its link in Armada.";
-
-        /// <summary>
         /// What somebody is told who writes in the thread of a conversation that the office does not show them.
         /// </summary>
         internal const string NotYourThread = "This thread is a conversation that Armada does not show you. Start a new thread in this channel, or ask the owner of the office to add you.";
@@ -66,20 +56,20 @@ namespace Armada.Server
             ArgumentNullException.ThrowIfNull(chatEvent);
             if (speaker == null)
             {
-                await RefuseAsync(connection, chatEvent, "The account is not linked.", ChatIntake.DailyKey("link", chatEvent), LinkFirst, token).ConfigureAwait(false);
+                await _Intake.RefuseAsync(connection, chatEvent, "The account is not linked.", ChatIntake.DailyKey("link", chatEvent), ChatIntake.LinkFirst, token).ConfigureAwait(false);
                 return;
             }
 
             if (!ChatLinkService.MayPost(link, speaker.Person.UserId))
             {
-                await RefuseAsync(connection, chatEvent, "The link does not name this person.", ChatIntake.DailyKey("named", chatEvent), NotNamed, token).ConfigureAwait(false);
+                await _Intake.RefuseAsync(connection, chatEvent, "The link does not name this person.", ChatIntake.DailyKey("named", chatEvent), ChatIntake.NotNamed, token).ConfigureAwait(false);
                 return;
             }
 
             Employee? executive = await _Offices.ReadConversableAsync(speaker.Caller, link.EmployeeId, token).ConfigureAwait(false);
             if (executive == null)
             {
-                await RefuseAsync(connection, chatEvent, "The person may not talk to this executive.", ChatIntake.DailyKey("office", chatEvent), "You are not a member of this office in Armada. Ask its owner or an admin to add you.", token).ConfigureAwait(false);
+                await _Intake.RefuseAsync(connection, chatEvent, "The person may not talk to this executive.", ChatIntake.DailyKey("office", chatEvent), "You are not a member of this office in Armada. Ask its owner or an admin to add you.", token).ConfigureAwait(false);
                 return;
             }
 
@@ -95,7 +85,7 @@ namespace Armada.Server
             AskTurnStart start = await SayAsync(link, chatEvent, speaker, executive, Clip(content), token).ConfigureAwait(false);
             if (start.Response == null)
             {
-                await RefuseAsync(connection, chatEvent, start.Message ?? "Refused.", "refused:" + chatEvent.Id, start.Message ?? "Armada could not take this message.", token).ConfigureAwait(false);
+                await _Intake.RefuseAsync(connection, chatEvent, start.Message ?? "Refused.", "refused:" + chatEvent.Id, start.Message ?? "Armada could not take this message.", token).ConfigureAwait(false);
                 return;
             }
 
@@ -140,13 +130,6 @@ namespace Armada.Server
         private static string Clip(string content)
         {
             return content.Length <= _MaxContent ? content : content.Substring(0, _MaxContent);
-        }
-
-        private async Task RefuseAsync(ChatConnection connection, ChatEvent chatEvent, string note, string key, string answer, CancellationToken token)
-        {
-            chatEvent.State = ChatEventStateEnum.Refused;
-            chatEvent.Note = note;
-            await _Intake.ReplyAsync(connection, chatEvent, key, answer, token).ConfigureAwait(false);
         }
     }
 }

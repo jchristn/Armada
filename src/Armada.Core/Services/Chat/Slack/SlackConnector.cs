@@ -140,6 +140,20 @@ namespace Armada.Core.Services.Chat.Slack
         }
 
         /// <inheritdoc />
+        public async Task<string?> FindNameAsync(string accountId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(accountId)) throw new ArgumentNullException(nameof(accountId));
+            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, _BaseUrl + "users.info?user=" + Uri.EscapeDataString(accountId));
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _Context.Secret);
+            ChatHttpAnswer answer = await _Http.SendAsync(request, token).ConfigureAwait(false);
+            SlackUserAnswer? read = ChatHttp.Read<SlackUserAnswer>(answer.Body);
+            if (read?.Error == "user_not_found" || read?.Error == "user_not_visible") return null;
+            if (read?.Ok != true || read.User == null) throw SlackErrors.For(read?.Error, answer.RetryAfter);
+            // Slack leaves the display name empty for whoever chose none.
+            return new[] { read.User.Profile?.DisplayName, read.User.Profile?.RealName, read.User.RealName, read.User.Name }.FirstOrDefault(n => !String.IsNullOrWhiteSpace(n))?.Trim();
+        }
+
+        /// <inheritdoc />
         public ValueTask DisposeAsync()
         {
             return ValueTask.CompletedTask;

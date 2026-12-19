@@ -16,7 +16,7 @@ namespace Test.Shared.Suites.Services
     /// <summary>
     /// An employee writes first in a channel (AG-16.6): what it needs, what it may not, and how the post looks.
     /// </summary>
-    public sealed class ChatVoiceSuite
+    public sealed class ChatVoiceSuite : IArmadaTestSuite
     {
         /// <summary>Suite identifier.</summary>
         public const string SuiteId = "Services.ChatVoice";

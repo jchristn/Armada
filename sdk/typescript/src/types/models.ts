@@ -438,6 +438,8 @@ export interface ChatPost {
   mentions: ChatMention[];
   /** The post (`cho_`) that opens its thread, when that was not sent yet. */
   threadPostId: string | null;
+  /** The message thread (`mth_`) between employees that began here. */
+  messageThreadId: string | null;
   employeeId: string | null;
   authorName: string | null;
   lineageId: string | null;

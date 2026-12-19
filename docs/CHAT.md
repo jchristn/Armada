@@ -78,6 +78,7 @@ again. `State` and `LastError` say whether it works, and what to do when it does
 | `app_mentions:read` | Messages that mention the app do not arrive |
 | `channels:history`, `groups:history` | Only messages that mention the app arrive |
 | `im:history` | Direct messages do not arrive, so nobody can link an account |
+| `users:read` | People appear by their Slack id, such as `U0ADMIN`, and not by name |
 | `channels:read`, `groups:read` | Names of channels are not shown, and Armada cannot tell when people from outside read one |
 
 `MissingPermissions` of the connection lists the scopes that the workspace did not give, with the same words.

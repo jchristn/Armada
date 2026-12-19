@@ -61,9 +61,15 @@ namespace Test.Shared.Suites.Services
             AssertNull(await rig.Slack().FindChannelAsync("C9"), "Slack knows none");
             rig.Server.Answer("conversations.info", "{\"ok\":false,\"error\":\"missing_scope\"}");
             AssertEqual("missing_scope,True", await CodeAsync(() => rig.Slack().FindChannelAsync("C1")), "it does not say");
+            rig.Server.Answer("users.info", "{\"ok\":true,\"user\":{\"id\":\"U1\",\"name\":\"spengler\",\"real_name\":\"Egon Spengler\",\"profile\":{\"display_name\":\"\",\"real_name\":\"Egon Spengler\"}}}");
+            AssertEqual("Egon Spengler", await rig.Slack().FindNameAsync("U1"), "without a display name");
+            rig.Server.Answer("users.info", "{\"ok\":false,\"error\":\"user_not_found\"}");
+            AssertNull(await rig.Slack().FindNameAsync("U9"), "Slack knows none");
+            rig.Server.Answer("users.info", "{\"ok\":false,\"error\":\"missing_scope\"}");
+            AssertEqual("missing_scope,True", await CodeAsync(() => rig.Slack().FindNameAsync("U1")));
             AssertNull(identity.MissingPermissions, "Slack named no scopes");
             rig.Server.Scopes = "chat:write,app_mentions:read,channels:history,groups:history,im:history,groups:read";
-            AssertEqual("chat:write.customize,channels:read", String.Join(",", (await rig.Slack().ConnectAsync()).MissingPermissions!));
+            AssertEqual("chat:write.customize,users:read,channels:read", String.Join(",", (await rig.Slack().ConnectAsync()).MissingPermissions!));
             await RemoteVault.AllowAsync(rig.Database.Driver, rig.Policy, EmployeeFixture.TenantA);
             AssertEqual("address_refused,True", await CodeAsync(() => rig.Slack().ConnectAsync()));
         }

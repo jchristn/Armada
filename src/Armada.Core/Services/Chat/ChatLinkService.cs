@@ -102,6 +102,7 @@ namespace Armada.Core.Services.Chat
                 link.ChannelName = found?.Name;
                 // The provider can say that outsiders read it. Only an admin can say that they do not matter, and nobody does here.
                 if (found?.HasOutsidePeople == true) link.HasOutsidePeople = true;
+                RequireInside(link);
             }
 
             await _Database.ChatLinks.CreateAsync(link, token).ConfigureAwait(false);
@@ -333,6 +334,13 @@ namespace Armada.Core.Services.Chat
             if (request.Show != null) link.Show = request.Show.Value;
             if (request.HasOutsidePeople != null) link.HasOutsidePeople = request.HasOutsidePeople.Value;
             if (request.Enabled != null) link.Enabled = request.Enabled.Value;
+            RequireInside(link);
+        }
+
+        private static void RequireInside(ChatLink link)
+        {
+            if (link.HasOutsidePeople && (link.Kind == ChatLinkKindEnum.TeamFeed || link.Kind == ChatLinkKindEnum.Lineage))
+                throw new ArgumentException("People from outside the organization read this channel, and a feed shows what employees say to each other. Use a channel of your own people.");
         }
 
         #endregion

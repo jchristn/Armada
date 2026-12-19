@@ -38,9 +38,25 @@ namespace Armada.Core.Services.Chat
         public Action<string>? OnStored { get; set; } = null;
 
         /// <summary>
+        /// Names the people of messages, or null to leave their ids.
+        /// </summary>
+        public ChatNames? Names { get; set; } = null;
+
+        /// <summary>
         /// Longest text that is kept. Both providers send less.
         /// </summary>
         public const int MaxTextLength = 32000;
+
+
+        /// <summary>
+        /// What somebody from outside is told.
+        /// </summary>
+        public const string LinkFirst = "I do not know who you are in Armada, so I did not act on this. To link your account, open Armada, go to Settings, Chat, choose Link a chat account, and send me the code in a direct message.";
+
+        /// <summary>
+        /// What a linked person is told whom the channel's link does not name.
+        /// </summary>
+        public const string NotNamed = "Only the people that an admin named may give work in this channel. Ask an admin to add you to its link in Armada.";
 
         #endregion
 
@@ -103,7 +119,7 @@ namespace Armada.Core.Services.Chat
             if (await _Database.ChatPosts.IsOwnAsync(connection.Id, incoming.ChannelId, incoming.MessageId, token).ConfigureAwait(false)) return null;
             string? code = incoming.IsDirect ? ChatPeopleService.ReadCode(incoming.Text) : null;
             ChatLink? link = await FindLinkAsync(connection.Id, incoming.ChannelId, incoming.IsDirect, token).ConfigureAwait(false);
-            if (code == null && !Listens(link, incoming)) return null;
+            if (code == null && !Listens(link, incoming) && !await IsInFeedThreadAsync(link, incoming, token).ConfigureAwait(false)) return null;
 
             ChatEvent chatEvent = new ChatEvent
             {
@@ -145,7 +161,20 @@ namespace Armada.Core.Services.Chat
         /// <param name="token">Cancellation token.</param>
         /// <returns>How many were handled.</returns>
         /// <exception cref="ArgumentNullException">Thrown when the connection is null.</exception>
-        public async Task<int> ProcessAsync(ChatConnection connection, CancellationToken token = default)
+        public Task<int> ProcessAsync(ChatConnection connection, CancellationToken token = default)
+        {
+            return ProcessAsync(connection, null, token);
+        }
+
+        /// <summary>
+        /// Handle the stored events of a connection, oldest first, and put names in them.
+        /// </summary>
+        /// <param name="connection">Connection.</param>
+        /// <param name="connector">Asks the provider for names, or null for none.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many were handled.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the connection is null.</exception>
+        public async Task<int> ProcessAsync(ChatConnection connection, IChatConnector? connector, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(connection);
             int handled = 0;
@@ -155,6 +184,7 @@ namespace Armada.Core.Services.Chat
                 chatEvent.State = ChatEventStateEnum.Handling;
                 try
                 {
+                    if (connector != null && Names != null) await Names.NameAsync(connection, connector, chatEvent, token).ConfigureAwait(false);
                     await HandleAsync(connection, chatEvent, token).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
@@ -228,6 +258,25 @@ namespace Armada.Core.Services.Chat
         }
 
         /// <summary>
+        /// Refuse a message and say why in its thread.
+        /// </summary>
+        /// <param name="connection">Connection.</param>
+        /// <param name="chatEvent">The message.</param>
+        /// <param name="note">Why, for the record.</param>
+        /// <param name="key">Source key of the answer, so that it is given once.</param>
+        /// <param name="answer">What the person is told.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the connection or the event is null.</exception>
+        public async Task RefuseAsync(ChatConnection connection, ChatEvent chatEvent, string note, string key, string answer, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(chatEvent);
+            chatEvent.State = ChatEventStateEnum.Refused;
+            chatEvent.Note = note;
+            await ReplyAsync(connection, chatEvent, key, answer, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// The key of something an account is told once a day.
         /// </summary>
         /// <param name="what">What it is told.</param>
@@ -291,6 +340,13 @@ namespace Armada.Core.Services.Chat
         private static bool Listens(ChatLink? link, ChatIncoming incoming)
         {
             return link != null && link.Enabled && (incoming.IsDirect || incoming.Mentioned || link.Listen == ChatListenEnum.Everything);
+        }
+
+        // In a feed the thread says who is meant, so an answer there needs no mention.
+        private async Task<bool> IsInFeedThreadAsync(ChatLink? link, ChatIncoming incoming, CancellationToken token)
+        {
+            return link != null && link.Enabled && incoming.ThreadId != null && (link.Kind == ChatLinkKindEnum.TeamFeed || link.Kind == ChatLinkKindEnum.Lineage)
+                && await _Database.ChatPosts.IsOwnAsync(link.ConnectionId, incoming.ChannelId, incoming.ThreadId, token).ConfigureAwait(false);
         }
 
         private async Task<bool> IsFrozenAsync(ChatLink link, CancellationToken token)

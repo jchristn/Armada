@@ -62,6 +62,16 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
+        /// Names by account.
+        /// </summary>
+        public System.Collections.Concurrent.ConcurrentDictionary<string, string> Names { get; } = new System.Collections.Concurrent.ConcurrentDictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// How many names were asked for.
+        /// </summary>
+        public int NamesAsked { get; private set; } = 0;
+
+        /// <summary>
         /// Fail the next post.
         /// </summary>
         /// <param name="failure">How.</param>
@@ -116,6 +126,13 @@ namespace Test.Shared.Infrastructure
         public Task<ChatChannel?> FindChannelAsync(string channelId, CancellationToken token = default)
         {
             return Task.FromResult(Channels.TryGetValue(channelId, out ChatChannel? channel) ? channel : null);
+        }
+
+        /// <inheritdoc />
+        public Task<string?> FindNameAsync(string accountId, CancellationToken token = default)
+        {
+            NamesAsked++;
+            return Task.FromResult(Names.TryGetValue(accountId, out string? name) ? name : null);
         }
 
         /// <inheritdoc />

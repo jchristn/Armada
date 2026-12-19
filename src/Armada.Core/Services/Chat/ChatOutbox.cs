@@ -118,7 +118,7 @@ namespace Armada.Core.Services.Chat
                 {
                     TenantId = template.TenantId, ConnectionId = template.ConnectionId, LinkId = template.LinkId, ChannelId = template.ChannelId, ThreadId = template.ThreadId,
                     SourceKey = template.SourceKey == null ? null : template.SourceKey + (i == 0 ? "" : "#" + (i + 1)), Text = parts[i],
-                    Mentions = i == 0 ? template.Mentions : new List<ChatMention>(), ThreadPostId = template.ThreadPostId,
+                    Mentions = i == 0 ? template.Mentions : new List<ChatMention>(), ThreadPostId = template.ThreadPostId, MessageThreadId = template.MessageThreadId,
                     EmployeeId = template.EmployeeId, AuthorName = template.AuthorName, LineageId = template.LineageId, ConversationId = template.ConversationId,
                     CreatedUtc = now.AddTicks(i * 10), NextAttemptUtc = now
                 };
@@ -219,11 +219,11 @@ namespace Armada.Core.Services.Chat
         }
 
         // A full channel lets the post wait. A thread in which only employees write gets no more posts until a person writes there.
-        // The later parts of a text go with its first.
+        // The later parts of a text go with its first. A feed only shows what was said elsewhere, where the guards of messages hold.
         private async Task<bool> IsGuardedAsync(ChatPost post, DateTime now, CancellationToken token)
         {
             if (Guard == null) return false;
-            if (post.EmployeeId != null && post.ThreadId != null && post.SourceKey?.Contains('#', StringComparison.Ordinal) != true)
+            if (post.EmployeeId != null && post.ThreadId != null && post.SourceKey?.Contains('#', StringComparison.Ordinal) != true && post.SourceKey?.StartsWith(ChatFeed.KeyPrefix, StringComparison.Ordinal) != true)
             {
                 DateTime? person = await _Database.ChatEvents.ReadLastInThreadAsync(post.ConnectionId, post.ChannelId, post.ThreadId, token).ConfigureAwait(false);
                 int replies = await _Database.ChatPosts.CountInThreadAsync(post.ConnectionId, post.ChannelId, post.ThreadId, person, token).ConfigureAwait(false);
