@@ -80,7 +80,8 @@ namespace Armada.Helm.Commands
                 VesselId = vesselId,
                 Missions = missions,
                 SelectedPlaybooks = selectedPlaybooks,
-                CaptainTarget = target.Target
+                CaptainTarget = target.Target,
+                PipelineId = string.IsNullOrWhiteSpace(settings.Pipeline) ? null : settings.Pipeline.Trim()
             };
 
             Voyage? voyage = await PostAsync<Voyage>("/api/v1/voyages", body).ConfigureAwait(false);

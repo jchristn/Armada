@@ -51,7 +51,7 @@ namespace Test.Shared.Suites.Services
         private static async Task OneItemAsync(ReleaseWorld world)
         {
             Secret secret = await SecretAsync(world, 30).ConfigureAwait(false);
-            await world.RegistryAsync(RegistryKindEnum.Npm, "widgets", r => r.SecretId = secret.Id).ConfigureAwait(false);
+            PackageRegistry npm = await world.RegistryAsync(RegistryKindEnum.Npm, "widgets", r => r.SecretId = secret.Id).ConfigureAwait(false);
             await world.RegistryAsync(RegistryKindEnum.Oci, "widgets", r => r.SecretId = secret.Id).ConfigureAwait(false);
             RegistryKeyReader reader = new RegistryKeyReader(world.Db, world.Clock);
             AssertEqual(0, (await reader.KeysNeedingAttentionAsync(EmployeeFixture.TenantA).ConfigureAwait(false)).Count);
@@ -64,6 +64,10 @@ namespace Test.Shared.Suites.Services
             AssertEqual(secret.Id, (await notifier.DueAsync(EmployeeFixture.TenantA).ConfigureAwait(false)).Single().SecretId, "one push for two registries");
             AssertEqual(0, (await new KeyExpiryNotifier(world.Db, world.Clock).DueAsync(EmployeeFixture.TenantA).ConfigureAwait(false)).Count, "and not a second one");
             AssertEqual(1, (await reader.KeysNeedingAttentionAsync(EmployeeFixture.TenantA).ConfigureAwait(false)).Count);
+
+            ReleaseRun run = await world.Db.ReleaseRuns.CreateAsync(new ReleaseRun { ReleaseId = "rel_waits", TenantId = EmployeeFixture.TenantA, VesselId = npm.Packages[0].VesselId }).ConfigureAwait(false);
+            AssertEqual(run.ReleaseId, (await reader.StatusAsync(npm).ConfigureAwait(false))!.BlockedReleaseIds.Single(), "the registry's own page and the vault name the release that waits, as Needs You does");
+            AssertEqual(run.ReleaseId, (await reader.KeysNeedingAttentionAsync(EmployeeFixture.TenantA).ConfigureAwait(false)).Single().BlockedReleaseIds.Single());
         }
 
         private static async Task LimitAsync(ReleaseWorld world)

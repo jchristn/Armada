@@ -546,7 +546,7 @@ namespace Armada.Core.Services.Releases
             if (mission.EmployeeId == null || mission.EmployeeId == run.EmployeeId) throw new ReleaseBlockedException(ReleaseConditionEnum.SeparateEmployees, "The verification did not run for another employee.");
             JudgeVerdictEnum verdict = mission.Status == MissionStatusEnum.Complete ? JudgeVerdictParser.Parse(StageSubmissionText.EffectiveOutput(mission)) : JudgeVerdictEnum.None;
             if (verdict != JudgeVerdictEnum.Pass)
-                throw new ReleaseStoppedException("Verify did not pass (mission " + mission.Id + ", " + (mission.Status == MissionStatusEnum.Complete ? "verdict " + verdict : "status " + mission.Status) + "). Nothing was published. Read its findings; cancel the release, or retry it to build and verify again.", failed: true, condition: ReleaseConditionEnum.VerifyPass);
+                throw new ReleaseStoppedException("Verify did not pass (mission " + mission.Id + ", " + (mission.Status == MissionStatusEnum.Complete ? "verdict " + verdict : "status " + mission.Status) + ")" + (mission.Status != MissionStatusEnum.Complete && !String.IsNullOrWhiteSpace(mission.FailureReason) ? ": " + mission.FailureReason.Trim().TrimEnd('.') : "") + ". Nothing was published. Read its findings; cancel the release, or retry it to build and verify again.", failed: true, condition: ReleaseConditionEnum.VerifyPass);
             run.VerifiedCommit = run.ReleaseCommit;
             foreach (ReleasePackage package in run.Packages) package.Verified = true;
             if (run.DryRun) return await FinishDryRunAsync(run, token).ConfigureAwait(false);

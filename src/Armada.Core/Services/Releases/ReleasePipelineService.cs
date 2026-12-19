@@ -119,7 +119,7 @@ namespace Armada.Core.Services.Releases
                 if (grant != null)
                 {
                     RegistryKeyStatus? key = await Parts.Registries.StatusAsync(registry, token).ConfigureAwait(false);
-                    preview.Secrets.Add(new ReleaseSecretPreview { RegistryId = registry.Id, SecretName = grant.SecretName ?? key?.SecretName, Variable = grant.Variable, KeyReach = grant.KeyReach ?? registry.KeyReach, Granted = grant.Problem == null });
+                    preview.Secrets.Add(new ReleaseSecretPreview { RegistryId = registry.Id, SecretName = grant.SecretName ?? key?.SecretName, Variable = grant.Variable ?? (registry.Brokered || grant.Brokered ? null : rule.KeyVariable), KeyReach = grant.KeyReach ?? registry.KeyReach, Granted = grant.Problem == null });
                 }
 
                 preview.Conditions.AddRange(await Parts.Preconditions.CheckStandingAsync(run, registry, token).ConfigureAwait(false));
@@ -257,7 +257,7 @@ namespace Armada.Core.Services.Releases
                 run.ConfirmAttempts = 0;
                 run.PublishConsent = request.Accept;
                 Conductor.Enter(run, stage);
-                await Conductor.SaveAsync(run, request.Accept ? "A person said to go on." : "A person retried " + stage + ".", token).ConfigureAwait(false);
+                await Conductor.SaveAsync(run, request.Accept ? "A person said to go on." : "A person started this stage again.", token).ConfigureAwait(false);
             }
 
             _ = Wake(releaseId);

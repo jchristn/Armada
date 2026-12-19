@@ -477,6 +477,7 @@ namespace Armada.Server
             _Components.LandingService.Transitions = _Components.Transitions;
             _Components.TemplateService = new MessageTemplateService(_Components.Logging, _Components.PromptTemplateService);
             _Components.RuntimeFactory = new AgentRuntimeFactory(_Components.Logging, Mcp.ResolveInferenceEndpoint);
+            _Components.RuntimesCreated?.Invoke(_Components.RuntimeFactory);
 
             // Runtime logins (1.6.0). This process's planner and Antigravity probe follow RuntimeLogins settings; the one
             // shared lease table (RuntimeLoginHost.Leases) is used by every launch, usage check and exclusive operation on

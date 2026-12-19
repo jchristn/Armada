@@ -49,6 +49,14 @@ namespace Armada.Core.Services.Routing
             string? targetError = await new CaptainReferenceValidator(_Database).CheckStagesAsync(caller.IsAdmin ? null : caller.TenantId, pipeline.Stages, token).ConfigureAwait(false);
             if (targetError != null) throw new ArgumentException(targetError, nameof(request));
             List<PipelineCompositionFinding> findings = await PipelineCompositionPolicy.CheckAsync(_Employees, pipeline.Stages, caller.TenantId, caller.UserId, caller.EmployeeId, token).ConfigureAwait(false);
+            if (!findings.Any(f => f.Rule == PipelineCompositionRuleEnum.DutyNotAStage))
+                foreach (PipelineStage stage in pipeline.Stages.Where(s => !findings.Any(f => f.StageOrder == s.Order)).ToList())
+                    if (!await IsKnownAsync(caller, stage, token).ConfigureAwait(false))
+                        findings.Add(new PipelineCompositionFinding
+                        {
+                            StageOrder = stage.Order, Rule = PipelineCompositionRuleEnum.DutyUnreachable,
+                            Message = "Stage " + stage.Order + ": no employee is named " + stage.EmployeeName + ". Hire it first, or name another one. A stage that names only its duty is done by the built-in employee of the duty."
+                        });
             return new PipelineComposition { Valid = findings.Count == 0, Findings = findings, Pipeline = pipeline };
         }
 
@@ -151,6 +159,14 @@ namespace Armada.Core.Services.Routing
         {
             if (findings == null || findings.Count == 0) return "The composition policy has no objection.";
             return "The composition policy refuses the stage list: " + String.Join(" ", findings.Select(f => f.Message));
+        }
+
+        // A stage whose employee does not exist would run as the built-in employee of its duty, and nobody would notice.
+        private async Task<bool> IsKnownAsync(AuthContext caller, PipelineStage stage, CancellationToken token)
+        {
+            if (String.IsNullOrWhiteSpace(stage.EmployeeName) || stage.EmployeeName == DutyCatalog.For(DutyResolver.Of(stage)).BuiltInEmployeeName) return true;
+            if (await EmployeeScopeLookup.ReadAsync(_Database, caller.TenantId, stage.EmployeeName, caller.UserId, token).ConfigureAwait(false) != null) return true;
+            return EmployeeScopeLookup.IsId(stage.EmployeeId) && await EmployeeScopeLookup.ReadAsync(_Database, caller.TenantId, stage.EmployeeId, caller.UserId, token).ConfigureAwait(false) != null;
         }
 
         private static ArgumentException AlreadyRan(Pipeline pipeline)

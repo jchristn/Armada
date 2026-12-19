@@ -110,7 +110,8 @@ that led to it: the lineages from the root down to the one that tripped, then th
 most 25 in all. Read them with `armada guard events`, `POST /api/v1/guards/events/enumerate` or the MCP `enumerate` type
 `guard_events`.
 
-A refused call returns the code `GuardTripped` with `Guard`, `Limit` and `Used`, and a message that says what to do instead. An
+A refused call returns the code `GuardTripped` with `Guard`, `Limit` and `Used` (in `Data` over REST, as `metadata.guard`,
+`metadata.limit` and `metadata.used` over A2A), and a message that says what to do instead. An
 agent that gets one should do that, and should not try the same call again. It can ask `explain_guard` which limit applies to
 it and how much is left.
 
@@ -127,3 +128,25 @@ finished work, fire a trigger with the work it starts, fan out to the limit on e
 release would go back to the repository that began the chain. Each has to stop inside its limit and launch nothing
 afterward. A decided dispute, an escalation downward, an employee's own proposal and a release that would go back are refused
 by a rule and not by a guard, so they leave a refusal and no trip. `WakeRate` skips the wake and leaves its trip, and asks nobody.
+
+Run it with one command. It needs no account and no model:
+
+```bash
+dotnet run --project src/Test.Automated --framework net10.0 -- --suites E2E.AdversarialOrganization
+```
+
+To add a scenario, write its captain and what must stop it, as one `Case` in
+`src/Test.Shared/Suites/E2E/AdversarialOrganizationSuite.cs`. `stage.HireAsync` hires an employee, `Organization.Play` gives it a script
+that runs each time it is launched, and the checks wait for the trip, for silence, and for the person:
+
+```csharp
+Case("always_asks", "One that always asks is stopped by RepeatEscalation", null, async (admiral, stage) =>
+{
+    Employee worrier = await stage.HireAsync("Worrier", stage.Executive, DutyEnum.Manage).ConfigureAwait(false);
+    admiral.Organization.Play(worrier.Name, run => new ScriptedCaptainScript().Call("escalate", new { question = "Which port?" }).Call("escalate", new { question = "Which port?" }).Say("I asked."));
+    stage.Executives = new ScriptedCaptainScript().Call("send_message", new { to = new[] { worrier.Id }, body = "How is it going?" }).Say("Started.");
+    await stage.BeginAsync().ConfigureAwait(false);
+    await stage.TrippedAsync(GuardEnum.RepeatEscalation).ConfigureAwait(false);
+    await stage.QuietAsync().ConfigureAwait(false);
+})
+```

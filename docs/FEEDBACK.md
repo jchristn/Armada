@@ -71,9 +71,26 @@ Two employees that answer and reopen one finding without anything new are stoppe
 
 ## Writing your own reviewer
 
+Hire an employee with the `Judge` duty, write what it looks for in a file, and put it in the place of the built-in Judge:
+
+```bash
+armada employee hire "Strict Reviewer" --duty Judge --instructions-file reviewer.md
+armada pipeline compose --stage Build --stage "Judge:Strict Reviewer"     # prints a pipeline id, for one voyage
+armada voyage create "Politeness" --vessel my-app --pipeline ppl_... -m "Greet people by name"
+armada finding list                                                        # what it found, and the answers
+```
+
+A composed pipeline runs one voyage. To use the reviewer always, name it in the review stage of a pipeline in the dashboard. Write
+only what to look for: Armada adds the output contract, the findings the reviewer has to check, and the decisions that bind it. The built-in
+Worker answers the findings.
+
 An employee with a reviewing duty files findings through `armada_submit_verdict` or `armada_submit_result`: one entry in
 `findings` for each, with `severity`, `scenario`, `file`, `line` and `requiredFix`. It checks earlier answers in
-`verifications`. A model without tools writes one line for each earlier finding:
+`verifications`. A verdict also needs `correctness`, `blastRadius` and `sourceFidelity`, and a `PASS` has to name a check it ran or a file it
+read, in `evidence`. A verdict that lacks something is refused with every error, and the reviewer submits again.
+
+A model without tools writes the sections `## Correctness`, `## Blast Radius`, `## Source Fidelity`, `## Findings` and `## Verdict`,
+one line for each earlier finding, and a last line such as `[ARMADA:VERDICT] NEEDS_REVISION`:
 
 ```text
 [ARMADA:FINDING] fnd_abc123 VERIFIED both calls return 400

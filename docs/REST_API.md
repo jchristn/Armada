@@ -9715,7 +9715,7 @@ and one that a guard placed takes a signed-in session (`403` `PersonOnly` for ev
 server.
 
 Refusals put a `HoldErrorDetail` in `Data`: `Code` (`Frozen`, `GuardTripped` or `PersonOnly`), and `FreezeId`, or `Guard`
-with its `Limit` and `Used`.
+with its `Limit` and `Used`. `ReleaseBlocked` adds `Condition`, the [release condition](PUBLISHING.md) that does not hold.
 
 ---
 

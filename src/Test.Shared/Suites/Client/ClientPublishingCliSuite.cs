@@ -2,11 +2,15 @@ namespace Test.Shared.Suites.Client
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
+    using System.Text.RegularExpressions;
     using System.Threading.Tasks;
+    using System.Xml.Linq;
     using Armada.Client;
     using Armada.Core.Models;
     using Test.Shared.Infrastructure;
+    using Test.Shared.Infrastructure.ApiSurface;
     using Test.Shared.Suites.Tui;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -25,7 +29,8 @@ namespace Test.Shared.Suites.Client
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "CLI lists of publishing at 80 columns", cases: new List<TestCaseDescriptor>
             {
                 Case("vault", "Secrets, grants, uses and reveals fit and keep their IDs whole", VaultAsync),
-                Case("releases", "Registries, releases, their status, their record and the fleet's dependencies fit and speak in words", ReleasesAsync)
+                Case("releases", "Registries, releases, their status, their record and the fleet's dependencies fit and speak in words", ReleasesAsync),
+                Case("help", "The command menu of armada --help names every command", HelpAsync)
             });
         }
 
@@ -76,6 +81,17 @@ namespace Test.Shared.Suites.Client
             string audit = await server.FitsAsync("release-audit", "release", "audit", TuiPublishingFixtures.ShippedId).ConfigureAwait(false);
             foreach (string text in new[] { "Approved 2.3.0", "nuget-push-key", "9f86d081884c" }) AssertContains(text, audit);
             await server.FitsAsync("toolchains", "toolchain", "list").ConfigureAwait(false);
+        }
+
+        private static Task HelpAsync()
+        {
+            string menu = File.ReadAllText(Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "src", "Armada.Helm", "Program.cs"));
+            HashSet<string> named = Regex.Matches(menu, "HelpRow\\(\"([^\"]+)")
+                .SelectMany(m => m.Groups[1].Value.Split('|')).Select(part => part.Trim().Split(' ')[0]).ToHashSet(StringComparer.Ordinal);
+            List<string> missing = XDocument.Parse(Armada.Helm.Program.DescribeCommandModelXml()).Root!.Elements("Command")
+                .Select(c => (string)c.Attribute("Name")!).Where(name => !named.Contains(name)).ToList();
+            AssertEqual("", String.Join(", ", missing), "a command that the menu leaves out is found by nobody");
+            return Task.CompletedTask;
         }
 
         private static TestCaseDescriptor Case(string id, string name, Func<Task> body)

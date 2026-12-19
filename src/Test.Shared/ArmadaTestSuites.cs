@@ -63,7 +63,7 @@ namespace Test.Shared
                 }
 
                 IArmadaTestSuite suite = (IArmadaTestSuite)ctor.Invoke(Array.Empty<object>());
-                descriptors.Add(suite.Build());
+                descriptors.Add(RealHarnessGuard.Guarded(suite.Build()));
             }
 
             List<TestSuiteDescriptor> ordered = descriptors

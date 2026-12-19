@@ -2,12 +2,14 @@ namespace Armada.Helm.Commands
 {
     using System;
     using System.ComponentModel;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Helm.Infrastructure;
 
     /// <summary>
     /// Show a finding with its history.
@@ -38,8 +40,10 @@ namespace Armada.Helm.Commands
             if (finding.Disposition != null)
                 AnsiConsole.MarkupLine("  Answer: " + finding.Disposition + Markup.Escape((finding.CommitHash ?? finding.DeferredObjectiveId ?? finding.DuplicateOfFindingId) is string reference ? " (" + reference + ")" : "")
                     + (finding.Verification == null ? "" : ", " + finding.Verification));
+            EntityNames names = await ReadNamesAsync(detail.Events.Select(e => e.ActorEmployeeId ?? e.ActorUserId)).ConfigureAwait(false);
             foreach (FindingEvent step in detail.Events)
-                AnsiConsole.MarkupLine("  " + step.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss") + " " + step.Act + ", " + step.State + " [dim]" + Markup.Escape(step.Text ?? "") + "[/]");
+                AnsiConsole.MarkupLine("  " + step.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss") + " " + step.Act + ", " + step.State
+                    + (names.Of(step.ActorEmployeeId ?? step.ActorUserId) is string who ? ", by " + Markup.Escape(who) : "") + " [dim]" + Markup.Escape(step.Text ?? "") + "[/]");
             return 0;
         }
     }

@@ -76,6 +76,7 @@ namespace Armada.Tui.Screens.Operations
 
         private const int _HeaderRows = 2;
         private readonly ClickRegionMap<ApprovalButton> _Buttons = new ClickRegionMap<ApprovalButton>();
+        private const int _MinimumDetail = 16;
         private readonly InlineButtonStyle _ButtonStyle = new InlineButtonStyle();
         private readonly HashSet<string> _Read = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<int, int> _RowItems = new Dictionary<int, int>();
@@ -452,15 +453,31 @@ namespace Armada.Tui.Screens.Operations
             SurfaceText.Draw(surface, x, y, item.Title, row.WithAttribute(CellAttributes.Bold, true), Math.Max(1, width - x - aw - 2));
             SurfaceText.Draw(surface, width - aw - 1, y, age, row.WithForeground(Theme.Muted.Foreground), aw);
             int bx = 4;
-            if (!String.IsNullOrEmpty(item.Detail)) bx += SurfaceText.Draw(surface, bx, y + 1, item.Detail + "   ", row.WithForeground(Theme.Muted.Foreground), width - 1 - bx);
+            // The detail gives way to the buttons: what can be done about an item matters more than the end of its text.
+            int buttons = ApprovalKeys.For(item).Sum(k => InlineButton.Measure(Tr(k.Value), k.Key) + 2);
+            int detail = Math.Max(_MinimumDetail, width - 1 - bx - buttons - 2);
+            if (!String.IsNullOrEmpty(item.Detail))
+            {
+                SurfaceText.Draw(surface, bx, y + 1, item.Detail, row.WithForeground(Theme.Muted.Foreground), Math.Min(detail, width - 1 - bx));
+                bx += Math.Min(TextCells.Width(item.Detail), detail) + 3;
+            }
+
             _ButtonStyle.Label = row.WithForeground(Theme.Accent.Foreground).WithAttribute(CellAttributes.Bold, true);
             _ButtonStyle.Hover = _ButtonStyle.Label;
             _ButtonStyle.Key = row.WithForeground(Theme.Muted.Foreground);
+            int shown = 0;
             foreach (KeyValuePair<string, string> k in ApprovalKeys.For(item))
             {
                 // TUIKit's inline button draws "[Label] k" whole (never half a button) and records its click region.
                 string label = Tr(k.Value);
-                if (bx + InlineButton.Measure(label, k.Key) > width - 1) break;
+                if (bx + InlineButton.Measure(label, k.Key) > width - 1)
+                {
+                    // Enter shows the rest.
+                    SurfaceText.Draw(surface, bx, y + 1, "+" + (ApprovalKeys.For(item).Count() - shown).ToString(CultureInfo.InvariantCulture), _ButtonStyle.Key, width - 1 - bx);
+                    break;
+                }
+
+                shown++;
                 bx += InlineButton.Draw(surface, bx, y + 1, label, k.Key, new ApprovalButton { ItemKey = item.Key, DecisionKey = k.Key[0] }, _Buttons, _ButtonStyle);
                 bx += SurfaceText.Draw(surface, bx, y + 1, "  ", _ButtonStyle.Key, width - 1 - bx);
             }

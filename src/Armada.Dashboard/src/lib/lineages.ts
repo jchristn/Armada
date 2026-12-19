@@ -8,7 +8,7 @@ export function lineageHref(id: string): string {
 
 /** What started a piece of work, as catalog keys. */
 export const ROOT_KIND_TEXT: Record<LineageRootKind, string> = {
-  Person: 'A person asked for it', Objective: 'An objective', Schedule: 'A schedule', Trigger: 'A trigger', Peer: 'Another organization',
+  Person: 'A person asked for it', Objective: 'An objective', Schedule: 'A schedule', Trigger: 'A trigger', Peer: 'Another organization', Release: 'A release',
 };
 
 /** The page of what started it, when it has one. */
@@ -19,6 +19,7 @@ export function rootHref(lineage: Pick<Lineage, 'rootKind' | 'rootReference'>): 
   if (reference.startsWith('obj_')) return `/objectives/${encodeURIComponent(reference)}`;
   if (reference.startsWith('sor_')) return `/standing-orders/${encodeURIComponent(reference)}`;
   if (reference.startsWith('trg_')) return `/triggers/${encodeURIComponent(reference)}`;
+  if (reference.startsWith('rel_')) return `/releases/${encodeURIComponent(reference)}`;
   return reference.startsWith('vyg_') ? `/voyages/${encodeURIComponent(reference)}` : null;
 }
 

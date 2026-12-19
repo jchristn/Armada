@@ -80,7 +80,7 @@ export function useCaptainActions(context: CaptainActionContext, onDone: (action
     case 'releaseAll':
       title = t('Release Freeze');
       message = t('All work is frozen. Release it? Waiting missions start again.');
-      confirmLabel = t('Release');
+      confirmLabel = t('Release Freeze');
       break;
     default:
       break;

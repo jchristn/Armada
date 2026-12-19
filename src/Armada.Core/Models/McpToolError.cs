@@ -72,6 +72,12 @@ namespace Armada.Core.Models
         public long? Used { get; set; } = null;
 
         /// <summary>
+        /// The release condition that does not hold, set only with <see cref="Code"/> "ReleaseBlocked". Left out of the JSON otherwise.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ReleaseConditionEnum? Condition { get; set; } = null;
+
+        /// <summary>
         /// Why the authority rules refused the call, what is missing and who can approve it. Left out of the JSON otherwise.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

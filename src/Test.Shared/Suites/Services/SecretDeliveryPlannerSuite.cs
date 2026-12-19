@@ -121,6 +121,7 @@ namespace Test.Shared.Suites.Services
             StubReleaseSecretGate gate = new StubReleaseSecretGate();
             using SecretGrantFixture fx = await SecretGrantFixture.CreateAsync(gate).ConfigureAwait(false);
             await fx.SecretAsync("registry", SecretKindEnum.RegistryKey).ConfigureAwait(false);
+            await fx.Org.Db.Registries.CreateAsync(new PackageRegistry { Id = "reg_test", TenantId = SecretGrantFixture.Tenant, Name = "nuget", Url = "https://api.nuget.org/v3/index.json" }).ConfigureAwait(false);
             await fx.GrantAsync("registry", fx.Org.Builder, r => r.Scopes.Add(new SecretGrantScope(SecretGrantScopeKindEnum.Registry, "reg_test"))).ConfigureAwait(false);
             AssertEqual(SecretWithheldEnum.WrongRegistry, await fx.WithheldAsync(fx.Run(fx.Org.Builder)).ConfigureAwait(false), "a run that publishes nowhere");
             AssertEqual(SecretWithheldEnum.WrongRegistry, await fx.WithheldAsync(fx.Run(fx.Org.Builder, r => r.RegistryId = "reg_other")).ConfigureAwait(false));

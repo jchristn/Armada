@@ -200,7 +200,7 @@ export function ExecutiveDetailScreen({ id, tab, onTabChange }: { id: string; ta
           </FieldCard>
           <FieldCard title={t('Freezes')} testID="executive-freezes">
             {freezes.length === 0 ? <AppText muted>{t('Not frozen. Its work goes on.')}</AppText> : freezes.map((freeze) => (
-              <ResourceRow key={freeze.id} title={subject(freeze)} subtitle={freeze.reason} meta={canRelease(freeze, viewer) ? t('Release') : null} onPress={canRelease(freeze, viewer) ? () => setReleasing(freeze) : () => go(FREEZES_PATH)} testID={`executive-freeze-${freeze.id}`} />
+              <ResourceRow key={freeze.id} title={subject(freeze)} subtitle={freeze.reason} meta={canRelease(freeze, viewer) ? t('Release Freeze') : null} onPress={canRelease(freeze, viewer) ? () => setReleasing(freeze) : () => go(FREEZES_PATH)} testID={`executive-freeze-${freeze.id}`} />
             ))}
           </FieldCard>
           <FieldCard title={t('Objectives')}>

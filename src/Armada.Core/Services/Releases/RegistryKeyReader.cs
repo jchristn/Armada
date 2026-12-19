@@ -44,7 +44,7 @@ namespace Armada.Core.Services.Releases
                 EnumerationResult<PackageRegistry> batch = await _Database.Registries.EnumerateAsync(query, tenantId, token).ConfigureAwait(false);
                 foreach (PackageRegistry registry in batch.Objects)
                 {
-                    RegistryKeyStatus? status = await StatusAsync(registry, token).ConfigureAwait(false);
+                    RegistryKeyStatus? status = await ReadAsync(registry, token).ConfigureAwait(false);
                     if (status == null || status.State != RegistryKeyStateEnum.Suspect && (status.Window == RegistryKeyWindowEnum.None || status.Window == RegistryKeyWindowEnum.Fine)) continue;
                     if (!keys.TryGetValue(status.SecretId, out RegistryKeyStatus? known)) keys[status.SecretId] = known = status;
                     else
@@ -55,11 +55,7 @@ namespace Armada.Core.Services.Releases
                     }
 
                     known.RegistryIds.Add(registry.Id);
-                    foreach (string vesselId in registry.Packages.Select(p => p.VesselId).Distinct(StringComparer.Ordinal))
-                    {
-                        foreach (ReleaseRun run in await _Database.ReleaseRuns.EnumerateOpenForVesselAsync(vesselId, token).ConfigureAwait(false))
-                            if (!run.DryRun && !known.BlockedReleaseIds.Contains(run.ReleaseId) && known.BlockedReleaseIds.Count < CollectionLimits.MaxRequestItems) known.BlockedReleaseIds.Add(run.ReleaseId);
-                    }
+                    await AddReleasesAsync(known, registry, token).ConfigureAwait(false);
                 }
 
                 if (batch.ContinuationToken == null) break;
@@ -70,7 +66,7 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <summary>
-        /// How the key of a registry stands.
+        /// How the key of a registry stands, and the releases under way that need it.
         /// </summary>
         /// <param name="registry">Registry.</param>
         /// <param name="token">Cancellation token.</param>
@@ -78,6 +74,24 @@ namespace Armada.Core.Services.Releases
         public async Task<RegistryKeyStatus?> StatusAsync(PackageRegistry registry, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(registry);
+            RegistryKeyStatus? status = await ReadAsync(registry, token).ConfigureAwait(false);
+            if (status == null) return null;
+            status.RegistryIds.Add(registry.Id);
+            await AddReleasesAsync(status, registry, token).ConfigureAwait(false);
+            return status;
+        }
+
+        private async Task AddReleasesAsync(RegistryKeyStatus status, PackageRegistry registry, CancellationToken token)
+        {
+            foreach (string vesselId in registry.Packages.Select(p => p.VesselId).Distinct(StringComparer.Ordinal))
+            {
+                foreach (ReleaseRun run in await _Database.ReleaseRuns.EnumerateOpenForVesselAsync(vesselId, token).ConfigureAwait(false))
+                    if (!run.DryRun && !status.BlockedReleaseIds.Contains(run.ReleaseId) && status.BlockedReleaseIds.Count < CollectionLimits.MaxRequestItems) status.BlockedReleaseIds.Add(run.ReleaseId);
+            }
+        }
+
+        private async Task<RegistryKeyStatus?> ReadAsync(PackageRegistry registry, CancellationToken token)
+        {
             if (registry.SecretId == null) return null;
             Secret? secret = await _Database.VaultSecrets.ReadAsync(registry.TenantId, registry.SecretId, token).ConfigureAwait(false);
             DateTime issued = secret?.ValueSetUtc ?? registry.KeyIssuedUtc ?? registry.CreatedUtc;

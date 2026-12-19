@@ -48,7 +48,7 @@ namespace Armada.Helm.Commands
             {
                 List<string> what = new List<string> { act.Summary };
                 if (act.Outcome != null) what.Add(act.Outcome);
-                if (act.SecretName != null) what.Add("Key: " + act.SecretName);
+                if (act.SecretName != null) what.Add("Key: " + act.SecretName + (act.GrantId == null ? "" : ", grant " + act.GrantId));
                 if (act.Hash != null) what.Add("Hash: " + PublishingText.Short(act.Hash));
                 if (act.HostId != null) what.Add("Host: " + act.HostId);
                 if (act.Url != null) what.Add(act.Url);

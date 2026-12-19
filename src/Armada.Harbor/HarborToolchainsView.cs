@@ -72,7 +72,8 @@ namespace Armada.Harbor
             HarborUi.SetMessage(_ToolMessage, "Asking the tools for their versions...", false);
             try
             {
-                Harbor host = new Harbor { Id = _Session.Settings.HarborId, Name = _Session.Settings.Name };
+                // The rows are only shown here. A Harbor that never reached its Admiral has no id and may have no name yet.
+                Harbor host = new Harbor();
                 List<HostToolchain> found = await Task.Run(() => ToolchainService.ReadHostAsync(host, new LocalHostCommandExecutor(), OperatingSystem.IsWindows())).ConfigureAwait(true);
                 _Tools.Children.Clear();
                 _Tools.RowDefinitions.Clear();
@@ -80,8 +81,9 @@ namespace Armada.Harbor
                 int missing = found.Count(t => !t.Available);
                 HarborUi.SetMessage(_ToolMessage, missing == 0 ? null : missing + " of " + found.Count + " are not on this computer. Install the ones your releases use.", false);
             }
-            catch (Exception ex) when (ex is InvalidOperationException || ex is System.IO.IOException)
+            catch (Exception ex)
             {
+                // Nobody awaits this, so anything not shown here would leave the tab asking forever.
                 HarborUi.SetMessage(_ToolMessage, ex.Message, true);
             }
             finally
@@ -93,6 +95,12 @@ namespace Armada.Harbor
         // The first press reads the state. Later presses change it, after a question.
         private async Task HostAsync()
         {
+            if (String.IsNullOrEmpty(_Session.Settings.HarborId))
+            {
+                HarborUi.SetMessage(_HostMessage, "Connect this Harbor to its Admiral first.", true);
+                return;
+            }
+
             Window? owner = TopLevel.GetTopLevel(this) as Window;
             if (!await HarborSignInDialog.EnsureAsync(owner, _Session.Person).ConfigureAwait(true)) return;
             if (_Publishing != null)

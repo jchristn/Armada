@@ -126,7 +126,7 @@ export function ReleaseFreezeSheet({ freeze, onClose, onReleased }: { freeze: Fr
       <AppText>{`${t(FREEZE_SCOPE_TEXT[freeze.scope])}: ${freeze.reason}`}</AppText>
       <AppText muted style={styles.head}>{t('The work that waits starts again.')}</AppText>
       <TextField label={t('Note (optional)')} value={note} onChangeText={setNote} maxLength={500} hint={t('Why it may go on. It is kept with the freeze.')} testID="freeze-release-note" />
-      <Button label={t('Release')} onPress={() => void release()} busy={busy} testID="freeze-release-confirm" />
+      <Button label={t('Release Freeze')} onPress={() => void release()} busy={busy} testID="freeze-release-confirm" />
       <Button label={t('Cancel')} variant="ghost" onPress={onClose} disabled={busy} />
     </BottomSheet>
   );

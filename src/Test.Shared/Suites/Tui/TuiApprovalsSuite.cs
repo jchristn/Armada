@@ -340,6 +340,20 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "buttons_at_80_columns", "A long detail gives way to the buttons of its row on a narrow terminal", () =>
+            {
+                AskFixtures fx = new AskFixtures();
+                string detail = String.Concat(Enumerable.Repeat("The refund export waits for the audit. ", 4));
+                fx.Stub.Page("/api/v1/inbox/enumerate", "[{\"Kind\":\"deployment_approval\",\"Severity\":\"Warning\",\"Title\":\"Deploy to Staging\",\"EntityName\":\"Staging\",\"EnvironmentName\":\"Staging\",\"DeploymentTitle\":\"Hotfix\",\"Detail\":\"" + detail + "\",\"EntityType\":\"deployment\",\"EntityId\":\"dpl_1\",\"Href\":\"/deployments/dpl_1\"}]");
+                using (TuiTestHost host = TuiCase.SignedIn(80, 24, "/inbox?tier=decision", fx.Stub))
+                {
+                    host.Tui.ApprovalSources.SyncInbox();
+                    host.Tui.Context.Status.PollAllAsync().GetAwaiter().GetResult();
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Count == 1), "queued");
+                    TuiCase.Contains(host.Screen(), "[Approve] a  [Deny] d", "both buttons are on the row");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "mouse_buttons", "Rows carry clickable [Approve] / [Deny] buttons that run the same confirmation and call as the keys, on their own row", () =>
             {
                 AskFixtures fx = new AskFixtures();

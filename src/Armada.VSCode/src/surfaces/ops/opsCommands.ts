@@ -181,7 +181,7 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
     // Stops everything with a freeze of the tenant. While one holds it, the same command releases it.
     const frozen = (await enumerateFreezes({ status: 'Active', maxResults: 100 })).objects.filter((f) => f.scope === 'Tenant' || f.scope === 'Server');
     if (frozen.length > 0) {
-      if (!(await confirm(t('All work is frozen. Release it? Waiting missions start again.'), t('Release')))) return;
+      if (!(await confirm(t('All work is frozen. Release it? Waiting missions start again.'), t('Release Freeze')))) return;
       for (const freeze of frozen) await releaseFreeze(freeze.id);
       void vscode.window.showInformationMessage(`Armada: ${t('Freeze released.')}`);
     } else {

@@ -3,6 +3,41 @@
 How a release leaves Armada, and what follows it. Publishing is off until a person gives an employee the `Publish`
 authority and approves a version. Every act below is recorded, and no record holds a secret value.
 
+## The first release of a repository
+
+What a new vessel needs before its first release, in order. The example publishes the NuGet package `My.Library` of the vessel
+`my-library`. The other kinds differ only in the registry, see [REGISTRIES.md](REGISTRIES.md#kinds).
+
+1. **How it is packed.** In the dashboard, under Configuration, Workflow Profiles, add a profile for the vessel and fill in the build, the test and the package command
+   (`dotnet pack -c Release -o artifacts`). The release runs these at the approved commit.
+2. **Where the version stands.** Armada finds `<Version>` in project files, the version of `package.json` and other common places. On the
+   vessel's page, under **Release settings**, add the rest: a file, and a pattern whose first group is the version.
+3. **The key and the registry.** Both ask for your password again.
+
+   ```bash
+   armada secret add nuget-key --kind RegistryKey --expires 30d
+   armada registry add nuget --kind NuGet --secret nuget-key --vessel my-library --package My.Library --artifact '*.nupkg' --key-reach "push My.* only"
+   ```
+
+4. **Who publishes.** An employee with the `Release` duty that may publish there, and that may use the key. Brokered means that Armada
+   pushes and the employee never has the key.
+
+   ```bash
+   armada employee hire "Release Manager" --duty Release
+   armada authority grant "Release Manager" Publish --scope Registry=nuget --scope Vessel=my-library
+   armada secret grant nuget-key --employee "Release Manager" --vessel my-library --registry nuget --brokered --key-reach "push My.* only"
+   ```
+
+5. **Look before you start.** This changes nothing. It prints the version, the packages, every command, who publishes and verifies, the
+   repositories that follow, and what is still missing.
+
+   ```bash
+   armada release start my-library --dry-run
+   ```
+
+Then start it, as [below](#the-release-pipeline). To try all of this without a public registry, see
+[Rehearse with a local registry](#rehearse-with-a-local-registry).
+
 ## Who publishes: the agent or a workflow
 
 Each vessel says who publishes its releases, with `ReleasePublisher`:
@@ -58,6 +93,8 @@ armada release start my-library --dry-run      # what would happen: version, pac
 armada release start my-library
 armada release approve rel_... --version 1.5.0 # or without --version for the proposed number
 armada release status rel_...
+armada release retry rel_...                   # start the stage that stopped again
+armada release cancel rel_...                  # end it; what was published stays
 ```
 
 | Stage | What happens |
@@ -86,8 +123,8 @@ claims no version, pushes nothing and makes no tag. It names each registry that 
 
 It starts only when all of these hold, and they are checked again right before the push: the employee has `Publish` for this registry and
 vessel; a person approved the version; somebody else verified this commit; the files are the ones that were verified; a secret
-grant covers the registry; the release holds the publish intent; the key is there and has not expired. A refusal names the first one that does
-not hold.
+grant covers the registry; the release holds the publish intent; the key is there and has not expired. A refusal has the code
+`ReleaseBlocked`, and its `Condition` names the first one that does not hold, for example `ApprovedVersion` or `RegistryGrant`.
 
 The stage has no source tree. Its directory holds the verified files and one script for each push, with a home directory of
 its own. The key is in no file, and no other secret the employee holds is handed over. The stage also
@@ -151,6 +188,28 @@ Armada refuses the preview or the start, and says why, when:
 begins. Until the Harbor has answered for a push, Armada does not push that version again, even when the registry holds nothing.
 A push whose process may still run counts as running until its time limit. If a Harbor is gone for good in the middle of a push, the
 release stays where it is until the registry shows the version.
+
+## Rehearse with a local registry
+
+A release can run from start to end without a public registry. For NuGet, a folder is a registry:
+
+```bash
+mkdir -p /srv/feed
+armada registry add rehearsal --kind NuGet --url /srv/feed --secret rehearsal-key --vessel my-library --package My.Library --artifact '*.nupkg'
+```
+
+`rehearsal-key` is a secret with any value, because a folder asks for none. Grant the employee `Publish` and the secret for this
+registry, as for a real one. For npm, Python and containers, run a registry on this computer, such as Verdaccio, pypiserver or
+`docker run -p 127.0.0.1:5000:5000 registry:2`, and give its address with `--url` (and `--publish-url` where it takes files elsewhere).
+Set `Publishing.LoopbackOnly` to `true` on the Admiral you rehearse on: it then talks to registries on its own computer only, and
+refuses every other one. The tag is still pushed to the vessel's remote, so rehearse on a copy of the repository.
+
+Armada's own tests do the same. `LocalRegistryHost` (`src/Test.Shared/Infrastructure`) is an npm registry, a Python index and a
+container registry on one loopback port, with a folder as the NuGet feed, and `ReleaseRig` puts a vessel, an employee and keys around it:
+
+```bash
+dotnet run --project src/Test.Automated --framework net10.0 -- --suites E2E.ReleasePipeline
+```
 
 ## Release branches and tags
 

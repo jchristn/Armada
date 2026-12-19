@@ -317,6 +317,7 @@ namespace Armada.Runtimes
             LaunchedHarnessVersion = null;
             BeginLaunch(finalMessageFilePath);
             string command = GetCommand();
+            HarnessLaunchGuard.Check(command);
 
             // Runtime login (ML-2.1, ML-2.2, ML-2.14): resolve and check the login's directory (and API key) on this host
             // before anything is written. A missing directory fails the launch instead of silently using the host default

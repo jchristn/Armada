@@ -7597,7 +7597,7 @@ export interface CaptainTargetPreviewRequest extends PageParams {
 }
 
 // ==================== Lineages and freezes (2.0.0) ====================
-export type LineageRootKind = 'Person' | 'Objective' | 'Schedule' | 'Trigger' | 'Peer';
+export type LineageRootKind = 'Person' | 'Objective' | 'Schedule' | 'Trigger' | 'Peer' | 'Release';
 export type LineageState = 'Open' | 'Frozen' | 'Closed';
 export type FreezeScope = 'Employee' | 'Subtree' | 'Lineage' | 'Tenant' | 'Server';
 export type FreezeState = 'Active' | 'Released';

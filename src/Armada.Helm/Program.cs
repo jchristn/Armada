@@ -194,6 +194,29 @@ namespace Armada.Helm
             HelpRow("lineage retro <id>", "What it took, from start to close");
             HelpRow("a2a tasks [id]", "Work managers assigned to their reports (--status, --employee)");
 
+            HelpHeading("Questions, findings and messages");
+            HelpRow("finding list | show | dispose | verify", "What employees found wrong with each other's work");
+            HelpRow("dispute list", "Findings two employees disagree about; a person or a manager decides");
+            HelpRow("escalation list | answer <id>", "Questions employees could not settle");
+            HelpRow("consult list", "Questions employees asked each other");
+            HelpRow("message", "Messages between you and employees");
+            HelpRow("report", "Reports employees file");
+            HelpRow("brief", "What an executive reports to its owner");
+            HelpRow("order", "Standing orders: what an employee looks after, and when it wakes");
+            HelpRow("wake", "The wakes of standing orders");
+            HelpRow("trigger", "What starts work on a webhook, an event or a GitHub delivery");
+            HelpRow("notify", "Addresses Armada posts events to");
+
+            HelpHeading("Publishing and secrets");
+            HelpRow("release start <vessel> --dry-run", "What a release would publish, and what is missing");
+            HelpRow("release start <vessel>", "Start one; a person approves the version (release approve <id>)");
+            HelpRow("release status <id>", "Where a release is and what it waits for (also list, retry, cancel, withdraw, settle, audit)");
+            HelpRow("registry list|add|update|remove|probe", "Where packages go, and how their keys stand");
+            HelpRow("secret add|replace|list|remove <name>", "The vault: values stay encrypted and are never listed");
+            HelpRow("secret grant <secret> --employee <name>", "Who may use it, and where (--preview; also grants, revoke, uses)");
+            HelpRow("deps show <fleet>", "Which repositories use what another one publishes (--scan)");
+            HelpRow("toolchain list", "The tools each computer has for building and publishing (--probe)");
+
             HelpHeading("Runtime logins (armada runtime-login ...)");
             HelpRow("runtime-login list", "Vendor accounts captains run as (--runtime, --status)");
             HelpRow("runtime-login show <id|name>", "Login, usage and bound captains");
@@ -240,6 +263,17 @@ namespace Armada.Helm
             HelpRow("model-profile show <id>", "Context, tier, recovery policy and timeouts");
             HelpRow("model-profile update <id>", "Change tier, recovery policy or timeouts");
 
+            HelpHeading("More employees and work (armada <command> --help)");
+            HelpRow("employee-template", "The job descriptions employees are hired from");
+            HelpRow("agent-card", "What an employee says about itself to other agents");
+            HelpRow("directory", "Find employees by duty, skill, tag or words");
+            HelpRow("remote", "Agents outside Armada, hired as employees");
+            HelpRow("trial", "Trials and shadow runs of changed employees");
+            HelpRow("plan", "Check a draft plan before it is dispatched");
+            HelpRow("artifact", "Files that are not commits");
+            HelpRow("scratch", "Directories of missions without a repository");
+            HelpRow("toolserver", "MCP servers employees may be given");
+
             HelpHeading("Battery and gate (armada battery ...)");
             HelpRow("battery runs", "List battery runs (--status, --captain)");
             HelpRow("battery cancel <run>", "Cancel a battery run (--reason)");
@@ -260,6 +294,10 @@ namespace Armada.Helm
             HelpRow("config show", "Display current settings");
             HelpRow("config set <key> <value>", "Set a configuration value");
             HelpRow("config init", "Interactive setup (optional; config auto-initializes)");
+
+            HelpHeading("Signing in");
+            HelpRow("login | logout | whoami", "Sign in to the Admiral, sign out, or see who you are");
+            HelpRow("token", "Tokens for scripts, Harbors and agent harnesses");
 
             HelpHeading("Remote Admirals (armada profile ...)");
             HelpRow("profile list", "List saved Admiral profiles and the active target");
@@ -1285,6 +1323,10 @@ namespace Armada.Helm
                     .WithDescription("Show the stage of a release and what it waits for");
                 releases.AddCommand<ReleaseApproveCommand>("approve")
                     .WithDescription("Approve the version or the withdrawal of a release (--reject says no)");
+                releases.AddCommand<ReleaseRetryCommand>("retry")
+                    .WithDescription("Try the stage again that a release stopped in; nothing is pushed twice");
+                releases.AddCommand<ReleaseCancelCommand>("cancel")
+                    .WithDescription("End a release that is under way; what was published stays");
                 releases.AddCommand<ReleaseWithdrawCommand>("withdraw")
                     .WithDescription("Propose to withdraw a published release; a person decides");
                 releases.AddCommand<ReleaseSettleCommand>("settle")

@@ -65,7 +65,7 @@ export default function FreezeTable({ initialState = '', tableKey }: FreezeTable
       render: (row) => (
         <span className="row-actions">
           <button type="button" className="btn btn-sm" onClick={() => void show(row)}>{t('Details')}</button>
-          {row.state === 'Active' && canRelease(row, viewer) && <button type="button" className="btn btn-sm btn-primary" onClick={() => setReleasing(row)}>{t('Release')}</button>}
+          {row.state === 'Active' && canRelease(row, viewer) && <button type="button" className="btn btn-sm btn-primary" onClick={() => setReleasing(row)}>{t('Release Freeze')}</button>}
         </span>
       ),
     },

@@ -81,7 +81,7 @@ namespace Armada.Server.A2A
                 catch (GuardTrippedException ex)
                 {
                     A2ATelemetry.Task("rejected");
-                    throw A2AErrors.Refusal(A2AErrorCode.InvalidRequest, ex.Message, "GuardTripped");
+                    throw A2AErrors.Refusal(ex);
                 }
                 catch (FrozenException)
                 {

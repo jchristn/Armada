@@ -70,14 +70,33 @@ namespace Armada.Helm.Commands
                     $"[{color}]{item.Severity}[/]",
                     Markup.Escape(item.Title),
                     detail,
-                    "[dim]" + Markup.Escape(item.EntityId ?? "") + "[/]" + (item.Options.Count == 0 ? "" : "\n" + Markup.Escape(String.Join(", ", item.Options))));
+                    "[dim]" + Markup.Escape(item.EntityId ?? "") + "[/]" + (item.Options.Count > 0 ? "\n" + Markup.Escape(String.Join(", ", item.Options)) : OtherCommand(item) is string command ? "\n" + Markup.Escape(command) : ""));
             }
 
             AnsiConsole.Write(table);
-            if (items.Any(i => i.Options.Count > 0)) AnsiConsole.MarkupLine("[dim]Answer with: armada inbox answer <id> <option>. Hide one from you with: armada inbox snooze <id>[/]");
+            if (items.Any(i => i.Options.Count > 0)) AnsiConsole.MarkupLine("[dim]Answer with: armada inbox answer <id> <option> --reason \"why\". Hide one from you with: armada inbox snooze <id>[/]");
+            if (items.Any(i => i.Options.Count == 0 && OtherCommand(i) != null)) AnsiConsole.MarkupLine("[dim]Where a command stands under the ID, run it with that ID, for example: armada release approve <id>[/]");
             if (items.Any(i => ModelAlertActionLines(i).Count > 0))
                 AnsiConsole.MarkupLine("[dim]Model alerts are advisory: nothing changes until a suggested action is applied (dashboard, TUI, POST /api/v1/model-alerts/{id}/apply, or MCP).[/]");
             return 0;
+        }
+
+        /// <summary>
+        /// The command that settles an item which has no options of its own, or null. It takes the ID shown above it.
+        /// </summary>
+        /// <param name="item">Item.</param>
+        /// <returns>The command without the ID.</returns>
+        internal static string? OtherCommand(InboxItem item)
+        {
+            return item.Kind switch
+            {
+                InboxItemKinds.ReleaseApproval => "armada release approve",
+                InboxItemKinds.Escalation => "armada escalation answer",
+                InboxItemKinds.Dispute => "armada dispute decide",
+                InboxItemKinds.GuardFreeze => "armada unfreeze",
+                InboxItemKinds.PropagationLeft => "armada release settle",
+                _ => null
+            };
         }
 
         /// <summary>

@@ -565,7 +565,7 @@ namespace Test.Shared.Suites.E2E
                 Routes = new List<string> { "POST /api/v1/releases/preview", "POST /api/v1/releases/start", "GET /api/v1/releases/{id}/run", "POST /api/v1/releases/{id}/version", "POST /api/v1/releases/{id}/retry", "POST /api/v1/releases/{id}/cancel", "POST /api/v1/releases/{id}/withdraw", "GET /api/v1/vessels/{id}/release-settings", "PUT /api/v1/vessels/{id}/release-settings" },
                 Tools = new List<string> { "preview_release", "propose_version", "armada_submit_release", "propose_withdrawal" },
                 SocketCommands = new List<string> { "start_release", "get_release_run", "retry_release", "cancel_release", "get_vessel_release_settings", "update_vessel_release_settings" },
-                Commands = new List<string> { "release list", "release start", "release status", "release withdraw" },
+                Commands = new List<string> { "release list", "release start", "release status", "release retry", "release cancel", "release withdraw" },
                 Client = "ReleasesClient",
                 Events = new List<string> { "release.approval", "release.intent", "release.progress" }
             },

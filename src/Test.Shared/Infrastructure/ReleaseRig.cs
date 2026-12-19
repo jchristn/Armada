@@ -113,6 +113,7 @@ namespace Test.Shared.Infrastructure
 
         private string _Directory = "";
         private bool _OnHarbor = false;
+        private TaskCompletionSource _Ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         private string? _SecretId = null;
 
         private ReleaseRig()
@@ -135,6 +136,7 @@ namespace Test.Shared.Infrastructure
                 settings.Publishing.ProbeBackoffSeconds = 1;
             }).ConfigureAwait(false);
             rig.Attach();
+            rig._Ready.TrySetResult();
             Captain publisher = await LiveServerSetup.CreateCaptainAsync(rig.Admin, "release-publisher").ConfigureAwait(false);
             Captain judge = await LiveServerSetup.CreateCaptainAsync(rig.Admin, "release-judge").ConfigureAwait(false);
             rig.PublisherCaptain = publisher.Name;
@@ -319,12 +321,14 @@ namespace Test.Shared.Infrastructure
         /// <returns>Task.</returns>
         public async Task RestartAsync(Action? change = null)
         {
+            _Ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             Server.Stop();
             change?.Invoke();
             Crash.Point = null;
             using IDisposable crashes = Armada.Core.Services.CrashPoints.Install(Crash);
             await Server.StartAgainAsync().ConfigureAwait(false);
             Attach();
+            _Ready.TrySetResult();
         }
 
         /// <summary>
@@ -448,6 +452,8 @@ namespace Test.Shared.Infrastructure
 
         private async Task PublisherAsync(ScriptedCaptainRun run)
         {
+            // A restarted Admiral launches waiting work while it still starts, and this asks the rig's server and client.
+            await _Ready.Task.WaitAsync(run.Token).ConfigureAwait(false);
             string brief = await BriefAsync(run).ConfigureAwait(false);
             if (brief.Contains("Check the proposed version", StringComparison.Ordinal))
             {

@@ -89,8 +89,11 @@ namespace Test.Shared.Suites.Services
             AssertContains("remote employee never receives", remote.Message, "a remote employee");
             AssertEqual(0L, (await fx.Grants.EnumerateAsync(SecretGrantFixture.Tenant, new SecretGrantQuery()).ConfigureAwait(false)).TotalRecords, "nothing was stored");
 
-            SecretGrant key = await fx.GrantAsync("registry", fx.Org.Builder, r => { r.Scopes.Add(new SecretGrantScope(SecretGrantScopeKindEnum.Registry, "reg_test")); r.KeyReach = "Pushes one package"; }).ConfigureAwait(false);
+            PackageRegistry registry = await fx.Org.Db.Registries.CreateAsync(new PackageRegistry { TenantId = SecretGrantFixture.Tenant, Name = "nuget", Url = "https://api.nuget.org/v3/index.json" }).ConfigureAwait(false);
+            await RefusedAsync(fx, "No registry", "registry", r => r.Scopes.Add(new SecretGrantScope(SecretGrantScopeKindEnum.Registry, "nugget"))).ConfigureAwait(false);
+            SecretGrant key = await fx.GrantAsync("registry", fx.Org.Builder, r => { r.Scopes.Add(new SecretGrantScope(SecretGrantScopeKindEnum.Registry, registry.Name)); r.KeyReach = "Pushes one package"; }).ConfigureAwait(false);
             AssertEqual("Pushes one package", (await fx.Grants.ReadAsync(fx.Org.Admin, key.Id).ConfigureAwait(false)).Value!.KeyReach, "the key's own reach, as the person wrote it");
+            AssertEqual(registry.Id, key.Scopes.Single(s => s.Kind == SecretGrantScopeKindEnum.Registry).Value, "a name is stored as the id that a release is matched by");
         }
 
         private static async Task PassDownAsync()

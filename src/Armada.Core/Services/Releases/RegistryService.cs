@@ -117,6 +117,7 @@ namespace Armada.Core.Services.Releases
             }
 
             if (changed.Kind != stored.Kind) throw new ArgumentException("The kind of a registry does not change. Add another registry.", nameof(changed));
+            changed.SecretId = await SecretIdAsync(changed.TenantId, changed.SecretId, token).ConfigureAwait(false);
             bool keyChanged = !String.Equals(changed.SecretId, stored.SecretId, StringComparison.Ordinal);
             bool replaced = keyChanged || (await StatusAsync(stored, token).ConfigureAwait(false))?.State != RegistryKeyStateEnum.Suspect;
             changed.KeyState = keyChanged ? RegistryKeyStateEnum.Unknown : replaced && stored.KeyState == RegistryKeyStateEnum.Suspect ? RegistryKeyStateEnum.Unknown : stored.KeyState;
@@ -319,12 +320,20 @@ namespace Armada.Core.Services.Releases
             return null;
         }
 
+        // A person has the name at hand, so it is taken as well as the id, as a grant does.
+        private async Task<string?> SecretIdAsync(string tenantId, string? nameOrId, CancellationToken token)
+        {
+            if (String.IsNullOrWhiteSpace(nameOrId)) return null;
+            string key = nameOrId.Trim();
+            Secret? secret = await _Database.VaultSecrets.ReadAsync(tenantId, key, token).ConfigureAwait(false) ?? await _Database.VaultSecrets.ReadByNameAsync(tenantId, key, token).ConfigureAwait(false);
+            return secret?.Id ?? throw new ArgumentException("Secret " + key + " not found. Store the key in the vault first; a registry names the secret and never takes its value.", "registry");
+        }
+
         private async Task ValidateAsync(PackageRegistry registry, CancellationToken token)
         {
             registry.Name = (registry.Name ?? "").Trim();
             registry.Url = (registry.Url ?? "").Trim();
             registry.Key = null;
-            registry.SecretId = String.IsNullOrWhiteSpace(registry.SecretId) ? null : registry.SecretId.Trim();
             if (registry.Name.Length == 0 || registry.Name.Length > 128) throw new ArgumentException("A registry needs a name of 1 to 128 characters.", nameof(registry));
             if (!Enum.IsDefined(registry.Kind)) throw new ArgumentException("Kind must be one of " + String.Join(", ", Enum.GetNames<RegistryKindEnum>()) + ".", nameof(registry));
             foreach (string? url in new[] { registry.Url, registry.PublishUrl })
@@ -337,7 +346,7 @@ namespace Armada.Core.Services.Releases
 
             if (RegistryHttp.FolderOf(registry.Url) != null && registry.Kind != RegistryKindEnum.NuGet) throw new ArgumentException("Only a NuGet feed can be a folder.", nameof(registry));
             if (registry.KeyPageUrl != null && (!Uri.TryCreate(registry.KeyPageUrl, UriKind.Absolute, out Uri? page) || page.Scheme != Uri.UriSchemeHttps && page.Scheme != Uri.UriSchemeHttp)) throw new ArgumentException("KeyPageUrl must be an http or https address.", nameof(registry));
-            if (registry.SecretId != null && await _Database.VaultSecrets.ReadAsync(registry.TenantId, registry.SecretId, token).ConfigureAwait(false) == null) throw new ArgumentException("Secret " + registry.SecretId + " not found. Store the key in the vault first; a registry names the secret and never takes its value.", nameof(registry));
+            registry.SecretId = await SecretIdAsync(registry.TenantId, registry.SecretId, token).ConfigureAwait(false);
             registry.Packages ??= new List<RegistryPackage>();
             CollectionLimits.RequireConfigItems(registry.Packages, "Packages");
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);

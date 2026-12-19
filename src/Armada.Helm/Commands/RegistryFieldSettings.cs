@@ -9,9 +9,9 @@ namespace Armada.Helm.Commands
     public class RegistryFieldSettings : OutputSettings
     {
         /// <summary>
-        /// Vault secret that holds the key (sec_ prefix). Never the key itself
+        /// Vault secret that holds the key, by name or id. Never the key itself
         /// </summary>
-        [Description("Vault secret that holds the key (sec_ prefix). Never the key itself")]
+        [Description("Vault secret that holds the key, by name or id. Never the key itself")]
         [CommandOption("--secret <ID>")]
         public string? SecretId { get; set; } = null;
 
@@ -23,9 +23,9 @@ namespace Armada.Helm.Commands
         public string? PublishUrl { get; set; } = null;
 
         /// <summary>
-        /// When the key ends, as a date
+        /// When the key ends, as a date. When its secret has a date of its own, that one counts
         /// </summary>
-        [Description("When the key ends, as a date")]
+        [Description("When the key ends, as a date. When its secret has a date of its own, that one counts")]
         [CommandOption("--expires <DATE>")]
         public string? Expires { get; set; } = null;
 

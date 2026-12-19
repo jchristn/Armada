@@ -10,7 +10,7 @@ reach for a tenant.
 ## What is stored and how
 
 ```bash
-printf '%s' "$NPM_TOKEN" | armada secret add ci-registry --kind Token --description "npm token for CI"
+armada secret add ci-registry --kind Token --description "npm token for CI"   # asks for the value without echo
 armada secret add signing --kind SigningKey --from-file ./key.pem
 armada secret list
 armada secret add npm-publish --kind RegistryKey --expires 90d
@@ -23,7 +23,9 @@ kind (`Token`, `Password`, `RegistryKey`, `File`, `KeyPair`, `SigningKey`, `Webh
 description, an optional expiry, and a value of 8 to 65,536 characters. A value of fewer than 8 characters is refused,
 because Armada takes the values of secrets out of logs, and a short one would take ordinary words with it. The value is encrypted with AES-256-GCM under a key derived from the master key for the purpose
 `secret`, and bound to the secret's id: a value copied onto another row does not open. The CLI takes the value from
-standard input, a file or a prompt, never from an argument, so it stays out of the shell's history.
+a prompt or a file (`--from-file`), never from an argument, so it stays out of the shell's history. Adding or replacing a secret asks for
+your password again, and a pipe cannot answer that: give the value of another program as a file, for example
+`--from-file <(op read op://ci/npm/token)`.
 
 No list, read, event or log carries a value. A secret shows `HasValue` and, for a value of twelve characters or more that is
 not a signing key, its last four characters (`ValuePreview`). A `PeerCredential` is also stored as a SHA-256 hash, so the

@@ -223,7 +223,7 @@ namespace Armada.Core.Services.Publishing
             audit.Acts.Add(new ReleaseAuditAct
             {
                 Kind = ReleaseAuditActKindEnum.DependentUpdates,
-                Summary = "Updates in " + propagation.TargetCount + " repositories, " + propagation.LeftForPersonCount + " left for a person",
+                Summary = "Updates in " + propagation.TargetCount + (propagation.TargetCount == 1 ? " repository, " : " repositories, ") + propagation.LeftForPersonCount + " left for a person",
                 Outcome = propagation.State.ToString(),
                 EmployeeId = propagation.EmployeeId,
                 RevisionId = propagation.RevisionId,

@@ -119,7 +119,7 @@ namespace Armada.Core.Services.Secrets
             preview.Grant = grant;
             preview.Containment = grant.Containment;
             if (grant.EmployeeId != null) await ReadRunsAsync(preview, grant, token).ConfigureAwait(false);
-            preview.Summary = grant.GranteeName + " would receive the secret " + grant.SecretName + " as " + How(grant) + ", " + Where(grant) + ". "
+            preview.Summary = grant.GranteeName + " would receive the secret " + grant.SecretName + " as " + How(grant) + ", " + await WhereAsync(grant, token).ConfigureAwait(false) + ". "
                 + (grant.EmployeeId == null ? "Checks that a person starts with the profile receive it when the profile declares it." : preview.ReceivingRuns == 0 ? "No open mission would receive it." : preview.ReceivingRuns + (preview.ReceivingRuns == 1 ? " open mission" : " open missions") + " would receive it.");
             preview.Later = grant.EmployeeId == null
                 ? "Every later check of the profile receives it too, until the grant ends. A check with a command override never does."
@@ -424,6 +424,12 @@ namespace Armada.Core.Services.Secrets
                 {
                     return Invalid("Name the registries. A key is never granted for every registry.");
                 }
+                else if (asked.Kind == SecretGrantScopeKindEnum.Registry)
+                {
+                    PackageRegistry? named = await _Database.Registries.ReadAsync(grant.TenantId, value, token).ConfigureAwait(false) ?? await _Database.Registries.ReadByNameAsync(grant.TenantId, value, token).ConfigureAwait(false);
+                    if (named == null) return Fail<SecretGrant>(EmployeeWriteStatusEnum.NotFound, "No registry " + value + ".");
+                    value = named.Id;
+                }
 
                 if (!grant.Scopes.Any(s => s.Kind == asked.Kind && s.Value == value)) grant.Scopes.Add(new SecretGrantScope(asked.Kind, value));
             }
@@ -492,11 +498,23 @@ namespace Armada.Core.Services.Secrets
             return grant.DeliveryMode == SecretDeliveryModeEnum.Brokered ? "a value that only Armada's tools use" : grant.DeliveryMode == SecretDeliveryModeEnum.File ? "a file that " + grant.VariableName + " points to" : "the variable " + grant.VariableName;
         }
 
-        private static string Where(SecretGrant grant)
+        private async Task<string> WhereAsync(SecretGrant grant, CancellationToken token)
         {
             List<string> parts = new List<string>();
             foreach (IGrouping<SecretGrantScopeKindEnum, SecretGrantScope> group in grant.Scopes.GroupBy(s => s.Kind).OrderBy(g => g.Key))
-                parts.Add(group.Any(s => s.Value == SecretGrantScope.Any) ? "for every " + group.Key.ToString().ToLowerInvariant() : "for " + group.Key.ToString().ToLowerInvariant() + " " + String.Join(", ", group.Select(s => s.Value)));
+            {
+                string kind = group.Key.ToString().ToLowerInvariant();
+                List<string> names = new List<string>();
+                foreach (SecretGrantScope scope in group)
+                {
+                    string? name = scope.Kind == SecretGrantScopeKindEnum.Vessel ? (await _Database.Vessels.ReadAsync(grant.TenantId, scope.Value, token).ConfigureAwait(false))?.Name
+                        : scope.Kind == SecretGrantScopeKindEnum.Registry ? (await _Database.Registries.ReadAsync(grant.TenantId, scope.Value, token).ConfigureAwait(false))?.Name : null;
+                    names.Add(name ?? scope.Value);
+                }
+
+                parts.Add(group.Any(s => s.Value == SecretGrantScope.Any) ? "for every " + kind : "for " + kind + " " + String.Join(", ", names));
+            }
+
             return String.Join(", ", parts);
         }
 

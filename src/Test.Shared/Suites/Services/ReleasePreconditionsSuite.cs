@@ -56,6 +56,9 @@ namespace Test.Shared.Suites.Services
                 {
                     await KeyAsync(world, registry).ConfigureAwait(false);
                     registry.KeyExpiresUtc = world.Clock.GetUtcNow().UtcDateTime.AddMinutes(-1);
+                    // The grant is in order: only the expiry is named, so nobody is told to give the key again.
+                    world.Keys.Problem = "The secret npm-key expired.";
+                    world.Keys.KeyExpired = true;
                 }),
                 Broken("no_grant_reaches_it", ReleaseConditionEnum.RegistryGrant, async (world, run, registry) =>
                 {

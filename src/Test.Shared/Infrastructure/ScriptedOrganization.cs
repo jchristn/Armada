@@ -87,7 +87,7 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
-        /// Install on a server. Repeat it after a restart: the runtime belongs to the server, the scripts do not.
+        /// Install on a server. A restarted <see cref="InProcessArmadaServer"/> keeps it, from before its first dispatch.
         /// </summary>
         /// <param name="server">In-process server.</param>
         public void Install(ArmadaServer server)

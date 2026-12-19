@@ -9,6 +9,7 @@ namespace Armada.Core.Services.Releases
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Publishing;
 
     /// <summary>
     /// Adds the stages, the pushes and the withdrawal of a release to its record (AG-8.21).
@@ -36,11 +37,25 @@ namespace Armada.Core.Services.Releases
             foreach (PublishIntent intent in await _Database.PublishIntents.EnumerateByReleaseAsync(release.Id, token).ConfigureAwait(false))
             {
                 PackageRegistry? registry = await _Database.Registries.ReadAsync(run.TenantId, intent.RegistryId, token).ConfigureAwait(false);
+                SecretUse? key = registry?.SecretId == null || intent.MissionId == null ? null
+                    : (await _Database.SecretUses.EnumerateAsync(new SecretUseQuery { TenantId = run.TenantId, RunId = intent.MissionId, SecretId = registry.SecretId, MaxResults = 1 }, token).ConfigureAwait(false)).Objects.FirstOrDefault();
                 audit.Acts.Add(new ReleaseAuditAct
                 {
                     Kind = ReleaseAuditActKindEnum.RegistryPush, Summary = intent.Package + " " + intent.Version + " to " + (registry?.Name ?? intent.RegistryId) + (intent.AlreadyPublished ? ", which held it already" : ""),
                     Outcome = intent.State.ToString(), EmployeeId = intent.EmployeeId, MissionId = intent.MissionId, Hash = intent.RegistryDigest ?? intent.ExpectedDigest, Url = registry?.Url, ReferenceId = intent.Id,
+                    GrantId = key?.GrantId, SecretName = key?.SecretName, HostId = key == null ? null : key.HarborId ?? ToolchainService.AdmiralHostId,
                     OccurredUtc = intent.PushedUtc ?? intent.PushStartedUtc ?? intent.CreatedUtc
+                });
+            }
+
+            if (run.Packages.Count > 0)
+            {
+                // Armada builds a release itself, from the approved commit, so no mission stands for it.
+                Mission? verify = run.VerifyMissionId == null ? null : await _Database.Missions.ReadAsync(run.TenantId, run.VerifyMissionId, token).ConfigureAwait(false);
+                audit.Acts.Add(new ReleaseAuditAct
+                {
+                    Kind = ReleaseAuditActKindEnum.Build, Summary = "Armada built " + String.Join(", ", run.Packages.Take(5).Select(p => p.FileName)) + (run.Packages.Count > 5 ? " and " + (run.Packages.Count - 5) + " more" : ""), Outcome = "Built",
+                    HostId = ToolchainService.AdmiralHostId, Hash = run.ReleaseCommit, ReferenceId = run.ReleaseId, OccurredUtc = verify?.CreatedUtc ?? run.StageEnteredUtc ?? run.LastUpdateUtc
                 });
             }
 

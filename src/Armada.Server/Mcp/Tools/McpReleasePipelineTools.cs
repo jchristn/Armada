@@ -164,7 +164,9 @@ namespace Armada.Server.Mcp.Tools
             catch (OrganizationRefusedException ex)
             {
                 AgentActScope.Refused(ex.Code);
-                return ex.Code == "Forbidden" || ex.Code == "PersonOnly" ? McpToolError.Forbidden(ex.Message, ex.Code) : McpToolError.Conflict(ex.Message, ex.Code);
+                McpToolError error = ex.Code == "Forbidden" || ex.Code == "PersonOnly" ? McpToolError.Forbidden(ex.Message, ex.Code) : McpToolError.Conflict(ex.Message, ex.Code);
+                error.Condition = (ex as ReleaseBlockedException)?.Condition;
+                return error;
             }
             catch (KeyNotFoundException ex)
             {

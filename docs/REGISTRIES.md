@@ -4,7 +4,7 @@ A registry says where packages go. Adding one, and every change to one, takes a 
 [vault](VAULT.md); the registry only names it.
 
 ```bash
-armada secret add nuget-key --kind RegistryKey --expires 30
+armada secret add nuget-key --kind RegistryKey --expires 30d
 armada registry add nuget --kind NuGet --url https://api.nuget.org/v3/index.json --secret nuget-key \
   --vessel my-library --package My.Library --artifact '*.nupkg' --key-reach 'push My.Library only'
 armada registry probe nuget --package My.Library --version 1.4.0
