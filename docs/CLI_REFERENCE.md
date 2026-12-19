@@ -382,7 +382,7 @@ armada authority grant <name> <kind> [options]
 | Argument or option | What it does |
 |---|---|
 | `name` | Employee ID or name (for example Worker or Judge) |
-| `kind` | Kind of authority, for example Dispatch, Land, OpenPullRequest, Hire or ActForTeam |
+| `kind` | Kind of authority, for example Dispatch, Land, OpenPullRequest, Hire, ActForTeam or UseChat (write first in a chat channel) |
 | `--after-untrusted` | PostOutward only: a run that has read text from strangers may still post, with no person reading the post first. Needs named channels and --rate |
 | `--days <DAYS>` | Days until it ends (default: it does not) |
 | `--delegable` | The employee may hand it down to those below it |
@@ -390,11 +390,11 @@ armada authority grant <name> <kind> [options]
 | `--dry-run` | Say what the employee could do with it, and change nothing |
 | `--headcount <N>` | Most employees it may have below it |
 | `--parallel <N>` | Most pieces of work at once under it |
-| `--rate <VALUE>` | PostOutward only: most posts an hour on each channel |
+| `--rate <VALUE>` | PostOutward and UseChat: most posts an hour on each channel |
 | `--reason <TEXT>` | Why. It is recorded |
 | `--retune-hours <HOURS>` | For Retune: the period --retunes counts over, in hours (default 24) |
 | `--retunes <N>` | For Retune: most retunes it may make in its team per period |
-| `--scope <KIND=VALUE>` | Where or over what it holds, as Kind=value: Vessel=my-app, Fleet=core, Captain=c1, Pipeline=Reviewed. Vessel=* means everywhere. Repeat it |
+| `--scope <KIND=VALUE>` | Where or over what it holds, as Kind=value: Vessel=my-app, Fleet=core, Captain=c1, Pipeline=Reviewed. Vessel=* means everywhere. For UseChat: "Channel=#builds", or Channel=acme for every linked channel of the connection acme. Repeat it |
 | `--trial-required` | For Retune: every retune must be tried on a share of the work first |
 
 ```bash
@@ -1433,7 +1433,7 @@ armada chat link add <CONNECTION> <CHANNEL> [options]
 | Argument or option | What it does |
 |---|---|
 | `CONNECTION` | Connection: its name or ID (chc_ prefix) |
-| `CHANNEL` | The channel's link as the chat copies it, its ID, or 'direct' for direct messages to the app |
+| `CHANNEL` | The channel's link as the chat copies it, its ID, the name of a Slack channel in quotes ("#builds"), or 'direct' for direct messages to the app |
 | `--employee <EMPLOYEE>` | Employee: the executive of an Office, or the head of the team of a TeamFeed |
 | `--kind <KIND>` | What it is for: Office (talk to an executive), TeamFeed, Lineage or NeedsYou |
 | `--lineage <ID>` | Lineage to follow (lin_ prefix) |

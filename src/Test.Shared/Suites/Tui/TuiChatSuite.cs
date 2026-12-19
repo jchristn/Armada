@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Tui
     using Armada.Tui.Modals;
     using Armada.Tui.Screens.ChatSetup;
     using Armada.Tui.Screens.Kit;
+    using Armada.Tui.Screens.Organization;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
     using Test.Shared.Infrastructure;
@@ -128,6 +129,33 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual(0, stub.CountFor("DELETE", "/api/v1/chat/people/" + TuiChatFixtures.Person), "not yet");
                 host.Press("y");
                 AssertTrue(host.PumpUntil(() => stub.CountFor("DELETE", "/api/v1/chat/people/" + TuiChatFixtures.Person) == 1), "unlinked\n" + host.Screen());
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "grant", "Writing first in a channel is given for chosen channels and a pace; a channel that outsiders read is not offered", () =>
+            {
+                StubHttpHandler stub = TuiChatFixtures.Server();
+                List<ChatLink> links = TuiChatFixtures.Links();
+                links.Add(new ChatLink { Id = "chl_inside", ConnectionId = TuiChatFixtures.Slack, ChannelId = "C2", ChannelName = "team-of-the-nightly-release-builds", Kind = ChatLinkKindEnum.TeamFeed, EmployeeId = "emp_reviewer" });
+                stub.Page("/api/v1/chat/links/enumerate", TuiChatFixtures.Pages(links));
+                string path = "/api/v1/employees/emp_1/authority";
+                stub.Json("POST", path + "/preview", "{\"Lines\":[{\"Kind\":\"UseChat\",\"WithoutAsking\":true,\"Grants\":[{\"Limits\":[{\"Text\":\"In #team-of-the-nightly-release-builds.\"},{\"Text\":\"At most 3 posts an hour on each channel.\"}]}]}],\"NotCovered\":[]}");
+                stub.Json("POST", path, "{\"Id\":\"aut_1\"}");
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/server?tab=chat");
+                FormModal form = new AuthorityDialogs(host.Tui.Context).Grant("emp_1", "Scout", AuthorityKindEnum.UseChat);
+                MultiSelectField<string> channels = TuiOutsideFixtures.Field<MultiSelectField<string>>(form, "In which channels?");
+                AssertTrue(host.PumpUntil(() => channels.Options.Count > 0), "read\n" + host.Screen());
+                AssertEqual("#team-of-the-nightly-release-builds (acme)|Every linked channel of acme", String.Join("|", channels.Options.Select(o => o.Label)), "never #builds, which outsiders read");
+                channels.SetValues(new[] { "chl_inside" }, false);
+                TuiOutsideFixtures.Field<InputField>(form, "Posts an hour").Value = "3";
+                host.Pump();
+                TuiUxCaptureSuite.Save(host, "chat-grant");
+                form.RunSubmit();
+                AssertTrue(host.WaitForText("At most 3 posts an hour"), "what it means\n" + host.Screen());
+                TuiUxCaptureSuite.Save(host, "chat-grant-confirm");
+                host.Press("y");
+                AssertTrue(host.PumpUntil(() => stub.CountFor("POST", path) == 1), "given\n" + host.Screen());
+                AuthorityGrantRequest sent = stub.LastBody<AuthorityGrantRequest>("POST", path);
+                AssertEqual("Channel,chl_inside,3", sent.Scopes.Single().Kind + "," + sent.Scopes.Single().Value + "," + sent.RatePerHour, "where and how often");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "apps", "The Slack manifest is shown to copy; the Teams package is saved, and what is left to do is said", () =>

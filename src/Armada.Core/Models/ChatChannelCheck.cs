@@ -8,7 +8,7 @@ namespace Armada.Core.Models
     public class ChatChannelCheck
     {
         /// <summary>
-        /// The channel's id, read from the link when one was given. This is what a link to the channel takes.
+        /// The channel's id, read from the link or looked up from the #name when one of those was given. This is what a link to the channel takes.
         /// </summary>
         public string ChannelId { get; set; } = String.Empty;
 

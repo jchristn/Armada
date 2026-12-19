@@ -429,8 +429,9 @@ namespace Armada.Core.Services.Authority
             {
                 if (group.Any(s => s.Value == AuthorityScope.Any)) continue;
                 List<string> values = new List<string>();
-                foreach (AuthorityScope scope in group) values.Add(await NameAsync(item.TenantId!, scope, names, token).ConfigureAwait(false));
-                text += (text.Length == 0 ? " for " : ", ") + Label(group.Key) + " " + String.Join(" or ", values);
+                bool chat = item.Kind == AuthorityKindEnum.UseChat && group.Key == AuthorityScopeKindEnum.Channel;
+                foreach (AuthorityScope scope in group) values.Add((chat && IsConnection(scope) ? "every channel of " : "") + await NameAsync(item.TenantId!, scope, names, token).ConfigureAwait(false));
+                text += chat ? " in " + String.Join(" or ", values) : (text.Length == 0 ? " for " : ", ") + Label(group.Key) + " " + String.Join(" or ", values);
             }
 
             if (item.ParallelLimit.HasValue) text += ", with at most " + item.ParallelLimit.Value + " running at once";
@@ -446,7 +447,7 @@ namespace Armada.Core.Services.Authority
         private async Task<List<AuthorityPreviewLimit>> LimitsAsync(AuthorityItem item, Dictionary<string, string> names, CancellationToken token)
         {
             List<ServerMessage> limits = new List<ServerMessage>();
-            foreach (IGrouping<string, AuthorityScope> group in item.Scopes.GroupBy(s => AuthorityLimitText.SentenceFor(s.Kind)))
+            foreach (IGrouping<string, AuthorityScope> group in item.Scopes.GroupBy(s => item.Kind == AuthorityKindEnum.UseChat ? (IsConnection(s) ? ServerMessages.AuthorityConnections : ServerMessages.AuthorityChannels) : AuthorityLimitText.SentenceFor(s.Kind)))
             {
                 string? any = AuthorityLimitText.AnyOf(group.Key);
                 if (group.Any(s => s.Value == AuthorityScope.Any))
@@ -464,10 +465,16 @@ namespace Armada.Core.Services.Authority
             if (item.HeadcountLimit.HasValue) limits.Add(new ServerMessage(ServerMessages.AuthorityHeadcount, "count", item.HeadcountLimit.Value.ToString(CultureInfo.InvariantCulture)));
             if (item.DepthLimit.HasValue) limits.Add(new ServerMessage(ServerMessages.AuthorityDepth, "count", item.DepthLimit.Value.ToString(CultureInfo.InvariantCulture)));
             if (item.RatePerHour.HasValue) limits.Add(new ServerMessage(ServerMessages.AuthorityRate, "count", item.RatePerHour.Value.ToString(CultureInfo.InvariantCulture)));
+            else if (item.Kind == AuthorityKindEnum.UseChat) limits.Add(new ServerMessage(ServerMessages.AuthorityChatPace));
             if (item.AfterUntrusted) limits.Add(new ServerMessage(ServerMessages.AuthorityAfterUntrusted));
             if (item.ExpiresUtc.HasValue) limits.Add(new ServerMessage(ServerMessages.AuthorityExpires, "time", item.ExpiresUtc.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)));
             if (item.Delegable) limits.Add(new ServerMessage(ServerMessages.AuthorityDelegable));
             return limits.Select(l => new AuthorityPreviewLimit(l)).ToList();
+        }
+
+        private static bool IsConnection(AuthorityScope scope)
+        {
+            return scope.Value.StartsWith(Constants.ChatConnectionIdPrefix, StringComparison.Ordinal);
         }
 
         private static string Label(AuthorityScopeKindEnum kind)
@@ -507,7 +514,7 @@ namespace Armada.Core.Services.Authority
         {
             if (value.StartsWith(Constants.ChatConnectionIdPrefix, StringComparison.Ordinal)) return (await _Database.ChatConnections.ReadAsync(value, token).ConfigureAwait(false))?.Name;
             ChatLink? link = value.StartsWith(Constants.ChatLinkIdPrefix, StringComparison.Ordinal) ? await _Database.ChatLinks.ReadAsync(tenantId, value, token).ConfigureAwait(false) : null;
-            return link == null ? null : link.ChannelName ?? link.ChannelId;
+            return link == null ? null : String.IsNullOrEmpty(link.ChannelName) ? link.ChannelId : "#" + link.ChannelName.TrimStart('#');
         }
 
         private async Task RecordAsync(AuthContext caller, Employee employee, AuthorityItem item, string eventType, string message, CancellationToken token)

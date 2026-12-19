@@ -1,8 +1,9 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { apiErrorMessage, grantAuthority, listFleets, listRegistries, listVessels, previewAuthority } from 'armada-ai-client';
+import { apiErrorMessage, enumerateChatConnections, enumerateChatLinks, grantAuthority, listFleets, listRegistries, listVessels, previewAuthority } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { AuthorityGrantRequest, AuthorityKind, AuthorityPreview, AuthorityScope, Fleet, PackageRegistry, Vessel } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
+import { chatChannelName, DIRECT_CHANNEL } from '../../lib/chat';
 import { DEFAULT_HEADCOUNT, GIVEN_PERMISSIONS, grantOf, PERMISSION_TEXT, PLACE_KINDS } from '../../lib/executives';
 import { channelScope, OUTWARD_CHANNELS } from '../../lib/publishing';
 import { containmentText } from '../../lib/serverWords';
@@ -32,6 +33,8 @@ export default function GrantAuthorityDialog({ employee, kind: initialKind = 'Di
   const [registryIds, setRegistryIds] = useState<string[]>(registryId ? [registryId] : []);
   const [repository, setRepository] = useState('');
   const [place, setPlace] = useState('');
+  const [channelIds, setChannelIds] = useState<string[]>([]);
+  const [channels, setChannels] = useState<{ id: string; name: string }[]>([]);
   const [rate, setRate] = useState('');
   const [afterUntrusted, setAfterUntrusted] = useState(false);
   const [headcount, setHeadcount] = useState(String(DEFAULT_HEADCOUNT));
@@ -46,6 +49,7 @@ export default function GrantAuthorityDialog({ employee, kind: initialKind = 'Di
   const [error, setError] = useState('');
   const publishing = kind === 'Publish';
   const posting = kind === 'PostOutward';
+  const chatting = kind === 'UseChat';
   const placed = PLACE_KINDS.includes(kind) || publishing;
   const channel = channelScope(repository, place);
 
@@ -55,19 +59,30 @@ export default function GrantAuthorityDialog({ employee, kind: initialKind = 'Di
     listAll(listRegistries).then((page) => setRegistries(page.objects)).catch(() => undefined);
   }, []);
 
+  // Where people from outside read, this permission does not count, so those channels are not offered.
+  useEffect(() => {
+    if (!chatting) return;
+    Promise.all([listAll(enumerateChatConnections), listAll(enumerateChatLinks)]).then(([connections, links]) => setChannels([
+      ...links.objects.filter((link) => link.channelId !== DIRECT_CHANNEL && !link.hasOutsidePeople).map((link) => ({ id: link.id, name: `${chatChannelName(link, t)} (${connections.objects.find((row) => row.id === link.connectionId)?.name ?? link.connectionId})` })),
+      ...connections.objects.map((row) => ({ id: row.id, name: t('Every linked channel of {{name}}', { name: row.name }) })),
+    ])).catch(() => undefined);
+  }, [chatting, t]);
+
   // The permission to publish is for vessels, never for a whole fleet.
   const placeFleets = useMemo(() => (publishing ? [] : fleetIds), [publishing, fleetIds]);
   const problem = placed && !anywhere && placeFleets.length + vesselIds.length === 0 ? publishing ? t('Choose a vessel.') : t('Choose where it may work: a fleet, a vessel, or all of them.')
     : kind === 'Hire' && !(/^\d+$/.test(headcount.trim()) && Number(headcount) >= 1) ? t('Enter how many employees it may have, as a number of 1 or more.')
       : publishing && registryIds.length === 0 ? t('Choose the registries it may publish to.')
         : posting && !channel ? t('Name the repository it may post in, such as acme/widgets.')
-          : posting && (rate.trim() || afterUntrusted) && !(/^\d+$/.test(rate.trim()) && Number(rate) >= 1) ? t('Enter how many posts an hour it may make, as a number of 1 or more.') : '';
+          : chatting && channelIds.length === 0 ? t('Choose a channel.')
+          : (posting || chatting) && (rate.trim() || (posting && afterUntrusted)) && !(/^\d+$/.test(rate.trim()) && Number(rate) >= 1) ? t('Enter how many posts an hour it may make, as a number of 1 or more.') : '';
   const draft = useMemo<AuthorityGrantRequest>(() => {
     const places: AuthorityScope[] = anywhere ? [{ kind: 'Vessel', value: '*' }]
       : [...placeFleets.map((value) => ({ kind: 'Fleet', value })), ...vesselIds.map((value) => ({ kind: 'Vessel', value }))];
     return { ...grantOf(kind, Number(headcount)), ...(placed ? { scopes: publishing ? [...places, ...registryIds.map((value) => ({ kind: 'Registry', value }))] : places } : {}),
-      ...(posting ? { scopes: channel ? [{ kind: 'Channel', value: channel }] : [], ratePerHour: rate.trim() ? Number(rate) : null, afterUntrusted } : {}), delegable, expiresUtc: expires ? new Date(expires).toISOString() : null };
-  }, [kind, placed, anywhere, placeFleets, vesselIds, headcount, delegable, expires, publishing, registryIds, posting, channel, rate, afterUntrusted]);
+      ...(posting ? { scopes: channel ? [{ kind: 'Channel', value: channel }] : [], ratePerHour: rate.trim() ? Number(rate) : null, afterUntrusted } : {}),
+      ...(chatting ? { scopes: channelIds.map((value) => ({ kind: 'Channel', value })), ratePerHour: rate.trim() ? Number(rate) : null } : {}), delegable, expiresUtc: expires ? new Date(expires).toISOString() : null };
+  }, [kind, placed, anywhere, placeFleets, vesselIds, headcount, delegable, expires, publishing, registryIds, posting, channel, rate, afterUntrusted, chatting, channelIds]);
 
   useEffect(() => {
     if (problem) { setPreview(null); return undefined; }
@@ -138,6 +153,15 @@ export default function GrantAuthorityDialog({ employee, kind: initialKind = 'Di
             <input id={`${id}-rate`} inputMode="numeric" value={rate} onChange={(e) => setRate(e.target.value)} />
           </div>
           <label className="checkbox-row"><input type="checkbox" checked={afterUntrusted} onChange={(e) => setAfterUntrusted(e.target.checked)} /> <span>{t('Also when it has read text from strangers. Such text can talk it into posting something; without this, you read the post first.')}</span></label>
+        </>
+      )}
+      {chatting && (
+        <>
+          <ChoiceList legend={t('In which channels?')} choices={channels} selected={channelIds} onChange={setChannelIds} empty={t('No channel is linked where only your own people read. Link one first, under Settings, Chat.')} />
+          <div className="form-group">
+            <label htmlFor={`${id}-pace`}>{t('Most posts an hour in each channel (optional)')}</label>
+            <input id={`${id}-pace`} inputMode="numeric" value={rate} onChange={(e) => setRate(e.target.value)} />
+          </div>
         </>
       )}
       {kind === 'Hire' && (

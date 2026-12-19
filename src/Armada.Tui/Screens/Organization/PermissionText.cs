@@ -3,6 +3,7 @@ namespace Armada.Tui.Screens.Organization
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Services;
@@ -23,6 +24,11 @@ namespace Armada.Tui.Screens.Organization
             AuthorityKindEnum.Dispatch, AuthorityKindEnum.ChoosePipeline, AuthorityKindEnum.ChooseCaptain, AuthorityKindEnum.Hire, AuthorityKindEnum.Retune, AuthorityKindEnum.Retire,
             AuthorityKindEnum.OpenPullRequest, AuthorityKindEnum.Land, AuthorityKindEnum.CreateVessel, AuthorityKindEnum.ActForTeam, AuthorityKindEnum.ReadAcross
         };
+
+        /// <summary>
+        /// The kinds that can be given to an employee that exists: writing in a chat channel needs one to choose.
+        /// </summary>
+        public static IReadOnlyList<AuthorityKindEnum> Grantable { get; } = Given.Append(AuthorityKindEnum.UseChat).ToList().AsReadOnly();
 
         #endregion
 
@@ -97,6 +103,9 @@ namespace Armada.Tui.Screens.Organization
             {
                 string kind = s.Kind.ToString();
                 string value = s.Value == AuthorityScope.Any ? (loc != null ? loc.T("All") : "All") : names != null && names.TryGetValue(s.Value, out string? name) ? name : s.Value;
+                if (s.Kind == AuthorityScopeKindEnum.Channel && s.Value.StartsWith(Constants.ChatLinkIdPrefix, StringComparison.Ordinal) && value != s.Value) return value;
+                if (s.Kind == AuthorityScopeKindEnum.Channel && s.Value.StartsWith(Constants.ChatConnectionIdPrefix, StringComparison.Ordinal))
+                    return loc != null ? loc.T("Every linked channel of {{name}}", LocalizationArgs.Of("name", value)) : "Every linked channel of {{name}}".Replace("{{name}}", value, StringComparison.Ordinal);
                 return (loc != null ? loc.T(kind) : kind) + ": " + value;
             }));
         }
