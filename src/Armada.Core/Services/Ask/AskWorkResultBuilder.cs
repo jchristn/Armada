@@ -110,10 +110,12 @@ namespace Armada.Core.Services.Ask
                 if (mission != null)
                 {
                     item.DurationMs = mission.TotalRuntimeMs;
-                    item.FinalMessage = Head(StageSubmissionText.EffectiveOutput(mission), _MaxFinalMessageChars);
+                    item.FinalMessage = Head(FinalMessage(mission), _MaxFinalMessageChars);
                     DutyEnum duty = DutyResolver.OfOrBuild(mission);
                     if (duty == DutyEnum.Research || duty == DutyEnum.Triage) item.FinalMessageSource = UntrustedSourceEnum.ResearchResult;
                     ApplyDiffStats(item, mission.DiffSnapshot);
+                    EnumerationResult<ArmadaEvent> aside = await _Database.Events.EnumerateAsync(new EnumerationQuery { MissionId = mission.Id, EventType = StageCheckRunner.ChangesSetAsideEvent, MaxResults = 1 }, token).ConfigureAwait(false);
+                    item.LeftOut = aside.Objects.FirstOrDefault()?.Message;
                     if (!String.IsNullOrEmpty(mission.VesselId))
                     {
                         if (!vesselNames.TryGetValue(mission.VesselId!, out string? vesselName))
@@ -141,6 +143,14 @@ namespace Armada.Core.Services.Ask
             }
 
             return result;
+        }
+
+        // A report is what was asked for, so it stands for the last words of the one that filed it.
+        internal static string? FinalMessage(Mission mission)
+        {
+            StageReportSubmission? report = StageSubmissionText.Read(mission.AgentOutput, DutyResolver.OfOrBuild(mission))?.Report;
+            if (report == null) return StageSubmissionText.WithoutBlocks(mission.AgentOutput);
+            return String.IsNullOrWhiteSpace(report.Body) ? report.Summary : report.Summary + "\n\n" + report.Body;
         }
 
         /// <summary>

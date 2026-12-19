@@ -395,6 +395,8 @@ namespace Armada.Server
                 case RemoteTunnelProtocol.A2ARequestMethod:
                 case RemoteTunnelProtocol.A2ACancelMethod:
                     return await _Components.RemoteA2ARelay.HandleAsync(envelope, token).ConfigureAwait(false);
+                case RemoteTunnelProtocol.ChatBotsMethod:
+                    return new RemoteTunnelRequestResult { StatusCode = 200, Payload = await TeamsBotReader.ReadAsync(_Components.Database, token).ConfigureAwait(false) };
                 case RemoteTunnelProtocol.A2APublishedMethod:
                     return new RemoteTunnelRequestResult
                     {

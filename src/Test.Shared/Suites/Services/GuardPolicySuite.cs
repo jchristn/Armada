@@ -37,6 +37,7 @@ namespace Test.Shared.Suites.Services
                 Case("ping_pong_freezes_the_thread", "The sixth exchange with no new state holds the thread and escalates, and the seventh is refused", TestTags.Positive, PingPongAsync),
                 Case("returning_state_resets_nothing", "A state held before, or the same change committed again, does not start the exchanges over; a new one does", TestTags.Negative, StateAsync),
                 Case("release_with_higher_limit", "A release with a limit of its own gives it to this lineage only, counted from now", TestTags.Positive, RaiseAsync),
+                Case("release_after_a_jump_goes_on", "A lineage that used far more than its limit goes on after a plain release, up to what it used plus the limit", TestTags.Positive, JumpAsync),
                 Case("close_cancels_and_closes", "Closing a frozen lineage cancels its waiting work and voyages and closes every lineage under the root", TestTags.Positive, CloseAsync),
                 Case("decisions_need_a_guard_freeze_of_a_lineage", "A limit or a close is refused for a person's freeze and for an organization, and stays a person's", TestTags.Negative, DecisionAsync),
                 Case("guard_freeze_waits_in_the_inbox", "A guard's freeze waits in the inbox of the people who can settle it, with the answers it takes, until it is released", TestTags.Positive, InboxAsync)
@@ -219,6 +220,21 @@ namespace Test.Shared.Suites.Services
             AssertNull(await guard.CountExchangeAsync(Exchange(fx, lineage, true)), "a new change");
             AssertFalse(await guard.RecordCommitAsync(Constants.DefaultTenantId, lineage.Id, "diff --git a/x b/x\nindex 3..4\n@@ -9 +9 @@\n-a\n+b"), "the same change under other ids");
             AssertNotNull(await guard.CountExchangeAsync(Exchange(fx, lineage, true)));
+        }
+
+        private static async Task JumpAsync(LineageFixture fx)
+        {
+            fx.Settings.Guards.LineageWork.Limit = 2;
+            Lineage root = await fx.OpenAsync(fx.Executive.Id);
+            await fx.Lineages.CountAsync(At(root), 9, 0);
+            Freeze freeze = (await ActiveAsync(fx)).Single();
+            AssertContains("caused 9 missions", freeze.Reason, "what a person reads");
+            fx.Now = fx.Now.AddMinutes(1);
+            await fx.Freezes.SettleAsync(fx.Admin, freeze.Id, new FreezeReleaseRequest(), "test");
+            await fx.Lineages.CountAsync(At(root), 2, 0);
+            AssertEqual(0, (await ActiveAsync(fx)).Count, "11 of 11");
+            await fx.Lineages.CountAsync(At(root), 1, 0);
+            AssertEqual(1, (await ActiveAsync(fx)).Count, "12 of 11");
         }
 
         private static async Task RaiseAsync(LineageFixture fx)

@@ -5,3 +5,4 @@ class WakeStateEnum(OpenStrEnum):
     CLAIMED = "Claimed"
     ENDED = "Ended"
     RUNNING = "Running"
+    WAITING = "Waiting"

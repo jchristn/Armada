@@ -315,7 +315,7 @@ describe('hire and retune requests in Needs You', () => {
     const tree = new NeedsYouTreeProvider(store);
     const [group] = tree.getChildren();
     const item = tree.getTreeItem(tree.getChildren(group)[0]) as unknown as { description: string; contextValue: string; iconPath: { id: string } };
-    assert.strictEqual(item.description, 'Hire request \u00b7 Hire QA Lead');
+    assert.strictEqual(item.description, 'Hire request');
     assert.match(item.contextValue, /armadaInbox\.request\.hire\b/);
     assert.strictEqual(item.iconPath.id, 'person-add');
   });

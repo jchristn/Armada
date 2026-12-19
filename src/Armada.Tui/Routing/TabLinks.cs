@@ -149,6 +149,21 @@ namespace Armada.Tui.Routing
         #region Public-Methods
 
         /// <summary>
+        /// Settings, Chat.
+        /// </summary>
+        public const string ChatPath = "/server?tab=chat";
+
+        /// <summary>
+        /// One chat connection.
+        /// </summary>
+        /// <param name="id">Connection id.</param>
+        /// <returns>Path.</returns>
+        public static string ChatConnection(string id)
+        {
+            return "/chat/connections/" + Uri.EscapeDataString(id ?? "");
+        }
+
+        /// <summary>
         /// One registry.
         /// </summary>
         /// <param name="id">Registry id.</param>

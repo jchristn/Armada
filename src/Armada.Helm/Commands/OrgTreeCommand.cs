@@ -74,6 +74,12 @@ namespace Armada.Helm.Commands
             foreach (OrganizationTreeNode report in node.Reports) Add(parent.AddNode(Label(report)), report);
         }
 
+        // Most specialists are only ever asked, so it is said for those that wake and for the executives.
+        private static bool Wakes(OrganizationTreeNode node)
+        {
+            return node.NextWake != null && node.Employee.Status != EmployeeStatusEnum.Retired && (node.NextWake.DueUtc.HasValue || node.Employee.HasOffice);
+        }
+
         private static string Label(OrganizationTreeNode node)
         {
             Employee employee = node.Employee;
@@ -81,7 +87,8 @@ namespace Armada.Helm.Commands
                 + (String.IsNullOrEmpty(employee.Title) ? "" : ", " + Markup.Escape(employee.Title))
                 + (employee.Duties.Count == 0 ? "" : " [dim](" + OrganizationWords.Duties(employee.Duties) + ")[/]")
                 + (employee.Status == EmployeeStatusEnum.Active ? "" : " [gold1]" + employee.Status + "[/]")
-                + " [dim]" + Markup.Escape(employee.Id) + "[/]";
+                + " [dim]" + Markup.Escape(employee.Id) + "[/]"
+                + (Wakes(node) ? " [dim]" + Markup.Escape(NextWakeWords.Of(node.NextWake!)) + "[/]" : "");
         }
     }
 }

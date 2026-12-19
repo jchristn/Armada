@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.E2E
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Linq;
     using System.Net.Http;
     using System.Net.WebSockets;
     using System.Threading;
@@ -40,6 +41,7 @@ namespace Test.Shared.Suites.E2E
                 Case("initial_password_variable", "ARMADA_INITIAL_ADMIN_PASSWORD sets the first password, leaves no file, and is removed from the process", TestTags.Positive, InitialPasswordAsync),
                 Case("enrollment_code_variable_works_once", "ARMADA_ENROLLMENT_CODE gives one token, also after a restart with the same value", TestTags.Positive, EnrollmentVariableAsync),
                 Case("upgraded_admin_signs_in_with_a_code", "An administrator without a password signs in with the one-time code and sets one", TestTags.Positive, CodeAsync),
+                Case("lost_password_is_reset_on_the_host", "Whoever holds the database resets an administrator: the old password and sessions end, a code signs in once and sets a password, and an event says so", TestTags.Positive, ResetAsync),
                 Case("network_listener_needs_no_switch", "A network listener starts on a new installation, because nothing known opens it", TestTags.Positive, NetworkAsync),
                 Case("the_route_decides_the_kind", "The server sets the kind from the route, and each kind opens only its own surface", TestTags.Negative, KindsAsync),
                 Case("harbor_credential_opens_its_own_link_only", "A Harbor credential is accepted by the link for its Harbor, and no other token is", TestTags.Negative, HarborLinkAsync),
@@ -72,6 +74,8 @@ namespace Test.Shared.Suites.E2E
             AssertTrue(session.Success, "the shown password signs in");
             AssertFalse(session.PasswordChangeRequired, "it is nobody else's, so it may stay");
             AssertFalse(File.Exists(notice), "the notice is gone after the sign-in");
+            AssertTrue(session.GeneratedPassword, "a client is told to offer another password, because this one is written nowhere any more");
+            AssertFalse((await CredentialApi.SignInAsync(client, password).ConfigureAwait(false)).GeneratedPassword, "once");
 
             server.Stop();
             await server.StartAgainAsync().ConfigureAwait(false);
@@ -117,6 +121,37 @@ namespace Test.Shared.Suites.E2E
                     Environment.SetEnvironmentVariable(FirstCredentialService.InitialAdminPasswordEnvironmentVariable, null);
                 }
             }
+        }
+
+        private static async Task ResetAsync(CancellationToken ct)
+        {
+            string data = TestTemp.NewDirectory("first-credential");
+            using InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(data, Sqlite(data)).ConfigureAwait(false);
+            using HttpClient client = Anonymous(server);
+            string lost = Value(Path.Combine(data, FirstCredentialService.NoticeFileName), "Password: ");
+            AuthenticateResult old = await CredentialApi.SignInAsync(client, lost).ConfigureAwait(false);
+
+            LoggingModule logging = new LoggingModule();
+            logging.Settings.EnableConsole = false;
+            string code;
+            using (DatabaseDriver driver = DatabaseDriverFactory.Create(Sqlite(data), logging))
+            {
+                FirstCredentialService service = new FirstCredentialService(driver, logging, data);
+                await AssertThrowsAsync<KeyNotFoundException>(() => service.ResetAsync("nobody@example.net", "ops")).ConfigureAwait(false);
+                code = (await service.ResetAsync(null, "ops").ConfigureAwait(false)).Code!;
+                ArmadaEvent told = (await driver.Events.EnumerateRecentAsync(50).ConfigureAwait(false)).Single(e => e.EventType == FirstCredentialService.ResetEvent);
+                AssertContains("by the account ops", told.Message);
+                AssertFalse(told.Message.Contains(code, StringComparison.Ordinal), "the code is not in the event");
+                AssertNull(await service.EnsureAsync(null).ConfigureAwait(false), "an Admiral that starts after the reset keeps the code that the person was given");
+                AssertFalse(File.Exists(Path.Combine(data, FirstCredentialService.NoticeFileName)), "the old first password is written nowhere any more");
+            }
+
+            AssertFalse((await CredentialApi.SignInAsync(client, lost).ConfigureAwait(false)).Success, "the old password");
+            CredentialApi.AssertStatus(401, await CredentialApi.SendAsync(client, HttpMethod.Get, "/api/v1/whoami", null, old.Token).ConfigureAwait(false), "the old session");
+            HttpResponseMessage entered = await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/authenticate", new { Code = code }, null).ConfigureAwait(false);
+            AuthenticateResult session = await JsonHelper.DeserializeAsync<AuthenticateResult>(entered).ConfigureAwait(false);
+            AssertTrue(session.PasswordChangeRequired, "a new password comes first");
+            CredentialApi.AssertStatus(401, await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/authenticate", new { Code = code }, null).ConfigureAwait(false), "once");
         }
 
         private static async Task EnrollmentVariableAsync(CancellationToken ct)

@@ -38,7 +38,8 @@ namespace Armada.Core.Services
         #region Private-Members
 
         private static readonly VoltaicPolicy _Default = new VoltaicPolicy();
-        private readonly DatabaseDriver _Database;
+        private readonly DatabaseDriver? _Database;
+        private readonly VoltaicPolicy _Base = _Default;
         private readonly ArmadaSettings _Settings;
         private readonly Func<string, CancellationToken, Task<IPAddress[]>> _Resolve;
         private readonly ConcurrentDictionary<string, VoltaicPolicy> _ByTenant = new ConcurrentDictionary<string, VoltaicPolicy>(StringComparer.Ordinal);
@@ -59,6 +60,16 @@ namespace Armada.Core.Services
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Resolve = resolve ?? ((host, token) => Dns.GetHostAddressesAsync(host, token));
+        }
+
+        // Without a database there are no tenants and nothing to allow. The Proxy has none, and only a test names networks.
+        internal OutboundAddressPolicy(params string[] allowed)
+        {
+            _Settings = new ArmadaSettings();
+            _Resolve = (host, token) => Dns.GetHostAddressesAsync(host, token);
+            if (allowed.Length == 0) return;
+            _Base = new VoltaicPolicy();
+            foreach (string network in allowed) _Base.Allow(network);
         }
 
         #endregion
@@ -127,7 +138,7 @@ namespace Armada.Core.Services
         /// <inheritdoc />
         public async Task<VoltaicPolicy> PolicyForAsync(string? tenantId, CancellationToken token = default)
         {
-            if (_Settings.HostedMode || String.IsNullOrEmpty(tenantId)) return _Default;
+            if (_Database == null || _Settings.HostedMode || String.IsNullOrEmpty(tenantId)) return _Base;
             if (_ByTenant.TryGetValue(tenantId, out VoltaicPolicy? cached)) return cached;
             List<OutboundAllowedNetwork> allowed = await _Database.OutboundAllowedNetworks.EnumerateAsync(tenantId, token).ConfigureAwait(false);
             if (allowed.Count == 0) return _Default;

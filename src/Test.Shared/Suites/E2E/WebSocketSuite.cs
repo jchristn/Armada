@@ -87,7 +87,8 @@ namespace Test.Shared.Suites.E2E
             cases.Add(CaseAsync("slow_client_does_not_block_handler_error", "SlowClient_DoesNotBlockHandlerError", TestTags.Positive, () =>
                 AssertSlowCommandSendDoesNotBlockAsync("{\"route\":\"subscribe\"}", "status unavailable", true)));
 
-            cases.Add(CaseAsync("outbound_queue_keeps_order_and_rejects_overflow_without_waiting", "OutboundQueue_KeepsOrderAndRejectsOverflowWithoutWaiting", TestTags.Positive, AssertOutputQueueIsolatesAHeldSendAsync));
+            cases.Add(CaseAsync("outbound_queue_keeps_order_and_stops_a_client_that_stays_behind", "OutboundQueue_KeepsOrderAndStopsAClientThatStaysBehind", TestTags.Positive, AssertOutputQueueIsolatesAHeldSendAsync));
+            cases.Add(CaseAsync("outbound_queue_sends_the_newest_state_of_a_record", "OutboundQueue_SendsTheNewestStateOfARecord", TestTags.Positive, AssertNewestStateOfARecordAsync));
 
             // Subscribe Tests
             cases.Add(CaseAsync("subscribe_returns_status_snapshot", "Subscribe_ReturnsStatusSnapshot", TestTags.Positive, async () =>
@@ -146,6 +147,21 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual("check-run.changed", evt.GetProperty("type").GetString());
                 AssertEqual(created.Id, evt.GetProperty("data").GetProperty("id").GetString());
                 AssertEqual("Passed", evt.GetProperty("data").GetProperty("status").GetString());
+            }));
+
+            cases.Add(CaseAsync("subscribe_registry_change_broadcasts_the_record", "A registry that changes is named over the WebSocket, with nothing of it", TestTags.Positive, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
+                HttpClient authClient = fx.AuthClient;
+                using ClientWebSocket ws = await ConnectAsync(fx.RestPort).ConfigureAwait(false);
+                await SubscribeAsync(ws).ConfigureAwait(false);
+
+                HttpResponseMessage added = await authClient.PostAsync("/api/v1/registries", JsonHelper.ToJsonContent(new { Name = "ws-folder-feed", Kind = "NuGet", Url = "https://feed.example.com/v3/index.json" })).ConfigureAwait(false);
+                AssertTrue(added.IsSuccessStatusCode, await added.Content.ReadAsStringAsync().ConfigureAwait(false));
+                PackageRegistry registry = await JsonHelper.DeserializeAsync<PackageRegistry>(added).ConfigureAwait(false);
+                JsonElement told = await WaitForEventAsync(ws, root => root.GetProperty("type").GetString() == RecordChange.RegistryChanged).ConfigureAwait(false);
+                AssertEqual(registry.Id, told.GetProperty("data").GetProperty("id").GetString());
+                AssertFalse(told.ToString().Contains("ws-folder-feed", StringComparison.Ordinal), "the event holds nothing of the registry");
             }));
 
             cases.Add(CaseAsync("chat_changed", "A change of a chat connection, a link, a linked person and a post each arrive as chat.changed", TestTags.Positive, async () =>
@@ -2389,6 +2405,7 @@ namespace Test.Shared.Suites.E2E
         {
             using (DeliveryHarness harness = DeliveryHarness.Create(false))
             {
+                if (floodUntilDisconnected) harness.Hub.MaximumClientWait = TimeSpan.FromMilliseconds(500);
                 ScriptedSocket slow = harness.AddClient(recipientTenantId, recipientUserId, true);
                 ScriptedSocket fast = harness.AddClient(recipientTenantId, recipientUserId, false);
                 ScriptedSocket other = harness.AddClient(otherTenantId, otherUserId, false);
@@ -2398,14 +2415,15 @@ namespace Test.Shared.Suites.E2E
                     if (!floodUntilDisconnected) return;
 
                     bool disconnected = false;
-                    for (int i = 1; i <= 128 && !disconnected; i++)
+                    for (int i = 1; i <= 900 && !disconnected; i++)
                     {
                         string marker = markerPrefix + i.ToString("D3");
                         await harness.BroadcastWhileHeldAsync(slow, fast, other, marker, markerValue => broadcast(harness.Hub, markerValue)).ConfigureAwait(false);
                         disconnected = slow.DisposeCount > 0;
+                        await Task.Delay(10).ConfigureAwait(false);
                     }
 
-                    Assert(slow.DisposeCount > 0, "A full outbound backlog must abort only the slow client while its send is still held.");
+                    Assert(slow.DisposeCount > 0, "Staying behind must abort only the slow client while its send is still held.");
                     await harness.BroadcastWhileHeldAsync(slow, fast, other, markerPrefix + "999", marker => broadcast(harness.Hub, marker)).ConfigureAwait(false);
                     Assert(slow.ReleaseCompleted == false, "The held send must still be outstanding when the slow client is aborted.");
                     AssertEqual(1, slow.SendCount, "Only the first frame may enter the held send.");
@@ -2455,6 +2473,45 @@ namespace Test.Shared.Suites.E2E
             }
         }
 
+        private static async Task AssertNewestStateOfARecordAsync()
+        {
+            TaskCompletionSource<bool> started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            TaskCompletionSource<bool> release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            TaskCompletionSource<bool> finished = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            List<string> sent = new List<string>();
+            string? a = WebSocketEventRecords.KeyOf("mission.changed", new { id = "msn_a" });
+            string? b = WebSocketEventRecords.KeyOf("mission.changed", new Mission { Id = "msn_b" });
+            AssertEqual("mission.changed msn_a", a);
+            AssertEqual("conversation.message cmg_1", WebSocketEventRecords.KeyOf("conversation.message", new { conversationId = "c", message = new { Id = "cmg_1" } }));
+            Assert(WebSocketEventRecords.KeyOf("conversation.chunk", new { conversationId = "c", turnId = "t", delta = "Hi" }) == null, "A piece of an answer must never be left out.");
+            foreach (string type in WebSocketEventRecords.Paths.Keys) Assert(WebSocketSurface.IsEvent(type), type + " must be a declared event.");
+
+            using (WebSocketClientOutputQueue queue = new WebSocketClientOutputQueue(
+                async frame =>
+                {
+                    sent.Add(frame);
+                    started.TrySetResult(true);
+                    await release.Task.ConfigureAwait(false);
+                    if (frame == "last") finished.TrySetResult(true);
+                },
+                error => throw new InvalidOperationException("The queue must stay open.")))
+            {
+                queue.TryEnqueue("a1", a);
+                await started.Task.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                for (int i = 2; i <= 1000; i++) Assert(queue.TryEnqueue("a" + i, a), "A burst must not close the socket.");
+                queue.TryEnqueue("b1", b);
+                queue.TryEnqueue("a failed");
+                queue.TryEnqueue("reply");
+                queue.TryEnqueue("a1001", a);
+                queue.TryEnqueue("reply");
+                queue.TryEnqueue("last");
+                AssertEqual(6, queue.Waiting);
+                release.TrySetResult(true);
+                await finished.Task.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                AssertEqual("a1, b1, a failed, reply, a1001, reply, last", String.Join(", ", sent));
+            }
+        }
+
         private static async Task AssertOutputQueueIsolatesAHeldSendAsync()
         {
             TaskCompletionSource<bool> release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -2463,6 +2520,7 @@ namespace Test.Shared.Suites.E2E
             TaskCompletionSource<bool> disconnected = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             TaskCompletionSource<bool> fastSent = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             List<string> heldFrames = new List<string>();
+            ManualMonotonicTimeProvider clock = new ManualMonotonicTimeProvider();
             int disconnects = 0;
 
             using (WebSocketClientOutputQueue held = new WebSocketClientOutputQueue(
@@ -2482,7 +2540,9 @@ namespace Test.Shared.Suites.E2E
                     Interlocked.Increment(ref disconnects);
                     disconnected.TrySetResult(true);
                 },
-                1))
+                4,
+                TimeSpan.FromSeconds(30),
+                clock))
             using (WebSocketClientOutputQueue fast = new WebSocketClientOutputQueue(
                 frame =>
                 {
@@ -2500,15 +2560,18 @@ namespace Test.Shared.Suites.E2E
                         await started.Task.WaitAsync(startedTimeout.Token).ConfigureAwait(false);
                     }
 
-                    Assert(held.TryEnqueue("second"), "One waiting frame must fit behind the held send.");
-                    Assert(held.TryEnqueue("third") == false, "A full queue must reject the next frame without waiting.");
+                    Assert(held.TryEnqueue("second", "second"), "One waiting frame must fit behind the held send.");
+                    clock.Advance(TimeSpan.FromSeconds(29));
+                    Assert(held.TryEnqueue("second, newer", "second"), "A short delay must not stop the client.");
+                    clock.Advance(TimeSpan.FromSeconds(2));
+                    Assert(held.TryEnqueue("third") == false, "A client that stayed behind must be stopped without waiting.");
                     using (CancellationTokenSource disconnectTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(1)))
                     {
                         await disconnected.Task.WaitAsync(disconnectTimeout.Token).ConfigureAwait(false);
                     }
 
                     AssertEqual(1, Volatile.Read(ref disconnects));
-                    Assert(release.Task.IsCompleted == false, "Queue overflow must be reported while the send is still held.");
+                    Assert(release.Task.IsCompleted == false, "The stop must be reported while the send is still held.");
                     Assert(fast.TryEnqueue("event"), "The other client must accept a frame while the first send is held.");
                     using (CancellationTokenSource fastTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(1)))
                     {
@@ -2532,7 +2595,7 @@ namespace Test.Shared.Suites.E2E
                 {
                     AssertEqual(2, heldFrames.Count);
                     AssertEqual("first", heldFrames[0]);
-                    AssertEqual("second", heldFrames[1]);
+                    AssertEqual("second, newer", heldFrames[1]);
                 }
             }
         }

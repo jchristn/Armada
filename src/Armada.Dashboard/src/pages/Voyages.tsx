@@ -1,9 +1,11 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listVoyages, cancelVoyage, purgeVoyage, getVoyageStatus } from 'armada-ai-client';
+import { listFilters, VOYAGE_STATUSES } from '../lib/listFilters';
 import { pageAt, pageCount } from 'armada-ai-client/paging';
 import type { Voyage, VoyageCancelResult } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
+import AdminOnly from '../components/shared/AdminOnly';
 import ActionMenu from '../components/shared/ActionMenu';
 import StatusBadge from '../components/shared/StatusBadge';
 import EvaluationBadge from '../components/shared/EvaluationBadge';
@@ -11,6 +13,7 @@ import ConfirmDialog from '../components/shared/ConfirmDialog';
 import JsonViewer from '../components/shared/JsonViewer';
 import RecordDetailModal from '../components/shared/RecordDetailModal';
 import CopyButton from '../components/shared/CopyButton';
+import ListSearch from '../components/shared/ListSearch';
 import UserScopeFilter from '../components/shared/UserScopeFilter';
 import { useAutoRefresh } from '../lib/useAutoRefresh';
 import PageHeader from '../components/shared/PageHeader';
@@ -38,6 +41,8 @@ export default function Voyages() {
   // Pagination (server-side)
   const [pageNumber, setPageNumber] = useState(1);
   const [userScope, setUserScope] = useState('');
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [pageSize, setPageSize] = usePersistedPageSize('voyages', 25);
   const [totalPages, setTotalPages] = useState(1);
   const [totalRecords, setTotalRecords] = useState(0);
@@ -72,7 +77,7 @@ export default function Voyages() {
     const request = beginListRequest();
     try {
       setLoading(true);
-      const result = await listVoyages({ ...pageAt(pageNumber, pageSize), filters: userScope ? { userId: userScope } : undefined });
+      const result = await listVoyages({ ...pageAt(pageNumber, pageSize), filters: listFilters({ search, status: statusFilter, userId: userScope }) });
       if (!request.isCurrent()) return;
       const decision = reconcileServerPage(pageNumber, pageCount(result.totalRecords, pageSize));
       if (!decision.accept) {
@@ -88,7 +93,7 @@ export default function Voyages() {
     } finally {
       if (request.isCurrent()) setLoading(false);
     }
-  }, [beginListRequest, pageNumber, pageSize, userScope, t]);
+  }, [beginListRequest, pageNumber, pageSize, search, statusFilter, userScope, t]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -215,13 +220,10 @@ export default function Voyages() {
     {
       key: 'title', label: t('Title'), required: true, sortKey: 'title', headerTitle: t('Name of the voyage, a batch of related missions dispatched together. Click to sort.'),
       cellClassName: 'cell-title', cellTitle: (v) => v.title,
-      filter: <input type="text" className="col-filter" aria-label={t('Title')} title={t('Show only voyages on this page whose title contains this text. Not case sensitive.')} value={table.colFilters.title ?? ''} onChange={e => table.setColFilter('title', e.target.value)} placeholder={t('Search...')} />,
       render: (v) => <><strong className="line-clamp-2">{v.title}</strong>{v.isEvaluation && <EvaluationBadge isEvaluation />}</>,
     },
     {
       key: 'status', label: t('Status'), sortKey: 'status', headerTitle: t('Open while missions are being set up, InProgress while any run, then Complete, Failed (some missions failed) or Cancelled. Click to sort.'), cellClassName: 'cell-nowrap',
-      clearFilter: () => table.setColFilter('status', ''),
-      filter: <input type="text" className="col-filter" aria-label={t('Status')} title={t('Show only voyages on this page whose status contains this text, for example InProgress.')} value={table.colFilters.status ?? ''} onChange={e => table.setColFilter('status', e.target.value)} placeholder={t('Search...')} />,
       render: (v) => <StatusBadge status={v.status} />,
     },
     {
@@ -256,8 +258,8 @@ export default function Voyages() {
           { label: 'View Detail', title: 'Open the voyage page with its missions, progress and landing settings.', onClick: () => navigate(`/voyages/${v.id}`) },
           { label: 'View Status', title: 'Show the voyage\'s progress summary from the server as raw JSON.', onClick: () => handleViewStatus(v.id) },
           { label: 'View JSON', title: 'Show the raw voyage record as the API returns it.', onClick: () => setJsonData({ open: true, title: `${t('Voyage')}: ${v.title}`, data: v }) },
-          { label: 'Cancel', danger: true, title: 'Cancel the voyage and its pending and assigned missions. Missions already running are not stopped. The records are kept.', onClick: () => handleCancel(v.id, v.title) },
-          { label: 'Delete', danger: true, title: 'Permanently delete the voyage and all of its missions. Refused while the voyage or any mission is still active. Cannot be undone.', onClick: () => handleDelete(v.id, v.title) },
+          { label: 'Cancel', adminOnly: true, danger: true, title: 'Cancel the voyage and its pending and assigned missions. Missions already running are not stopped. The records are kept.', onClick: () => handleCancel(v.id, v.title) },
+          { label: 'Delete', adminOnly: true, danger: true, title: 'Permanently delete the voyage and all of its missions. Refused while the voyage or any mission is still active. Cannot be undone.', onClick: () => handleDelete(v.id, v.title) },
         ]} />
       ),
     },
@@ -270,6 +272,11 @@ export default function Voyages() {
         subtitle={t('Batches of related missions dispatched together')}
         actions={(
           <>
+            <ListSearch placeholder={t('Title or ID')} onSearch={(text) => { setSearch(text); setPageNumber(1); }} />
+            <select aria-label={t('Filter by status')} className="filter-select" value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPageNumber(1); }} title={t('Show only voyages in this status. Filters on the server across every page.')}>
+              <option value="">{t('All Statuses')}</option>
+              {VOYAGE_STATUSES.map(s => <option key={s} value={s}>{t(s)}</option>)}
+            </select>
             <UserScopeFilter value={userScope} onChange={(id) => { setUserScope(id); setPageNumber(1); }} />
             {table.selected.length > 0 && (
               <button className="btn btn-sm btn-danger" onClick={handleBulkCancel} disabled={deleting} title={t('Cancel every selected voyage and its pending and assigned missions. You confirm first; the records are kept.')}>
@@ -281,7 +288,9 @@ export default function Voyages() {
                 {deleting ? t('Deleting...') : t('Delete Multiple')} ({table.selected.length})
               </button>
             )}
-            <button className="btn btn-primary btn-sm" onClick={() => navigate('/voyages/create')} title={t('Create a voyage: a named batch of missions for one vessel that are dispatched together.')}>+ {t('Voyage')}</button>
+            <AdminOnly>
+              <button className="btn btn-primary btn-sm" onClick={() => navigate('/voyages/create')} title={t('Create a voyage: a named batch of missions for one vessel that are dispatched together.')}>+ {t('Voyage')}</button>
+            </AdminOnly>
           </>
         )}
       />
@@ -321,6 +330,7 @@ export default function Voyages() {
         onRefresh={load}
         refreshTitle="Reload the voyage list from the server now."
         selection={{
+          adminOnly: true,
           isSelected: (v) => table.selected.includes(v.id),
           onToggle: (v) => table.toggleSelect(v.id),
           allSelected: table.allSelected,
@@ -329,7 +339,7 @@ export default function Voyages() {
           rowLabel: () => t('Select this voyage for Cancel Selected or Delete Multiple.'),
         }}
         emptyMessage={t('No voyages match the current filters.')}
-        placeholder={voyages.length > 0 ? undefined : <p className="text-dim">{loading ? t('Loading...') : t('No voyages found.')}</p>}
+        placeholder={voyages.length > 0 || search || statusFilter ? undefined : <p className="text-dim">{loading ? t('Loading...') : t('No voyages found.')}</p>}
       />
     </div>
   );

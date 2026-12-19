@@ -117,6 +117,7 @@ describe('a word with two uses', () => {
   it('is the plain word in English and where a locale has no translation', () => {
     expect(translateText('en', 'Open|verb', words)).toBe('Open');
     expect(translateText('en', 'Open|verb', null)).toBe('Open');
+    expect(translateText('en', 'Needs You|tab', null)).toBe('Needs You');
     expect(translateText('fr', 'Open|verb', words)).toBe('Open');
   });
 
@@ -126,8 +127,9 @@ describe('a word with two uses', () => {
 
   it('is in every language of the shipped catalog', () => {
     const shipped = JSON.parse(readFileSync('../Armada.Core/Resources/i18n/armada.json', 'utf8')) as I18nCatalog;
-    const uses = (locale: string) => [...Object.keys(shipped.locales![locale].phrases ?? {}), ...Object.keys(shipped.locales![locale].terms ?? {})].filter((key) => /\|(verb|noun|work)$/.test(key)).sort();
+    const uses = (locale: string) => [...Object.keys(shipped.locales![locale].phrases ?? {}), ...Object.keys(shipped.locales![locale].terms ?? {})].filter((key) => /\|(verb|noun|work|tab)$/.test(key)).sort();
     expect(uses('de')).toContain('Open|verb');
+    expect(uses('de')).toContain('Needs You|tab');
     for (const locale of Object.keys(shipped.locales!)) expect(uses(locale)).toEqual(uses('de'));
   });
 });

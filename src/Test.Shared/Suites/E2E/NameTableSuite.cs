@@ -297,12 +297,12 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Wake")
             {
                 Word = "wake",
-                Routes = new List<string> { "POST /api/v1/wakes/enumerate", "GET /api/v1/wakes/{id}" },
+                Routes = new List<string> { "POST /api/v1/wakes/enumerate", "GET /api/v1/wakes/{id}", "POST /api/v1/wakes", "POST /api/v1/wakes/{id}/cancel", "GET /api/v1/employees/{id}/next-wake" },
                 // Waking an order is a verb of both concepts.
-                Tools = new List<string> { "armada_submit_wake_outcome", "wake_standing_order" },
-                SocketCommands = new List<string> { "get_wake" },
+                Tools = new List<string> { "armada_submit_wake_outcome", "wake_standing_order", "schedule_wake", "cancel_wake" },
+                SocketCommands = new List<string> { "get_wake", "get_next_wake" },
                 EntityTypes = new List<string> { "wakes" },
-                Commands = new List<string> { "wake list", "wake show" },
+                Commands = new List<string> { "wake list", "wake show", "wake schedule", "wake cancel" },
                 Client = "WakesClient",
                 Events = new List<string> { "wake.changed" },
                 IdPrefix = "wak_"
@@ -340,7 +340,7 @@ namespace Test.Shared.Suites.E2E
                 Commands = new List<string> { "budget list", "budget set", "budget clear" },
                 Client = "BudgetsClient",
                 // Shipped in 1.7.0 for the time budget of a stage, which is another thing; the name stays.
-                Events = new List<string> { "mission.stage_over_budget" },
+                Events = new List<string> { "mission.stage_over_budget", "budget.changed" },
                 IdPrefix = "bdg_"
             },
             new NameTableRow("Hiring")
@@ -384,9 +384,10 @@ namespace Test.Shared.Suites.E2E
                 {
                     "GET /api/v1/executives/templates", "POST /api/v1/executives/preview", "POST /api/v1/executives", "POST /api/v1/executives/enumerate",
                     "GET /api/v1/executives/{id}", "PUT /api/v1/executives/{id}", "DELETE /api/v1/executives/{id}",
-                    "POST /api/v1/executives/{id}/members/enumerate", "PUT /api/v1/executives/{id}/members/{userId}", "DELETE /api/v1/executives/{id}/members/{userId}"
+                    "POST /api/v1/executives/{id}/members/enumerate", "PUT /api/v1/executives/{id}/members/{userId}", "DELETE /api/v1/executives/{id}/members/{userId}",
+                    "GET /api/v1/executives/{id}/readiness"
                 },
-                SocketCommands = new List<string> { "list_executives", "list_executive_templates", "preview_executive", "create_executive", "get_executive", "update_executive", "retire_executive" },
+                SocketCommands = new List<string> { "list_executives", "list_executive_templates", "preview_executive", "create_executive", "get_executive", "update_executive", "retire_executive", "get_executive_readiness" },
                 EntityTypes = new List<string> { "executives" },
                 Tools = new List<string> { "whoami" },
                 Commands = new List<string>
@@ -548,6 +549,7 @@ namespace Test.Shared.Suites.E2E
                 EntityTypes = new List<string> { "registries" },
                 Commands = new List<string> { "registry list", "registry add", "registry update", "registry remove", "registry probe" },
                 Client = "RegistriesClient",
+                Events = new List<string> { "registry.changed" },
                 IdPrefix = "reg_"
             },
             new NameTableRow("Publish intent")
@@ -586,6 +588,7 @@ namespace Test.Shared.Suites.E2E
                 SocketCommands = new List<string> { "list_propagations", "get_propagation", "settle_propagation" },
                 Commands = new List<string> { "release settle" },
                 EntityTypes = new List<string> { "propagations" },
+                Events = new List<string> { "propagation.changed" },
                 Client = "ReleasesClient",
                 IdPrefix = "pgn_"
             },
@@ -596,6 +599,7 @@ namespace Test.Shared.Suites.E2E
                 Tools = new List<string> { "post_outward" },
                 SocketCommands = new List<string> { "list_outward_posts", "get_outward_post" },
                 EntityTypes = new List<string> { "outward_posts" },
+                Events = new List<string> { "outward.changed" },
                 Client = "ReleasesClient",
                 IdPrefix = "owp_"
             },
@@ -775,6 +779,7 @@ namespace Test.Shared.Suites.E2E
                 SocketCommands = new List<string> { "list_authority" },
                 Commands = new List<string> { "authority show", "authority grant", "authority revoke" },
                 Client = "AuthorityClient",
+                Events = new List<string> { "authority.changed" },
                 IdPrefix = "aui_"
             },
             new NameTableRow("Needs You and proposals")

@@ -155,7 +155,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await PostgresqlCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM model_alerts" + where + ";", bind, token).ConfigureAwait(false);
-                List<ModelAlert> rows = await PostgresqlCommandHelper.QueryAsync(conn,
+                List<ModelAlert> rows = total <= query.Offset ? new List<ModelAlert>() : await PostgresqlCommandHelper.QueryAsync(conn,
                     "SELECT * FROM model_alerts" + where + " ORDER BY last_raised_utc DESC, id DESC" + PostgresqlCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
 

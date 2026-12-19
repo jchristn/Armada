@@ -208,6 +208,18 @@ namespace Armada.Core.Services.Localization
         /// <summary>Inbox detail, when no reason is stored.</summary>
         public const string InboxLandingFailedDetail = "The work could not be landed.";
 
+        /// <summary>Inbox detail of work whose merge a person cancelled.</summary>
+        public const string InboxMergeCancelledDetail = "The merge was cancelled. The work waits on branch {{branch}}: retry the landing, or cancel the mission.";
+
+        /// <summary>Inbox title of merges that wait for their remote.</summary>
+        public const string InboxRemoteUnreachable = "The remote of {{vessel}} cannot be reached";
+
+        /// <summary>Inbox detail of merges that wait for their remote.</summary>
+        public const string InboxRemoteUnreachableDetail = "Merges into {{target}} wait in the queue and go on by themselves when it answers. Git said: {{error}}";
+
+        /// <summary>Inbox detail of work whose pull request was closed.</summary>
+        public const string InboxPullRequestClosedDetail = "Pull request {{url}} was closed without merging. Reopen it and retry the landing, retry the landing to open a new one, or cancel the mission.";
+
         /// <summary>Inbox title.</summary>
         public const string InboxFailed = "Failed: {{mission}}";
 
@@ -691,6 +703,12 @@ namespace Armada.Core.Services.Localization
         /// <summary>Why a voyage is not finished: a question is open.</summary>
         public const string StageWaitsForAnswer = "Stage \"{{stage}}\" waits for the answer to a question it raised. Its work is kept, and the answer starts it again.";
 
+        /// <summary>Why a slice waits: its planner answers a finding about the plan.</summary>
+        public const string PlanAnswered = "Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.";
+
+        /// <summary>Why a slice waits: nobody answers the finding about the plan.</summary>
+        public const string PlanUnanswered = "Finding {{finding}} says the plan is wrong. No planner is working on it: answer the finding to let the work go on.";
+
         /// <summary>Why a voyage is not finished: a plan change is open.</summary>
         public const string StageWaitsForPlan = "Stage \"{{stage}}\" waits for a change to the plan. Its work is kept, and the change, or its refusal, starts it again.";
 
@@ -751,6 +769,12 @@ namespace Armada.Core.Services.Localization
         /// <summary>Why a voyage is not finished: a waiting stage needs a person, with the stored reason.</summary>
         public const string StageNeedsPersonWhy = "Stage \"{{stage}}\" needs a person: {{reason}}.";
 
+        /// <summary>Why a voyage is not finished: a freeze holds a stage.</summary>
+        public const string StageFrozen = "Stage \"{{stage}}\" is frozen until a person releases the freeze.";
+
+        /// <summary>Why a voyage is not finished: a freeze holds a stage, with the stored reason.</summary>
+        public const string StageFrozenWhy = "Stage \"{{stage}}\" is frozen: {{reason}}.";
+
         /// <summary>Why a voyage is not finished: a stage waits for capacity.</summary>
         public const string StageWaitsForCapacity = "Stage \"{{stage}}\" is waiting for capacity.";
 
@@ -785,8 +809,9 @@ namespace Armada.Core.Services.Localization
                 [DeploymentApprovalLabel.TitleOnlyTemplate] = DeploymentApprovalLabel.TitleOnlyTemplate,
                 [DeploymentApprovalLabel.UnnamedText] = DeploymentApprovalLabel.UnnamedText
             };
-            foreach (FieldInfo field in typeof(ServerMessages).GetFields(BindingFlags.Public | BindingFlags.Static))
-                if (field.IsLiteral && field.GetRawConstantValue() is string template) templates[template] = template;
+            foreach (Type list in new[] { typeof(ServerMessages), typeof(UpgradeMessages) })
+                foreach (FieldInfo field in list.GetFields(BindingFlags.Public | BindingFlags.Static))
+                    if (field.IsLiteral && field.GetRawConstantValue() is string template) templates[template] = template;
             foreach (string key in UsageSelectionText.Keys)
                 if (key.StartsWith("usageSelection.reason.", StringComparison.Ordinal)) templates[key] = UsageSelectionText.Get(key);
             return new ReadOnlyDictionary<string, string>(templates);

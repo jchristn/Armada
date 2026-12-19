@@ -1786,10 +1786,29 @@ namespace Armada.Core.Settings
 
         /// <summary>
         /// Load settings from a JSON file, or return defaults if file does not exist.
+        /// The file stays as it is, also when an older version wrote it: a client of 2.0, such as <c>armada doctor
+        /// --upgrade-check</c>, reads the file of an Admiral that still runs 1.x, which could not read the names of 2.0.
+        /// The Admiral uses <see cref="LoadAndUpgradeAsync"/>.
         /// </summary>
         /// <param name="path">File path. Defaults to ~/.armada/settings.json.</param>
         /// <returns>Loaded or default settings.</returns>
-        public static async Task<ArmadaSettings> LoadAsync(string? path = null)
+        public static Task<ArmadaSettings> LoadAsync(string? path = null)
+        {
+            return LoadCoreAsync(path, false);
+        }
+
+        /// <summary>
+        /// Load the settings of the Admiral that is starting. A file of an older version is rewritten with the names of
+        /// this one, and a copy of the old file is kept beside it.
+        /// </summary>
+        /// <param name="path">File path. Defaults to ~/.armada/settings.json.</param>
+        /// <returns>Loaded or default settings.</returns>
+        public static Task<ArmadaSettings> LoadAndUpgradeAsync(string? path = null)
+        {
+            return LoadCoreAsync(path, true);
+        }
+
+        private static async Task<ArmadaSettings> LoadCoreAsync(string? path, bool upgradeFile)
         {
             path ??= DefaultSettingsPath;
             bool selectionRecovered = await UsageSelectionSettingsFileStore.RecoverPendingAsync(path).ConfigureAwait(false);
@@ -1815,7 +1834,7 @@ namespace Armada.Core.Settings
                 selectionRecovered |= await UsageSelectionSettingsFileStore.RecoverPendingAsync(path).ConfigureAwait(false);
                 json = await File.ReadAllTextAsync(path).ConfigureAwait(false);
             }
-            json = await SettingsNameMove.MoveFileAsync(path, json).ConfigureAwait(false);
+            if (upgradeFile) json = await SettingsNameMove.MoveFileAsync(path, json).ConfigureAwait(false);
             ArmadaSettings settings = Parse(json);
             settings.UsageSelectionRecoveryPerformed = selectionRecovered;
             settings.SettingsFilePath = path;
@@ -1828,7 +1847,7 @@ namespace Armada.Core.Settings
                 // An Enabled or AllowPtyFallback value the file states is the operator's choice and is kept; only the
                 // revision is stamped (UT-05).
                 settings.UsageCapture.DefaultsRevision = 2;
-                settings.WriteBack(path);
+                if (upgradeFile) settings.WriteBack(path);
             }
             return settings;
         }

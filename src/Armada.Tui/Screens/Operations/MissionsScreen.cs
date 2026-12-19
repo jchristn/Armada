@@ -16,7 +16,7 @@ namespace Armada.Tui.Screens.Operations
 
     /// <summary>
     /// Missions (W3.8, the Missions tab of <c>/missions</c>), the dashboard's Missions page: server paging with the
-    /// status and user-scope filters, the title/status/branch column filters, sortable title, status, and priority,
+    /// status and user-scope filters, the search, sortable title, status, and priority,
     /// multi-select with Delete Selected (purge), the Create Mission dialog, and the row menu (View Detail, Edit,
     /// Restart, Retry Landing, View Diff, View Log, Transition Status, View JSON, Cancel, Purge) plus the cell links
     /// (vessel, captain, voyage) and copy actions. Refreshes on <c>mission.changed</c> and auto-refresh. Not
@@ -43,19 +43,9 @@ namespace Armada.Tui.Screens.Operations
         public SelectField<string> StatusFilter { get; }
 
         /// <summary>
-        /// Title column filter.
+        /// Search in title, branch and ID, over all missions.
         /// </summary>
-        public TextInput TitleFilter { get; }
-
-        /// <summary>
-        /// Status column filter.
-        /// </summary>
-        public TextInput StatusText { get; }
-
-        /// <summary>
-        /// Branch column filter.
-        /// </summary>
-        public TextInput BranchFilter { get; }
+        public TextInput Search { get; }
 
         /// <summary>
         /// User scope filter (admins only).
@@ -82,9 +72,7 @@ namespace Armada.Tui.Screens.Operations
             statuses.AddRange(MissionOps.ListStatuses.Select(s => new SelectOption<string>(s, Tr(s))));
             StatusFilter = SelectFilter("Status", statuses, 16, true);
             UserScope = UserScopeFilter();
-            TitleFilter = TextFilter("Title");
-            StatusText = TextFilter("Status text", 12);
-            BranchFilter = TextFilter("Branch");
+            Search = TextFilter("Search", 24, "Title, branch or ID", true);
 
             Column("title", "Title", m => m.Title, 4, null, m => m.Title);
             Column("id", "ID", m => m.Id, 0, 24);
@@ -138,6 +126,7 @@ namespace Armada.Tui.Screens.Operations
         protected override async Task<GridPage<MissionSummary>> FetchAsync(GridQuery query, CancellationToken token)
         {
             ArmadaPageQuery q = new ArmadaPageQuery(query.Paging);
+            q.With("search", Search.Value.Trim());
             q.With("status", StatusFilter.Value);
             q.With("userId", UserScope?.Value);
             EnumerationResult<MissionSummary>? result = await Context.Client.Missions.ListSummariesAsync(q, token).ConfigureAwait(false);
@@ -146,21 +135,9 @@ namespace Armada.Tui.Screens.Operations
         }
 
         /// <inheritdoc />
-        protected override IEnumerable<MissionSummary> FilterLocal(IEnumerable<MissionSummary> rows)
-        {
-            string title = TitleFilter.Value.Trim();
-            string status = StatusText.Value.Trim();
-            string branch = BranchFilter.Value.Trim();
-            return rows.Where(m =>
-                (title.Length == 0 || (m.Title ?? "").IndexOf(title, StringComparison.OrdinalIgnoreCase) >= 0) &&
-                (status.Length == 0 || m.Status.ToString().IndexOf(status, StringComparison.OrdinalIgnoreCase) >= 0) &&
-                (branch.Length == 0 || (m.BranchName ?? "").IndexOf(branch, StringComparison.OrdinalIgnoreCase) >= 0));
-        }
-
-        /// <inheritdoc />
         protected override void OnLoaded(IReadOnlyList<MissionSummary> rows)
         {
-            Grid.EmptyText = rows.Count == 0 ? "No missions found." : "No missions match the current filters.";
+            Grid.EmptyText = String.IsNullOrWhiteSpace(Search.Value) && String.IsNullOrEmpty(StatusFilter.Value) ? "No missions found." : "No missions match the current filters.";
         }
 
         /// <inheritdoc />

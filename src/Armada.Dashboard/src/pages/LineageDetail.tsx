@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ApiError, apiErrorMessage, closeLineage, getLineage } from 'armada-ai-client';
 import type { LineageDetail as Detail } from 'armada-ai-client/types/models';
 import ArtifactsCard from '../components/artifacts/ArtifactsCard';
+import ChatLinksCard from '../components/chat/ChatLinksCard';
 import LineageFeedbackSections from '../components/lineages/LineageFeedbackSections';
 import LineageTimelineChart from '../components/lineages/LineageTimelineChart';
 import PlaceFreezeDialog from '../components/freezes/PlaceFreezeDialog';
@@ -18,7 +19,7 @@ import { useNotifications } from '../context/NotificationContext';
 import { GUARD_ACTION_TEXT, guardTripText } from '../lib/guards';
 import { FREEZES_PATH } from '../lib/freezes';
 import { lineageLogsUrl, traceUrl } from '../lib/observability';
-import { lineageHref, LINEAGES_PATH, lineageSteps, ROOT_KIND_TEXT, rootHref, type LineageStep } from '../lib/lineages';
+import { lineageHref, LINEAGES_PATH, lineageSteps, lineageTitle, ROOT_KIND_TEXT, rootHref, type LineageStep } from '../lib/lineages';
 import { useEmployeeNames } from '../lib/useEmployeeNames';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { useUserNames } from '../lib/useUserNames';
@@ -66,7 +67,6 @@ export default function LineageDetail() {
   const trace = traceUrl(lineage.traceParent, lineage.createdUtc, lineage.closedUtc);
   const person = (userId: string | null) => userName(userId) ?? userId ?? '';
 
-  // What started it and who reads better than an ID, which the breadcrumb already shows.
   const starters = lineage.people.map((entry) => person(entry.userId)).filter(Boolean).join(', ');
   const rootTitle = t(ROOT_KIND_TEXT[lineage.rootKind] ?? lineage.rootKind) + (starters ? `: ${starters}` : '');
 
@@ -88,13 +88,13 @@ export default function LineageDetail() {
       const { mission } = step;
       return <><strong>{t('Mission')}</strong> <Link to={`/missions/${encodeURIComponent(mission.id)}`}>{mission.title || mission.id}</Link> <StatusBadge status={mission.status} />{mission.employeeId && <EmployeeRef name={employeeName(mission.employeeId) ?? mission.employeeId} id={mission.employeeId} />}</>;
     }
-    if (step.kind === 'caused') return <><strong>{t('Started more work')}</strong> <Link to={lineageHref(step.lineage.id)}>{step.lineage.id}</Link> <StatusBadge status={step.lineage.state} /></>;
+    if (step.kind === 'caused') return <><strong>{t('Started more work')}</strong> <Link to={lineageHref(step.lineage.id)}>{lineageTitle(step.lineage, t)}</Link> <StatusBadge status={step.lineage.state} /></>;
     return <><strong>{t('Stopped by a limit')}</strong> <span>{guardTripText(t, step.event, (value) => value.toLocaleString(locale))} {t(GUARD_ACTION_TEXT[step.event.action] ?? step.event.action)}.</span></>;
   }
 
   return (
     <div>
-      <PageHeader breadcrumb={breadcrumb} title={rootTitle} subtitle={t('Everything that one piece of work caused, from its start.')}
+      <PageHeader breadcrumb={breadcrumb} title={lineageTitle(lineage, t)} subtitle={t('Everything that one piece of work caused, from its start.')}
         actions={(
           <>
             {canFreeze && <button type="button" className="btn btn-sm btn-danger" onClick={() => setFreezing(true)}>{t('Freeze')}</button>}
@@ -105,6 +105,7 @@ export default function LineageDetail() {
       <div className="card lineage-facts">
         <dl className="approval-facts">
           <div><dt>{t('Status')}</dt><dd><StatusBadge status={lineage.state} /></dd></div>
+          <div><dt>{t('Started by')}</dt><dd>{start ? <Link to={start}>{rootTitle}</Link> : rootTitle}</dd></div>
           <div><dt>{t('Executive')}</dt><dd><EmployeeRef name={employeeName(lineage.rootEmployeeId) ?? lineage.rootEmployeeId} id={lineage.rootEmployeeId} empty={t('None, a person sent it directly')} /></dd></div>
           <div><dt>{t('Work so far')}</dt><dd>{t('{missions, plural, one {# mission} other {# missions}}, {turns, plural, one {# answer} other {# answers}}, {lineages, plural, one {# lineage} other {# lineages}}', { missions: rootTotals.missions, turns: rootTotals.turns, lineages: rootTotals.lineages })}</dd></div>
           {lineage.causedByLineageId && <div><dt>{t('Caused by')}</dt><dd><Link to={lineageHref(lineage.causedByLineageId)}>{lineage.causedByLineageId}</Link></dd></div>}
@@ -116,6 +117,7 @@ export default function LineageDetail() {
         </dl>
       </div>
       <ArtifactsCard of={{ lineageId: lineage.id }} />
+      <ChatLinksCard lineage={{ id: lineage.id, name: lineageTitle(lineage, t) }} />
       <LineageTimelineChart lineageId={lineage.id} />
       <LineageFeedbackSections detail={detail} people={starters} />
       <h3>{t('Step by step')}</h3>

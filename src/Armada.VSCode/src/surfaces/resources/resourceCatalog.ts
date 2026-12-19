@@ -12,6 +12,7 @@ import type { FailureCause, Harbor, Objective, UsageCost } from 'armada-ai-clien
 import { listAll } from 'armada-ai-client/paging';
 import { CreateField, ResourceRecord, ResourceSpec, rowsOf } from './resourceSpec';
 import { buildObjectivePlanningPrompt } from '@dashboard/lib/backlogUtils';
+import { canRollBackDeployment, canVerifyDeployment } from '@dashboard/lib/deploymentActs';
 import { buildHistoryTimelineQuery } from '@dashboard/lib/historyExport';
 import * as host from '../../transport/hostClient';
 import { HOST_PLATFORM_LABELS, LOGIN_MODE_TEXT, runtimeLabel } from '@dashboard/lib/runtimeLogins';
@@ -468,8 +469,8 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       actions: [
         { label: 'Approve', when: (r) => /pending|approval/i.test(str(r, 'status')), run: async (r) => { const c = await comment(t('Approve deployment')); return c === undefined ? undefined : api.approveDeployment(id(r), c || null); } },
         { label: 'Deny', when: (r) => /pending|approval/i.test(str(r, 'status')), run: async (r) => { const c = await comment(t('Deny deployment')); return c === undefined ? undefined : api.denyDeployment(id(r), c || null); } },
-        { label: 'Verify', run: (r) => api.verifyDeployment(id(r)) },
-        { label: 'Roll Back', confirm: (r) => tf('Roll back "{{title}}"?', { title: str(r, 'title') || id(r) }), run: (r) => api.rollbackDeployment(id(r)) },
+        { label: 'Verify', when: (r) => canVerifyDeployment(str(r, 'status')), run: (r) => api.verifyDeployment(id(r)) },
+        { label: 'Roll Back', when: (r) => canRollBackDeployment(str(r, 'status')), confirm: (r) => tf('Roll back "{{title}}"?', { title: str(r, 'title') || id(r) }), run: (r) => api.rollbackDeployment(id(r)) },
       ],
       route: (r) => `/deployments/${id(r)}`,
     },

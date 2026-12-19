@@ -81,7 +81,8 @@ namespace Armada.Core.Services
         #region Public-Methods
 
         /// <summary>
-        /// The page of an order, for the links of an item, a push and a notification.
+        /// The page of an order, for the links of an item, a push and a notification. An order without an id stands for a
+        /// one-time wake, whose page is the wake's.
         /// </summary>
         /// <param name="order">The order.</param>
         /// <returns>The path.</returns>
@@ -89,6 +90,7 @@ namespace Armada.Core.Services
         public static string HrefOf(StandingOrder order)
         {
             ArgumentNullException.ThrowIfNull(order);
+            if (String.IsNullOrEmpty(order.Id)) return "/wakes/" + Uri.EscapeDataString(order.LastWakeId ?? "");
             return "/standing-orders/" + Uri.EscapeDataString(order.Id);
         }
 
@@ -104,7 +106,8 @@ namespace Armada.Core.Services
                 Push?.OnWakeAttention(order, wake, name);
                 if (Notifications != null)
                 {
-                    string title = name + " needs a person: " + (wake.Condition ?? wake.Summary ?? order.Definition.Title);
+                    // What was said in a person's conversation stays out of the endpoints of the tenant.
+                    string title = name + " needs a person: " + (wake.ConversationId != null ? "a wake it asked for" : wake.Condition ?? wake.Summary ?? order.Definition.Title);
                     await Notifications.RaiseAsync(new NotificationOccurrence
                     {
                         TenantId = order.TenantId,

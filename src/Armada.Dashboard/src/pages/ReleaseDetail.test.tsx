@@ -99,11 +99,21 @@ describe('ReleaseDetail GitHub pull requests', () => {
     for (const fn of [listCheckRuns, listDeployments, listObjectives, listVessels, listVoyages, listWorkflowProfiles]) {
       vi.mocked(fn).mockResolvedValue(page as never);
     }
+    vi.mocked(listVessels).mockResolvedValue({ ...(page as object), objects: [{ id: 'vsl_1', name: 'repo', repoUrl: 'https://github.com/org/repo.git' }] } as never);
     vi.mocked(getRelease).mockResolvedValue({
-      id: 'rel_2', tenantId: 'default', userId: null, vesselId: null, workflowProfileId: null, title: 'v2', version: '2.0.0', tagName: null,
+      id: 'rel_2', tenantId: 'default', userId: null, vesselId: 'vsl_1', workflowProfileId: null, title: 'v2', version: '2.0.0', tagName: null,
       summary: null, notes: null, status: 'Draft', voyageIds: [], missionIds: [], checkRunIds: [], artifacts: [],
       createdUtc: '2026-10-01T00:00:00Z', lastUpdateUtc: '2026-10-01T00:00:00Z', publishedUtc: null,
     } as never);
+  });
+
+  it('asks nothing and shows no pull requests for a repository that is not on GitHub', async () => {
+    vi.mocked(getReleaseGitHubPullRequests).mockReset();
+    vi.mocked(listVessels).mockResolvedValue({ ...(page as object), objects: [{ id: 'vsl_1', name: 'repo', repoUrl: '/srv/repos/repo.git' }] } as never);
+    render(<MemoryRouter initialEntries={['/releases/rel_2']}><Routes><Route path="/releases/:id" element={<ReleaseDetail />} /></Routes></MemoryRouter>);
+    expect(await screen.findByDisplayValue('v2')).toBeTruthy();
+    expect(vi.mocked(getReleaseGitHubPullRequests)).not.toHaveBeenCalled();
+    expect(screen.queryByText('GitHub Pull Requests')).toBeNull();
   });
 
   it('reads one page at a time and loads the next page on demand until no page is left', async () => {

@@ -103,6 +103,8 @@ namespace Armada.Helm.Commands
                 foreach (ConversationMessage message in await ReadAfterAsync(conversationId, messageId).ConfigureAwait(false))
                 {
                     if (followed.Any(m => m.Id == message.Id) || message.Role == ConversationMessageRoleEnum.User) continue;
+                    // The reply is there from the start of the turn, empty until it is written.
+                    if (message.Kind == ConversationMessageKindEnum.Text && message.Proposal == null && String.IsNullOrWhiteSpace(message.ContentText)) continue;
                     followed.Add(message);
                     if (printFor != null) Write(message, printFor);
                 }

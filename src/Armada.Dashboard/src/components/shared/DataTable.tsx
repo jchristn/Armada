@@ -1,4 +1,5 @@
 import { Fragment, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useIsMember } from '../../context/MemberContext';
 import { useLocale } from '../../context/LocaleContext';
 import { isGeneratedTitle } from '../../i18n/tooltipBackfill';
 import { useColumnVisibility } from '../../lib/useColumnVisibility';
@@ -58,6 +59,8 @@ export interface DataTableSort {
 }
 
 export interface DataTableSelection<T> {
+  /** The actions on the chosen rows need administrator rights, so a member gets no boxes to tick. */
+  adminOnly?: boolean;
   isSelected: (row: T) => boolean;
   onToggle: (row: T) => void;
   allSelected: boolean;
@@ -153,11 +156,13 @@ function sortIndicator(active: boolean, dir: 'asc' | 'desc'): string {
  */
 export default function DataTable<T>(props: DataTableProps<T>) {
   const {
-    tableKey, columns, rows, rowKey, onRowClick, isRowClickable, rowClassName, rowTitle, renderRowDetail, selection, sort,
+    tableKey, columns, rows, rowKey, onRowClick, isRowClickable, rowClassName, rowTitle, renderRowDetail, selection: offered, sort,
     emptyMessage, placeholder, pagination, recordCount, autoRefresh, onRefresh, refreshTitle, toolbarExtra,
     columnsVersion = 0, className, wrapClassName, ariaLabel, busy: busyProp, loading = false,
   } = props;
   const { t } = useLocale();
+  const member = useIsMember();
+  const selection = offered?.adminOnly && member ? undefined : offered;
   const tableRef = useRef<HTMLTableElement>(null);
   // After every render: cell contents may change without the row set changing (live refresh).
   useLayoutEffect(() => { syncNameTitles(tableRef.current); });

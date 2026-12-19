@@ -85,6 +85,14 @@ namespace Test.Shared.Suites.Services
             ArgumentException refused = await RefusedAsync(() => composer.ComposeAsync(fx.Admin, Request(DutyEnum.Build))).ConfigureAwait(false);
             AssertContains("nothing verifying it", refused.Message);
 
+            // Hired employees with names of their own and no duty in the request, as the dashboard sends them.
+            fx.Builder.Duties = new List<DutyEnum> { DutyEnum.Build };
+            await fx.Db.Employees.UpdateAsync(fx.Builder).ConfigureAwait(false);
+            PipelineComposeRequest hired = new PipelineComposeRequest { Stages = new List<PipelineStage> { new PipelineStage { Order = 1, EmployeeName = fx.Builder.Name, EmployeeId = fx.Builder.Id }, new PipelineStage { Order = 2, EmployeeName = "Judge" } } };
+            PipelineComposition byName = await composer.PreviewAsync(fx.Admin, hired).ConfigureAwait(false);
+            AssertTrue(byName.Valid, PipelineComposer.Describe(byName.Findings));
+            AssertEqual(DutyEnum.Build, byName.Pipeline!.Stages[0].Duty);
+
             PipelineComposition composition = await composer.ComposeAsync(fx.RunOf(fx.Vp), Request(DutyEnum.Build, DutyEnum.Judge)).ConfigureAwait(false);
             AssertTrue(composition.Stored, "stored");
             Pipeline stored = (await fx.Db.Pipelines.ReadAsync(composition.Pipeline!.Id).ConfigureAwait(false))!;

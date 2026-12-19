@@ -1,6 +1,6 @@
 /*
  * One /ws connection per Admiral, shared by every surface. It uses the dashboard's ArmadaSocket (subscribe on open,
- * reconnect on close) with the extension's own reconnect backoff (5 s doubling to 300 s), and while the socket is down
+ * reconnect on close) with longer pauses (up to 5 s doubling to 300 s), and while the socket is down
  * it ticks a polling timer so subscribers can reload. Subscribers never open sockets of their own. No `vscode` import.
  */
 
@@ -39,6 +39,8 @@ export interface EventBusOptions {
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
   maxReconnectMs?: number;
+  random?: () => number;
+  now?: () => number;
   /** Diagnostics (mode changes); never receives the token. */
   log?: (line: string) => void;
 }
@@ -55,7 +57,6 @@ export class ArmadaEventBus {
   private readonly _ModeListeners = new Set<Listener<LiveMode>>();
   private _Socket: ArmadaSocket | undefined;
   private _PollTimer: unknown;
-  private _ReconnectDelayMs = RECONNECT_INITIAL_MS;
   private _Mode: LiveMode = 'stopped';
   private _Detail = '';
   private _Received = 0;
@@ -121,7 +122,6 @@ export class ArmadaEventBus {
       this.startPolling(err instanceof Error ? err.message : String(err));
       return;
     }
-    this._ReconnectDelayMs = RECONNECT_INITIAL_MS;
     this.setMode('connecting', '');
     const socket = new ArmadaSocket({
       url: () => url,
@@ -129,13 +129,15 @@ export class ArmadaEventBus {
       onMessage: (data) => this.deliver(data),
       onStatus: (connected) => this.onStatus(socket, connected),
       onReconnected: () => this.emitPoll(),
-      // ArmadaSocket's own backoff is 1 s to 30 s for a browser tab; the extension keeps its gentler 5 s to 300 s.
-      schedule: (fn) => {
+      // The extension polls while the socket is down, so it returns more gently than a browser tab.
+      reconnectBaseMs: RECONNECT_INITIAL_MS,
+      reconnectMaxMs: this._Options.maxReconnectMs ?? RECONNECT_MAX_MS,
+      random: this._Options.random,
+      now: this._Options.now,
+      schedule: (fn, ms) => {
         // A reconnect is only scheduled while the socket is down (also when opening it threw), so poll meanwhile.
         if (this._Socket === socket && this._Mode !== 'polling') this.startPolling('WebSocket unavailable; reconnecting');
-        const delay = this._ReconnectDelayMs;
-        this._ReconnectDelayMs = Math.min(this._ReconnectDelayMs * 2, this._Options.maxReconnectMs ?? RECONNECT_MAX_MS);
-        return this._SetTimer(fn, delay);
+        return this._SetTimer(fn, ms);
       },
       cancel: (handle) => this._ClearTimer(handle),
     });
@@ -183,7 +185,6 @@ export class ArmadaEventBus {
   private onStatus(socket: ArmadaSocket, connected: boolean): void {
     if (this._Socket !== socket) return;
     if (connected) {
-      this._ReconnectDelayMs = RECONNECT_INITIAL_MS;
       this.stopPolling();
       this.setMode('websocket', '');
     } else {

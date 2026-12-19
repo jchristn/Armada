@@ -17,6 +17,9 @@ namespace Armada.Core.Models
         /// <summary>Completion whose checks are not over, keyed by mission id.</summary>
         public const string Completion = "Completion";
 
+        /// <summary>Remote that git cannot reach, keyed by the host and path of the repository.</summary>
+        public const string RemoteOutage = "RemoteOutage";
+
         /// <summary>Decided finding whose review still has to go on, keyed by finding id.</summary>
         public const string DecidedReview = "DecidedReview";
     }

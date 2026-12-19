@@ -123,7 +123,7 @@ namespace Armada.Server
 
             // Load settings
             string settingsPath = Path.Combine(Constants.DefaultDataDirectory, "settings.json");
-            _Settings = await ArmadaSettings.LoadAsync(settingsPath).ConfigureAwait(false);
+            _Settings = await ArmadaSettings.LoadAndUpgradeAsync(settingsPath).ConfigureAwait(false);
 
             // Initialize directories
             _Settings.InitializeDirectories();

@@ -7,7 +7,7 @@ import {
 import { listAll } from 'armada-ai-client/paging';
 import type { EmployeeOverride, EmployeePromptPreview, ProjectProfile, ProjectProfileValidationResult } from 'armada-ai-client/types/models';
 import { blankEmployeeOverride, KNOWN_EMPLOYEES } from '@dashboard/lib/configuration';
-import { ActionBar, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
+import { ActionBar, DangerActions, DetailBody, DetailHeader, DetailPending, Field, FieldCard, JsonSheet, TextBlock } from '../../components/resource/DetailParts';
 import { FormSheet, str } from '../../components/resource/FormSheet';
 import { ResourceRow, useConfirm } from '../../components/resource/ResourceRow';
 import { resourceStyles } from '../../components/resource/styles';
@@ -125,7 +125,6 @@ export function ProjectProfileDetailView({ id, embedded, onDeleted, onChanged }:
         <Button label={t('Validate')} variant="secondary" style={resourceStyles.action} onPress={() => void validate()} testID="project-validate" />
         <Button label={t('Preview')} variant="secondary" style={resourceStyles.action} onPress={() => setPreviewOpen(true)} testID="project-preview" />
         <Button label={t('View JSON')} variant="ghost" style={resourceStyles.action} onPress={() => setJsonOpen(true)} />
-        {canManage ? <Button label={t('Delete')} variant="danger" style={resourceStyles.action} onPress={remove} /> : null}
       </ActionBar>
       {validation ? (
         <FieldCard title={t('Validation')} testID="project-validation">
@@ -219,6 +218,7 @@ export function ProjectProfileDetailView({ id, embedded, onDeleted, onChanged }:
           }
         }}
       />
+      {canManage ? <DangerActions><Button label={t('Delete')} variant="dangerQuiet" style={resourceStyles.action} onPress={remove} /></DangerActions> : null}
       <JsonSheet open={jsonOpen} title={p.name} data={p} onClose={() => setJsonOpen(false)} />
       {dialog}
     </DetailBody>

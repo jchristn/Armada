@@ -68,10 +68,10 @@ namespace Armada.Core.Services
         }
 
         /// <inheritdoc />
-        internal async Task<Mission> ApproveReviewAsync(string missionId, string? reviewedByUserId, string? comment = null, bool conditional = false, CancellationToken token = default)
+        internal async Task<Mission> ApproveReviewAsync(string missionId, string? reviewedByUserId, string? comment = null, bool conditional = false, DateTime? seenReviewUtc = null, CancellationToken token = default)
         {
             await _ReviewDecisionGate.WaitAsync(token).ConfigureAwait(false);
-            try { return await ApproveReviewCoreAsync(missionId, reviewedByUserId, comment, conditional, token).ConfigureAwait(false); }
+            try { return await ApproveReviewCoreAsync(missionId, reviewedByUserId, comment, conditional, seenReviewUtc, token).ConfigureAwait(false); }
             finally { _ReviewDecisionGate.Release(); }
         }
 
@@ -175,10 +175,10 @@ namespace Armada.Core.Services
         }
 
         /// <inheritdoc />
-        internal async Task<Mission> DenyReviewAsync(string missionId, string? reviewedByUserId, string? comment = null, ReviewDenyActionEnum? actionOverride = null, CancellationToken token = default)
+        internal async Task<Mission> DenyReviewAsync(string missionId, string? reviewedByUserId, string? comment = null, ReviewDenyActionEnum? actionOverride = null, DateTime? seenReviewUtc = null, CancellationToken token = default)
         {
             await _ReviewDecisionGate.WaitAsync(token).ConfigureAwait(false);
-            try { return await DenyReviewCoreAsync(missionId, reviewedByUserId, comment, actionOverride, token).ConfigureAwait(false); }
+            try { return await DenyReviewCoreAsync(missionId, reviewedByUserId, comment, actionOverride, seenReviewUtc, token).ConfigureAwait(false); }
             finally { _ReviewDecisionGate.Release(); }
         }
 
@@ -196,6 +196,14 @@ namespace Armada.Core.Services
             }
 
             return mission;
+        }
+
+        // Somebody else sent the stage back meanwhile, and what waits now is another result under the same mission.
+        private static void RequireSameReview(Mission mission, DateTime? seenReviewUtc)
+        {
+            if (seenReviewUtc == null || mission.ReviewRequestedUtc == null) return;
+            if ((mission.ReviewRequestedUtc.Value.ToUniversalTime() - seenReviewUtc.Value.ToUniversalTime()).Duration() < TimeSpan.FromMilliseconds(1)) return;
+            throw new OrganizationRefusedException("Stale", "The stage ran again since you opened it, so your answer was not applied. Read the new result, then decide.");
         }
 
         private async Task<Dock?> ReadMissionDockAsync(Mission mission, CancellationToken token)
@@ -250,11 +258,12 @@ namespace Armada.Core.Services
             }
         }
 
-        private async Task<Mission> ApproveReviewCoreAsync(string missionId, string? reviewedByUserId, string? comment = null, bool conditional = false, CancellationToken token = default)
+        private async Task<Mission> ApproveReviewCoreAsync(string missionId, string? reviewedByUserId, string? comment = null, bool conditional = false, DateTime? seenReviewUtc = null, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(missionId)) throw new ArgumentNullException(nameof(missionId));
 
             Mission mission = await RequireReviewMissionAsync(missionId, token).ConfigureAwait(false);
+            RequireSameReview(mission, seenReviewUtc);
             if (reviewedByUserId != null && mission.ReviewDeadlineUtc <= DateTime.UtcNow && await _Context.StageCompletionHandler.ReadApprovalOptionsAsync(mission, token).ConfigureAwait(false) != null)
                 throw new InvalidOperationException("The approval timer has expired; its configured default answer applies.");
             bool hasDependentPipelineStages = await _Context.ArchitectFanOutService.HasDependentPipelineStages(mission.VoyageId, mission.Id, token).ConfigureAwait(false);
@@ -493,11 +502,12 @@ namespace Armada.Core.Services
             mission.LastUpdateUtc = DateTime.UtcNow;
         }
 
-        private async Task<Mission> DenyReviewCoreAsync(string missionId, string? reviewedByUserId, string? comment = null, ReviewDenyActionEnum? actionOverride = null, CancellationToken token = default)
+        private async Task<Mission> DenyReviewCoreAsync(string missionId, string? reviewedByUserId, string? comment = null, ReviewDenyActionEnum? actionOverride = null, DateTime? seenReviewUtc = null, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(missionId)) throw new ArgumentNullException(nameof(missionId));
 
             Mission mission = await RequireReviewMissionAsync(missionId, token).ConfigureAwait(false);
+            RequireSameReview(mission, seenReviewUtc);
             if (reviewedByUserId != null && mission.ReviewDeadlineUtc <= DateTime.UtcNow && await _Context.StageCompletionHandler.ReadApprovalOptionsAsync(mission, token).ConfigureAwait(false) != null)
                 throw new InvalidOperationException("The approval timer has expired; its configured default answer applies.");
             Dock? dock = await ReadMissionDockAsync(mission, token).ConfigureAwait(false);

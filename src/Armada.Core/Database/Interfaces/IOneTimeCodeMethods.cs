@@ -1,6 +1,7 @@
 namespace Armada.Core.Database.Interfaces
 {
     using System;
+    using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
@@ -36,6 +37,16 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>The code, or null when it does not exist, is of another kind, expired or was used.</returns>
         Task<OneTimeCode?> RedeemAsync(string codeHash, OneTimeCodeKindEnum kind, DateTime nowUtc, CancellationToken token = default);
+
+        /// <summary>
+        /// Read a user's unused codes of a kind that have a time limit and are still within it.
+        /// </summary>
+        /// <param name="userId">User.</param>
+        /// <param name="kind">Kind.</param>
+        /// <param name="nowUtc">Current time.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The codes.</returns>
+        Task<List<OneTimeCode>> EnumerateRunningAsync(string userId, OneTimeCodeKindEnum kind, DateTime nowUtc, CancellationToken token = default);
 
         /// <summary>
         /// Delete a user's unused codes of a kind.

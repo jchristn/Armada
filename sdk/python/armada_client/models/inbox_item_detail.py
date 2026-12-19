@@ -10,6 +10,7 @@ from ..types import UNSET, Unset
 from ..wire import camel_names
 
 if TYPE_CHECKING:
+    from ..models.already_answered_detail import AlreadyAnsweredDetail
     from ..models.dispute import Dispute
     from ..models.escalation import Escalation
     from ..models.inbox_option import InboxOption
@@ -25,6 +26,7 @@ _WIRE_NAMES = camel_names(
     "Proposal",
     "Escalation",
     "Dispute",
+    "Answered",
     "WaitingPeerName",
 )
 
@@ -39,6 +41,7 @@ class InboxItemDetail:
         proposal (None | Proposal | Unset):
         escalation (Escalation | None | Unset):
         dispute (Dispute | None | Unset):
+        answered (AlreadyAnsweredDetail | None | Unset):
         waiting_peer_name (None | str | Unset):
     """
 
@@ -48,10 +51,12 @@ class InboxItemDetail:
     proposal: None | Proposal | Unset = UNSET
     escalation: Escalation | None | Unset = UNSET
     dispute: Dispute | None | Unset = UNSET
+    answered: AlreadyAnsweredDetail | None | Unset = UNSET
     waiting_peer_name: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.already_answered_detail import AlreadyAnsweredDetail  # noqa: PLC0415
         from ..models.dispute import Dispute  # noqa: PLC0415
         from ..models.escalation import Escalation  # noqa: PLC0415
         from ..models.proposal import Proposal  # noqa: PLC0415
@@ -89,6 +94,14 @@ class InboxItemDetail:
         else:
             dispute = self.dispute
 
+        answered: dict[str, Any] | None | Unset
+        if isinstance(self.answered, Unset):
+            answered = UNSET
+        elif isinstance(self.answered, AlreadyAnsweredDetail):
+            answered = self.answered.to_dict()
+        else:
+            answered = self.answered
+
         waiting_peer_name: None | str | Unset
         if isinstance(self.waiting_peer_name, Unset):
             waiting_peer_name = UNSET
@@ -110,6 +123,8 @@ class InboxItemDetail:
             field_dict["Escalation"] = escalation
         if dispute is not UNSET:
             field_dict["Dispute"] = dispute
+        if answered is not UNSET:
+            field_dict["Answered"] = answered
         if waiting_peer_name is not UNSET:
             field_dict["WaitingPeerName"] = waiting_peer_name
 
@@ -117,6 +132,7 @@ class InboxItemDetail:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.already_answered_detail import AlreadyAnsweredDetail  # noqa: PLC0415
         from ..models.dispute import Dispute  # noqa: PLC0415
         from ..models.escalation import Escalation  # noqa: PLC0415
         from ..models.inbox_option import InboxOption  # noqa: PLC0415
@@ -185,6 +201,23 @@ class InboxItemDetail:
 
         dispute = _parse_dispute(d.pop("Dispute", UNSET))
 
+        def _parse_answered(data: object) -> AlreadyAnsweredDetail | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                answered_type_0 = AlreadyAnsweredDetail.from_dict(data)
+
+                return answered_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(AlreadyAnsweredDetail | None | Unset, data)
+
+        answered = _parse_answered(d.pop("Answered", UNSET))
+
         def _parse_waiting_peer_name(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -201,6 +234,7 @@ class InboxItemDetail:
             proposal=proposal,
             escalation=escalation,
             dispute=dispute,
+            answered=answered,
             waiting_peer_name=waiting_peer_name,
         )
 

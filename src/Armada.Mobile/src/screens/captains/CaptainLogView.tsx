@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { getCaptainLog } from 'armada-ai-client';
 import type { FormattedLogEntry } from 'armada-ai-client/types/models';
@@ -19,7 +19,7 @@ const LOG_LINES = 500;
 export function CaptainLogView({ captainId }: { captainId: string }) {
   const { t } = useLocale();
   const { colors } = useTheme();
-  const { subscribe } = useSocket();
+  const { subscribe, reconnectCount } = useSocket();
   const [shown, setShown] = useState(false);
   const [readable, setReadable] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -49,6 +49,13 @@ export function CaptainLogView({ captainId }: { captainId: string }) {
       if (msg.type === 'captain.changed') void load(readable);
     });
   }, [shown, subscribe, captainId, load, readable]);
+
+  const firstReconnectCount = useRef(reconnectCount);
+  useEffect(() => {
+    if (!shown || reconnectCount === firstReconnectCount.current) return;
+    firstReconnectCount.current = reconnectCount;
+    void load(readable);
+  }, [shown, reconnectCount, load, readable]);
 
   if (!shown) {
     return (

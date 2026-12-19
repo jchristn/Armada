@@ -2,7 +2,7 @@
 
 **Version:** 1.0.0
 
-This guide covers the remote-control tunnel and the `Armada.Proxy` service shipped in Armada 1.0.0.
+This guide covers the remote-control tunnel and the `Armada.Proxy` service.
 
 For a step-by-step operator setup path, see [REMOTE_MGMT.md](REMOTE_MGMT.md).
 
@@ -10,7 +10,7 @@ For a step-by-step operator setup path, see [REMOTE_MGMT.md](REMOTE_MGMT.md).
 
 ## Scope
 
-Armada 1.0.0 includes:
+Armada includes:
 
 - the Armada-side outbound websocket tunnel client
 - remote tunnel configuration in Armada settings and the dashboard's Server page
@@ -27,7 +27,7 @@ Still not included:
 - persistent proxy storage
 - chunked or streamed relay bodies for dashboard traffic (a relayed request or response body is capped at 8 MiB)
 
-Treat the current proxy as an implementation-stage operator service, not a hardened public SaaS surface.
+Treat the proxy as a service for people you know, not as a hardened public SaaS surface.
 
 ---
 
@@ -318,6 +318,7 @@ The Admiral serves only the generic relay methods over the tunnel:
 - `armada.http.request` (dashboard REST traffic for `/api/v1/*`)
 - `armada.ws.open`, `armada.ws.message`, `armada.ws.close` (the dashboard `/ws` WebSocket)
 - `armada.a2a.request`, `armada.a2a.cancel` and `armada.a2a.published` (A2A callers, from 2.0.0)
+- `armada.chat.bots` (which Teams bots a call may be for, from 2.0.0)
 
 The older feature-specific methods (`armada.instance.*`, `armada.fleets.list`, `armada.mission.create`, and the rest)
 were removed; any other method returns `404` with error code `unsupported_method`. See

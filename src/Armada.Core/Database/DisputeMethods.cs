@@ -75,7 +75,7 @@ namespace Armada.Core.Database
             ScopedEnumerationSqlQuery sql = ScopedEnumerationQueryBuilder.Build(query, tenant, false, conditions);
             sql.Parameters.AddRange(parameters);
             long total = await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM disputes" + sql.Where + ";", cmd => SqlParameterBinder.Bind(_Sql, cmd, sql.Parameters), token).ConfigureAwait(false);
-            List<Dispute> page = await _Sql.QueryAsync("SELECT " + _Columns + " FROM disputes" + sql.Where + sql.OrderBy + _Sql.Page(query.Offset, query.Limit) + ";",
+            List<Dispute> page = total <= query.Offset ? new List<Dispute>() : await _Sql.QueryAsync("SELECT " + _Columns + " FROM disputes" + sql.Where + sql.OrderBy + _Sql.Page(query.Offset, query.Limit) + ";",
                 cmd => SqlParameterBinder.Bind(_Sql, cmd, sql.Parameters), Map, token).ConfigureAwait(false);
             return EnumerationResult<Dispute>.Create(query, page, total);
         }

@@ -14,7 +14,7 @@ captain answers a turn.
 Armada creates Ask Armada for each tenant on the first start of 2.0.0, and for a new tenant when the tenant is created. The
 built-in employees sit under it in the [organization tree](EMPLOYEES.md#the-organization-tree). It cannot be retired.
 
-After an upgrade it has no owner and holds no authority. That means three things:
+After an upgrade it has no owner and holds no authority. Until somebody changes that:
 
 - Everyone in the tenant may talk to it.
 - Every act that is not a read becomes a proposal, which the person who asked approves if their own role covers the act.
@@ -59,6 +59,22 @@ The captain must run on a runtime that can hold a tool call for approval: Claude
 OpenCode, pi or an API endpoint. Antigravity and Custom captains cannot, so a conversation that names one is refused with a
 message that says so. `armada doctor` warns, under **Executive Captains**, about an executive that has no captain it can use.
 
+A turn runs for the person who writes, so it may use a captain that belongs to nobody, to that person, or to the executive's
+owner. The built-in Ask Armada has no owner: a member without a captain of their own gets no answer from it while every
+captain belongs to somebody else. An administrator changes that with an executive that the administrator owns: its members are
+answered by the owner's captains (see [Owners and members](#owners-and-members)).
+
+The conversation says this before a message is sent (`GET /api/v1/executives/{id}/readiness`):
+
+| State | What the person reads |
+|---|---|
+| `NoCaptain` | Nobody can answer, and who can change it. An administrator gets a link to Captains |
+| `SignedOut` | The login of the captain is signed out or turned off, and who can sign it in |
+| `Paused` | The captain is paused, and until when. The message is answered after that |
+| `Busy` | Every captain is at work. The message waits for the first free one |
+
+A message may be sent in every state. It waits, and nothing is lost.
+
 ### Commands in the message box
 
 The dashboard, the mobile app and the TUI share one set of commands, opened by typing `/`:
@@ -77,10 +93,47 @@ path, start it with `//`.
 ### Shared conversations
 
 A conversation belongs to the person who started it, and nobody else sees it, admins included. Turn on **Shared** and the
-executive's owner and the members of its office can read it, its proposals and its work. Only the person who started it
-can write in it, change it or decide its proposals. An employee keeps notes only of a shared conversation
+executive's owner and the members of its office can read it, its proposals and its work, and write in it. Each message
+shows who wrote it, and the executive is told too. Only the person who started it can rename it, change its captain,
+delete it or stop sharing it, and stopping closes it to the others at once. An employee keeps notes only of a shared conversation
 ([EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md#private-conversations)), so share one in which you tell it what to look after:
 `armada executive say "Watcher" "Watch this page." --shared`.
+
+## Talking to one from a program
+
+Give the program a token (`armada login`, then `armada token create --name my-program`). It acts as you and talks to the
+executives you may talk to. Over REST:
+
+```bash
+API=http://localhost:7890/api/v1
+curl -s -X POST $API/executives/enumerate -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{}'
+curl -s -X POST $API/conversations -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{ "EmployeeId": "emp_abc123" }'
+curl -s -X POST $API/conversations/ath_abc123/messages -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{ "Content": "What is left for the release?" }'
+```
+
+The last call answers `202` at once. The reply comes over the [WebSocket](WEBSOCKET_API.md#conversation-events), so open it
+before you send, and keep the events whose `conversationId` is yours:
+
+1. `turn.changed` with `state` `completed` or `failed`: the answer is there, in the message `messageId` names.
+   `conversation.message` carries it. The same message comes first, empty, when the turn starts.
+2. `conversation.work`: the state of work the executive started. It is over when `trackedWork.state` is no longer `Active`. That may
+   be long after the turn.
+3. `proposal.changed` with `status` `Pending`: the executive asks first, and nothing runs until a person answers.
+
+Without a socket, read `POST /api/v1/conversations/{id}/messages/enumerate` and `.../work/enumerate`.
+
+| | .NET | TypeScript | Python |
+|---|---|---|---|
+| Find it | `client.Executives.EnumerateAsync()` | `enumerateExecutives()` | `executives.post_executives_enumerate` |
+| Start | `client.Conversations.CreateAsync(...)` | `createConversation({ employeeId })` | `conversations.post_conversations` |
+| Send | `client.Conversations.SendMessageAsync(id, text)` | `sendConversationMessage(id, text)` | `conversations.post_conversations_by_id_messages` |
+| Follow | `socket.On<TurnChangedEvent>(ArmadaEventTypes.TurnChanged, ...)` | `onMessage` of `ArmadaSocket` | `for event in socket.events()` |
+
+[SDKS.md](SDKS.md) shows how to set up each library. A coding agent uses the MCP tools `create_conversation` and
+`send_conversation_message`, which waits for the answer with `waitSeconds` ([MCP_API.md](MCP_API.md#send_conversation_message)).
+An agent that speaks A2A needs no conversation: expose the executive with `armada employee expose "VP of Product" Tenant` and
+send it a message ([A2A_API.md](A2A_API.md#first-call)).
 
 ## What the executive does with your request
 
@@ -96,7 +149,7 @@ and the person whose message raised it. Each of them may approve only an act the
 | Approve | The act runs once, as the approving person |
 | Approve and allow from now on | The act runs, and the executive gets the authority item that would have covered it. Needs your password again |
 | Deny, with an optional reason | Nothing runs. The executive reads the reason |
-| Snooze | The item leaves Needs You for a while |
+| Snooze | The item leaves Needs You for a while. It stays under Put aside, where it can be brought back (`armada inbox --snoozed`) |
 
 A proposal waits until somebody answers it. When the branch, the mission run or the definition it was based on has moved
 on, approving it runs nothing and it becomes `Stale`. From the CLI: `armada inbox answer aap_abc123 approve`, or
@@ -146,7 +199,11 @@ armada executive create "Product" --start dispatch --vessel my-app --dry-run
 | Starting point | `ask-first` (nothing without asking, the default), `dispatch` (start work and choose its pipeline and captains), `run-a-team` (also hire, change and retire employees below it, up to 5 unless `--headcount` says otherwise), `ship` (also open pull requests, or merge with `--ship-by merge`) |
 | Reach | Where it may work: `--fleet`, `--vessel`, or `--anywhere`. Needed by every starting point but `ask-first` |
 
-A template is the executive alone. To get its team, its standing orders and what it asks to do as well, apply its manifest from
+A template also brings one standing order, which says what the executive looks after by itself. You see it before anything is
+created, and it is kept as a draft that wakes nobody. Add `--start-order` to start it at once, or change it first in the
+dashboard. Each wake runs an agent and uses your allowance. See [STANDING_ORDERS.md](STANDING_ORDERS.md).
+
+Otherwise a template is the executive alone. To get its team, more standing orders and what it asks to do, apply its manifest from
 [examples/organizations](../examples/organizations/README.md).
 
 Nothing is granted by default, and a template carries no authority. Creating an executive is a person's act, and giving it

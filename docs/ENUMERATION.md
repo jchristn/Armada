@@ -110,9 +110,8 @@ are bounded by construction and listed in the checklist with the code that bound
 
 ## Checklist
 
-The checklist below maps every surface from the inventory audit (voyage `vyg_mvsudvxf_OPT5n2zeNlp`, mission
-`msn_mvsudvxs_1SwRANimKxU`, commit `634622de4`: 272 of 610 REST routes and MCP tools unbounded) to the migration that
-closes it and the evidence. It is maintained with the code: a change that adds or reshapes a collection updates it.
+Before 1.0, an audit found 272 of 610 REST routes and MCP tools that could return a list of any length. The checklist says
+how each was bounded and which test shows it. It is kept with the code: a change that adds or reshapes a collection updates it.
 
 Status legend: **Paged** (an `EnumerationResult<T>` page cut in the data source), **Extracted** (removed from the
 parent; a count stays and the children have their own paged enumeration), **Limited** (input or stored list rejected
@@ -124,16 +123,7 @@ Every row below is closed. Cross-cutting evidence: `E2E.ResponseShape` (declared
 live scan of every GET route and read-only MCP tool over a seeded world, validator limits, typed REST and MCP limit
 errors) and `E2E.CollectionSurface` pass.
 
-### Inventory coverage
-
-- Baseline: 610 registered items at commit `634622de4` (410 REST handlers plus `GET /openapi.json` and `GET /swagger`,
-  200 MCP tools); 272 unbounded (44 operationally growing, 228 caller or configuration derived), 95 bounded, 243 with
-  no collection. Current main at the start of this work was the audited commit, so no surface was added in between.
-- After this change: 436 REST routes and 210 MCP tools (`docs/api-surface-1.0.json`). The 34 new items are the paged
-  enumerations listed below. None of the 272 findings remains open. The audit's line-by-line approach is replaced by
-  `E2E.ResponseShape`, which checks every route and tool on every run.
-
-### Operationally growing collections (audit 5.1, 44 items)
+### Operationally growing collections
 
 | Surface | Change | Evidence |
 |---|---|---|
@@ -163,7 +153,7 @@ errors) and `E2E.CollectionSurface` pass.
 | REST `GET /api/v1/battery/runs/{id}`, MCP `get_battery_run`: `Packs`, `Results`, `Results[].Details.*` | Results extracted: `GET /api/v1/battery/runs/{id}/results`, `POST .../enumerate`, MCP `list_battery_results` (SQL paging); packs limited to 256; details bounded by manifest limits, false positives fixed at 256 with `FalsePositiveCount` | `Database.BatteryPersistence/results_enumerate_pages_in_database`, `E2E.Battery`, `Services.Battery/seeded_false_positives_bounded_and_counted` |
 | REST `POST /api/v1/tenants/lookup`: `Tenants` | Paged in SQL (users joined to tenants, ordered by name then id) | `Database.DeliveryEnumeration/tenant_lookup_pages_active_tenants`, `E2E.DeliveryBounds/tenant_lookup_pages_with_totals` |
 
-### Bulk-delete and request-echo lists (audit 5.2, 31 items)
+### Bulk-delete and request-echo lists
 
 | Surface | Change | Evidence |
 |---|---|---|
@@ -175,9 +165,8 @@ errors) and `E2E.CollectionSurface` pass.
 | Conversations bulk delete (`DeletedIds`, `Skipped`) | Limited (1000) | `E2E.BoundedAskPlanning/ask_bulk_delete_limit` |
 | Merge queue purge (`Skipped`; MCP `purge_merge_entries`) | Limited (1000) in `MergeQueueService.DeleteMultipleAsync` | `E2E.MergeQueue/purge_over_request_limit_rejected` |
 | Objective and backlog reorder (REST and MCP, 4 items) | Limited (1000 items); response is `ObjectiveReorderResult` (counts and applied ranks), not the objectives | `E2E.BoundedAskPlanning/objective_and_memory_list_limits` |
-| Refinement summarize and apply (REST and MCP, 4 items): `AcceptanceCriteria`, `NonGoals`, `RolloutConstraints` | Limited to 256, validated before the summary is broadcast and on apply | `ObjectiveRefinementCoordinator`, `ObjectiveService` |
 
-### Paged lists whose objects carried unbounded lists (audit 5.3, 61 items)
+### Paged lists whose objects carried unbounded lists
 
 Every page was already bounded; the nested lists are now limited at their models (next section), and the routes that
 paged in memory now page in the data source.
@@ -199,7 +188,7 @@ paged in memory now page in the data source.
 | REST `POST /api/v1/check-runs/sync/github-actions` | Pages GitHub (`per_page` 1 to 100, `PageNumber`); returns `CheckRunIds` and source totals instead of embedded runs | `E2E.GitHubIntegration` |
 | MCP `enumerate` (33 entity types) | Every type returns the standard page shape; harbors, model endpoints, employees, skills, cli permission rules, prompt templates, pipelines, playbooks and the profile types page in SQL; `missions` and `voyages` with `includeDescription` return scalar rows | `E2E.ConfigCatalogBounds/enumerate_pages_have_standard_shape`, `E2E.ResponseShape/live_mcp_reads_carry_only_bounded_arrays` |
 
-### Single-entity reads and writes carrying model lists (audit 5.4, 136 items)
+### Single-entity reads and writes carrying model lists
 
 Each model's lists are declared with `[CollectionBound]` and enforced on every write path (REST, MCP, WebSocket,
 internal services); reads return only what writes allowed.
@@ -215,7 +204,6 @@ internal services); reads return only what writes allowed.
 | Mux endpoint (2) | Paged list (`MuxEndpointPage`, `POST .../mux/endpoints/enumerate`); headers 256 | `MuxCliService` | `mux_endpoints_return_a_page` |
 | Captain tools (2) | `Tools` one page (`POST /api/v1/captains/{id}/tools/enumerate`); `Servers` 256 | `CaptainToolService` | `captain_tools_return_a_page` |
 | Employee | `CaptainPriorities`, `Ladder` 256; the organization tree is paged by root, default 100 | `EmployeeService`, `OrganizationTreeService` | `Services.OrganizationTree/trees_are_paged` |
-| Employee (6) | `CaptainPriorities` 256 | `EmployeeWriteService` | `employee_priorities_rejected_over_limit` |
 | Settings (2) | Import roots and exclusions, offline Harbor ids 256; enum lists one entry per value | Settings `PUT` | `E2E.DeliveryBounds/settings_update_rejects_oversized_lists`, `/enum_lists_keep_one_entry_per_value` |
 | Deployment environment (3) | `VerificationDefinitions`, headers 256 | `DeploymentEnvironmentService` | `E2E.DeliveryBounds` |
 | Incident (3) | `RescueMissionIds` 1000 | `IncidentService`, `MissionRecoveryCoordinator` | `Database.DeliveryEnumeration` |
@@ -230,7 +218,7 @@ internal services); reads return only what writes allowed.
 | Pipeline (6) | `Stages` 256 (REST, MCP, WebSocket) | Pipeline routes, MCP tools, WebSocket handler | `E2E.ConfigCatalogBounds/pipeline_stages_limited` |
 | Project profile (4) | `EmployeeOverrides`, `Skills` 256 | `ProjectProfileService.ValidateAsync` | `E2E.ConfigCatalogBounds/project_profile_lists_limited` |
 
-### Paged in memory, now paged at the source (audit 6)
+### Paged in memory, now paged at the source
 
 | Surface | Change | Evidence |
 |---|---|---|
@@ -241,9 +229,9 @@ internal services); reads return only what writes allowed.
 | REST `GET`/`POST /api/v1/failure-cause-rules(/enumerate)`, MCP `list_failure_cause_rules` | Paged in SQL | `Database.FailureCauseRules/enumerate_page_in_database` |
 | MCP `list_prompt_templates` | Paged in SQL, standard 1 to 1000 (was 100 in memory) | `list_prompt_templates_pages_in_data_source` |
 | REST `POST /api/v1/vessels/{id}/branches/enumerate` | Kept: `git for-each-ref` cannot offset; per-branch work runs only for the page. Malformed body is 400 | `VesselRoutes` |
-| WebSocket `list_merge_queue`, `enumerate merge_queue` (new finding) | Paged in SQL | `E2E.WebSocket/list_merge_queue_pages_in_database` |
+| WebSocket `list_merge_queue`, `enumerate merge_queue` | Paged in SQL | `E2E.WebSocket/list_merge_queue_pages_in_database` |
 
-### New findings closed during implementation
+### Other changes
 
 - Equal timestamps: voyages, missions, events, docks, vessels, fleets and the configuration catalogs now
   break ordering ties by id in every provider (`Database.WorkBounds/equal_timestamps_page_by_id`,
@@ -273,7 +261,7 @@ internal services); reads return only what writes allowed.
 | `GET /api/v1/blackbox/retention`, `GET /api/v1/blackbox/storage`, MCP `get_blackbox_retention`, `get_blackbox_storage` | **Fixed**: counts; `Usage` at most one row per storage target (7) | `E2E.BlackBox/rest_global_admin_routes`, `BlackBoxStorageStatus` |
 | Backup manifest `blackBox` section (`GET /api/v1/backup`, MCP `backup`) and the restore result's `BlackBox` section | **Fixed**: `ExternalEntryRefs` at most 10000 with `ExternalEntryRefsTruncated`, `ExternalTargets` at most 7; the restore result lists at most 100 external entry ids | `Services.BlackBoxStorageTargets/backup_inventory`, `BlackBoxBackupInventory` |
 
-### Black box insights (plan 13)
+### Black box insights
 
 | Surface | Change | Evidence |
 |---|---|---|

@@ -469,7 +469,8 @@ namespace Armada.Core.Services
             }
             else if (capture.ExitCode.HasValue && capture.ExitCode.Value < 0 && after.RedispatchAttempts > capture.RedispatchAttemptsBefore)
                 outcome.Disposition = StageDispositionEnum.Interrupted;
-            else if (MissionStateMachine.IsTerminalOrPostWork(after.Status))
+            // A stage that waits for a person's review is finished: the person's answer is not this attempt's outcome.
+            else if (after.Status == MissionStatusEnum.Review || MissionStateMachine.IsTerminalOrPostWork(after.Status))
             {
                 outcome.Disposition = StageDispositionEnum.Completed;
                 outcome.CommitHash = after.CommitHash;

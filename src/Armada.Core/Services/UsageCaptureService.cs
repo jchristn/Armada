@@ -731,7 +731,7 @@ namespace Armada.Core.Services
                     continue;
                 }
 
-                if (!await StillInGroupAsync(captain, group, token).ConfigureAwait(false))
+                if (!await StillInGroupAsync(UsageCaptureEligibility.CaptureView(captain, _Settings), group, token).ConfigureAwait(false))
                 {
                     _Logging.Debug(_Header + "captain " + captainId + " moved out of group " + group.GroupKey + " while its probe ran; its result is not attributed");
                     continue;
@@ -747,7 +747,7 @@ namespace Armada.Core.Services
         /// Whether a captain still resolves into the group an attempt ran for. A verification that cannot
         /// be made answers true, so an unrelated failure never silently drops a member's attribution.
         /// </summary>
-        /// <param name="captain">Captain to verify.</param>
+        /// <param name="captain">Captain to verify, as the capture loop sees it.</param>
         /// <param name="group">Group the attempt ran for.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>True while the captain belongs to the group.</returns>

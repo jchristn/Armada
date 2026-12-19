@@ -139,7 +139,9 @@ namespace Test.Shared.Suites.Database
                 string path = System.IO.Path.Combine(directory, "settings.json");
                 string old = "{\"maxEscalations\":4,\"escalateOnOpenEndpointBreaker\":true,\"stageOverrunAction\":\"RerouteThenEscalate\",\"push\":{\"categories\":[\"MissionEscalated\",\"AskProposal\"]},\"ask\":{\"historyTurns\":33,\"captainAutoApprove\":true},\"retention\":{\"askThreadArchiveAfterDays\":12,\"askThreadDeleteAfterDays\":34},\"modelAlerts\":{\"thresholds\":{\"overrides\":[{\"persona\":\"Judge\",\"escalationsInARow\":5}]}}}";
                 await System.IO.File.WriteAllTextAsync(path, old, ct);
-                ArmadaSettings settings = await ArmadaSettings.LoadAsync(path).ConfigureAwait(false);
+                AssertEqual(4, (await ArmadaSettings.LoadAsync(path).ConfigureAwait(false)).MaxTierUps);
+                AssertEqual(old, await System.IO.File.ReadAllTextAsync(path, ct), "a client leaves the file to the Admiral that still runs the old version");
+                ArmadaSettings settings = await ArmadaSettings.LoadAndUpgradeAsync(path).ConfigureAwait(false);
                 AssertEqual(4, settings.MaxTierUps);
                 AssertTrue(settings.TierUpOnOpenEndpointBreaker, "breaker setting");
                 AssertEqual(StageOverrunActionEnum.RerouteThenTierUp, settings.StageOverrunAction);
@@ -153,7 +155,7 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(old, await System.IO.File.ReadAllTextAsync(copy, ct), "the copy is the old file");
                 string moved = await System.IO.File.ReadAllTextAsync(path, ct);
                 foreach (string gone in new[] { "maxEscalations", "escalateOnOpen", "RerouteThenEscalate", "MissionEscalated", "\"persona\"", "escalationsInARow", "\"ask\"", "askThread", "AskProposal" }) AssertFalse(moved.Contains(gone, StringComparison.OrdinalIgnoreCase), gone + " is gone");
-                await ArmadaSettings.LoadAsync(path).ConfigureAwait(false);
+                await ArmadaSettings.LoadAndUpgradeAsync(path).ConfigureAwait(false);
                 AssertEqual(1, System.IO.Directory.GetFiles(directory, "*" + ClearTextCopies.SettingsCopyMarker + "*").Length, "moved once");
             }
             finally

@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Operations
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client.Models;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Build;
@@ -15,7 +16,7 @@ namespace Armada.Tui.Screens.Operations
 
     /// <summary>
     /// Voyages (W3.9, the Voyages tab of <c>/missions</c>), the dashboard's Voyages page: server paging with the
-    /// user-scope filter, the title and status column filters, sortable title and status, multi-select with Cancel
+    /// user-scope filter, the search and status filters, sortable title and status, multi-select with Cancel
     /// Selected, + Voyage (Create Voyage), and the row menu (View Detail, View Status, View JSON, Cancel, Purge).
     /// Refreshes on <c>voyage.changed</c> and auto-refresh. Not thread-safe.
     /// </summary>
@@ -30,14 +31,14 @@ namespace Armada.Tui.Screens.Operations
         }
 
         /// <summary>
-        /// Title column filter.
+        /// Search in title and ID, over all voyages.
         /// </summary>
-        public TextInput TitleFilter { get; }
+        public TextInput Search { get; }
 
         /// <summary>
-        /// Status column filter.
+        /// Status filter.
         /// </summary>
-        public TextInput StatusFilter { get; }
+        public SelectField<string> StatusFilter { get; }
 
         /// <summary>
         /// User scope filter (admins only).
@@ -58,8 +59,10 @@ namespace Armada.Tui.Screens.Operations
         {
             Grid.EmptyText = "No voyages found.";
             UserScope = UserScopeFilter();
-            TitleFilter = TextFilter("Title");
-            StatusFilter = TextFilter("Status", 12);
+            List<SelectOption<string>> statuses = new List<SelectOption<string>> { new SelectOption<string>("", Tr("All Statuses")) };
+            statuses.AddRange(Enum.GetNames<VoyageStatusEnum>().Select(s => new SelectOption<string>(s, Tr(s))));
+            StatusFilter = SelectFilter("Status", statuses, 16, true);
+            Search = TextFilter("Search", 24, "Title or ID", true);
 
             Column("title", "Title", v => v.Title, 4, null, v => v.Title);
             Column("id", "ID", v => v.Id, 0, 24);
@@ -97,6 +100,8 @@ namespace Armada.Tui.Screens.Operations
         protected override async Task<GridPage<Voyage>> FetchAsync(GridQuery query, CancellationToken token)
         {
             ArmadaPageQuery q = new ArmadaPageQuery(query.Paging);
+            q.With("search", Search.Value.Trim());
+            q.With("status", StatusFilter.Value);
             q.With("userId", UserScope?.Value);
             EnumerationResult<Voyage>? result = await Context.Client.Voyages.ListAsync(q, token).ConfigureAwait(false);
             List<Voyage> rows = result?.Objects ?? new List<Voyage>();
@@ -104,19 +109,9 @@ namespace Armada.Tui.Screens.Operations
         }
 
         /// <inheritdoc />
-        protected override IEnumerable<Voyage> FilterLocal(IEnumerable<Voyage> rows)
-        {
-            string title = TitleFilter.Value.Trim();
-            string status = StatusFilter.Value.Trim();
-            return rows.Where(v =>
-                (title.Length == 0 || (v.Title ?? "").IndexOf(title, StringComparison.OrdinalIgnoreCase) >= 0) &&
-                (status.Length == 0 || v.Status.ToString().IndexOf(status, StringComparison.OrdinalIgnoreCase) >= 0));
-        }
-
-        /// <inheritdoc />
         protected override void OnLoaded(IReadOnlyList<Voyage> rows)
         {
-            Grid.EmptyText = rows.Count == 0 ? "No voyages found." : "No voyages match the current filters.";
+            Grid.EmptyText = String.IsNullOrWhiteSpace(Search.Value) && String.IsNullOrEmpty(StatusFilter.Value) ? "No voyages found." : "No voyages match the current filters.";
         }
 
         /// <inheritdoc />

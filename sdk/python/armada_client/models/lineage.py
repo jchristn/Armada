@@ -34,6 +34,7 @@ _WIRE_NAMES = camel_names(
     "People",
     "Direct",
     "TenantId",
+    "Title",
     "RootReference",
     "RootEmployeeId",
     "CausedByLineageId",
@@ -62,6 +63,7 @@ class Lineage:
         people (list[LineagePerson]):
         direct (bool):
         tenant_id (None | str | Unset):
+        title (None | str | Unset):
         root_reference (None | str | Unset):
         root_employee_id (None | str | Unset):
         caused_by_lineage_id (None | str | Unset):
@@ -85,6 +87,7 @@ class Lineage:
     people: list[LineagePerson]
     direct: bool
     tenant_id: None | str | Unset = UNSET
+    title: None | str | Unset = UNSET
     root_reference: None | str | Unset = UNSET
     root_employee_id: None | str | Unset = UNSET
     caused_by_lineage_id: None | str | Unset = UNSET
@@ -130,6 +133,12 @@ class Lineage:
             tenant_id = UNSET
         else:
             tenant_id = self.tenant_id
+
+        title: None | str | Unset
+        if isinstance(self.title, Unset):
+            title = UNSET
+        else:
+            title = self.title
 
         root_reference: None | str | Unset
         if isinstance(self.root_reference, Unset):
@@ -191,6 +200,8 @@ class Lineage:
         )
         if tenant_id is not UNSET:
             field_dict["TenantId"] = tenant_id
+        if title is not UNSET:
+            field_dict["Title"] = title
         if root_reference is not UNSET:
             field_dict["RootReference"] = root_reference
         if root_employee_id is not UNSET:
@@ -252,6 +263,15 @@ class Lineage:
             return cast(None | str | Unset, data)
 
         tenant_id = _parse_tenant_id(d.pop("TenantId", UNSET))
+
+        def _parse_title(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        title = _parse_title(d.pop("Title", UNSET))
 
         def _parse_root_reference(data: object) -> None | str | Unset:
             if data is None:
@@ -331,6 +351,7 @@ class Lineage:
             people=people,
             direct=direct,
             tenant_id=tenant_id,
+            title=title,
             root_reference=root_reference,
             root_employee_id=root_employee_id,
             caused_by_lineage_id=caused_by_lineage_id,

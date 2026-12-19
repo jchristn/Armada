@@ -40,11 +40,13 @@ import { OpsStore } from './surfaces/ops/opsStore';
 import { CaptainsTreeProvider, FleetTreeProvider, MergeQueueTreeProvider, MissionsTreeProvider, NEEDS_YOU_MORE_COMMAND, NeedsYouTreeProvider, OPS_VIEW_IDS, VoyagesTreeProvider } from './surfaces/ops/opsTrees';
 import { answerProposal, ProposalAnswer } from './surfaces/ask/proposalAnswers';
 import { REPORT_EVENT, ReportsTreeProvider, registerReports } from './surfaces/executive/reportsTree';
+import { registerOneTimeWakes } from './surfaces/executive/oneTimeWakes';
 import { registerStandingOrders, StandingOrdersTreeProvider } from './surfaces/executive/standingOrdersTree';
 import { registerReleases, RELEASE_EVENTS, ReleasesTreeProvider } from './surfaces/releases/releasesTree';
 import { OPEN_EXECUTIVE_COMMAND } from './surfaces/dashboard/protocol';
 import { dashboardHubs, LEGACY_TAB_TARGETS } from './surfaces/nav/navLayout';
 import { isNavNode, NAV_REVEAL_COMMAND, NAV_VIEW_ID, navPages, NavTreeProvider } from './surfaces/nav/navTree';
+import { registerChatAccounts } from './surfaces/chat/chatAccounts';
 import { registerOrgChanges } from './surfaces/organization/orgChanges';
 import { EMPLOYEE_EVENT, OrganizationTreeProvider, registerOrganization } from './surfaces/organization/organizationTree';
 import { registerConversations } from './surfaces/ask/conversationsTree';
@@ -57,6 +59,7 @@ import { openWhatChangedOnce } from './surfaces/nav/whatChanged';
 import { setPageOpener } from './surfaces/dashboard/pageRouting';
 import { KIND_ROUTES } from './surfaces/dashboard/routes';
 import { captainPickItem } from './surfaces/ops/captainTargets';
+import { registerReadOnlyText } from './surfaces/readOnlyText';
 
 /** Objects created on activation, returned for the integration tests. */
 export interface ArmadaExtensionApi {
@@ -144,7 +147,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   context.subscriptions.push(...Object.values(opsTrees));
   const details = new DetailPanelManager(ops);
   const documents = new ArmadaDocumentProvider(ops);
-  context.subscriptions.push(details, documents, vscode.workspace.registerTextDocumentContentProvider(ARMADA_DOCUMENT_SCHEME, documents), new OpsStatusBar(ops), new AttentionStatusBar(ops, () => getInsightsAttention({ range: '7d', table: 'trend' })));
+  context.subscriptions.push(details, documents, registerReadOnlyText(), vscode.workspace.registerTextDocumentContentProvider(ARMADA_DOCUMENT_SCHEME, documents), new OpsStatusBar(ops), new AttentionStatusBar(ops, () => getInsightsAttention({ range: '7d', table: 'trend' })));
   context.subscriptions.push(...registerOpsCommands({ store: ops, details, connection }));
   context.subscriptions.push(bus.subscribe((event) => ops.onEvent(event.type)), bus.onPoll(() => void ops.refreshAll()));
 
@@ -209,8 +212,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   const needsYouView = vscode.window.createTreeView(OPS_VIEW_IDS.needsYou, { treeDataProvider: opsTrees.needsYou });
   const missionsView = vscode.window.createTreeView(OPS_VIEW_IDS.missions, { treeDataProvider: opsTrees.missions, showCollapseAll: true });
   context.subscriptions.push(needsYouView, missionsView, ops.onDidChange(() => {
+    // The only badge of the container: VS Code adds the badges of its views up, and the number is what waits for a person.
     needsYouView.badge = opsTrees.needsYou.badge();
-    missionsView.badge = opsTrees.missions.badge();
   }));
   context.subscriptions.push(vscode.commands.registerCommand(NEEDS_YOU_MORE_COMMAND, () => opsTrees.needsYou.showMore()));
   const answerItem = async (arg: unknown, answer: ProposalAnswer): Promise<void> => {
@@ -228,6 +231,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   // Organization: every employee under its manager, reloaded when one changes or the live connection was down.
   context.subscriptions.push(...registerOrganization(organization, async () => connection.connected || connection.connect({ interactive: true })));
   // Hiring, moving, retuning, trials, and talking with any employee on the vessel open in this window.
+  context.subscriptions.push(registerChatAccounts((route) => openDashboard(connection, route)));
   context.subscriptions.push(...registerOrgChanges({
     requireConnected: async () => connection.connected || connection.connect({ interactive: true }),
     openConversation: async (request) => {
@@ -263,6 +267,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
       void ops.refresh('inbox');
     },
   }));
+  context.subscriptions.push(...registerOneTimeWakes({ requireConnected, openWake: (id) => details.open('wake', id), onChanged: (id) => details.reload('wake', id) }));
   // Releases: reloaded when one moves, asks for its version or changes at a registry.
   const releases = new ReleasesTreeProvider(() => connection.connected);
   const releasesChanged = (): void => {
@@ -290,8 +295,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     if (event.type.startsWith('wake.')) ordersChanged();
   }));
   context.subscriptions.push(nav, navView, connection.onDidChange(() => nav.refresh()), ops.onDidChange(() => {
-    navView.badge = opsTrees.needsYou.badge();
-    const count = badgeCount(navView.badge) ?? 0;
+    const count = badgeCount(opsTrees.needsYou.badge()) ?? 0;
     if (count !== navCount) {
       navCount = count;
       nav.refresh();
@@ -339,7 +343,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     const parsed = parseAskEvent(event as unknown as WebSocketMessage);
     if (parsed?.type === 'conversation.changed') listener(parsed.thread, parsed.conversationId);
     else if (parsed?.type === 'turn.changed' && parsed.state !== 'started') listener(null, parsed.conversationId);
-  })));
+  })), bus.onPoll(() => void vscode.commands.executeCommand('armada.conversations.refresh')));
 
   // The black box tree, in the Armada container, and in the Explorer when armada.failures.showInExplorer is on (the
   // view's `when` clause reads the setting).

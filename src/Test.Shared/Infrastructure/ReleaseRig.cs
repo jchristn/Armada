@@ -124,8 +124,9 @@ namespace Test.Shared.Infrastructure
         /// <summary>
         /// Start the Admiral and make the repository and the employees.
         /// </summary>
+        /// <param name="change">Changes the settings of the Admiral before it starts, or null.</param>
         /// <returns>The rig.</returns>
-        public static async Task<ReleaseRig> StartAsync()
+        public static async Task<ReleaseRig> StartAsync(Action<ArmadaSettings>? change = null)
         {
             ReleaseRig rig = new ReleaseRig { _Directory = TestTemp.NewDirectory("release-rig") };
             // Everything the Admiral starts inherits it, so a crash can be set in any of its flows.
@@ -135,6 +136,7 @@ namespace Test.Shared.Infrastructure
                 settings.Publishing.LoopbackOnly = true;
                 settings.Publishing.SettleMinutes = 1;
                 settings.Publishing.ProbeBackoffSeconds = 1;
+                change?.Invoke(settings);
             }).ConfigureAwait(false);
             rig.Attach();
             rig._Ready.TrySetResult();

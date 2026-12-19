@@ -236,7 +236,8 @@ namespace Test.Shared.Suites.E2E
 
                 TenantLookupResult result = await JsonHelper.DeserializeAsync<TenantLookupResult>(response).ConfigureAwait(false);
                 AssertNotNull(result.Tenants, "Expected Tenants to be non-null");
-                AssertEqual(0, result.Tenants.Count, "Expected empty tenant list for unknown email");
+                AssertEqual("default", String.Join(",", result.Tenants.Select(t => t.Id)), "an unknown email is answered like one of the default tenant");
+                AssertEqual(1L, result.TotalRecords, "and counted like one");
             }));
 
             cases.Add(CaseAsync("onboarding_creates_new_user_with_tenant_and_credential", "Onboarding_CreatesNewUserWithTenantAndCredential", TestTags.Positive, async () =>
@@ -536,6 +537,9 @@ namespace Test.Shared.Suites.E2E
                     FirstName = "CrudTest",
                     LastName = "User"
                 });
+
+                using HttpResponseMessage weak = await authClient.PostAsync("/api/v1/users", JsonHelper.ToJsonContent(new { TenantId = "default", Email = email, Password = "short" })).ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.BadRequest, weak.StatusCode, "a user gets no password that the person could not choose");
 
                 HttpResponseMessage response = await authClient.PostAsync("/api/v1/users", content).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.Created, response.StatusCode);

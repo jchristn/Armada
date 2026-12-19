@@ -30,7 +30,7 @@ namespace Armada.Helm.Commands
             }
 
             AnsiConsole.MarkupLine("[green]Cleared:[/] " + Markup.Escape(budget == null ? settings.Id : BudgetText.Line(budget)));
-            if (budget?.Status?.FreezeId != null) AnsiConsole.MarkupLine("It had frozen the work, which still waits. Release it with [bold]armada unfreeze " + Markup.Escape(budget.Status.FreezeId) + "[/].");
+            if (budget?.Status?.FreezeId != null) AnsiConsole.MarkupLine("It had frozen the work, which still waits. " + MemberHints.Release(await ReadMemberAsync().ConfigureAwait(false), budget.Status.FreezeId));
             return 0;
         }
     }

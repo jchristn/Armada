@@ -109,6 +109,8 @@ namespace Test.Shared.Suites.E2E
                 E2ETenantUser user = await E2ETenantUser.CreateAsync(fx.AuthClient, "oqreason").ConfigureAwait(false);
                 using HttpClient client = user.CreateClient(fx.BaseUrl);
                 Conversation thread = await JsonHelper.DeserializeAsync<Conversation>(await client.PostAsync("/api/v1/conversations", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
+                TurnReadiness readiness = await JsonHelper.DeserializeAsync<TurnReadiness>(await client.GetAsync("/api/v1/executives/" + thread.EmployeeId + "/readiness").ConfigureAwait(false)).ConfigureAwait(false);
+                AssertEqual(TurnReadinessEnum.NoCaptain, readiness.State, "the person learns it before sending");
                 ConversationMessageSendResponse first = await SendAsync(client, thread.Id, "Is anyone there?").ConfigureAwait(false);
                 AssertNotNull(first.TurnId, "a turn is created");
                 ConversationDetail? detail = null;

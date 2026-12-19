@@ -9,6 +9,7 @@ namespace Armada.Core.Database
     using Armada.Core.Database.BlackBox;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// The auto-approve switches of captains and vessels that were set, and the command policy or rule each becomes
@@ -62,10 +63,8 @@ namespace Armada.Core.Database
                 bool allow = BlackBoxSqlDialect.ReadBool(reader.GetValue(3), false);
                 plan.Vessels.Add(new AutoApproveVessel { VesselId = reader.GetString(0), TenantId = reader.IsDBNull(1) ? null : reader.GetString(1), Allow = allow });
                 plan.Findings.Add(allow
-                    ? Finding(UpgradeFindingSeverityEnum.Warning, "vessel " + reader.GetString(2), "Auto-approve was on. A rule that allows every command on this vessel replaces it, so nobody is asked there. "
-                        + "It no longer lifts a policy of Refuse. Delete the rule to be asked again.")
-                    : Finding(UpgradeFindingSeverityEnum.Info, "vessel " + reader.GetString(2), "Auto-approve was off. A rule that denies every command on this vessel replaces it: a captain that bypassed runs as Refuse there, as before, "
-                        + "and one that asked is now denied without asking. Delete the rule to be asked instead."));
+                    ? Finding(UpgradeFindingSeverityEnum.Warning, new ServerMessage(UpgradeMessages.SubjectVessel, "name", reader.GetString(2)), new ServerMessage(UpgradeMessages.VesselApproved))
+                    : Finding(UpgradeFindingSeverityEnum.Info, new ServerMessage(UpgradeMessages.SubjectVessel, "name", reader.GetString(2)), new ServerMessage(UpgradeMessages.VesselRefused)));
                 return true;
             }, token).ConfigureAwait(false);
             return plan;
@@ -81,12 +80,12 @@ namespace Armada.Core.Database
             CliPermissionPolicyEnum? policy = hasPolicy ? null : kind == JsonValueKind.True ? CliPermissionPolicyEnum.Bypass : kind == JsonValueKind.False ? CliPermissionPolicyEnum.Refuse : null;
             Captains.Add(new AutoApproveCaptain { CaptainId = id, Policy = policy, OptionsJson = options.Count == 0 ? null : JsonSerializer.Serialize(options) });
             if (policy == CliPermissionPolicyEnum.Bypass)
-                Findings.Add(Finding(UpgradeFindingSeverityEnum.Warning, "captain " + name, "Auto-approve was on. Its command policy is now Bypass, so its missions run every command unasked."));
+                Findings.Add(Finding(UpgradeFindingSeverityEnum.Warning, new ServerMessage(UpgradeMessages.SubjectCaptain, "name", name), new ServerMessage(UpgradeMessages.CaptainApproved)));
             else if (policy == CliPermissionPolicyEnum.Refuse)
-                Findings.Add(Finding(UpgradeFindingSeverityEnum.Info, "captain " + name, "Auto-approve was off. Its command policy is now Refuse, which also holds for its turns in a conversation."));
+                Findings.Add(Finding(UpgradeFindingSeverityEnum.Info, new ServerMessage(UpgradeMessages.SubjectCaptain, "name", name), new ServerMessage(UpgradeMessages.CaptainRefused)));
         }
 
-        private static UpgradeFinding Finding(UpgradeFindingSeverityEnum severity, string subject, string text)
+        private static UpgradeFinding Finding(UpgradeFindingSeverityEnum severity, ServerMessage subject, ServerMessage text)
         {
             return new UpgradeFinding(UpgradeFindingKindEnum.AutoApprove, severity, subject, text);
         }

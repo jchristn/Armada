@@ -99,23 +99,24 @@ namespace Armada.Onboarding.Services
             Plan plan = await _Plans.GetAsync(planName, token).ConfigureAwait(false);
             if (!plan.Public) throw OnboardingException.BadRequest("That plan is not available.");
             Subscription subscription = await RequireSubscriptionAsync(account, token).ConfigureAwait(false);
-            if (String.Equals(subscription.PlanName, plan.Name, StringComparison.Ordinal) && !subscription.CancelAtPeriodEnd) return await GetViewAsync(account, null, token).ConfigureAwait(false);
+            // A subscription that ended cannot be changed, so the customer comes back with a new one.
+            bool ended = subscription.Status == SubscriptionStatusEnum.Canceled;
+            bool same = String.Equals(subscription.PlanName, plan.Name, StringComparison.Ordinal) && String.Equals(account.PlanName, plan.Name, StringComparison.Ordinal);
+            if (same && !ended && !subscription.CancelAtPeriodEnd) return await GetViewAsync(account, null, token).ConfigureAwait(false);
 
             try
             {
                 if (plan.MonthlyPriceCents <= 0)
                 {
-                    if (subscription.ProviderSubscriptionId != null)
-                    {
-                        await _Context.Payments.CancelNowAsync(subscription.ProviderSubscriptionId, token).ConfigureAwait(false);
-                    }
-
-                    subscription.ProviderSubscriptionId = null;
+                    await ReleaseAsync(subscription, !ended, token).ConfigureAwait(false);
                     subscription.Status = SubscriptionStatusEnum.Active;
                     subscription.CancelAtPeriodEnd = false;
                     subscription.CurrentPeriodEndUtc = null;
                     subscription.PastDueSinceUtc = null;
+                    subscription.PlanName = plan.Name;
+                    await _Context.Database.Subscriptions.UpdateAsync(subscription, token).ConfigureAwait(false);
                     await ApplyPlanAsync(account, subscription, plan, actor, token).ConfigureAwait(false);
+                    await EvaluateAsync(account, subscription, actor, token).ConfigureAwait(false);
                 }
                 else
                 {
@@ -124,8 +125,10 @@ namespace Armada.Onboarding.Services
                     List<PaymentMethodView> methods = await _Context.Payments.ListPaymentMethodsAsync(subscription.ProviderCustomerId, token).ConfigureAwait(false);
                     if (methods.Count == 0) throw OnboardingException.PaymentRequired("Add a payment method first.");
 
-                    ProviderSubscription provider = subscription.ProviderSubscriptionId == null
-                        ? await _Context.Payments.CreateSubscriptionAsync(subscription.ProviderCustomerId, plan.ProviderPriceId, account.Id, token).ConfigureAwait(false)
+                    // The same request sent twice, at once or after a failure, makes one subscription and not two.
+                    string key = subscription.Id + "-" + (subscription.ProviderSubscriptionId ?? "first") + "-" + plan.ProviderPriceId + "-" + subscription.LastUpdateUtc.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    ProviderSubscription provider = subscription.ProviderSubscriptionId == null || ended
+                        ? await _Context.Payments.CreateSubscriptionAsync(subscription.ProviderCustomerId, plan.ProviderPriceId, account.Id, key, token).ConfigureAwait(false)
                         : await _Context.Payments.ChangePriceAsync(subscription.ProviderSubscriptionId, plan.ProviderPriceId, token).ConfigureAwait(false);
                     if (provider.CancelAtPeriodEnd) provider = await _Context.Payments.SetCancelAtPeriodEndAsync(provider.Id, false, token).ConfigureAwait(false);
                     await ApplyProviderAsync(account, subscription, provider, _Context.Now, actor, token).ConfigureAwait(false);
@@ -362,9 +365,10 @@ namespace Armada.Onboarding.Services
             {
                 return await ProcessEventAsync(evt, token).ConfigureAwait(false);
             }
-            catch (Exception e) when (e is not OperationCanceledException)
+            catch (Exception e)
             {
-                await _Context.Database.PaymentEvents.DeleteAsync(evt.Id, token).ConfigureAwait(false);
+                // Also when the provider hung up: an event that stays recorded is taken for handled when it is sent again.
+                await _Context.Database.PaymentEvents.DeleteAsync(evt.Id, CancellationToken.None).ConfigureAwait(false);
                 _Context.Logging.Warn(_Header + "webhook event " + evt.Id + " failed and will be retried by the provider: " + e.Message);
                 throw;
             }
@@ -537,6 +541,28 @@ namespace Armada.Onboarding.Services
                 LastUpdateUtc = now
             };
             return await _Context.Database.Subscriptions.CreateAsync(subscription, token).ConfigureAwait(false);
+        }
+
+        // The subscription is let go before it is cancelled: the provider tells of the cancellation at once, and the account
+        // would be suspended for a subscription its owner has just given up.
+        private async Task ReleaseAsync(Subscription subscription, bool cancel, CancellationToken token)
+        {
+            string? provider = subscription.ProviderSubscriptionId;
+            if (provider == null) return;
+            subscription.ProviderSubscriptionId = null;
+            subscription.ProviderUpdatedUtc = _Context.Now;
+            await _Context.Database.Subscriptions.UpdateAsync(subscription, token).ConfigureAwait(false);
+            if (!cancel) return;
+            try
+            {
+                await _Context.Payments.CancelNowAsync(provider, token).ConfigureAwait(false);
+            }
+            catch
+            {
+                subscription.ProviderSubscriptionId = provider;
+                await _Context.Database.Subscriptions.UpdateAsync(subscription, CancellationToken.None).ConfigureAwait(false);
+                throw;
+            }
         }
 
         private async Task<string> RequireCustomerAsync(Account account, CancellationToken token)

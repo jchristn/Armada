@@ -36,7 +36,7 @@ namespace Test.Shared.Suites.Tui
                     MergeQueueScreen screen = (MergeQueueScreen)((HubScreen)host.Tui.Shell.Screen!).Content;
                     host.PumpUntil(() => screen.VesselFilter.Options.Count > 1);
                     screen.VesselFilter.Choose(screen.VesselFilter.Options.First(o => o.Value == "vsl_other"));
-                    AssertTrue(host.PumpUntil(() => !host.Screen().Contains("armada/one")), "vessel filter");
+                    AssertTrue(host.PumpUntil(() => stub.Saw("GET", "/api/v1/merge-queue", r => r.QueryValue("vesselId") == "vsl_other")), "the server filters by vessel: " + String.Join(" | ", stub.Requests));
                     screen.VesselFilter.Choose(screen.VesselFilter.Options[0]);
                     AssertTrue(host.PumpUntil(() => host.Screen().Contains("armada/one")), "vessel filter cleared");
 

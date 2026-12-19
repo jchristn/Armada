@@ -76,6 +76,25 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("names_every_asker", "A page names the employee of each item, and leaves out one that is gone", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    Dictionary<string, string?> expected = new Dictionary<string, string?>();
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Employee? employee = i == 3 ? null : new Employee("Asker " + i % 2 + (i == 2 ? "b" : ""), "employee.worker") { TenantId = Constants.DefaultTenantId };
+                        if (employee != null) await testDb.Driver.Employees.CreateAsync(employee, new EmployeeRevision(employee, EmployeeRevisionOriginEnum.Person), null);
+                        Mission mission = await testDb.Driver.Missions.CreateAsync(new Mission("Failed " + i) { TenantId = Constants.DefaultTenantId, Status = MissionStatusEnum.Failed, EmployeeId = employee?.Id ?? "emp_gone" });
+                        expected[mission.Id] = employee?.Name;
+                    }
+
+                    EnumerationResult<InboxItem> page = await new InboxService(testDb.Driver, CreateLogging()).EnumerateAsync(AuthContext.Authenticated("ten_inbox", "usr_inbox", true, false, "Test"), new EnumerationQuery(25));
+                    AssertEqual(4, page.Objects.Count, "items");
+                    foreach (InboxItem item in page.Objects) AssertEqual(expected[item.EntityId!], item.AskedBy, item.Title);
+                }
+            }));
+
             cases.Add(CaseAsync("configuration_failure_keeps_actionable_reason", "Dashboard inbox preserves provider failure and remediation with a mission link", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
@@ -106,6 +125,27 @@ namespace Test.Shared.Suites.Services
                     AssertTrue(items.Count >= 2, "Expected at least two items");
                     AssertEqual(InboxSeverityEnum.Critical, items[0].Severity);
                     AssertEqual("landing_failed", items[0].Kind);
+                }
+            }));
+
+            cases.Add(CaseAsync("snoozed_are_read_apart", "What a person put aside leaves the inbox and is read with the Status Snoozed, by that person only", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    DatabaseDriver db = testDb.Driver;
+                    Mission aside = await db.Missions.CreateAsync(new Mission("Later") { Status = MissionStatusEnum.Failed });
+                    Mission now = await db.Missions.CreateAsync(new Mission("Now") { Status = MissionStatusEnum.Failed });
+                    AuthContext person = AuthContext.Authenticated("ten_inbox", "usr_inbox", true, false, "Test");
+                    await db.InboxSnoozes.SetAsync(new InboxSnooze { UserId = "usr_inbox", TenantId = "ten_inbox", EntityId = aside.Id, Kind = InboxItemKinds.Failed, CreatedUtc = DateTime.UtcNow, UntilUtc = DateTime.UtcNow.AddHours(2) });
+
+                    InboxService inbox = new InboxService(db, CreateLogging());
+                    EnumerationResult<InboxItem> waiting = await inbox.EnumerateAsync(person, new EnumerationQuery());
+                    AssertEqual(now.Id, waiting.Objects.Single().EntityId);
+                    EnumerationResult<InboxItem> later = await inbox.EnumerateAsync(person, new EnumerationQuery { Status = nameof(InboxStatusEnum.Snoozed) });
+                    AssertEqual(1L, later.TotalRecords);
+                    AssertEqual(aside.Id, later.Objects.Single().EntityId);
+                    EnumerationResult<InboxItem> others = await inbox.EnumerateAsync(AuthContext.Authenticated("ten_inbox", "usr_other", true, false, "Test"), new EnumerationQuery { Status = nameof(InboxStatusEnum.Snoozed) });
+                    AssertEqual(0L, others.TotalRecords);
                 }
             }));
 

@@ -6,10 +6,12 @@ namespace Armada.Tui.Screens.Operations
     using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Tui.Approvals;
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Feedback;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Organization;
     using Armada.Tui.Screens.Publishing;
     using Armada.Tui.Services;
@@ -24,7 +26,7 @@ namespace Armada.Tui.Screens.Operations
     /// decisions, problems, and notices. <c>?tier=decision</c> (<c>Ctrl+A</c>, and the old <c>/approvals</c>) lists only the
     /// decisions, and <c>f</c> switches between the two. Every decision has a single key (<see cref="ApprovalKeys"/>) and, where
     /// it fits, a button that a mouse click runs on its own row. <c>Enter</c> opens the item's page, <c>z</c> puts it off for a
-    /// day, <c>M</c> marks the recent alerts read and <c>F5</c> reads the list again. Not thread-safe.
+    /// day, <c>Z</c> lists what was put off and brings it back, <c>Space</c> selects several for <c>z</c> and <c>t</c>, <c>M</c> marks the recent alerts read and <c>F5</c> reads the list again. Not thread-safe.
     /// </summary>
     public class InboxScreen : OpsScreen
     {
@@ -67,6 +69,8 @@ namespace Armada.Tui.Screens.Operations
                 }
 
                 hints.Add(new KeyValuePair<string, string>("f", DecisionsOnly ? "Show everything" : "Decisions only"));
+                hints.Add(new KeyValuePair<string, string>("Space", "Select"));
+                hints.Add(new KeyValuePair<string, string>("Z", "Bring back"));
                 return hints;
             }
         }
@@ -80,6 +84,7 @@ namespace Armada.Tui.Screens.Operations
         private const int _MinimumDetail = 16;
         private readonly InlineButtonStyle _ButtonStyle = new InlineButtonStyle();
         private readonly HashSet<string> _Read = new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> _Marked = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<int, int> _RowItems = new Dictionary<int, int>();
         private readonly FeedbackApprovals _Feedback;
         private string? _Wanted = null;
@@ -122,6 +127,7 @@ namespace Armada.Tui.Screens.Operations
                 .Where(i => !DecisionsOnly || i.Tier == InboxTierEnum.Decision)
                 .OrderBy(i => i.Tier)
                 .ThenByDescending(i => i.Urgency)
+                .ThenBy(i => i.Inbox?.WaitingSinceUtc ?? i.CreatedUtc)
                 .ToList();
         }
 
@@ -154,6 +160,8 @@ namespace Armada.Tui.Screens.Operations
         {
             ApprovalItem? item = Current();
             if (item == null) return false;
+            List<ApprovalItem> marked = Items().Where(i => _Marked.Contains(i.Key)).ToList();
+            if (marked.Count > 0) return DecideMarked(marked, key);
             if (key == 'z')
             {
                 Answers.Snooze(item);
@@ -161,6 +169,11 @@ namespace Armada.Tui.Screens.Operations
             }
 
             if (FeedbackApprovals.Handles(item.Inbox)) return _Feedback.Decide(item, key);
+            foreach (KeyValuePair<char, InboxAnswerWords> answer in ApprovalKeys.OtherAnswers(item))
+            {
+                if (answer.Key == key) return Answers.Option(item, answer.Value);
+            }
+
             switch (item.Kind)
             {
                 case ApprovalKindEnum.Proposal:
@@ -219,6 +232,7 @@ namespace Armada.Tui.Screens.Operations
             list.Add(Cmd("inbox.deny", "Deny the selected item", () => Decide('d')));
             list.Add(Cmd("inbox.allow", "Approve and allow from now on", () => Decide('A')));
             list.Add(Cmd("inbox.snooze", "Snooze", () => Decide('z')));
+            list.Add(Cmd("inbox.aside", "Bring back", () => Answers.BringBack()));
             list.Add(Cmd("inbox.retry-landing", "Retry the selected landing", () => Decide('l')));
             list.Add(Cmd("inbox.filter", DecisionsOnly ? "Show everything" : "Decisions only", ToggleFilter));
             list.Add(Cmd("inbox.mark-all-read", "Mark all read", () => Context.Notifications.MarkAllRead()));
@@ -257,6 +271,19 @@ namespace Armada.Tui.Screens.Operations
                     if (key.Rune == 'f')
                     {
                         ToggleFilter();
+                        return true;
+                    }
+
+                    if (key.Rune == 'Z')
+                    {
+                        Answers.BringBack();
+                        return true;
+                    }
+
+                    if (key.Rune == ' ')
+                    {
+                        ApprovalItem? item = Current();
+                        if (item != null && item.Tier != InboxTierEnum.Notice && !_Marked.Remove(item.Key)) _Marked.Add(item.Key);
                         return true;
                     }
 
@@ -344,6 +371,30 @@ namespace Armada.Tui.Screens.Operations
             }
         }
 
+        // Several at once: put off, or restart when every one is a failed mission. Anything else is decided one at a time.
+        private bool DecideMarked(List<ApprovalItem> marked, char key)
+        {
+            if (key == 'z')
+            {
+                _Marked.Clear();
+                Answers.Several(marked, false);
+                return true;
+            }
+
+            if (key != 't' || marked.Any(i => i.Kind != ApprovalKindEnum.FailedMission))
+            {
+                ScreenOps.Toast(Context, NotificationSeverityEnum.Info, "Requests are approved one at a time, so that each is read.");
+                return true;
+            }
+
+            Context.Confirm("Restart all", Tr("This answers all {{count}} at once.", LocalizationArgs.Of("count", marked.Count)), () =>
+            {
+                _Marked.Clear();
+                Answers.Several(marked, true);
+            }, "Restart all");
+            return true;
+        }
+
         private void ToggleFilter()
         {
             Context.Router.Navigate(DecisionsOnly ? "/inbox" : TabLinks.DecisionsPath, true);
@@ -395,6 +446,12 @@ namespace Armada.Tui.Screens.Operations
             return true;
         }
 
+        private string MarkedText(List<ApprovalItem> items)
+        {
+            int count = items.Count(i => _Marked.Contains(i.Key));
+            return count == 0 ? "" : "  " + Tr("{{count}} selected", LocalizationArgs.Of("count", count));
+        }
+
         private string ReadFailure()
         {
             return "! " + Tr("Failed to load") + ": " + Context.Status.InboxError + "  (F5 " + Tr("Retry") + ")";
@@ -403,7 +460,7 @@ namespace Armada.Tui.Screens.Operations
         private void RenderHeader(ISurface surface, List<ApprovalItem> items, int width)
         {
             SurfaceText.FillRow(surface, 0, 0, width, Theme.Header);
-            string head = Tr("Needs You") + "  (" + Tr("{{count}} waiting", LocalizationArgs.Of("count", items.Count)) + ")" + (DecisionsOnly ? "  " + Tr("Decisions only") : "");
+            string head = Tr("Needs You") + "  (" + Tr("{{count}} waiting", LocalizationArgs.Of("count", items.Count)) + ")" + MarkedText(items) + (DecisionsOnly ? "  " + Tr("Decisions only") : "");
             SurfaceText.Draw(surface, 1, 0, head, Theme.HeaderAccent, width - 2);
             string right = "F5 " + Tr("Refresh") + "  Enter " + Tr("Open|verb");
             int x = Math.Max(TextCells.Width(head) + 3, width - TextCells.Width(right) - 1);
@@ -465,7 +522,7 @@ namespace Armada.Tui.Screens.Operations
             SurfaceText.FillRow(surface, 0, y, width, row);
             if (cursor) SurfaceText.FillRow(surface, 0, y + 1, width, row);
             string urgency = item.Urgency >= 3 ? "!!" : item.Urgency >= 2 ? "! " : "  ";
-            int x = SurfaceText.Draw(surface, 0, y, (cursor ? ">" : " ") + urgency + " ", row.WithForeground(Theme.Warning.Foreground), 4);
+            int x = SurfaceText.Draw(surface, 0, y, (_Marked.Contains(item.Key) ? "*" : cursor ? ">" : " ") + urgency + " ", row.WithForeground(Theme.Warning.Foreground), 4);
             x += SurfaceText.Draw(surface, x, y, TextCells.PadRight(Tr(ApprovalKeys.Label(item)), width < 80 ? 15 : 20) + " ", row.WithForeground(Theme.Accent.Foreground), width - x);
             string age = Age(item);
             int aw = TextCells.Width(age);

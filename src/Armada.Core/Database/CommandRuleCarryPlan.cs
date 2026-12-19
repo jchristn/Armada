@@ -10,6 +10,7 @@ namespace Armada.Core.Database
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Ask;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// What happens to the command rules that name an Armada tool 2.0 does not have (AG-11.9): a Deny rule moves to the tools
@@ -59,8 +60,7 @@ namespace Armada.Core.Database
             ToolSuccessor? successor = String.Equals(action, CliPermissionRuleActionEnum.Deny.ToString(), StringComparison.OrdinalIgnoreCase) ? ToolSuccessor.Find(tool) : null;
             if (successor == null)
             {
-                Findings.Add(Finding(UpgradeFindingSeverityEnum.Warning, text, "The rule (" + action + ") names the Armada tool " + tool + ", which 2.0 does not have, so it matches nothing any more. Use instead: "
-                    + retired.Replacement + ". Write the rule again for that if you still need it, and delete this one."));
+                Findings.Add(Finding(UpgradeFindingSeverityEnum.Warning, text, new ServerMessage(UpgradeMessages.RuleReplaced, "action", action, "tool", tool, "replacement", retired.Replacement)));
                 return;
             }
 
@@ -69,16 +69,18 @@ namespace Armada.Core.Database
             carry.Patterns.AddRange(successor.Tools.Select(name => AskToolPolicy.ClaudeToolPrefix + name + (whole ? "" : "(" + pattern.Specifier + ")")));
             Carried.Add(carry);
 
-            string message = "The rule (Deny) names the Armada tool " + tool + ", which 2.0 replaces. The upgrade carries it to " + String.Join(" and ", carry.Patterns) + ", so what it forbade stays forbidden.";
-            if (pattern.Specifier != null && whole) message += " The arguments have other names there, so every call is denied, not only (" + pattern.Specifier + ").";
-            if (successor.Tools.Contains("enumerate") || successor.Tools.Contains("answer_inbox_item"))
-                message += " That tool does other things too, and they are denied with it. Change the rule if that is too much.";
+            string patterns = String.Join(" and ", carry.Patterns);
+            bool every = pattern.Specifier != null && whole;
+            bool wide = successor.Tools.Contains("enumerate") || successor.Tools.Contains("answer_inbox_item");
+            ServerMessage message = every
+                ? new ServerMessage(wide ? UpgradeMessages.RuleCarriedWholeAndWide : UpgradeMessages.RuleCarriedWhole, "tool", tool, "patterns", patterns, "specifier", pattern.Specifier)
+                : new ServerMessage(wide ? UpgradeMessages.RuleCarriedWide : UpgradeMessages.RuleCarried, "tool", tool, "patterns", patterns);
             Findings.Add(Finding(UpgradeFindingSeverityEnum.Info, text, message));
         }
 
-        private static UpgradeFinding Finding(UpgradeFindingSeverityEnum severity, string pattern, string message)
+        private static UpgradeFinding Finding(UpgradeFindingSeverityEnum severity, string pattern, ServerMessage message)
         {
-            return new UpgradeFinding(UpgradeFindingKindEnum.AutoApprove, severity, "command rule " + pattern, message);
+            return new UpgradeFinding(UpgradeFindingKindEnum.AutoApprove, severity, new ServerMessage(UpgradeMessages.SubjectCommandRule, "pattern", pattern), message);
         }
     }
 }

@@ -1,6 +1,8 @@
 import { lazy, type ReactNode } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { ConversationRedirect, LegacyPageRedirect, PersonaRedirect, PlanningRedirect } from './components/LegacyNavRedirects';
+import AdminOnly from './components/shared/AdminOnly';
+import MemberNote from './components/shared/MemberNote';
 
 /*
  * Every dashboard page and its route, without a router or a shell. The browser dashboard renders them inside its
@@ -9,6 +11,8 @@ import { ConversationRedirect, LegacyPageRedirect, PersonaRedirect, PlanningRedi
  */
 
 const NotFound = lazy(() => import('./pages/NotFound'));
+const ChatConnectionCreate = lazy(() => import('./pages/ChatConnectionCreate'));
+const ChatConnectionDetail = lazy(() => import('./pages/ChatConnectionDetail'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const ObjectiveDetail = lazy(() => import('./pages/ObjectiveDetail'));
 const FleetDetail = lazy(() => import('./pages/FleetDetail'));
@@ -122,7 +126,7 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
         <Route path="missions" element={<MissionsHub />} />
         <Route path="missions/:id" element={<MissionDetail />} />
 
-        <Route path="voyages/create" element={<VoyageCreate />} />
+        <Route path="voyages/create" element={<><MemberNote start /><AdminOnly><VoyageCreate /></AdminOnly></>} />
         <Route path="voyages/:id" element={<VoyageDetail />} />
 
         <Route path="activity" element={<Activity />} />
@@ -169,6 +173,8 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
         <Route path="releases/new" element={<ReleaseDetail />} />
         <Route path="releases/:id" element={<ReleaseDetail />} />
         <Route path="registries/:id" element={<RegistryDetail />} />
+        <Route path="chat/connections/new" element={<ChatConnectionCreate />} />
+        <Route path="chat/connections/:id" element={<ChatConnectionDetail />} />
         <Route path="incidents/:id" element={<IncidentDetail />} />
         <Route path="runbooks/:id" element={<RunbookDetail />} />
         <Route path="requests/:id" element={<RequestHistory />} />

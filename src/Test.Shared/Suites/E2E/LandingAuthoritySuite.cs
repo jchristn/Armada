@@ -108,6 +108,9 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(before, await HeadAsync(s, token).ConfigureAwait(false), "nothing landed");
             Proposal again = (await s.Database.Proposals.EnumerateAsync(new ProposalQuery { MissionId = held.Id, Status = ProposalStatusEnum.Pending }, token).ConfigureAwait(false)).Objects.Single();
             AssertEqual(held.CommitHash, again.BasisValue, "asked again about the work as it is");
+            AlreadyAnsweredDetail told = (await new GivenAnswerReader(s.Database).ReadAsync(proposal.TenantId, proposal.Id, token).ConfigureAwait(false))!;
+            AssertEqual("Stale", told.Code, "who still reads the old card hears that nobody answered it");
+            AssertEqual("The branch has other commits now than the ones you were asked about.", told.Moved);
         }
 
         private static AskActionService Wire(LandingScenario s)

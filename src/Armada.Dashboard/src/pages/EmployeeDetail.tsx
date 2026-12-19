@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, apiErrorMessage, createConversation, createEmployee, getEmployee, listCaptains, restoreEmployee, setEmployeeCliPermissionPolicy } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import type { Captain, CliPermissionPolicy, Employee } from 'armada-ai-client/types/models';
+import type { Captain, CliPermissionPolicy, Employee, Freeze } from 'armada-ai-client/types/models';
 import AgentActs from '../components/activity/AgentActs';
 import AgentCardTab from '../components/employees/AgentCardTab';
 import ContactEmployee from '../components/employees/ContactEmployee';
@@ -18,6 +18,7 @@ import MoveEmployeeDialog from '../components/organization/MoveEmployeeDialog';
 import RemoteAgentPanel from '../components/a2a/RemoteAgentPanel';
 import SendTaskDialog from '../components/a2a/SendTaskDialog';
 import PlaceFreezeDialog from '../components/freezes/PlaceFreezeDialog';
+import ReleaseFreezeDialog from '../components/freezes/ReleaseFreezeDialog';
 import ActionMenu from '../components/shared/ActionMenu';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import ErrorModal from '../components/shared/ErrorModal';
@@ -32,8 +33,9 @@ import { buildEmployeeDuplicatePayload } from '../lib/duplicates';
 import { conversationPath } from '../lib/askNavigation';
 import { employeeHref, jobTitle, listWorkingEmployees } from '../lib/employees';
 import { agentTaskHref } from '../lib/agentTasks';
+import { conversationCaptain } from '../lib/firstAnswer';
 import { isRemote } from '../lib/remoteAgents';
-import { freezeByEmployee, FREEZES_PATH } from '../lib/freezes';
+import { canRelease, freezeByEmployee, FREEZES_PATH } from '../lib/freezes';
 import { loginIdentity } from '../lib/runtimeLogins';
 import { canEdit, type ScopeViewer } from '../lib/scoping';
 import { useActiveFreezes } from '../lib/useActiveFreezes';
@@ -64,6 +66,7 @@ export default function EmployeeDetail() {
   const [retiring, setRetiring] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [freezing, setFreezing] = useState(false);
+  const [releasing, setReleasing] = useState<Freeze | null>(null);
   const [moving, setMoving] = useState(false);
   const [starting, setStarting] = useState(false);
   const [sending, setSending] = useState(false);
@@ -114,7 +117,9 @@ export default function EmployeeDetail() {
     if (!employee) return;
     try {
       setStarting(true);
-      const conversation = await createConversation({ employeeId: employee.id, title: t('Talk with {{name}}', { name: employee.name }) });
+      // A conversation without a captain takes no message, so it starts with the one the person used last, or the first that is free.
+      const captainId = captains.find((captain) => captain.id === window.localStorage.getItem('armada_ask_captain'))?.id ?? conversationCaptain(captains)?.id ?? null;
+      const conversation = await createConversation({ employeeId: employee.id, captainId, title: t('Talk with {{name}}', { name: employee.name }) });
       navigate(conversationPath(conversation.id));
     } catch (err: unknown) {
       setError(apiErrorMessage(err, t('The conversation could not be started.')));
@@ -179,7 +184,7 @@ export default function EmployeeDetail() {
         actions={(
           <>
             {!retired && isRemote(employee) && <button type="button" className="btn btn-sm" onClick={() => setSending(true)} title={t('Send the agent behind this employee a task. Its answer comes back as the result.')}>{t('Send a task')}</button>}
-            {canChange && <button type="button" className="btn btn-primary btn-sm" onClick={() => setEditing(true)} title={t('Change this employee\'s name, manager, duties, instructions and captains.')}>{t('Edit')}</button>}
+            {canChange && <button type="button" className="btn btn-sm" onClick={() => setEditing(true)} title={t('Change this employee\'s name, manager, duties, instructions and captains.')}>{t('Edit')}</button>}
             <ActionMenu id={`employee-${employee.id}`} items={[
               { label: 'View JSON', title: 'Show this employee\'s full record as JSON, as the API returns it.', onClick: () => setShowJson(true) },
               { label: 'Show in Org Chart', title: 'Open the org chart at this employee.', onClick: () => navigate(`/organization?tab=chart&employee=${encodeURIComponent(employee.id)}`) },
@@ -193,7 +198,8 @@ export default function EmployeeDetail() {
         )} />
       {loadError && <ErrorState message={loadError} onRetry={() => void load()} />}
       {retired && <p className="alert alert-warning" role="note">{t('This employee is retired. It takes no new work and cannot be changed. Its record and history stay.')}</p>}
-      {(freeze || employee.status === 'Frozen') && <p className="alert alert-warning" role="note">{t('This employee is frozen. It takes no new work until a person releases it.')} {freeze?.reason} <Link to={FREEZES_PATH}>{t('See freezes')}</Link></p>}
+      {(freeze || employee.status === 'Frozen') && <p className="alert alert-warning" role="note">{t('This employee is frozen. It takes no new work until a person releases it.')} {freeze?.reason} <Link to={FREEZES_PATH}>{t('See freezes')}</Link>{freeze && canRelease(freeze, viewer) && <> <button type="button" className="btn btn-sm" onClick={() => setReleasing(freeze)}>{t('Release Freeze')}</button></>}</p>}
+      {releasing && <ReleaseFreezeDialog freeze={releasing} onClose={() => setReleasing(null)} onReleased={() => { setReleasing(null); void load(); }} />}
       {!retired && !isRemote(employee) && <ContactEmployee employee={employee} onTalk={() => void handleTalk()} starting={starting} frozen={!!freeze || employee.status === 'Frozen'} />}
       <Tabs tabs={tabs} defaultTabKey="overview" ariaLabel="Employee sections" />
       <ConfirmDialog open={restoring} title={t('Bring {{name}} back?', { name: employee.name })} message={t('It takes work again with the definition it had, under its old manager if that one still works here. Permissions that stopped stay stopped, and the employees that moved stay where they are.')} confirmLabel={t('Bring back')} onConfirm={() => void handleRestore()} onCancel={() => setRestoring(false)} />

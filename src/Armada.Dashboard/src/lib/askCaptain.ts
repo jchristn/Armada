@@ -19,7 +19,7 @@ export function instructionsDocUrl(runtime: string | null | undefined): string {
 }
 
 export interface AskCaptainAccess {
-  /** No captain is chosen: plain messages cannot be sent, quick actions still work. */
+  /** No captain is named: the server chooses one that the executive may use, for each message. */
   noCaptain: boolean;
   /** The captain is not connected to Armada over MCP: it can answer but cannot propose actions. */
   mcpMissing: boolean;

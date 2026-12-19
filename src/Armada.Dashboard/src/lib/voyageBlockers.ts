@@ -5,6 +5,7 @@ import type { VoyageBlocker, VoyageBlockerActionKind, VoyageBlockerReason, Voyag
 /** English labels (translation keys) per blocker reason; the TUI uses the same strings. */
 export const BLOCKER_REASON_LABEL: Record<VoyageBlockerReason, string> = {
   WaitingForCapacity: 'Waiting for capacity',
+  Frozen: 'Frozen',
   WaitingOnDependency: 'Waiting on another stage',
   HeldForReview: 'Held for review',
   WaitingForApproval: 'Waiting for approval',
@@ -37,14 +38,14 @@ export function blockerSummary(t: Translate, blocker: Pick<VoyageBlocker, 'summa
 
 /** Reasons that wait for a person rather than clearing by themselves. */
 export function blockerNeedsPerson(reason: VoyageBlockerReason): boolean {
-  return reason === 'LandingFailed' || reason === 'OverBudget' || reason === 'PausedForPerson'
+  return reason === 'Frozen' || reason === 'LandingFailed' || reason === 'OverBudget' || reason === 'PausedForPerson'
     || reason === 'NoEligibleCaptain' || reason === 'HeldForReview' || reason === 'WaitingForApproval' || reason === 'AwaitingAnswer';
 }
 
 /** The tag class for a reason chip. */
 export function blockerTagClass(reason: VoyageBlockerReason): string {
   if (reason === 'LandingFailed' || reason === 'NoEligibleCaptain' || reason === 'PausedForPerson' || reason === 'OverBudget') return 'tag failed';
-  if (reason === 'HeldForReview' || reason === 'WaitingForApproval' || reason === 'AwaitingAnswer' || reason === 'AwaitingAmendment' || reason === 'BackingOff' || reason === 'RecoveryPending') return 'tag review';
+  if (reason === 'Frozen' || reason === 'HeldForReview' || reason === 'WaitingForApproval' || reason === 'AwaitingAnswer' || reason === 'AwaitingAmendment' || reason === 'BackingOff' || reason === 'RecoveryPending') return 'tag review';
   if (reason === 'LandingInProgress') return 'tag working';
   return 'tag pending';
 }

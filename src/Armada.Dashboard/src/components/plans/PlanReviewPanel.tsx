@@ -62,10 +62,10 @@ export default function PlanReviewPanel({ mission, captains }: PlanReviewPanelPr
   return (
     <section className="card plan-card" aria-labelledby="plan-review">
       <h3 id="plan-review">{t('The plan')}</h3>
-      {open && <p className="text-dim">{canChange ? t('One row for each slice. Nothing starts until the plan is approved, so you can still give a slice to somebody else.') : t('One row for each slice. An administrator can give a slice to somebody else before it starts.')}</p>}
+      {open && !waiting && <p className="text-dim">{canChange ? t('One row for each slice. Nothing starts until the plan is approved, so you can still give a slice to somebody else.') : t('One row for each slice. An administrator can give a slice to somebody else before it starts.')}</p>}
       {error && <ErrorState message={error} onRetry={() => void load()} />}
       {report ? <PlanSlices report={report} captainName={(captainId) => captains.find((captain) => captain.id === captainId)?.name} onChange={canChange ? setChanging : undefined} />
-        : waiting ? <p className="text-dim">{t('There is no plan yet. It appears here when this stage submits one.')}</p> : !error && <LoadingState />}
+        : waiting ? <p className="text-dim">{open ? t('This stage handed in no plan that Armada could accept. Choose More Work Required and say what is missing, or deny it.') : t('There is no plan yet. It appears here when this stage submits one.')}</p> : !error && <LoadingState />}
       {changing && <SliceTargetDialog planId={mission.id} slice={changing} employees={employees} vesselId={mission.vesselId} onClose={() => setChanging(null)} onSaved={(next) => saved(next, changing)} />}
     </section>
   );

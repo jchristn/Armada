@@ -97,6 +97,7 @@ namespace Armada.Core.Services.Ask
                     builder.Append("- " + MissionLine(mission) + "\n");
                     foreach (AskWorkCheckResult check in mission.Checks.Where(c => c.Status != CheckRunStatusEnum.Pending.ToString() && c.Status != CheckRunStatusEnum.Running.ToString()))
                         builder.Append("  - " + CheckLine(check) + "\n");
+                    if (!String.IsNullOrEmpty(mission.LeftOut)) builder.Append("  - " + mission.LeftOut + "\n");
                     string? excerpt = Excerpt(StageSubmissionText.SpokenText(mission.FinalMessage), MaxExcerptChars);
                     if (excerpt != null) builder.Append("  - Captain's final message: \"" + excerpt + "\"\n");
                     lines++;
@@ -167,6 +168,7 @@ namespace Armada.Core.Services.Ask
                     builder.Append(", diff " + mission.FilesChanged + " file(s) +" + (mission.LinesAdded ?? 0) + "/-" + (mission.LinesRemoved ?? 0));
                 builder.Append(".\n");
                 if (!String.IsNullOrWhiteSpace(mission.FailureReason)) builder.Append("  Failure reason: " + FailureReasonText.ForPrompt(Clip(mission.FailureReason!.Trim(), 1000)) + "\n");
+                if (!String.IsNullOrEmpty(mission.LeftOut)) builder.Append("  " + mission.LeftOut + "\n");
                 foreach (AskWorkCheckResult check in mission.Checks)
                 {
                     builder.Append("  Check " + CheckLine(check) + " (" + check.CheckRunId + ")\n");
@@ -268,7 +270,7 @@ namespace Armada.Core.Services.Ask
                     if (String.Equals(mission.LandingOutcome, "Landed", StringComparison.Ordinal)) return "complete, landed";
                     return "complete";
                 case MissionStatusEnum.PullRequestOpen: return "pull request open";
-                case MissionStatusEnum.WorkProduced: return "work produced" + (String.IsNullOrEmpty(mission.BranchName) ? String.Empty : " on branch " + mission.BranchName);
+                case MissionStatusEnum.WorkProduced: return "finished and not merged yet" + (String.IsNullOrEmpty(mission.BranchName) ? String.Empty : ", on branch " + mission.BranchName);
                 case MissionStatusEnum.Failed: return "failed";
                 case MissionStatusEnum.LandingFailed: return "could not land";
                 case MissionStatusEnum.Cancelled: return "cancelled";

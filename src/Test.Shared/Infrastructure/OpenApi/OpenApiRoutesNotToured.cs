@@ -121,10 +121,9 @@ namespace Test.Shared.Infrastructure.OpenApi
             {
                 "POST notification-endpoints/{id}/test"
             } },
-            { "It starts a wake turn of an employee, which runs a captain, or reads the wake that one wrote. E2E.StandingOrders calls them on the scripted captain.", new string[]
+            { "It starts a wake turn of an employee, which runs a captain. E2E.StandingOrders calls them on the scripted captain.", new string[]
             {
-                "POST standing-orders/{id}/wake",
-                "GET wakes/{id}"
+                "POST standing-orders/{id}/wake"
             } },
             { "Microsoft signs the call, and a chat account is linked by a message from the chat. Services.TeamsConnector and Services.Chat do both.", new string[]
             {

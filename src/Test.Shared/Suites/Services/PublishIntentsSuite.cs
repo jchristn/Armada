@@ -344,6 +344,10 @@ namespace Test.Shared.Suites.Services
             PackageRegistry registry = await world.RegistryAsync(RegistryKindEnum.Npm, "widgets").ConfigureAwait(false);
             ReleaseRun run = await world.ReleaseAsync(registry, File("widgets-1.2.0.tgz", ReleaseFiles.Npm("widgets", "1.2.0"))).ConfigureAwait(false);
             string intent = (await world.ClaimAsync(run, registry).ConfigureAwait(false)).Intent.Id;
+            PackageRegistry elsewhere = (await world.Db.Registries.ReadAsync(EmployeeFixture.TenantA, registry.Id).ConfigureAwait(false))!;
+            elsewhere.PublishUrl = "http://127.0.0.1:1/";
+            Exception? moved = await CatchAsync(() => world.Now.Registries.UpdateAsync(world.Org.Admin, registry.Id, elsewhere)).ConfigureAwait(false);
+            AssertTrue(moved is InvalidOperationException, "an approved release is not sent to another address: " + moved);
             await world.PushAsync(run.ReleaseId, registry, intent).ConfigureAwait(false);
             world.Host.RemoveNpm("widgets", "1.2.0");
             AssertEqual(PublishSettlementEnum.Burned, (await world.SettleAsync(intent, registry).ConfigureAwait(false)).Settlement);

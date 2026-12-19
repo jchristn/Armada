@@ -2,6 +2,7 @@ namespace Armada.Tui.Approvals
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Threading.Tasks;
     using Armada.Client;
     using Armada.Core.Enums;
@@ -85,7 +86,10 @@ namespace Armada.Tui.Approvals
             {
                 _Busy.Remove(id);
                 string message = !String.IsNullOrEmpty(result?.Message) ? result.Message : _Context.Loc.T("Your answer was sent.");
-                _Context.Notifications.Toast(result?.Proposal?.Status == ProposalStatusEnum.Failed ? NotificationSeverityEnum.Error : NotificationSeverityEnum.Success, message);
+                bool failed = result?.Proposal?.Status == ProposalStatusEnum.Failed;
+                // Approved, but what it asked for could not be done.
+                if (failed) message = item.Title + ": " + (result!.Proposal!.ErrorText ?? _Context.Loc.T("The action failed."));
+                _Context.Notifications.Toast(failed ? NotificationSeverityEnum.Error : NotificationSeverityEnum.Success, message);
                 Forget(item);
             }, "The answer could not be sent.", ex =>
             {
@@ -154,6 +158,22 @@ namespace Armada.Tui.Approvals
         }
 
         /// <summary>
+        /// Answer with an option that has no flow of its own, after its question.
+        /// </summary>
+        /// <param name="item">Item.</param>
+        /// <param name="words">The option.</param>
+        /// <returns>True when it was asked or sent.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public bool Option(ApprovalItem item, InboxAnswerWords words)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+            ArgumentNullException.ThrowIfNull(words);
+            InboxAnswerRequest request = new InboxAnswerRequest { Option = words.Option };
+            if (words.Question == null) return Send(item, request);
+            return _Context.Confirm(words.Label, _Context.Loc.T(words.Question, LocalizationArgs.Of("title", item.EntityName ?? item.Title)), () => Send(item, request), words.Label) != null;
+        }
+
+        /// <summary>
         /// Hide an item for a day, or until something changes about it.
         /// </summary>
         /// <param name="item">Item.</param>
@@ -166,6 +186,71 @@ namespace Armada.Tui.Approvals
                 ScreenOps.Toast(_Context, NotificationSeverityEnum.Info, "Put off until tomorrow.");
                 Forget(item);
             }, "The item could not be put off.");
+        }
+
+        /// <summary>
+        /// List what the person put aside, and bring back the one they choose.
+        /// </summary>
+        public void BringBack()
+        {
+            ScreenOps.Run(_Context, () => _Context.Client.Inbox.GetSnoozedAsync(), found =>
+            {
+                List<InboxItem> aside = found ?? new List<InboxItem>();
+                if (aside.Count == 0)
+                {
+                    ScreenOps.Toast(_Context, NotificationSeverityEnum.Info, "Nothing is put aside.");
+                    return;
+                }
+
+                List<SelectOption<string>> options = aside.Where(i => i.Id != null).Select(i => new SelectOption<string>(i.Id!, i.Title, i.Detail)).ToList();
+                PickerModal<string> picker = new PickerModal<string>("Bring back", options, _Context.Loc, _Context.Theme.Current);
+                _Context.Modals.Show(picker, result =>
+                {
+                    if (result is not SelectOption<string> chosen) return;
+                    ScreenOps.Run(_Context, () => _Context.Client.Inbox.SnoozeAsync(chosen.Value, 0), _ =>
+                    {
+                        ScreenOps.Toast(_Context, NotificationSeverityEnum.Info, "It waits for you again.");
+                        _Context.Status.RefreshInbox();
+                    }, "The answer was not saved. Try again.");
+                });
+            }, "Failed to load");
+        }
+
+        /// <summary>
+        /// Put several items off, or restart several failed missions, and say which of them refused.
+        /// </summary>
+        /// <param name="items">Items.</param>
+        /// <param name="restart">True to restart them, false to put them off.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="items"/> is null.</exception>
+        public void Several(List<ApprovalItem> items, bool restart)
+        {
+            ArgumentNullException.ThrowIfNull(items);
+            List<string> refused = new List<string>();
+            List<ApprovalItem> taken = new List<ApprovalItem>();
+            ScreenOps.RunVoid(_Context, async () =>
+            {
+                foreach (ApprovalItem item in items)
+                {
+                    try
+                    {
+                        if (restart) await _Context.Client.Inbox.AnswerAsync(IdOf(item), new InboxAnswerRequest { Option = "restart" }).ConfigureAwait(false);
+                        else await _Context.Client.Inbox.SnoozeAsync(IdOf(item)).ConfigureAwait(false);
+                        taken.Add(item);
+                    }
+                    catch (ArmadaApiException ex)
+                    {
+                        refused.Add(item.Title + ": " + ex.Message);
+                    }
+                }
+            }, () =>
+            {
+                foreach (ApprovalItem item in taken) Forget(item);
+                if (taken.Count > 0) ScreenOps.Toast(_Context, NotificationSeverityEnum.Success, restart ? "Your answer was sent." : "Put off until tomorrow.");
+                if (refused.Count == 0) return;
+                string head = _Context.Loc.T("{count, plural, one {# answer had no effect} other {# answers had no effect}}.", LocalizationArgs.Of("count", refused.Count));
+                _Context.Notifications.Toast(NotificationSeverityEnum.Error, head + " " + String.Join(" ", refused));
+                _Context.Status.RefreshInbox();
+            }, "The answer could not be sent.");
         }
 
         #endregion

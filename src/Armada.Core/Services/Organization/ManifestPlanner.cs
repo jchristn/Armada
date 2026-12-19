@@ -408,7 +408,8 @@ namespace Armada.Core.Services.Organization
                 Add(step, "shared", existing.Shared ? "true" : "false", entry.Shared ? "true" : "false");
             }
 
-            if (entry.Duties.Count > 0 && !entry.Duties.SequenceEqual(existing.Duties))
+            // Duties are stored without an order, so the order in the file is no change.
+            if (entry.Duties.Count > 0 && !entry.Duties.ToHashSet().SetEquals(existing.Duties))
             {
                 update.Duties = entry.Duties.ToList();
                 Add(step, "duties", String.Join(", ", existing.Duties), String.Join(", ", entry.Duties));

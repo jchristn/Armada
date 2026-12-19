@@ -526,6 +526,7 @@ namespace Armada.Core.Services.Authority
                 Payload = System.Text.Json.JsonSerializer.Serialize(new AuthorityEventPayload { ItemId = item.Id, Kind = item.Kind, UserId = item.GrantedByUserId })
             };
             await _Database.Events.CreateAsync(notice, token).ConfigureAwait(false);
+            _Database.Changes.Raise(new RecordChange(RecordChange.AuthorityChanged, item.TenantId, item.Id, item.EmployeeId));
         }
 
         // The narrowest item that would cover the act: the first name of each thing it concerns.
@@ -561,8 +562,8 @@ namespace Armada.Core.Services.Authority
         {
             if (requirement.ActionClass == null || requirement.Audience == ToolAudienceEnum.PeopleOnly) return false;
             if (IsDutyTool(employee, name)) return true;
-            // Every employee may ask another one and write to it.
-            if (requirement.ResourceType == "Consult" || requirement.ResourceType == "AgentMessage") return true;
+            // Every employee may ask another one, write to it, and ask to be woken itself.
+            if (requirement.ResourceType == "Consult" || requirement.ResourceType == "AgentMessage" || requirement.ResourceType == "OneTimeWake") return true;
             if (requirement.Audience == ToolAudienceEnum.RunsOnly) return IsRunToolShown(actor, employee, requirement);
 
             if (requirement.Audience == ToolAudienceEnum.Holder) return employee.Directs;

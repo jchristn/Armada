@@ -17,6 +17,7 @@ import {
 import { listAll } from 'armada-ai-client/paging';
 import type { CheckRun, Deployment, GitHubPullRequestDetail, Objective, Release, ReleaseStatus, ReleaseUpsertRequest, Vessel, Voyage, WorkflowProfile } from 'armada-ai-client/types/models';
 import { useAuth } from '../context/AuthContext';
+import { canBeOnGitHub } from '../lib/gitHubRepository';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
@@ -196,6 +197,8 @@ export default function ReleaseDetail() {
     }).catch(() => { /* the next event tries again */ });
   });
 
+  const releaseVessel = vessels.find((vessel) => vessel.id === release?.vesselId);
+  const onGitHub = !!releaseVessel && canBeOnGitHub(releaseVessel.repoUrl);
   const vesselMap = useMemo(() => new Map(vessels.map((vessel) => [vessel.id, vessel.name])), [vessels]);
   const workflowProfileMap = useMemo(() => new Map(profiles.map((profile) => [profile.id, profile.name])), [profiles]);
   const voyageMap = useMemo(() => new Map(voyages.map((voyage) => [voyage.id, voyage.title || voyage.id])), [voyages]);
@@ -247,7 +250,7 @@ export default function ReleaseDetail() {
   }, [createMode, id, t]);
 
   useEffect(() => {
-    if (createMode || !id) {
+    if (createMode || !id || !onGitHub) {
       setGitHubPullRequests([]);
       setGitHubPullRequestTotal(0);
       setLoadingGitHubPullRequests(false);
@@ -269,7 +272,7 @@ export default function ReleaseDetail() {
     });
 
     return () => { cancelled = true; };
-  }, [createMode, id]);
+  }, [createMode, id, onGitHub]);
 
   const loadMoreGitHubPullRequests = () => {
     if (!id || !gitHubPullRequestToken || loadingMoreGitHubPullRequests) return;
@@ -743,6 +746,7 @@ export default function ReleaseDetail() {
             )}
           </div>
 
+          {onGitHub && (
           <div className="card" style={{ marginBottom: '1rem' }}>
             <div className="detail-header" style={{ marginBottom: '0.75rem' }}>
               <h3 title={t('GitHub pull requests found from the pull request URLs on the linked missions, with their state, reviews, and checks.')}>{t('GitHub Pull Requests')}</h3>
@@ -789,6 +793,7 @@ export default function ReleaseDetail() {
               </div>
             )}
           </div>
+          )}
         </>
       )}
     </div>

@@ -128,10 +128,13 @@ namespace Test.Shared.Suites.Tui.Build
                     AssertTrue(host.WaitForText("DemoRepo"), "vessel name");
                     TuiCase.Contains(host.Screen(), "claude-1", "captain name");
                     DocksScreen screen = (DocksScreen)((HubScreen)host.Tui.Shell.Screen!).Content;
-                    host.Press("/").Press("tab").Press("tab").Type("two");
-                    AssertTrue(host.PumpUntil(() => !host.Screen().Contains("/tmp/docks/one")), "path filter");
-                    host.Press("esc");
-                    AssertEqual("dck_2", screen.Grid.Current!.Id, "filtered row");
+                    screen.Search.Value = "two";
+                    AssertTrue(host.PumpUntil(() => stub.Saw("GET", "/api/v1/docks", r => r.QueryValue("search") == "two")), "the server searches every page: " + String.Join(" | ", stub.Requests));
+                    AssertTrue(host.PumpUntil(() =>
+                    {
+                        if (screen.Grid.Current?.Id != "dck_2") host.Press("down");
+                        return screen.Grid.Current?.Id == "dck_2";
+                    }), "the second row can be chosen");
                     host.Press("del");
                     TuiCase.Contains(host.Screen(), "This will clean up the git worktree", "delete text");
                     host.Press("y");

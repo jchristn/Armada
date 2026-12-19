@@ -225,7 +225,7 @@ namespace Armada.Tui.Ask
         }
 
         /// <summary>
-        /// No captain is selected: plain messages cannot be sent, quick actions still work.
+        /// No captain is named: the server chooses one that the executive may use, for each message.
         /// </summary>
         public bool NoCaptain
         {
@@ -247,6 +247,18 @@ namespace Armada.Tui.Ask
         }
 
         /// <summary>
+        /// Why nobody can answer the next message, or not yet, and who can change it. Empty when a captain can, or it is not known.
+        /// </summary>
+        public string ReadinessNote
+        {
+            get
+            {
+                return _Readiness == null || _ReadinessKey != ReadinessKey() ? ""
+                    : ReadinessText.Of(Context.Loc, _Readiness, Executives.Label(ConversationExecutiveId));
+            }
+        }
+
+        /// <summary>
         /// The rotating waiting phrase while a turn has produced no text yet (changes every 4 seconds), or empty.
         /// </summary>
         public string WaitingText
@@ -254,7 +266,11 @@ namespace Armada.Tui.Ask
             get
             {
                 if (!Conversation.TurnActive) return "";
-                if (!String.IsNullOrEmpty(Conversation.WaitDetail)) return Conversation.WaitDetail!;
+                if (!String.IsNullOrEmpty(Conversation.WaitDetail))
+                {
+                    string note = ReadinessNote;
+                    return note.Length > 0 ? note : Conversation.WaitDetail!;
+                }
                 DateTime now = Context.Clock.UtcNow;
                 if (now >= _WaitingNextUtc || _Waiting.Length == 0)
                 {
@@ -284,6 +300,9 @@ namespace Armada.Tui.Ask
         private const string ArmadaSocketEventsCaptain = "captain.changed";
         private readonly Dictionary<string, CaptainToolAccessResult> _ToolsCache = new Dictionary<string, CaptainToolAccessResult>(StringComparer.Ordinal);
         private string? _ToolsRequestedFor = null;
+        private TurnReadiness? _Readiness = null;
+        private string? _ReadinessKey = null;
+        private DateTime _ReadinessNextUtc = DateTime.MinValue;
         private readonly HashSet<string> _BusyProposals = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _BusyCliPermissions = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _ToolCallFetches = new HashSet<string>(StringComparer.Ordinal);
@@ -502,6 +521,31 @@ namespace Armada.Tui.Ask
         }
 
         /// <summary>
+        /// Ask whether the employee can answer, when the conversation changed and every half minute while it cannot.
+        /// </summary>
+        public void EnsureReadiness()
+        {
+            string? employeeId = ConversationExecutiveId;
+            if (String.IsNullOrEmpty(employeeId)) return;
+            string key = ReadinessKey();
+            DateTime now = Context.Clock.UtcNow;
+            bool ready = _Readiness == null || _Readiness.State == TurnReadinessEnum.Ready;
+            if (key == _ReadinessKey && (ready || now < _ReadinessNextUtc)) return;
+            if (key != _ReadinessKey) _Readiness = null;
+            _ReadinessKey = key;
+            _ReadinessNextUtc = now.AddSeconds(30);
+            string? captainId = String.IsNullOrEmpty(ActiveCaptainId) ? null : ActiveCaptainId;
+            ArmadaClient client = Context.Client;
+            _ = Task.Run(async () =>
+            {
+                TurnReadiness? found;
+                try { found = await client.Executives.GetReadinessAsync(employeeId, captainId).ConfigureAwait(false); }
+                catch (ArmadaApiException) { return; }
+                Context.Dispatcher.Post(() => { if (_ReadinessKey == key) _Readiness = found; });
+            });
+        }
+
+        /// <summary>
         /// Change the search text; the list reloads after the debounce.
         /// </summary>
         /// <param name="text">Search text.</param>
@@ -628,7 +672,7 @@ namespace Armada.Tui.Ask
                     {
                         if (Conversation.ConversationId != conversationId) return;
                         ConvLoading = false;
-                        if (api != null && api.StatusCode == 404) ConvError = "This conversation was not found. It may have been deleted.";
+                        if (api != null && api.StatusCode == 404) ConvError = "This conversation was not found. It was deleted, or is no longer shared with you.";
                         else ConvError = api != null && !String.IsNullOrEmpty(api.Message) ? api.Message : "Failed to load the conversation.";
                     });
                 }
@@ -694,14 +738,14 @@ namespace Armada.Tui.Ask
         /// confirmed or dropped on response.
         /// </summary>
         /// <param name="text">Text.</param>
-        /// <returns>False when nothing was sent (empty, no captain, or a slash command). A leading
+        /// <returns>False when nothing was sent (empty, or a slash command). A leading
         /// <c>//</c> is the escape for a message that starts with a slash: it is sent with one <c>/</c>.</returns>
         public bool Send(string text)
         {
             string raw = (text ?? "").Trim();
             if (raw.StartsWith("/", StringComparison.Ordinal) && !raw.StartsWith(AskCommands.Escape, StringComparison.Ordinal)) return false;
             string trimmed = AskCommands.MessageText(raw);
-            if (trimmed.Length == 0 || NoCaptain) return false;
+            if (trimmed.Length == 0) return false;
             SentHistory.Add(trimmed);
             TuiTelemetry.RecordAskMessage();
             bool showThinking = ShowThinking;
@@ -1464,6 +1508,12 @@ namespace Armada.Tui.Ask
 
         #region Private-Methods
 
+        // The wait is part of it: a message that starts to wait asks again.
+        private string ReadinessKey()
+        {
+            return ConversationExecutiveId + " " + ActiveCaptainId + " " + Conversation.WaitDetail;
+        }
+
         private static string EntityKind(string pattern)
         {
             string p = pattern ?? "";
@@ -1529,8 +1579,12 @@ namespace Armada.Tui.Ask
             item.Arguments = proposal.ArgumentsText;
             item.ExpiresUtc = proposal.ExpiresUtc;
             item.EntityName = threadTitle;
-            item.Title = Context.Loc.T("Approval needed in {{title}}: {{tool}}", LocalizationArgs.Of("title", threadTitle, "tool", proposal.ToolName));
-            item.Detail = proposal.SummaryText;
+            // The same words as the inbox of the Admiral; the name of the tool only when nothing says what it would do.
+            bool described = !String.IsNullOrEmpty(proposal.SummaryText);
+            item.Title = described
+                ? Context.Loc.T("Waiting for your approval: {{summary}}", LocalizationArgs.Of("summary", proposal.SummaryText))
+                : Context.Loc.T("Approval needed in {{title}}: {{tool}}", LocalizationArgs.Of("title", threadTitle, "tool", proposal.ToolName));
+            item.Detail = described ? threadTitle : "";
             item.Route = proposal.ConversationId.Length > 0 ? TabLinks.Conversation(proposal.ConversationId) : proposal.MissionId != null ? "/missions/" + Uri.EscapeDataString(proposal.MissionId) : TabLinks.DecisionsPath;
             item.Urgency = 3;
             item.Source = Executives.NameOf(proposal.ExecutiveId) ?? Context.Names.Employee(proposal.EmployeeId ?? proposal.ExecutiveId) ?? "Executive";

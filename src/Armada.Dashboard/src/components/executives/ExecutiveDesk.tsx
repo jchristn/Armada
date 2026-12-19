@@ -11,6 +11,7 @@ import { healthReasonText, reportHref } from '../../lib/reports';
 import { WAKE_OUTCOME_NAME, WAKE_OUTCOME_TEXT, wakeHref } from '../../lib/standingOrders';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import PendingApprovals, { isCardItem } from '../approvals/PendingApprovals';
+import ChatLinksCard from '../chat/ChatLinksCard';
 import EmployeeRef from '../employees/EmployeeRef';
 import PlaceFreezeDialog from '../freezes/PlaceFreezeDialog';
 import ReleaseFreezeDialog from '../freezes/ReleaseFreezeDialog';
@@ -130,6 +131,7 @@ export default function ExecutiveDesk({ executive }: { executive: Employee }) {
         )}
         {desk.team.length > TEAM_LIMIT && <p className="text-dim">{t('and {{count}} more', { count: desk.team.length - TEAM_LIMIT })}</p>}
       </Panel>
+      <ChatLinksCard employee={executive} />
       {placing && <PlaceFreezeDialog scopes={['Subtree', 'Employee']} scopeId={executive.id} name={executive.name} onClose={() => setPlacing(false)} onPlaced={() => { setPlacing(false); pushToast('warning', t('Work is frozen.')); void load(); }} />}
       {releasing && <ReleaseFreezeDialog freeze={releasing} onClose={() => setReleasing(null)} onReleased={() => { setReleasing(null); void load(); }} />}
     </div>

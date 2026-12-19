@@ -30,7 +30,7 @@ export default function ContactEmployee({ employee, onTalk, starting, frozen }: 
         {employee.hasOffice
           ? <Link className="btn btn-sm btn-primary" to={executivePath(employee.id)} title={t('Open the conversations with this executive.')}>{t('Talk')}</Link>
           : <button type="button" className="btn btn-sm btn-primary" onClick={onTalk} disabled={starting} title={t('Start a conversation with this employee. It answers with its own tools, and its manager sees it.')}>{t('Talk')}</button>}
-        <p>{t(REACH_TEXT.talk)}</p>
+        <p>{frozen ? t('It is frozen, so it answers when the freeze is released.') : t(REACH_TEXT.talk)}</p>
       </div>
       <div>
         <button type="button" className="btn btn-sm" onClick={() => setWriting(true)} disabled={frozen} aria-describedby="contact-message-note">{t('Leave a message')}</button>

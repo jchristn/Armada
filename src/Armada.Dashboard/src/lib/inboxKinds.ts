@@ -59,8 +59,15 @@ export function isApprovalKind(kind: string | null | undefined): boolean {
   return !!kind && APPROVAL_KINDS.has(kind);
 }
 
-/** Inbox items split into decisions (approvals) and failures to fix (interventions), each in server order. */
-export function splitInbox(items: InboxItem[]): { approvals: InboxItem[]; interventions: InboxItem[] } {
+/** What blocks work first, then what waits longest. The server lists by kind, newest first. */
+export function sortInbox(items: InboxItem[]): InboxItem[] {
+  const since = (item: InboxItem) => (item.waitingSinceUtc ? Date.parse(item.waitingSinceUtc) : Number.MAX_SAFE_INTEGER);
+  return [...items].sort((a, b) => Number(b.severity === 'Critical') - Number(a.severity === 'Critical') || since(a) - since(b));
+}
+
+/** Inbox items split into decisions (approvals) and failures to fix (interventions), each in the order of sortInbox. */
+export function splitInbox(unsorted: InboxItem[]): { approvals: InboxItem[]; interventions: InboxItem[] } {
+  const items = sortInbox(unsorted);
   return {
     approvals: items.filter((i) => isApprovalKind(i.kind)),
     interventions: items.filter((i) => !isApprovalKind(i.kind)),

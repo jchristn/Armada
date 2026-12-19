@@ -37,6 +37,13 @@ namespace Armada.Helm.Commands
         public string? Choice { get; set; }
 
         /// <summary>
+        /// When the question that was read was asked.
+        /// </summary>
+        [Description("The waitingSinceUtc of the item as you read it (armada inbox --json). A review that was asked anew since is refused")]
+        [CommandOption("--seen <UTC>")]
+        public DateTime? Seen { get; set; }
+
+        /// <summary>
         /// Days a standing permission holds.
         /// </summary>
         [Description("With approve_and_allow: days the standing permission holds (default: until it is taken back)")]

@@ -1,6 +1,6 @@
 # Harbors
 
-A Harbor is a detached host-side runner. It lets the Admiral -- Armada's coordinator process -- live in
+A Harbor is a detached host-side runner. It lets the Admiral, Armada's coordinator process, live in
 one place while the agent CLIs, git, and worktrees that actually touch your code live somewhere else. The
 two halves stay joined by a single authenticated link that the Harbor opens outward to the Admiral.
 
@@ -8,7 +8,7 @@ two halves stay joined by a single authenticated link that the Harbor opens outw
 
 Armada wants to run as a durable server. The natural home for a durable server is a container or a box that
 stays up: Docker, a VM, a spare host on your network. Agent work has the opposite gravity. Claude Code and
-its peers expect to run where the developer already is -- where the repositories are checked out, where the
+its peers expect to run where the developer already is: where the repositories are checked out, where the
 git credentials and `gh` login already work, where the tool config and the model API keys already live.
 Containerizing the Admiral and then trying to reach back into the developer's machine to run those tools is
 awkward and, from behind NAT or a published container port, often impossible.
@@ -23,13 +23,17 @@ reaching into the host.
 A2A needs nothing from a Harbor. An exposed employee's work runs as any other job does, on a Harbor or not, and a remote
 employee's work is sent by the Admiral and runs on no Harbor ([REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md)).
 
+Chat needs nothing from a Harbor either. The Admiral holds the connections to Slack and Teams, and their credentials are in its
+vault. No captain holds a chat credential: an employee asks the Admiral to post, and the Admiral posts. So no setting, no port and no
+message of the link has to do with chat ([CHAT.md](CHAT.md#harbors)).
+
 ## Local mode vs Split mode
 
 Today Armada runs in Local mode by default, and Local mode is fully functional. The Admiral and the agent
 processes share one machine; there is no Harbor and no link, and nothing about your setup changes. This is
 the right mode for a single developer running Armada on the same box they code on.
 
-Split mode is **experimental** in 1.0 (see [Status](#status)). The Admiral runs detached -- in Docker or on another host -- and one or
+Split mode is **experimental** (see [Status](#status)). The Admiral runs detached, in Docker or on another host, and one or
 more Harbors run on the machines where the code and tool logins live. The Admiral routes each unit of host
 work to a Harbor over the link, the Harbor executes it locally, and results stream back. Split mode is what
 lets a single containerized Admiral drive agents across several developer machines at once.
@@ -37,8 +41,7 @@ lets a single containerized Admiral drive agents across several developer machin
 The vendor sign-ins stay on the Harbor too. Since 1.6.0 a Harbor hosts its own runtime logins: a Harbor on a laptop
 signed in to two Claude Code accounts offers both, and a captain bound to one of them runs only on that Harbor, as
 that account. Tokens, keychain items and API keys never cross the link; the Admiral keeps the login's name, directory
-path and what the Harbor last observed (account email, plan, status). A Harbor older than 1.6.0 does not advertise the
-`runtime-logins` capability, so the Admiral sends it no bound captains. [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md) covers
+path and what the Harbor last observed (account email, plan, status). [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md) covers
 split-mode logins in full.
 
 ## How the link works
@@ -55,7 +58,7 @@ Both ends also compare the version of the link's protocol. An Admiral and a Harb
 and link only with each other. A 2.0.0 Admiral refuses a 1.x Harbor, and a 2.0.0 Harbor refuses a 1.x Admiral. See
 [Refused links](#refused-links).
 
-The full contract -- message types, framing, authentication, and the connect/run/delegate sequences -- is
+The full contract (message types, framing, authentication, and the connect/run/delegate sequences) is
 specified in [HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md). Read that document if you are implementing either
 side of the link or debugging a connection.
 
@@ -177,7 +180,7 @@ Overview:
   conversation it runs in.
 - The `>` line is the captain's latest activity (a tool call with its command or path, text it wrote, or reasoning),
   read from the runtime's structured output (Claude Code stream-json, Codex exec --json) and refreshed every second.
-  Missions stream it (see [Mission progress streaming](CAPTAINS.md#mission-progress-streaming)); Conversation and chat turns,
+  Missions stream it (see [Mission progress streaming](CAPTAINS.md#mission-progress-streaming)); conversation and chat turns,
   which already stream JSON for the Admiral, are read for it too without changing what reaches the Admiral. Runtimes
   without structured output show no `>` line.
 - A click on a row (or Enter or Space on it) shows its last five output lines (readable output and activity lines; the
@@ -407,12 +410,12 @@ that turns split mode on or off. Whenever at least one Harbor is connected, each
 | `harbor.requireAuth` | `false` | When true, every Harbor must present a credential. When false, a Harbor without a credential is still accepted only if the Admiral listens on a loopback hostname and the Harbor connects from loopback. |
 | `harbor.advertisedMcpBaseUrl` | Derived: `http://<rest.hostname>:<mcpPort>/mcp` (`localhost` when listening on all interfaces) | MCP URL sent to Harbors in `handshakeAck` so captains can call home. When the file leaves it empty, the Admiral derives it from its own MCP port and hostname and writes it to `settings.json` at startup, which is right in Local mode; in split mode change it to a URL the Harbor host can reach. Conversation turns and other interactive launches on a Harbor also bind their token to this URL, so it must be a plain `http://host:port/mcp` URL the Harbor host can reach (for an Admiral in Docker, use the published host port, not the container's 7891). Left at the derived value with a Harbor on another machine, captains get the Admiral's `localhost` URL and report that the Armada MCP server failed to connect. |
 | `requireHarborForLaunch` | `false` | When true, a mission is assigned only while an eligible Harbor owned by the mission's user is connected; it stays Pending otherwise and never runs on the Admiral host or another user's Harbor. A Harbor's owner is the user who created its `AccessKey` credential. |
-| `deploymentMode` | `Local` | `Local` or `Split`. Reserved and informational in 1.0: nothing reads it. Routing to a Harbor happens whenever one is connected; `requireHarborForLaunch` is what keeps captains off the Admiral host. |
+| `deploymentMode` | `Local` | `Local` or `Split`. Reserved and informational: nothing reads it. Routing to a Harbor happens whenever one is connected; `requireHarborForLaunch` is what keeps captains off the Admiral host. |
 
 `harbor.defaultMaxJobsPerHarbor` (4) is the capacity given to a Harbor that registers through its handshake without
 advertising `maxConcurrentJobs` (omitted, or not positive); an existing registration keeps its capacity in that case.
 The Harbor app always advertises its `MaxConcurrentJobs`, so the default matters only for other link clients.
-`harbor.heartbeatIntervalSeconds` (15) is reserved: accepted and validated but not read in 1.0.
+`harbor.heartbeatIntervalSeconds` (15) is reserved: accepted and validated but not read.
 `harbor.heartbeatTimeoutSeconds` (45) is how long a closed link counts as reconnecting in the
 [Harbor metrics](#harbor-metrics) link timeline before it counts as down. Liveness is separate: a link silent for longer
 than max(45 seconds, 3x the Harbor's heartbeat interval) is closed and the Harbor marked `Disconnected`, and job output
@@ -423,10 +426,10 @@ produced while a link is down is replayed after the reconnect (see
 
 Harbor registrations are managed through the same REST and MCP surfaces as the rest of Armada.
 
-Over REST, the routes live under `/api/v1/harbors` -- list, register, read, update, delete,
+Over REST, the routes live under `/api/v1/harbors`: list, register, read, update, delete,
 enable/disable, `POST /api/v1/harbors/{id}/probe`, which runs a one-off host command (default `git --version`) on a
 connected Harbor over its link, and `GET /api/v1/harbors/{id}/jobs` with `POST /api/v1/harbors/{id}/jobs/{jobId}/stop`
-(see [Stopping a job directly](#stopping-a-job-directly)) -- and are documented with request and response shapes in
+(see [Stopping a job directly](#stopping-a-job-directly)). They are documented with request and response shapes in
 [REST_API.md](REST_API.md#harbors). Only `name`, `maxConcurrentJobs`, and `enabled` are operator-editable;
 everything else (`connectionStatus`, `lastSeenUtc`, `protocolVersion`, `osPlatform`, `architecture`) is
 reported by the link and preserved server-side.
@@ -520,7 +523,7 @@ operations all live there. A mission cannot hop hosts mid-flight: the router nev
 For a mission that does not yet own a dock, the router chooses among the registered Harbors in a fixed
 order:
 
-1. **Affinity.** If the mission's dock is already pinned to a Harbor, it goes to that Harbor -- no other
+1. **Affinity.** If the mission's dock is already pinned to a Harbor, it goes to that Harbor and no other
    Harbor is considered. If that Harbor is offline, no longer registered, disabled, or does not advertise the
    captain's runtime, no Harbor is chosen and the reason says which.
 2. **Preference.** An eligible Harbor named by `vessel.preferredHarborId` wins.
@@ -533,8 +536,8 @@ order:
 4. **Least load.** Among the remaining eligible Harbors, the least loaded one is chosen, with larger
    remaining headroom and then name used as deterministic tie-breakers.
 
-If nothing is eligible, the router returns a specific reason -- no connected Harbor, no Harbor with the
-required capabilities, all capable Harbors at capacity, or the dock's Harbor is offline -- and what happens next
+If nothing is eligible, the router returns a specific reason (no connected Harbor, no Harbor with the
+required capabilities, all capable Harbors at capacity, or the dock's Harbor is offline), and what happens next
 depends on `requireHarborForLaunch`:
 
 - **Off (default):** the captain runs on the Admiral host, as in Local mode. The same happens when no Harbor is
@@ -850,11 +853,11 @@ capped per role, and every object capped at `blackBox.storage.maxEvidenceObjectB
 
 The management surface and the host-runner app exist today: the `Harbor` entity and its persistence, the
 REST and MCP management APIs, the multi-Harbor router with dock affinity, the wire-protocol contract, and
-the `Armada.Harbor` app. The live split-mode link transport -- the server-side WebSocket endpoint that
-accepts Harbor links, credential authentication on the handshake, and remote captain-process delegation -- is
+the `Armada.Harbor` app. The live split-mode link transport (the server-side WebSocket endpoint that
+accepts Harbor links, credential authentication on the handshake, and remote captain-process delegation) is
 **experimental**. Local mode is the supported way to run Armada. Split mode works, but its link transport, the
 Harbor management REST routes and MCP tools, the `harbor.*`, `deploymentMode`, and `requireHarborForLaunch` settings,
-and the link protocol below are excluded from the 1.0 compatibility promise and may change in a minor release (see
+and the link protocol below are excluded from the compatibility promise and may change in a minor release (see
 [COMPATIBILITY.md](COMPATIBILITY.md)). Experimental routes and tools are marked `[Experimental]` in OpenAPI and in their
 MCP descriptions.
 

@@ -35,6 +35,7 @@ _WIRE_NAMES = camel_names(
     "ReleasedByUserId",
     "ReleasedFrom",
     "ReleaseReason",
+    "SubjectTitle",
     "HeldCount",
     "RunningCount",
 )
@@ -62,6 +63,7 @@ class Freeze:
         released_by_user_id (None | str | Unset):
         released_from (None | str | Unset):
         release_reason (None | str | Unset):
+        subject_title (None | str | Unset):
         held_count (int | None | Unset):
         running_count (int | None | Unset):
     """
@@ -84,6 +86,7 @@ class Freeze:
     released_by_user_id: None | str | Unset = UNSET
     released_from: None | str | Unset = UNSET
     release_reason: None | str | Unset = UNSET
+    subject_title: None | str | Unset = UNSET
     held_count: int | None | Unset = UNSET
     running_count: int | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -173,6 +176,12 @@ class Freeze:
         else:
             release_reason = self.release_reason
 
+        subject_title: None | str | Unset
+        if isinstance(self.subject_title, Unset):
+            subject_title = UNSET
+        else:
+            subject_title = self.subject_title
+
         held_count: int | None | Unset
         if isinstance(self.held_count, Unset):
             held_count = UNSET
@@ -220,6 +229,8 @@ class Freeze:
             field_dict["ReleasedFrom"] = released_from
         if release_reason is not UNSET:
             field_dict["ReleaseReason"] = release_reason
+        if subject_title is not UNSET:
+            field_dict["SubjectTitle"] = subject_title
         if held_count is not UNSET:
             field_dict["HeldCount"] = held_count
         if running_count is not UNSET:
@@ -359,6 +370,15 @@ class Freeze:
 
         release_reason = _parse_release_reason(d.pop("ReleaseReason", UNSET))
 
+        def _parse_subject_title(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        subject_title = _parse_subject_title(d.pop("SubjectTitle", UNSET))
+
         def _parse_held_count(data: object) -> int | None | Unset:
             if data is None:
                 return data
@@ -396,6 +416,7 @@ class Freeze:
             released_by_user_id=released_by_user_id,
             released_from=released_from,
             release_reason=release_reason,
+            subject_title=subject_title,
             held_count=held_count,
             running_count=running_count,
         )

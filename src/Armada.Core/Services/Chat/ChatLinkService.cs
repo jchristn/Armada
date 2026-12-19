@@ -136,23 +136,29 @@ namespace Armada.Core.Services.Chat
             }
 
             check.LinkId = (await _Database.ChatLinks.EnumerateByChannelAsync(connection.Id, check.ChannelId, token).ConfigureAwait(false)).FirstOrDefault()?.Id;
-            try
-            {
-                ChatChannel? found = FindChannel == null ? throw new ChatConnectorException("unavailable", "The channel cannot be checked here.", false) : await FindChannel(connection, check.ChannelId, token).ConfigureAwait(false);
-                Describe(check, connection.Provider, found);
-            }
-            catch (ChatConnectorException ex)
-            {
-                // Without the permission to ask, a channel can still be linked: the test post says whether it works.
-                check.Ready = ex.Code == SlackErrors.MissingScope;
-                check.Code = ex.Code;
-                check.Message = ex.Code == SlackErrors.MissingScope ? "The app may not look channels up, so this was not checked. Link the channel and send a test message." : ex.Message;
-            }
-
+            await AskAsync(connection, check, token).ConfigureAwait(false);
             if (check.LinkId == null) return check;
             check.Ready = false;
             check.Code = "linked";
             check.Message = "This channel is linked already. Change that link, or delete it first.";
+            return check;
+        }
+
+        /// <summary>
+        /// Ask the service about the channel of a link that exists: whether it is still there and the app is in it.
+        /// </summary>
+        /// <param name="connection">Its connection.</param>
+        /// <param name="link">The link.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What the service says, with the link's id.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task<ChatChannelCheck> InspectAsync(ChatConnection connection, ChatLink link, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(connection);
+            ArgumentNullException.ThrowIfNull(link);
+            ChatChannelCheck check = new ChatChannelCheck { ChannelId = link.ChannelId, LinkId = link.Id };
+            if (link.ChannelId == ChatLink.Direct) check.Ready = true;
+            else await AskAsync(connection, check, token).ConfigureAwait(false);
             return check;
         }
 
@@ -251,6 +257,22 @@ namespace Armada.Core.Services.Chat
         #endregion
 
         #region Private-Methods
+
+        private async Task AskAsync(ChatConnection connection, ChatChannelCheck check, CancellationToken token)
+        {
+            try
+            {
+                ChatChannel? found = FindChannel == null ? throw new ChatConnectorException("unavailable", "The channel cannot be checked here.", false) : await FindChannel(connection, check.ChannelId, token).ConfigureAwait(false);
+                Describe(check, connection.Provider, found);
+            }
+            catch (ChatConnectorException ex)
+            {
+                // Without the permission to ask, a channel can still be linked: the test post says whether it works.
+                check.Ready = ex.Code == SlackErrors.MissingScope;
+                check.Code = ex.Code;
+                check.Message = ex.Code == SlackErrors.MissingScope ? "The app may not look channels up, so this was not checked. Link the channel and send a test message." : ex.Message;
+            }
+        }
 
         private static void Describe(ChatChannelCheck check, ChatProviderEnum provider, ChatChannel? found)
         {

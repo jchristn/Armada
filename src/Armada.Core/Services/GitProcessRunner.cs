@@ -53,6 +53,15 @@ namespace Armada.Core.Services
             return await RunProcessAsync(workingDirectory, "git", token, args).ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// Push one ref to a remote, which may be a checkout on this machine (<see cref="LocalRemotePush"/>).
+        /// </summary>
+        internal async Task<string> PushAsync(string workingDirectory, CancellationToken token, string remoteName, string refspec)
+        {
+            GitProcessResult url = await ExecuteProcessAsync(workingDirectory, "git", GitService.NoMatch, token, "config", "--get", "remote." + remoteName + ".url").ConfigureAwait(false);
+            return await RunGitAsync(workingDirectory, token, LocalRemotePush.Arguments(url.Succeeded ? url.StandardOutput : null, remoteName, refspec)).ConfigureAwait(false);
+        }
+
         internal async Task<string> RunProcessAsync(string? workingDirectory, string command, params string[] args)
         {
             return await RunProcessAsync(workingDirectory, command, CancellationToken.None, args).ConfigureAwait(false);

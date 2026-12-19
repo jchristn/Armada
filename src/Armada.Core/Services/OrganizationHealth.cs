@@ -47,7 +47,7 @@ namespace Armada.Core.Services
         #region Public-Methods
 
         /// <summary>
-        /// Set the health and its reasons on every node of some trees.
+        /// Set the health, its reasons and the next wake on every node of some trees.
         /// </summary>
         /// <param name="trees">Trees.</param>
         /// <param name="nowUtc">Now.</param>
@@ -61,7 +61,8 @@ namespace Armada.Core.Services
             {
                 Dictionary<string, EmployeeSignals> signals = await _Database.Desks.ReadSignalsAsync(tenant.Key, nowUtc - ReportFreshness, token).ConfigureAwait(false);
                 List<Freeze> freezes = await _Database.Freezes.EnumerateActiveAsync(tenant.Key, token).ConfigureAwait(false);
-                foreach (OrganizationTreeNode tree in tenant) Stamp(tree, signals, freezes, freezes.Any(IsEverything));
+                Dictionary<string, NextWake> wakes = (await _Database.Wakes.EnumerateNextAsync(tenant.Key, null, token).ConfigureAwait(false)).ToDictionary(w => w.EmployeeId, StringComparer.Ordinal);
+                foreach (OrganizationTreeNode tree in tenant) Stamp(tree, signals, freezes, wakes, freezes.Any(IsEverything));
             }
         }
 
@@ -75,13 +76,15 @@ namespace Armada.Core.Services
         }
 
         // Returns how many employees of the tree, its top included, report Unhealthy.
-        private static int Stamp(OrganizationTreeNode node, Dictionary<string, EmployeeSignals> signals, List<Freeze> freezes, bool frozenFromAbove)
+        private static int Stamp(OrganizationTreeNode node, Dictionary<string, EmployeeSignals> signals, List<Freeze> freezes, Dictionary<string, NextWake> wakes, bool frozenFromAbove)
         {
             string id = node.Employee.Id;
             bool held = frozenFromAbove || freezes.Any(f => f.Scope == FreezeScopeEnum.Subtree && String.Equals(f.ScopeId, id, StringComparison.Ordinal));
             int below = 0;
-            foreach (OrganizationTreeNode report in node.Reports) below += Stamp(report, signals, freezes, held);
+            foreach (OrganizationTreeNode report in node.Reports) below += Stamp(report, signals, freezes, wakes, held);
             bool frozen = held || node.Employee.Status == EmployeeStatusEnum.Frozen || freezes.Any(f => f.Scope == FreezeScopeEnum.Employee && String.Equals(f.ScopeId, id, StringComparison.Ordinal));
+            node.NextWake = wakes.TryGetValue(id, out NextWake? next) ? next : new NextWake { EmployeeId = id };
+            node.NextWake.Frozen = frozen;
             signals.TryGetValue(id, out EmployeeSignals? own);
 
             ReportHealthEnum health = ReportHealthEnum.Healthy;

@@ -252,6 +252,7 @@ namespace Test.Shared.Suites.Services
             {
                 foreach (MissionAssignmentBlockerReasonEnum reason in Enum.GetValues<MissionAssignmentBlockerReasonEnum>())
                     AssertTrue(VoyageBlockerRules.ForAssignment(reason) != VoyageBlockerReasonEnum.Unknown, reason + " maps to a known reason");
+                AssertEqual(VoyageBlockerReasonEnum.Frozen, VoyageBlockerRules.ForAssignment(MissionAssignmentBlockerReasonEnum.Frozen));
                 AssertEqual(VoyageBlockerReasonEnum.BackingOff, VoyageBlockerRules.ForAssignment(MissionAssignmentBlockerReasonEnum.LaunchFailing));
                 AssertEqual(VoyageBlockerReasonEnum.WaitingOnDependency, VoyageBlockerRules.ForAssignment(MissionAssignmentBlockerReasonEnum.ParentNotFinished));
                 AssertEqual(VoyageBlockerReasonEnum.LandingInProgress, VoyageBlockerRules.ForMergeEntry(MergeStatusEnum.Passed));

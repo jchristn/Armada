@@ -383,6 +383,9 @@ namespace Test.Shared.Suites.Services
                 UsageSnapshotView codex = new UsageSnapshotView { Status = UsageSnapshotStatusEnum.Ok, CapturedUtc = now, ObservedUtc = now,
                     Windows = new List<UsageWindow> { new UsageWindow { Name = "primary", WindowMinutes = 300, UsedPercent = 10 }, new UsageWindow { Name = "secondary", WindowMinutes = 10080, UsedPercent = 20 } } };
                 AssertEqual(UsageSelectionBandEnum.Comfortable, builder.Build(new List<UsageSnapshotView> { codex }).Band, "Codex windows by name and length");
+                codex.Windows = new List<UsageWindow> { new UsageWindow { Name = "codex:primary", WindowMinutes = 10080, UsedPercent = 60 } };
+                summary = builder.Build(new List<UsageSnapshotView> { codex });
+                AssertTrue(summary.FiveHourUsedPercent == null && summary.WeeklyUsedPercent == 60, "a plan with only a weekly limit has no five-hour reading");
                 UsageSnapshotView spent = new UsageSnapshotView { Status = UsageSnapshotStatusEnum.Ok, CapturedUtc = now, ObservedUtc = now,
                     Windows = new List<UsageWindow> { new UsageWindow { Name = "five_hour", UsedPercent = 100 } } };
                 AssertEqual(UsageSelectionBandEnum.Blocked, builder.Build(new List<UsageSnapshotView> { spent }).Band, "nothing left");

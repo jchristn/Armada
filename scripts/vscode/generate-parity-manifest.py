@@ -190,6 +190,10 @@ IMPLEMENTED_API = {
     "wakeStandingOrder": "command:armada.order.wake",
     "enumerateWakes": "view:armadaStandingOrders",
     "getWake": "command:armada.wake.open",
+    # One-time wakes, and when an employee wakes next (AG-16.11, AG-16.12).
+    "scheduleWake": "command:armada.wake.schedule",
+    "cancelWake": "command:armada.wake.cancel",
+    "getNextWake": "command:armada.wake.next",
     # Phase 5 on the dashboard's pages: an order's form and revisions, triggers, notes, the desk and incoming of an
     # employee, and the notification settings.
     **{name: "view:armadaNav" for name in (
@@ -233,6 +237,8 @@ IMPLEMENTED_API = {
     "applyManifest": "view:armadaNav",
     "exportManifest": "view:armadaNav",
     "previewManifest": "view:armadaNav",
+    # Slack and Teams: how they stand and the person's own account.
+    **{name: "command:armada.chat.accounts" for name in ("enumerateChatConnections", "enumerateChatPeople", "createChatLinkCode", "unlinkChatPerson")},
     # The template a hire request names.
     "getEmployeeTemplate": "command:armada.inbox.review",
 }
@@ -244,6 +250,7 @@ _EXPOSURE = "Who may reach an employee from outside is set on the dashboard, wit
 _TASKS = "Tasks arrive from other agents and are followed on the dashboard, with the CLI or over MCP; a person sends work from the editor with armada.employee.send"
 _LOCKS = "A person locks an employee against retuning with the CLI (armada employee lock and unlock); the editor retunes, and the Admiral refuses a locked employee with the reason"
 _EVALUATION_SETS = "Administrator setup of what judges a retune, over the REST API and the SDKs; no client shows it, and the editor retunes with the set already in force"
+_CHAT = "Slack and Teams are set up on the dashboard (armada.chat.accounts opens it), in the TUI or with the CLI (armada chat); the editor shows how a connection stands and links the person's own account"
 _NOTICES = "An outbox that the onboarding portal reads and marks to send mail; not for a person"
 _TEMPLATES = "A template is imported, read and deleted on the dashboard's Templates page, which opens from Manage; its definition is written in a file and imported, not edited in a form"
 _MANIFESTS = "The Org Chart page in Manage exports, previews and applies a manifest; its history and revert are in the CLI (armada org revert) and over MCP"
@@ -273,6 +280,9 @@ NOT_APPLICABLE_API = {
     "setInsightsTimeZone": "One setting for the whole organization, which moves the days of every report; an administrator sets it on the dashboard or in the CLI",
     **{name: _LOCKS for name in ("getEmployeeLocks", "lockEmployee", "unlockEmployee")},
     **{name: _EVALUATION_SETS for name in ("approveEvaluationSet", "listEvaluationSets", "withdrawEvaluationSet")},
+    **{name: _CHAT for name in ("createChatConnection", "updateChatConnection", "deleteChatConnection", "createChatLink", "updateChatLink", "deleteChatLink", "enumerateChatLinks", "testChatLink", "enumerateChatPosts", "checkChatChannel", "getChatManifest")},
+    "getChatConnection": "armada.chat.accounts reads every connection in one list (enumerateChatConnections)",
+    "getChatLink": "One channel by id, for scripts and agents; the dashboard, the TUI and the CLI list them",
     **{name: _NOTICES for name in ("enumerateAccountNotices", "markAccountNoticeSent")},
     **{name: _TEMPLATES for name in ("createEmployeeTemplate", "updateEmployeeTemplate", "getEmployeeTemplateLibraryEntry")},
     **{name: _MANIFESTS for name in ("enumerateManifestApplies", "getManifestApply", "revertManifest")},
@@ -297,6 +307,8 @@ IMPLEMENTED_SURFACES = {
     ("route", "/findings/:id"): "command:armada.findings.open",
     ("route", "/insights"): "command:armada.insights.open",
     ("route", "/escalations/:id"): "view:armadaNav",
+    ("route", "/chat/connections/new"): "view:armadaNav",
+    ("route", "/chat/connections/:id"): "view:armadaNav",
     ("route", "/consults/:id"): "view:armadaNav",
     ("route", "/message-threads/:id"): "view:armadaNav",
     ("tab", "MissionsHub:feedback"): "view:armadaNav",

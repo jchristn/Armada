@@ -146,6 +146,15 @@ namespace Armada.Core.Database.Interfaces
         Task<List<Employee>> EnumerateChainAsync(string tenantId, string id, CancellationToken token = default);
 
         /// <summary>
+        /// The names of several employees, for a page that shows who asked. One query for each 500.
+        /// </summary>
+        /// <param name="ids">Employee identifiers.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Names by identifier. An employee that does not exist is left out.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when ids is null.</exception>
+        Task<Dictionary<string, string>> ReadNamesAsync(IReadOnlyCollection<string> ids, CancellationToken token = default);
+
+        /// <summary>
         /// The prompt templates that employees name, retired ones left out.
         /// </summary>
         /// <param name="token">Cancellation token.</param>

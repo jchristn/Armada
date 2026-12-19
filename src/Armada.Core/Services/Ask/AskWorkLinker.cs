@@ -41,7 +41,7 @@ namespace Armada.Core.Services.Ask
         {
             return new List<string>
             {
-                "dispatch", "create_mission", "restart_mission", "run_fleet_action",
+                "dispatch", "create_mission", "restart_mission", "enqueue_merge", "run_fleet_action",
                 "evaluate_vessel_health", "import_vessels", "discover_vessels", "cancel_voyage", "cancel_mission", "cancel_fleet_action_run",
                 "get_blackbox", "run_blackbox_recovery", "apply_blackbox_recommendation", "resolve_blackbox", "annotate_blackbox"
             };
@@ -101,7 +101,10 @@ namespace Armada.Core.Services.Ask
 
                 case "create_mission":
                 case "restart_mission":
+                case "enqueue_merge":
+                    // A merge is over later, and whoever asked for it goes on then.
                     Add(links, TrackedEntityTypeEnum.Mission, FirstWithPrefix(Constants.MissionIdPrefix, result.Id, result.MissionId, result.Mission?.Id, args.MissionId), false);
+                    links.ForEach(link => link.Reopens = tool != "create_mission");
                     break;
 
                 case "run_fleet_action":

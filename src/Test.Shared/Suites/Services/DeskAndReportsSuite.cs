@@ -318,6 +318,7 @@ namespace Test.Shared.Suites.Services
             EnumerationResult<Report> all = await rig.Reports.EnumerateAsync(rig.Fx.Admin, new ReportEnumerateRequest { MaxResults = 10 });
             AssertEqual(3, all.Objects.Count, "a tenant admin");
             AssertEqual("builder", (await rig.Reports.EnumerateAsync(rig.Fx.Admin, new ReportEnumerateRequest { Kind = ReportKindEnum.Incident })).Objects.Single().Title);
+            AssertTrue(all.Objects.All(r => !String.IsNullOrEmpty(r.EmployeeName) && r.EmployeeName != r.EmployeeId), "each names who filed it");
             EnumerationResult<Report> below = await rig.Reports.EnumerateAsync(rig.Fx.Admin, new ReportEnumerateRequest { BelowEmployeeId = rig.Fx.Vp.Id });
             AssertEqual(2, below.Objects.Count, "below the VP");
             AuthContext stranger = AuthorityFixture.AsPerson(rig.Fx.Employees.OtherA);

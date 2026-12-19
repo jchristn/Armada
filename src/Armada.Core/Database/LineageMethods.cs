@@ -4,6 +4,7 @@ namespace Armada.Core.Database
     using System.Collections.Generic;
     using System.Data.Common;
     using System.Linq;
+    using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database.BlackBox;
@@ -17,6 +18,9 @@ namespace Armada.Core.Database
     /// </summary>
     internal sealed class LineageMethods : ILineageMethods
     {
+        // The stage in front of a mission's title ("[Worker] Add refunds") says how the work ran, not what was asked.
+        private static readonly Regex _Stage = new Regex(@"^(\[[^\]]+\]\s*)+", RegexOptions.Compiled);
+
         private static readonly string _UnfinishedStatuses = String.Join(", ", Enum.GetValues<MissionStatusEnum>().Where(s => !MissionStateMachine.IsTerminal(s)).Select(s => "'" + s + "'"));
 
         private static readonly string _Unfinished = "(EXISTS (SELECT 1 FROM missions m WHERE m.lineage_id = l.id AND m.status IN (" + _UnfinishedStatuses + "))"
@@ -284,6 +288,26 @@ namespace Armada.Core.Database
         public Task<long> CountMissionsAsync(string? tenantId, string rootEmployeeId, DateTime sinceUtc, CancellationToken token = default)
         {
             return CountAsync("SELECT COUNT(*) FROM lineages l JOIN missions m ON m.lineage_id = l.id WHERE l.root_employee_id = @employee_id AND l.tenant_id = @tenant_id AND l.last_activity_utc >= @since AND m.created_utc >= @since;", tenantId, rootEmployeeId, sinceUtc, token);
+        }
+
+        /// <inheritdoc />
+        public async Task ReadTitlesAsync(IReadOnlyCollection<Lineage> lineages, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(lineages);
+            ILookup<string, Lineage> byId = lineages.ToLookup(l => l.Id, StringComparer.Ordinal);
+            foreach (string[] chunk in byId.Select(g => g.Key).Chunk(200))
+            {
+                await _Sql.QueryAsync("SELECT l.id, (SELECT m.title FROM missions m WHERE m.lineage_id = l.id ORDER BY m.created_utc, m.id LIMIT 1) AS title FROM lineages l WHERE l.id IN ("
+                    + String.Join(", ", chunk.Select((string _, int i) => "@l" + i)) + ");", cmd =>
+                {
+                    for (int i = 0; i < chunk.Length; i++) _Sql.Add(cmd, "@l" + i, chunk[i]);
+                }, reader =>
+                {
+                    string title = _Stage.Replace(BlackBoxSqlDialect.ReadString(reader["title"]) ?? "", "").Trim();
+                    foreach (Lineage lineage in byId[reader["id"].ToString()!]) lineage.Title = title.Length == 0 ? null : title;
+                    return true;
+                }, token).ConfigureAwait(false);
+            }
         }
 
         /// <inheritdoc />

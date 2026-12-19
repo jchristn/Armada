@@ -155,7 +155,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             {
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await SqliteCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM model_alerts" + where + ";", bind, token).ConfigureAwait(false);
-                List<ModelAlert> rows = await SqliteCommandHelper.QueryAsync(conn,
+                List<ModelAlert> rows = total <= query.Offset ? new List<ModelAlert>() : await SqliteCommandHelper.QueryAsync(conn,
                     "SELECT * FROM model_alerts" + where + " ORDER BY last_raised_utc DESC, id DESC" + SqliteCommandHelper.Page(query.Offset, query.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
 

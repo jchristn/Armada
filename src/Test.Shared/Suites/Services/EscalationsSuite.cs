@@ -157,8 +157,8 @@ namespace Test.Shared.Suites.Services
             await AssertThrowsAsync<KeyNotFoundException>(() => rig.Escalations.AnswerAsync(AuthorityFixture.AsPerson(rig.Fx.Employees.OtherA), raised.Id, answer));
             await AssertThrowsAsync<UnauthorizedAccessException>(() => rig.Escalations.RaiseAsync(rig.Fx.Admin, Choice()));
             AssertEqual(EscalationStateEnum.Open, (await rig.Db.Escalations.ReadAsync(raised.Id))!.State);
-            // Only these two leave the check of who may to their service. Another one needs a test that a run that does not hold the record is refused.
-            AssertEqual("answer_escalation,decide_dispute", String.Join(",", Armada.Core.Authorization.McpToolAuthorizationRegistry.GetDeclaredTools()
+            // Only these leave the check of who may to their service. Another one needs a test that a run that does not hold the record is refused.
+            AssertEqual("answer_escalation,cancel_wake,decide_dispute,schedule_wake", String.Join(",", Armada.Core.Authorization.McpToolAuthorizationRegistry.GetDeclaredTools()
                 .Where(t => Armada.Core.Authorization.McpToolAuthorizationRegistry.GetOrDefault(t).Audience == ToolAudienceEnum.Holder).OrderBy(t => t, StringComparer.Ordinal)));
             // The gate lets any run through to the service, whatever its duties: an office alone can hold a question.
             foreach (string tool in new[] { "escalate", "answer_escalation", "decide_dispute" })

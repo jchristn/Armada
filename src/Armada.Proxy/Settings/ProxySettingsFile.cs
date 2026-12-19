@@ -108,6 +108,17 @@ namespace Armada.Proxy.Settings
         public int? WebhooksPerMinute { get; set; } = null;
 
         /// <summary>
+        /// See <see cref="ProxySettings.TeamsRelay"/>.
+        /// </summary>
+        [JsonConverter(typeof(StrictBooleanJsonConverter))]
+        public bool? TeamsRelay { get; set; } = null;
+
+        /// <summary>
+        /// See <see cref="ProxySettings.TeamsCallsPerMinute"/>.
+        /// </summary>
+        public int? TeamsCallsPerMinute { get; set; } = null;
+
+        /// <summary>
         /// See <see cref="ProxySettings.A2ARelay"/>.
         /// </summary>
         [JsonConverter(typeof(StrictBooleanJsonConverter))]

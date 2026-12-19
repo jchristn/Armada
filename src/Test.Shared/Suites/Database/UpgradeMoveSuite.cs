@@ -163,7 +163,7 @@ namespace Test.Shared.Suites.Database
             List<UpgradeFinding> findings = (await driver.UpgradeReports.ReadLatestAsync(ct))!.Detail.Findings;
             AssertEqual("broken,empty,first", string.Join(",", findings.Where(f => f.Kind == UpgradeFindingKindEnum.CaptainRestriction).Select(f => f.Subject).OrderBy(s => s, StringComparer.Ordinal)), "judge is exact, the others are reported");
             AssertContains("Old Hand", findings.Single(f => f.Subject == "first" && f.Kind == UpgradeFindingKindEnum.CaptainRestriction).Message, "names what it gained");
-            AssertEqual("judge", findings.Single(f => f.Kind == UpgradeFindingKindEnum.CaptainPreference).Subject, "the preference is reported");
+            AssertContains(": judge. 2.0", findings.Single(f => f.Kind == UpgradeFindingKindEnum.CaptainPreference).Message, "the preference is reported once for the employee, with its captains");
         }
 
         private static async Task CaptainDeleteAsync(CancellationToken ct)
@@ -274,7 +274,7 @@ namespace Test.Shared.Suites.Database
             using IsolatedTestDatabase db = await SeededAsync("check", ct);
             ArmadaSettings settings = Settings(db);
             settings.Database.ConfirmedBackupForSchemaVersion = 0;
-            File.WriteAllText(settings.SettingsFilePath!, "{\"idleCaptainTimeoutSeconds\":5}");
+            File.WriteAllText(settings.SettingsFilePath!, "{\"idleCaptainTimeoutSeconds\":5,\"maxEscalations\":3,\"gitHubToken\":null,\"remoteControl\":{\"password\":\"armadaadmin\"},\"push\":{\"expoAccessToken\":\"mine\"}}");
             string state = string.Join("\n", await db.SnapshotSchemaAsync(ct)) + string.Join("\n", await PersonaRowsAsync(db, ct));
             string files = string.Join("\n", Directory.GetFileSystemEntries(settings.DataDirectory).OrderBy(f => f, StringComparer.Ordinal));
             using DatabaseDriver driver = Driver(db, _Everything);
@@ -287,8 +287,12 @@ namespace Test.Shared.Suites.Database
             AssertTrue(check.Drops.Contains("table personas"), "drops");
             foreach (UpgradeFindingKindEnum kind in new[] { UpgradeFindingKindEnum.NameNotResolved, UpgradeFindingKindEnum.CaptainRestriction, UpgradeFindingKindEnum.CaptainPreference, UpgradeFindingKindEnum.Setting, UpgradeFindingKindEnum.SettingsTemplate, UpgradeFindingKindEnum.AutoApprove, UpgradeFindingKindEnum.DefaultCredential, UpgradeFindingKindEnum.Client })
                 AssertTrue(check.Findings.Any(f => f.Kind == kind), kind + " is reported");
+            AssertEqual("idleCaptainTimeoutSeconds,push.expoAccessToken,settings.json", string.Join(",", check.Findings.Where(f => f.Kind == UpgradeFindingKindEnum.Setting).Select(f => f.Subject).OrderBy(s => s, StringComparer.Ordinal)), "only settings that hold something, and no shipped default");
+            AssertContains("armada login --code", check.Findings.First(f => f.Subject == Constants.DefaultUserEmail).Message, "how to sign in after the upgrade");
             string text = string.Join("\n", UpgradeCheckText.Lines(check));
             AssertContains("personas to become employees", text, "printed");
+            AssertContains("settings.json: The first start gives the settings that have a new name", text, "renamed by the first start");
+            AssertFalse(text.Contains("ignores the setting maxEscalations", StringComparison.Ordinal), "so nobody is asked to rename it");
 
             settings.Database.ConfirmedBackupForSchemaVersion = driver.GetLatestSchemaVersion();
             await Service(settings).MigrateAsync(driver, ct);
@@ -319,7 +323,9 @@ namespace Test.Shared.Suites.Database
         {
             AssertEqual("idleCaptainTimeoutSeconds,requireAuthForShutdown", string.Join(",", RetiredSettingsScan.Scan("{\"IdleCaptainTimeoutSeconds\":1, \"requireAuthForShutdown\":true, \"rest\":{\"hostname\":\"*\"},}").Select(e => e.Name).OrderBy(n => n, StringComparer.Ordinal)), "found");
             AssertEqual(0, RetiredSettingsScan.Scan("{\"rest\":{\"idleCaptainTimeoutSeconds\":1}}").Count, "the same word elsewhere is another key");
+            AssertEqual("gitHubToken", String.Join(",", RetiredSettingsScan.Scan("{\"gitHubToken\":\"x\",\"remoteControl\":{\"password\":null,\"enrollmentToken\":\"\"}}").Select(e => e.Name)), "a key without a value has nothing to move");
             AssertEqual(0, RetiredSettingsScan.Scan("not json").Count, "broken text");
+            AssertEqual(0, RetiredSettingsScan.Scan("{\"idleCaptainTimeoutSeconds\":0,\"requireAuthForShutdown\":false,\"gitHubToken\":null,\"escalationRules\":[]}").Count, "1.x wrote every key; one that holds nothing is not worth reading about");
 
             string directory = TestTemp.NewDirectory("upgrade_copies");
             ArmadaSettings settings = new ArmadaSettings { DataDirectory = directory, SettingsFilePath = Path.Combine(directory, "settings.json") };

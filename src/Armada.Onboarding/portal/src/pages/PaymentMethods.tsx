@@ -20,7 +20,7 @@ export function PaymentMethods() {
   const [setup, setSetup] = useState<PaymentSetup | null>(null);
   const [removing, setRemoving] = useState<PaymentMethod | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [done, setDone] = useState<'saved' | 'removed' | null>(null);
   const [busy, setBusy] = useState(false);
   const billing = Boolean(config?.BillingEnabled);
 
@@ -41,7 +41,7 @@ export function PaymentMethods() {
   async function onAdd() {
     setBusy(true);
     setError(null);
-    setSaved(false);
+    setDone(null);
     try {
       setSetup(await setupPaymentMethod());
     } catch (err) {
@@ -51,11 +51,13 @@ export function PaymentMethods() {
     }
   }
 
-  async function act(action: () => Promise<void>) {
+  async function act(action: () => Promise<void>, after: 'removed' | null = null) {
     setBusy(true);
     setError(null);
+    setDone(null);
     try {
       await action();
+      setDone(after);
       await load();
     } catch (err) {
       setError(errorMessage(err));
@@ -71,7 +73,8 @@ export function PaymentMethods() {
     <div className="stack">
       <PageHeader title="Payment methods" />
       {error && <Alert tone="error">{error}</Alert>}
-      {saved && (
+      {done === 'removed' && <Alert tone="success">Card removed.</Alert>}
+      {done === 'saved' && (
         <Alert tone="success">
           Card saved.{returnTo && <> <Link to={returnTo}>Go back to the subscription</Link>.</>}
         </Alert>
@@ -104,7 +107,7 @@ export function PaymentMethods() {
             <StripeCardForm
               publishableKey={publishableKey}
               clientSecret={setup.ClientSecret}
-              onSaved={async () => { setSetup(null); setSaved(true); await load(); }}
+              onSaved={async () => { setSetup(null); setDone('saved'); await load(); }}
               onCancel={() => setSetup(null)}
             />
           </Suspense>
@@ -117,7 +120,7 @@ export function PaymentMethods() {
 
       {removing && (
         <ConfirmDialog title="Remove this card?" confirmLabel="Remove" danger busy={busy}
-          onConfirm={() => act(() => removePaymentMethod(removing.Id))} onCancel={() => setRemoving(null)}>
+          onConfirm={() => act(() => removePaymentMethod(removing.Id), 'removed')} onCancel={() => setRemoving(null)}>
           <p>{removing.Brand} ending in {removing.Last4} will no longer be charged.{removing.IsDefault ? ' Add or choose another default card so the subscription keeps renewing.' : ''}</p>
         </ConfirmDialog>
       )}

@@ -30,6 +30,7 @@ namespace Test.Shared.Suites.Client
                 Case("empty", "An empty list says so and how to fill it", EmptyAsync),
                 Case("records", "A wake, a trigger and a brief read as text, and each counted figure says where its records are", RecordsAsync),
                 Case("tried", "Trying a trigger shows the text the employee would read and that nothing started", TriedAsync),
+                Case("one_time", "A one-time wake is set, listed, shown and cancelled, and an employee says what wakes it", OneTimeAsync),
                 Case("refused", "A refusal prints the server's words and fails", RefusedAsync)
             });
         }
@@ -102,6 +103,28 @@ namespace Test.Shared.Suites.Client
             AssertContains("What the employee would read", tried);
             AssertContains("[end of outside text]", tried);
             AssertContains("Nothing was started", tried);
+        }
+
+        private static async Task OneTimeAsync()
+        {
+            StubHttpHandler stub = TuiStandingFixtures.Server();
+            Wake waiting = TuiStandingFixtures.Waiting(DateTime.UtcNow.AddHours(2));
+            stub.Json("POST", "/api/v1/wakes", ArmadaJson.Serialize(waiting));
+            stub.Json("POST", "/api/v1/wakes/wak_once/cancel", ArmadaJson.Serialize(waiting));
+            stub.Json("GET", "/api/v1/wakes/wak_once", ArmadaJson.Serialize(waiting));
+            stub.Page("/api/v1/wakes/enumerate", TuiStandingFixtures.List(waiting));
+            stub.Json("POST", TuiStandingFixtures.Employee + "/authority/preview", "{\"Lines\":[],\"NotCovered\":[]}");
+            stub.Json("GET", TuiStandingFixtures.Employee + "/track-record", "{}");
+            using HelmStubServer bridge = new HelmStubServer(stub);
+            AssertContains("armada wake cancel wak_once", Flat(await bridge.FitsAsync("wake-schedule", "wake", "schedule", "Ada", "Check release 4.", "--after", "2h").ConfigureAwait(false)));
+            AssertEqual(120, stub.LastBody<ScheduleWakeRequest>("POST", "/api/v1/wakes").AfterMinutes);
+            AssertContains("Waiting", await bridge.FitsAsync("wake-waiting", "wake", "list").ConfigureAwait(false));
+            AssertContains("Check release 4.", Flat(await bridge.FitsAsync("wake-once", "wake", "show", "wak_once").ConfigureAwait(false)));
+            await bridge.FitsAsync("wake-cancel", "wake", "cancel", "wak_once").ConfigureAwait(false);
+            AssertEqual(1, stub.CountFor("POST", "/api/v1/wakes/wak_once/cancel"));
+            string shown = Flat(await bridge.FitsAsync("employee-wakes", "employee", "show", "emp_ada").ConfigureAwait(false));
+            AssertContains("Nothing wakes it. It works only when somebody asks.", shown);
+            AssertContains("Standing orders: 1 not started. See them with: armada order list --employee emp_ada", shown);
         }
 
         private static async Task RefusedAsync()

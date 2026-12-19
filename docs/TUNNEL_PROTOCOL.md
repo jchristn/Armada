@@ -10,7 +10,7 @@ In short:
 - the proxy relays dashboard traffic for `/api/v1/*` and `/ws` through generic relay methods
 - the proxy has no feature-specific UI route families
 
-The Admiral serves only the generic relay methods (`armada.http.request` and `armada.ws.open`, `armada.ws.message`, `armada.ws.close`) and, from 2.0.0, the A2A relay methods (`armada.a2a.request`, `armada.a2a.cancel`, `armada.a2a.published`). The older feature-specific methods were removed; any other request method gets a `404` response with error code `unsupported_method`.
+The Admiral serves only the generic relay methods (`armada.http.request` and `armada.ws.open`, `armada.ws.message`, `armada.ws.close`) and, from 2.0.0, the A2A relay methods (`armada.a2a.request`, `armada.a2a.cancel`, `armada.a2a.published`) and `armada.chat.bots`. The older feature-specific methods were removed; any other request method gets a `404` response with error code `unsupported_method`.
 
 ## Transport Overview
 
@@ -206,6 +206,13 @@ with a `streamId` the proxy made; only a canonical path under `/a2a/` is accepte
   ([PROXY_API.md](PROXY_API.md#get-proxy-apiv1instancesinstanceida2a)).
 
 An Admiral marks these requests as relayed like any other, so what is refused to relayed callers is refused here.
+
+## Teams calls
+
+`armada.chat.bots` has no payload and answers which bots the Admiral takes calls of Microsoft Teams for:
+`{ "bots": [ { "connectionId": "chc_...", "appId": "...", "workspaceId": "..." } ] }`, at most 1,000, the oldest first. Only enabled
+connections over HTTPS are in it, with no name and no credential. With it the proxy checks a call before it relays it with
+`armada.http.request` ([PROXY_API.md](PROXY_API.md#relayed-teams-calls)).
 
 ## Generic WebSocket Relay
 

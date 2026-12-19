@@ -34,30 +34,30 @@ namespace Test.Shared.Suites.Services
                     try
                     {
                         await File.WriteAllTextAsync(path, "{\"usageCapture\":{\"enabled\":false}}", token).ConfigureAwait(false);
-                        ArmadaSettings handWritten = await ArmadaSettings.LoadAsync(path).ConfigureAwait(false);
+                        ArmadaSettings handWritten = await ArmadaSettings.LoadAndUpgradeAsync(path).ConfigureAwait(false);
                         AssertFalse(handWritten.UsageCapture.EffectiveEnabled, "an explicit enabled false without defaultsRevision is kept (UT-05)");
                         AssertEqual(2, handWritten.UsageCapture.DefaultsRevision);
-                        AssertFalse((await ArmadaSettings.LoadAsync(path).ConfigureAwait(false)).UsageCapture.EffectiveEnabled, "the kept value survives the write-back");
+                        AssertFalse((await ArmadaSettings.LoadAndUpgradeAsync(path).ConfigureAwait(false)).UsageCapture.EffectiveEnabled, "the kept value survives the write-back");
                         await File.WriteAllTextAsync(path, "{\"UsageCapture\":{\"Enabled\":false,\"AllowPtyFallback\":false}}", token).ConfigureAwait(false);
-                        ArmadaSettings noRevision = await ArmadaSettings.LoadAsync(path).ConfigureAwait(false);
+                        ArmadaSettings noRevision = await ArmadaSettings.LoadAndUpgradeAsync(path).ConfigureAwait(false);
                         AssertFalse(noRevision.UsageCapture.EffectiveEnabled);
                         AssertFalse(noRevision.UsageCapture.EffectiveAllowPtyFallback);
                         foreach (string json in new[] { "{}", "{\"UsageCapture\":null}" })
                         {
                             await File.WriteAllTextAsync(path, json, token).ConfigureAwait(false);
-                            ArmadaSettings settings = await ArmadaSettings.LoadAsync(path).ConfigureAwait(false);
+                            ArmadaSettings settings = await ArmadaSettings.LoadAndUpgradeAsync(path).ConfigureAwait(false);
                             AssertTrue(settings.UsageCapture.EffectiveEnabled);
                             AssertTrue(settings.UsageCapture.EffectiveAllowPtyFallback);
                             AssertNull(settings.UsageCapture.Enabled);
                             AssertEqual(2, settings.UsageCapture.DefaultsRevision);
-                            ArmadaSettings reread = await ArmadaSettings.LoadAsync(path).ConfigureAwait(false);
+                            ArmadaSettings reread = await ArmadaSettings.LoadAndUpgradeAsync(path).ConfigureAwait(false);
                             AssertNull(reread.UsageCapture.Enabled);
                         }
                         await File.WriteAllTextAsync(path, "{\"UsageCapture\":{\"Enabled\":false,\"AllowPtyFallback\":false,\"DefaultsRevision\":2}}", token).ConfigureAwait(false);
-                        ArmadaSettings optedOut = await ArmadaSettings.LoadAsync(path).ConfigureAwait(false);
+                        ArmadaSettings optedOut = await ArmadaSettings.LoadAndUpgradeAsync(path).ConfigureAwait(false);
                         AssertFalse(optedOut.UsageCapture.EffectiveEnabled);
                         AssertFalse(optedOut.UsageCapture.EffectiveAllowPtyFallback);
-                        AssertTrue((await ArmadaSettings.LoadAsync(Path.Combine(directory, "missing.json")).ConfigureAwait(false)).UsageCapture.EffectiveEnabled);
+                        AssertTrue((await ArmadaSettings.LoadAndUpgradeAsync(Path.Combine(directory, "missing.json")).ConfigureAwait(false)).UsageCapture.EffectiveEnabled);
                         AssertTrue(JsonSerializer.Deserialize<Captain>("{\"UsageCaptureEnabled\":null}")!.UsageCaptureActive);
                         AssertFalse(JsonSerializer.Deserialize<Captain>("{\"UsageCaptureEnabled\":false}")!.UsageCaptureActive);
                     }

@@ -143,6 +143,8 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(host.Screen(), "Approve and execute \"Deploy to staging: Deploy web\"?", "confirm text");
                     host.Press("y");
                     TuiEntityFixtures.WaitFor(host, () => approved, "approve call");
+                    TuiEntityFixtures.WaitFor(host, () => screen.Entity!.Status == Armada.Core.Enums.DeploymentStatusEnum.Running, "it runs");
+                    AssertFalse(screen.VisibleActions().Contains("Verify") || screen.VisibleActions().Contains("Rollback"), "nothing to verify or roll back while it runs");
                     host.Press("]");
                     AssertEqual("checks", screen.ActivePanel, "next panel");
                 }

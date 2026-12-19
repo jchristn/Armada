@@ -111,6 +111,11 @@ namespace Armada.Core.Models
             set => _Checks = value ?? new List<AskWorkCheckResult>();
         }
 
+        /// <summary>
+        /// What the captain left out of its commit and where Armada kept it, or null. These files are not on the branch.
+        /// </summary>
+        public string? LeftOut { get; set; } = null;
+
         #endregion
 
         #region Private-Members

@@ -26,6 +26,13 @@ namespace Armada.Core.Models
         /// </summary>
         public string Summary { get; set; } = "";
 
+        /// <summary>Catalog key of Summary for a client in another language, or null when it is English only.</summary>
+        public string? SummaryKey { get; set; } = null;
+
+        /// <summary>Values of the placeholders of SummaryKey, or null when it has none.</summary>
+        [CollectionBound(8, Reason = "The placeholders of one sentence")]
+        public Dictionary<string, string>? SummaryParams { get; set; } = null;
+
         /// <summary>Bounded next steps computed from the same limits as admission.</summary>
         [CollectionBound(MaxListed, Reason = "At most MaxListed actionable next steps")]
         public List<AssignmentBlockerAdvice> Advice { get; set; } = new List<AssignmentBlockerAdvice>();

@@ -6,6 +6,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console.Cli;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
 
     /// <summary>
@@ -27,8 +28,7 @@ namespace Armada.Helm.Commands
             if (result == null || result.Objects == null || result.Objects.Count == 0)
             {
                 AnsiConsole.MarkupLine("[gold1]No vessels found.[/]");
-                AnsiConsole.MarkupLine("Vessels are auto-registered when you run [green]armada go \"your task\"[/] from a git repo,");
-                AnsiConsole.MarkupLine("or register one manually with [green]armada vessel add <name> <repoUrl>[/].");
+                AnsiConsole.MarkupLine(MemberHints.Add(await ReadMemberAsync().ConfigureAwait(false), "Vessels are auto-registered when you run [green]armada go \"your task\"[/] from a git repo,\nor register one manually with [green]armada vessel add <name> <repoUrl>[/]."));
                 return 0;
             }
 

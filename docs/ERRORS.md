@@ -50,6 +50,7 @@ The exact reason an act was refused. A program that can act on the reason reads 
 | Code | When it is sent | What to do |
 |---|---|---|
 | `AccountHeld` | Somebody outside the tenant changed the account of this administrator, which may not reveal or lend yet. The message says from when. | Wait, or ask another administrator of the tenant. |
+| `AlreadyAnswered` | Somebody, or the same person on another device, answered the item first. The answer names who, what and when. | Nothing. Your answer was not saved; the first one counts. |
 | `AuthorityNotHeld` | A trigger may name only authority its employee holds. | Grant the authority to the employee first, or leave it out. |
 | `AuthorityRequired` | The act is outside the authority of the employee. | Ask one of the approvers the answer names. |
 | `BadSignature` | The delivery to a trigger is not signed with its secret, or the signed time is more than 300 seconds off. | Sign the exact body with the trigger's secret and the current time; see docs/TRIGGERS.md. |
@@ -167,7 +168,9 @@ The exact reason an act was refused. A program that can act on the reason reads 
 | `UsageSelectionUnavailable` | The server cannot save the usage selection policy now. | Retry later. |
 | `VesselAlreadyExists` | A vessel already has this directory or remote URL. | Use that vessel. |
 | `VesselCheckoutUnavailable` | No host has a checkout of the vessel for the act. | Connect a Harbor that has the checkout. |
+| `WakeLimitReached` | The employee has as many one-time wakes waiting as it may (wakes.maxWaitingPerEmployee). | Cancel one that is no longer needed, or put two in one wake. |
 | `WakeOutcomeRefused` | A wake reports one outcome, from the turn that holds it, and it already has one or another run holds it. | Do not report again; the wake has ended. |
+| `WakeTimeOutOfBounds` | A one-time wake is asked for less than a minute or more than 30 days from now. | Give a later or an earlier time; use a standing order for something that repeats. |
 
 ## Waits
 

@@ -309,7 +309,7 @@ namespace Armada.Harbor
                 TokenTypeSplit split = TokenTypeSplit.From(row.InputTokens, row.OutputTokens, row.CachedTokens);
                 AddRow(grid, new string[]
                 {
-                    row.Runtime + " / " + row.Model,
+                    Armada.Runtimes.Logins.RuntimeLoginLocalInventory.RuntimeNameOf(row.Runtime) + " / " + row.Model,
                     ChartFormat.Tokens(split.UncachedInput),
                     ChartFormat.Tokens(split.CachedInput),
                     ChartFormat.Tokens(split.Output),
@@ -338,14 +338,16 @@ namespace Armada.Harbor
             {
                 int row = AddRow(grid, new string[]
                 {
-                    speed.Runtime,
+                    Armada.Runtimes.Logins.RuntimeLoginLocalInventory.RuntimeNameOf(speed.Runtime),
                     Number(speed.JobCount),
                     ChartFormat.Duration(speed.FirstOutputMedianMs),
                     ChartFormat.Duration(speed.FirstOutputP95Ms),
                     ChartFormat.Duration(speed.DurationMedianMs),
                     ChartFormat.Duration(speed.DurationP95Ms)
                 }, false);
-                Sparkline trend = new Sparkline { Model = HarborChartMapper.LaunchTrend(speed), BucketStartsUtc = starts, BucketMinutes = metrics.BucketMinutes, VerticalAlignment = VerticalAlignment.Center };
+                SparklineModel model = HarborChartMapper.LaunchTrend(speed);
+                model.Name = "First output trend for " + Armada.Runtimes.Logins.RuntimeLoginLocalInventory.RuntimeNameOf(speed.Runtime);
+                Sparkline trend = new Sparkline { Model = model, BucketStartsUtc = starts, BucketMinutes = metrics.BucketMinutes, VerticalAlignment = VerticalAlignment.Center };
                 Grid.SetRow(trend, row);
                 Grid.SetColumn(trend, 6);
                 grid.Children.Add(trend);
