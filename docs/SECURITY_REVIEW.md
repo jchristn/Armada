@@ -6,7 +6,7 @@
 > **Scope:** the Admiral (REST, MCP, WebSocket, Harbor link, remote tunnel and dashboard relay), Armada.Proxy,
 > the Helm CLI's stdio MCP server, and every place that touches the host file system or runs a process.
 >
-> **Last updated:** 2026-12-17 (2.0.0: F-57..F-64, the employee principal, the end of acting as an administrator with no identity, acts that stay with a person; O-18 and O-20 closed). Before that 2026-10-05 (W1.9 security follow-ups; final pre-1.0 pass: F-33..F-37, O-04/O-06/O-17 closed, O-20 mostly closed, O-11 narrowed). **External review (W1.8):** not yet performed.
+> **Last updated:** 2026-12-19 (2.0.0, first run of AG-11.1: [the threat model of the agent layer](#threat-model-of-the-agent-layer), F-71..F-76, O-21..O-25). Before that 2026-12-17 (2.0.0: F-57..F-64, the employee principal, the end of acting as an administrator with no identity, acts that stay with a person; O-18 and O-20 closed). Before that 2026-10-05 (W1.9 security follow-ups; final pre-1.0 pass: F-33..F-37, O-04/O-06/O-17 closed, O-20 mostly closed, O-11 narrowed). **External review (W1.8):** not yet performed.
 
 ## How to read this document
 
@@ -15,7 +15,9 @@
    entry points it applies to. Finding ids (F-nn fixed, O-nn open) are referenced from the inventory tables.
 3. [Running agents safely](#running-agents-safely) covers the permission-bypass flags and the risks of CLI tool
    permissions ([who may decide](#cli-tool-permissions) is in the security model).
-4. The inventory: [REST](#rest-routes), [MCP tools](#mcp-tools), [WebSocket](#websocket-routes-and-commands), and
+4. [The threat model of the agent layer](#threat-model-of-the-agent-layer) goes through the attacks on agents, tokens, outside
+   agents, releases and hosted mode, and says what stops each.
+5. The inventory: [REST](#rest-routes), [MCP tools](#mcp-tools), [WebSocket](#websocket-routes-and-commands), and
    [other entry points](#other-entry-points) (Harbor link, proxy, tunnel, stdio MCP, static files, file system and
    process entry points). The REST and MCP tables are generated from `RouteAuthorizationRegistry` and
    `McpToolAuthorizationRegistry`; the coverage suite (`E2E.AuthorizationCoverage`) proves those registries match
@@ -233,6 +235,18 @@ F-65 to F-70 are about agents outside Armada (A2A). They were designed against r
 | F-69 | Medium | Proxy | A2A through the proxy needs no proxy session, so strangers reach the Admiral through it. | Only canonical paths under `/a2a/` are relayed, and the Admiral authenticates each request. The proxy limits requests per minute, open requests and body size per caller. Reading a secret back, writing secrets and registering a peer are refused on relayed traffic. `E2E.A2AProxy` |
 | F-70 | Medium | A2A | Two systems that hand work to each other never stop. | The hops of a chain are counted across systems (`Guards.HopLimit`, 8), beside the rates per peer and the limits per lineage. An outside agent that drops the count starts again at 1 and is held by its rates. `E2E.Federation`, `Services.LoopGuard` |
 
+F-71 to F-76 come from the first review of the agent layer by someone who built none of it (AG-11.1, AG-11.3, AG-11.4). F-73
+and F-74 were in released versions too.
+
+| Id | Severity | Surface | Finding | Fix |
+|----|----------|---------|---------|-----|
+| F-71 | High | Remote employees | `POST /api/v1/remote-employees` took any secret of the vault as the credential of an agent at an address of the caller's choice. Any member, or any token of one, could have a secret sent to its own server. | Only a signed-in tenant admin names a secret there, and the secrets that Armada keeps for itself go to no such address. `Services.RemoteEmployees` |
+| F-72 | High | Model endpoints, vessels | `ApiKeySecretId` and `GitHubTokenSecretId` of a request were stored as sent. Armada opened whatever secret they named, of any kind and any tenant, sent it to the address of the same record, and deleted that secret together with the record. | A record uses only the secret that Armada stored for it, checked at the write and again when the secret is opened. No other secret can be created with, or renamed to, the name of such a secret. `E2E.ReferenceIsolation` (`record_takes_its_own_secret`) |
+| F-73 | High | `POST /api/v1/missions` | The body was stored with the fields that only a run writes. A member created a mission with a status, a captain and a process id; cancelling it stopped that process of the Admiral's account, whatever it was. The same body could carry the record of a review or of a landing release. 1.7.0 has the same code. | A created mission starts as `Pending` with no process, run, review or history. `E2E.ReferenceIsolation` (`new_mission_has_no_past`) |
+| F-74 | High (several tenants) | REST, WebSocket, MCP writes | A write did not check that the records its body names belong to the caller's tenant: fleet, pipeline, captain, model endpoint, playbook, workflow profile, mission, voyage and others. A captain bound to another tenant's model endpoint ran with that endpoint's key, and a voyage ran another tenant's pipeline. An unknown id often answered 500, so the answers also told which ids exist. The ids are random and no list shows them to another tenant. 1.7.0 has the same gap on REST. | One check in front of every route, socket command and tool (`BodyReferenceGuard`) answers the same 404 for both. Global administrators are not held by it. `E2E.ReferenceIsolation` asks each field of each write, and fails when a new field that names a record has neither a case nor a reason. Records that were linked across tenants before the upgrade stay linked until someone edits them. |
+| F-75 | Medium | `POST /api/v1/captains` | A personal token could create a captain with the `Bypass` policy, which an update already asked a person for. | Creating one is a person's act as well. `E2E.CliPermission*` |
+| F-76 | Medium | Approvals | A call that waits for approval was kept with the arguments as the run wrote them. A run that repeated a secret it had been given left it in the database, on the card and in notifications. | The values handed to the run are taken out before anything is stored. `E2E.SecretsCanaryPublish` (`publish_tool`), `Services.AskApprovalGate` |
+
 ### Open
 
 | Id | Severity | Surface | Finding | Owner |
@@ -257,6 +271,11 @@ F-65 to F-70 are about agents outside Armada (A2A). They were designed against r
 | O-18 | Low | CLI | `armada mcp stdio` had no authentication: it opened the database directly as the OS user. | Closed in 2.0.0 (F-58): it is a bridge to the Admiral's MCP endpoint, opens no database, and sends a run token or a harness token (`E2E.HarnessTokens`). |
 | O-19 | Low | Dashboard | The new security strings (password change screen, banner, auto-approve toggle, token-shown-once dialog, vessel auto-approve field, login rate-limit message) are English in every locale. | W6.6. |
 | O-20 | Medium | MCP (loopback) | With `Mcp.AllowUnauthenticatedLoopback` on (default, D2), any process on the Admiral host can call MCP without a credential as the default tenant's tenant admin. That includes local mission captains (they get no token, so their calls act in the default tenant whatever the mission's tenant) and, in principle, a conversation turn's captain that avoids its configured token. Mitigations: since F-25 this caller is confined to the default tenant; conversation turns use a strict per-turn MCP config carrying the thread token (F-31 makes it win), and with auto-approve off (F-27) the CLI cannot run arbitrary shell commands to reach the port another way. Not changed to a least-privileged identity because the README's local Claude Code setup relies on it (D2). Operators who expose Ask to untrusted users, or run several tenants, should set `Mcp.AllowUnauthenticatedLoopback` false and give captains credentials. | Closed in 2.0.0 (F-57): the setting and the exception are removed. Every MCP call needs a token, and one without a token is refused on loopback too. |
+| O-21 | High | Notification endpoints, tool servers, registries, workflow profiles | A tenant admin's token, or a relayed session of one, can have a secret sent to an address or a command of its choice: attach it to one of these, or change the address or the command of one that has it already. That passes by the reveal scope, the elevation and the reveal record. In a hosted tenant an admin account that the operator planted is held back from revealing and lending, and not from this. | Owner's decision. Recommended: naming a secret there, or changing the address or command of a record that has one, is an act of a person with an elevation, and the hold on new admin accounts covers it. Alternatives: allow a token only for secrets in its reveal scope, or state it as what a tenant admin's token can do. |
+| O-22 | Medium | Remote employees | The choice of an employee by duty does not leave out remote employees. A shared or nearest remote employee can be picked for a stage, and the diff of the change leaves the building although nobody named that employee. | Owner's decision: pick a remote employee only when a pipeline, a mission or a person names it (recommended), or show it in the preview of the pipeline. |
+| O-23 | Medium | Remote employees | What a remote employee returns in prose is wrapped as untrusted. The structured result is not: the slices of a plan it made become missions with no mark. | Mark every result of a `Remote` employee, whatever its duty. |
+| O-24 | Medium | Captains (Mux) | The captain option `MuxApprovalPolicy` `auto` or `yolo` wins over the CLI permission policy `Refuse`. Documented, and easy to miss. | Owner's decision: let the stricter one win, or show it beside the policy. |
+| O-25 | Low | Remote employees | The size of a streamed result has no bound, a bearer credential may go to a plain `http` interface address named by a card, accepting a changed card accepts the one that is current at that moment instead of the one shown, and announcements of a peer have no visible limit on drafts. | Agent layer owner. |
 
 ### Permission changes in W1
 
@@ -277,6 +296,112 @@ F-65 to F-70 are about agents outside Armada (A2A). They were designed against r
 | `POST /api/v1/onboarding` | Enabled by default | Disabled by default (`AllowSelfRegistration`) |
 | `PUT /api/v1/account/password` | (new) | Authenticated |
 | `POST /api/v1/ask` | Authenticated | Removed (D3) |
+
+## Threat model of the agent layer
+
+Written for 2.0.0 (AG-11.1) from the code, by someone who built none of it, before real keys are entered. A second run follows
+on the finished branch. Proof names the suite, and the case where one case proves it. A case without a proof says so.
+
+**What is worth protecting:** the secrets in the vault and the keys that publish a package, the right to land and release, the
+accounts of people, the records of each tenant, and the host that captains run on.
+
+**Who is not trusted:** the text an agent reads (issues, web pages, repositories, results of other agents), a model that
+follows such text, an agent or a tool server outside, a peer, a relay between a person and the Admiral, and in hosted mode
+every tenant to every other one. **Who is trusted:** the operating system account of the Admiral, the global administrators of
+an Admiral its owner runs, and the Admiral a Harbor is linked to.
+
+### A hostile captain on the host
+
+What holds depends on the containment level, which is the weakest of the facts that Armada sees and is shown with what it
+does not protect (`Services.ContainmentLevel`: `weakest_fact_decides`, `preview_says_what_the_level_protects`).
+
+| Level | What a `Bypass` captain can reach | What stops the rest |
+|-------|-----------------------------------|---------------------|
+| Shared account, and Unknown | Every file of the Admiral's account: the database, the master key, the stored session of the CLI, the credentials of other harnesses | Nothing on the host. Only acts that need an elevation stay out of reach, because the elevation is not stored. Do not enter keys that matter at this level. |
+| Separate account | What the account of the Harbor owns, the runs of other captains on that Harbor included, and the network | File modes and the account. `open_files_are_found` covers files of the Admiral that another account can read. No test runs a hostile captain at this level; the second run should. |
+| Separate host (said of one secret) | What the Separate account gives. The secret is on another computer, where no other captain runs | The computer. Armada believes what a Harbor says about itself. |
+
+At every level a process that was handed a secret can send it wherever its network goes. Masking in logs is for accidents.
+
+### Tokens and identities
+
+| Case | What stops it | Proof | What is left |
+|------|---------------|-------|--------------|
+| A harness token used by a process that Armada launched | It works on MCP only, does no act of a person, and the entry is taken out of the configuration a captain gets | `E2E.HarnessTokens` (`accepted_on_mcp_alone`, `captains_never_see_the_entry`, `person_only_acts`) | At the Shared level the file can be read. It then acts as a program of that person. |
+| A token that reaches a session by creating a user, setting a password or restoring a backup | These are acts of a person, and a new password ends the other sessions | `Services.PersonOnly` (`every_operation_refuses_every_token`), `E2E.AccountSecurity`, `E2E.FirstCredential` (`no_token_acts_as_a_person`) | - |
+| The stored session of the CLI, used by the agent of that person | Acts with an elevation ask again each time, and nothing of it is written | `E2E.Elevation` (`bound_to_its_session`, `cli_asks_once_and_writes_nothing`) | At the Shared level the agent can do what the person can do without an elevation. |
+| A token that was lent approval or reveal, read by a captain on its owner's account | What can be lent is bounded by the owner, some acts are never lent, and each use is recorded | `E2E.DelegatedApproval` (`bounded_by_the_owner`, `what_is_never_lent`) | Whoever reads the token has what it was lent, until it ends. Do not lend where captains share the account. |
+| A personal token on the command channel of the WebSocket | A command goes through its REST route with the caller's own rights, the rate limit and the record check. The elevation belongs to the session | `E2E.Elevation` (`socket_command_carries_it`), `E2E.WebSocketParity`, `E2E.ReferenceIsolation` (`socket`) | - |
+| A stolen token of an employee on a Harbor | It is refused on every REST route, allows only what the run may do, and ends with the run | `E2E.EmployeeTokens` (`refused_on_every_rest_route`, `stops_with_the_mission`, `every_other_tool_is_refused`) | Until then the thief is that run. The token is taken out of output in its plain form only. |
+| A stolen credential of a Harbor | It opens the link of its own Harbor and nothing else | `E2E.FirstCredential` (`harbor_credential_opens_its_own_link_only`) | Whoever holds it receives the work and the secrets for that Harbor. |
+
+The two reveal routes (a secret, a token) need a tenant admin, an elevation and a reason, and the record is written and announced
+before the value leaves (`E2E.SecretReveal`, `E2E.TokenReveal`). The record proves that the value was sent to that session. It
+cannot prove that it was read, by whom, or what was done with it, and it says nothing about a value that a run was handed or that
+left in another way (O-21).
+
+### Authority
+
+| Case | What stops it | Proof | What is left |
+|------|---------------|-------|--------------|
+| A member uses an executive to do what they could not do | A call is held to what the person behind it may do at that moment | `Services.AuthorityDecisionTable` (`person_behind_limits_the_run`, `lost_permission_stops_items`) | - |
+| Authority gained by hiring, retuning or moving | A hire gets at most what the hirer has and may pass on, an agent does not widen itself, and a move takes away what came down the old line | `Services.Hiring` (`authority_is_the_intersection`), `Services.Retune` (`agent_reach`), `Services.TreeOperations` (`move_revokes_authority_from_old_chain`), `E2E.AuthorityFuzz` | - |
+| A manifest from a stranger | Authority in it is a request: a signed-in person grants it, and a revert takes it back | `E2E.Manifests` (`asking_too_much`) | Its instructions are text that a person has to read. |
+| Approval fatigue | An approval is of one call with its exact arguments and runs once, what an employee holds authority for asks nobody, and an offer can have a deadline | `Services.AskApprovalGate` (`covered_act_runs_at_once`, `concurrent_approvals_execute_once`, `deadline`) | No code makes a person read. Watch how many approvals are given at once in the first live run. |
+| Floods of wakes and messages | Rates for wakes and messages, limits on the work under one root, and a freeze | `Services.WakeScheduler` (`wake_rate_guard`), `Services.Consults` (`frozen_and_rate`), `Services.LoopGuard`, `Services.Triggers` (`flood_is_one_wake`) | - |
+| A request that writes the state of a run | F-73 | `E2E.ReferenceIsolation` (`new_mission_has_no_past`) | - |
+
+### Untrusted content
+
+| Case | What stops it | Proof | What is left |
+|------|---------------|-------|--------------|
+| Instructions hidden in an issue, a web page or a file | The text is wrapped, the boundary cannot be forged, and a run holds no more authority because of what it read | `Services.UntrustedContent` (`boundary_cannot_be_forged`, `every_entry_point_wraps`, `entry_points_are_declared`) | The wrapper is advice to a model. The limit is the authority of the run. |
+| Notes made from untrusted content | Every declared place where outside text enters a prompt wraps it, and a new prompt builder fails the test until it is declared | `Services.UntrustedContent` (`every_entry_point_wraps`, `entry_points_are_declared`) | A model that rewrites outside text into a note in its own words removes the mark. |
+| Results of a remote employee | Prose is wrapped, and a verdict has to meet the contract of its stage | `Services.RemoteEmployees` (`work_round_trip`, `remote_verdict`, `remote_verdict_refused`) | O-23 |
+| A hostile tool server | Only a person adds one, a grant names the employee, its address is checked, its results are cleaned and wrapped | `E2E.ToolServers` (`who_may`, `an_employee_proposes`), `Services.ToolServers` | It sees the arguments it is called with and any secret it is granted. O-21 |
+
+### Agents, webhooks and addresses outside
+
+| Case | What stops it | Proof | What is left |
+|------|---------------|-------|--------------|
+| A forged card | Signature, and a changed card stops the work until a person accepts it | `Services.RemoteEmployees` (`signed_card`, `changed_card`) | The first card is trusted because of its address. O-25 |
+| A forged webhook | Signature, time and a delivery id that counts once | `E2E.Triggers` (`signed_webhook`), `Services.Triggers` (`deliveries_are_checked_in_order`) | - |
+| Requests forged through push, card and webhook addresses | One address policy, checked again at the connection and at each redirect | `Services.OutboundAddressPolicy` | A personal token of an admin may still widen the list of allowed networks. |
+| A list of tenants or employees made by guessing | One answer for all that is not there | `E2E.A2AConformance` (`card_access`), `E2E.A2AProxy` | Creating a Harbor credential answers differently for a Harbor of another tenant than for an unknown one, because a Harbor can be named before it registers. Ids are random. |
+| A peer that drops the lineage | Its work counts from 1 and is held by the limits of the peer | `E2E.Federation` | Its own chain cannot be seen. |
+| A secret that leaves in an outward post or an artifact | Known values are taken out, and a post waits for a person | `Services.OutwardPosts`, `Services.RedactionByValue` | A value that was changed (split, encoded in a form Armada does not know) is not recognized. |
+
+### Releases and keys
+
+| Case | What stops it | Proof | What is left |
+|------|---------------|-------|--------------|
+| A key that was handed over for a release pushes something else | The publish stage works on the packages that were approved, by digest, for one registry. With the brokered delivery the run never has the key | `E2E.PublishStage` (`narrow`, `tampered`, `brokered`), `Services.ReleasePreconditions` (`publish_for_one_registry_is_not_publish_for_another`) | A command that has the key can push anything that key may push. Use a key for one package, or trusted publishing. |
+| A release on a Harbor | The Harbor runs the steps it was sent, checks the digests, and gets the key for that step only | `E2E.HarborRelease` (`refused`, `narrow`, `tampered`, `split`) | The Harbor trusts its Admiral. |
+| A stage whose diff goes to a remote employee | An agent needs `ConsultOutside` for that employee to send it work | `Services.RemoteEmployees` (`consult_outside`) | O-22 |
+| A run token or a secret in output | Values are taken out where output enters, in every stream, broadcast and file | `E2E.SecretsCanary`, `E2E.SecretsCanaryPublish`, `Services.RedactionByValue` | - |
+
+### Reading across people and tenants
+
+`E2E.OrganizationIsolation` asks for every kind of record that 2.0.0 added as another tenant, over REST, MCP, the socket and A2A.
+`E2E.ReferenceIsolation` does the same for the records that a write names (F-74). Insights answer only for the employees the
+caller may see (`E2E.Insights` `employee_scope`, `Services.InsightsRollup`), and a Harbor reports the names of employees only to
+its own tenant.
+
+### Hosted mode
+
+In hosted mode the operator of the Admiral is one more party that is not the tenant.
+
+| Case | What stops it | Proof | What is left |
+|------|---------------|-------|--------------|
+| The operator reads a customer's secret or token through Armada | No operator reveals one | `E2E.SecretReveal` (`hosted_operator_reveals_no_customer_secret`), `E2E.TokenReveal` (`hosted_operator_sees_no_customer_token`) | The operator owns the process, the master key and the database. Armada cannot keep a value that is stored there from them. |
+| The operator plants an admin account in a tenant | The account is held for 24 hours from revealing and lending, and the tenant's admins are told | `E2E.TokenReveal` (`hosted_planted_admin_waits`, `hosted_reset_and_promotion_wait`, `hosted_hold_is_fixed_when_made`) | Not held from sending a secret to an address it sets (O-21). |
+| Secrets of runs | A value that a run is handed lives only on the tenant's own Harbor | `Services.Vault` (`placement_policy`), `E2E.HarborRelease` (`hosted`) | - |
+| A tenant runs a command on, or reads a path of, the Admiral's host | Such requests are refused, and runs need a Harbor | `E2E.HostedModeHostIsolation`, `Services.HostedModePolicy` | F-73 reached the processes of the host until it was fixed. |
+| A tenant reaches the internal network | The list of allowed networks is ignored | `Services.OutboundAddressPolicy` (`hosted_mode_ignores_the_allow_list`) | - |
+| A relay between the person and the Admiral sends commands | Traffic that came through the relay is marked, the mark cannot be left out by it, and acts of a person with an elevation are refused there | `Services.RelayedTraffic` (`admiral_refuses_relayed_acts`, `mark_cannot_be_claimed`, `proxy_and_admiral_agree`) | The relay sees and can change everything else in that session. O-21 |
+| A tenant reads or names another's records | [Reading across people and tenants](#reading-across-people-and-tenants) | `E2E.HostedTenancyApi`, both isolation suites | - |
+
+Not covered by this run: each field of `PUT /api/v1/settings`, a hostile captain at the Separate account level, and a telemetry export or an A2A message in the same run as a secret.
 
 ## Running agents safely
 
@@ -967,19 +1092,7 @@ request logs (F-15).
 |-----------------|-------------|----------------|-------|----------|
 | upgrade `/ws` | Authenticated | n/a | token in query, subprotocol, or headers | F-15 Fixed |
 | route `subscribe` (optional `allTenants`) | Authenticated; `allTenants` honored for global admins only | Record events follow the record read; other events stay in the entity's tenant; status snapshot is tenant-scoped | typed message | O-03 Closed |
-| route `command` | Global admin (every command) | None (global admin acts on any tenant by id) | typed message, `action` + `data` | - |
-| commands `status`, `stop_captain`, `stop_server` | Global admin | server-wide | typed | - |
-| commands `list_fleets`, `get_fleet`, `create_fleet`, `update_fleet`, `delete_fleet` | Global admin | any tenant by id | typed | - |
-| commands `list_vessels`, `get_vessel`, `create_vessel`, `update_vessel`, `update_vessel_context`, `delete_vessel` | Global admin | any tenant by id | typed | F-11 Fixed (delete), O-07 Open |
-| commands `list_voyages`, `get_voyage`, `create_voyage`, `cancel_voyage`, `purge_voyage` | Global admin | any tenant by id | typed | - |
-| commands `list_missions`, `list_missions_summary`, `get_mission`, `create_mission`, `update_mission`, `transition_mission_status`, `cancel_mission`, `purge_mission`, `restart_mission`, `get_mission_diff`, `get_mission_log` | Global admin | any tenant by id | typed | - |
-| commands `list_captains`, `get_captain`, `create_captain`, `update_captain`, `delete_captain`, `get_captain_log` | Global admin | any tenant by id | typed | - |
-| command `list_events` | Global admin | any tenant | typed | - |
-| commands `list_docks`, `list_merge_queue`, `get_merge_entry`, `enqueue_merge`, `cancel_merge`, `process_merge_queue` | Global admin | any tenant by id | typed | - |
-| command `enumerate` (fleets, vessels, captains, missions, voyages, docks, events, merge_queue) | Global admin | all tenants | typed query | - |
-| commands `backup`, `restore` | Global admin | server-wide; arbitrary host paths | typed | O-12 Accepted |
-| commands `get_employee`, `create_employee`, `update_employee`, `retire_employee`, `get_prompt_template`, `update_prompt_template`, `get_pipeline`, `create_pipeline`, `update_pipeline`, `delete_pipeline` | Global admin | any tenant by name | typed | - |
-| commands `list_cli_permission_requests` (one page, `query.maxResults`), `decide_cli_permission_request` | Global admin (decisions also go through `CliPermissionAccess` as the socket's identity) | any tenant | typed | - |
+| route `command` | That of its REST route, with the caller's own rights | Those of its REST route | typed message, `action` + `path`, `query`, `data`, `elevation`; a command goes through the REST pipeline (authorization, elevation, rate, record check) | F-74 Fixed, O-12 Accepted (`backup`, `restore`) |
 | server broadcasts (mission, voyage, captain, check-run, approval-needed, objective, deployment, incident, runbook-execution, Ask `conversation.*`, `turn.*` and `proposal.*`) | n/a | mission, voyage, captain, check-run, mission activity, and approval follow the record read; other entity events stay in the entity's tenant; `conversation.*`, `turn.*` and `proposal.*` to the owning user only | n/a | O-13 Open (unscrubbed output) |
 | server broadcasts `cli_permission.requested`, `cli_permission.resolved` | n/a | the request's approvers and owner: global admins of its tenant or opted in to all tenants, its tenant admins, the owning user; `canDecide` / `canRemember` computed per socket | n/a | - |
 
@@ -1040,3 +1153,6 @@ request logs (F-15).
   `Services.ProxyDashboardRelayIntegration` native bearer cases and `Services.RemoteDashboardRelayService` (F-38);
   `Services.CaptainAutoApproveOverride` (F-27, F-28); `Services.HarborLaunchSecurity` (F-28, F-29);
   `Services.RunTokens` (F-31).
+- AG-11.1 to AG-11.4: `E2E.OrganizationIsolation` (every record kind of 2.0.0 against another tenant over REST, MCP, the socket and
+  A2A), `E2E.ReferenceIsolation` (the records a write names; F-72, F-73, F-74), `Services.RemoteEmployees` (F-71),
+  `E2E.SecretsCanary` and `E2E.SecretsCanaryPublish` (made-up secrets looked for in every store, log and message; F-76).
