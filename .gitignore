@@ -55,5 +55,9 @@ docs/captain-usage-plan/mockups/*.png
 /k8s/secrets.yaml
 /minikube/secrets.yaml
 /k3s/secrets.yaml
+# Docker Compose: the master key and the passwords of the local stack.
+/docker/armada/secrets/
+/docker/armada/.env
+/docker/proxy/.env
 /k3s/cluster-issuer.yaml
 /k3s/backups/

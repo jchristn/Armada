@@ -2,7 +2,7 @@
   "admiralPort": 7890,
   "mcpPort": 7891,
   "webSocketEnabled": true,
-  "heartbeatIntervalSeconds": 30,
+  "heartbeatIntervalSeconds": 10,
   "stallThresholdMinutes": 10,
   "maxLandingRetries": 3,
   "branchCleanupPolicy": "LocalOnly",
@@ -20,7 +20,7 @@
   "dataRetentionDays": 30,
   "minIdleCaptains": 0,
   "maxCaptains": 0,
-  "allowSelfRegistration": true,
+  "allowSelfRegistration": false,
   "notifications": true,
   "terminalBell": true,
   "agents": [
@@ -57,6 +57,14 @@
       "environment": {},
       "supportsResume": false,
       "maxConcurrent": 0
+    },
+    {
+      "runtime": "Mux",
+      "command": "mux",
+      "args": "print --yolo",
+      "environment": {},
+      "supportsResume": false,
+      "maxConcurrent": 0
     }
   ],
   "database": {
@@ -89,7 +97,6 @@
   "remoteControl": {
     "enabled": false,
     "tunnelUrl": "http://proxy.armadago.ai:7893/tunnel",
-    "password": "armadaadmin",
     "connectTimeoutSeconds": 15,
     "heartbeatIntervalSeconds": 30,
     "reconnectBaseDelaySeconds": 5,

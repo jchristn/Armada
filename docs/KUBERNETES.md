@@ -23,8 +23,11 @@ does) and answers health checks at `GET /proxy-api/v1/status/health`.
 - [One Admiral replica](#one-admiral-replica)
 - [Storage](#storage)
 - [Ingress and WebSockets](#ingress-and-websockets)
+- [What an ingress must expose](#what-an-ingress-must-expose)
 - [Network policy](#network-policy)
 - [Secrets](#secrets)
+- [The master key](#the-master-key)
+- [The first credential](#the-first-credential)
 - [Settings](#settings)
 - [Upgrades](#upgrades)
 - [Backups](#backups)
@@ -88,7 +91,7 @@ PostgreSQL. On SQLite it runs one replica with `strategy: Recreate`.
 
 | Claim | Mounted at | Holds | Size (base) |
 |---|---|---|---|
-| `data-armada-admiral-0` (volumeClaimTemplate) | `/app/data` | `settings.json`, `db/armada.db`, logs, black box, docks, repos, battery packs, `backups/` | 20 Gi |
+| `data-armada-admiral-0` (volumeClaimTemplate) | `/app/data` | `settings.json`, `db/armada.db`, logs, black box, artifacts, scratch workspaces, docks, repos, battery packs, `backups/`, and the master key's fingerprint (`master.key.id`) | 20 Gi |
 | `armada-onboarding-data` | `/app/data` | Onboarding SQLite database and files (removed by the `postgres` component) | 5 Gi |
 | `data-armada-onboarding-db-0` | `/var/lib/postgresql/data` | Onboarding PostgreSQL | 10 Gi |
 | `data-armada-admiral-db-0` | `/var/lib/postgresql/data` | Admiral PostgreSQL | 10 Gi |
@@ -135,6 +138,33 @@ TLS: the base names an `armada-tls` Secret for all five hosts. cert-manager can 
 `cert-manager.io/cluster-issuer`, commented in the base; `k3s/cluster-issuer.example.yaml` is a Let's Encrypt issuer),
 or you create it from your own certificate. minikube uses plain HTTP.
 
+## What an ingress must expose
+
+Each host of the base sends every path (`/`) to its service, so nothing below needs a rule of its own. Use the table when your
+ingress or firewall allows paths one by one:
+
+| Host | Path | Who calls | Credential |
+|---|---|---|---|
+| Admiral | `/api/v1/` and `/ws` | The dashboard, the apps, the CLI, scripts | A session or a token |
+| Admiral | `/dashboard/`, `/img/` | Browsers | None for the files |
+| Admiral | `/v1.0/harbor/connect` (WebSocket) | Harbors | A Harbor credential |
+| Admiral | `/a2a/` | Agents outside, when employees are published over A2A ([A2A_API.md](A2A_API.md)). Agent Cards and keys are below it, in `/a2a/<tenant>/<handle>/.well-known/agent-card.json` and `/a2a/<tenant>/.well-known/jwks.json` | None for a public card and the keys. Otherwise a token or a peer's secret |
+| Admiral | `POST /api/v1/triggers/<id>/webhook` | Senders of webhooks and GitHub ([TRIGGERS.md](TRIGGERS.md)) | The signature of the delivery |
+| MCP | `/mcp` | Captains on Harbors, and people's own coding agents | A run token, or a harness token |
+| Proxy | `/tunnel` (WebSocket) | Admirals elsewhere that this proxy serves | The proxy password |
+| Proxy | `/`, `/proxy-api/`, `/dashboard/`, `/api/v1/`, `/ws` | Browsers and apps that reach such an Admiral through the proxy | The proxy password, then the Admiral's own sign-in |
+| Proxy | `/instances/<id>/a2a/`, `/instances/<id>/api/v1/triggers/<id>/webhook` | Agents and webhook senders for such an Admiral | Checked by that Admiral |
+
+Give the sender of a webhook no more than its path. An ingress that asks for a sign-in of its own in front of `/a2a/` or the
+webhook path keeps those callers out, because they cannot answer it. Streamed A2A answers need response buffering off, as MCP
+does; the base turns it off for all hosts.
+
+`a2a.publicBaseUrl` is the address that Agent Cards name. The manifests fill it from `ARMADA_ADMIRAL_PUBLIC_URL`. Without it a
+card names the address of the request as the Admiral saw it, which behind TLS at the ingress starts with `http://`.
+
+The proxy's settings have `trustForwardedHeaders` on, because the ingress sets `X-Forwarded-For` and the network policy lets
+nobody else in. Without it the proxy would count all callers as one when it limits their rate.
+
 ## Network policy
 
 `k8s/networkpolicy.yaml` denies all ingress traffic in the namespace by default and then allows:
@@ -163,6 +193,8 @@ Credentials are Kubernetes Secrets referenced by the pods, never ConfigMaps and 
 | Secret | Keys | Used by |
 |---|---|---|
 | `armada-admiral-secrets` | `ARMADA_INITIAL_ADMIN_PASSWORD` | Admiral. The password of `admin@armada`. Without it the Admiral makes one at its first start and prints it in its log |
+| `armada-admiral-secrets` | `ARMADA_ENROLLMENT_CODE` (optional) | Admiral. See [The first credential](#the-first-credential) |
+| `armada-admiral-master-key` | `ARMADA_MASTER_KEY` | Admiral, as the file `/run/secrets/armada/master.key`. See [The master key](#the-master-key) |
 | `armada-proxy-secrets` | `ARMADA_PROXY_PASSWORD` | Proxy (shared with `RemoteControl.Password` on each Armada instance) |
 | `armada-onboarding-secrets` | `ARMADA_ONBOARDING_ADMIRAL_TOKEN`, `..._SMTP_PASSWORD`, `..._PAYMENT_SECRET_KEY`, `..._PAYMENT_PUBLISHABLE_KEY`, `..._PAYMENT_WEBHOOK_SECRET`, `..._STAFF_PASSWORD` | Onboarding |
 | `armada-onboarding-db` | `POSTGRES_PASSWORD`, `ARMADA_ONBOARDING_DB_CONNECTION` | Onboarding database and onboarding (component `postgres`) |
@@ -179,12 +211,43 @@ The onboarding service's Admiral token belongs to a dedicated sysadmin user. It 
 runs: sign in, create the user, run `armada token create --kind provisioning` as that user, put the token in the Secret, and restart the onboarding deployment.
 Rotate it the same way, then revoke the old credential.
 
+## The master key
+
+The Admiral encrypts stored secrets, and the copies of tokens that an admin can show again, with a master key
+([VAULT.md](VAULT.md)). On a cluster it is a Secret of yours, which the Admiral reads as a file:
+
+```bash
+openssl rand -base64 32      # the value of ARMADA_MASTER_KEY in secrets.yaml
+```
+
+- **Make it once, before the first start, and keep a copy** apart from the database backups. `k3s/backup.sh` does not copy it.
+  Whoever has the key and a backup can read every stored secret, and without the key no stored secret opens.
+- **It does not change by itself.** The volume holds the key's fingerprint, and the Admiral refuses to start with another key:
+  `MasterKeyUnavailableException` in its log names the file. Put the old value back. `armada secret rotate-key` cannot change a
+  key that the Secret mounts.
+- **Who can read Secrets in the namespace can read the key.** Limit that with your cluster's roles, and turn on encryption of
+  Secrets at rest.
+
+## The first credential
+
+Somebody signs in as `admin@armada` with `ARMADA_INITIAL_ADMIN_PASSWORD`, and creates tokens from there. When a program should
+get the first token, uncomment `ARMADA_ENROLLMENT_CODE` in `secrets.yaml`, give it the output of `openssl rand -hex 24`, and
+let the program redeem it:
+
+```bash
+curl -s -X POST https://admiral.armada.example.com/api/v1/credentials/enroll \
+  -H 'Content-Type: application/json' -d '{"Code":"<the code>","Name":"deploy"}'
+```
+
+The answer holds a personal token of `admin@armada` in `BearerToken`. The code works once, also when the pod restarts with the
+same value. The token cannot do what only a person may do, so the onboarding service's provisioning token still takes a sign-in.
+
 ## Settings
 
 The Admiral writes to its settings file (derived values at startup, changes made in the dashboard), so the ConfigMap
 cannot be mounted at `/app/data/settings.json`. The `seed-settings` init container copies `k8s/admiral/settings.json`
-from the `armada-admiral-settings` ConfigMap to the volume and fills in `__ARMADA_MCP_PUBLIC_URL__` (and
-`__ARMADA_DB_PASSWORD__` with the `admiral-postgres` component). With `ARMADA_SETTINGS_SEED_MODE=Always` (the
+from the `armada-admiral-settings` ConfigMap to the volume and fills in `__ARMADA_MCP_PUBLIC_URL__` and
+`__ARMADA_ADMIRAL_PUBLIC_URL__` (and `__ARMADA_DB_PASSWORD__` with the `admiral-postgres` component). With `ARMADA_SETTINGS_SEED_MODE=Always` (the
 default) it does so on every start, so the ConfigMap is the source of truth and a dashboard change lasts until the
 next restart; with `IfMissing` it writes the file once and dashboard changes persist. Keep values free of double
 quotes and backslashes; they end up inside JSON.
@@ -208,6 +271,11 @@ non-secret values from the `armada-onboarding-config` ConfigMap, secret ones fro
 5. The upgrade to 2.0 is stricter, because it drops the old tables it has moved. On PostgreSQL it always refuses to start
    until that variable holds exactly the target schema version, which the log names. On SQLite it takes one checked backup
    in `/app/data/backups/upgrade-2.0-<time>`, which is never deleted, and stops while another process has the database open.
+
+6. 2.0 needs the Secret `armada-admiral-master-key`, and the pod waits in `ContainerCreating` without it. Add it from
+   `secrets.example.yaml` and apply `secrets.yaml` before the manifests. `k3s/upgrade.sh` checks for it first.
+7. Settings that 2.0 no longer reads are ignored in a `settings.json` of your own overlay, and `armada doctor` names them. Add
+   the `a2a` and `vault` sections of `k8s/admiral/settings.json` to it.
 
 To roll back, restore the backup taken before the upgrade and apply the previous tags: migrations only move forward.
 See [UPGRADING.md](UPGRADING.md).

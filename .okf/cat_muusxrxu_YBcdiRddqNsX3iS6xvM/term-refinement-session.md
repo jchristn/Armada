@@ -1,15 +1,15 @@
 ---
 type: "Reference"
-title: "Backlog refinement session (ors_): captain chat that shapes a backlog item"
-description: "ObjectiveRefinementSession (ors_, messages orm_) = captain-backed chat on a backlog item without a dock; explicit captain selection; summary can be applied back onto the objective."
-timestamp: "2026-10-05T05:31:02.1165020Z"
+title: "Backlog refinement session (removed in 2.0.0): a conversation about an objective"
+description: "Gone since 2.0.0. A conversation attached to a vessel or an objective does this work, as a turn of an employee."
+timestamp: "2026-12-19T00:00:00.0000000Z"
 created: "2026-10-05T05:31:00.6912490Z"
 slug: "term-refinement-session"
 category: "cat_muusxrxu_YBcdiRddqNsX3iS6xvM"
 links: ["term-objective-backlog-item", "term-planning-session", "arch-backlog-refinement-sessions"]
-version: "1"
+version: "2"
 salience: "0.5"
 ---
-Term: Refinement session (src/Armada.Core/Models/ObjectiveRefinementSession.cs prefix ors_; ObjectiveRefinementMessage orm_; ObjectiveRefinementSessionStatusEnum). Run by Armada.Server/ObjectiveRefinementCoordinator; the captain is reserved in CaptainStateEnum.Refining.
+Removed in 2.0.0 with its models, coordinator, routes, tools and events. Planning and refinement are turns of an ordinary conversation: attach the conversation to a vessel to plan a change (the turn reads the code in a reading dock), or to an objective to refine it, and let the employee dispatch or propose the work. Old sessions are turned into conversations by the upgrade.
 
-Differs from planning: refinement requires explicit captain selection, does not provision a dock by default, can run without a vessel, and is for shaping intent (acceptance criteria, scope); planning is repository-aware and needs a vessel. Flow: create session -> send messages -> summarize (ObjectiveRefinementSummaryDocument) -> apply summary back to the objective -> stop/delete. Sessions are recovered and maintained at startup and every 10 health cycles. REST /api/v1/backlog/{id}/refinement-sessions and /api/v1/objective-refinement-sessions/{id}/(messages|summarize|apply|stop); MCP create/send/summarize/apply/stop_backlog_refinement_*; WebSocket objective-refinement-session.* events. Mutations require tenant admin.
+Where to read: docs/EXECUTIVES.md, and docs/UPGRADING.md for what each removed name was replaced with. Code: src/Armada.Core/Services/Ask/ConversationService.cs, src/Armada.Server/Ask/AskTurnCoordinator.cs and ReadingDockService.cs.

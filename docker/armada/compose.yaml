@@ -7,11 +7,16 @@ services:
       - "7890:7890"
       - "7891:7891"
     environment:
-      # The Admiral listens on 0.0.0.0 in the container and refuses to start while the default admin
-      # password is in use. Set this before the first start (for example in a .env file next to this file).
+      # The password of admin@armada, read at the first start only. Set it in your shell or in a .env file next to
+      # this file.
       - ARMADA_INITIAL_ADMIN_PASSWORD=${ARMADA_INITIAL_ADMIN_PASSWORD:?Set ARMADA_INITIAL_ADMIN_PASSWORD (8+ characters) before the first start}
+      # Optional, for an Admiral that a program signs in to: redeemed once for a personal token (docs/DOCKER.md).
+      - ARMADA_ENROLLMENT_CODE=${ARMADA_ENROLLMENT_CODE:-}
       # - GIT_CONFIG_GLOBAL=/app/data/gitconfig
     volumes:
+      # Everything the Admiral keeps beside its database: the key's fingerprint, stored artifacts, scratch workspaces, the
+      # copies made before an upgrade, docks and repository clones. Without this volume a new container starts without them.
+      - admiral-data:/app/data
       - ./armada.json:/app/data/settings.json
       - ./db:/app/data/db
       - ./logs:/app/data/logs
@@ -23,6 +28,12 @@ services:
       # otherwise). See docs/DOCKER.md, "Vessels from repositories mounted into the container".
       # - ./gitconfig:/app/data/gitconfig:ro
       # - /path/to/myproject:/repos/myproject
+    secrets:
+      # The vault's master key (base64 of 32 random bytes): it encrypts stored secrets and the copies of tokens. The file is
+      # yours to keep, apart from the backups of db/. Create it before the first start:
+      #   mkdir -m 700 secrets && openssl rand -base64 32 > secrets/master.key
+      - source: armada-master-key
+        target: /app/data/master.key
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:7890/api/v1/status/health"]
       interval: 5s
@@ -183,7 +194,12 @@ services:
       loki:
         condition: service_healthy
 
+secrets:
+  armada-master-key:
+    file: ${ARMADA_MASTER_KEY_FILE:-./secrets/master.key}
+
 volumes:
+  admiral-data:
   battery-packs:
   prometheus-data:
   loki-data:

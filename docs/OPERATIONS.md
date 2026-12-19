@@ -30,8 +30,8 @@ Pick this unless you have a reason not to. To keep it running across reboots, se
 ### Docker
 
 `docker/armada/compose.yaml` runs the Admiral (`armada-server`), the standalone React dashboard (`armada-dashboard`,
-nginx on host port 3000), and an observability stack (Prometheus, Loki, Grafana). Data is kept in bind mounts next to
-the compose file: `docker/armada/db` for the SQLite database and `docker/armada/logs` for logs. The container
+nginx on host port 3000), and an observability stack (Prometheus, Tempo, Loki, Grafana). The database is in `docker/armada/db`,
+the logs in `docker/armada/logs`, the master key in `docker/armada/secrets`, and the rest in the volume `admiral-data`. The container
 binds `0.0.0.0`, so the published ports are reachable from other hosts on the network.
 
 Be clear about what the container can do: the server image includes `git` but no agent CLIs, so a containerized
@@ -41,8 +41,8 @@ whose repository is a host checkout mounted into the container needs that path t
 your host user, not the container's UID 1654); [DOCKER.md](DOCKER.md#vessels-from-repositories-mounted-into-the-container)
 shows the `GIT_CONFIG_GLOBAL` setup. The
 standalone dashboard on port 3000 proxies the API and WebSocket to the Admiral, so it needs no extra configuration. [DOCKER.md](DOCKER.md) covers volumes, building images, and factory reset;
-`docker/update.sh` (or `docker/update.bat`) pulls the observability images, rebuilds the Admiral and dashboard from
-the checkout, and recreates the stack without touching volumes.
+`docker/update.sh` (or `docker/update.bat`) pulls the images that the compose file
+names, creates the master key when it is missing, and recreates the stack without touching volumes.
 
 ### Split mode with a Harbor (experimental)
 
@@ -115,9 +115,10 @@ Every port below is configurable. The table shows defaults and the process that 
 | 9464 | Admiral | Prometheus scrape endpoint (`/metrics`), only when telemetry is enabled | `telemetry.prometheusPort` |
 | 7893 | Armada.Proxy | Proxy portal, relayed dashboard, tunnel endpoint at `/tunnel` | `ArmadaProxy.port` |
 | 3000 | Docker `armada-dashboard` | Standalone React dashboard served by nginx | compose port mapping |
-| 9090 | Docker `prometheus` | Prometheus UI | compose port mapping |
-| 3100 | Docker `loki` | Loki log ingestion | compose port mapping |
-| 3001 | Docker `grafana` | Grafana UI (default login `admin` / `admin`) | compose port mapping |
+| 3200 | Docker `tempo` | Traces, bound to 127.0.0.1 | compose port mapping |
+| 9090 | Docker `prometheus` | Prometheus UI, bound to 127.0.0.1 | compose port mapping |
+| 3100 | Docker `loki` | Loki log store, bound to 127.0.0.1 | compose port mapping |
+| 3001 | Docker `grafana` | Grafana UI, bound to 127.0.0.1 (login `admin` and the password you set) | compose port mapping |
 | 514/udp | outbound only | Syslog target the Admiral sends to by default (`127.0.0.1:514`) | `syslogServers` |
 
 On a single box `rest.hostname` defaults to `localhost`, which keeps both 7890 and 7891 off the network. Setting it to
@@ -171,8 +172,8 @@ store backups as secrets. It does not include the master key, and should not: se
 [The master key and token reveals](#the-master-key-and-token-reveals) for where the key is and how to keep it. And the built-in backup only understands SQLite. For PostgreSQL, use the database's
 own tools (`pg_dump`) and copy the settings file separately. Restore those with the matching native tools while the Admiral is stopped.
 
-In the Docker stack you can also stop the stack and copy `docker/armada/db` and `docker/armada/armada.json`; that is
-a complete SQLite backup. The pre-upgrade backup procedure and how schema migrations run are covered in
+In the Docker stack you can also stop the stack and copy `docker/armada/db` and `docker/armada/armada.json`. That is a
+complete backup of the database. Keep `docker/armada/secrets/master.key` too, in another place. The pre-upgrade backup procedure and how schema migrations run are covered in
 [UPGRADING.md](UPGRADING.md).
 
 ## The master key and token reveals
@@ -187,9 +188,9 @@ token, and what a stolen copy of the data exposes.
 |---|---|
 | null (default) | The OS credential store for the per-user installation in `~/.armada`. A file in the data directory for an Admiral with a data directory of its own: a container, a service, a second installation |
 | `CredentialStore` | The OS credential store, under the service name `armada-admiral` |
-| `File` | `vault.masterKeyFile`, by default `master.key` in the data directory, readable by its owner only |
+| `File` | `vault.masterKeyFile`, by default `master.key` in the data directory, readable by its owner only. A container or a cluster mounts it, also from a read-only directory ([DOCKER.md](DOCKER.md#the-master-key), [KUBERNETES.md](KUBERNETES.md#the-master-key)) |
 
-The key is never read from an environment variable. A file named like the key with `.id` at the end records the key's
+The key is never read from an environment variable. The file `master.key.id` in the data directory records the key's
 fingerprint, so an Admiral that finds the key missing or replaced refuses to make a new one and says which key to restore.
 `armada doctor` names where the key is under **Master Key**, and warns when other accounts of the computer can read it.
 

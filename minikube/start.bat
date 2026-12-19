@@ -48,12 +48,12 @@ set "SECRETS_FILE=%SCRIPT_DIR%secrets.yaml"
 if not exist "%SECRETS_FILE%" (
   copy "%SCRIPT_DIR%secrets.example.yaml" "%SECRETS_FILE%" >nul
   echo Created %SECRETS_FILE% from secrets.example.yaml.
-  echo Replace the REPLACE_ME values ^(at least the admin and proxy passwords^), then run start.bat again.
+  echo Replace the REPLACE_ME values ^(at least the admin password, the master key and the proxy password^), then run start.bat again.
   exit /b 1
 )
-findstr /r /c:"ARMADA_INITIAL_ADMIN_PASSWORD: *REPLACE_ME" /c:"ARMADA_PROXY_PASSWORD: *REPLACE_ME" "%SECRETS_FILE%" >nul
+findstr /r /c:"ARMADA_INITIAL_ADMIN_PASSWORD: *REPLACE_ME" /c:"ARMADA_MASTER_KEY: *REPLACE_ME" /c:"ARMADA_PROXY_PASSWORD: *REPLACE_ME" "%SECRETS_FILE%" >nul
 if not errorlevel 1 (
-  echo %SECRETS_FILE% still has a placeholder admin or proxy password. Replace it, then run start.bat again.
+  echo %SECRETS_FILE% still has a placeholder admin password, master key or proxy password. Replace it, then run start.bat again.
   exit /b 1
 )
 

@@ -57,7 +57,8 @@ with `kubectl` access. They use `kubectl`, or `k3s kubectl` on a node without a 
 
 5. Secrets: `cp secrets.example.yaml secrets.yaml` (git ignores it) and replace every `REPLACE_ME` value except
    `ARMADA_ONBOARDING_ADMIRAL_TOKEN`, which needs a running Admiral. Use the same password in `POSTGRES_PASSWORD` and
-   in the connection string. Delete the payment lines when billing is off.
+   in the connection string. Make `ARMADA_MASTER_KEY` with `openssl rand -base64 32` and keep a copy of it apart from the
+   backups ([why](../docs/KUBERNETES.md#the-master-key)). Delete the payment lines when billing is off.
 
 6. Install:
 
@@ -96,10 +97,11 @@ arguments from `traefik-config.yaml` into it instead of applying it.
 ## Upgrade
 
 ```bash
-./upgrade.sh v1.8.1
+./upgrade.sh v2.0.1
 ```
 
-It runs backup.sh, sets `newTag` for the four images in `kustomization.yaml`, applies and waits. The Admiral stops
+It stops when the Secret `armada-admiral-master-key` is missing, which an installation from before 2.0.0 does not have. Then
+it runs backup.sh, sets `newTag` for the four images in `kustomization.yaml`, applies and waits. The Admiral stops
 before its replacement starts; the new Admiral copies its SQLite database under `/app/data/backups` and runs the
 schema migrations at startup, which can take a few minutes on a large database. Commit the changed
 `kustomization.yaml` in your copy. `--skip-backup` skips the backup.
@@ -114,4 +116,5 @@ ARMADA_ADMIN_TOKEN=<admin bearer token> ./backup.sh            # to k3s/backups/
 With `ARMADA_ADMIN_TOKEN` the Admiral backup is its own consistent snapshot (`GET /api/v1/backup`: the database and
 `settings.json`); without it, a tar of the live `db/` folder and `settings.json`. The onboarding database is dumped
 with `pg_dump` (a tar of its data folder when it runs on SQLite). Restoring is described in docs/KUBERNETES.md.
-Backups hold password hashes and settings: keep them as secrets, off the node.
+Backups hold password hashes, settings and encrypted secrets: keep them as secrets, off the node. They do not hold the master
+key, which you keep elsewhere.

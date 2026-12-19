@@ -5,8 +5,8 @@ echo ========================================
 echo  Armada Factory Reset
 echo ========================================
 echo.
-echo This will delete local SQLite database files and log files.
-echo Configuration (armada.json) will be preserved.
+echo This will delete local SQLite database files, log files and the stored files of the Admiral.
+echo Configuration (armada.json) and the master key (secrets\) will be preserved.
 echo If docker\armada\armada.json points at an external database,
 echo that external database will NOT be modified by this script.
 echo.
@@ -21,6 +21,10 @@ echo [1/3] Stopping containers...
 pushd .. >nul
 docker compose down
 popd >nul
+rem Artifacts, scratch workspaces, docks and repository clones belong to the database that goes.
+set "PROJECT=armada"
+if not "%COMPOSE_PROJECT_NAME%"=="" set "PROJECT=%COMPOSE_PROJECT_NAME%"
+docker volume rm "%PROJECT%_admiral-data" >nul 2>&1
 echo.
 echo [2/3] Deleting local database files...
 if exist "..\db" (

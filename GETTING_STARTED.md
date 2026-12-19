@@ -373,14 +373,17 @@ If you prefer Docker over a local .NET SDK install:
 
 ```bash
 cd docker/armada
-ARMADA_INITIAL_ADMIN_PASSWORD='choose-a-password' docker compose up -d
+mkdir -m 700 secrets && openssl rand -base64 32 > secrets/master.key   # once: the key that encrypts stored secrets
+export ARMADA_INITIAL_ADMIN_PASSWORD='choose-a-password'
+export ARMADA_GRAFANA_ADMIN_PASSWORD='choose-another-password'
+docker compose up -d
 ```
 
 This starts the Armada server on port 7890 (REST and the built-in dashboard; MCP on 7891), a standalone React dashboard container on port 3000, and the bundled observability stack. Open `http://localhost:7890/dashboard` or `http://localhost:3000` in your browser.
 
-Set `ARMADA_INITIAL_ADMIN_PASSWORD` (8+ characters) before `docker compose up`, in your shell or in a `.env` file next to `compose.yaml`, and sign in as `admin@armada` with it. Create a token for scripts with `armada token create` or under Server > Credentials (the token is shown once).
+Set both passwords (8+ characters) before `docker compose up`, in your shell or in a `.env` file next to `compose.yaml`, and sign in as `admin@armada` with the first one. Create a token for scripts with `armada token create` or under Settings > Access (the token is shown once).
 
-Data is persisted in `docker/armada/db/`. To stop: `docker compose down`. To reset all data: run `docker/armada/factory/reset.sh` (or `reset.bat` on Windows).
+Data is kept in `docker/armada/db/` and the volume `admiral-data`. Keep a copy of `secrets/master.key` apart from them. To stop: `docker compose down`. To reset all data: run `docker/armada/factory/reset.sh` (or `reset.bat` on Windows).
 
 See [docs/DOCKER.md](docs/DOCKER.md) for full Docker details including volume layout, configuration, and building images from source.
 

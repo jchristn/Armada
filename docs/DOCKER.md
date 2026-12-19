@@ -15,14 +15,14 @@ This guide covers running the Armada server and dashboard using Docker container
 
 ```bash
 cd docker/armada
-export ARMADA_INITIAL_ADMIN_PASSWORD='choose-a-strong-password'   # or put it in docker/armada/.env
+mkdir -m 700 secrets && openssl rand -base64 32 > secrets/master.key   # once; see "The master key" below
+export ARMADA_INITIAL_ADMIN_PASSWORD='choose-a-strong-password'        # or put both in docker/armada/.env
 export ARMADA_GRAFANA_ADMIN_PASSWORD='choose-another-strong-password'
 docker compose up -d
 ```
 
-The Admiral listens on all interfaces inside the container, so it refuses to start while the default admin password
-is in use; `ARMADA_INITIAL_ADMIN_PASSWORD` (8+ characters) replaces it on first start and disables the `default`
-bearer token. Compose requires that variable and ARMADA_GRAFANA_ADMIN_PASSWORD for the bundled Grafana administrator.
+Compose refuses to start without the key file and the two passwords. `ARMADA_INITIAL_ADMIN_PASSWORD` (8 or more characters)
+becomes the password of `admin@armada` at the first start and is not read after that.
 
 This starts seven containers:
 
@@ -34,8 +34,8 @@ This starts seven containers:
 | `otel-collector` | private 4317/4318 | Receives OTLP; metrics exporter on private 9465 |
 | `tempo` | loopback 3200 | Trace store |
 | `prometheus` | loopback 9090 | Metrics store, scrapes the collector |
-| `loki` | 3100 | Log store |
-| `grafana` | 3001 | Dashboards (login `admin` / configured password) |
+| `loki` | loopback 3100 | Log store |
+| `grafana` | loopback 3001 | Dashboards (login `admin` / configured password) |
 
 Open the dashboard at **http://localhost:3000** (the standalone container, which redirects to `/dashboard/`) or **http://localhost:7890/dashboard** (served by the Admiral). Both serve the same React build.
 
@@ -46,7 +46,7 @@ the full metric list and configuration reference.
 ### Credentials
 
 Sign in as `admin@armada` with the password you set in `ARMADA_INITIAL_ADMIN_PASSWORD`. For scripts, create a token with
-`armada token create` or under Server > Credentials (it is shown once) and send it as a bearer token:
+`armada token create` or under Settings > Access (it is shown once) and send it as a bearer token:
 
 ```bash
 curl -H "Authorization: Bearer <token>" http://localhost:7890/api/v1/status
@@ -91,126 +91,71 @@ The dashboard container serves the React build under `/dashboard/` and proxies e
 
 The server image includes `git`, which the Admiral needs for every mission it runs itself (vessel clones, dock worktrees, landing), for example missions on an API-endpoint captain. It does not include agent CLIs such as Claude Code or Codex; run those through a Harbor (split mode) or on a host install.
 
-That dashboard includes the planning workflow as well as direct dispatch: you can chat with a captain inside the UI, keep the transcript, and hand the selected reply directly into dispatch without leaving the browser.
-
 ---
 
 ## Docker Compose Configuration
 
-The default Armada stack file is `docker/armada/compose.yaml`. The Admiral service, abridged (the file also
-defines `armada-dashboard`, `prometheus`, `loki`, and `grafana`, each with a healthcheck):
+`docker/armada/compose.yaml` defines the stack. The Admiral is the service `armada-server`, which mounts:
 
-```yaml
-services:
-  armada-server:
-    image: jchristn77/armada-server:v1.2.0
-    ports:
-      - "7890:7890"
-      - "7891:7891"
-      - "9464:9464"
-    environment:
-      - ARMADA_INITIAL_ADMIN_PASSWORD=${ARMADA_INITIAL_ADMIN_PASSWORD:?Set ARMADA_INITIAL_ADMIN_PASSWORD ...}
-    volumes:
-      - ./armada.json:/app/data/settings.json
-      - ./db:/app/data/db
-      - ./logs:/app/data/logs
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:7890/api/v1/status/health"]
-      interval: 5s
-      timeout: 3s
-      retries: 2
-      start_period: 30s
-    depends_on:
-      loki:
-        condition: service_healthy
+| Host | Container | Holds |
+|---|---|---|
+| `docker/armada/armada.json` | `/app/data/settings.json` | The settings |
+| `docker/armada/db/` | `/app/data/db/` | The SQLite database |
+| `docker/armada/logs/` | `/app/data/logs/` | The logs |
+| `docker/armada/secrets/master.key`, or the file that `ARMADA_MASTER_KEY_FILE` names | `/app/data/master.key`, read-only | The master key |
+| Volume `admiral-data` | `/app/data` | Everything else the Admiral keeps: the key's fingerprint, artifacts, scratch workspaces, the copies made before an upgrade, docks and repository clones |
+| Volume `battery-packs` | `/app/data/battery-packs` | Battery packs |
+
+The stack also defines the standalone dashboard, the telemetry collector, Tempo, Prometheus, Loki and Grafana, each with the
+health check that the next one waits for.
+
+### The master key
+
+The Admiral encrypts stored secrets, and the copies of tokens that an admin can show again, with a master key
+([VAULT.md](VAULT.md)). In this stack the key is a file of yours, which compose mounts. `docker/update.sh` and
+`docker\update.bat` create it when it is missing.
+
+Keep a copy of it apart from the backups of `db/`: whoever has both can read every stored secret, and without the key none of
+them opens. The Admiral notices when the file holds another key than before, and refuses to start until the right one is back.
+The file must be readable by the container's user (UID 1654), and the closed folder around it keeps other accounts of the host
+away. `armada secret rotate-key` cannot change a mounted key.
+
+### An Admiral that nobody signs in to
+
+A script or a CI job can get its first token without a person. Give the Admiral a code before it starts:
+
+```bash
+export ARMADA_ENROLLMENT_CODE="$(openssl rand -hex 24)"
+docker compose up -d
+curl -s -X POST http://localhost:7890/api/v1/credentials/enroll \
+  -H 'Content-Type: application/json' -d "{\"Code\":\"$ARMADA_ENROLLMENT_CODE\",\"Name\":\"ci\"}"
 ```
 
-The image sets `ARMADA_DATA_DIR=/app/data`, so settings, database, logs, docks, and bare repository clones all live
-under `/app/data`. Only the settings file, `db/`, and `logs/` are bind-mounted; docks and repository clones live in
-the container and are recreated from each vessel's repository URL when the container is replaced.
+The answer holds a personal token of `admin@armada` in `BearerToken`. The code works once, also when the container restarts with
+the same value. On a machine with the CLI, `armada token enroll --redeem` does the same and keeps the token. Acts that only a
+person may do, such as creating another token, still need a sign-in.
 
-Fixture battery packs ship in the image at `/app/battery` (read-only). The image also sets
-`ARMADA_BATTERY_DIR=/app/data/battery-packs`, the managed directory that Evaluate and battery pack management use. On
-every start the Admiral copies each bundled pack the directory does not have yet; it never overwrites a pack that is
-already there (edited and custom packs survive upgrades) and records seeded ids in `.armada-seeded-packs`, so a bundled
-pack you delete stays deleted. Compose mounts the named volume `battery-packs` there; without a volume, custom packs
-are lost when the container is replaced (the bundled ones are seeded again). `Evaluation.BatteryDirectory` in
-settings.json takes precedence over the variable.
+### Battery packs
 
-The proxy stack file is `docker/proxy/compose.yaml`:
+Battery packs ship in the image at `/app/battery`. At every start the Admiral copies each pack that its own directory
+(`ARMADA_BATTERY_DIR`, `/app/data/battery-packs`) does not have. It never overwrites a pack, and a bundled pack that you deleted
+stays deleted. `evaluation.batteryDirectory` in the settings takes precedence over the variable.
 
-```yaml
-services:
-  armada-proxy:
-    image: jchristn77/armada-proxy:v1.2.0
-    ports:
-      - "7893:7893"
-    environment:
-      - ARMADA_PROXY_SETTINGS_FILE=/config/proxysettings.json
-      - ARMADA_PROXY_PASSWORD=${ARMADA_PROXY_PASSWORD:?Set ARMADA_PROXY_PASSWORD ...}
-    volumes:
-      - ./proxysettings.json:/config/proxysettings.json:ro
-      - ./data:/app/data
-      - ./logs:/app/data/logs
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:7893/proxy-api/v1/status/health"]
-      interval: 5s
-      timeout: 3s
-      retries: 2
-      start_period: 20s
-```
+### The proxy
+
+The proxy has a stack of its own, `docker/proxy/compose.yaml`: one service on port 7893, with its settings in
+`docker/proxy/proxysettings.json` and its state and logs in `docker/proxy/data` and `docker/proxy/logs`.
 
 `ARMADA_PROXY_PASSWORD` is required: it is the shared proxy login and tunnel password, and the proxy refuses to start
 with the built-in default. Set the same value as `remoteControl.password` on each Armada instance that tunnels in.
 
-### Volumes
-
-| Host Path | Container Path | Purpose |
-|-----------|----------------|---------|
-| `docker/armada/armada.json` | `/app/data/settings.json` | Server configuration |
-| `docker/armada/db/` | `/app/data/db/` | SQLite database files |
-| `docker/armada/logs/` | `/app/data/logs/` | Server log files |
-| `docker/proxy/proxysettings.json` | `/config/proxysettings.json` | Proxy configuration |
-| `docker/proxy/data/` | `/app/data/` | Proxy state files |
-| `docker/proxy/logs/` | `/app/data/logs/` | Proxy log files |
-
 ### Server Configuration
 
-Edit `docker/armada/armada.json` to customize (this is the file as shipped):
+Edit `docker/armada/armada.json` and restart the Admiral. The settings are described in [OPERATIONS.md](OPERATIONS.md). When
+callers outside the host reach the Admiral at another address than `localhost`, set the address that Agent Cards name:
 
 ```json
-{
-  "dataDirectory": "/app/data",
-  "logDirectory": "/app/data/logs",
-  "docksDirectory": "/app/data/docks",
-  "reposDirectory": "/app/data/repos",
-  "admiralPort": 7890,
-  "mcpPort": 7891,
-  "gitHubToken": null,
-  "webSocketEnabled": true,
-  "syslogServers": [
-    {
-      "hostname": "127.0.0.1",
-      "port": 514
-    }
-  ],
-  "allowSelfRegistration": false,
-  "rest": {
-    "hostname": "0.0.0.0"
-  },
-  "database": {
-    "type": "Sqlite",
-    "filename": "/app/data/db/armada.db"
-  },
-  "telemetry": {
-    "enabled": true,
-    "serviceName": "armada",
-    "otlpEndpoint": null,
-    "prometheusEnabled": true,
-    "prometheusPort": 9464,
-    "lokiEndpoint": "http://loki:3100"
-  }
-}
+{ "a2a": { "publicBaseUrl": "https://armada.example.com" } }
 ```
 
 To use PostgreSQL instead of SQLite, change the `database` section:
@@ -270,10 +215,11 @@ affected. `scripts/common/install-verify/verify-docker.sh` uses exactly this set
 using `docker/armada/armada.split.json`. That file sets `deploymentMode: "Split"`, `requireHarborForLaunch: true`, and
 `harbor.advertisedMcpBaseUrl: "http://127.0.0.1:7891/mcp"`, so missions wait for a Harbor that can serve their vessel
 instead of running in the container; the Harbor creates each mission's dock in its own checkout of the repository (see
-[HARBOR.md](HARBOR.md#dock-affinity-and-routing)). Split mode is experimental in 1.0 (see [COMPATIBILITY.md](COMPATIBILITY.md)).
+[HARBOR.md](HARBOR.md#dock-affinity-and-routing)). Split mode is experimental (see [COMPATIBILITY.md](COMPATIBILITY.md)).
 
 ```bash
 cd docker/armada
+mkdir -m 700 secrets && openssl rand -base64 32 > secrets/master.key   # once, when it is not there yet
 export ARMADA_INITIAL_ADMIN_PASSWORD='choose-a-strong-password'
 export ARMADA_GRAFANA_ADMIN_PASSWORD='choose-another-strong-password'
 docker compose -f compose.split.yaml up -d
@@ -323,7 +269,7 @@ docker compose logs -f armada-dashboard
 ```
 
 To pick up a new version, `git pull` and run `docker/update.sh` (or `docker\update.bat`). It pulls the images the compose
-file names (the release tags, for example `jchristn77/armada-server:v1.2.0`) and recreates the stack; `db/`, `logs/`, and the named
+file names (the release tags, for example `jchristn77/armada-server:v2.0.0`) and recreates the stack; `db/`, `logs/`, and the named
 volumes are kept. Pass a compose file relative to `docker/` to update another stack, for example
 `docker/update.sh armada/compose.split.yaml` or `docker/update.sh proxy/compose.yaml`.
 
@@ -355,7 +301,7 @@ cd docker/armada/factory
 ./reset.sh
 ```
 
-Both scripts prompt for confirmation, stop containers, and delete local SQLite database and log files. The `armada.json` configuration file is preserved. If the Docker config points at PostgreSQL instead of the mounted SQLite file, the external database is not modified by the reset scripts.
+Both scripts ask for confirmation, stop the containers, and delete the local SQLite database, the logs and the `admiral-data` volume with everything stored in it. The `armada.json` configuration file and the master key are kept. If the Docker config points at PostgreSQL instead of the mounted SQLite file, the external database is not modified by the reset scripts.
 
 ---
 
@@ -389,25 +335,25 @@ scripts\windows\build-dashboard.bat
 
 ```bash
 Linux:
-./scripts/linux/build-server.sh v1.2.0
+./scripts/linux/build-server.sh v2.0.0
 
 macOS:
-./scripts/macos/build-server.sh v1.2.0
+./scripts/macos/build-server.sh v2.0.0
 
 Windows:
-scripts\windows\build-server.bat v1.2.0
+scripts\windows\build-server.bat v2.0.0
 
 Linux:
-./scripts/linux/build-dashboard.sh v1.2.0
+./scripts/linux/build-dashboard.sh v2.0.0
 
 macOS:
-./scripts/macos/build-dashboard.sh v1.2.0
+./scripts/macos/build-dashboard.sh v2.0.0
 
 Windows:
-scripts\windows\build-dashboard.bat v1.2.0
+scripts\windows\build-dashboard.bat v2.0.0
 ```
 
-This produces both `jchristn77/armada-server:latest` and `jchristn77/armada-server:v1.2.0` (and the same for the dashboard). After the push completes, each script pulls those tags back into the local registry so they are also available for local `docker run` / compose use.
+This produces both `jchristn77/armada-server:latest` and `jchristn77/armada-server:v2.0.0` (and the same for the dashboard). After the push completes, each script pulls those tags back into the local registry so they are also available for local `docker run` / compose use.
 
 ### Build everything at once
 
@@ -415,13 +361,13 @@ To build, push, and locally pull the server, dashboard, and proxy images in one 
 
 ```bash
 Linux:
-./scripts/linux/build-all.sh v1.2.0
+./scripts/linux/build-all.sh v2.0.0
 
 macOS:
-./scripts/macos/build-all.sh v1.2.0
+./scripts/macos/build-all.sh v2.0.0
 
 Windows:
-scripts\windows\build-all.bat v1.2.0
+scripts\windows\build-all.bat v2.0.0
 ```
 
 `build-all` covers the server, dashboard, and proxy images on every platform. Omit the tag argument to build and push `:latest` only.
@@ -431,11 +377,11 @@ scripts\windows\build-all.bat v1.2.0
 The repository root also carries `build-all`, `build-admiral`, `build-dashboard`, `build-proxy`, and `build-onboarding` scripts, as `.bat` for Windows and `.sh` for Linux/macOS. Each requires an image tag and builds both that tag and `latest` on the `cloud-jchristn77-jchristn77` cloud builder for `linux/amd64` and `linux/arm64/v8`, pushes to Docker Hub, then pulls both tags back to refresh the local copy:
 
 ```bat
-build-all.bat v1.2.0
+build-all.bat v2.0.0
 ```
 
 ```bash
-./build-all.sh v1.2.0
+./build-all.sh v2.0.0
 ```
 
 `build-all` calls `build-admiral` (`jchristn77/armada-server`), `build-dashboard` (`jchristn77/armada-dashboard`), `build-proxy` (`jchristn77/armada-proxy`), and then `build-onboarding` (`jchristn77/armada-onboarding`, see [ONBOARDING.md](ONBOARDING.md)), stopping at the first failure.
@@ -456,7 +402,7 @@ docker build -f src/Armada.Proxy/Dockerfile -t armada-proxy:local .
 ```
 
 Run these from the repository root. The compose files run the published release tags (`image:
-jchristn77/armada-server:v1.2.0` and so on); to run a local build, change the service's `image:` to your tag, for
+jchristn77/armada-server:v2.0.0` and so on); to run a local build, change the service's `image:` to your tag, for
 example `armada-server:local`.
 
 ---
@@ -467,11 +413,11 @@ example `armada-server:local`.
 |------|----------|---------|-------------|
 | 7890 | HTTP | Admiral REST API | REST endpoints, OpenAPI, built-in dashboard, WebSocket at /ws |
 | 7891 | HTTP | MCP | Model Context Protocol for agent communication (`/mcp`) |
-| 9464 | HTTP | Admiral metrics | Prometheus scrape endpoint (`/metrics`) |
 | 3000 | HTTP | React Dashboard | Standalone SPA (nginx) |
-| 9090 | HTTP | Prometheus | Metrics UI |
-| 3100 | HTTP | Loki | Log ingestion |
-| 3001 | HTTP | Grafana | Dashboards |
+| 3200 | HTTP | Tempo | Traces, bound to 127.0.0.1 |
+| 9090 | HTTP | Prometheus | Metrics, bound to 127.0.0.1 |
+| 3100 | HTTP | Loki | Logs, bound to 127.0.0.1 |
+| 3001 | HTTP | Grafana | Dashboards, bound to 127.0.0.1 |
 | 8000 | HTTP | Weathertop (profile `weathertop`, optional) | Local rate cards, bound to 127.0.0.1 |
 
 ---
@@ -484,7 +430,9 @@ cd docker/armada
 docker compose logs armada-server
 ```
 Check that `docker/armada/armada.json` exists, is valid JSON, and is readable by UID 1654 (it is mounted at
-`/app/data/settings.json`), and that `ARMADA_INITIAL_ADMIN_PASSWORD` is set.
+`/app/data/settings.json`), and that `ARMADA_INITIAL_ADMIN_PASSWORD` is set. `MasterKeyUnavailableException` in the log says
+what is wrong with the [master key](#the-master-key). `bind source path does not exist` from compose names a file that is
+missing, often `secrets/master.key`.
 
 **Database permission errors:**
 The container runs as UID 1654, so `docker/armada/db/` and `docker/armada/logs/` must be writable by that user. On
@@ -502,12 +450,3 @@ The standalone dashboard proxies API and WebSocket calls to `ARMADA_SERVER_URL` 
 
 **CORS errors:**
 The Armada server enables CORS on all routes by default. If you see CORS errors, verify you're accessing the correct port (7890 for the API).
-
-
-## Persistent battery pack edits
-
-Set `Evaluation.BatteryDirectory` to a writable mounted volume, for example `/app/data/battery`, before managing
-packs from the dashboard. Mount a host battery directory there (for example `../../battery:/app/data/battery` in
-`docker/armada/compose.yaml`), and grant the container user (UID 1654) write access. Pack edits otherwise live in
-the container's writable layer and disappear when it is replaced. Source publishing includes battery packs when
-`battery/` is present; the server Dockerfile currently copies only `src/`, so mount your pack directory explicitly.

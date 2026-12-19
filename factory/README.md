@@ -7,17 +7,17 @@ Armada as if for the first time.
 
 ## Contents
 
-- `settings.json` — gold copy of the default `ArmadaSettings` shape.
+- `settings.json` - gold copy of the default `ArmadaSettings` shape.
   Generated from `new ArmadaSettings()` with machine-specific absolute
   paths stripped so the file is portable. When Armada loads this file,
   missing path keys fall back to `Constants.DefaultDataDirectory` on
   the target machine (typically `~/.armada`).
-- `reset.bat` — Windows reset script.
-- `reset.sh` — Linux/macOS reset script.
+- `reset.bat` - Windows reset script.
+- `reset.sh` - Linux/macOS reset script.
 
 No `armada.db` is shipped. The database is re-created from migrations
 on first boot by `SqliteDatabaseDriver.InitializeAsync` and seeded with
-the default tenant/user/credential and the built-in prompt templates,
+the default tenant, its administrator `admin@armada`, and the built-in prompt templates,
 employees, and pipelines by `PromptTemplateService.SeedDefaultsAsync`,
 `EmployeeSeedService.SeedAsync` and `PipelineSeedService.SeedAsync`. Deleting the file is sufficient to
 trigger a clean rebuild.
@@ -56,13 +56,15 @@ next boot, Armada will:
 
 1. Load `settings.json` from the gold copy.
 2. Recreate `armada.db` via migrations.
-3. Re-seed the default tenant, admin user, credential, prompt
-   templates, employees, and pipelines.
+3. Create the default tenant, the administrator `admin@armada` with a
+   new password, and the prompt templates, employees, and pipelines.
+   No token is created. How the first sign-in works is in
+   [GETTING_STARTED.md](../GETTING_STARTED.md).
 
 ## Refreshing the gold copy
 
 If you intentionally change `ArmadaSettings` defaults and want the
 gold `settings.json` to reflect them, regenerate it by serializing a
 fresh `new ArmadaSettings()` (a throwaway console program referencing
-`Armada.Core` is the simplest path — strip the absolute-path keys so
+`Armada.Core` is the simplest path - strip the absolute-path keys so
 the file stays portable).

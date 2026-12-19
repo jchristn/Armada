@@ -20,6 +20,9 @@ A server answer keeps its English sentence beside the key, so a script or a log 
 and `MessageParams` (an inbox item also has `TitleKey`). A parameter is a value (a name, a number, a UTC time, an enum value that has its own key) and never
 part of a sentence. The client formats numbers and times.
 
+[GLOSSARY.md](GLOSSARY.md#for-translators) defines the words of an organization and lists how each language says them today. Use
+those words in a new translation. When you change one in the catalog, run `scripts/common/generate-glossary.py`.
+
 ## Where a person's language is kept
 
 A person's language is `users.locale`. It is set from the first client they sign in with and changed in Settings. A client
