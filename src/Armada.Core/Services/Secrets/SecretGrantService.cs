@@ -13,6 +13,7 @@ namespace Armada.Core.Services.Secrets
     using Armada.Core.Services.Authority;
     using Armada.Core.Services.Containment;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Secrets;
 
     /// <summary>
     /// Grants secrets, passes grants down and takes them back (AG-8.4). Only a signed-in person makes a first grant. A manager
@@ -143,6 +144,11 @@ namespace Armada.Core.Services.Secrets
                 AuthorityActor actor = await _Authority.ReadActorAsync(caller, null, token).ConfigureAwait(false);
                 managerId = actor.Employee?.Id;
                 if (managerId == null || grant.GrantedByEmployeeId != managerId) return Fail<SecretGrant>(EmployeeWriteStatusEnum.Forbidden, "You take back only the grants you passed down yourself.", AuthorityDecisionTable.AuthorityRequiredCode);
+            }
+
+            else if (!caller.IsAdmin && !caller.IsTenantAdmin)
+            {
+                return Fail<SecretGrant>(EmployeeWriteStatusEnum.Forbidden, "Only a tenant admin takes a grant back.");
             }
 
             if (await _Database.SecretGrants.RevokeAsync(grant.TenantId, grant.Id, managerId == null ? caller.UserId : null, managerId, DateTime.UtcNow, token).ConfigureAwait(false))
@@ -300,6 +306,7 @@ namespace Armada.Core.Services.Secrets
             Secret? secret = key.Length == 0 ? null : await _Database.VaultSecrets.ReadAsync(tenantId, key, token).ConfigureAwait(false) ?? await _Database.VaultSecrets.ReadByNameAsync(tenantId, key, token).ConfigureAwait(false);
             if (secret == null) return Fail<SecretGrant>(EmployeeWriteStatusEnum.NotFound, key.Length == 0 ? "Secret is required: the id or the name of the secret." : "No secret " + key + ".");
             if (!SecretKinds.IsGrantable(secret.Kind)) return Invalid("A " + secret.Kind + " is used by Armada itself and never handed to a process.");
+            if (!SecretPlacementPolicy.MayDeliver(secret, _Planner.Hosted)) return Invalid("This Admiral is hosted, so it hands out no value that it keeps itself. Keep the secret on a Harbor.");
             SecretGrant grant = new SecretGrant { TenantId = tenantId, SecretId = secret.Id, SecretName = secret.Name, DeliveryMode = request.DeliveryMode, Delegable = request.Delegable };
 
             AuthorityResult<SecretGrant>? refused = await AddGranteeAsync(grant, request, token).ConfigureAwait(false);

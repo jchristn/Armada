@@ -4,6 +4,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Services.Secrets;
     using Microsoft.Data.Sqlite;
     using SyslogLogging;
     using Armada.Core.Database.Interfaces;
@@ -70,8 +71,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     cmd.Parameters.AddWithValue("@mission_id", (object?)armadaEvent.MissionId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@vessel_id", (object?)armadaEvent.VesselId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@voyage_id", (object?)armadaEvent.VoyageId ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@message", armadaEvent.Message);
-                    cmd.Parameters.AddWithValue("@payload", (object?)armadaEvent.Payload ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@message", DeliveredSecrets.Redact(armadaEvent.Message));
+                    cmd.Parameters.AddWithValue("@payload", (object?)DeliveredSecrets.Redact(armadaEvent.Payload) ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@created_utc", SqliteDatabaseDriver.ToIso8601(armadaEvent.CreatedUtc));
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }

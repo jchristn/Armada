@@ -9,6 +9,7 @@ namespace Armada.Core.Services.Secrets
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Secrets;
 
     /// <summary>
     /// Decides which granted secrets a process is handed (AG-8.5). Every rule is here: the run kinds that get none, the scope of
@@ -22,6 +23,15 @@ namespace Armada.Core.Services.Secrets
         private readonly DatabaseDriver _Database;
         private readonly SecretGrantChain _Chain;
         private readonly IReleaseSecretGate? _Release;
+
+        #endregion
+
+        #region Public-Members
+
+        /// <summary>
+        /// Whether the Admiral is hosted. It then hands out no value that it keeps itself.
+        /// </summary>
+        public bool Hosted { get; set; } = false;
 
         #endregion
 
@@ -118,7 +128,7 @@ namespace Armada.Core.Services.Secrets
             SecretRun run = plan.Run;
             Secret? secret = await _Database.VaultSecrets.ReadAsync(run.TenantId, grant.SecretId, token).ConfigureAwait(false);
             string name = secret?.Name ?? grant.SecretName ?? grant.SecretId;
-            SecretWithheld? refused = RefuseRun(run) ?? RefuseEmployee(grant, employee) ?? await RefuseGrantAsync(grant, token).ConfigureAwait(false) ?? RefuseSecret(secret)
+            SecretWithheld? refused = RefuseRun(run) ?? RefuseEmployee(grant, employee) ?? await RefuseGrantAsync(grant, token).ConfigureAwait(false) ?? RefuseSecret(secret, Hosted)
                 ?? RefuseScope(run, grant) ?? (secret == null ? null : RefuseCheck(run, secret)) ?? (secret == null || anyHost ? null : RefuseHost(run, grant, secret));
             if (refused == null && grant.Scopes.Any(s => s.Kind == SecretGrantScopeKindEnum.Registry)) refused = await RefuseRegistryAsync(run, grant, token).ConfigureAwait(false);
             if (refused == null && secret != null)
@@ -190,10 +200,11 @@ namespace Armada.Core.Services.Secrets
             }
         }
 
-        private static SecretWithheld? RefuseSecret(Secret? secret)
+        private static SecretWithheld? RefuseSecret(Secret? secret, bool hosted)
         {
             if (secret == null) return Withhold(SecretWithheldEnum.Unavailable, "The secret no longer exists.");
             if (!SecretKinds.IsGrantable(secret.Kind)) return Withhold(SecretWithheldEnum.Unavailable, "Armada uses this kind of secret itself and never hands it to a process.");
+            if (!SecretPlacementPolicy.MayDeliver(secret, hosted)) return Withhold(SecretWithheldEnum.Unavailable, "This Admiral is hosted, so it hands out no value that it keeps itself. Keep the secret on a Harbor.");
             if (secret.ExpiresUtc.HasValue && secret.ExpiresUtc.Value <= DateTime.UtcNow) return Withhold(SecretWithheldEnum.SecretExpired, "The secret expired at " + secret.ExpiresUtc.Value.ToUniversalTime().ToString("u") + ".");
             return null;
         }

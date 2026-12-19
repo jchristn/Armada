@@ -4,6 +4,7 @@ namespace Armada.Server.Mcp
     using System.Collections.Generic;
     using System.Text.Json;
     using System.Threading.Tasks;
+    using Armada.Core.Services.Secrets;
     using Armada.Server;
     using Armada.Core.Database;
     using Armada.Core.Models;
@@ -179,7 +180,7 @@ namespace Armada.Server.Mcp
             Armada.Core.Services.Scaffolding.VesselScaffoldService? scaffolds = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
-            register = McpUntrustedOutput.Decorate(MapToolExceptions(MarkExperimental(register)));
+            register = McpUntrustedOutput.Decorate(McpDeliveredSecrets.Decorate(MapToolExceptions(MarkExperimental(register))));
             employees ??= new EmployeeService(database, new OrganizationTreeService(database));
             McpStatusTools.Register(register, admiral, onStop);
             LineageContext guardContext = (missionService as MissionService)?.Lineages ?? new LineageContext(database, settings ?? new ArmadaSettings(), logging ?? new SyslogLogging.LoggingModule());

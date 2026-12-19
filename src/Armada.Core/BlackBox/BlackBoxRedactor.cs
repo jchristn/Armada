@@ -9,6 +9,7 @@ namespace Armada.Core.BlackBox
     using System.Text;
     using System.Text.RegularExpressions;
     using Armada.Core.Models;
+    using Armada.Core.Services.Secrets;
 
     /// <summary>
     /// Removes secrets from black box text before it is stored and again before it is rendered: private key blocks,
@@ -98,7 +99,8 @@ namespace Armada.Core.BlackBox
         public string? Redact(string? text, BlackBoxRedaction? report = null)
         {
             if (String.IsNullOrEmpty(text)) return text;
-            string result = text;
+            string result = DeliveredSecrets.Redact(text, out bool delivered);
+            if (delivered) Record(report, KnownSecretRule, 1);
             foreach (string secret in _KnownSecrets.Keys)
             {
                 int count = Count(result, secret);

@@ -5,6 +5,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
     using System.Globalization;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Services.Secrets;
     using Npgsql;
     using Armada.Core.Database.Interfaces;
     using Armada.Core.Enums;
@@ -60,7 +61,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.Parameters.AddWithValue("@from_captain_id", (object?)signal.FromCaptainId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@to_captain_id", (object?)signal.ToCaptainId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@type", signal.Type.ToString());
-                    cmd.Parameters.AddWithValue("@payload", (object?)signal.Payload ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@payload", (object?)DeliveredSecrets.Redact(signal.Payload) ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@read", signal.Read);
                     cmd.Parameters.AddWithValue("@created_utc", ToIso8601(signal.CreatedUtc));
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);

@@ -794,6 +794,8 @@ namespace Armada.Server
             if (dockService is DockService dockServiceImpl) dockServiceImpl.Hosts = dockHosts;
             if (captainService is CaptainService captainServiceImpl) captainServiceImpl.DockHosts = dockHosts;
             missionService.DockHosts = dockHosts;
+            ServerSecretGrantWiring.Wire(_Components, missionService);
+            await ServerSecretGrantWiring.StartAsync(_Components).ConfigureAwait(false);
             missionService.ResolveDockPlacementAsync = _Components.AgentLifecycle.Placement.ResolveDockPlacementAsync;
             missionService.ResolveScratchPlacementAsync = _Components.AgentLifecycle.Placement.ResolveScratchPlacementAsync;
             missionService.ResolveUsageDockPlacementAsync = (mission, captain, vessel, host) =>

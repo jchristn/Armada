@@ -427,6 +427,26 @@ namespace Armada.Server
         internal Armada.Core.Services.Secrets.HeldSecretService HeldSecrets { get; set; } = null!;
 
         /// <summary>
+        /// Asks the release pipeline before a registry key is handed over, or null when there is none (AG-8.4, AG-8.13).
+        /// </summary>
+        internal Armada.Core.Services.Interfaces.IReleaseSecretGate? ReleaseSecretGate { get; set; } = null;
+
+        /// <summary>
+        /// Decides what a process is handed (AG-8.5).
+        /// </summary>
+        internal Armada.Core.Services.Secrets.SecretDeliveryPlanner SecretPlanner { get; set; } = null!;
+
+        /// <summary>
+        /// Reads the values of a plan and records their use (AG-8.5).
+        /// </summary>
+        internal Armada.Core.Services.Secrets.SecretDeliveryService SecretDelivery { get; set; } = null!;
+
+        /// <summary>
+        /// Grants of secrets (AG-8.4).
+        /// </summary>
+        internal Armada.Core.Services.Secrets.SecretGrantService SecretGrants { get; set; } = null!;
+
+        /// <summary>
         /// Changes the master key (AG-8.1).
         /// </summary>
         internal Armada.Core.Services.Secrets.MasterKeyChangeService MasterKeyChange { get; set; } = null!;

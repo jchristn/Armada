@@ -14,6 +14,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
     using SyslogLogging;
@@ -152,7 +153,17 @@ namespace Armada.Core.Services
             if (request.RetentionDays.HasValue && (request.RetentionDays.Value < 1 || request.RetentionDays.Value > 3650))
                 throw new ArgumentException("RetentionDays must be between 1 and 3650, or left out to keep the artifact.", nameof(request));
 
-            string? rule = FindSecret(Encoding.UTF8.GetString(data));
+            string? rule = null;
+            string content = Encoding.UTF8.GetString(data);
+            string clean = DeliveredSecrets.Redact(content, out bool delivered);
+            if (delivered)
+            {
+                // Text is stored without the value. Bytes that are not text cannot be cleaned, so they are refused.
+                if (Encoding.UTF8.GetBytes(content).AsSpan().SequenceEqual(data)) data = Encoding.UTF8.GetBytes(clean);
+                else rule = "DeliveredSecret";
+            }
+
+            rule ??= FindSecret(clean);
             if (rule != null)
             {
                 ArmadaMetrics.ArtifactsRefused.Add(1, new KeyValuePair<string, object?>("reason", SecretContentRefusedException.ErrorCode));
