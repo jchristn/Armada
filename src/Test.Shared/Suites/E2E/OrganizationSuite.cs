@@ -62,7 +62,7 @@ namespace Test.Shared.Suites.E2E
             Employee vp = (await admiral.Person.Executives.CreateAsync(new ExecutiveCreateRequest
             {
                 Name = Vp, Template = "VpOfProduct", StartingPoint = ExecutiveStartingPointEnum.Dispatch,
-                Reach = new List<AuthorityScope> { new AuthorityScope(AuthorityScopeKindEnum.Vessel, AuthorityScope.Any) },
+                Reach = new List<AuthorityScope> { new AuthorityScope(AuthorityScopeKindEnum.Fleet, setup.Fleet.Id) },
                 Authority = new List<AuthorityGrantRequest>
                 {
                     new AuthorityGrantRequest { Kind = AuthorityKindEnum.Hire, Delegable = true, HeadcountLimit = 20, Scopes = One(AuthorityScopeKindEnum.Duty) },
@@ -75,7 +75,7 @@ namespace Test.Shared.Suites.E2E
             await HireTheTeamAsync(admiral, answers, conversation, vp, captains, token).ConfigureAwait(false);
             await RetuneOnAPersonsWordAsync(admiral, answers, conversation, vp).ConfigureAwait(false);
             await RetuneOnEvidenceAsync(admiral, answers, conversation, vp, setup, captains["builder-2"], token).ConfigureAwait(false);
-            await MoveToASecondAdmiralAsync(admiral, vp, names).ConfigureAwait(false);
+            await MoveToASecondAdmiralAsync(admiral, vp, setup.Fleet.Name, names).ConfigureAwait(false);
             await GuardsHoldAsync(admiral, answers, conversation, vp).ConfigureAwait(false);
             AssertTrue(admiral.Organization.Errors.IsEmpty, "scripts ran without errors: " + String.Join("; ", admiral.Organization.Errors));
         }
@@ -203,13 +203,15 @@ namespace Test.Shared.Suites.E2E
         }
 
         // 4. The tree is written to a file and applied to another Admiral, which then writes the same file.
-        private static async Task MoveToASecondAdmiralAsync(ScriptedAdmiral first, Employee vp, List<string> captainNames)
+        private static async Task MoveToASecondAdmiralAsync(ScriptedAdmiral first, Employee vp, string fleetName, List<string> captainNames)
         {
             ManifestExport export = (await first.Person.Manifest.ExportAsync(vp.Id, "Product").ConfigureAwait(false))!;
             AssertEqual(6, export.EmployeeCount);
+            AssertContains("{ kind: Fleet, value: " + fleetName + " }", export.Text, "a fleet is written by name");
             using ScriptedAdmiral second = await ScriptedAdmiral.StartAsync("phase-three-two").ConfigureAwait(false);
             AssertFalse(String.Equals(first.DataDirectory, second.DataDirectory, StringComparison.Ordinal) || String.Equals(first.Server.BaseUrl, second.Server.BaseUrl, StringComparison.Ordinal), "another Admiral with its own data directory");
             foreach (string name in captainNames) await second.AddCaptainAsync(name).ConfigureAwait(false);
+            await second.Person.Fleets.CreateAsync(new Fleet { Name = fleetName }).ConfigureAwait(false);
             ManifestApplyRequest request = new ManifestApplyRequest { Manifest = export.Text, Reason = "Move the team", GrantAuthority = true };
             ManifestPlan plan = (await second.Person.Manifest.PreviewAsync(request).ConfigureAwait(false))!;
             AssertTrue(plan.Valid, String.Join(" | ", plan.Errors.Select(e => e.Line + ": " + e.Message)));

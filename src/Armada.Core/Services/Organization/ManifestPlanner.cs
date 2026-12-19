@@ -556,7 +556,7 @@ namespace Armada.Core.Services.Organization
                     .Where(i => i.RevokedUtc == null && (i.ExpiresUtc == null || i.ExpiresUtc > DateTime.UtcNow)).ToList();
             foreach (ManifestAuthorityRequest wanted in entry.Authority.Where(a => a.Kind.HasValue))
             {
-                List<AuthorityScope> scopes = wanted.Scopes.Select(s => new AuthorityScope(s.Kind, ScopeValue(s, context))).ToList();
+                List<AuthorityScope> scopes = wanted.Scopes.Select(s => new AuthorityScope(s.Kind, context.ScopeId(s))).ToList();
                 if (held.Any(i => i.Kind == wanted.Kind!.Value && SameScopes(i.Scopes, scopes))) continue;
                 string text = "Grant " + wanted.Kind + " to " + entry.Name + (scopes.Count > 0 ? " for " + String.Join(", ", scopes.Select(s => s.Kind + "=" + s.Value)) : "") + ".";
                 if (!request.GrantAuthority)
@@ -691,18 +691,6 @@ namespace Armada.Core.Services.Organization
             }
 
             return null;
-        }
-
-        private static string ScopeValue(AuthorityScope scope, ManifestContext context)
-        {
-            if (scope.Value == AuthorityScope.Any) return scope.Value;
-            return scope.Kind switch
-            {
-                AuthorityScopeKindEnum.Subtree => context.Employee(scope.Value)?.Id ?? scope.Value,
-                AuthorityScopeKindEnum.Captain => context.Captain(scope.Value)?.Id ?? scope.Value,
-                AuthorityScopeKindEnum.Login => context.Login(scope.Value)?.Id ?? scope.Value,
-                _ => scope.Value
-            };
         }
 
         private static string Limit(string option, int? value)

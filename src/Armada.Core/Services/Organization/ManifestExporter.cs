@@ -77,7 +77,7 @@ namespace Armada.Core.Services.Organization
 
             export.Text = ManifestYamlWriter.Write(manifest);
             export.EmployeeCount = manifest.Employees.Count;
-            export.Notes.Add("Secrets, secret grants, people and ids are never written. Captains, logins and employees are named by name.");
+            export.Notes.Add("Secrets, secret grants, people and ids are never written. Captains, logins, employees, fleets, vessels and pipelines are named by name.");
             return export;
         }
 
@@ -126,7 +126,7 @@ namespace Armada.Core.Services.Organization
                 entry.Authority.Add(new ManifestAuthorityRequest
                 {
                     Kind = item.Kind,
-                    Scopes = item.Scopes.Select(s => new AuthorityScope(s.Kind, ScopeName(s, context))).ToList(),
+                    Scopes = item.Scopes.Select(s => new AuthorityScope(s.Kind, context.ScopeName(s))).ToList(),
                     Delegable = item.Delegable,
                     ParallelLimit = item.ParallelLimit,
                     HeadcountLimit = item.HeadcountLimit,
@@ -165,18 +165,6 @@ namespace Armada.Core.Services.Organization
                 Model = priority.Model,
                 Endpoint = priority.Endpoint,
                 MinimumTier = priority.MinimumTier
-            };
-        }
-
-        private static string ScopeName(AuthorityScope scope, ManifestContext context)
-        {
-            if (scope.Value == AuthorityScope.Any) return scope.Value;
-            return scope.Kind switch
-            {
-                AuthorityScopeKindEnum.Subtree => context.Employee(scope.Value)?.Name ?? scope.Value,
-                AuthorityScopeKindEnum.Captain => context.Captain(scope.Value)?.Name ?? scope.Value,
-                AuthorityScopeKindEnum.Login => context.Login(scope.Value)?.Name ?? scope.Value,
-                _ => scope.Value
             };
         }
 

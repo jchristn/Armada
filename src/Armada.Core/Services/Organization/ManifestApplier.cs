@@ -266,13 +266,7 @@ namespace Armada.Core.Services.Organization
             Employee? employee = context.Employee(planned.Entry.Name);
             if (employee == null) return planned.Entry.Name + " was not hired, so it was granted nothing.";
             AuthorityGrantRequest grant = planned.Grant!;
-            grant.Scopes = grant.Scopes.Select(s => new AuthorityScope(s.Kind, s.Value == AuthorityScope.Any ? s.Value : s.Kind switch
-            {
-                AuthorityScopeKindEnum.Subtree => context.Employee(s.Value)?.Id ?? s.Value,
-                AuthorityScopeKindEnum.Captain => context.Captain(s.Value)?.Id ?? s.Value,
-                AuthorityScopeKindEnum.Login => context.Login(s.Value)?.Id ?? s.Value,
-                _ => s.Value
-            })).ToList();
+            grant.Scopes = grant.Scopes.Select(s => new AuthorityScope(s.Kind, context.ScopeId(s))).ToList();
             AuthorityResult<AuthorityItem> result = await _Grants.GrantAsync(caller, employee.Id, grant, token).ConfigureAwait(false);
             if (result.Value == null) return result.Message;
             planned.Step.EmployeeId = employee.Id;

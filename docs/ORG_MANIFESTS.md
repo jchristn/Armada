@@ -4,8 +4,9 @@ An organization manifest is an Armada organization written as one YAML file: its
 whom, their duties, their instructions, how they pick captains, and the authority they ask for. You can export the
 organization you have, keep the file in git, review a change to it like code, and apply it to another Admiral.
 
-A manifest never holds secrets, secret grants, people or ids. Captains, logins and employees are named by name, so the
-same file applies on any Admiral that has captains and logins with those names.
+A manifest never holds secrets, secret grants, people or ids. Captains, logins, employees, and the fleets, vessels and
+pipelines of an authority are named by name, so the same file applies on any Admiral that has them under those names. An
+authority over a fleet, vessel or pipeline the Admiral does not have is not granted, and its step says so.
 
 The JSON Schema is [docs/schemas/organization-manifest.v1.schema.json](schemas/organization-manifest.v1.schema.json).
 An exported file starts with a `yaml-language-server` comment that points editors at it. A complete example is
