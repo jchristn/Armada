@@ -57,12 +57,15 @@ export function appPathFor(dashboardPath: string): string {
 
 const NEEDS_YOU_PATH = '/inbox';
 
+/** Insights is a page of charts for a desk. The phone shows its numbers where the work is (mobile/parity.json). */
+const DESK_PATH = '/insights';
+
 function fromSection(section: NavModelSection): MobileNavSection {
   return {
     key: section.key,
     label: section.label,
     // Needs You is its own tab (and the first item of the sidebar), so the sections do not list it again.
-    items: section.items.filter((item) => !item.hidden && item.to !== NEEDS_YOU_PATH).map((item) => ({
+    items: section.items.filter((item) => !item.hidden && item.to !== NEEDS_YOU_PATH && item.to !== DESK_PATH).map((item) => ({
       key: item.to,
       to: appPathFor(item.to),
       label: item.label,

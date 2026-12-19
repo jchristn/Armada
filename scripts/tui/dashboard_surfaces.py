@@ -17,6 +17,7 @@ HUB_PAGES = {
     "MissionsHub": ("/missions", "tab"), "ServerHub": ("/server", "tab"), "VesselsHub": ("/vessels", "tab"),
     "Configuration": ("/configuration", "tab"), "Activity": ("/activity", "source"), "FleetActions": ("/fleet-actions", "tab"),
     "CliPermissions": ("/cli-permissions", "tab"), "Organization": ("/organization", "tab"), "OrganizationHub": ("/organization", "tab"),
+    "InsightsHub": ("/insights", "tab"),
 }
 
 EVENT_RE = re.compile(r"'((?:mission|voyage|captain|captain-selection|deployment|objective|incident|planning-session|objective-refinement-session|conversation|turn|proposal|employee)\.[a-z][a-z._\-]*)'")
@@ -50,7 +51,13 @@ def tabs():
         page = fname[:-4]
         if page not in HUB_PAGES:
             continue
-        for m in re.finditer(r"\{ key: '([^']+)', label: '([^']+)'", read(os.path.join(pages, fname))):
+        source = read(os.path.join(pages, fname))
+        if page == "InsightsHub":
+            # Its tabs are a list that other clients share.
+            shared = read(os.path.join(DASH, "lib", "insights.ts"))
+            start = shared.index("export const INSIGHTS_TABS")
+            source = shared[start:shared.index("\n];", start)]
+        for m in re.finditer(r"\{ key: '([^']+)', label: '([^']+)'", source):
             out.append((page, m.group(1), m.group(2)))
     return out
 

@@ -314,8 +314,8 @@
     {
       "kind": "route",
       "key": "/insights",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "command:armada.insights.open",
       "milestone": "",
       "notes": ""
     },
@@ -982,6 +982,86 @@
       "surface": "view:armadaNav",
       "milestone": "V4",
       "notes": "Runs"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:a2a",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "A2A"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:attention",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "Attention"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:capacity",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "Capacity"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:feedback",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "Feedback"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:guards",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "Guards"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:organization",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Organization"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:overview",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "Overview"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:people",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "People"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:publishing",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "Publishing"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:wakes",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "Wakes"
     },
     {
       "kind": "tab",

@@ -123,6 +123,9 @@ def generate(old):
 
     for page, key, label in tabs():
         route, param = HUB_PAGES[page]
+        if route in DASHBOARD_ONLY_ROUTES:
+            add("tab", page + ":" + key, "not-applicable", "", *DASHBOARD_ONLY_ROUTES[route])
+            continue
         add("tab", page + ":" + key, "planned", route + "?" + param + "=" + key, TAB_PAGE_WORKSTREAMS.get(page) or WORKSTREAMS[first_segment(route)], label)
 
     for area, name, kind, text in server_exports():

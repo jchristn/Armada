@@ -412,7 +412,7 @@ def build(old):
 
     def add(kind, key, status, surface="", stone="", notes=""):
         prev = old.get((kind, key))
-        known = IMPLEMENTED_SURFACES.get((kind, key)) or ("view:armadaNav" if kind == "tab" and key.startswith("Organization") else "")
+        known = IMPLEMENTED_SURFACES.get((kind, key)) or ("view:armadaNav" if kind == "tab" and key.startswith(("Organization", "InsightsHub")) else "")
         if known and (not prev or prev["status"] == "planned"):
             entries.append({"kind": kind, "key": key, "status": "implemented", "surface": known, "milestone": stone, "notes": notes})
             return

@@ -52,7 +52,7 @@ describe('navigation model mirrors the dashboard', () => {
   it('has the dashboard sections, in order, with the same items', () => {
     expect(NAV_SECTIONS.map((s) => s.label)).toEqual(navModelSections.map((s) => s.label));
     for (const [i, section] of navModelSections.entries()) {
-      expect(NAV_SECTIONS[i].items.map((x) => x.label)).toEqual(section.items.filter((x) => !x.hidden && x.to !== '/inbox').map((x) => x.label));
+      expect(NAV_SECTIONS[i].items.map((x) => x.label)).toEqual(section.items.filter((x) => !x.hidden && x.to !== '/inbox' && x.to !== '/insights').map((x) => x.label));
     }
   });
 

@@ -2,6 +2,7 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as path from 'path';
 import { beforeEach, describe, it } from 'node:test';
+import { INSIGHTS_TABS } from '@dashboard/lib/insights';
 import { navModelSections } from '@dashboard/lib/navModel';
 import type { Conversation } from 'armada-ai-client/types/models';
 import { conversationItem } from '../../src/surfaces/ask/conversationsTree';
@@ -20,7 +21,9 @@ function items(nav: NavTreeProvider, parent?: NavNode): Array<{ el: NavNode; ite
 /** The dashboard's hub registry (lib/dashboardNavigation.ts dashboardHubs), read from its source: path, param, tab keys. */
 function dashboardRegistry(): Array<{ path: string; param: string; tabs: string[] }> {
   const src = fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', 'Armada.Dashboard', 'src', 'lib', 'dashboardNavigation.ts'), 'utf8');
-  const block = src.slice(src.indexOf('export const dashboardHubs'), src.indexOf('export const dashboardCollections'));
+  // The tabs of Insights are a list that the clients share, so the registry names it instead of repeating it.
+  const insights = `[${INSIGHTS_TABS.map((tab) => `{ key: '${tab.key}' }`).join(', ')}]`;
+  const block = src.slice(src.indexOf('export const dashboardHubs'), src.indexOf('export const dashboardCollections')).replace(/tabs: INSIGHTS_TABS\.map\([^\n]*/, `tabs: ${insights} },`);
   return [...block.matchAll(/path: '([^']+)', label: '[^']+', param: '(\w+)'[\s\S]*?tabs: \[([\s\S]*?)\]/g)].map((m) => ({
     path: m[1], param: m[2], tabs: [...m[3].matchAll(/key: '([^']+)'/g)].map((k) => k[1]),
   }));
@@ -57,8 +60,8 @@ describe('the Manage tree', () => {
   it('opens a hub\'s page on click and lists its tabs, which open theirs; nothing expands into records', () => {
     const nav = new NavTreeProvider(dashboardHubs(), () => true, { counts: { needsYou: () => 3 } });
     const roots = items(nav);
-    assert.deepStrictEqual(roots.map((r) => r.item.label), ['Armada Overview', 'Needs You', 'Dispatch', 'Fleet Actions', 'Missions', 'Activity', 'Organization', 'Vessels', 'Captains', 'Delivery', 'Configuration', 'API Explorer', 'Settings']);
-    assert.deepStrictEqual(roots.map((r) => r.item.command?.arguments?.[0]), ['/', '/inbox', '/dispatch', '/fleet-actions', '/missions', '/activity', '/organization', '/vessels', '/captains', '/delivery', '/configuration', '/api-explorer', '/server']);
+    assert.deepStrictEqual(roots.map((r) => r.item.label), ['Armada Overview', 'Needs You', 'Dispatch', 'Fleet Actions', 'Missions', 'Activity', 'Insights', 'Organization', 'Vessels', 'Captains', 'Delivery', 'Configuration', 'API Explorer', 'Settings']);
+    assert.deepStrictEqual(roots.map((r) => r.item.command?.arguments?.[0]), ['/', '/inbox', '/dispatch', '/fleet-actions', '/missions', '/activity', '/insights', '/organization', '/vessels', '/captains', '/delivery', '/configuration', '/api-explorer', '/server']);
     assert.ok(roots.every((r) => r.item.command?.command === 'armada.page.open'));
     const needsYou = roots[1].item;
     assert.strictEqual(needsYou.collapsibleState, TreeItemCollapsibleState.None, 'Needs You opens its page; it does not expand');
@@ -72,9 +75,9 @@ describe('the Manage tree', () => {
       assert.ok(row.item.iconPath instanceof ThemeIcon);
       assert.deepStrictEqual(items(nav, row.el), []);
     }
-    const organization = items(nav, roots[6].el);
+    const organization = items(nav, roots[7].el);
     assert.deepStrictEqual(organization.map((r) => [r.item.label, r.item.command?.arguments?.[0]]), [['Org Chart', '/organization?tab=chart'], ['Employees', '/organization?tab=employees'], ['Directory', '/organization?tab=directory'], ['Templates', '/organization?tab=templates'], ['Standing Orders', '/organization?tab=orders'], ['Peers', '/organization?tab=peers']]);
-    const configuration = items(nav, roots[10].el);
+    const configuration = items(nav, roots[11].el);
     assert.strictEqual(configuration[0].item.label, 'Workflow Profiles');
     assert.ok(!configuration.some((r) => r.item.label === 'Personas'), 'employees live under Organization');
     assert.ok(configuration.every((r) => r.item.iconPath instanceof ThemeIcon), 'every Configuration entry has an icon');

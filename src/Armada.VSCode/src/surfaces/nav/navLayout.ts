@@ -6,6 +6,7 @@
  * Pure, for tests.
  */
 
+import { INSIGHTS_TABS, type InsightsTab } from '@dashboard/lib/insights';
 import { ORGANIZATION_TEXT } from '../organization/organizationText';
 
 /** One page under a hub (a dashboard hub tab, or a page the hub links to). */
@@ -30,6 +31,11 @@ export interface NavHub {
   route: string;
   pages: NavPage[];
 }
+
+const INSIGHT_ICONS: Record<InsightsTab, string> = {
+  overview: 'dashboard', attention: 'bell', organization: 'organization', people: 'account', feedback: 'feedback',
+  guards: 'shield', wakes: 'watch', a2a: 'remote', publishing: 'package', capacity: 'layers',
+};
 
 function tabs(path: string, param: string, entries: Array<[key: string, label: string, icon: string, tooltip?: string]>): NavPage[] {
   return entries.map(([key, label, icon, tooltip]) => ({ label, icon, route: `${path}?${param}=${key}`, tooltip }));
@@ -68,6 +74,10 @@ export function dashboardHubs(): NavHub[] {
         ['tasks', 'Tasks', 'tasklist', 'What people, employees and outside agents asked your employees for'],
         ['lineages', 'Lineages', 'type-hierarchy', 'Each piece of work with everything it caused'],
       ]),
+    },
+    {
+      key: 'insights', label: 'Insights', icon: 'graph', section: 'Operations', route: '/insights', tooltip: 'How your organization does, and what it takes from you.',
+      pages: tabs('/insights', 'tab', INSIGHTS_TABS.map((tab) => [tab.key, tab.label, INSIGHT_ICONS[tab.key], tab.tooltip])),
     },
     {
       key: 'organization', label: 'Organization', icon: 'organization', section: 'Build', route: '/organization', tooltip: ORGANIZATION_TEXT.hub,
