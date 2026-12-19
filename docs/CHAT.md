@@ -97,3 +97,34 @@ Microsoft raises the version of the protocol, the connection stops and says so.
 ### Addresses
 
 Both services are reached under the outbound address policy of the organization ([Outbound addresses](OPERATIONS.md)).
+
+## Talking to an executive
+
+Link a channel, or the direct messages, to an executive's office. Then:
+
+| In the chat | In Armada |
+|---|---|
+| A message that mentions the app, or every message when the link listens to all | A turn of that executive, said by the person who wrote it, with that person's rights |
+| A thread in a channel | One conversation, shared in the office |
+| Direct messages | One private conversation of that person |
+| The answer | Comes back in the thread under the executive's name. A long one is posted in parts, or cut after the first lines when the link shows summaries; the whole text is in Armada |
+| The report on work that the conversation started | Comes to the same thread |
+| A decision that waits | The thread says that one waits. Writing "yes" approves nothing |
+| An edit | Answered once: Armada keeps the first text. Write a new message to change the work |
+| A deletion | Noted at the message. Armada keeps the text, and work that started goes on |
+| A file | Not read. The app says so, and the text of the message is used |
+
+The same conversation is open in every client, and each message that came from a chat says where it was written (`ChatSource`). What
+somebody writes in Armada itself is answered there and not in the chat.
+
+**Who is heard.** Only a linked person. Link an account with a one-time code: it works for ten minutes, once, sent to the app in a direct
+message. Anybody else starts nothing and is told, once a day, how to link. A link can name the people who may write, and the person has to
+be allowed to talk to the executive, as in Armada. Who may not read the conversation of a thread cannot write in it. All of this is read at
+each message: when a user is turned off or an account unlinked, it has no effect from then on.
+
+**What can happen twice.** A message is handled once. When the Admiral stops while it reads one, the message is not read again, and the
+thread says so. A post is sent again when the service did not say that it took it, so in rare cases it appears twice.
+
+**Limits.** [Guards](GUARDS.md) limit the posts of a channel in an hour (further ones wait) and the posts of employees in a thread without
+a person's message between them (further ones are not delivered). A freeze stops listening and posting; posts wait up to four hours. Records
+of what arrived and what was posted are deleted with the trigger fires and the notification deliveries.

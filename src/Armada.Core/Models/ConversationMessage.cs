@@ -151,6 +151,11 @@ namespace Armada.Core.Models
         #region Constructors-and-Factories
 
         /// <summary>
+        /// Where a person wrote it when that was in Slack or Teams, or null. Filled when messages are read.
+        /// </summary>
+        public ChatMessageSource? ChatSource { get; set; } = null;
+
+        /// <summary>
         /// Instantiate.
         /// </summary>
         public ConversationMessage()

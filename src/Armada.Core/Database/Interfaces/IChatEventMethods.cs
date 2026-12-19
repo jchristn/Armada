@@ -64,12 +64,22 @@ namespace Armada.Core.Database.Interfaces
         Task<List<ChatEvent>> EnumerateHandlingAsync(string connectionId, CancellationToken token = default);
 
         /// <summary>
-        /// The events that became messages of a conversation, by those messages.
+        /// The events that became these messages of conversations.
         /// </summary>
-        /// <param name="conversationId">Conversation.</param>
+        /// <param name="messageIds">Conversation messages. At most 500 are looked up.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The events.</returns>
-        Task<List<ChatEvent>> EnumerateByConversationAsync(string conversationId, CancellationToken token = default);
+        /// <exception cref="System.ArgumentNullException">Thrown when the ids are null.</exception>
+        Task<List<ChatEvent>> EnumerateByMessagesAsync(IReadOnlyCollection<string> messageIds, CancellationToken token = default);
+
+        /// <summary>
+        /// The events that became messages of conversations since a time, newest first.
+        /// </summary>
+        /// <param name="sinceUtc">Since when.</param>
+        /// <param name="limit">Most events.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The events.</returns>
+        Task<List<ChatEvent>> EnumerateSaidSinceAsync(DateTime sinceUtc, int limit, CancellationToken token = default);
 
         /// <summary>
         /// When a person last wrote in a thread, its first message included.

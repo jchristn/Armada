@@ -4,6 +4,7 @@ namespace Armada.Server
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Chat;
     using Armada.Core.Services.Chat.Teams;
@@ -20,6 +21,8 @@ namespace Armada.Server
         internal static readonly TimeSpan PassInterval = TimeSpan.FromSeconds(5);
 
         private const string _Header = "[ChatWiring] ";
+        private const int _CatchUpEvery = 12;
+        private static readonly TimeSpan _CatchUpOver = TimeSpan.FromHours(4);
 
         /// <summary>
         /// Create the chat services and start their loop. Call before the routes.
@@ -58,11 +61,26 @@ namespace Armada.Server
                 Connections = connections, Links = links, People = people, Outbox = outbox, Posts = new ChatPostService(components.Database, links, outbox), Intake = intake, Host = host,
                 Teams = new TeamsInbound(components.Database, intake, components.OutboundPolicy, components.Time)
             };
+            ChatAnswers answers = new ChatAnswers(components.Database, outbox, components.Logging);
+            intake.Handlers[ChatLinkKindEnum.Office] = new ChatOfficeHandler(components.Database, components.Conversations, components.AskTurns, intake, answers);
+            Func<Turn, bool, string?, Task>? ended = components.AskTurns.OnTurnEnded;
+            components.AskTurns.OnTurnEnded = async (turn, finished, text) =>
+            {
+                try
+                {
+                    if (ended != null) await ended(turn, finished, text).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await answers.OnTurnEndedAsync(turn, finished, text).ConfigureAwait(false);
+                }
+            };
             components.Retention.Rules.Add(new ChatRetention(components.Database));
             _ = Task.Run(async () =>
             {
-                while (!stop.IsCancellationRequested)
+                for (int pass = 0; !stop.IsCancellationRequested; pass++)
                 {
+                    if (pass % _CatchUpEvery == 1) await CatchUpAsync(components, answers, stop).ConfigureAwait(false);
                     await PassAsync(components, host, stop).ConfigureAwait(false);
                     await Task.Delay(PassInterval, stop).ConfigureAwait(false);
                 }
@@ -82,6 +100,22 @@ namespace Armada.Server
             catch (Exception ex)
             {
                 components.Logging.Warn(_Header + "chat pass failed: " + ex.Message);
+            }
+        }
+
+        private static async Task CatchUpAsync(ArmadaServerComponents components, ChatAnswers answers, CancellationToken stop)
+        {
+            try
+            {
+                await answers.CatchUpAsync(components.Time.GetUtcNow().UtcDateTime - _CatchUpOver, stop).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested)
+            {
+                // The Admiral stops.
+            }
+            catch (Exception ex)
+            {
+                components.Logging.Warn(_Header + "answers were not caught up: " + ex.Message);
             }
         }
 

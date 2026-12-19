@@ -98,12 +98,23 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
-        public async Task<List<ChatEvent>> EnumerateByConversationAsync(string conversationId, CancellationToken token = default)
+        public async Task<List<ChatEvent>> EnumerateByMessagesAsync(IReadOnlyCollection<string> messageIds, CancellationToken token = default)
         {
-            if (String.IsNullOrEmpty(conversationId)) throw new ArgumentNullException(nameof(conversationId));
-            return await _Sql.QueryAsync("SELECT * FROM " + _Table + " WHERE conversation_id = @conversation_id AND conversation_message_id IS NOT NULL ORDER BY received_utc, id;", cmd =>
+            ArgumentNullException.ThrowIfNull(messageIds);
+            List<string> ids = messageIds.Where(id => !String.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).Take(500).ToList();
+            if (ids.Count == 0) return new List<ChatEvent>();
+            return await _Sql.QueryAsync("SELECT * FROM " + _Table + " WHERE conversation_message_id IN (" + String.Join(", ", ids.Select((_, i) => "@m" + i)) + ") ORDER BY received_utc, id;", cmd =>
             {
-                _Sql.Add(cmd, "@conversation_id", conversationId);
+                for (int i = 0; i < ids.Count; i++) _Sql.Add(cmd, "@m" + i, ids[i]);
+            }, FromReader, token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public async Task<List<ChatEvent>> EnumerateSaidSinceAsync(DateTime sinceUtc, int limit, CancellationToken token = default)
+        {
+            return await _Sql.QueryAsync("SELECT * FROM " + _Table + " WHERE received_utc >= @since AND conversation_message_id IS NOT NULL ORDER BY received_utc DESC, id DESC" + _Sql.Page(0, limit) + ";", cmd =>
+            {
+                _Sql.AddDate(cmd, "@since", sinceUtc);
             }, FromReader, token).ConfigureAwait(false);
         }
 

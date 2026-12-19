@@ -188,9 +188,17 @@ namespace Armada.Core.Services.Chat
             List<ChatEvent> cut = await _Database.ChatEvents.EnumerateHandlingAsync(connection.Id, token).ConfigureAwait(false);
             foreach (ChatEvent chatEvent in cut)
             {
+                chatEvent.HandledUtc = _Time.GetUtcNow().UtcDateTime;
+                if (chatEvent.ConversationMessageId != null)
+                {
+                    // It was said. The turn that reads it answers.
+                    chatEvent.State = ChatEventStateEnum.Handled;
+                    await _Database.ChatEvents.UpdateAsync(chatEvent, token).ConfigureAwait(false);
+                    continue;
+                }
+
                 chatEvent.State = ChatEventStateEnum.Refused;
                 chatEvent.Note = "The Admiral stopped while it handled this.";
-                chatEvent.HandledUtc = _Time.GetUtcNow().UtcDateTime;
                 await ReplyAsync(connection, chatEvent, "failed:" + chatEvent.Id, "Armada stopped while it read this message. Look in Armada before you write it again.", token).ConfigureAwait(false);
                 await _Database.ChatEvents.UpdateAsync(chatEvent, token).ConfigureAwait(false);
             }

@@ -47,6 +47,15 @@ namespace Armada.Core.Database.Interfaces
         Task<List<EmployeeInboxItem>> EnumerateByTurnAsync(string turnId, CancellationToken token = default);
 
         /// <summary>
+        /// The item that a message of a conversation was filed as.
+        /// </summary>
+        /// <param name="conversationId">Conversation.</param>
+        /// <param name="messageId">Message.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The item, or null.</returns>
+        Task<EmployeeInboxItem?> ReadByMessageAsync(string conversationId, string messageId, CancellationToken token = default);
+
+        /// <summary>
         /// Items addressed to an employee that no turn has taken yet, oldest first.
         /// </summary>
         /// <param name="tenantId">Tenant id.</param>
