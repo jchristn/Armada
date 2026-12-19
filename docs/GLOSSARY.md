@@ -228,6 +228,7 @@ term that no client shows on its own is not listed. [LOCALIZATION.md](LOCALIZATI
 | Grant | Conceder | 授予 | 授予 | 授予 | 許可 | Erteilen | Accorder | Concedi |
 | Guard | Protección | 防护 | 防護 | 防護 | ガード | Schutzregel | Garde-fou | Protezione |
 | Inbox | Bandeja de entrada | 收件箱 | 收件箱 | 收件匣 | 受信箱 | Eingang | Boîte de réception | In arrivo |
+| Insights | Insights | Insights | Insights | Insights | Insights | Insights | Insights | Insights |
 | Lineage | Linaje | 谱系 | 譜系 | 譜系 | 系譜 | Abstammung | Lignée | Discendenza |
 | Manager | Responsable | 上级 | 主管 | 主管 | 上司 | Vorgesetzter | Responsable | Responsabile |
 | Message | Mensaje | 消息 | 訊息 | 訊息 | メッセージ | Nachricht | Message | Messaggio |

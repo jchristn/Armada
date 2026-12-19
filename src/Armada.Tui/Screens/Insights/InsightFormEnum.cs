@@ -1,8 +1,11 @@
 namespace Armada.Tui.Screens.Insights
 {
+    using System.Text.Json.Serialization;
+
     /// <summary>
     /// How a table of Insights is drawn.
     /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum InsightFormEnum
     {
         /// <summary>
