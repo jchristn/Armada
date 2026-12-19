@@ -380,7 +380,7 @@ left in another way: a secret that a person attached to an address or a command 
 
 ### Slack and Teams
 
-Written for 2.0.0 from the code, on local stand-ins of both services: no real workspace has been used yet (AG-16.22). The setup and
+Written for 2.0.0 from the code, on local stand-ins of both services: no real workspace has been used yet. The setup and
 what leaves Armada are in [CHAT.md](CHAT.md). Who is not trusted here: everybody who can write in a linked channel, a chat account that
 claims to be a person, a call that claims to come from Microsoft, and the text of every message.
 
