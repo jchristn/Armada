@@ -1014,7 +1014,7 @@ namespace Armada.Core.Services.Push
             return new PushOccurrence
             {
                 Category = PushCategoryEnum.KeyExpiry, Kind = PushNotificationKinds.KeyExpiry, TitleMessage = new ServerMessage(ServerMessages.RegistryKey), BodyMessage = RegistryKeyMessages.Title(key),
-                EntityId = key.SecretId, TenantId = tenantId, Url = "/vault?secret=" + key.SecretId
+                EntityId = key.SecretId, TenantId = tenantId, Url = "/server?tab=vault&secret=" + key.SecretId
             };
         }
 

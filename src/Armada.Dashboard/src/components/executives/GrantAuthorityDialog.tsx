@@ -1,9 +1,10 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { apiErrorMessage, grantAuthority, listFleets, listVessels, previewAuthority } from 'armada-ai-client';
+import { apiErrorMessage, grantAuthority, listFleets, listRegistries, listVessels, previewAuthority } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import type { AuthorityGrantRequest, AuthorityKind, AuthorityPreview, AuthorityScope, Fleet, Vessel } from 'armada-ai-client/types/models';
+import type { AuthorityGrantRequest, AuthorityKind, AuthorityPreview, AuthorityScope, Fleet, PackageRegistry, Vessel } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
-import { DEFAULT_HEADCOUNT, grantOf, PERMISSION_TEXT, PERMISSIONS, PLACE_KINDS } from '../../lib/executives';
+import { DEFAULT_HEADCOUNT, GIVEN_PERMISSIONS, grantOf, PERMISSION_TEXT, PLACE_KINDS } from '../../lib/executives';
+import { channelScope, OUTWARD_CHANNELS } from '../../lib/publishing';
 import { containmentText } from '../../lib/serverWords';
 import DialogShell from '../shared/DialogShell';
 import ChoiceList from './ChoiceList';
@@ -12,6 +13,8 @@ interface GrantAuthorityDialogProps {
   employee: { id: string; name: string };
   /** The kind to start with. */
   kind?: AuthorityKind;
+  /** The registry to start with, when it is about publishing. */
+  registryId?: string;
   /** Why the form is open, in the reader's language; it is kept with the permission. */
   reason?: string;
   onClose: () => void;
@@ -19,36 +22,50 @@ interface GrantAuthorityDialogProps {
 }
 
 /** Let an employee do one kind of act without asking: what, where, until when, and what stays unprotected. */
-export default function GrantAuthorityDialog({ employee, kind: initialKind = 'Dispatch', reason = '', onClose, onGranted }: GrantAuthorityDialogProps) {
+export default function GrantAuthorityDialog({ employee, kind: initialKind = 'Dispatch', registryId, reason = '', onClose, onGranted }: GrantAuthorityDialogProps) {
   const { t } = useLocale();
   const id = useId();
   const [kind, setKind] = useState<AuthorityKind>(initialKind);
   const [anywhere, setAnywhere] = useState(true);
   const [fleetIds, setFleetIds] = useState<string[]>([]);
   const [vesselIds, setVesselIds] = useState<string[]>([]);
+  const [registryIds, setRegistryIds] = useState<string[]>(registryId ? [registryId] : []);
+  const [repository, setRepository] = useState('');
+  const [place, setPlace] = useState('');
+  const [rate, setRate] = useState('');
+  const [afterUntrusted, setAfterUntrusted] = useState(false);
   const [headcount, setHeadcount] = useState(String(DEFAULT_HEADCOUNT));
   const [expires, setExpires] = useState('');
   const [delegable, setDelegable] = useState(false);
   const [note, setNote] = useState(reason);
   const [fleets, setFleets] = useState<Fleet[]>([]);
   const [vessels, setVessels] = useState<Vessel[]>([]);
+  const [registries, setRegistries] = useState<PackageRegistry[]>([]);
   const [preview, setPreview] = useState<AuthorityPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const placed = PLACE_KINDS.includes(kind);
+  const publishing = kind === 'Publish';
+  const posting = kind === 'PostOutward';
+  const placed = PLACE_KINDS.includes(kind) || publishing;
+  const channel = channelScope(repository, place);
 
   useEffect(() => {
     listAll(listFleets).then((page) => setFleets(page.objects)).catch(() => undefined);
     listAll(listVessels).then((page) => setVessels(page.objects)).catch(() => undefined);
+    listAll(listRegistries).then((page) => setRegistries(page.objects)).catch(() => undefined);
   }, []);
 
   const problem = placed && !anywhere && fleetIds.length + vesselIds.length === 0 ? t('Choose where it may work: a fleet, a vessel, or all of them.')
-    : kind === 'Hire' && !(/^\d+$/.test(headcount.trim()) && Number(headcount) >= 1) ? t('Enter how many employees it may have, as a number of 1 or more.') : '';
+    : kind === 'Hire' && !(/^\d+$/.test(headcount.trim()) && Number(headcount) >= 1) ? t('Enter how many employees it may have, as a number of 1 or more.')
+      : publishing && registryIds.length === 0 ? t('Choose the registries it may publish to.')
+        : posting && !channel ? t('Name the repository it may post in, such as acme/widgets.')
+          : posting && (rate.trim() || afterUntrusted) && !(/^\d+$/.test(rate.trim()) && Number(rate) >= 1) ? t('Enter how many posts an hour it may make, as a number of 1 or more.') : '';
   const draft = useMemo<AuthorityGrantRequest>(() => {
     const places: AuthorityScope[] = anywhere ? [{ kind: 'Vessel', value: '*' }]
       : [...fleetIds.map((value) => ({ kind: 'Fleet', value })), ...vesselIds.map((value) => ({ kind: 'Vessel', value }))];
-    return { ...grantOf(kind, Number(headcount)), ...(placed ? { scopes: places } : {}), delegable, expiresUtc: expires ? new Date(expires).toISOString() : null };
-  }, [kind, placed, anywhere, fleetIds, vesselIds, headcount, delegable, expires]);
+    return { ...grantOf(kind, Number(headcount)), ...(placed ? { scopes: publishing ? [...places, ...registryIds.map((value) => ({ kind: 'Registry', value }))] : places } : {}),
+      ...(posting ? { scopes: channel ? [{ kind: 'Channel', value: channel }] : [], ratePerHour: rate.trim() ? Number(rate) : null, afterUntrusted } : {}), delegable, expiresUtc: expires ? new Date(expires).toISOString() : null };
+  }, [kind, placed, anywhere, fleetIds, vesselIds, headcount, delegable, expires, publishing, registryIds, posting, channel, rate, afterUntrusted]);
 
   useEffect(() => {
     if (problem) { setPreview(null); return undefined; }
@@ -84,7 +101,7 @@ export default function GrantAuthorityDialog({ employee, kind: initialKind = 'Di
       <div className="form-group">
         <label htmlFor={`${id}-kind`}>{t('What it may do')}</label>
         <select id={`${id}-kind`} value={kind} onChange={(e) => setKind(e.target.value as AuthorityKind)} aria-describedby={`${id}-kind-help`}>
-          {PERMISSIONS.map((option) => <option key={option} value={option}>{t(PERMISSION_TEXT[option].name)}</option>)}
+          {GIVEN_PERMISSIONS.map((option) => <option key={option} value={option}>{t(PERMISSION_TEXT[option].name)}</option>)}
         </select>
         <span id={`${id}-kind-help`} className="text-dim form-help">{t(PERMISSION_TEXT[kind].detail)}</span>
       </div>
@@ -100,6 +117,26 @@ export default function GrantAuthorityDialog({ employee, kind: initialKind = 'Di
             </>
           )}
         </fieldset>
+      )}
+      {publishing && (
+        <ChoiceList legend={t('Registries')} choices={registries} selected={registryIds} onChange={setRegistryIds} empty={t('There are no registries yet. Add one under Delivery, Registries.')} />
+      )}
+      {posting && (
+        <>
+          <div className="form-group">
+            <label htmlFor={`${id}-repository`}>{t('GitHub repository')}</label>
+            <input id={`${id}-repository`} value={repository} placeholder="owner/repository" onChange={(e) => setRepository(e.target.value)} spellCheck={false} />
+          </div>
+          <div className="form-group">
+            <label htmlFor={`${id}-place`}>{t('Where in it')}</label>
+            <select id={`${id}-place`} value={place} onChange={(e) => setPlace(e.target.value)}>{OUTWARD_CHANNELS.map((option) => <option key={option.key} value={option.key}>{t(option.text)}</option>)}</select>
+          </div>
+          <div className="form-group">
+            <label htmlFor={`${id}-rate`}>{t('Most posts an hour (optional)')}</label>
+            <input id={`${id}-rate`} inputMode="numeric" value={rate} onChange={(e) => setRate(e.target.value)} />
+          </div>
+          <label className="checkbox-row"><input type="checkbox" checked={afterUntrusted} onChange={(e) => setAfterUntrusted(e.target.checked)} /> <span>{t('Also when it has read text from strangers. Such text can talk it into posting something; without this, you read the post first.')}</span></label>
+        </>
       )}
       {kind === 'Hire' && (
         <div className="form-group">

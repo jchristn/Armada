@@ -65,12 +65,12 @@ export const navModelSections: NavModelSection[] = [
   {
     key: 'fleet',
     label: 'BUILD',
-    matchers: ['/organization', '/employees', '/employee-templates', '/peers', '/standing-orders', '/wakes', '/triggers', '/personas', '/fleets', '/vessels', '/workspace', '/captains', '/evaluations', '/docks', '/delivery', '/checks', '/environments', '/deployments', '/releases', '/incidents', '/runbooks'],
+    matchers: ['/organization', '/employees', '/employee-templates', '/peers', '/standing-orders', '/wakes', '/triggers', '/personas', '/fleets', '/vessels', '/workspace', '/captains', '/evaluations', '/docks', '/delivery', '/checks', '/environments', '/deployments', '/releases', '/registries', '/incidents', '/runbooks'],
     items: [
       { to: '/organization', label: 'Organization', tooltip: 'Who reports to whom, and the employees that do the work, as tabs', icon: 'organization' },
       { to: '/vessels', label: 'Vessels', tooltip: 'Repositories grouped by fleet, plus the vessel workspace, on one surface', icon: 'vessels' },
       { to: '/captains', label: 'Captains', tooltip: 'AI coding agents that execute missions', icon: 'captains' },
-      { to: '/delivery', label: 'Delivery', tooltip: 'Deployments, Environments, Releases, Incidents, Checks, and Runbooks as tabs', icon: 'delivery' },
+      { to: '/delivery', label: 'Delivery', tooltip: 'Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs', icon: 'delivery' },
     ],
   },
   {
@@ -111,6 +111,7 @@ export const navShortcuts: Array<NavModelItem & { section: string }> = [
   { to: '/activity?source=agent-acts', label: 'Agent Acts', section: 'OPERATIONS', tooltip: 'What employees did on their own, with the permission that allowed it', icon: 'activity' },
   { to: '/server?tab=access', label: 'Access', section: 'SYSTEM', tooltip: 'Tokens that people, agents and computers use to call Armada', icon: 'server' },
   { to: '/server?tab=vault', label: 'Vault', section: 'SYSTEM', tooltip: 'Passwords, tokens and keys that Armada keeps encrypted', icon: 'server' },
+  { to: '/delivery?tab=registries', label: 'Registries', section: 'BUILD', tooltip: 'Where packages are published, and the key that opens each place', icon: 'delivery' },
   { to: '/server?tab=a2a', label: 'Outside Agents', section: 'SYSTEM', tooltip: 'How agents outside Armada reach your employees, and private networks', icon: 'server' },
   { to: '/organization?tab=peers', label: 'Peers', section: 'BUILD', tooltip: 'Agents outside Armada that send tasks here or take work from here', icon: 'organization' },
   { to: '/organization?tab=orders', label: 'Standing Orders', section: 'BUILD', tooltip: 'Duties that employees keep without being asked.', icon: 'organization' },
