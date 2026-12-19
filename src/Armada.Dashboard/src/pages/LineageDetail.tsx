@@ -18,7 +18,7 @@ import { useNotifications } from '../context/NotificationContext';
 import { GUARD_ACTION_TEXT, guardTripText } from '../lib/guards';
 import { FREEZES_PATH } from '../lib/freezes';
 import { lineageLogsUrl, traceUrl } from '../lib/observability';
-import { askedText, lineageHref, LINEAGES_PATH, lineageSteps, ROOT_KIND_TEXT, rootHref, type LineageStep } from '../lib/lineages';
+import { lineageHref, LINEAGES_PATH, lineageSteps, lineageTitle, ROOT_KIND_TEXT, rootHref, type LineageStep } from '../lib/lineages';
 import { useEmployeeNames } from '../lib/useEmployeeNames';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { useUserNames } from '../lib/useUserNames';
@@ -87,13 +87,13 @@ export default function LineageDetail() {
       const { mission } = step;
       return <><strong>{t('Mission')}</strong> <Link to={`/missions/${encodeURIComponent(mission.id)}`}>{mission.title || mission.id}</Link> <StatusBadge status={mission.status} />{mission.employeeId && <EmployeeRef name={employeeName(mission.employeeId) ?? mission.employeeId} id={mission.employeeId} />}</>;
     }
-    if (step.kind === 'caused') return <><strong>{t('Started more work')}</strong> <Link to={lineageHref(step.lineage.id)}>{step.lineage.id}</Link> <StatusBadge status={step.lineage.state} /></>;
+    if (step.kind === 'caused') return <><strong>{t('Started more work')}</strong> <Link to={lineageHref(step.lineage.id)}>{lineageTitle(step.lineage, t)}</Link> <StatusBadge status={step.lineage.state} /></>;
     return <><strong>{t('Stopped by a limit')}</strong> <span>{guardTripText(t, step.event, (value) => value.toLocaleString(locale))} {t(GUARD_ACTION_TEXT[step.event.action] ?? step.event.action)}.</span></>;
   }
 
   return (
     <div>
-      <PageHeader breadcrumb={breadcrumb} title={askedText(detail.missions) ?? t(ROOT_KIND_TEXT[lineage.rootKind] ?? lineage.rootKind)} subtitle={t('Everything that one piece of work caused, from its start.')}
+      <PageHeader breadcrumb={breadcrumb} title={lineageTitle(lineage, t)} subtitle={t('Everything that one piece of work caused, from its start.')}
         actions={(
           <>
             {canFreeze && <button type="button" className="btn btn-sm btn-danger" onClick={() => setFreezing(true)}>{t('Freeze')}</button>}

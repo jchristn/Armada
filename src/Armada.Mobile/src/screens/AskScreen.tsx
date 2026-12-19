@@ -14,7 +14,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useAsk } from '../ask/AskContext';
 import { useAskConversation } from '../ask/useAskConversation';
 import { ExecutiveSheet } from '../components/executives/ExecutiveSheet';
-import { HeaderActions } from '../components/app/HeaderActions';
+import { NotEncryptedIndicator, useNotEncrypted } from '../components/app/NotEncryptedIndicator';
 import { Composer, type ComposerHandle } from '../components/ask/Composer';
 import { CaptainMenu } from '../components/ask/CaptainMenu';
 import { ConversationOptionsSheet, captainLabel } from '../components/ask/ConversationOptionsSheet';
@@ -25,7 +25,7 @@ import { WorkStrip } from '../components/ask/WorkStrip';
 import { AppText, Banner, BottomSheet, Button, ErrorState, Icon, IconButton, KeyboardAvoidingPane, LoadingState, SplitView, StatusBadge, TextField } from '../components/ui';
 import { useLocale } from '../i18n/LocaleContext';
 import { useLayout } from '../navigation/useLayout';
-import { webTitleStyle } from '../navigation/webTitle';
+import { titleIsCramped, webTitleStyle } from '../navigation/webTitle';
 import { useTheme } from '../theme/ThemeContext';
 import { spacing } from '../theme/typography';
 import { useModalBack } from '../components/ui/useModalBack';
@@ -64,6 +64,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   const reduceMotion = useReducedMotion();
   const router = useRouter();
   const { isAdmin, isTenantAdmin, user } = useAuth();
+  const notEncrypted = useNotEncrypted();
   const ask = useAsk();
   const {
     executive, executiveLoaded, selectExecutive, showExecutive, sharedList, setSharedList, captains, captainsLoaded, captainNames, draftCaptainId, setDraftCaptainId, quickActions, showThinking, setShowThinking, loadCaptainTools,
@@ -443,6 +444,11 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
     />
   );
 
+  // The mark of an http:// server stays in the header. Where that would leave the title less than half of it, the list moves
+  // into the menu, whose button then carries the unread count.
+  const marked = notEncrypted && !isTablet;
+  const listInMenu = !split && !isTablet && titleIsCramped(contentWidth, marked ? 3 : 2);
+  const headerButtons = (split || listInMenu ? 0 : 1) + (isTablet && executive ? 1 : 0) + (isTablet && readOnly ? 0 : 1) + (marked ? 1 : 0);
   const unreadElsewhere = threads.reduce((sum, th) => sum + (th.id === conversationId ? 0 : (th.unreadCount ?? 0)), 0);
 
   return (
@@ -450,15 +456,15 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
       <Stack.Screen
         options={{
           title: thread?.title || executive?.name || t('Executives'),
-          headerTitleStyle: [{ color: colors.text }, webTitleStyle(contentWidth, (split ? 0 : 1) + (executive ? 1 : 0) + (readOnly ? 0 : 1) + (isTablet ? 0 : 2))],
+          headerTitleStyle: [{ color: colors.text }, webTitleStyle(contentWidth, headerButtons)],
           headerRight: () => (
             <View style={styles.headerRow}>
-              {!split ? (
+              {!split && !listInMenu ? (
                 <IconButton icon="chatbubbles-outline" label={t('Show conversations')} badge={unreadElsewhere} onPress={() => setListOpen(true)} testID="ask-open-list" />
               ) : null}
-              {executive ? <IconButton icon="information-circle-outline" label={t('Open the page of {{name}}', { name: executive.name })} onPress={() => router.push(`/executives/${encodeURIComponent(executive.id)}?tab=desk` as Href)} testID="executive-open" /> : null}
-              {!readOnly ? <IconButton icon="options-outline" label={t('More conversation actions')} onPress={() => setOptionsOpen(true)} testID="ask-open-options" /> : null}
-              {!isTablet ? <HeaderActions /> : null}
+              {isTablet && executive ? <IconButton icon="information-circle-outline" label={t('Open the page of {{name}}', { name: executive.name })} onPress={() => router.push(`/executives/${encodeURIComponent(executive.id)}?tab=desk` as Href)} testID="executive-open" /> : null}
+              {!isTablet || !readOnly ? <IconButton icon="options-outline" label={t('More conversation actions')} badge={listInMenu ? unreadElsewhere : undefined} onPress={() => setOptionsOpen(true)} testID="ask-open-options" /> : null}
+              {!isTablet ? <NotEncryptedIndicator compact /> : null}
             </View>
           ),
         }}
@@ -483,6 +489,10 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
       <ConversationOptionsSheet
         open={optionsOpen}
         onClose={() => setOptionsOpen(false)}
+        readOnly={readOnly}
+        onOpenList={listInMenu ? { unread: unreadElsewhere, open: () => setListOpen(true) } : null}
+        onOpenExecutive={!isTablet && executive ? { name: executive.name, open: () => router.push(`/executives/${encodeURIComponent(executive.id)}?tab=desk` as Href) } : null}
+        onOpenNotifications={isTablet ? null : () => router.push('/notification-center')}
         thread={thread}
         captains={captains}
         draftCaptainId={draftCaptainId}

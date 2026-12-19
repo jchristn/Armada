@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as client from 'armada-ai-client';
 import type { Employee } from 'armada-ai-client/types/models';
-import { askedText } from '@dashboard/lib/lineages';
+import { lineageTitle } from '@dashboard/lib/lineages';
 import { EXECUTIVE_RECORD_KEYS, foldQuiet, metricValue, orderWord } from '@dashboard/lib/executiveRecords';
 import { DELIVERY_KIND_TEXT } from '@dashboard/lib/deliveryPreferences';
 import { scheduleText } from '@dashboard/lib/standingOrders';
@@ -56,8 +56,8 @@ describe('the words of the records', () => {
     expect(orderWord(order({ state: 'Paused', isHeld: true })).text).toBe('Paused');
     expect(metricValue({ value: 3, unit: 'h' })).toBe('3 h');
     expect(metricValue({ value: 86, unit: '%' })).toBe('86%');
-    expect(askedText([{ title: '[Worker] Build it', createdUtc: '2026-12-02T00:00:00Z' }, { title: '[Architect] Add partial refunds', createdUtc: '2026-12-01T00:00:00Z' }])).toBe('Add partial refunds');
-    expect(askedText([])).toBeNull();
+    expect(lineageTitle({ title: 'Add partial refunds', rootKind: 'Person' }, t)).toBe('Add partial refunds');
+    expect(lineageTitle({ title: null, rootKind: 'Schedule' }, t)).toBe('A schedule');
   });
 
   it('name every kind of Needs You item a person can make an exception for', () => {

@@ -57,6 +57,7 @@ import { openWhatChangedOnce } from './surfaces/nav/whatChanged';
 import { setPageOpener } from './surfaces/dashboard/pageRouting';
 import { KIND_ROUTES } from './surfaces/dashboard/routes';
 import { captainPickItem } from './surfaces/ops/captainTargets';
+import { registerReadOnlyText } from './surfaces/readOnlyText';
 
 /** Objects created on activation, returned for the integration tests. */
 export interface ArmadaExtensionApi {
@@ -144,7 +145,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   context.subscriptions.push(...Object.values(opsTrees));
   const details = new DetailPanelManager(ops);
   const documents = new ArmadaDocumentProvider(ops);
-  context.subscriptions.push(details, documents, vscode.workspace.registerTextDocumentContentProvider(ARMADA_DOCUMENT_SCHEME, documents), new OpsStatusBar(ops), new AttentionStatusBar(ops, () => getInsightsAttention({ range: '7d', table: 'trend' })));
+  context.subscriptions.push(details, documents, registerReadOnlyText(), vscode.workspace.registerTextDocumentContentProvider(ARMADA_DOCUMENT_SCHEME, documents), new OpsStatusBar(ops), new AttentionStatusBar(ops, () => getInsightsAttention({ range: '7d', table: 'trend' })));
   context.subscriptions.push(...registerOpsCommands({ store: ops, details, connection }));
   context.subscriptions.push(bus.subscribe((event) => ops.onEvent(event.type)), bus.onPoll(() => void ops.refreshAll()));
 

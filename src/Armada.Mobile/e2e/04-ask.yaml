@@ -73,6 +73,23 @@ name: 04-ask
     commands:
       - tapOn:
           id: "ask-open-list"
+# A narrow phone on an http:// server has the conversations in the menu, so that the title keeps half the header.
+- runFlow:
+    when:
+      visible:
+        id: "tab-ask"
+      notVisible:
+        id: "ask-list-sheet"
+    commands:
+      - tapOn:
+          id: "ask-open-options"
+      - tapOn:
+          id: "ask-options-list"
+- runFlow:
+    when:
+      visible:
+        id: "ask-list-sheet"
+    commands:
       - extendedWaitUntil:
           visible:
             id: "ask-thread-list"

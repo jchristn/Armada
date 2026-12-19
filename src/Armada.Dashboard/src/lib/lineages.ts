@@ -11,13 +11,9 @@ export const ROOT_KIND_TEXT: Record<LineageRootKind, string> = {
   Person: 'A person asked for it', Objective: 'An objective', Schedule: 'A schedule', Trigger: 'A trigger', Peer: 'Another organization', Release: 'A release',
 };
 
-/**
- * What was asked, in the words of its first mission, or null when no mission came of it. Who asked stands below it.
- * A mission's stage ("[Worker] Add refunds") is about how the work ran, so it is left out.
- */
-export function askedText(missions: Pick<LineageMission, 'title' | 'createdUtc'>[]): string | null {
-  const first = [...missions].sort((a, b) => Date.parse(a.createdUtc) - Date.parse(b.createdUtc))[0];
-  return first?.title?.replace(/^(\[[^\]]+\]\s*)+/, '').trim() || null;
+/** The name of a piece of work: what was asked, or what started it when no mission came of it. */
+export function lineageTitle(lineage: Pick<Lineage, 'title' | 'rootKind'>, t: (key: string) => string): string {
+  return lineage.title || t(ROOT_KIND_TEXT[lineage.rootKind] ?? lineage.rootKind);
 }
 
 /** How a closed piece of work ended, as catalog keys. */

@@ -33,6 +33,7 @@ namespace Test.Shared.Suites.Services
                 Case("unknown_place_counts_from_furthest", "A run whose own place is unknown counts from the furthest point of its lineage", TestTags.Negative, UnknownPlaceAsync),
                 Case("closes_and_opens_again", "A lineage closes once its work is finished and quiet, opens again with more work, and is not closed with work left", TestTags.Positive, CloseAsync),
                 Case("visibility", "A person reads the lineages that run for them, an admin those of the tenant, another tenant none, and no run closes one", TestTags.Negative, VisibilityAsync),
+                Case("named_by_first_mission", "A list and a page name a lineage by its first mission, without the stage, and leave one without missions unnamed", TestTags.Positive, TitleAsync),
                 Case("events_carry_lineage", "An event about a mission carries the mission's lineage", TestTags.Positive, EventsAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Lineages", cases);
@@ -49,6 +50,21 @@ namespace Test.Shared.Suites.Services
             AssertEqual(lineage.Id, lineage.RootLineageId, "its own root");
             AssertEqual(1L, lineage.MissionCount);
             AssertEqual(Constants.DefaultUserId, lineage.People.Single().UserId);
+        }
+
+        private static async Task TitleAsync(LineageFixture fx)
+        {
+            Mission mission = await fx.Admiral.DispatchMissionAsync(fx.Admin, New("[Architect] [draft] Add partial refunds"));
+            LineagePosition place = new LineagePosition { LineageId = mission.LineageId!, Hop = 1, Depth = 1 };
+            Lineage caused = await fx.OpenAsync(fx.Executive.Id, LineageRootKindEnum.Trigger, place);
+            LineageService service = new LineageService(fx.Db, fx.Lineages);
+            List<Lineage> listed = (await service.EnumerateAsync(fx.Admin, new EnumerationQuery(50))).Objects;
+            AssertEqual("Add partial refunds", listed.Single(l => l.Id == mission.LineageId).Title);
+            AssertNull(listed.Single(l => l.Id == caused.Id).Title, "no mission yet");
+            await fx.MissionAsync(caused, fx.Executive, MissionStatusEnum.Pending, 2);
+            LineageDetail detail = await service.ReadAsync(fx.Admin, mission.LineageId!);
+            AssertEqual("Add partial refunds", detail.Lineage.Title);
+            AssertNotNull(detail.Caused.Single().Title, "what it caused is named too");
         }
 
         private static async Task JobAsync(LineageFixture fx)

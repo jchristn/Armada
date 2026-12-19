@@ -1,6 +1,9 @@
 namespace Armada.Tui.Screens.Activity
 {
+    using System;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Tui.Services;
 
     /// <summary>
     /// The words of a lineage: all work that came from one request. English, for translation. Thread-safe (stateless).
@@ -25,6 +28,20 @@ namespace Armada.Tui.Screens.Activity
                 case LineageRootKindEnum.Release: return "A release";
                 default: return "Another organization";
             }
+        }
+
+        /// <summary>
+        /// The name of a lineage: what was asked, or what started it when no mission came of it.
+        /// </summary>
+        /// <param name="words">Translations.</param>
+        /// <param name="lineage">Lineage.</param>
+        /// <returns>The name, translated.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static string Title(LocalizationService words, Lineage lineage)
+        {
+            if (words == null) throw new ArgumentNullException(nameof(words));
+            if (lineage == null) throw new ArgumentNullException(nameof(lineage));
+            return String.IsNullOrEmpty(lineage.Title) ? words.T(Root(lineage.RootKind)) : lineage.Title;
         }
 
         #endregion
