@@ -1247,6 +1247,14 @@
     },
     {
       "kind": "api",
+      "key": "clearBudget",
+      "status": "implemented",
+      "tui": "ArmadaClient.Budgets.ClearAsync",
+      "workstream": "W0.2",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "clearCaptainLogin",
       "status": "implemented",
       "tui": "ArmadaClient.Captains.ClearLoginAsync",
@@ -2207,6 +2215,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateBudgets",
+      "status": "implemented",
+      "tui": "ArmadaClient.Budgets.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateCliPermissionRules",
       "status": "implemented",
       "tui": "ArmadaClient.CliPermissions.EnumerateRulesAsync",
@@ -2799,6 +2815,14 @@
     },
     {
       "kind": "api",
+      "key": "getBudget",
+      "status": "implemented",
+      "tui": "ArmadaClient.Budgets.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getCaptain",
       "status": "implemented",
       "tui": "ArmadaClient.Captains.GetAsync",
@@ -3234,6 +3258,14 @@
       "key": "getLineage",
       "status": "implemented",
       "tui": "ArmadaClient.Lineages.GetAsync",
+      "workstream": "W0.2",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getLineageRetrospective",
+      "status": "implemented",
+      "tui": "ArmadaClient.Lineages.GetRetrospectiveAsync",
       "workstream": "W0.2",
       "notes": "Lineages and freezes (2.0.0)"
     },
@@ -5268,6 +5300,14 @@
       "tui": "ArmadaClient.Signals.SendAsync",
       "workstream": "W0.2",
       "notes": "Signals | used by SignalsScreen"
+    },
+    {
+      "kind": "api",
+      "key": "setBudget",
+      "status": "implemented",
+      "tui": "ArmadaClient.Budgets.SetAsync",
+      "workstream": "W0.2",
+      "notes": "Budgets (2.0.0)"
     },
     {
       "kind": "api",

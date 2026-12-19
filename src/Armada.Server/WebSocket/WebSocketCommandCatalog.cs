@@ -410,6 +410,7 @@ namespace Armada.Server.WebSocket
 
             // Lineages and freezes
             list.Add(Call("Lineages and freezes", "get_lineage", "GET", "/lineages/{id}"));
+            list.Add(Call("Lineages and freezes", "get_lineage_retrospective", "GET", "/lineages/{id}/retrospective"));
             list.Add(Call("Lineages and freezes", "close_lineage", "POST", "/lineages/{id}/close"));
 
             // Consults and messages
@@ -434,6 +435,11 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Lineages and freezes", "preview_freeze", "POST", "/freezes/preview"));
             list.Add(Call("Lineages and freezes", "get_freeze", "GET", "/freezes/{id}"));
             list.Add(Call("Lineages and freezes", "unfreeze", "POST", "/freezes/{id}/release"));
+
+            // Budgets
+            list.Add(Call("Budgets", "set_budget", "POST", "/budgets"));
+            list.Add(Call("Budgets", "get_budget", "GET", "/budgets/{id}"));
+            list.Add(Call("Budgets", "clear_budget", "DELETE", "/budgets/{id}"));
 
             // Directory, Agent Cards and team connections
             list.Add(Call("Directory and cards", "find_employees", "GET", "/directory"));
@@ -735,6 +741,7 @@ namespace Armada.Server.WebSocket
                 Type("disputes", "/disputes/enumerate", "dispute"),
                 Type("freezes", "/freezes/enumerate", "freeze"),
                 Type("guard_events", "/guards/events/enumerate", "guard_event"),
+                Type("budgets", "/budgets/enumerate", "budget"),
                 Type("team_connections", "/team-connections/enumerate", "team_connection", "connections"),
                 Type("trials", "/trials/enumerate", "trial"),
                 Type("employee_templates", "/employee-templates/enumerate", "employee_template"),

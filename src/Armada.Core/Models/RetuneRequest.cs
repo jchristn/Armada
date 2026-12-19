@@ -60,8 +60,8 @@ namespace Armada.Core.Models
         public string? Reason { get; set; } = null;
 
         /// <summary>
-        /// Records that support a self-initiated retune: mission (msn_), stage outcome (sto_), stage submission (sbm_)
-        /// or memory (mem_) ids. Each must exist and concern the employee.
+        /// Records that support a self-initiated retune: mission (msn_), stage outcome (sto_), stage submission (sbm_),
+        /// memory (mem_) or lineage retrospective (rtp_) ids. Each must exist and concern the employee.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<string>? Evidence { get; set; } = null;

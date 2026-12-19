@@ -310,6 +310,13 @@ namespace Armada.Server
                         catch (Exception epEx) { _Components.Logging.Warn(_Header + "model endpoint health sweep error: " + epEx.Message); }
                     }
 
+                    // Lineages that closed while the Admiral went down have no retrospective yet.
+                    if (_Components.HealthCheckCycles == 1)
+                    {
+                        try { await _Components.Retrospectives.CatchUpAsync(token).ConfigureAwait(false); }
+                        catch (Exception retrospectiveEx) when (!(retrospectiveEx is OperationCanceledException)) { _Components.Logging.Warn(_Header + "retrospective catch-up error: " + retrospectiveEx.Message); }
+                    }
+
                     // Employee track records: at the start, which fills in the history after an upgrade, and then about every 17 minutes.
                     if (_Components.HealthCheckCycles % 100 == 1)
                     {
@@ -328,7 +335,9 @@ namespace Armada.Server
                         }
 
                         // 2.0.0: a tenant whose plan keeps data for fewer days than the server gets its own pass.
-                        try { await new TenantRetentionPass(_Components.Database, _Components.Settings, _Components.Logging).RunAsync(token).ConfigureAwait(false); }
+                        TenantRetentionPass tenantRetention = new TenantRetentionPass(_Components.Database, _Components.Settings, _Components.Logging);
+                        foreach (Armada.Core.Services.Interfaces.ITenantRetainedRecords retained in _Components.TenantRetained) tenantRetention.Retained.Add(retained);
+                        try { await tenantRetention.RunAsync(token).ConfigureAwait(false); }
                         catch (Exception tenantExpiryEx) when (!(tenantExpiryEx is OperationCanceledException)) { _Components.Logging.Warn(_Header + "tenant retention error: " + tenantExpiryEx.Message); }
 
                         // Wait storage uses its independent concurrency retention policy on every provider.

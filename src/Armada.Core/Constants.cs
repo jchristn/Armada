@@ -852,14 +852,19 @@ namespace Armada.Core
         public static readonly string FindingIdPrefix = "fnd_";
 
         /// <summary>
-        /// ID prefix for the warnings that a budget is nearly spent.
-        /// </summary>
-        public static readonly string BudgetWarningIdPrefix = "bdw_";
-
-        /// <summary>
         /// ID prefix for team connections (AG-3.11).
         /// </summary>
         public static readonly string TeamConnectionIdPrefix = "tcn_";
+
+        /// <summary>
+        /// Budget ID prefix.
+        /// </summary>
+        public static readonly string BudgetIdPrefix = "bdg_";
+
+        /// <summary>
+        /// Lineage retrospective ID prefix.
+        /// </summary>
+        public static readonly string RetrospectiveIdPrefix = "rtp_";
 
         /// <summary>
         /// ID prefix for secrets in the vault (AG-4.1).

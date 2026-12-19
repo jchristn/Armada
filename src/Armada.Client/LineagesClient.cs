@@ -58,6 +58,20 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// GET /api/v1/lineages/{id}/retrospective: what a lineage took, stored when it closed or counted now while it is open.
+        /// </summary>
+        /// <param name="id">Lineage id (lin_ prefix).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The retrospective.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getLineageRetrospective")]
+        public Task<LineageRetrospective?> GetRetrospectiveAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<LineageRetrospective>(Item(id) + "/retrospective", null, token);
+        }
+
+        /// <summary>
         /// POST /api/v1/lineages/{id}/close: close a lineage whose work is finished.
         /// </summary>
         /// <param name="id">Lineage id (lin_ prefix).</param>

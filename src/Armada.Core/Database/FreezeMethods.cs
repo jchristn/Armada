@@ -27,8 +27,8 @@ namespace Armada.Core.Database
         public async Task<Freeze> CreateAsync(Freeze freeze, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(freeze);
-            await _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx, "INSERT INTO freezes (id, tenant_id, scope_kind, scope_id, reason, cancel_running, placed_by_kind, placed_by_user_id, placed_by_employee_id, guard, placed_from, created_utc, released_utc, released_by_user_id, released_from, release_reason) "
-                + "VALUES (@id, @tenant_id, @scope_kind, @scope_id, @reason, @cancel_running, @placed_by_kind, @placed_by_user_id, @placed_by_employee_id, @guard, @placed_from, @created_utc, @released_utc, @released_by_user_id, @released_from, @release_reason);", cmd =>
+            await _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx, "INSERT INTO freezes (id, tenant_id, scope_kind, scope_id, reason, cancel_running, placed_by_kind, placed_by_user_id, placed_by_employee_id, guard, placed_from, created_utc, released_utc, released_by_user_id, released_from, release_reason, budget_id) "
+                + "VALUES (@id, @tenant_id, @scope_kind, @scope_id, @reason, @cancel_running, @placed_by_kind, @placed_by_user_id, @placed_by_employee_id, @guard, @placed_from, @created_utc, @released_utc, @released_by_user_id, @released_from, @release_reason, @budget_id);", cmd =>
             {
                 _Sql.Add(cmd, "@id", freeze.Id);
                 _Sql.Add(cmd, "@tenant_id", freeze.TenantId);
@@ -46,6 +46,7 @@ namespace Armada.Core.Database
                 _Sql.Add(cmd, "@released_by_user_id", freeze.ReleasedByUserId);
                 _Sql.Add(cmd, "@released_from", freeze.ReleasedFrom);
                 _Sql.Add(cmd, "@release_reason", freeze.ReleaseReason);
+                _Sql.Add(cmd, "@budget_id", freeze.BudgetId);
             }, token), token).ConfigureAwait(false);
             return freeze;
         }
@@ -133,6 +134,17 @@ namespace Armada.Core.Database
             }, token);
         }
 
+        /// <inheritdoc />
+        public Task<long> CountBudgetReleasesAsync(string budgetId, DateTime sinceUtc, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(budgetId)) throw new ArgumentNullException(nameof(budgetId));
+            return _Sql.ScalarLongAsync("SELECT COUNT(*) FROM freezes WHERE budget_id = @budget_id AND released_utc IS NOT NULL AND created_utc >= @since;", cmd =>
+            {
+                _Sql.Add(cmd, "@budget_id", budgetId);
+                _Sql.AddDate(cmd, "@since", sinceUtc);
+            }, token);
+        }
+
         private Freeze FromReader(DbDataReader reader)
         {
             return new Freeze
@@ -152,7 +164,8 @@ namespace Armada.Core.Database
                 ReleasedUtc = _Sql.ReadDate(reader["released_utc"]),
                 ReleasedByUserId = BlackBoxSqlDialect.ReadString(reader["released_by_user_id"]),
                 ReleasedFrom = BlackBoxSqlDialect.ReadString(reader["released_from"]),
-                ReleaseReason = BlackBoxSqlDialect.ReadString(reader["release_reason"])
+                ReleaseReason = BlackBoxSqlDialect.ReadString(reader["release_reason"]),
+                BudgetId = BlackBoxSqlDialect.ReadString(reader["budget_id"])
             };
         }
     }

@@ -24,5 +24,10 @@ namespace Armada.Core.Services
         /// Whether every executive has a captain that supports approval gating.
         /// </summary>
         public const string ExecutiveCaptains = "Executive Captains";
+
+        /// <summary>
+        /// The budgets in force that the caller may see. There is no such row without one.
+        /// </summary>
+        public const string Budgets = "Budgets";
     }
 }

@@ -490,6 +490,24 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Budgets that people set (AG-7.16).
+        /// </summary>
+        public IBudgetMethods Budgets
+        {
+            get => _Budgets;
+            protected set => _Budgets = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
+        /// What the closed lineages took (AG-7.13).
+        /// </summary>
+        public ILineageRetrospectiveMethods LineageRetrospectives
+        {
+            get => _LineageRetrospectives;
+            protected set => _LineageRetrospectives = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// Secrets in the vault (AG-4.1).
         /// </summary>
         public ISecretMethods VaultSecrets
@@ -1057,6 +1075,8 @@ namespace Armada.Core.Database
         private IEmployeeSkillMethods _EmployeeSkills = null!;
         private IAgentCardOverrideMethods _AgentCardOverrides = null!;
         private ITeamConnectionMethods _TeamConnections = null!;
+        private IBudgetMethods _Budgets = null!;
+        private ILineageRetrospectiveMethods _LineageRetrospectives = null!;
         private ISecretMethods _VaultSecrets = null!;
         private IEmployeeTemplateMethods _EmployeeTemplates = null!;
         private IDispatchTermsMethods _DispatchTerms = null!;

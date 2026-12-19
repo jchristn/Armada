@@ -75,6 +75,9 @@ Armada, so no token releases it, an admin's token included.
 
 ## Freezes that a guard placed
 
+A person can also set a limit of their own on tokens, cost or a login's allowance, which warns or freezes. There is none by
+default. See [BUDGETS.md](BUDGETS.md).
+
 A [guard](GUARDS.md) counts what agents cause and freezes work that passes a limit: a lineage that grew too large or too old,
 or an organization with too many runs in a day. It freezes only what tripped it, and the freeze waits in Needs You until a
 person settles it.

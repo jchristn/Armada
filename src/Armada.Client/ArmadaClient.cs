@@ -265,6 +265,11 @@ namespace Armada.Client
         public FreezesClient Freezes { get; }
 
         /// <summary>
+        /// Budgets: limits that people set on what work uses.
+        /// </summary>
+        public BudgetsClient Budgets { get; }
+
+        /// <summary>
         /// Hiring: hires, previews and hire requests.
         /// </summary>
         public HiringClient Hiring { get; }
@@ -544,6 +549,7 @@ namespace Armada.Client
             Escalations = new EscalationsClient(_Transport);
             Disputes = new DisputesClient(_Transport);
             Freezes = new FreezesClient(_Transport);
+            Budgets = new BudgetsClient(_Transport);
             Hiring = new HiringClient(_Transport);
             EmployeeTemplates = new EmployeeTemplatesClient(_Transport);
             Pipelines = new PipelinesClient(_Transport);

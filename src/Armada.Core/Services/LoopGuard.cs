@@ -50,11 +50,18 @@ namespace Armada.Core.Services
 
         private static readonly string[] _AgeSettings = { "lineageAge", "objectiveAge" };
 
+        /// <summary>
+        /// Measures the budgets that people set.
+        /// </summary>
+        public BudgetMeter Meter { get; }
+
+        private static readonly TimeSpan _BetweenBudgetSweeps = TimeSpan.FromMinutes(1);
         private readonly string _Header = "[LoopGuard] ";
         private readonly DatabaseDriver _Database;
         private readonly LoggingModule _Logging;
         private readonly FreezeRegistry _Freezes;
         private readonly Func<DateTime> _UtcNow;
+        private DateTime _NextBudgetSweepUtc = DateTime.MinValue;
 
         /// <summary>
         /// Instantiate.
@@ -72,6 +79,7 @@ namespace Armada.Core.Services
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Freezes = freezes ?? throw new ArgumentNullException(nameof(freezes));
             _UtcNow = utcNow ?? (() => DateTime.UtcNow);
+            Meter = new BudgetMeter(database, _UtcNow);
         }
 
         /// <summary>
@@ -487,6 +495,43 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Check the budgets, at most once a minute. The health check calls it.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many tripped.</returns>
+        public async Task<int> SweepBudgetsAsync(CancellationToken token = default)
+        {
+            DateTime now = _UtcNow();
+            if (now < _NextBudgetSweepUtc) return 0;
+            _NextBudgetSweepUtc = now + _BetweenBudgetSweeps;
+            return await CheckBudgetsAsync(token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Check every budget that a person set: one that is used up warns once in its period, or freezes its scope until a
+        /// person releases it. With no budget it does nothing.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many tripped.</returns>
+        public async Task<int> CheckBudgetsAsync(CancellationToken token = default)
+        {
+            int tripped = 0;
+            foreach (Budget budget in await _Database.Budgets.EnumerateAsync(null, token).ConfigureAwait(false))
+            {
+                try
+                {
+                    if (await CheckBudgetAsync(budget, token).ConfigureAwait(false)) tripped++;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _Logging.Warn(_Header + "budget " + budget.Id + " was not checked: " + ex.Message);
+                }
+            }
+
+            return tripped;
+        }
+
+        /// <summary>
         /// The four guards on a hire by an employee (tree depth, span, headcount and hire rate), each with its limit and what it
         /// would count with the hire. Writes nothing.
         /// </summary>
@@ -547,6 +592,38 @@ namespace Armada.Core.Services
         {
             ArgumentNullException.ThrowIfNull(trip);
             return WriteAsync(trip, token);
+        }
+
+        private async Task<bool> CheckBudgetAsync(Budget budget, CancellationToken token)
+        {
+            Lineage? root = budget.Scope == BudgetScopeEnum.Lineage ? await _Database.Lineages.ReadAsync(budget.ScopeId!, token).ConfigureAwait(false) : null;
+            if (budget.Scope == BudgetScopeEnum.Lineage && (root == null || root.State == LineageStateEnum.Closed)) return false;
+            BudgetStatus status = await Meter.MeasureAsync(budget, token).ConfigureAwait(false);
+            if (!status.Reached || status.FreezeId != null) return false;
+
+            DateTime now = _UtcNow();
+            bool freezes = budget.Action == BudgetActionEnum.Freeze;
+            GuardEvent trip = new GuardEvent
+            {
+                TenantId = budget.TenantId, Guard = GuardEnum.Budget, Action = freezes ? GuardDecisionTable.For(GuardEnum.Budget).Action : GuardActionEnum.Warn, BudgetId = budget.Id,
+                EmployeeId = budget.Scope == BudgetScopeEnum.Employee || budget.Scope == BudgetScopeEnum.Subtree ? budget.ScopeId : root?.RootEmployeeId,
+                LineageId = root?.Id, RootLineageId = root?.Id, Limit = BudgetText.ToGuardUnits(budget.Measure, status.Limit), Used = BudgetText.ToGuardUnits(budget.Measure, status.Used!.Value),
+                Detail = BudgetText.Describe(budget, status) + (freezes ? " Release it to allow as much again, or raise the budget." : " Work goes on."), CreatedUtc = now
+            };
+            if (!freezes)
+            {
+                if (!await _Database.Budgets.TryMarkWarnedAsync(budget.Id, status.PeriodStartUtc ?? DateTime.MinValue, now, token).ConfigureAwait(false)) return false;
+                await WriteAsync(trip, token).ConfigureAwait(false);
+                return true;
+            }
+
+            Freeze freeze = await _Freezes.PlaceAsync(new Freeze
+            {
+                TenantId = budget.TenantId, Scope = BudgetText.FreezeScopeOf(budget.Scope), ScopeId = budget.ScopeId, Reason = trip.Detail, PlacedBy = FreezePlacerEnum.Guard, Guard = GuardEnum.Budget, BudgetId = budget.Id, CreatedUtc = now
+            }, token).ConfigureAwait(false);
+            trip.FreezeId = freeze.Id;
+            await WriteAsync(trip, token).ConfigureAwait(false);
+            return true;
         }
 
         private static HireGuardLine Line(GuardEnum guard, GuardLimitSettings settings, long used)

@@ -20,6 +20,8 @@ export const INBOX_KINDS = {
   backgroundJobFailed: 'background_job_failed',
   /** A Pending mission has waited for captain selection for a reason an operator must fix. */
   selectionBlocked: 'selection_blocked',
+  /** A budget that only warns is used up; a notice, not an approval. */
+  budgetWarning: 'budget_warning',
 } as const;
 
 /** Inbox kind of a pending CLI tool permission request (InboxItemKinds.CliPermission). */

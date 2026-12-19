@@ -43,6 +43,7 @@ namespace Armada.Core.Services
                 GuardActionEnum.Stop => "stopped",
                 GuardActionEnum.CloseThread => "stopped",
                 GuardActionEnum.ReturnOpen => "returned",
+                GuardActionEnum.Warn => "warned",
                 _ => TelemetryLabel.Other
             };
             _Trips.Add(1, new TagList { { "guard", TelemetryLabel.Of<GuardEnum>(trip.Guard) }, { "action", action } });

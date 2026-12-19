@@ -325,6 +325,18 @@ namespace Armada.Core.Services.Localization
         /// <summary>Inbox detail. The guard is its stable name.</summary>
         public const string InboxGuardFrozeOrganizationDetail = "{{guard}} counted {{used}} and the limit is {{limit}}. Release it to allow as much again today. It stays frozen until then.";
 
+        /// <summary>Inbox title. The scope is an employee, a lineage or the tenant.</summary>
+        public const string InboxBudgetWarning = "Budget used up: {{scope}}";
+
+        /// <summary>Inbox detail of a budget in tokens.</summary>
+        public const string InboxBudgetTokensDetail = "It reached its limit of {{limit}} tokens. Work goes on. Raise the budget, or freeze the work if it should stop.";
+
+        /// <summary>Inbox detail of a budget in US dollars.</summary>
+        public const string InboxBudgetCostDetail = "It reached its limit of {{limit}} US dollars. The cost may be an estimate at published prices. Work goes on. Raise the budget, or freeze the work if it should stop.";
+
+        /// <summary>Inbox detail of a budget in percent of a runtime login's usage window.</summary>
+        public const string InboxBudgetAllowanceDetail = "It reached its limit of {{limit}} percent of the login's usage window. Work goes on. Raise the budget, or freeze the work if it should stop.";
+
         /// <summary>Model alert. The subject lists the model, the employee and the vessel.</summary>
         public const string AlertFirstPass = "First pass {{count}} of {{of}} ({{rate}}): {{subject}}";
 

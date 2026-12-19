@@ -6839,7 +6839,7 @@ export type FreezeScope = 'Employee' | 'Subtree' | 'Lineage' | 'Tenant' | 'Serve
 export type FreezeState = 'Active' | 'Released';
 export type FreezePlacer = 'Person' | 'Manager' | 'Guard';
 export type FreezableWorkKind = 'Mission' | 'Turn' | 'CheckRun' | 'FleetActionRun' | 'BatteryRun';
-export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'HopLimit' | 'ConsultStack' | 'ConsultTime' | 'ThreadSize' | 'SendRate' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate' | 'HopLimit' | 'ConsultStack' | 'ConsultTime' | 'FanOutWidth' | 'RepeatEscalation' | 'ReviewRounds' | 'NoProgress' | 'PingPong' | 'ThreadSize' | 'SendRate' | 'WakeRate' | 'EscalationServiceTime' | 'ReEscalation' | 'InboundPeerRate' | 'Budget';
+export type GuardName = 'LineageWork' | 'LineageAge' | 'RootsOpened' | 'RunsPerDay' | 'DelegationDepth' | 'RetuneInterval' | 'RetuneOscillation' | 'ShadowReplays' | 'HopLimit' | 'ConsultStack' | 'ConsultTime' | 'ThreadSize' | 'SendRate' | 'TreeDepth' | 'Span' | 'Headcount' | 'HireRate' | 'HopLimit' | 'ConsultStack' | 'ConsultTime' | 'FanOutWidth' | 'RepeatEscalation' | 'ReviewRounds' | 'NoProgress' | 'PingPong' | 'ThreadSize' | 'SendRate' | 'WakeRate' | 'EscalationServiceTime' | 'ReEscalation' | 'InboundPeerRate' | 'Budget' | 'Budget';
 export type GuardAction = 'Refuse' | 'FreezeLineage' | 'FreezeOrganization' | 'RequestApproval' | 'Skip' | 'Escalate' | 'Stop' | 'FreezeThread' | 'CloseThread' | 'ReturnOpen' | 'FreezeScope';
 export type GuardLimitScope = 'Server' | 'Tenant' | 'Subtree' | 'Lineage';
 
@@ -6906,7 +6906,9 @@ export interface GuardEvent {
   id: string;
   tenantId: string | null;
   guard: GuardName;
-  action: GuardAction;
+  action: GuardAction | 'FreezeScope' | 'Warn';
+  /** Budget that was used up, when the guard is Budget. */
+  budgetId: string | null;
   lineageId: string | null;
   rootLineageId: string | null;
   employeeId: string | null;
@@ -7453,6 +7455,8 @@ export interface Freeze {
   placedByUserId: string | null;
   placedByEmployeeId: string | null;
   guard: GuardName | null;
+  /** Budget that placed it, when the guard is Budget. */
+  budgetId: string | null;
   placedFrom: string | null;
   createdUtc: string;
   releasedUtc: string | null;
@@ -7505,6 +7509,107 @@ export interface FreezeQuery extends PageParams {
   scope?: FreezeScope | null;
   scopeId?: string | null;
   placedBy?: FreezePlacer | null;
+}
+
+/** What became of the findings of a lineage. `recorded` is false when the server records none. */
+export interface RetrospectiveFindings {
+  recorded: boolean;
+  total: number;
+  fixed: number;
+  rejected: number;
+  deferred: number;
+  duplicate: number;
+  open: number;
+  upheld: number;
+}
+
+/** What a lineage took. The one of a root counts every lineage under it. */
+export interface LineageRetrospective {
+  id: string;
+  tenantId: string | null;
+  lineageId: string;
+  rootLineageId: string;
+  rootEmployeeId: string | null;
+  /** False while the lineage is open: counted now and not stored. */
+  final: boolean;
+  lineages: number;
+  missions: number;
+  missionsFailed: number;
+  turns: number;
+  reworkRounds: number;
+  findings: RetrospectiveFindings;
+  disputes: number;
+  escalations: number;
+  guardTrips: number;
+  /** Decisions by people, and how long they waited in all. */
+  attentionActs: number;
+  attentionWaitedMs: number;
+  tokens: number;
+  employeeIds: string[];
+  openedUtc: string;
+  closedUtc: string;
+  elapsedMs: number;
+  createdUtc: string;
+}
+
+// ==================== Budgets (2.0.0) ====================
+export type BudgetScope = 'Employee' | 'Subtree' | 'Lineage' | 'Tenant';
+export type BudgetMeasure = 'Tokens' | 'Cost' | 'Allowance';
+export type BudgetPeriod = 'FiveHours' | 'Day' | 'Week' | 'Month' | 'Total';
+export type BudgetAction = 'Warn' | 'Freeze';
+
+/** Every value is required but `scopeId` (none for Tenant), `loginId` (only for Allowance) and `reason`. Armada suggests no limit. */
+export interface BudgetRequest {
+  scope: BudgetScope;
+  scopeId?: string | null;
+  measure: BudgetMeasure;
+  loginId?: string | null;
+  period: BudgetPeriod;
+  /** Tokens, US dollars, or percent of the login's window. */
+  limit: number;
+  action: BudgetAction;
+  reason?: string | null;
+}
+
+export interface BudgetStatus {
+  /** Null while it cannot be measured; `note` says why. */
+  used: number | null;
+  /** The limit in force: higher than the budget's own after a release of its freeze. */
+  limit: number;
+  estimated: boolean;
+  note: string | null;
+  periodStartUtc: string | null;
+  periodEndUtc: string | null;
+  reached: boolean;
+  /** The freeze it placed that nobody has released. */
+  freezeId: string | null;
+}
+
+export interface Budget {
+  id: string;
+  tenantId: string;
+  scope: BudgetScope;
+  scopeId: string | null;
+  measure: BudgetMeasure;
+  loginId: string | null;
+  period: BudgetPeriod;
+  limit: number;
+  action: BudgetAction;
+  reason: string | null;
+  setByUserId: string | null;
+  warnedUtc: string | null;
+  createdUtc: string;
+  lastUpdateUtc: string;
+  status: BudgetStatus | null;
+}
+
+export interface BudgetQuery extends PageParams {
+  order?: 'CreatedAscending' | 'CreatedDescending';
+  createdAfter?: string | null;
+  createdBefore?: string | null;
+  scope?: BudgetScope | null;
+  scopeId?: string | null;
+  measure?: BudgetMeasure | null;
 }
 
 // ==================== Directory, Agent Cards, skills and team connections (2.0.0) ====================

@@ -93,6 +93,18 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
+        /// Most days the tenant's findings are kept once settled, or null for the server's retention. Never longer than the
+        /// server's.
+        /// </summary>
+        public int? FindingRetentionDays { get => _FindingRetentionDays; set => _FindingRetentionDays = CheckDays(value, nameof(FindingRetentionDays)); }
+
+        /// <summary>
+        /// Most days the tenant's messages between employees are kept, or null for the server's retention. Never longer than
+        /// the server's.
+        /// </summary>
+        public int? MessageRetentionDays { get => _MessageRetentionDays; set => _MessageRetentionDays = CheckDays(value, nameof(MessageRetentionDays)); }
+
+        /// <summary>
         /// Last update timestamp in UTC.
         /// </summary>
         public DateTime LastUpdateUtc { get; set; } = DateTime.UtcNow;
@@ -112,6 +124,8 @@ namespace Armada.Core.Models
         private int? _MaxShadowReplaysPerDay = null;
         private int? _MaxConcurrentMissions = null;
         private int? _RetentionDays = null;
+        private int? _FindingRetentionDays = null;
+        private int? _MessageRetentionDays = null;
 
         #endregion
 
@@ -137,6 +151,12 @@ namespace Armada.Core.Models
         #endregion
 
         #region Private-Methods
+
+        private static int? CheckDays(int? value, string name)
+        {
+            if (value.HasValue && (value.Value < 1 || value.Value > 3650)) throw new ArgumentOutOfRangeException(name, name + " is 1 to 3650, or null.");
+            return value;
+        }
 
         private static int? CheckLimit(int? value, string name)
         {

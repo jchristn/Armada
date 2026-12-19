@@ -110,6 +110,7 @@ namespace Armada.Server.Mcp
         /// <param name="escalations">Optional escalation service; without it the tools use one of their own, which parks no mission and files nothing for
         /// a manager's turn.</param>
         /// <param name="disputes">Optional dispute service, as for escalations.</param>
+        /// <param name="budgets">Budgets that people set; null builds one over the database.</param>
         public static void RegisterAll(
             RegisterToolDelegate register,
             DatabaseDriver database,
@@ -171,7 +172,8 @@ namespace Armada.Server.Mcp
             ConsultService? consults = null,
             AgentMessageService? agentMessages = null,
             ManagerEscalationService? escalations = null,
-            DisputeService? disputes = null)
+            DisputeService? disputes = null,
+            BudgetService? budgets = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
             register = McpUntrustedOutput.Decorate(MapToolExceptions(MarkExperimental(register)));
@@ -194,7 +196,7 @@ namespace Armada.Server.Mcp
             trials ??= new TrialService(database, employees, settings ?? new ArmadaSettings()) { Guard = guardContext.Guard };
             retunes ??= new RetuneService(database, employees, settings ?? new ArmadaSettings()) { Trials = trials, Guard = guardContext.Guard };
             GuardService guards = new GuardService(database, settings ?? new ArmadaSettings(), guardContext);
-            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, consults, agentMessages, escalations, disputes, guards);
+            McpEnumerateTools.Register(register, database, mergeQueue, logging != null ? new InboxService(database, logging, settings) : null, cliPermissionService, blackBox, missionService == null || settings == null ? null : new CaptainSelectionAccessService(database, missionService, settings), runtimeLogins, employees, freezes, lineages, agentAudit, askThreads, agentTasks, trials, employeeTemplates, hiring, consults, agentMessages, escalations, disputes, guards, budgets ?? new BudgetService(database, logging ?? new SyslogLogging.LoggingModule(), guardContext.Guard.Meter, freezes ?? new FreezeService(database, logging ?? new SyslogLogging.LoggingModule(), guardContext)));
             McpEmployeeTools.Register(register, employees, treeOperations);
             McpHiringTools.Register(register, hiring);
             McpOrganizationChangeTools.Register(register, treeOperations, retunes, trials);

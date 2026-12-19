@@ -51,7 +51,12 @@ namespace Armada.Core.Models
         public string? FreezeId { get; set; } = null;
 
         /// <summary>
-        /// The limit in force.
+        /// The budget that tripped (bdg_), or null for every other guard.
+        /// </summary>
+        public string? BudgetId { get; set; } = null;
+
+        /// <summary>
+        /// The limit in force. A budget in US dollars is in cents, and one in allowance is in whole percent.
         /// </summary>
         public long Limit { get; set; } = 0;
 

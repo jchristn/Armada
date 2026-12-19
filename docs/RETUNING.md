@@ -28,7 +28,8 @@ the text back too.
 An employee never retunes itself, anyone above it, or anyone outside its own team. The server derives the origin; a
 caller cannot claim one.
 
-Evidence is a list of ids: missions (`msn_`), stage outcomes (`sto_`) or memories (`mem_`) of the employee being retuned.
+Evidence is a list of ids: missions (`msn_`), stage outcomes (`sto_`) or memories (`mem_`) of the employee being retuned, or
+[retrospectives](LINEAGE.md#retrospectives) (`rtp_`) of lineages it took part in.
 Each is checked; one that is missing or about someone else is refused with `EvidenceRequired`.
 
 ## Limits on authority

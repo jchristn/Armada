@@ -70,6 +70,7 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/captains/{id}/unquarantine");
             Stores("POST /api/v1/captains/{id}/stop");
             Stores("POST /api/v1/freezes");
+            Stores("POST /api/v1/budgets");
             Stores("POST /api/v1/employees/hire");
             Stores("POST /api/v1/hire-requests/{id}/approve");
             Stores("POST /api/v1/hire-requests/{id}/deny");

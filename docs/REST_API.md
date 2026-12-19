@@ -452,6 +452,7 @@ without a declaration requires a global admin. The complete per-route list is th
 | `/api/v1/prompt-templates` | ALL | Authenticated | Category B (`scope`). Reads return tenant-wide + own; edits/deletes/reset gated by ownership. Tenant-wide requires a tenant admin. |
 | `/api/v1/guards` | ALL | Authenticated | Everyone in the tenant reads. A limit for the tenant takes a tenant admin, one for a team an approver of that executive, and both a signed-in person ([Guards](#guards)) |
 | `/api/v1/freezes` | ALL | Authenticated | The service decides who may place and who may release one ([Freezes](#freezes)) |
+| `/api/v1/budgets` | ALL | Authenticated | Setting and clearing take a signed-in person who may release a freeze of the scope ([Budgets](#budgets)) |
 | `/api/v1/lineages` | ALL | Authenticated | A person sees the lineages that run for them, an admin those of the tenant |
 | `/api/v1/employees` | ALL | Authenticated | Reads return tenant-wide employees and the caller's own. A caller who is no admin creates, changes and retires only its own user-specific employees (`403` on a tenant-wide one). An employee the caller may not see is `404` |
 | `/api/v1/organization` | GET | Authenticated | The employees the caller may see |
@@ -9025,6 +9026,7 @@ then `Warning`), then by `Title`. Every item is returned (no category is capped)
 | `landing_failed` | `Critical` | `mission` | Mission in `LandingFailed` |
 | `failed` | `Warning` | `mission` | Mission in `Failed` |
 | `background_job_failed` | `Warning` | `job` | Latest actionable failed background task attempt within the same tenant, user, kind and name; a new attempt supersedes it |
+| `budget_warning` | `Info` | `budget` | A budget that warns is used up. One notice in its period; it goes when the period ends or the budget is changed or cleared |
 | `selection_blocked` | `Warning` | `mission` | A Pending mission whose latest Enforce-mode captain-selection decision has waited at least 15 minutes for a reason an operator must fix (account identity, capture configuration or failure, candidate limit, or a needed fallback permission). One item per mission; a new decision replaces it. Reserve, quota, cooldown and capacity waits are not listed |
 | `stalled_captain` | `Warning` | `captain` | Captain in `Stalled` |
 | `merge_failed` | `Critical` | `merge_entry` | Merge queue entry in `Failed` |
@@ -9724,6 +9726,37 @@ A role file that cannot be read answers `400` with the line at fault.
 
 ---
 
+### Budgets
+
+A budget (`bdg_` prefix, 2.0.0) is a limit a person set on what an employee, a subtree, a root lineage or the tenant uses in a
+period. There is none by default. See [BUDGETS.md](BUDGETS.md).
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/api/v1/budgets` | Set one. `BudgetRequest`; `201` with a new `Budget`, or `200` when one with the same scope, measure, login, period and action got the new limit |
+| POST | `/api/v1/budgets/enumerate` | One page, newest first. `BudgetEnumerateRequest` (`Scope`, `ScopeId`, `Measure`, dates, order) |
+| GET | `/api/v1/budgets/{id}` | One budget |
+| DELETE | `/api/v1/budgets/{id}` | Clear it; `200` with the `Budget`. A freeze it placed stays |
+
+**`BudgetRequest`:**
+
+| Field | Description |
+|---|---|
+| `Scope` | `Employee`, `Subtree`, `Lineage` (stored on the root) or `Tenant` |
+| `ScopeId` | The employee or lineage. None for `Tenant` |
+| `Measure` | `Tokens`, `Cost` (US dollars) or `Allowance` (percent of a login's window) |
+| `LoginId` | The runtime login, with `Allowance` only |
+| `Period` | `Day`, `Week`, `Month` or `Total` (UTC). With `Allowance`: `FiveHours` or `Week` |
+| `Limit` | Whole tokens, dollars from 0.01, or percent from 1 to 100 |
+| `Action` | `Warn` or `Freeze` |
+| `Reason` | Optional, at most 500 characters |
+
+Every answer carries `Status`: `Used` (null while it cannot be measured), `Limit` (higher than the budget's own after a release
+of its freeze), `Estimated`, `Note`, the period, `Reached`, and `FreezeId` while its freeze is active. Setting and clearing
+answer `403` `PersonOnly` to any token. A budget you may not see is `404`.
+
+---
+
 ### Lineages
 
 A lineage (`lin_` prefix, 2.0.0) is everything one piece of work caused. A person's dispatch opens one, and missions and
@@ -9736,6 +9769,7 @@ fields; a value that a client sends is ignored.
 |---|---|---|
 | POST | `/api/v1/lineages/enumerate` | One page. `LineageEnumerateRequest` |
 | GET | `/api/v1/lineages/{id}` | A `LineageDetail`: the lineage, totals of its root, its missions, the lineages it caused, the freeze that holds it and its guard events |
+| GET | `/api/v1/lineages/{id}/retrospective` | What it took (`LineageRetrospective`). Stored when it closes; while it is open it is counted now, with `Final` false |
 | POST | `/api/v1/lineages/{id}/close` | Close it. `409` while work in it is left |
 
 A person sees the lineages that run for them, and an admin those of the tenant. Any other answers `404`. A lineage closes by

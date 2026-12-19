@@ -262,8 +262,8 @@ namespace Armada.Core.Authorization
                 Act(secrets, "LendReveal", "Give a token the right to reveal.", true).Route("PUT /api/v1/credentials/{id}/reveal-scope"),
 
                 // Guards
-                // Budgets come with AG-7.16 and add their routes to this act.
-                Act(guards, "ChangeGuards", "Change guard or budget settings.").Route("PUT /api/v1/guards").Route("DELETE /api/v1/guards/{setting}"),
+                Act(guards, "ChangeGuards", "Change guard settings.").Route("PUT /api/v1/guards").Route("DELETE /api/v1/guards/{setting}"),
+                Act(guards, "ChangeBudget", "Set or clear a budget.").Route("POST /api/v1/budgets").Route("DELETE /api/v1/budgets/{id}"),
                 new PersonOnlyAct(guards, "ReleaseGuardFreeze", "Release the freeze of a guard.") { CheckedIn = nameof(FreezeService) + "." + nameof(FreezeService.SettleAsync) }
                     .Route(answerRoute, Answers("release")).Tool(answerTool, Answers("release")),
                 new PersonOnlyAct(guards, "ExtendLineage", "Give a lineage that a guard froze a higher limit, or close it.") { CheckedIn = nameof(FreezeService) + "." + nameof(FreezeService.SettleAsync) }

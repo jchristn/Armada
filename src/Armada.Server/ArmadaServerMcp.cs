@@ -368,7 +368,8 @@ namespace Armada.Server
                 _Components.Consults,
                 _Components.AgentMessages,
                 _Components.Escalations,
-                _Components.Disputes);
+                _Components.Disputes,
+                _Components.Budgets);
         }
 
         /// <summary>

@@ -547,6 +547,10 @@
             "value": ""
         },
         {
+            "key": "budgetId",
+            "value": ""
+        },
+        {
             "key": "lineageId",
             "value": ""
         },
@@ -13953,6 +13957,27 @@
                     }
                 },
                 {
+                    "name": "Get Lineage Retrospective",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/lineages/{{lineageId}}/retrospective",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "lineages",
+                                "{{lineageId}}",
+                                "retrospective"
+                            ]
+                        },
+                        "description": "What the lineage took. Stored when it closes, counted now while it is open."
+                    }
+                },
+                {
                     "name": "Close Lineage",
                     "request": {
                         "method": "POST",
@@ -14258,6 +14283,121 @@
                 }
             ],
             "description": "Guards (2.0.0): the limits that stop agents from keeping each other busy. See docs/GUARDS.md."
+        },
+        {
+            "name": "Budgets",
+            "item": [
+                {
+                    "name": "Set Budget",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/budgets",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "budgets"
+                            ]
+                        },
+                        "description": "Sets a limit on what the tenant uses in a month, or changes it. Takes a signed-in person. Saves budgetId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"Scope\": \"Tenant\",\n    \"Measure\": \"Cost\",\n    \"Period\": \"Month\",\n    \"Limit\": 200,\n    \"Action\": \"Warn\",\n    \"Reason\": \"Pilot\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.Id) pm.collectionVariables.set('budgetId', body.Id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Enumerate Budgets",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/budgets/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "budgets",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of budgets with how much is used. Empty until a person sets one.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Budget",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/budgets/{{budgetId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "budgets",
+                                "{{budgetId}}"
+                            ]
+                        },
+                        "description": "A budget with how much of it is used."
+                    }
+                },
+                {
+                    "name": "Clear Budget",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/budgets/{{budgetId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "budgets",
+                                "{{budgetId}}"
+                            ]
+                        },
+                        "description": "Removes a budget. A freeze it placed stays until a person releases it."
+                    }
+                }
+            ],
+            "description": "Budgets (2.0.0): limits that people set on tokens, cost or a login's allowance. There is none by default."
         },
         {
             "name": "Hiring",

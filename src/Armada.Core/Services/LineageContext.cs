@@ -54,7 +54,14 @@ namespace Armada.Core.Services
             set => Guard.Turns = value ?? new NoLineageTurns();
         }
 
+        /// <summary>
+        /// Told of every lineage this closes, or null. Armada sets <see cref="LineageCloseHandlers"/>, which tells each handler.
+        /// </summary>
+        public ILineageCloseHandler? CloseHandler { get; set; }
+
+        private readonly string _Header = "[LineageContext] ";
         private readonly DatabaseDriver _Database;
+        private readonly LoggingModule _Logging;
         private readonly Func<DateTime> _UtcNow;
 
         /// <summary>
@@ -68,6 +75,7 @@ namespace Armada.Core.Services
         public LineageContext(DatabaseDriver database, ArmadaSettings settings, LoggingModule logging, Func<DateTime>? utcNow = null)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
+            _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _UtcNow = utcNow ?? (() => DateTime.UtcNow);
             Freezes = new FreezeRegistry(database, logging);
             Guard = new LoopGuard(database, settings, logging, Freezes, _UtcNow);
@@ -357,6 +365,7 @@ namespace Armada.Core.Services
             lineage = await _Database.Lineages.ReadAsync(lineage.Id, token).ConfigureAwait(false) ?? lineage;
             if (closed) LineageTelemetry.Closed(lineage, true);
             Events?.LineageChanged(new LineageChange(lineage));
+            if (closed) await NotifyClosedAsync(lineage, token).ConfigureAwait(false);
             return lineage;
         }
 
@@ -376,6 +385,7 @@ namespace Armada.Core.Services
                 if (!await _Database.Lineages.CloseAsync(lineage.Id, null, token).ConfigureAwait(false)) continue;
                 changed.Add(lineage.Id);
                 LineageTelemetry.Closed(lineage, false);
+                await NotifyClosedAsync(lineage, token).ConfigureAwait(false);
             }
             if (Events != null)
             {
@@ -386,6 +396,21 @@ namespace Armada.Core.Services
                 }
             }
             await Guard.CheckAgesAsync(token).ConfigureAwait(false);
+            await Guard.SweepBudgetsAsync(token).ConfigureAwait(false);
+        }
+
+        private async Task NotifyClosedAsync(Lineage lineage, CancellationToken token)
+        {
+            ILineageCloseHandler? handler = CloseHandler;
+            if (handler == null) return;
+            try
+            {
+                await handler.LineageClosedAsync(lineage, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                _Logging.Warn(_Header + "after closing lineage " + lineage.Id + ": " + ex.Message);
+            }
         }
     }
 }

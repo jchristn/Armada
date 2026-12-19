@@ -232,6 +232,7 @@ namespace Armada.Core.Services
         {
             if (freeze.PlacedBy != FreezePlacerEnum.Guard || freeze.Scope != FreezeScopeEnum.Lineage || freeze.Guard == null)
                 throw new ArgumentException("Limit and CloseLineage are for a lineage that a guard froze. Release this freeze as it is.", nameof(request));
+            if (freeze.Guard == GuardEnum.Budget && request.Limit.HasValue) throw new ArgumentException("A budget placed this freeze, and its limit is the budget itself. Raise the budget, or release the freeze to allow as much again.", nameof(request));
             if (freeze.State != FreezeStateEnum.Active) throw new InvalidOperationException("This freeze was released already.");
             if (!request.Limit.HasValue) return;
             if (request.Action == FreezeReleaseActionEnum.CloseLineage) throw new ArgumentException("Give a Limit to let the lineage go on, or close it. Not both.", nameof(request));
@@ -397,7 +398,7 @@ namespace Armada.Core.Services
         }
 
         // The owner of any employee in the chain, or a member of the office of any executive in it.
-        private async Task<bool> BelongsToAnOfficeAsync(AuthContext caller, List<Employee> chain, CancellationToken token)
+        internal async Task<bool> BelongsToAnOfficeAsync(AuthContext caller, List<Employee> chain, CancellationToken token)
         {
             if (String.IsNullOrEmpty(caller.UserId)) return false;
             if (chain.Any(e => e.OwnerUserId == caller.UserId)) return true;

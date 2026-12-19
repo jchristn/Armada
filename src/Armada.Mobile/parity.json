@@ -1313,6 +1313,14 @@
     },
     {
       "kind": "api",
+      "key": "clearBudget",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "clearCaptainLogin",
       "status": "implemented",
       "mobile": "CaptainFormSheet",
@@ -2273,6 +2281,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateBudgets",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateCliPermissionRules",
       "status": "implemented",
       "mobile": "src/screens/system/CliPermissionsHub.tsx",
@@ -2865,6 +2881,14 @@
     },
     {
       "kind": "api",
+      "key": "getBudget",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getCaptain",
       "status": "implemented",
       "mobile": "src/screens/captains",
@@ -3300,6 +3324,14 @@
       "key": "getLineage",
       "status": "implemented",
       "mobile": "src/screens/operations/LineageDetail.tsx",
+      "workstream": "AG-2.40",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getLineageRetrospective",
+      "status": "planned",
+      "mobile": "",
       "workstream": "AG-2.40",
       "notes": "Lineages and freezes (2.0.0)"
     },
@@ -5366,6 +5398,14 @@
       "mobile": "SignalsList",
       "workstream": "W2.4",
       "notes": "Signals"
+    },
+    {
+      "kind": "api",
+      "key": "setBudget",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-7.26",
+      "notes": "Budgets (2.0.0)"
     },
     {
       "kind": "api",

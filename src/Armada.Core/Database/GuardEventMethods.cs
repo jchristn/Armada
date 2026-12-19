@@ -28,8 +28,8 @@ namespace Armada.Core.Database
         public async Task<GuardEvent> CreateAsync(GuardEvent guardEvent, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(guardEvent);
-            await _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx, "INSERT INTO guard_events (id, tenant_id, guard, action, lineage_id, root_lineage_id, employee_id, freeze_id, limit_value, used_value, detail, subject, other_employee_id, escalation_id, chain, created_utc) "
-                + "VALUES (@id, @tenant_id, @guard, @action, @lineage_id, @root_lineage_id, @employee_id, @freeze_id, @limit_value, @used_value, @detail, @subject, @other_employee_id, @escalation_id, @chain, @created_utc);", cmd =>
+            await _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx, "INSERT INTO guard_events (id, tenant_id, guard, action, lineage_id, root_lineage_id, employee_id, freeze_id, limit_value, used_value, detail, subject, other_employee_id, escalation_id, chain, created_utc, budget_id) "
+                + "VALUES (@id, @tenant_id, @guard, @action, @lineage_id, @root_lineage_id, @employee_id, @freeze_id, @limit_value, @used_value, @detail, @subject, @other_employee_id, @escalation_id, @chain, @created_utc, @budget_id);", cmd =>
             {
                 _Sql.Add(cmd, "@id", guardEvent.Id);
                 _Sql.Add(cmd, "@tenant_id", guardEvent.TenantId);
@@ -47,6 +47,7 @@ namespace Armada.Core.Database
                 _Sql.Add(cmd, "@escalation_id", guardEvent.EscalationId);
                 _Sql.Add(cmd, "@chain", guardEvent.Chain.Count == 0 ? null : JsonSerializer.Serialize(guardEvent.Chain));
                 _Sql.AddDate(cmd, "@created_utc", guardEvent.CreatedUtc);
+                _Sql.Add(cmd, "@budget_id", guardEvent.BudgetId);
             }, token), token).ConfigureAwait(false);
             return guardEvent;
         }
@@ -140,7 +141,8 @@ namespace Armada.Core.Database
                 OtherEmployeeId = BlackBoxSqlDialect.ReadString(reader["other_employee_id"]),
                 EscalationId = BlackBoxSqlDialect.ReadString(reader["escalation_id"]),
                 Chain = ReadChain(BlackBoxSqlDialect.ReadString(reader["chain"])),
-                CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? DateTime.UtcNow
+                CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? DateTime.UtcNow,
+                BudgetId = BlackBoxSqlDialect.ReadString(reader["budget_id"])
             };
         }
     }

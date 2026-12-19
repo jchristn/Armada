@@ -230,7 +230,9 @@ namespace Armada.Onboarding.Admiral
                     MaxExecutives = entitlements.MaxExecutives,
                     MaxShadowReplaysPerDay = entitlements.MaxShadowReplaysPerDay,
                     MaxConcurrentMissions = entitlements.MaxConcurrentMissions,
-                    RetentionDays = entitlements.RetentionDays
+                    RetentionDays = entitlements.RetentionDays,
+                    FindingRetentionDays = entitlements.FindingRetentionDays,
+                    MessageRetentionDays = entitlements.MessageRetentionDays
                 };
                 CoreModels.TenantEntitlements? saved = await CallAsync(() => client.Tenants.SetEntitlementsAsync(tenantId, body, token)).ConfigureAwait(false);
                 if (saved == null) throw new AdmiralGatewayException(502, "The Admiral returned no entitlements.");
@@ -247,6 +249,8 @@ namespace Armada.Onboarding.Admiral
                     MaxShadowReplaysPerDay = saved.MaxShadowReplaysPerDay,
                     MaxConcurrentMissions = saved.MaxConcurrentMissions,
                     RetentionDays = saved.RetentionDays,
+                    FindingRetentionDays = saved.FindingRetentionDays,
+                    MessageRetentionDays = saved.MessageRetentionDays,
                     LastUpdateUtc = saved.LastUpdateUtc
                 };
             }

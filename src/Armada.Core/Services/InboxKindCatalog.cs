@@ -106,7 +106,8 @@ namespace Armada.Core.Services
         public static List<InboxOption> ForGuardFreeze(Freeze freeze)
         {
             ArgumentNullException.ThrowIfNull(freeze);
-            return Find(ForGuard(freeze.Guard))!.Options.Where(o => freeze.Scope == FreezeScopeEnum.Lineage || o.Name == "release").ToList();
+            return Find(ForGuard(freeze.Guard))!.Options
+                .Where(o => o.Name == "release" || freeze.Scope == FreezeScopeEnum.Lineage && (o.Name != "raise_limit" || freeze.Guard != GuardEnum.Budget)).ToList();
         }
 
         #endregion
@@ -211,7 +212,7 @@ namespace Armada.Core.Services
                         new InboxOption { Name = "ignore", Tool = "ignore_model_alert", ItemArgument = "id" }
                     }
                 },
-                new InboxKind { Name = InboxItemKinds.BudgetWarning, Tier = InboxTierEnum.Notice, IdPrefix = Constants.BudgetWarningIdPrefix }
+                new InboxKind { Name = InboxItemKinds.BudgetWarning, Tier = InboxTierEnum.Notice, IdPrefix = Constants.BudgetIdPrefix }
             }.AsReadOnly();
         }
 

@@ -706,6 +706,38 @@
    "auth": "Authenticated"
   },
   {
+   "method": "post",
+   "path": "/api/v1/budgets",
+   "summary": "Set a budget",
+   "tag": "Budgets",
+   "requestType": "BudgetRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/budgets/enumerate",
+   "summary": "Enumerate budgets",
+   "tag": "Budgets",
+   "requestType": "BudgetEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/budgets/{id}",
+   "summary": "Clear a budget",
+   "tag": "Budgets",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/budgets/{id}",
+   "summary": "Get a budget",
+   "tag": "Budgets",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
    "method": "get",
    "path": "/api/v1/captain-selection-decisions/{id}",
    "summary": "Read captain selection detail",
@@ -2661,6 +2693,14 @@
    "method": "post",
    "path": "/api/v1/lineages/{id}/close",
    "summary": "Close a lineage",
+   "tag": "Lineages",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/lineages/{id}/retrospective",
+   "summary": "Get the retrospective of a lineage",
    "tag": "Lineages",
    "requestType": "",
    "auth": "Authenticated"

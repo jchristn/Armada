@@ -105,6 +105,7 @@ namespace Armada.Server
                 RuntimeLogins = _Components.RuntimeLoginAccess,
                 BlackBox = _Components.BlackBox,
                 Containment = _Components.Containment,
+                Budgets = _Components.Budgets,
                 UsageSelectionConfiguration = _Components.UsageSelectionConfiguration,
                 RuntimeLoginsChanged = settings => Armada.Runtimes.Logins.RuntimeLoginHost.Configure(settings, _Components.Settings.DataDirectory),
                 OnWeathertopSettingsChanged = () => _Components.UsagePricing?.Reconfigure(),
@@ -351,6 +352,7 @@ namespace Armada.Server
             new EscalationRoutes(_Components.Escalations, _Components.Disputes, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new GuardRoutes(_Components.Guards, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new FreezeRoutes(_Components.Freezes, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new BudgetRoutes(_Components.Budgets, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new DirectoryRoutes(_Components.Directory, _Components.AgentCards, _Components.TeamConnections, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new OrganizationManifestRoutes(_Components.OrganizationManifests, _Components.OrganizationAdvice, new Armada.Core.Services.Organization.StageResolutionPreviewService(_Components.Database), ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new HiringRoutes(_Components.Hiring, () => _Components.AskActions, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);

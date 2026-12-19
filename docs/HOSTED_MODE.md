@@ -140,6 +140,8 @@ These work in any mode and are what the onboarding service uses. See [REST_API.m
   (live links are closed), and holds the tenant's missions as `TenantSuspended`. A right password on such a tenant
   answers `403` with `AccountState` and `PortalUrl`, so apps can explain it.
 - Entitlements limit users, captains, Harbors, vessels, employees, executives, concurrent missions and retention days.
+  `FindingRetentionDays` and `MessageRetentionDays` keep settled findings and messages between employees for fewer days than
+  the server does; a plan never keeps them longer.
 - Usage, data export (7 days), and purge with a receipt. The Admiral purges a `PendingDeletion` tenant when its date
   passes, checking every 5 minutes.
 
@@ -149,6 +151,12 @@ A [shadow run](RETUNING.md#shadow-runs) runs only on the tenant's own Harbor, ne
 captain that can run read only it is refused with `ShadowUnsupported`. The plan's `MaxShadowReplaysPerDay` counts the
 replays of the last 24 hours (`TenantLimitExceeded`, limit kind `ShadowReplays`). Restoring a retired employee counts
 against `MaxEmployees` like a hire.
+
+## Employees, guards and budgets
+
+- Calls with an employee run's token, messages and consults included, count in the tenant's employee request limit
+  (`EmployeeRequestsPerMinute`) and never use up the limit of its people.
+- A tenant has no budget until one of its people sets one. The host sets none for it. See [BUDGETS.md](BUDGETS.md).
 
 ## Limits
 

@@ -73,12 +73,12 @@ namespace Armada.Server.Mcp
         public string? DecisionId { get; set; }
 
         /// <summary>
-        /// Scope of the freeze (freezes only).
+        /// Scope of the freeze or the budget (freezes and budgets only).
         /// </summary>
         public Armada.Core.Enums.FreezeScopeEnum? Scope { get; set; }
 
         /// <summary>
-        /// Employee or lineage that the freeze is placed on (freezes only).
+        /// Employee or lineage that the freeze or the budget is set on (freezes and budgets only).
         /// </summary>
         public string? ScopeId { get; set; }
 

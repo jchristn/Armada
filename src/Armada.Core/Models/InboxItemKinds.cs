@@ -56,7 +56,7 @@ namespace Armada.Core.Models
         /// <summary>One piece of work has run for longer than its guard allows, and a person says whether it goes on.</summary>
         public const string LineageRenewal = "lineage_renewal";
 
-        /// <summary>A budget is nearly spent.</summary>
+        /// <summary>A budget that only warns is used up. A notice: work goes on and nothing needs an answer.</summary>
         public const string BudgetWarning = "budget_warning";
 
         #endregion

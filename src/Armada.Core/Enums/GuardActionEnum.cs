@@ -62,6 +62,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Freezes the scope that the limit was set on and asks a person.
         /// </summary>
-        FreezeScope
+        FreezeScope,
+
+        /// <summary>
+        /// Puts a notice in Needs You and lets work go on.
+        /// </summary>
+        Warn
     }
 }

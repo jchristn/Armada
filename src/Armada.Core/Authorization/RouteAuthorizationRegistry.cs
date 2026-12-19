@@ -447,6 +447,11 @@ namespace Armada.Core.Authorization
             Add("DELETE", "/api/v1/guards/{setting}", "Guard", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/guards/effective", "Guard", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/guards/events/enumerate", "Guard", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            // BudgetRoutes: BudgetService decides who may set, see and clear one.
+            Add("POST", "/api/v1/budgets", "Budget", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/budgets/enumerate", "Budget", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/budgets/{id}", "Budget", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/budgets/{id}", "Budget", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
             // Hiring (AG-3.1): a person hires as with create employee; approving a hire request runs it as the approver.
             Add("POST", "/api/v1/employees/hire", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/employees/hire/preview", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
@@ -485,6 +490,7 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/disputes/{id}/decide", "Dispute", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/agent-tasks/enumerate", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/agent-tasks/{id}", "AgentTask", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/lineages/{id}/retrospective", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/lineages/{id}/close", "Lineage", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
 
             // ExecutiveRoutes: OfficeService holds a caller to the executives they may talk to, and changes of an office to its owner and admins.

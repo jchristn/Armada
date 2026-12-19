@@ -187,6 +187,9 @@ namespace Armada.Core.Services
                     case InboxItemKinds.ModelAlert:
                         sections.Add(ModelAlertSection(auth, snoozed));
                         break;
+                    case InboxItemKinds.BudgetWarning:
+                        sections.Add(MemorySection(snoozed, kind, t => BudgetWarningsAsync(auth, t)));
+                        break;
                     case InboxItemKinds.SelectionBlocked:
                         sections.Add(SelectionBlockedSection(auth, snoozed));
                         break;
@@ -290,6 +293,34 @@ namespace Armada.Core.Services
                     : new ServerMessage(ServerMessages.InboxJobFailedReasonDetail, "reason", job.ErrorReason))).ToList();
                 return EnumerationResult<InboxItem>.Create(window, items, page.TotalRecords);
             });
+        }
+
+        // A budget gives one notice in its period. It goes when the period ends, when the budget is changed or cleared, or when it
+        // is snoozed. A window of a login starts again when the vendor says so, so its notice stays for the window's length.
+        private async Task<List<InboxItem>> BudgetWarningsAsync(AuthContext auth, CancellationToken token)
+        {
+            DateTime now = DateTime.UtcNow;
+            List<Budget> warned = (await _Database.Budgets.EnumerateAsync(auth.IsAdmin ? null : auth.TenantId ?? Constants.DefaultTenantId, token).ConfigureAwait(false)).Where(b => b.Action == BudgetActionEnum.Warn && b.WarnedUtc != null
+                && b.WarnedUtc >= (b.Measure == BudgetMeasureEnum.Allowance ? now - (b.Period == BudgetPeriodEnum.FiveHours ? TimeSpan.FromHours(5) : TimeSpan.FromDays(7)) : BudgetMeter.CalendarStart(b.Period, now) ?? DateTime.MinValue)).ToList();
+            List<InboxItem> items = new List<InboxItem>();
+            if (warned.Count == 0) return items;
+            LineageContext lineages = new LineageContext(_Database, _Settings ?? new ArmadaSettings(), _Logging);
+            BudgetService budgets = new BudgetService(_Database, _Logging, lineages.Guard.Meter, new FreezeService(_Database, _Logging, lineages));
+            foreach (Budget budget in warned.OrderByDescending(b => b.WarnedUtc).ThenBy(b => b.Id, StringComparer.Ordinal))
+            {
+                if (!await budgets.IsVisibleAsync(auth, budget, token).ConfigureAwait(false)) continue;
+                bool employee = budget.Scope == BudgetScopeEnum.Employee || budget.Scope == BudgetScopeEnum.Subtree;
+                string name = employee ? (await _Database.Employees.ReadAsync(budget.ScopeId!, token).ConfigureAwait(false))?.Name ?? budget.ScopeId!
+                    : budget.ScopeId ?? (await _Database.Tenants.ReadAsync(budget.TenantId, token).ConfigureAwait(false))?.Name ?? budget.TenantId;
+                string detail = budget.Measure == BudgetMeasureEnum.Tokens ? ServerMessages.InboxBudgetTokensDetail : budget.Measure == BudgetMeasureEnum.Cost ? ServerMessages.InboxBudgetCostDetail : ServerMessages.InboxBudgetAllowanceDetail;
+                items.Add(new InboxItem
+                {
+                    Kind = InboxItemKinds.BudgetWarning, Severity = InboxSeverityEnum.Info, EntityName = name, EntityType = "budget", EntityId = budget.Id,
+                    Href = employee ? "/employees/" + Uri.EscapeDataString(budget.ScopeId!) : budget.Scope == BudgetScopeEnum.Lineage ? "/lineages/" + Uri.EscapeDataString(budget.ScopeId!) : "/usage"
+                }.Say(new ServerMessage(ServerMessages.InboxBudgetWarning, "scope", name), new ServerMessage(detail, "limit", budget.Limit.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))));
+            }
+
+            return items;
         }
 
         /// <summary>Minutes an operator-actionable selection wait lasts before it becomes a Needs You item.</summary>

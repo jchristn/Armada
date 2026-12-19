@@ -986,6 +986,7 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `harbors` | `createdAfter`, `createdBefore`, `order`. Counted and paged in the database within the caller's tenant, newest first, ties by id. |
 | `freezes` | `status` (Active/Released), `scope`, `scopeId`, `placedBy` (Person/Manager/Guard), `createdAfter`, `createdBefore`, `order`. Active rows carry `HeldCount` and `RunningCount` |
 | `guard_events` | `guard`, `employeeId`, `lineageId`, `createdAfter`, `createdBefore`, `order`. Each row has its `Chain` |
+| `budgets` | `scope` (Employee/Subtree/Lineage/Tenant), `scopeId`, `createdAfter`, `createdBefore`, `order`. Each row carries `Status` with how much is used. Setting and clearing one is a person's act and has no tool |
 | `lineages` | `status` (Open/Frozen/Closed), `rootKind`, `rootEmployeeId`, `rootLineageId`, `createdAfter`, `createdBefore`, `order`. A person sees the lineages that run for them |
 | `employees` | `status` (Active/Frozen/Retired), `duty`, `parentEmployeeId` (direct reports), `createdAfter`, `createdBefore`, `order`. The caller's scope applies in the database before counting. |
 | `employee_revisions` | `employeeId` (required), `createdAfter`, `createdBefore`, `order`. Newest first. `NotFound` for an employee outside the caller's scope. |
@@ -1088,6 +1089,7 @@ Purely informational events (completions, normal progress) are deliberately excl
 | `landing_failed` | Mission produced work that could not be merged | `Critical` |
 | `failed` | Mission failed | `Warning` |
 | `background_job_failed` | Latest actionable failed attempt of background work; follow `Href` to the related workflow and retry | `Warning` |
+| `budget_warning` | A budget that warns is used up; work goes on | `Info` |
 | `selection_blocked` | Pending mission waiting 15 minutes or more for captain selection for an operator-actionable reason; follow `Href` to the mission's Captain selection section | `Warning` |
 | `merge_failed` | Queued merge failed testing or landing | `Critical` |
 | `deployment_approval` | Deployment waiting for your approval before it runs | `Warning` |

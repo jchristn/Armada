@@ -1952,6 +1952,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | Command | Route | Fields | Body | Who |
 |---|---|---|---|---|
 | `get_lineage` | `GET /api/v1/lineages/{id}` | `id` |  | Authenticated |
+| `get_lineage_retrospective` | `GET /api/v1/lineages/{id}/retrospective` | `id` |  | Authenticated |
 | `close_lineage` | `POST /api/v1/lineages/{id}/close` | `id` |  | Authenticated |
 | `freeze` | `POST /api/v1/freezes` |  | `FreezeRequest` | Authenticated |
 | `preview_freeze` | `POST /api/v1/freezes/preview` |  | `FreezeRequest` | Authenticated |
@@ -1996,6 +1997,15 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 |---|---|---|---|---|
 | `get_dispute` | `GET /api/v1/disputes/{id}` | `id` |  | Authenticated |
 | `decide_dispute` | `POST /api/v1/disputes/{id}/decide` | `id` | `DisputeDecisionRequest` | Authenticated |
+
+
+### Budgets
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `set_budget` | `POST /api/v1/budgets` |  | `BudgetRequest` | Authenticated |
+| `get_budget` | `GET /api/v1/budgets/{id}` | `id` |  | Authenticated |
+| `clear_budget` | `DELETE /api/v1/budgets/{id}` | `id` |  | Authenticated |
 
 ### Directory and cards
 
@@ -2335,6 +2345,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `disputes` | `dispute` | `POST /api/v1/disputes/enumerate` |  |
 | `freezes` | `freeze` | `POST /api/v1/freezes/enumerate` |  |
 | `guard_events` | `guard_event` | `POST /api/v1/guards/events/enumerate` |  |
+| `budgets` | `budget` | `POST /api/v1/budgets/enumerate` |  |
 | `team_connections` | `team_connection`, `connections` | `POST /api/v1/team-connections/enumerate` |  |
 | `trials` | `trial` | `POST /api/v1/trials/enumerate` |  |
 | `employee_templates` | `employee_template` | `POST /api/v1/employee-templates/enumerate` |  |

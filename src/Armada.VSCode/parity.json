@@ -1241,6 +1241,14 @@
     },
     {
       "kind": "api",
+      "key": "clearBudget",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "clearCaptainLogin",
       "status": "implemented",
       "surface": "command:armada.resource.edit",
@@ -2201,6 +2209,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateBudgets",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateCliPermissionRules",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2793,6 +2809,14 @@
     },
     {
       "kind": "api",
+      "key": "getBudget",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Budgets (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getCaptain",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3230,6 +3254,14 @@
       "surface": "view:armadaNav",
       "milestone": "AG-2.41",
       "notes": "Lineages and freezes (2.0.0). Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "api",
+      "key": "getLineageRetrospective",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",
@@ -5262,6 +5294,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Signals"
+    },
+    {
+      "kind": "api",
+      "key": "setBudget",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Budgets (2.0.0)"
     },
     {
       "kind": "api",

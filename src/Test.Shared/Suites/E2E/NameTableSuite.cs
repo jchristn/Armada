@@ -99,11 +99,11 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Lineage")
             {
                 Word = "lineage",
-                Routes = new List<string> { "POST /api/v1/lineages/enumerate", "GET /api/v1/lineages/{id}", "POST /api/v1/lineages/{id}/close" },
+                Routes = new List<string> { "POST /api/v1/lineages/enumerate", "GET /api/v1/lineages/{id}", "GET /api/v1/lineages/{id}/retrospective", "POST /api/v1/lineages/{id}/close" },
                 Tools = new List<string> { "get_lineage" },
-                SocketCommands = new List<string> { "close_lineage" },
+                SocketCommands = new List<string> { "close_lineage", "get_lineage_retrospective" },
                 EntityTypes = new List<string> { "lineages" },
-                Commands = new List<string> { "lineage list", "lineage show" },
+                Commands = new List<string> { "lineage list", "lineage show", "lineage retro" },
                 Client = "LineagesClient",
                 Events = new List<string> { "lineage.changed" },
                 IdPrefix = "lin_"
@@ -187,6 +187,18 @@ namespace Test.Shared.Suites.E2E
                 Client = "GuardsClient",
                 Events = new List<string> { "guard.tripped" },
                 IdPrefix = "gev_"
+            },
+            new NameTableRow("Budget")
+            {
+                Word = "budget",
+                Routes = new List<string> { "POST /api/v1/budgets", "POST /api/v1/budgets/enumerate", "GET /api/v1/budgets/{id}", "DELETE /api/v1/budgets/{id}" },
+                SocketCommands = new List<string> { "set_budget", "get_budget", "clear_budget" },
+                EntityTypes = new List<string> { "budgets" },
+                Commands = new List<string> { "budget list", "budget set", "budget clear" },
+                Client = "BudgetsClient",
+                // Shipped in 1.7.0 for the time budget of a stage, which is another thing; the name stays.
+                Events = new List<string> { "mission.stage_over_budget" },
+                IdPrefix = "bdg_"
             },
             new NameTableRow("Hiring")
             {

@@ -122,6 +122,7 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/employees/{id}/duties"] = "One employee's duties (EmployeeDuties): one entry per DutyEnum value at most",
             ["GET /api/v1/employees/{id}/agent-card"] = "One employee's Agent Card with its overrides and lint; at most 64 overridden skills and a 32 KiB card",
             ["GET /api/v1/employees/{id}/agent-card/lint"] = "One card's findings: at most one per skill and four more",
+            ["GET /api/v1/lineages/{id}/retrospective"] = "One record of counts for one lineage, with the ids of the employees that took part",
             ["GET /api/v1/employees/{id}/skills"] = "One employee's skills, attached (at most 64) and reaching it",
             ["GET /api/v1/voyages/{id}/tree"] = "One voyage's mission tree, at most 1000 missions with TotalMissions and Truncated; the missions page through POST /api/v1/missions/enumerate",
             ["GET /api/v1/vessels/{id}/landing-preview"] = "One preview",

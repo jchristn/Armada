@@ -335,7 +335,7 @@ namespace Armada.Core.Services
             List<string> cited = (request.Evidence ?? new List<string>()).Where(e => !String.IsNullOrWhiteSpace(e)).Select(e => e.Trim()).Distinct().ToList();
             if (cited.Count == 0)
             {
-                Refuse(preview, "EvidenceRequired", "A self-initiated retune must cite evidence: missions (msn_), stage outcomes (sto_) or memories (mem_) of " + target.Name + ".");
+                Refuse(preview, "EvidenceRequired", "A self-initiated retune must cite evidence: missions (msn_), stage outcomes (sto_), memories (mem_) or the retrospectives (rtp_) of lineages that concern " + target.Name + ".");
                 return;
             }
 
@@ -374,6 +374,16 @@ namespace Armada.Core.Services
                 check.Detail = memory.SourceMissionId == null ? "memory" : "memory from mission " + memory.SourceMissionId;
                 missionId = memory.SourceMissionId;
                 if (missionId == null) return check;
+            }
+            else if (id.StartsWith(Constants.RetrospectiveIdPrefix, StringComparison.Ordinal))
+            {
+                check.Kind = "retrospective";
+                LineageRetrospective? retrospective = await _Database.LineageRetrospectives.ReadAsync(id, token).ConfigureAwait(false);
+                if (retrospective == null || !String.Equals(retrospective.TenantId, tenantId, StringComparison.Ordinal)) return check;
+                check.Found = true;
+                check.ConcernsEmployee = retrospective.EmployeeIds.Contains(target.Id);
+                check.Detail = "retrospective of lineage " + retrospective.LineageId;
+                return check;
             }
             else
             {

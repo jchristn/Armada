@@ -106,11 +106,12 @@ namespace Test.Shared.Suites.Services
         private static void GuardRows()
         {
             Dictionary<string, PersonOnlyAct> guards = PersonOnlyActs.Rows.Where(a => a.Area == PersonOnlyAreaEnum.Guards).ToDictionary(a => a.Name);
-            AssertEqual("ChangeGuards,ExtendLineage,ReleaseGuardFreeze", String.Join(",", guards.Keys.OrderBy(k => k, StringComparer.Ordinal)));
+            AssertEqual("ChangeBudget,ChangeGuards,ExtendLineage,ReleaseGuardFreeze", String.Join(",", guards.Keys.OrderBy(k => k, StringComparer.Ordinal)));
             AssertEqual("FreezeService.SettleAsync", guards["ReleaseGuardFreeze"].CheckedIn, "the release is checked where the freeze is read");
             AssertEqual("FreezeService.SettleAsync", guards["ExtendLineage"].CheckedIn, "and so are a higher limit and a close");
             AssertEqual("DELETE /api/v1/guards/{setting},PUT /api/v1/guards", String.Join(",", guards["ChangeGuards"].Operations.Select(o => o.Name).OrderBy(n => n, StringComparer.Ordinal)));
             foreach (PersonOnlyAct act in guards.Values) AssertNull(act.ArrivesWith, act.Name + " exists");
+            AssertEqual("DELETE /api/v1/budgets/{id},POST /api/v1/budgets", String.Join(",", guards["ChangeBudget"].Operations.Select(o => o.Name).OrderBy(n => n, StringComparer.Ordinal)), "both ways to change a budget");
 
             // Guards are written by their own routes. When a settings update can carry them, ChangeGuards needs its operation.
             AssertFalse(typeof(SettingsUpdateRequest).GetProperties().Any(p => p.PropertyType == typeof(GuardSettings) || p.Name.StartsWith("Guard", StringComparison.Ordinal) || p.Name.StartsWith("Budgets", StringComparison.Ordinal)),

@@ -139,6 +139,15 @@ namespace Armada.Server
         /// <summary>The server's freeze service.</summary>
         internal FreezeService Freezes { get; set; } = null!;
 
+        /// <summary>The server's budget service (AG-7.16).</summary>
+        internal BudgetService Budgets { get; set; } = null!;
+
+        /// <summary>Counts what a lineage took (AG-7.13).</summary>
+        internal LineageRetrospectiveService Retrospectives { get; set; } = null!;
+
+        /// <summary>Records with a retention of their own in a tenant's entitlements (AG-7.17).</summary>
+        internal System.Collections.Generic.List<Armada.Core.Services.Interfaces.ITenantRetainedRecords> TenantRetained { get; } = new System.Collections.Generic.List<Armada.Core.Services.Interfaces.ITenantRetainedRecords>();
+
         /// <summary>The directory: employees finding each other (AG-3.9).</summary>
         internal EmployeeDirectoryService Directory { get; set; } = null!;
 

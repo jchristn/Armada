@@ -183,8 +183,12 @@ namespace Armada.Helm
             HelpRow("guard explain [guard]", "What a guard does and how much is used (--employee, --lineage)");
             HelpRow("guard events", "What the guards stopped (--guard, --employee, --lineage)");
             HelpRow("guard set <limit> <value>", "Change a limit (--off, --on, --default, --employee)");
+            HelpRow("budget set <scope> [id]", "Limit what work uses (--tokens, --cost or --allowance; --period; --action)");
+            HelpRow("budget list", "The budgets you set and how much is used");
+            HelpRow("budget clear <id>", "Remove a budget");
             HelpRow("lineage list", "What each piece of work caused");
             HelpRow("lineage show <id>", "Its missions and the freeze that holds it");
+            HelpRow("lineage retro <id>", "What it took, from start to close");
             HelpRow("a2a tasks [id]", "Work managers assigned to their reports (--status, --employee)");
 
             HelpHeading("Runtime logins (armada runtime-login ...)");
@@ -826,6 +830,20 @@ namespace Armada.Helm
                     .WithDescription("List lineages");
                 lineage.AddCommand<LineageShowCommand>("show")
                     .WithDescription("Show a lineage with its missions and the freeze that holds it");
+                lineage.AddCommand<LineageRetroCommand>("retro")
+                    .WithDescription("Show what a lineage took, from start to close");
+            });
+            config.AddBranch("budget", budget =>
+            {
+                budget.SetDescription("Limit what work uses; nothing is limited until you set one");
+                budget.AddCommand<BudgetListCommand>("list")
+                    .WithDescription("List the budgets people set, with how much is used");
+                budget.AddCommand<BudgetSetCommand>("set")
+                    .WithDescription("Set a budget, or change the limit of one that is there")
+                    .WithExample("budget", "set", "tenant", "--cost", "200", "--period", "month", "--action", "warn")
+                    .WithExample("budget", "set", "subtree", "emp_abc123", "--tokens", "5000000", "--period", "week", "--action", "freeze");
+                budget.AddCommand<BudgetClearCommand>("clear")
+                    .WithDescription("Remove a budget");
             });
             config.AddBranch("escalation", escalation =>
             {

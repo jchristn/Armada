@@ -94,7 +94,10 @@ namespace Test.Shared.Suites.Database
             DisputesSchema.Definition,
             MissionWaitsSchema.Definition,
             GuardLimitsSchema.Definition,
-            GuardEventChainSchema.Definition
+            GuardEventChainSchema.Definition,
+            BudgetsSchema.Definition,
+            LineageRetrospectivesSchema.Definition,
+            FeedbackRetentionSchema.Definition
         };
 
         /// <summary>
