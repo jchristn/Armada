@@ -84,7 +84,7 @@ export function IncidentsTab() {
       onRetry={() => void reload()}
       refreshing={refreshing}
       onRefresh={() => void refresh()}
-      search={{ value: search, onChange: setSearch, placeholder: t('Search by title, summary, impact, environment, or ID...') }}
+      search={{ value: search, onChange: setSearch, placeholder: t('Search...') }}
       filters={[
         { key: 'status', label: t('Status'), value: status, onChange: setStatus, options: [{ value: 'all', label: t('All statuses') }, ...valueOptions(INCIDENT_STATUSES, t)] },
         { key: 'severity', label: t('Severity'), value: severity, onChange: setSeverity, options: [{ value: 'all', label: t('All severities') }, ...valueOptions(INCIDENT_SEVERITIES, t)] },
