@@ -123,7 +123,7 @@ export default function ReleaseApprovalCard({ approvalId, vesselName, showReleas
           {alternatives.map((line) => (
             <label key={line.label} className="checkbox-row">
               <input type="radio" name={`${id}-version`} checked={choice === line.label} onChange={() => setChoice(line.label)} />
-              <span><strong>{line.label}</strong> {line.label === approval.proposedVersion && <span className="tag">{t('Proposed')}</span>} {line.reference && <span className="tag">{t(VERSION_BUMP_TEXT[line.reference as keyof typeof VERSION_BUMP_TEXT] ?? line.reference)}</span>} {line.reference && <span className="text-dim">{alternativeText(t, line, approval.currentVersion)}</span>}</span>
+              <span><strong>{line.label}</strong> {line.label === approval.proposedVersion && <span className="tag">{t('Proposed')}</span>} {line.reference && approval.currentVersion && <span className="tag">{t(VERSION_BUMP_TEXT[line.reference as keyof typeof VERSION_BUMP_TEXT] ?? line.reference)}</span>} {line.reference && <span className="text-dim">{alternativeText(t, line, approval.currentVersion)}</span>}</span>
             </label>
           ))}
           <label className="checkbox-row"><input type="radio" name={`${id}-version`} checked={choice === OWN} onChange={() => setChoice(OWN)} /> <span>{t('Another one')}</span></label>

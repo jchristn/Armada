@@ -139,7 +139,8 @@ how close it is to its limits, three findings of the reviewers and the question 
 was wrong, the answer and the check.
 
 Elsewhere: `armada lineage list` and `armada finding list`. On the phone the findings open inside the lineage. In VS Code,
-findings about the open folder are in the **Problems** panel.
+findings about the open folder are in the **Problems** panel: open `~/armada-review/data/git/checkouts/checkout-api` for the
+one in dispute.
 
 ### 10. A release: Delivery > Releases
 
@@ -218,7 +219,7 @@ requests and the values are not theirs, and they cannot release a freeze.
 ### 20. In the terminal
 
 Run `armada tui`. `Ctrl+K` goes anywhere, `?` explains the keys of a screen, and `Ctrl+Q` leaves. Answer something in Needs
-You and see it change in the browser at the same moment.
+You and see it change in the browser at the same moment. Some answers, the first one for example, ask for the password.
 
 ## When something is wrong
 

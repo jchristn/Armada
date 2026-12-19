@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { answerInboxItem, apiErrorMessage, dismissInboxNotices, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, retryMissionLanding } from 'armada-ai-client';
+import { apiErrorMessage, dismissInboxNotices, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, retryMissionLanding } from 'armada-ai-client';
 import { copyToClipboard } from '../components/shared/CopyButton';
 import { blackBoxAskHref, blackBoxAskPrompt, blackBoxAskState, blackBoxErrorStatus } from '../lib/blackbox';
 import type { InboxItem, InboxSeverity } from 'armada-ai-client/types/models';
@@ -16,6 +16,7 @@ import AutoRefreshSelect from '../components/shared/AutoRefreshSelect';
 import { useAutoRefresh } from '../lib/useAutoRefresh';
 import { inboxItemDetail, inboxItemTitle } from '../lib/deploymentApprovalLabel';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
+import { ErrorState } from '../components/shared/StateBlocks';
 import { CLI_PERMISSION_EVENT_PREFIX } from '../lib/cliPermissions';
 import PendingApprovals, { isCardItem } from '../components/approvals/PendingApprovals';
 import CliPermissionCountdown from '../components/cliPermissions/CliPermissionCountdown';
@@ -25,6 +26,9 @@ import ModelAlertActions from '../components/ModelAlertActions';
 import { DELIVERY_KIND_TEXT, DELIVERY_TIERS } from '../lib/deliveryPreferences';
 import AnsweredItemNote from '../components/inbox/AnsweredItemNote';
 import FeedbackItemCard, { isFeedbackItem } from '../components/inbox/FeedbackItemCard';
+import AnsweredElsewhere from '../components/inbox/AnsweredElsewhere';
+import { useAnsweredElsewhere } from '../components/inbox/useAnsweredElsewhere';
+import InboxAnswers from '../components/inbox/InboxAnswers';
 import InboxGroup from '../components/inbox/InboxGroup';
 import { FEEDBACK_EVENT_PREFIXES } from '../lib/feedback';
 import { APPROVAL_KINDS, INBOX_KINDS, inboxActionLabel, groupInbox, inboxItemKey, NOTICE_KINDS, splitInboxTiers } from '../lib/inboxKinds';
@@ -36,6 +40,9 @@ function severityColor(severity: InboxSeverity): string {
   return 'var(--text-dim)';
 }
 
+/** The retry of a landing has a button of its own here, with what it does in its tip. */
+const RETRY = ['retry_landing'];
+
 /** Unread alerts previewed under Recent alerts; the rest are in the notification panel. */
 const RECENT_ALERT_LIMIT = 8;
 
@@ -46,9 +53,15 @@ export default function Inbox() {
   const [items, setItems] = useState<InboxItem[]>([]);
   // The first load has finished; until then the counts are unknown (not 0). Refreshes keep the shown values.
   const [loaded, setLoaded] = useState(false);
+  // A read that worked once. Without it an empty list means that nobody knows, not that nothing waits.
+  const [known, setKnown] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  // What an answer or a retry ran into. A refresh of the list leaves it: only the person closes it.
   const [error, setError] = useState('');
-  // The item whose answer is on its way, so it is not sent twice.
-  const [answering, setAnswering] = useState<string | null>(null);
+
+  const [retrying, setRetrying] = useState<string | null>(null);
+
+  const { elsewhere, noteList, settledHere, dismiss: dismissElsewhere } = useAnsweredElsewhere();
 
   // A short preview of the newest unread alerts; the heading always says how many there are in total.
   const allUnreadAlerts = useMemo(() => notifications.filter((n) => !n.read), [notifications]);
@@ -58,9 +71,11 @@ export default function Inbox() {
     try {
       const result = await getInbox();
       setItems(result || []);
-      setError('');
+      noteList(result || []);
+      setKnown(true);
+      setLoadError('');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('Failed to load inbox.'));
+      setLoadError(apiErrorMessage(err, t('Failed to load inbox.')));
     } finally {
       setLoaded(true);
     }
@@ -98,7 +113,8 @@ export default function Inbox() {
 
   // The card that was answered goes away with the button that had the focus: go on at the top of what is left.
   const listRef = useRef<HTMLDivElement>(null);
-  async function acted() {
+  async function acted(settled: InboxItem[]) {
+    settledHere(settled);
     await load();
     window.setTimeout(() => {
       if (document.activeElement && document.activeElement !== document.body) return;
@@ -118,26 +134,15 @@ export default function Inbox() {
   // A failed landing (often the host blocking it: a dirty checkout, a held lock) is fixed outside Armada and then
   // retried, so the inbox offers the retry directly.
   async function retryLanding(missionId: string) {
+    setRetrying(missionId);
     try {
       await retryMissionLanding(missionId);
       pushToast('success', t('Landing succeeded! Mission status updated.'));
     } catch (err: unknown) {
       setError(apiErrorMessage(err, t('Landing failed.')));
     }
-    void load();
-  }
-
-  // What a wake raised holds its standing order until a person answers: resume puts it back on its schedule, pause stops it.
-  async function answerWake(item: InboxItem, option: 'resume' | 'pause') {
-    setAnswering(item.id ?? null);
-    try {
-      await answerInboxItem(item.id as string, { option });
-      pushToast('success', t('Answered "{{title}}".', { title: inboxItemTitle(t, item) }));
-    } catch (err: unknown) {
-      setError(apiErrorMessage(err, t('The answer could not be sent.')));
-    }
-    setAnswering(null);
-    void load();
+    await load();
+    setRetrying(null);
   }
 
   // Failed missions have a black box entry: copy its brief as Markdown for a coding agent, copy the entry as JSON, or ask Armada about it.
@@ -215,10 +220,11 @@ export default function Inbox() {
               <button
                 type="button"
                 className="btn btn-sm btn-primary"
+                disabled={retrying === item.entityId}
                 onClick={(e) => { e.stopPropagation(); void retryLanding(item.entityId as string); }}
                 title={t('Rebase the mission branch onto its target branch and land it using the vessel\'s landing mode (merge, pull request or merge queue).')}
               >
-                {t('Retry Landing')}
+                {retrying === item.entityId ? t('Landing...') : t('Retry Landing')}
               </button>
             )}
             {(item.kind === INBOX_KINDS.failed || item.kind === INBOX_KINDS.landingFailed) && item.entityId && (
@@ -249,28 +255,7 @@ export default function Inbox() {
                 </button>
               </>
             )}
-            {item.kind === INBOX_KINDS.wakeAttention && item.id && (
-              <>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-primary"
-                  disabled={answering === item.id}
-                  onClick={(e) => { e.stopPropagation(); void answerWake(item, 'resume'); }}
-                  title={t('The order goes back to its schedule.')}
-                >
-                  {t('Resume the order')}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  disabled={answering === item.id}
-                  onClick={(e) => { e.stopPropagation(); void answerWake(item, 'pause'); }}
-                  title={t('The order stops waking until someone resumes it.')}
-                >
-                  {t('Pause the order')}
-                </button>
-              </>
-            )}
+            <InboxAnswers item={item} own={RETRY} onSent={(sent) => settledHere([sent])} onError={setError} onAnswered={() => { void load(); }} />
             {(item.kind === INBOX_KINDS.backgroundJobFailed || item.kind === INBOX_KINDS.keyExpiry || item.kind === INBOX_KINDS.propagationLeft) && (
               <button type="button" className="btn btn-sm" onClick={(e) => { e.stopPropagation(); navigate(item.href); }} title={t('Click to open the page where you can act on this item.')}>
                 {inboxActionLabel(t, item)}
@@ -298,12 +283,12 @@ export default function Inbox() {
   // Several items of one kind from one piece of work stand under one line.
   function renderList(list: InboxItem[], render: (item: InboxItem, index: number) => ReactNode, openGroups = false) {
     return groupInbox(list).map((group, index) => (group.length === 1 ? render(group[0], index) : (
-      <InboxGroup key={group[0].groupKey} items={group} open={openGroups || group.some(isWanted)} onChanged={() => { void acted(); }}>{group.map(render)}</InboxGroup>
+      <InboxGroup key={group[0].groupKey} items={group} open={openGroups || group.some(isWanted)} onChanged={() => { void acted(group); }}>{group.map(render)}</InboxGroup>
     )));
   }
 
   function renderDecision(item: InboxItem, index: number) {
-    if (isFeedbackItem(item)) return <FeedbackItemCard key={inboxItemKey(item, index)} item={item} highlighted={isWanted(item)} onChanged={() => { void acted(); }} />;
+    if (isFeedbackItem(item)) return <FeedbackItemCard key={inboxItemKey(item, index)} item={item} highlighted={isWanted(item)} onChanged={() => { void acted([item]); }} />;
     return renderItem(item, index);
   }
 
@@ -326,23 +311,24 @@ export default function Inbox() {
       />
 
       <ErrorModal error={error} onClose={() => setError('')} />
+      {loadError && <ErrorState message={loadError} onRetry={() => void load()} />}
 
       {(tier || kindText) && <p className="alert alert-info" role="note">{t('Only: {{name}}', { name: [tier && t(tier.label), kindText && t(kindText)].filter(Boolean).join(', ') })} <button type="button" className="btn btn-sm" onClick={showAll}>{t('Show all')}</button></p>}
 
-      {wanted && loaded && !error && !wantedHere && <AnsweredItemNote itemId={wanted} />}
+      {wanted && known && !loadError && !wantedHere && <AnsweredItemNote itemId={wanted} />}
 
       <div className="playbook-overview-grid">
         <div className="card playbook-overview-card">
           <span title={t('Everything waiting on a decision or intervention from you.')}>{t('Total')}</span>
-          <strong><LoadingValue loading={!loaded}>{listed.length}</LoadingValue></strong>
+          <strong><LoadingValue loading={!loaded}>{known ? listed.length : '-'}</LoadingValue></strong>
         </div>
         <div className="card playbook-overview-card">
           <span title={t('Items blocking work now, such as a failed landing or merge, or an overdue review.')}>{t('Critical')}</span>
-          <strong style={{ color: severityColor('Critical') }}><LoadingValue loading={!loaded}>{counts.critical}</LoadingValue></strong>
+          <strong style={{ color: severityColor('Critical') }}><LoadingValue loading={!loaded}>{known ? counts.critical : '-'}</LoadingValue></strong>
         </div>
         <div className="card playbook-overview-card">
           <span title={t('Items that need attention soon, such as a failed mission, a stalled captain or a review waiting for you.')}>{t('Warning')}</span>
-          <strong style={{ color: severityColor('Warning') }}><LoadingValue loading={!loaded}>{counts.warning}</LoadingValue></strong>
+          <strong style={{ color: severityColor('Warning') }}><LoadingValue loading={!loaded}>{known ? counts.warning : '-'}</LoadingValue></strong>
         </div>
         <div className="card playbook-overview-card">
           <span title={t('Dashboard notifications you have not read yet. They are kept in this browser only.')}>{t('Unread alerts')}</span>
@@ -350,9 +336,11 @@ export default function Inbox() {
         </div>
       </div>
 
+      <AnsweredElsewhere items={elsewhere} onDismiss={dismissElsewhere} />
+
       <div ref={listRef}>
-      {!loaded ? (
-        <LoadingIndicator compact label={t('Loading...')} />
+      {!known ? (
+        !loaded && <LoadingIndicator compact label={t('Loading...')} />
       ) : listed.length === 0 && items.length > 0 ? (
         <div className="playbook-empty-state"><span>{t('Nothing matches this filter.')}</span></div>
       ) : listed.length === 0 ? (
@@ -366,7 +354,7 @@ export default function Inbox() {
             <section aria-label={t('Waiting for your approval')} style={{ marginBottom: '1rem' }}>
               <h2 tabIndex={-1} data-inbox-heading style={{ fontSize: '1rem', margin: '0 0 0.5rem' }} title={t('Requests that cannot continue until you approve or deny them, such as review gates, deployments and captain tool permissions.')}>{t('Waiting for your approval')} ({approvals.length})</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                {cards.length > 0 && <PendingApprovals items={cards} onChanged={() => { void acted(); }} />}
+                {cards.length > 0 && <PendingApprovals items={cards} onChanged={(item) => { void acted([item]); }} />}
                 {renderList(approvals.filter((item) => !isCardItem(item)), renderDecision, true)}
               </div>
             </section>

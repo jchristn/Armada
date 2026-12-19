@@ -50,6 +50,7 @@ The exact reason an act was refused. A program that can act on the reason reads 
 | Code | When it is sent | What to do |
 |---|---|---|
 | `AccountHeld` | Somebody outside the tenant changed the account of this administrator, which may not reveal or lend yet. The message says from when. | Wait, or ask another administrator of the tenant. |
+| `AlreadyAnswered` | Somebody, or the same person on another device, answered the item first. The answer names who, what and when. | Nothing. Your answer was not saved; the first one counts. |
 | `AuthorityNotHeld` | A trigger may name only authority its employee holds. | Grant the authority to the employee first, or leave it out. |
 | `AuthorityRequired` | The act is outside the authority of the employee. | Ask one of the approvers the answer names. |
 | `BadSignature` | The delivery to a trigger is not signed with its secret, or the signed time is more than 300 seconds off. | Sign the exact body with the trigger's secret and the current time; see docs/TRIGGERS.md. |

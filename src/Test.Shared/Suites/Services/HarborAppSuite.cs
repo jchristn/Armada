@@ -452,6 +452,26 @@ namespace Test.Shared.Suites.Services
 
                 AssertTrue(refused, "a file that is not one of its backups is refused");
                 AssertEqual("{ \"v\": 1 }", File.ReadAllText(file), "and nothing changed");
+
+                File.WriteAllText(file, "{ \"v\": 4, }}");
+                AssertEqual("{ \"v\": 3 }", SettingsFileStore.ReadNewestReadable(file, text => !text.Contains("}}", StringComparison.Ordinal)), "a broken hand edit gives the newest version that can be read");
+                AssertTrue(SettingsFileStore.TryRead<List<string>>(file, out string? why) == null && !String.IsNullOrEmpty(why), "reading it again gives the reason and no settings");
+                AssertFalse(SettingsFileStore.WriteIfMissing(file, () => File.WriteAllText(file, "{}")), "opening it never writes over the edit");
+                AssertEqual("{ \"v\": 4, }}", File.ReadAllText(file), "the edit is still there");
+            }));
+
+            cases.Add(Case("link_that_cannot_start", "A link that cannot start is reported once; a disconnect is not", TestTags.Negative, () =>
+            {
+                List<string> told = new List<string>();
+                HarborLinkRun.RunAsync(token => throw new InvalidOperationException("no vault"), ex => told.Add(ex.Message), CancellationToken.None).GetAwaiter().GetResult();
+                using (CancellationTokenSource disconnect = new CancellationTokenSource())
+                {
+                    Task run = HarborLinkRun.RunAsync(token => Task.Delay(Timeout.Infinite, token), ex => told.Add(ex.Message), disconnect.Token);
+                    disconnect.Cancel();
+                    run.GetAwaiter().GetResult();
+                }
+
+                AssertEqual("no vault", String.Join(",", told));
             }));
 
             return new TestSuiteDescriptor(

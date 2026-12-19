@@ -25,7 +25,7 @@ const LINEAGE = {
 const DETAIL = {
   lineage: LINEAGE, rootTotals: { lineages: 2, turns: 1, missions: 3, highestHop: 1, greatestDepth: 1, work: 4 }, hold: null,
   missions: [{ id: 'msn_1', title: 'Fix the build', status: 'Complete', employeeId: 'emp_1', voyageId: null, hop: 1, depth: 1, createdUtc: '2026-12-18T09:30:00Z' }],
-  caused: [{ ...LINEAGE, id: 'lin_2', causedByLineageId: 'lin_1', createdUtc: '2026-12-18T09:45:00Z' }],
+  caused: [{ ...LINEAGE, id: 'lin_2', title: 'Repair the refund export', causedByLineageId: 'lin_1', createdUtc: '2026-12-18T09:45:00Z' }],
   guardEvents: [],
 };
 const open = () => render(<MemoryRouter initialEntries={['/lineages/lin_1']}><Routes><Route path="/lineages/:id" element={<LineageDetail />} /></Routes></MemoryRouter>);
@@ -43,7 +43,7 @@ describe('LineageDetail', () => {
     open();
     expect(await screen.findByRole('link', { name: 'Fix the build' })).toHaveAttribute('href', '/missions/msn_1');
     expect(screen.getByText('3 missions, 1 answer, 2 lineages')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'lin_2' })).toHaveAttribute('href', '/lineages/lin_2');
+    expect(screen.getByRole('link', { name: 'Repair the refund export' })).toHaveAttribute('href', '/lineages/lin_2');
     expect(screen.getByRole('link', { name: 'What employees did here' })).toHaveAttribute('href', '/activity?source=agent-acts&lineage=lin_1');
     expect(screen.getByText('Showing 1 of 3 missions.')).toBeInTheDocument();
     const steps = within(document.querySelector('.lineage-timeline') as HTMLElement).getAllByRole('listitem');

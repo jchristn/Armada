@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { listModelProfiles } from 'armada-ai-client';
 import { servedContextLabel } from '@dashboard/lib/modelProfiles';
@@ -6,6 +6,7 @@ import type { ModelProfile } from 'armada-ai-client/types/models';
 import { useSplitSelection } from '../../components/app/useSplitSelection';
 import { PagedList } from '../../components/app/PagedList';
 import { EmptyState, ListRow, SearchField, SplitView, StatusBadge } from '../../components/ui';
+import { useDebounced } from '../../data/useDebounced';
 import { usePagedList } from '../../data/usePagedList';
 import { useLocale } from '../../i18n/LocaleContext';
 import { spacing } from '../../theme/typography';
@@ -20,13 +21,6 @@ export function modelProfileName(p: Pick<ModelProfile, 'id' | 'identity'>): stri
   return where ? `${model} (${where})` : model;
 }
 
-/** Pure: profiles whose model, provider, or runtime contains the search text. */
-export function filterModelProfiles(profiles: ModelProfile[], search: string): ModelProfile[] {
-  const term = search.trim().toLowerCase();
-  if (!term) return profiles;
-  return profiles.filter(p => [p.identity.model, p.identity.provider, p.identity.runtime].some(v => (v ?? '').toLowerCase().includes(term)));
-}
-
 /**
  * The Model Profiles tab of the Captains hub (the dashboard's CaptainsHub `?tab=profiles`): every model as served,
  * read-only on mobile, with the profile detail beside the list on tablets; phones push /model-profiles/:id.
@@ -35,22 +29,21 @@ export function ModelProfilesTab() {
   const { t } = useLocale();
   const selection = useSplitSelection(profileRoute);
   const [search, setSearch] = useState('');
+  const wanted = useDebounced(search.trim());
   const list = usePagedList(
-    (page) => listModelProfiles(page),
+    (page) => listModelProfiles({ ...page, model: wanted || undefined }),
     (p: ModelProfile) => p.id,
-    [],
+    [wanted],
     25,
     t('Failed to load model profiles.'),
   );
-  const shown = useMemo(() => filterModelProfiles(list.items, search), [list.items, search]);
-  const state = useMemo(() => ({ ...list, items: shown }), [list, shown]);
   const master = (
     <View style={styles.fill} testID="model-profiles-list">
       <PagedList
-        state={state}
+        state={list}
         header={<View style={styles.header}><SearchField value={search} onChangeText={setSearch} placeholder={t('Search models')} clearLabel={t('Clear')} testID="model-profile-search" /></View>}
         keyExtractor={(p) => p.id}
-        emptyTitle={list.items.length > 0 ? t('No model profiles match the current filters.') : t('No model profiles found.')}
+        emptyTitle={wanted ? t('No model profiles match the current filters.') : t('No model profiles found.')}
         loadingLabel={t('Loading...')}
         testID="model-profiles"
         renderItem={({ item }) => {

@@ -67,7 +67,7 @@ namespace Test.Shared.Suites.Tui
                             for (int i = 0; i < 40; i++)
                             {
                                 string current = host.Screen();
-                                foreach (string section in new string[] { "Jobs over time", "Slots", "Link", "Launch speed", "ClaudeCode", "Tokens" })
+                                foreach (string section in new string[] { "Jobs over time", "Slots", "Link", "Launch speed", "Claude Code", "Tokens" })
                                 {
                                     if (current.Contains(section, StringComparison.Ordinal)) seen.Add(section);
                                 }

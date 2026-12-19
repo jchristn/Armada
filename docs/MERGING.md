@@ -87,7 +87,7 @@ Because each entry (or batch) is landed before the next one starts, the next ent
 
 ---
 
-## Best Practices
+## Working with the queue
 
 - **One branch per entry.** Each merge queue entry corresponds to a single feature branch being merged into a target branch.
 - **Keep test commands fast.** Tests run synchronously per entry, blocking subsequent entries in the same group. Long tests slow down the entire group's queue throughput.

@@ -178,6 +178,14 @@ namespace Armada.Core.Database.Interfaces
         Task<long> CountMissionsAsync(string? tenantId, string rootEmployeeId, DateTime sinceUtc, CancellationToken token = default);
 
         /// <summary>
+        /// Fill in the titles of lineages from their first missions.
+        /// </summary>
+        /// <param name="lineages">Lineages to name.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <exception cref="ArgumentNullException">Thrown when lineages is null.</exception>
+        Task ReadTitlesAsync(IReadOnlyCollection<Lineage> lineages, CancellationToken token = default);
+
+        /// <summary>
         /// The newest missions of a lineage.
         /// </summary>
         /// <param name="id">Lineage id.</param>

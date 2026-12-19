@@ -4,6 +4,7 @@ import { StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } 
 import { getHarborMetrics } from 'armada-ai-client';
 import { formatDurationMs } from '@dashboard/lib/fleetActionLabels';
 import { formatBucketLabel, formatTooltipTime } from '@dashboard/lib/missionHistory';
+import { runtimeLabel } from '@dashboard/lib/runtimeLogins';
 import { formatTokens } from '@dashboard/lib/tokenUsage';
 import type { HarborLaunchSpeed, HarborLinkSegmentState, HarborMetrics, HarborMetricsRange } from 'armada-ai-client/types/models';
 import { FieldCard } from '../../components/resource/DetailParts';
@@ -250,7 +251,7 @@ function LaunchSpeedRow({ row }: { row: HarborLaunchSpeed }) {
   const runtime = `${t('Runtime')}: ${ms(row.durationMedianMs)} / ${ms(row.durationP95Ms)}`;
   // The spoken label carries every visible line, then what the "a / b" pairs mean.
   // The server aggregates runtimes past its limit into one Other entry (runtimeCount says how many).
-  const name = row.isOther ? `${t('Other')} (${row.runtimeCount ?? 0})` : row.runtime;
+  const name = row.isOther ? `${t('Other')} (${row.runtimeCount ?? 0})` : runtimeLabel(row.runtime);
   const label = `${name}, ${jobs}. ${firstOutput}. ${runtime}. ${t('Median / p95')}.`;
   return (
     <View style={[styles.speedRow, { borderColor: colors.border }]} accessible accessibilityLabel={label} testID={`harbor-speed-${row.runtime}`}>

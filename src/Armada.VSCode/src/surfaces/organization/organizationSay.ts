@@ -12,6 +12,7 @@ import { permissionName } from '@dashboard/lib/approvals';
 import { fieldLines, fieldText, type ChangedLine } from '@dashboard/lib/definitionDiff';
 import { t, tf } from '../../i18n';
 import { SAY_TEXT } from './organizationText';
+import { showReadOnlyText } from '../readOnlyText';
 
 /** A permission's name ("Merge finished work"), or the server's word for one this build does not know. */
 export function permission(kind: string | null | undefined): string {
@@ -68,8 +69,7 @@ export function retireConfirmation(preview: RetirePreview): { message: string; d
 
 /** Opens text as a Markdown document in the active column. */
 export async function showMarkdown(content: string): Promise<void> {
-  const document = await vscode.workspace.openTextDocument({ language: 'markdown', content });
-  await vscode.window.showTextDocument(document, { preview: true, viewColumn: vscode.ViewColumn.Active });
+  await showReadOnlyText(content, 'markdown', { preview: true, viewColumn: vscode.ViewColumn.Active });
 }
 
 /** Names by id of the people and employees that may have changed a definition. */

@@ -36,6 +36,7 @@ import PageHeader from '../components/shared/PageHeader';
 import { ErrorState } from '../components/shared/StateBlocks';
 import StatusBadge from '../components/shared/StatusBadge';
 import { buildIncidentPrompt, INCIDENT_SEVERITIES, INCIDENT_STATUSES, toInputDateTime, toUtcValue } from '../lib/deliveryForms';
+import { canRollBackDeployment } from '../lib/deploymentActs';
 import { openPlanningConversation } from '../lib/planningConversation';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 
@@ -413,7 +414,7 @@ export default function IncidentDetail() {
             {!createMode && (
               <button className="btn btn-sm" onClick={handleRunbook} title={t('Go to Runbooks to start a response runbook prefilled with this incident, its deployment, and environment.')}>{t('Runbook')}</button>
             )}
-            {!createMode && incident?.deploymentId && (
+            {!createMode && incident?.deploymentId && canRollBackDeployment(deployments.find((d) => d.id === incident.deploymentId)?.status) && (
               <button className="btn btn-sm" onClick={handleRollback} title={t('Run the linked deployment\'s rollback command now and mark this incident RolledBack. Asks for confirmation first.')}>{t('Rollback Deployment')}</button>
             )}
             {!createMode && incident?.deploymentId && (

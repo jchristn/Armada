@@ -1228,6 +1228,8 @@ namespace Armada.Helm
                     .WithDescription("Stop the Admiral server");
                 server.AddCommand<ServerRestartCommand>("restart")
                     .WithDescription("Restart the Admiral server");
+                server.AddCommand<ServerResetAdminCommand>("reset-admin")
+                    .WithDescription("Give an administrator who lost the password a one-time sign-in code, on the Admiral's computer");
             });
 
             config.AddBranch("config", cfg =>

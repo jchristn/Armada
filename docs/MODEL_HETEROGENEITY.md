@@ -135,7 +135,7 @@ how to find out which ones matter.
 | D2 | **Tooling bugs.** The Mux BOM bug, a repository that tracks a generated file, a Codex sandbox that cannot run `dotnet`. | These hit every model but count against whichever model was running. |
 | D3 | **Orchestration bugs.** A duplicate relaunch on the same dock, a stage-check timeout shorter than the test run, an exit -1 reported as a restart (see `DECISIONS.md`). | Failures are recorded against the model, and its scorecard is wrong. |
 
-#### CLI runtime audit for open-model failure modes (RS-7.12)
+#### CLI runtime audit for open-model failure modes
 
 The API endpoint runtime absorbs text tool calls and reasoning leakage itself (RS-7.2, RS-7.6). Mux, OpenCode and pi
 run the model inside their own CLI, so Armada sees only the CLI's events and final message. Each gap and what was done:
@@ -144,7 +144,7 @@ run the model inside their own CLI, so Armada sees only the CLI's events and fin
 |---|---|---|
 | Reasoning in the final message: a complete `<think>` block, a bare `</think>` from a Qwen3-style template, or an unclosed block | Mux, OpenCode, pi (and Gemini, Cursor) | Fixed. `ReasoningText.Strip` runs on every final message Armada writes (`MuxRuntime.WriteFinalMessageIfMissing`) and on the file Mux writes itself. A tag quoted in backticks or in the middle of a line is kept. pi and OpenCode already keep their separate thinking and `reasoning` parts out of the reply. |
 | The final message held raw JSON events, including `reasoning` and `error` events, because OpenCode was read as plain text although it runs with `--format json` | OpenCode | Fixed. `OpenCodeFinalMessage` rebuilds the reply from the `text` events after the last tool call. |
-| A failed model call is an `error` event on stdout, which never reached `RuntimeProviderErrorParser` (only stderr was read) | OpenCode | Fixed. `RuntimeProviderErrorParser.TryParseOpenCodeJsonLine` reads the status, an open-model message (RS-5.3) or the event's type; exit 0 after an unrecovered error event is a failure. |
+| A failed model call is an `error` event on stdout, which never reached `RuntimeProviderErrorParser` (only stderr was read) | OpenCode | Fixed. `RuntimeProviderErrorParser.TryParseOpenCodeJsonLine` reads the status, an open-model message or the event's type; exit 0 after an unrecovered error event is a failure. |
 | `--dir` is rejected by OpenCode 2 (`Unrecognized flag: --dir`), so every launch failed | OpenCode | Fixed. The flag is dropped; the process already starts in the dock. |
 | `--variant` is rejected by OpenCode 2 (the variant moved to a `provider/model#variant` suffix) | OpenCode | Documented. Needs CLI version detection; leave reasoning effort Off for an OpenCode 2 captain. |
 | A text tool call (`<tool_call>`, `<function=...>`, fenced JSON) ends the run as the final message | Mux, OpenCode, pi | Documented. The CLI owns the tool loop and its session is gone when Armada reads the reply, so Armada cannot execute the call. The stage then lacks its completion line and goes through contract repair, retry or tier-up; prefer the API endpoint runtime for a model that does this often. |
@@ -161,7 +161,7 @@ run the model inside their own CLI, so Armada sees only the CLI's events and fin
 ## Where Armada stands today
 
 This section described the gaps when the design was written. Most of them are closed now, and the table below is
-the state as of 1.5.0, with what 1.7.0 added. What remains open is mostly measurement: the reference gate (RS-10.6)
+the state as of 1.5.0, with what 1.7.0 added. What remains open is mostly measurement: the reference gate
 has to run on real models before anyone can say how much each piece moved the completion rate.
 
 | Area | What exists (1.5.0, and 1.7.0 where noted) | Still open |
@@ -636,16 +636,16 @@ Notes:
   show the same results.
 - `rendering` holds explicit overrides only. Manual values always win; measured results are shown beside them as
   advice.
-- `recovery` (RS-5.5) is the per-model recovery policy: in-place resumes (`MaxRecoveryAttempts`), resumes after an
+- `recovery` is the per-model recovery policy: in-place resumes (`MaxRecoveryAttempts`), resumes after an
   `Unclassified` exit (`UnclassifiedResumeLimit`), the transient outage grace (`TransientOutageGraceMinutes`), Judge
   rework rounds (`JudgeReworkRounds`) and output-contract repairs (`MaxOutputRepairAttempts`). Each value is null unless
   set, and null uses the global setting named in brackets. Judge rework rounds take the larger of the profile and global
   values, so a profile never shortens the FullPipeline rework chain. A single-profile read also returns
   `effectiveRecovery`, the policy in effect. The policy applies to missions run by captains linked to the profile; a
   captain is linked from its stage outcomes, so the override belongs on the profile those outcomes resolve to.
-  `tierUpAfterResumes` (RS-5.6) hands a task or `Unclassified` failure to the employee's ladder after that
+  `tierUpAfterResumes` hands a task or `Unclassified` failure to the employee's ladder after that
   many resumes instead of spending them all; transient outages keep resuming.
-- **Ladder (RS-5.6):** an employee's `Ladder` lists captain classes, lowest rung first, for example
+- **Ladder:** an employee's `Ladder` lists captain classes, lowest rung first, for example
   Qwen3.8, then GPT-6.1, then Opus. A work stage whose captain cannot finish (resumes spent, `Unclassified` after its
   resume, two unparsable tool calls in a row, two iteration-limit stops in a row, repeated no-op completions, or Judge rejections past the rework budget)
   moves on the same branch to the next rung with an eligible captain, up to `MaxTierUps` hops (default 2). With no
@@ -771,7 +771,7 @@ Measure first, then change handoffs and contracts, then prompts, then add profil
    coerced. Plan errors name the JSON path, line and position. A FAIL or NEEDS_REVISION verdict written in prose under a
    Verdict heading is recovered without the `ARMADA` token; a prose PASS is never recovered and goes to format repair.
    Fence tracking resets at the `[...output truncated...]` marker, so a verdict after a truncated fence is still read.
-   Since 1.5.0 (RS-6.4) a format failure that the deterministic repairs above cannot fix gets one format-only turn
+   Since 1.5.0 a format failure that the deterministic repairs above cannot fix gets one format-only turn
    before the stage is rerun: a Judge with no single verdict line, an unsubstantiated PASS, or a block without an
    affected case; a verifier block without an affected case; and an Architect plan that exists but fails the parser or
    the hierarchy check. The Admiral sends the stage's stored output, the contract and the parser's ordered errors to
@@ -785,7 +785,7 @@ Measure first, then change handoffs and contracts, then prompts, then add profil
    plan is never restated from narration, and `MaxOutputRepairAttempts` (or the profile's `OutputRepairAttempts`)
    of 0 turns the format turn off. There is no in-session restatement: no runtime keeps a mission's conversation
    after it exits, so every format turn is a separate call.
-   A Judge PASS must also cite evidence (RS-6.8): a check it ran or at least one file it inspected. A PASS with neither
+   A Judge PASS must also cite evidence: a check it ran or at least one file it inspected. A PASS with neither
    is a format failure with nothing to restate, so it goes straight to the rerun.
    Since 1.5.0 (RS-6.2, RS-6.3, RS-6.7) a captain can submit its plan, verdict or result as typed JSON through
    `armada_submit_plan`, `armada_submit_verdict` or `armada_submit_result` (MCP, and native in the API endpoint
@@ -805,17 +805,17 @@ Measure first, then change handoffs and contracts, then prompts, then add profil
    (`employee.<name>`, `employee.<name>.lean`, `employee.<name>.compact`) for the Worker, Test Engineer, Judge and
    Architect; other employees render Current. Every variant carries no output contract of its own: the one generated
    contract (`StageOutputContract`, see docs/PIPELINES.md) follows it, so Lean no longer states the contract first and
-   last. Selection order (RS-8.3): the voyage captain override's `PromptVariant` for the
+   last. Selection order: the voyage captain override's `PromptVariant` for the
    employee (exact, then `*`), the captain's `promptVariant` runtime option, the captain's model profile
    `Rendering.Template`, then the served context (the endpoint's configured window, else its discovered one, else the
    profile's served context): Compact at or below `promptVariantCompactMaxContextTokens` (default 32768), Lean at or below
    `promptVariantLeanMaxContextTokens` (default 65536; 0 turns either off), then Current. A captain whose context is not
    known (a vendor CLI) keeps Current. The profile's `RepeatContractAtEnd` repeats the output contract at the end of the
    launch prompt, and `MaxFilesPerMission` adds a `## File Limit` section (the smaller of it and the Worker envelope's
-   `maxFiles`) to the instructions of every employee that writes a change (RS-8.2). A passing tool-calling probe records
+   `maxFiles`) to the instructions of every employee that writes a change. A passing tool-calling probe records
    `ProbedToolsAvailable` and `ProbedMcpAvailable` on the profile (a failing one records false); the Worker envelope's
    `requiredTools` reads the administrator's value, else the probed one, and a served window the probe reads becomes the
-   endpoint's discovered context when it configures none (RS-8.1). To compare, run the same
+   endpoint's discovered context when it configures none. To compare, run the same
    captain, packs, run count and seed once per variant, for example `run_battery` with `promptVariant` Current, Lean
    and Compact; the variant is recorded in each run's configuration (and revision), so compare the runs' counts.
 2. If the lean default does not hurt strong models, replace the default instead of forking it.

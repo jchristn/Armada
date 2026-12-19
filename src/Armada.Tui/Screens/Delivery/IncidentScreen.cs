@@ -11,6 +11,7 @@ namespace Armada.Tui.Screens.Delivery
     using Armada.Client.Socket;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Entities;
     using Armada.Tui.Screens.Kit;
@@ -142,7 +143,7 @@ namespace Armada.Tui.Screens.Delivery
             AddAction("plan-hotfix", "Plan Hotfix", () => Armada.Tui.Screens.Operations.PlanConversation.Open(Context, (Entity?.Title ?? "Incident") + " Hotfix", HotfixVessel(), null, Entity == null ? null : "Plan a hotfix for incident " + Entity.Id + ": " + Entity.Title), () => HotfixVessel() != null);
             AddAction("dispatch-hotfix", "Dispatch Hotfix", () => Context.Navigate("/dispatch"), () => HotfixVessel() != null);
             AddAction("runbook", "Runbook", OpenRunbooks, () => Entity != null);
-            AddAction("rollback", "Rollback Deployment", Rollback, () => !String.IsNullOrEmpty(Entity?.DeploymentId));
+            AddAction("rollback", "Rollback Deployment", Rollback, () => _Deployments.Any(d => d.Id == Entity?.DeploymentId && DeploymentActs.CanRollBack(d.Status)));
             AddAction("open-deployment", "Open Deployment", () => { if (Entity?.DeploymentId != null) Context.Navigate("/deployments/" + Entity.DeploymentId); }, () => !String.IsNullOrEmpty(Entity?.DeploymentId));
             AddAction("open-environment", "Open Environment", () => { if (Entity?.EnvironmentId != null) Context.Navigate("/environments/" + Entity.EnvironmentId); }, () => !String.IsNullOrEmpty(Entity?.EnvironmentId));
             AddJsonAction();

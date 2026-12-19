@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
 import { BUTTON_MAX_FONT_SCALE, MIN_TOUCH, radius, spacing, touchSlop, useLargeText } from '../../theme/typography';
 import { AppText } from './AppText';
@@ -20,14 +20,25 @@ export interface SegmentedControlProps<T extends string> {
 /** Labels longer than this get a row of their own at large text sizes. */
 const LONG_SEGMENT_LABEL = 10;
 
+/** What fits beside each other on a phone, in letters of all labels together; a Chinese or Japanese sign takes the room of two. */
+const ROW_LETTERS = 42;
+
+/** Pure: whether the words of a row are too long to stand beside each other on a phone, as many French ones are. */
+export function segmentsWrap(labels: string[], width: number): boolean {
+  const letters = labels.join('').replace(/[\u3000-\u9fff\uff00-\uffef]/g, 'xx').length;
+  return labels.length > 2 && letters * (390 / width) > ROW_LETTERS;
+}
+
 /** A row of mutually exclusive choices (a tab list for screen readers). */
 export function SegmentedControl<T extends string>({ options, value, onChange, label }: SegmentedControlProps<T>) {
   const { colors } = useTheme();
   // At large text sizes the segments wrap two to a row with whole words, instead of shrinking each label to fit
   // (which left some labels tiny next to full-size ones).
-  const large = useLargeText();
+  const largeText = useLargeText();
+  const { width } = useWindowDimensions();
+  const large = largeText || segmentsWrap(options.map((o) => o.label), width);
   // A long single word ("Armada.Proxy") cannot share a half row at large sizes without breaking mid-word.
-  const fullRows = large && options.some((o) => o.label.length > LONG_SEGMENT_LABEL);
+  const fullRows = largeText && options.some((o) => o.label.length > LONG_SEGMENT_LABEL);
   return (
     <View accessibilityRole="tablist" accessibilityLabel={label} style={[styles.row, large ? styles.wrap : null, { backgroundColor: colors.surfaceRaised, borderColor: colors.border }]}>
       {options.map((option) => {

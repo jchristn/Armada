@@ -11,6 +11,7 @@ import type { WorkspaceTreeEntry } from 'armada-ai-client/types/models';
 import { ApiError } from 'armada-ai-client';
 import { describeError } from '../../transport/errors';
 import { t, tf } from '../../i18n';
+import { showReadOnlyText } from '../readOnlyText';
 
 /** URI scheme of vessel workspaces. */
 export const VESSEL_SCHEME = 'armada-vessel';
@@ -203,14 +204,14 @@ export function registerVesselWorkspace(getVesselName: (vesselId: string) => str
     if (!command) return;
     const result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Armada: ${tf('Running "{{command}}"...', { command })}` }, () => api.execWorkspaceCommand(vesselId, command, 120));
     const text = [`$ ${result.command}`, `# ${tf('in {{path}}, exit code {{code}}', { path: result.workingDirectory, code: result.exitCode })}${result.timedOut ? ` (${t('timed out')})` : ''}`, '', result.stdout, result.stderr ? `\n# stderr\n${result.stderr}` : ''].join('\n');
-    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ language: 'shellscript', content: text }), { preview: false });
+    await showReadOnlyText(text, 'shellscript');
   });
   register('armada.vessel.changes', async (arg) => {
     const vesselId = await vesselIdOf(arg, t('Show Vessel Changes'));
     if (!vesselId) return;
     const diff = await api.getWorkspaceDiff(vesselId);
     const text = diff.diff || (diff.error ? `# ${diff.error}` : `# ${t('The vessel\'s checkout has no uncommitted changes.')}`);
-    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ language: 'diff', content: text }), { preview: false });
+    await showReadOnlyText(text, 'diff');
   });
   register('armada.vessel.openTerminal', async (arg) => {
     const vesselId = await vesselIdOf(arg, t('Open Terminal on Host'));

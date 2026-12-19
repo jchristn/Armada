@@ -588,6 +588,11 @@ COALESCE(octet_length(agent_output), 0) AS agent_output_length";
 
         internal static void ApplyEnumerationFilters(EnumerationQuery query, List<string> conditions, SqliteCommand cmd)
         {
+            if (!String.IsNullOrWhiteSpace(query.Search))
+            {
+                conditions.Add(EnumerationSearch.Condition(EnumerationSearch.Missions));
+                cmd.Parameters.AddWithValue(EnumerationSearch.Parameter, EnumerationSearch.Pattern(query.Search));
+            }
             if (query.CreatedAfter.HasValue)
             {
                 conditions.Add("created_utc > @created_after");

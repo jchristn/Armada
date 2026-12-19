@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from .agent_task_fan_out import AgentTaskFanOut
     from .agent_task_kind_enum import AgentTaskKindEnum
     from .agent_task_state_enum import AgentTaskStateEnum
+    from .already_answered_detail import AlreadyAnsweredDetail
     from .api_error_category import ApiErrorCategory
     from .api_error_data import ApiErrorData
     from .api_error_response import ApiErrorResponse
@@ -977,7 +978,9 @@ if TYPE_CHECKING:
     from .mission import Mission
     from .mission_assignment_blocker import MissionAssignmentBlocker
     from .mission_assignment_blocker_input import MissionAssignmentBlockerInput
+    from .mission_assignment_blocker_input_summary_params_type_0 import MissionAssignmentBlockerInputSummaryParamsType0
     from .mission_assignment_blocker_reason_enum import MissionAssignmentBlockerReasonEnum
+    from .mission_assignment_blocker_summary_params_type_0 import MissionAssignmentBlockerSummaryParamsType0
     from .mission_assignment_captain_status import MissionAssignmentCaptainStatus
     from .mission_assignment_captain_status_input import MissionAssignmentCaptainStatusInput
     from .mission_assignment_explanation import MissionAssignmentExplanation
@@ -1958,6 +1961,7 @@ _MODULES = {
     "AgentTaskFanOut": ".agent_task_fan_out",
     "AgentTaskKindEnum": ".agent_task_kind_enum",
     "AgentTaskStateEnum": ".agent_task_state_enum",
+    "AlreadyAnsweredDetail": ".already_answered_detail",
     "ApiErrorCategory": ".api_error_category",
     "ApiErrorData": ".api_error_data",
     "ApiErrorResponse": ".api_error_response",
@@ -2887,7 +2891,9 @@ _MODULES = {
     "Mission": ".mission",
     "MissionAssignmentBlocker": ".mission_assignment_blocker",
     "MissionAssignmentBlockerInput": ".mission_assignment_blocker_input",
+    "MissionAssignmentBlockerInputSummaryParamsType0": ".mission_assignment_blocker_input_summary_params_type_0",
     "MissionAssignmentBlockerReasonEnum": ".mission_assignment_blocker_reason_enum",
+    "MissionAssignmentBlockerSummaryParamsType0": ".mission_assignment_blocker_summary_params_type_0",
     "MissionAssignmentCaptainStatus": ".mission_assignment_captain_status",
     "MissionAssignmentCaptainStatusInput": ".mission_assignment_captain_status_input",
     "MissionAssignmentExplanation": ".mission_assignment_explanation",
@@ -3857,6 +3863,7 @@ __all__ = (
     "AgentTaskFanOut",
     "AgentTaskKindEnum",
     "AgentTaskStateEnum",
+    "AlreadyAnsweredDetail",
     "ApiErrorCategory",
     "ApiErrorData",
     "ApiErrorResponse",
@@ -4786,7 +4793,9 @@ __all__ = (
     "Mission",
     "MissionAssignmentBlocker",
     "MissionAssignmentBlockerInput",
+    "MissionAssignmentBlockerInputSummaryParamsType0",
     "MissionAssignmentBlockerReasonEnum",
+    "MissionAssignmentBlockerSummaryParamsType0",
     "MissionAssignmentCaptainStatus",
     "MissionAssignmentCaptainStatusInput",
     "MissionAssignmentExplanation",

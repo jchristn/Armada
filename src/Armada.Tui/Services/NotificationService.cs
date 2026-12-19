@@ -213,11 +213,11 @@ namespace Armada.Tui.Services
             string name = asset == "Captain" ? (data.Name ?? data.Id ?? "") : (data.Title ?? data.Id ?? "");
             if (asset == "Deployment" && data.DeploymentStatus == DeploymentStatusEnum.PendingApproval)
                 name = DeploymentApprovalLabel.Format(data.EnvironmentName, data.Title, data.Id, (template, args) => _Loc.T(template, args));
-            return PushEntityChange(asset, data.Id ?? "", name, status!, severity);
+            return PushEntityChange(asset, data.Id ?? "", name, status!, severity, RaisesToast(asset, asset == "Captain" ? (data.State ?? data.Status) : data.Status, severity));
         }
 
         /// <summary>
-        /// Record an entity status change (deduplicated per entity and status) and raise a toast.
+        /// Record an entity status change (deduplicated per entity and status), with a toast for what a person must see.
         /// </summary>
         /// <param name="assetType">Asset type.</param>
         /// <param name="id">Entity id.</param>
@@ -230,8 +230,31 @@ namespace Armada.Tui.Services
         }
 
         /// <summary>
-        /// Record an entity status change with an explicit severity (deduplicated per entity and status) and raise a
-        /// toast. <paramref name="status"/> is display text only.
+        /// Whether a state change is shown as a toast, not only in the notification list: a state that waits for someone,
+        /// the end of something a person asked for, and every error. The dashboard uses the same table.
+        /// </summary>
+        /// <param name="assetType">Asset type.</param>
+        /// <param name="status">Status wire value.</param>
+        /// <param name="severity">Severity of the change.</param>
+        /// <returns>True to show a toast.</returns>
+        public static bool RaisesToast(string assetType, string? status, NotificationSeverityEnum severity)
+        {
+            if (severity == NotificationSeverityEnum.Error) return true;
+            switch (assetType)
+            {
+                case "Mission": return status is "Review" or "WaitingForApproval" or "AwaitingAnswer" or "Blocked" or "Failed" or "LandingFailed";
+                case "Voyage": return status is "Complete" or "Failed";
+                case "Captain": return status is "Stalled" or "Quarantined";
+                case "Deployment": return status is "PendingApproval" or "Succeeded" or "VerificationFailed" or "Failed" or "RolledBack";
+                case "Objective": return status is "Completed" or "Blocked";
+                case "Incident": return status is "Open";
+                default: return false;
+            }
+        }
+
+        /// <summary>
+        /// Record an entity status change with an explicit severity (deduplicated per entity and status), with a
+        /// toast for what a person must see. <paramref name="status"/> is display text only.
         /// </summary>
         /// <param name="assetType">Asset type.</param>
         /// <param name="id">Entity id.</param>
@@ -240,6 +263,11 @@ namespace Armada.Tui.Services
         /// <param name="severity">Severity computed from the typed status.</param>
         /// <returns>True when recorded (false for a repeat).</returns>
         public bool PushEntityChange(string assetType, string id, string name, string status, NotificationSeverityEnum severity)
+        {
+            return PushEntityChange(assetType, id, name, status, severity, RaisesToast(assetType, status, severity));
+        }
+
+        private bool PushEntityChange(string assetType, string id, string name, string status, NotificationSeverityEnum severity, bool toast)
         {
             string key = assetType + ":" + id;
             if (_LastSeen.TryGetValue(key, out string? seen) && seen == status) return false;
@@ -254,8 +282,8 @@ namespace Armada.Tui.Services
             entry.Message = assetType + " \"" + truncated + "\" - " + status;
             entry.TimestampUtc = _Clock.UtcNow;
             entry.Route = RouteFor(assetType, id);
-            // A step on the way (assigned, working) is in the history. As a toast, a busy fleet would cover the list under it all day.
-            Add(entry, severity != NotificationSeverityEnum.Info);
+            // A step on the way is in the history. As a toast, a busy fleet would cover the list under it all day.
+            Add(entry, toast);
             return true;
         }
 

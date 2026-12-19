@@ -5,6 +5,11 @@ const HEADER_EDGES = 76;
 /** One button of a header. */
 const HEADER_BUTTON = 48;
 
+/** Whether this many buttons leave the title less than half of a header. */
+export function titleIsCramped(headerWidth: number, buttons: number): boolean {
+  return headerWidth - HEADER_EDGES - buttons * HEADER_BUTTON < headerWidth / 2;
+}
+
 /**
  * Keeps a long title clear of the header's buttons in a browser, where the header does not measure them. The phones'
  * own headers do, so they get nothing.

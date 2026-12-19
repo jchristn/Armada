@@ -59,16 +59,13 @@ code are lost, because they went to the old process, so it is judged by what sti
 - When its process ends after it handed in its result with a submit tool, the stage goes on with that result. Without a result
   it is a process exit, with that allowance.
 
-Upgrading from 1.6.0 starts every counter at 0. 1.6.0 had one shared counter, so a stage that had used its stall
-recoveries could be failed by a single restart; that is gone.
-
 ## Stage time budgets
 
 A stage can carry a **first-response timeout** (how long one model call may take to start answering) and a **stage
 budget** (the wall-clock minutes the stage may run on one captain, across relaunches, not counting time it waits for
 a captain; a reroute or tier-up for time starts the next captain with the full budget). Both
 resolve narrowest first: pipeline stage, employee, captain, model endpoint (first response only), server default. A
-stage with neither set behaves as in 1.6.0. Two first-response timeouts on one captain
+stage with neither set at any level has no such limit. Two first-response timeouts on one captain
 (`FirstResponseTimeoutsPerOverrun`) count as an overrun.
 
 The overrun action decides what happens next:
@@ -185,7 +182,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 | A12 | `CHC.FinishVerificationAsync` | A4 exit 0; health check; restart replay | Verifying | blocking stage check | `StallRecoveryAttempts < MaxRecoveryAttempts` | A5, else A8, else A7 (step `StageCheck`) | `mission.stage_check_started`, `mission.stage_check_stale` |
 | A13 | `CaptainService.TryRecoverAsync` | A5, A11, C2, A14 | Assigned/InProgress/Testing/Review | caller's; Harbor offline waits | `StallRecoveryAttempts++` and `RedispatchAttempts++` on every relaunch | relaunch to InProgress; voyage cancelled: Cancelled; failure: Failed with **no event, no halt, no tier-up** | "Auto-recovery failed ..." (five texts) |
 | A14 | `CaptainService.RetryRelaunchesAwaitingHarborAsync` | health phase "relaunch captains whose Harbor reconnected" | Assigned/InProgress without a process | host lost, then back | `MaxRecoveryAttempts` | A13 | none |
-| A15 | `ARP.RecoverOrphanedMissionAsync` | health phase "orphaned mission recovery" | active, captain moved on | process gone | none | never launched: Pending; gone: WorkProduced held with kind Infra | `mission.orphan_recovered`; "Orphaned agent exit was not verified; stage checks and landing remain outstanding." |
+| A15 | `ARP.RecoverOrphanedMissionAsync` | health phase "orphaned mission recovery" | active, captain moved on | process gone | none | never launched: Pending; gone (2.0.0): what the table says for ProcessExit, so Pending with its dock and branch, held by a freeze, a stronger captain, or Failed | `mission.orphan_recovered`; "Process exits used up (n of m: ...)" |
 | A16 | `AgentLifecycleHandler.RestoreHarborMissionsAsync`, `ReplayRecordedExitAsync` | startup, before listening | Assigned/InProgress on a Harbor dock with a job record | Admiral restart during a Harbor job | none | reattach; an ended job replays its exit into A4 after up to 10 minutes | none |
 | A17 | `AgentLifecycleHandler.HandleAgentProcessExited` | exit event | any | exit with no PID mapping after retries | none | **no action**; A9 is the backstop | log only |
 | A18 | `ARP.FailInterruptedVoyageCreationsAsync` | health phase | Pending missions of a voyage still Building | restart during creation | none | Cancelled; voyage Failed | "Voyage creation did not finish ..." |
@@ -210,7 +207,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 |---|---|---|---|---|---|---|---|
 | D1 | `SCH` landing handoff | completion | WorkProduced with a dock, no dependents | all; MergeQueue must show a durable entry | none | exception: LandingFailed | "Landing handoff failed: ..." |
 | D2 | `MLH.HandleMissionCompleteAsync` | D1, D4b, D10 | WorkProduced (owner checks); review employees have untracked scratch removed | PR: PullRequestOpen; MergeAndPush/LocalMerge: Complete or LandingFailed; no snapshot or branch: stays WorkProduced; MergeQueue: enqueue (failure only logged); None or Harbor without checkout: stays WorkProduced | none | as listed | `mission.completed`, `mission.landing_failed`, `mission.pull_request_open`, `merge_queue.enqueued`, `mission.landing_target_advanced`, `mission.review_scratch_removed`, `mission.landing_deferred` |
-| D3 | `ARP.FlagMissingLandingHandoffsAsync` | health phase "missing landing handoff recovery" | WorkProduced over 5 min, completion not in flight, no review required, **no dependents**, latest stage check non-blocking | **None skipped**; MergeQueue with **any** entry skipped | `MergeQueueRequeueLimit` | D4a or D4b; neither ran: LandingFailed | `mission.landing_handoff_missing` |
+| D3 | `ARP.FlagMissingLandingHandoffsAsync` | health phase "missing landing handoff recovery" | WorkProduced over 5 min, completion not in flight, no review required, **no dependents**, latest stage check non-blocking and of this run | **None skipped**; MergeQueue with a live or Landed entry skipped, with a cancelled latest entry held for a person | `MergeQueueRequeueLimit` | D4a or D4b; neither ran: LandingFailed | `mission.landing_handoff_missing` |
 | D4a | `ARP.RequeueLostMergeHandoffAsync` | D3 | | MergeQueue | requeue events vs limit | new Queued merge entry | `mission.landing_handoff_requeued` |
 | D4b | `ARP.ResumeLostLandingAsync` to `LandingService.RetryLandingAsync` | D3 | | MergeAndPush, LocalMerge, PullRequest | resume events vs limit | D10; "ran" means **Complete only** | `mission.landing_handoff_resumed` |
 | D5 | `ARP.ReconcilePullRequestMissionsAsync` to `MLH.HandleReconcilePullRequestAsync` | health phase | PullRequestOpen, merged | PullRequest | 10 per tick | Complete; Harbor offline skipped | log only |
@@ -239,7 +236,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 
 1. Exit callback (A4), health check (A9) and orphan recovery (A15) can all act on one InProgress mission whose process
    is gone. `TryClaimProcessExitAsync` picks one, but they decide differently: the health check reports exit -1 and
-   requeues, the callback may resume or tier up, orphan recovery holds the work.
+   requeues, the callback may resume or tier up, orphan recovery puts the stage back in the queue (2.0.0).
 2. Startup cleanup (A2) and Harbor restore (A16) are kept apart only by ordering and `IsProcessTracked`; A2 is the only
    caller of A6 that does not claim the exit.
 3. Five paths relaunch the same captain with no process (stall, awaiting relaunch, Harbor back, confirmed stop,
@@ -255,11 +252,12 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 1. A lost landing is handled differently per mode: None is never flagged, MergeQueue is requeued, the others are
    resumed through D10, which counts only Complete as "ran". A PullRequest resume that opens a PR is reported as not
    run; a retry that returns early without writing flags LandingFailed after one attempt.
-2. A MergeQueue mission with any entry is never flagged, so an operator-cancelled entry leaves it WorkProduced forever.
+2. A MergeQueue mission with any entry is never flagged, so an operator-cancelled entry left it WorkProduced forever (closed, see "Changed in 2.0.0").
 3. WorkProduced with any dependent is never landed or flagged; if the dependent is Cancelled or Blocked, or the Judge
    output is not a substantiated PASS, the mission rests in WorkProduced with no event.
-4. Orphan-held WorkProduced (A15) never times out, and D11 can hand its unverified work to the next stage.
-5. A PullRequestOpen mission whose PR was closed without merging, or whose Harbor never returns, stays open forever.
+4. Closed in 2.0.0: orphan recovery (A15) held the work as WorkProduced, and D11 handed it on without any check.
+5. A PullRequestOpen mission whose PR was closed without merging, or whose Harbor never returns, stays open forever
+   (the closed pull request is handled since 2.0.0).
 6. Most Infra landing failures have no automatic path (not rescue-eligible; D7.5 needs the commit on origin), and a
    LandingConflict on a pipeline stage is not rescue-eligible.
 7. Terminal side effects differ: only A7 halts the voyage and quarantines (escalation rules are gone in 2.0.0; an Event trigger on `mission.failed` takes their place); A10 and A11 emit
@@ -349,8 +347,8 @@ Lost landings (D3) use `UnlandedWorkRecovery.DecideLostLanding`: the restart all
 (`MergeQueueRequeueLimit` runs, counted from `mission.landing_handoff_resumed` / `_requeued` events). Each resume or
 requeue spends one Admiral restart; used up, the work is held (LandingFailed, kind Infra, branch kept) with a reason
 naming the cause. A resume that moved the mission out of WorkProduced (a pull request opened) counts as run, and a
-MergeQueue mission whose entries all failed or were cancelled is enqueued again (gaps 1 and 2). Dependents (gap 3),
-orphan holds (gap 4) and the reconcilers in D5 to D11 keep their behavior.
+MergeQueue mission whose entries all failed is enqueued again (gaps 1 and 2; a cancelled entry since 2.0.0 is not). Dependents (gap 3)
+and the reconcilers in D5 to D11 keep their behavior.
 
 `Mission.RedispatchAttempts` is now history (every relaunch and requeue) and no longer a budget. A restart relaunch
 (`ICaptainService.TryRecoverAsync(captain, RecoveryCauseEnum.AdmiralRestart)`) does not spend the captain's
@@ -374,3 +372,22 @@ Closed: 1 and 2 (a lost landing is resumed or requeued in every mode, a resume t
 and a MergeQueue mission whose entries all failed or were cancelled is enqueued again), 8 and 9 (one counter per cause;
 `RedispatchAttempts` is history only), and for stalls part of 10 (a used-up stall allowance tries a stronger captain
 for a work stage first). The others are unchanged in 1.7.0 and are tracked in [BACKLOG.md](BACKLOG.md).
+
+### Changed in 2.0.0
+
+- **A run whose end nobody saw (gap 4).** When an agent process is gone and its captain already works on something
+  else, the stage has no result. It starts again from its branch through the rows for ProcessExit and counts against
+  `MaxProcessExitRecoveries`; its checks run after that run. Nothing is handed on or landed before. The passing check
+  of an earlier run does not count for a lost landing either.
+- **A cancelled merge stays cancelled.** Cancelling a merge entry is a person's answer. The mission becomes
+  LandingFailed with kind OperatorAction, its branch stays, and Needs You says that the work waits. Armada never
+  enqueues it again by itself; Retry landing does, and cancelling the mission ends it. An entry that only failed is
+  still enqueued again. A cancel that comes after the push began is too late: the entry is Landed and the mission Complete.
+- **A remote that does not answer.** When git cannot fetch from or push to the remote of a repository and `ls-remote`
+  gets no answer either, its merge entries stay Queued with the reason, and nothing fails. The queue tries that
+  repository again after 1, 2, 4, 8, 16 and then every 30 minutes; the pause survives a restart, and processing an entry
+  by hand tries at once. After `waiting.managerNoticeMinutes` (60) Needs You shows one item for the repository. A
+  push whose answer was lost is safe to repeat: work that arrived is recognized on the target branch.
+- **A pull request closed without merging (gap 5).** The check of open pull requests moves the mission to LandingFailed
+  with kind OperatorAction and the reason "closed without merging". Retry landing uses the pull request when it was
+  opened again, and opens a new one otherwise. When the git host does not answer, nothing changes.

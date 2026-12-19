@@ -1,44 +1,48 @@
 # Armada mobile store screenshots
 
-Screenshots of the Armada mobile app for the App Store and Google Play listings, captured 2026-12-04 from Release
-builds of version 1.7.0 (commit `9336f1ffd`, `main`). They are the ones attached to the App Store version 1.7.0 and to
-the Google Play store listing.
+Screenshots of the Armada mobile app for the App Store and Google Play listings, captured 2026-12-19 for 2.0.0. They
+are files in the repository only: the images attached in both stores are still those of 1.7.0, until someone uploads
+these.
 
-Every screen is signed in as the non-admin reviewer of a local demo Admiral seeded with `src/Armada.DemoSeed`
-(`docs/DEMO_ADMIRAL.md`). All names, repositories, models and accounts are fictional; the logins are seeded
-`example.com`, `example.org` and `example.net` accounts with nothing behind them. Status bar at 9:41 with a full
-battery. Every PNG is 24-bit with no alpha channel, as both stores require.
+**They are not from a device.** They show the web build of the app (the same screens, drawn by a headless Chromium at
+each device's size and pixel density), so there is no status bar, and fonts and controls can differ a little from iOS
+and Android. The app reached the server through a local HTTPS proxy under the made-up address
+`https://armada.example.com`, so the "Not encrypted" mark of a plain local address does not show. The server is
+saved in the app as "Larkspur". To replace them with
+device captures before submission, use the sizes and slots below.
 
-| Target | Folder | Device | Size | Store slot |
+Every screen is signed in as the admin of the review organization, a VP of Product and its team, which
+`scripts/common/start-review.sh` seeds (`docs/REVIEW_2.0.md`). All names, repositories and accounts are fictional; the
+logins are seeded `example.com`, `example.org` and `example.net` accounts with nothing behind them. Every PNG is
+24-bit with no alpha channel, as both stores require.
+
+| Target | Folder | Viewport and density | Size | Store slot |
 | --- | --- | --- | --- | --- |
-| App Store iPhone 6.9" | `ios-6.9/` | iPhone 18 Pro Max simulator | 1320 x 2868 | `APP_IPHONE_67` |
-| App Store iPad 13" | `ipad-13/` | iPad Pro 13-inch (M5) simulator | 2064 x 2752 | `APP_IPAD_PRO_3GEN_129` |
-| Google Play phone | `android-phone/` | Pixel 9 emulator, display overridden to 1080 x 2160 | 1080 x 2160 | phone screenshots |
-| Google Play tablet | `android-tablet/` | Pixel Tablet emulator, rotated to portrait | 1600 x 2560 | 7-inch and 10-inch tablet screenshots |
+| App Store iPhone 6.9" | `ios-6.9/` | 440 x 956 at 3 | 1320 x 2868 | `APP_IPHONE_67` |
+| App Store iPad 13" | `ipad-13/` | 1032 x 1376 at 2 | 2064 x 2752 | `APP_IPAD_PRO_3GEN_129` |
+| Google Play phone | `android-phone/` | 440 x 880 at 2.4545 | 1080 x 2160 | phone screenshots |
+| Google Play tablet | `android-tablet/` | 800 x 1280 at 2 | 1600 x 2560 | 7-inch and 10-inch tablet screenshots |
 
 | File | Shows |
 | --- | --- |
-| `01-home.png` | Dashboard: system status, captains, missions by status |
-| `02-voyages.png` | Voyages list |
-| `03-voyage-pipeline.png` | A mixed open and frontier voyage: why it is not finished, and its mission tree |
-| `04-mission-attempts.png` | Mission detail, Attempts panel: work moved up from an open model to a frontier model |
-| `05-reliability.png` | Captains hub, Reliability tab: completion, repairs and tier-ups per model and employee |
-| `06-model-profile.png` | The open model's profile and tier |
-| `07-approvals.png` | Approvals inbox: reviews waiting and items that need intervention |
-| `08-logins.png` | Captains hub, Logins tab: the accounts captains run as, signed in or out, with usage left (on a tablet, the foundation login open beside the list) |
-| `09-captain-selection.png` | A mission's captain selection: what it asked for, the strategy, the login it ran as and why |
-| `10-voyage-blockers.png` | New in 1.7.0: "Why this voyage is not finished" on a voyage held by several stages |
+| `01-needs-you.png` | Needs You: what waits for an answer |
+| `02-conversation.png` | A conversation with the VP of Product |
+| `03-brief.png` | The weekly brief: what happened, what to decide, and figures |
+| `04-organization.png` | The organization: its health, and who reports to whom |
+| `05-employee.png` | An employee: what it does and its scorecard |
+| `06-release.png` | A release that waits for approval, with the proposed version |
+| `07-lineage.png` | Everything one request caused, and how close it is to its limits |
+| `08-standing-order.png` | A standing order and its latest wakes |
+| `09-logins.png` | Captains hub, Logins tab: the accounts captains run as, with usage left |
+| `10-dark.png` | The conversation in the dark theme |
 
-Google Play takes at most eight screenshots per device type, so the Play listing has 01, 02, 03, 04, 07, 08, 09 and
-10 for the phone and the same eight tablet shots for both the 7-inch and 10-inch slots. The App Store sets have all
-ten.
+Google Play takes at most eight screenshots per device type: use 01 to 07 and 10. The App Store takes all ten.
 
-## Capturing them again
+## Capturing them on devices
 
-The Maestro flows are in `src/Armada.Mobile/e2e/store/`: `01-store-sign-in.yaml` adds the demo Admiral and signs in
-as the reviewer, and `02-store-shots.yaml` opens each screen and saves 01 to 10. See
-`src/Armada.Mobile/store/README.md` for the procedure and the environment values each flow needs. Points learned on
-2026-12-04:
+The Maestro flows in `src/Armada.Mobile/e2e/store/` still take the 1.7.0 list of screens: `01-store-sign-in.yaml` signs
+in, and `02-store-shots.yaml` opens each screen. Change the second one to the list above first. See
+`src/Armada.Mobile/store/README.md` for the procedure. Points learned on 2026-12-04:
 
 - The iOS simulator build must be signed (ad hoc is enough, `CODE_SIGN_IDENTITY=-`). An unsigned build
   (`CODE_SIGNING_ALLOWED=NO`) has no keychain entitlement, so storing the session fails with -34018 and the app shows

@@ -1,4 +1,5 @@
-import RunApprovalFields, { DEFAULT_RUN_APPROVALS } from '../components/shared/RunApprovalFields';
+import type { RunApprovalOptions } from 'armada-ai-client/types/models';
+import RunApprovalFields, { runApprovalsValid } from '../components/shared/RunApprovalFields';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Link } from 'react-router-dom';
@@ -62,7 +63,7 @@ export default function Dispatch() {
   const [prompt, setPrompt] = useState('');
   const [priority, setPriority] = useState(100);
   const [mode, setMode] = useState<MissionMode>('Implementation');
-  const [approvalOptions, setApprovalOptions] = useState({ ...DEFAULT_RUN_APPROVALS });
+  const [approvalOptions, setApprovalOptions] = useState<RunApprovalOptions | null>(null);
   const [selectedPlaybooks, setSelectedPlaybooks] = useState<SelectedPlaybook[]>([]);
   const [dispatching, setDispatching] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -144,7 +145,7 @@ export default function Dispatch() {
 
   const handleDispatch = async () => {
     if (!prompt.trim()) return;
-    if (!Number.isInteger(approvalOptions.timeoutSeconds) || approvalOptions.timeoutSeconds < 10 || approvalOptions.timeoutSeconds > 3600) {
+    if (!runApprovalsValid(approvalOptions)) {
       setResult({ ok: false, message: t('Approval timeout must be a whole number between 10 and 3600 seconds.') });
       return;
     }
@@ -180,7 +181,7 @@ export default function Dispatch() {
         captainTarget: buildCaptainTarget(targetDraft),
       });
       const missions = request.missions;
-      const voyage = await createVoyage({ ...request, approvalOptions });
+      const voyage = await createVoyage({ ...request, ...(approvalOptions ? { approvalOptions } : {}) });
       const missionCount = isMultiStage
         ? t('{{count}} pipeline stages', { count: selectedPipelineObj!.stages.length })
         : t('{{count}} mission(s)', { count: missions.length });

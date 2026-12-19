@@ -525,6 +525,8 @@ namespace Armada.Server.Ask
             Proposal now = await _Database.Proposals.ReadAsync(proposal.TenantId!, proposal.Id, token).ConfigureAwait(false) ?? proposal;
             _Conversations.Decorate(now);
             if (now.Status == ProposalStatusEnum.Expired) return Fail(now, 409, "The offer has lapsed. It was never answered.");
+            AlreadyAnsweredDetail? given = await new GivenAnswerReader(_Database).ReadAsync(now.TenantId, now.Id, token).ConfigureAwait(false);
+            if (given != null) return new AskProposalDecision(now, 409, given.ToMessage(null) + " Your answer was not saved.") { Code = AlreadyAnsweredDetail.ErrorCode };
             return Fail(now, 409, "Proposal is not pending (status " + now.Status + ")");
         }
 

@@ -746,7 +746,11 @@ namespace Test.Shared.Suites.E2E
                 AssertStatusCode(HttpStatusCode.BadRequest, await a.PostAsync(route, JsonHelper.ToJsonContent(new { CaptainPriorities = new object[] { new { } } })).ConfigureAwait(false), "a matcher with no fields");
                 AssertStatusCode(HttpStatusCode.NotFound, await a.PostAsync(route, JsonHelper.ToJsonContent(new { VesselId = "vsl_missing" })).ConfigureAwait(false), "unknown vessel");
                 AssertStatusCode(HttpStatusCode.Unauthorized, await fx.UnauthClient.PostAsync(route, JsonHelper.ToJsonContent(unsaved)).ConfigureAwait(false), "anonymous");
-                EmployeePriorityPreview foreign = await PostAsync<EmployeePriorityPreview>(b, route, unsaved).ConfigureAwait(false);
+                // A login of another tenant reads like one that does not exist.
+                HttpResponseMessage hidden = await b.PostAsync(route, JsonHelper.ToJsonContent(unsaved)).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.NotFound, hidden, "tenant A's login is not found");
+                AssertContains(work.Id + " was not found", await hidden.Content.ReadAsStringAsync().ConfigureAwait(false));
+                EmployeePriorityPreview foreign = await PostAsync<EmployeePriorityPreview>(b, route, new { EmployeeName = "Worker", CaptainPriorities = new object[] { new { Runtime = "Codex" } } }).ConfigureAwait(false);
                 AssertEqual(0, foreign.Priorities[0].MatchCount, "another tenant never counts tenant A's captains");
                 AssertEqual(0, foreign.CaptainCount, "tenant B has no captains");
 

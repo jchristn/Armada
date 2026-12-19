@@ -54,7 +54,7 @@ armada executive say "Product" "What should we work on next in my-app?" --follow
 
 It starts with no authority, so it reads and answers, and everything else comes to you as a proposal to approve. Let it start work by itself on one repository with `--start dispatch --vessel my-app`, and go further (`run-a-team`, `ship`) when you trust it. Giving authority asks for your password.
 
-The others are one click away:
+Other places to start:
 
 | You want | Start from |
 |---|---|
@@ -338,6 +338,8 @@ armada login                          # signs the CLI and the TUI in; the sessio
 armada token create --name my-script  # a token for a program; asks for your password and shows the token once
 ```
 
+An administrator who lost the password, and whom nobody else can help, runs `armada server reset-admin` on the Admiral's computer. See [OPERATIONS.md](docs/OPERATIONS.md#when-the-only-administrator-lost-the-password).
+
 A headless installation that nobody signs in to can redeem one enrollment code for its first token: set `ARMADA_ENROLLMENT_CODE` (for example from `openssl rand -hex 24`) for the Admiral, and run `armada token enroll --redeem`.
 
 ### Running Agents Safely
@@ -501,7 +503,7 @@ Armada recovers from these kinds of trouble without you:
 | **Voyage** | Batch | A group of related missions dispatched together. |
 | **Dock** | Worktree | The git worktree provisioned for a mission so its work stays isolated on its own branch. A dock lives on one host's filesystem. |
 | **Finding** | Feedback | A defect one employee raises about another's work. Its addressee answers, and its author checks the answer. |
-| **Employee** | Role | A named role (Worker, Architect, TestEngineer, Judge, and others) with its own prompt template. |
+| **Employee** | Role | A named member of the organization (Worker, Architect, Judge, or one you hire) with a prompt, duties, a manager and limits. |
 | **Pipeline** | Workflow | An ordered sequence of employee stages, set per fleet or vessel and overridable per dispatch. |
 | **Prompt Template** | Instructions | A user-editable template; every prompt Armada sends is template-driven with `{Placeholder}` parameters. |
 | **Playbook** | Reusable guidance | A markdown document attached to missions at dispatch time. |
@@ -571,11 +573,10 @@ When a mission or voyage fails, for any reason (dispatch, execution, completion 
 **Three ways to get the FIX THIS brief** (paste it into any coding agent and say "FIX THIS"):
 
 1. The dashboard black box panel on the mission page: **Copy Markdown**.
-2. The terminal: `armada blackbox show <id> --brief | pbcopy` once the Helm black box commands land; today, the REST route: `curl -s -H "Authorization: Bearer $TOKEN" http://localhost:7890/api/v1/missions/<id>/blackbox/brief | pbcopy`.
+2. The terminal: `armada blackbox show <id> --brief | pbcopy`. Over REST: `curl -s -H "Authorization: Bearer $TOKEN" http://localhost:7890/api/v1/missions/<id>/blackbox/brief | pbcopy`.
 3. MCP: `get_blackbox {"missionId": "<id>"}` for the 2 KB summary, or `{"missionId": "<id>", "format": "brief"}` for the brief.
 
-The panel shows the same sections as the brief, **Copy Markdown**, **Copy JSON**, a `.zip` download, recovery buttons that dry run and then confirm, Resolve, Pin, notes, links to the conflicting missions and similar failures, and **Ask Armada about this failure**. The **Black Box** tab on the Missions page lists every entry with filters, fingerprints, hotspots and retention (with a garbage collection preview), and server settings choose the storage target and retention. The VS Code extension (`src/Armada.VSCode`) and the mobile app show the same entry. The TUI has a Failure tab on mission and voyage screens and a Black Box tab on the Missions screen (`g b`), and the Helm CLI has `armada blackbox` commands (for example `armada blackbox show <id> --brief | pbcopy`).
-
+The panel shows the same sections as the brief, **Copy Markdown**, **Copy JSON**, a `.zip` download, recovery buttons that dry run and then confirm, Resolve, Pin, notes, links to the conflicting missions and similar failures, and **Ask Armada about this failure**. The **Black Box** tab on the Missions page lists every entry with filters, fingerprints, hotspots and retention (with a garbage collection preview), and server settings choose the storage target and retention. The VS Code extension (`src/Armada.VSCode`) and the mobile app show the same entry. The TUI has a Failure tab on mission and voyage screens and a Black Box tab on the Missions screen (`g b`), and the CLI has the `armada blackbox` commands.
 
 Over MCP, an agent can take "Review the black box for mission msn_x and fix it" end to end: read the summary, read the sections and evidence it needs, dry run a recorded recovery path, confirm it with the token, and resolve the entry. It can only run actions recorded in the entry, each authorized as if you had called that tool, and anything that risks data loss needs an explicit acknowledgement.
 
@@ -661,7 +662,7 @@ Logins also give dispatch something to choose between. A mission, a voyage assig
 pipeline stage can ask for a specific captain, any captain on one login, any captain of a runtime, or the captain
 whose login has the most remaining allowance ("lowest usage"), measured per account by its binding window. A Judge
 stage set to "lowest usage Codex" lands on whichever Codex account has the most headroom right now. A captain with no
-login runs exactly as in 1.5.0. See [Runtime logins](docs/RUNTIME_LOGINS.md) for setup and
+login runs as whoever is signed in on its host. See [Runtime logins](docs/RUNTIME_LOGINS.md) for setup and
 [Captain routing](docs/CAPTAIN_ROUTING.md) for targets and precedence.
 
 ### Custom Employees and Pipelines
@@ -681,7 +682,7 @@ Every prompt Armada sends is backed by an editable template, and the dashboard h
 
 ### Employee Prompts and Handoffs
 
-Default employee guidance requires explicit evidence, tool limitations, self-contained Architect missions, executable acceptance checks, and actionable reviewer/test handoffs. See [Prompt and Handoff Improvements](archive/PROMPT_AND_HANDOFF_IMPROVEMENTS.md) for the ranked plan, validation, live-template rollout, and replication procedure. Existing untouched defaults upgrade on startup; customized templates remain intact.
+Default employee guidance requires explicit evidence, tool limitations, self-contained Architect missions, executable acceptance checks, and actionable reviewer/test handoffs. A default you have not edited is updated at startup; one you customized stays as it is.
 
 ## Playbooks
 
@@ -790,7 +791,7 @@ The app is not yet in the App Store or Google Play; install a build from whoever
 
 Mission history on the dashboard shows completed and failed work over time. Activity gathers the cross-entity timeline, API requests, events, and model usage. Background task outcomes appear in Events, and the latest actionable failure appears in Needs You. Harbor Charts show jobs, concurrency, launch speed, link health, and tokens for one host.
 
-Token calendars supplement the existing monitoring charts in dashboard/mobile Activity → Token Usage and Harbor Charts. The TUI Token Usage tab shows daily activity; `u` opens the navigable calendar. See [token heatmaps and screenshot data](archive/TOKEN_USAGE_HEATMAP.md).
+Token calendars supplement the existing monitoring charts in dashboard/mobile Activity → Token Usage and Harbor Charts. The TUI Token Usage tab shows daily activity; `u` opens the navigable calendar.
 
 ### Synthetic Activity for Screenshots
 
@@ -968,7 +969,7 @@ flowchart LR
 ```
 
 - **Local mode (default).** The Admiral and the agent processes share one machine; there is no Harbor and no link. This is the right mode for a developer running Armada where they code, and it is what every install path gives you.
-- **Split mode (experimental in 1.0).** The Admiral runs detached and Harbors connect to it from other hosts. Whenever a Harbor is connected, captain launches are routed to an eligible one; `requireHarborForLaunch` keeps them off the Admiral host. The `deploymentMode` setting is informational; routing also depends on connected Harbors and `requireHarborForLaunch`. See [Harbor](#harbor-run-agents-on-your-machine) for what runs on a Harbor today.
+- **Split mode (experimental).** The Admiral runs detached and Harbors connect to it from other hosts. Whenever a Harbor is connected, captain launches are routed to an eligible one; `requireHarborForLaunch` keeps them off the Admiral host. The `deploymentMode` setting is informational; routing also depends on connected Harbors and `requireHarborForLaunch`. See [Harbor](#harbor-run-agents-on-your-machine) for what runs on a Harbor today.
 
 ### Prebuilt installers and Docker images
 
@@ -1048,7 +1049,7 @@ A Harbor (`Armada.Harbor`, a small tray app) is the host runner for split mode. 
 - **Missions:** the Admiral picks a Harbor that can serve the vessel before it creates the dock. The dock is a worktree of your own checkout on the Harbor's machine (set per vessel in Harbor's Repositories settings, or found by remote URL under root folders you list), or of the Harbor's own clone when you have none, under `~/.armada-harbor/docks`. Instruction files, the commit, and landing (merge into your checkout, or push and open a pull request) run there; your working tree and current branch are not touched while the mission runs. When no connected Harbor can serve the vessel, the mission waits with a reason naming what to set (`requireHarborForLaunch` on) or runs on the Admiral host. Merge-queue landing and vessel-context docks still run on the Admiral. See [docs/HARBOR.md](docs/HARBOR.md#dock-affinity-and-routing).
 - `ApiEndpoint` captains always run in-process on the Admiral.
 
-Split mode is **experimental** in 1.0 (decision D3 in [archive/V1_READINESS.md](archive/V1_READINESS.md)): the link, the Harbor REST routes and MCP tools, and the `harbor.*`, `deploymentMode`, and `requireHarborForLaunch` settings are outside the [compatibility promise](docs/COMPATIBILITY.md) and may change in a minor release.
+Split mode is **experimental**: the link, the Harbor REST routes and MCP tools, and the `harbor.*`, `deploymentMode`, and `requireHarborForLaunch` settings are outside the [compatibility promise](docs/COMPATIBILITY.md) and may change in a minor release.
 
 **Install and start the Harbor**
 
@@ -1057,7 +1058,7 @@ Split mode is **experimental** in 1.0 (decision D3 in [archive/V1_READINESS.md](
 | Windows | Harbor `.exe` installer (Inno Setup) | The installer registers it (`--install-startup`) |
 | macOS | `Armada Harbor.app` from the `.dmg` | Run `"/Applications/Armada Harbor.app/Contents/MacOS/Armada.Harbor" --install-startup` once |
 | Linux | `.deb` / `.rpm` Harbor package (`armada-harbor`) | Run `armada-harbor --install-startup` as yourself |
-| From source | `scripts/<os>/run-harbor.sh` (or `scripts\windows\run-harbor.bat`); or `dotnet run --project src/Armada.Harbor` | -- |
+| From source | `scripts/<os>/run-harbor.sh` (or `scripts\windows\run-harbor.bat`); or `dotnet run --project src/Armada.Harbor` | Not registered |
 
 **Configure it.** On first run Harbor writes `~/.armada-harbor/settings.json` (`%USERPROFILE%\.armada-harbor\settings.json` on Windows); change it in the app (**Settings > General**), which validates, backs up, and reconnects. Keys are PascalCase and case-sensitive:
 
@@ -1102,8 +1103,6 @@ When Armada's own source is one of its vessels, set **Self Vessel ID** on the Se
 
 Schema migrations run automatically at startup, and SQLite is backed up first. Upgrade 1.7.0 or later directly to 2.0.0; install 1.7.0 first, and start it once, if you are on anything older, because 2.0.0 refuses to start on an older database. Update each Harbor along with the Admiral. Downgrades are not supported. Backups, restores, supported paths, and the upgrade test are in [docs/UPGRADING.md](docs/UPGRADING.md), and the release-by-release notes (v0.1.0 through v1.7.0) are in [Version-by-version upgrade notes](docs/UPGRADING.md#version-by-version-upgrade-notes). Every change is in [CHANGELOG.md](CHANGELOG.md).
 
-**From 1.0.0 to 1.0.1: check your landing modes.** `LocalMerge` no longer pushes; the new `MergeAndPush` mode merges and then pushes (what `LocalMerge` did in 1.0.0) and is the global default. Nothing is migrated, so switch any vessel, voyage, or global `landingMode` that should keep pushing from `LocalMerge` to `MergeAndPush`. See [docs/MERGING.md](docs/MERGING.md#upgrading-from-100-landing-modes-fixed-in-101).
-
 ---
 
 ## CLI Reference
@@ -1121,6 +1120,10 @@ armada health                Vessel health [--status Fail] [--fleet <id>] [--eva
 armada doctor                System health check (--upgrade-check: what the upgrade to 2.0 would do)
 armada tui                   Terminal UI (the dashboard in a terminal)
 
+armada login|logout|whoami                       Sign in, sign out, who is signed in
+armada token    list|create|rotate|revoke        Tokens for programs
+armada executive list|create|say|show            Executives and their conversations
+armada employee list|hire|show|retune|retire     Employees
 armada mission  list|create|show|cancel|restart|retry
 armada voyage   list|create|show|cancel|retry
 armada backlog  list|show|create|update|delete|reorder
@@ -1224,7 +1227,7 @@ armada config init              # Interactive setup (optional)
 | `OutputRepairNormalizerCaptainId` | none | Also on Server > Agent settings in the dashboard, TUI and mobile app. The captain that runs the format-only repair turn: when a Judge, Architect or verifier stage finishes its work but its report breaks the output contract, one tool-less call restates the stage's own output in the contract's format before the stage is ever rerun. The restatement is kept only when it parses and adds no verdict, evidence, finding or mission the original lacked. None uses the captain that wrote the report; an unknown id falls back to it. `MaxOutputRepairAttempts` 0 turns the format turn off too |
 | `ExcludeReviewAuthorsFromJudge` | `false` | When on, a Judge is never assigned to a captain that ran an earlier stage (Worker, Test Engineer and so on) of the chain it reviews, even when that captain is requested, so the Judge waits for an independent captain. When off, an idle non-author captain is still preferred, but an author reviews the work when no other eligible captain is idle, and a requested (or employee default) author captain is honored |
 | `MaxMissionRecoveryAttempts` | 2 | Rescue missions per incident for recoverable failures (0 disables, maximum 5) |
-| `LandingMode` | `MergeAndPush` | Default landing policy (vessels and voyages can override it): `MergeAndPush`, `LocalMerge` (merge, no push), `PullRequest`, `MergeQueue`, or `None`. See [docs/MERGING.md](docs/MERGING.md#landing-mode); upgrading from 1.0.0, read [the landing mode notes](docs/MERGING.md#upgrading-from-100-landing-modes-fixed-in-101) |
+| `LandingMode` | `MergeAndPush` | Default landing policy (vessels and voyages can override it): `MergeAndPush`, `LocalMerge` (merge, no push), `PullRequest`, `MergeQueue`, or `None`. See [docs/MERGING.md](docs/MERGING.md#landing-mode) |
 | `AutoMergePullRequests` | false | Enable auto-merge on pull requests opened by the `PullRequest` landing mode |
 | `BranchCleanupPolicy` | `LocalOnly` | Branch cleanup after landing: `LocalOnly`, `LocalAndRemote`, or `None` |
 | `GitHubToken` | null | Optional global GitHub token for issue and PR import, Actions sync, and PR evidence; vessels can override it. Never returned on reads |
@@ -1238,6 +1241,12 @@ armada config init              # Interactive setup (optional)
 | `Conversations.ReadingDockIdleMinutes` | 120 | Idle minutes before a conversation's reading dock is removed (5-10080) |
 
 The file uses camelCase keys (for example `mcp.toolCallsPerSecond`). The full list is in [docs/API_SURFACE_2.0.md](docs/API_SURFACE_2.0.md#settings), and the operational settings (ports, TLS, backups, retention) are explained in [docs/OPERATIONS.md](docs/OPERATIONS.md).
+
+### Administrator storage inventory
+
+System administrators can open **Settings > Storage** (`/server?tab=storage`; the old `/storage` URL redirects there) to inspect managed file sizes, log categories, database allocation and record counts, host coverage, containing volumes, largest-file samples, retention policies and recent growth. Use **Collect now** for a bounded background scan, or **Count records exactly** to opt in to database table scans. Normal page refreshes only read cached data.
+
+Storage includes configured roots outside the default data directory. Updated Harbors collect on their own machines and attach cached reports to heartbeats; older or offline Harbors show unavailable or stale coverage. File bytes describe logical lengths, database allocation is separate, and volume usage includes unrelated files. Recent history resets on Admiral restart. The limits and the settings are under [Storage inventory](docs/REST_API.md#storage-inventory) in the REST reference.
 
 ## Authentication
 
@@ -1258,7 +1267,7 @@ For full details, see [docs/REST_API.md](docs/REST_API.md#authentication).
 
 ## REST API
 
-The Admiral exposes a REST API on port 7890. Endpoints are under `/api/v1/` and require authentication unless noted otherwise. Errors use a standard format with `Error`, `Description`, `Message`, and `Data` fields, where `Error` matches the HTTP status; see [REST_API.md](docs/REST_API.md#error-responses). The 1.0 REST, MCP, WebSocket, CLI, and settings surface is frozen and additive-only within 1.x; see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+The Admiral exposes a REST API on port 7890. Endpoints are under `/api/v1/` and require authentication unless noted otherwise. Errors use a standard format with `Error`, `Description`, `Message`, and `Data` fields, where `Error` matches the HTTP status; see [REST_API.md](docs/REST_API.md#error-responses). Within 2.x the REST, MCP, WebSocket, CLI, and settings surface only grows; see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ```bash
 API="http://localhost:7890/api/v1"
@@ -1334,7 +1343,7 @@ Build from source, run the shared test suites, or use the project map below to f
 
 ### Build and Run from Source
 
-Prerequisites: the [.NET 10 SDK](https://dot.net/download) to build both targets and at least one agent runtime on your PATH, or a registered inference endpoint for an `ApiEndpoint` captain.
+Prerequisites: the [.NET 10 SDK](https://dot.net/download) and at least one agent runtime on your PATH, or a registered inference endpoint for an `ApiEndpoint` captain.
 
 ```bash
 git clone https://github.com/jchristn/armada.git
@@ -1377,6 +1386,8 @@ For test suites, provider parity, and frontend checks, see [docs/TESTING.md](doc
 | **Armada.Client** | Typed .NET client for the REST API and WebSocket, used by the TUI |
 | **Armada.Harbor** | Avalonia tray app that links to the Admiral and runs agent processes, git, and worktrees on the developer's machine ([docs/HARBOR.md](docs/HARBOR.md)) |
 | **Armada.LoadGenerator** | CLI for synthetic screenshot activity through database or API targets ([docs/SYNTHETIC_ACTIVITY.md](docs/SYNTHETIC_ACTIVITY.md)) |
+| **Armada.VSCode** | VS Code extension ([src/Armada.VSCode/README.md](src/Armada.VSCode/README.md)) |
+| **Armada.Onboarding** | Sign-up and account service for a hosted Admiral ([docs/ONBOARDING.md](docs/ONBOARDING.md)) |
 | **Armada.Proxy** | Optional remote-access portal and tunnel relay ([docs/REMOTE_MGMT.md](docs/REMOTE_MGMT.md)) |
 
 ### Data Model
@@ -1444,18 +1455,16 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 | Upgrading from 1.x | [docs/UPGRADING.md](docs/UPGRADING.md), [docs/REMOVED_IN_2.0.md](docs/REMOVED_IN_2.0.md) |
 | Operating an install | [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/DOCKER.md](docs/DOCKER.md), [docs/KUBERNETES.md](docs/KUBERNETES.md), [docs/HOSTED_PLATFORM_CONTRACT.md](docs/HOSTED_PLATFORM_CONTRACT.md), [docs/RUN_ON_STARTUP.md](docs/RUN_ON_STARTUP.md), [docs/TELEMETRY.md](docs/TELEMETRY.md), [docs/ALERTS.md](docs/ALERTS.md), [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
 | Security | [SECURITY.md](SECURITY.md), [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) |
-| Activity and screenshot data | [TOKEN_USAGE_HEATMAP.md](archive/TOKEN_USAGE_HEATMAP.md), [docs/SYNTHETIC_ACTIVITY.md](docs/SYNTHETIC_ACTIVITY.md), [docs/DEMO_ADMIRAL.md](docs/DEMO_ADMIRAL.md), [docs/REVIEW_2.0.md](docs/REVIEW_2.0.md) |
+| Activity and screenshot data | [docs/SYNTHETIC_ACTIVITY.md](docs/SYNTHETIC_ACTIVITY.md), [docs/DEMO_ADMIRAL.md](docs/DEMO_ADMIRAL.md), [docs/REVIEW_2.0.md](docs/REVIEW_2.0.md) |
 | Contributing and testing | [docs/TESTING.md](docs/TESTING.md), [docs/TESTING_PIPELINES.md](docs/TESTING_PIPELINES.md), [docs/CONCURRENCY_TESTING.md](docs/CONCURRENCY_TESTING.md), [docs/TUI_PERFORMANCE.md](docs/TUI_PERFORMANCE.md), [BUILDING_INSTALLERS.md](BUILDING_INSTALLERS.md), [docs/RELEASING.md](docs/RELEASING.md), [docs/RELEASE_INVENTORY_2.0.md](docs/RELEASE_INVENTORY_2.0.md) |
 
 ## Community
 
-Armada has a growing community building on and around it.
-
-- **Community fork:** [@developervariety/Armada](https://github.com/developervariety/Armada)
+[@developervariety/Armada](https://github.com/developervariety/Armada) is a fork that the community maintains.
 
 ## Contributors
 
-Special thanks to the community that helps build and improve Armada.
+Thank you to the people who sent changes:
 
 - [@developervariety](https://github.com/developervariety)
 - [@kevin-v96](https://github.com/kevin-v96)
@@ -1475,9 +1484,3 @@ When filing an issue, include:
 ## License
 
 Armada is released under the [MIT License](LICENSE.md). See the LICENSE.md file for details.
-
-### Administrator storage inventory
-
-System administrators can open **Settings > Storage** (`/server?tab=storage`; the old `/storage` URL redirects there) to inspect managed file sizes, log categories, database allocation and record counts, host coverage, containing volumes, largest-file samples, retention policies and recent growth. Use **Collect now** for a bounded background scan, or **Count records exactly** to opt in to database table scans. Normal page refreshes only read cached data.
-
-Storage includes configured roots outside the default data directory. Updated Harbors collect on their own machines and attach cached reports to heartbeats; older or offline Harbors show unavailable or stale coverage. File bytes describe logical lengths, database allocation is separate, and volume usage includes unrelated files. Recent history resets on Admiral restart. See [the storage API and configuration](docs/REST_API.md#storage-inventory) and [the implementation plan](archive/STORAGE_MGMT_PLAN.md) for limits and review checks.

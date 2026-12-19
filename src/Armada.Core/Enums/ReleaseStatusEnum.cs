@@ -31,6 +31,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Release was rolled back after shipment.
         /// </summary>
-        RolledBack
+        RolledBack,
+
+        /// <summary>
+        /// Ended without a release, because nothing had landed since the previous one.
+        /// </summary>
+        NothingToRelease
     }
 }
