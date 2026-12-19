@@ -105,7 +105,8 @@ namespace Test.Shared.Suites.Database
             GuardEventChainSchema.Definition,
             BudgetsSchema.Definition,
             LineageRetrospectivesSchema.Definition,
-            FeedbackRetentionSchema.Definition
+            FeedbackRetentionSchema.Definition,
+            ReviewDetectionsSchema.Definition
         };
 
         /// <summary>

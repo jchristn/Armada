@@ -10,7 +10,7 @@ import type { EmployeeLocks, EvaluationSetApproval, MovePreview, MoveRequest, Re
 import type { CaptainStageSpeed, FirstResponseObservation, MissionAttemptHistory, StageSpeedReport, StageSubmission } from '../types/models.ts';
 import type { UsageSelectionRecovery, UsageSelectionRecoveryRequest, CaptainSelectionSummary, CaptainSelectionDecisionView, CaptainSelectionDecisionDetail, CaptainSelectionCandidateView, CaptainSelectionPreview, CaptainSelectionHistoryQuery } from '../types/models.ts';
 import type { RuntimeLogin, RuntimeLoginRequest, RuntimeLoginQuery, RuntimeLoginDiscoveryResult, RuntimeLoginAdoptRequest, RuntimeLoginSignIn, RuntimeLoginUsage, RuntimeLoginDeleteOptions, RuntimeLoginDeleteResult, RuntimeLoginImportRequest, RuntimeLoginApiKeyResult, RuntimeLoginDrainResult, RuntimeLoginTerminalResult, RuntimeLoginOverview, AdmiralRuntimeInventory, CaptainTargetPreviewRequest } from '../types/models.ts';
-import type { Employee, EmployeeChangeNote, EmployeeCreateRequest, EmployeeDuties, EmployeePriorityPreview, EmployeePriorityPreviewRequest, EmployeeQuery, EmployeeRevision, EmployeeRevisionQuery, EmployeeUpdateRequest, OrganizationTreeNode } from '../types/models.ts';
+import type { Employee, EmployeeChangeNote, EmployeeCreateRequest, EmployeeDuties, EmployeePriorityPreview, EmployeePriorityPreviewRequest, EmployeeQuery, EmployeeRevision, EmployeeRevisionQuery, EmployeeTrackRecordReport, EmployeeUpdateRequest, OrganizationTreeNode } from '../types/models.ts';
 import type { BatteryRun, GateReport, ReliabilitySummary, ReliabilitySummaryQuery } from '../types/reliability.ts';
 import type {
   PageParams,
@@ -3263,6 +3263,9 @@ export const retireEmployee = (id: string, successorId?: string | null) =>
   del<Employee>(`${employeePath(id)}${cliQuery({ successorId })}`);
 /** Each duty with what Armada expects of a stage that carries it. */
 export const getEmployeeDuties = (id: string, opts?: RequestOptions) => get<EmployeeDuties>(`${employeePath(id)}/duties`, opts);
+/** Its work, the findings it raised, and how well it catches seeded defects. Every rate carries its counts and 95 percent interval. */
+export const getEmployeeTrackRecord = (id: string, opts?: RequestOptions) =>
+  get<EmployeeTrackRecordReport>(`${employeePath(id)}/track-record`, opts);
 /** One page of the employee's revisions, newest first. */
 export const enumerateEmployeeRevisions = (id: string, query: EmployeeRevisionQuery = {}, opts?: RequestOptions) =>
   post<EnumerationResult<EmployeeRevision>>(`${employeePath(id)}/revisions/enumerate`, query, opts);

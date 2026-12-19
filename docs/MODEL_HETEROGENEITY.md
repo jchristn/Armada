@@ -85,8 +85,9 @@ landed with MergeAndPush and graded by hidden tests (`benchmarks/e2e/reports/202
   contracts did their job.
 - **Speed is.** Every failure and every Pass* involved a Qwen stage, and every one of them was the 180-minute cap, not
   wrong code. A mixed pipeline is as fast as its slowest stage times the number of slices.
-- **Judges rarely disagree.** 85 Pass against 2 NeedsRevision. Whether Judges catch real defects is open and is
-  deferred to after 1.7.0 (seeded-defect tasks).
+- **Judges rarely disagree.** 85 Pass against 2 NeedsRevision. 2.0.0 can measure whether
+  Judges catch real defects, with the review battery: see
+  [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#do-the-reviewers-catch-defects).
 
 1.7.0 answers the speed finding with stage budgets and reroute on overrun, plans sized to the task, parallel slices,
 prompts that reference files instead of pasting them, and routing by observed speed; see

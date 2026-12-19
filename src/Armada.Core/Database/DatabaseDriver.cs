@@ -509,6 +509,15 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// What reviews of seeded changes found (AG-7.15).
+        /// </summary>
+        public IReviewDetectionMethods ReviewDetections
+        {
+            get => _ReviewDetections;
+            protected set => _ReviewDetections = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// Secrets in the vault (AG-4.1).
         /// </summary>
         public ISecretMethods VaultSecrets
@@ -1104,6 +1113,7 @@ namespace Armada.Core.Database
         private ITeamConnectionMethods _TeamConnections = null!;
         private IBudgetMethods _Budgets = null!;
         private ILineageRetrospectiveMethods _LineageRetrospectives = null!;
+        private IReviewDetectionMethods _ReviewDetections = null!;
         private ISecretMethods _VaultSecrets = null!;
         private IEmployeeTemplateMethods _EmployeeTemplates = null!;
         private IA2APeerMethods _A2APeers = null!;

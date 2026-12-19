@@ -85,6 +85,16 @@ namespace Armada.Server.Mcp.Tools
                     return employee != null ? employee : McpToolError.NotFound("Employee not found: " + (request.EmployeeId ?? request.Name) + ". List the employees to see their names and ids.");
                 });
 
+            register("get_employee_track_record",
+                "Get the track record of one employee: its work per duty, captain, model and revision; the findings it raised and how many were upheld; and for an employee that verifies, its detection rate and false positive rate on seeded changes, each with its counts and its 95 percent interval. Detection is empty until run_reviewer_battery has measured the employee.",
+                new { type = "object", properties = new { employeeId = _EmployeeId }, required = new[] { "employeeId" } },
+                async args =>
+                {
+                    string id = RequireId(Read<EmployeeToolArgs>(args));
+                    EmployeeTrackRecordReport? report = await employees.ReadTrackRecordAsync(McpToolHelpers.ResolveCallerContext(), id, McpToolHelpers.CallToken).ConfigureAwait(false);
+                    return report != null ? report : McpToolError.NotFound("Employee not found: " + id + ". List the employees to see their names and ids.");
+                });
+
             register("update_employee",
                 "Change an employee. Omitted fields stay. A change to the definition writes a revision; a new name, title, scope or manager does not. A run of an employee changes a definition with retune_employee instead.",
                 new { type = "object", properties = Fields(true), required = new[] { "employeeId" } },

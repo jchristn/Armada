@@ -883,6 +883,7 @@ namespace Armada.Server.Routes
                 if (body.MaxParallelSlices.HasValue) _settings.MaxParallelSlices = body.MaxParallelSlices.Value;
                 if (body.TierUpOnOpenEndpointBreaker.HasValue) _settings.TierUpOnOpenEndpointBreaker = body.TierUpOnOpenEndpointBreaker.Value;
                 if (body.RoutingData != null) _settings.RoutingData = body.RoutingData;
+                if (body.Verification != null) _settings.Verification = body.Verification;
                 if (body.RuntimeLogins != null)
                 {
                     _settings.RuntimeLogins = body.RuntimeLogins;
@@ -1190,6 +1191,7 @@ namespace Armada.Server.Routes
                 MaxParallelSlices = _settings.MaxParallelSlices,
                 TierUpOnOpenEndpointBreaker = _settings.TierUpOnOpenEndpointBreaker,
                 RoutingData = _settings.RoutingData,
+                Verification = _settings.Verification,
                 RuntimeLogins = _settings.RuntimeLogins,
                 RemoteControl = RedactRemoteControl(_settings.RemoteControl),
                 Import = _settings.Import,

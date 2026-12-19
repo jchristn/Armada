@@ -3544,6 +3544,82 @@ export interface EmployeeDuties {
   duties: EmployeeDuty[];
 }
 
+/** A measured share with its counts and 95 percent interval. The three are null when nothing was measured. */
+export interface TrackRecordRate {
+  count: number;
+  of: number;
+  rate: number | null;
+  lower: number | null;
+  upper: number | null;
+}
+
+/** What an employee did for one duty, captain, model and revision. The weights are the same sums halved every `halfLifeDays`. */
+export interface EmployeeTrackRecord {
+  employeeId: string;
+  duty: string;
+  captainId: string | null;
+  profileKey: string;
+  revisionId: string | null;
+  tenantId: string;
+  model: string | null;
+  sampleCount: number;
+  successCount: number;
+  noOpCount: number;
+  toolValidCount: number;
+  repairCount: number;
+  judgedCount: number;
+  judgePassCount: number;
+  sampleWeight: number;
+  successWeight: number;
+  noOpWeight: number;
+  toolValidWeight: number;
+  repairWeight: number;
+  judgedWeight: number;
+  judgePassWeight: number;
+  halfLifeDays: number;
+  weightedAtUtc: string;
+  firstOutcomeUtc: string;
+  lastOutcomeUtc: string;
+}
+
+/** How well a verifying employee catches seeded defects on one captain, model and revision. */
+export interface ReviewerDetection {
+  employeeId: string;
+  duty: string;
+  captainId: string;
+  modelIdentity: string;
+  revisionId: string | null;
+  defectiveChanges: number;
+  cleanChanges: number;
+  /** Changes for which no review came back. They are in neither rate. */
+  unreviewed: number;
+  falseFindings: number;
+  /** Seeded defects reported over seeded defects present. */
+  detectionRate: TrackRecordRate;
+  /** Clean changes reported as defective over clean changes reviewed. */
+  falsePositiveRate: TrackRecordRate;
+  firstReviewUtc: string;
+  lastReviewUtc: string;
+}
+
+export interface FindingTally {
+  raised: number;
+  upheld: number;
+  notUpheld: number;
+  unsettled: number;
+}
+
+export interface EmployeeTrackRecordReport {
+  employeeId: string;
+  employeeName: string;
+  records: EmployeeTrackRecord[];
+  /** Empty until a battery has measured the employee. */
+  detection: ReviewerDetection[];
+  findings: FindingTally;
+  /** Findings upheld over findings raised. */
+  precision: TrackRecordRate;
+}
+
 export interface OrganizationTreeNode {
   employee: Employee;
   depth: number;

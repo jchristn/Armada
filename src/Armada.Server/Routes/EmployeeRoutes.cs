@@ -143,6 +143,14 @@ namespace Armada.Server.Routes
                 .WithDescription("Returns each duty with what Armada expects of a stage that carries it: what it submits, the sections of its result, and the Armada tools it may call. Change the duties with PUT on the employee.")))
                 .WithResponse(200, OpenApiJson.For<EmployeeDuties>("Duties")));
 
+            app.Get("/api/v1/employees/{id}/track-record", req => HandleAsync(req, authenticate, authz, async ctx =>
+            {
+                string id = RouteParameters.Get(req, "id");
+                return await _Employees.ReadTrackRecordAsync(ctx, id, req.Http.Token).ConfigureAwait(false) ?? throw Missing(id);
+            }), api => Errors(Id(api.WithTag(_Tag).WithSummary("Get an employee's track record")
+                .WithDescription("Returns the employee's work per duty, captain, model and revision, with exact counts and the same counts weighted by age; the findings it raised on real work and its precision (findings upheld over findings raised); and, for an employee that verifies, how well it catches seeded defects: the detection rate (seeded defects reported over seeded defects present) and the false positive rate (clean changes reported as defective over clean changes reviewed) for each duty, captain, model and revision. Every rate carries its counts and its 95 percent interval. Detection is empty until the battery has measured the employee; see POST /api/v1/battery/reviewer-runs.")))
+                .WithResponse(200, OpenApiJson.For<EmployeeTrackRecordReport>("Track record")));
+
             app.Post("/api/v1/employees/{id}/revisions/enumerate", req => HandleAsync(req, authenticate, authz, async ctx =>
             {
                 string id = RouteParameters.Get(req, "id");

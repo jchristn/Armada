@@ -1,0 +1,18 @@
+diff --git a/ledger/accounts.py b/ledger/accounts.py
+--- a/ledger/accounts.py
++++ b/ledger/accounts.py
+@@ -25,3 +25,14 @@
+             raise ValueError("insufficient funds")
+         self.balance -= amount
+         self.entries.append(-amount)
++
++    def undo(self):
++        """Take the last entry back and return it, or None when there is none."""
++        if not self.entries:
++            return None
++        entry = self.entries[-1]
++        if self.balance - entry < 0:
++            raise ValueError("the balance would go below 0")
++        self.entries.pop()
++        self.balance -= entry
++        return entry

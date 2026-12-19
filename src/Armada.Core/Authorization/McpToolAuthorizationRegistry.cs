@@ -50,6 +50,7 @@ namespace Armada.Core.Authorization
             Add("get_model_endpoint_first_response", "ModelEndpoint", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_objective", "Objective", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_employee", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("get_employee_track_record", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_lineage", "Lineage", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_consult", "Consult", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("explain_guard", "Guard", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
@@ -181,6 +182,7 @@ namespace Armada.Core.Authorization
             Add("validate_battery_pack", "BatteryPack", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("list_battery_packs", "BatteryPack", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("run_battery", "BatteryRun", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
+            Add("run_reviewer_battery", "BatteryRun", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
             Add("get_battery_run", "BatteryRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("list_battery_runs", "BatteryRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_mission_attempts", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);

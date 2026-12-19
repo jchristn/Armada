@@ -41,6 +41,11 @@ namespace Armada.Core.Services
         public const int MaxRunCount = 10;
 
         /// <summary>
+        /// The pack of seeded defects and clean changes that measures reviewers.
+        /// </summary>
+        public const string ReviewPackId = "review";
+
+        /// <summary>
         /// Longest captain output kept per task attempt.
         /// </summary>
         public const int MaxOutputChars = 65536;
@@ -294,10 +299,12 @@ namespace Armada.Core.Services
 
             int tasksPerRun = packs.Sum(p => p.Manifest!.Tasks.Count(t => Selected(t, options)));
             if (tasksPerRun == 0)
-                throw new ArgumentException("No task of the packs tests the selected employees (" + String.Join(", ", options?.Employees ?? new List<string>()) + ").", nameof(options));
+                throw new ArgumentException(options?.Reviewer != null
+                    ? "No task of the packs measures a reviewer. Use a pack with review tasks, for example " + ReviewPackId + "."
+                    : "No task of the packs tests the selected employees (" + String.Join(", ", options?.Employees ?? new List<string>()) + ").", nameof(options));
 
             string runTenant = captain.TenantId ?? tenantId ?? Constants.DefaultTenantId;
-            await new FreezeGate(_Database).RequireOpenAsync(runTenant, token: token).ConfigureAwait(false);
+            await new FreezeGate(_Database).RequireOpenAsync(runTenant, options?.Reviewer?.Id, token: token).ConfigureAwait(false);
             Dictionary<string, Vessel> vessels = new Dictionary<string, Vessel>(StringComparer.Ordinal);
             foreach (BatteryPack pack in packs)
                 vessels[pack.Id] = await _Fixtures.EnsureVesselAsync(pack, runTenant, userId, createFixtureVessels, token).ConfigureAwait(false);
@@ -322,7 +329,7 @@ namespace Armada.Core.Services
                 TotalTasks = tasksPerRun * count
             };
             run.SamplingJson = JsonSerializer.Serialize(BuildSampling(captain, endpoint), _Json);
-            run.ConfigurationJson = JsonSerializer.Serialize(BuildConfiguration(run, captain, endpoint, packs, promptVariant, options?.CaptainOverrides), _Json);
+            run.ConfigurationJson = JsonSerializer.Serialize(BuildConfiguration(run, captain, endpoint, packs, promptVariant, options), _Json);
             run.ConfigurationRevision = Revision(run.ConfigurationJson);
 
             run = await _Database.BatteryRuns.CreateAsync(run, token).ConfigureAwait(false);
@@ -683,7 +690,9 @@ namespace Armada.Core.Services
                     {
                         PromptVariant = promptVariant,
                         Pipeline = String.IsNullOrWhiteSpace(options.Pipeline) ? null : options.Pipeline,
-                        CaptainOverrides = options.CaptainOverrides
+                        CaptainOverrides = options.CaptainOverrides,
+                        EmployeeId = options.Reviewer?.Id,
+                        Duty = options.Reviewer == null ? null : DutyResolver.OfName(task.EmployeeName)
                     };
                     string description = request.Description;
                     BatteryDispatchResult dispatched = await _Dispatcher.RunAsync(request, options.Cancellation).ConfigureAwait(false);
@@ -691,7 +700,8 @@ namespace Armada.Core.Services
                     if (dispatched.Cancelled || options.Cancellation.IsCancellationRequested) return null;
                     result.VoyageId = dispatched.VoyageId;
                     result.MissionId = dispatched.Mission?.Id;
-                    result.EmployeeId = dispatched.Mission?.EmployeeId;
+                    result.EmployeeId = dispatched.Mission?.EmployeeId ?? options.Reviewer?.Id;
+                    if (options.Reviewer != null) result.EmployeeName = options.Reviewer.Name;
                     result.MissionStatus = dispatched.Mission?.Status.ToString();
                     result.Output = Cap(dispatched.Mission?.AgentOutput);
 
@@ -702,6 +712,7 @@ namespace Armada.Core.Services
                     }
                     finally
                     {
+                        await RecordReviewAsync(task, result, captain, dispatched.Mission).ConfigureAwait(false);
                         // Graded (or grading threw): close the voyage so the pack's next task gets the vessel's slot.
                         if (!String.IsNullOrEmpty(dispatched.VoyageId))
                         {
@@ -733,6 +744,14 @@ namespace Armada.Core.Services
         {
             if (dispatched.Mission == null)
                 return Failed(dispatched.FailureReason ?? "No mission was created.", "Dispatch failed.");
+
+            // A reviewer's answer is its words, not a worktree. A review that rejects the change ends its mission Failed and gives its
+            // dock back, so it is graded from the verdict it gave before either is read.
+            if (task.Grader?.Type == BatteryGraderTypeEnum.SeededSet && pack.ToolchainFor(task).Count == 0 && !dispatched.TimedOut && dispatched.Mission.Status != MissionStatusEnum.Cancelled)
+            {
+                BatteryGrade review = await BatteryTaskGrader.GradeAsync(pack, task, StageSubmissionText.EffectiveOutput(dispatched.Mission), null).ConfigureAwait(false);
+                if (review.Details.Verdict != null) return review;
+            }
 
             // A worktree that is gone (reclaimed dock, unreachable Harbor) cannot be graded: that is not the model's fault.
             IBatteryWorkspace? workspace = dispatched.Workspace;
@@ -771,8 +790,25 @@ namespace Armada.Core.Services
             return await BatteryTaskGrader.GradeAsync(pack, task, StageSubmissionText.EffectiveOutput(mission), workspace).ConfigureAwait(false);
         }
 
+        // AG-7.15: what a review of a seeded change found enters the track record. The measure is lost rather than the run when it cannot be stored.
+        private async Task RecordReviewAsync(BatteryTaskDefinition task, BatteryTaskResult result, Captain captain, Mission? mission)
+        {
+            try
+            {
+                if (!ReviewerDetectionService.Measures(task)) return;
+                ModelEndpoint? endpoint = String.IsNullOrEmpty(captain.ModelEndpointId) ? null : await _Database.ModelEndpoints.ReadAsync(captain.ModelEndpointId).ConfigureAwait(false);
+                ReviewDetection? review = ReviewerDetectionService.Of(task, result, captain, endpoint, mission);
+                if (review != null) await _Database.ReviewDetections.CreateAsync(review).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + result.RunId + " could not store what the review of " + result.PackId + "/" + result.TaskId + " found: " + ex.Message);
+            }
+        }
+
         private static bool Selected(BatteryTaskDefinition task, BatteryRunOptions? options)
         {
+            if (options?.Reviewer != null) return ReviewerDetectionService.Measures(task);
             if (!String.IsNullOrWhiteSpace(options?.Pipeline) && DutyResolver.OfName(task.EmployeeName) != DutyEnum.Build) return false;
             if (options?.Employees == null || options.Employees.Count == 0) return true;
             return options.Employees.Any(p => LegacyPersonaDuties.Matches(p, task.EmployeeName));
@@ -837,13 +873,13 @@ namespace Armada.Core.Services
             };
         }
 
-        private Dictionary<string, object?> BuildConfiguration(BatteryRun run, Captain captain, ModelEndpoint? endpoint, List<BatteryPack> packs, PromptVariantEnum? promptVariant, List<CaptainAssignmentOverride>? captainOverrides)
+        private Dictionary<string, object?> BuildConfiguration(BatteryRun run, Captain captain, ModelEndpoint? endpoint, List<BatteryPack> packs, PromptVariantEnum? promptVariant, BatteryRunOptions? options)
         {
             Dictionary<string, object?> configuration = new Dictionary<string, object?>(StringComparer.Ordinal)
             {
                 ["armadaVersion"] = _ArmadaVersion,
                 ["pipeline"] = run.Pipeline,
-                ["captainOverrides"] = captainOverrides?.Select(o => new Dictionary<string, object?>(StringComparer.Ordinal) { ["employee"] = o.EmployeeName, ["captainId"] = o.CaptainId }).ToList(),
+                ["captainOverrides"] = options?.CaptainOverrides?.Select(o => new Dictionary<string, object?>(StringComparer.Ordinal) { ["employee"] = o.EmployeeName, ["captainId"] = o.CaptainId }).ToList(),
                 ["runCount"] = run.RunCount,
                 ["seed"] = run.Seed,
                 ["captain"] = new Dictionary<string, object?>(StringComparer.Ordinal)
@@ -873,6 +909,8 @@ namespace Armada.Core.Services
             // configuration revision it had before variants existed.
             PromptVariantEnum effectiveVariant = promptVariant ?? PromptVariantResolver.FromCaptain(captain) ?? PromptVariantEnum.Current;
             if (effectiveVariant != PromptVariantEnum.Current) configuration["promptVariant"] = effectiveVariant.ToString();
+            if (options?.Reviewer != null)
+                configuration["reviewer"] = new Dictionary<string, object?>(StringComparer.Ordinal) { ["employeeId"] = options.Reviewer.Id, ["revisionId"] = options.Reviewer.CurrentRevisionId };
             return configuration;
         }
 

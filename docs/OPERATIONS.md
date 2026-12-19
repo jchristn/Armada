@@ -665,6 +665,7 @@ dashboard Settings page under Reliability and Routing. They apply live. The two 
 | `RoutingData.RankByOutcomes` | false | | Ranks the captains of one tier by their model's recorded results for the employee. Until a model has `MinimumSamples` results, the 1.4.0 order applies. Off by default because it slows dispatch: in the 100-captain admission benchmark p50 went from 1.47 s to 1.90 s and p95 from 1.76 s to 3.07 s |
 | `RoutingData.SuggestTiers` | false | | Raises a `TierSuggestion` alert in Needs You when outcome data suggests a different tier for a model profile. Never applied without an administrator |
 | `RoutingData.MinimumSamples` | 20 | 5 to 1000 | Attempts a model needs for an employee before its results rank it or suggest a tier |
+| `Verification.MinDetectionRate.Economy`, `.Standard`, `.Premium` | unset | 0 to 1 | The share of seeded defects a reviewer must have found to meet the Judge strength rule for work of that tier. Unset refuses nothing. Only a person sets it. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#do-the-reviewers-catch-defects) |
 | `RoutingData.HalfLifeDays` | 14 | 1 to 365 | Days after which an attempt counts half as much as a new one |
 
 `RoutingData` is one object: a `PUT` that includes it replaces all four values, so send the whole object.

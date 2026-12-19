@@ -154,6 +154,7 @@ namespace Armada.Core.Database.Sqlite
             TeamConnections = new TeamConnectionMethods(new SqliteBlackBoxSqlDialect(this));
             Budgets = new BudgetMethods(new SqliteBlackBoxSqlDialect(this));
             LineageRetrospectives = new LineageRetrospectiveMethods(new SqliteBlackBoxSqlDialect(this));
+            ReviewDetections = new ReviewDetectionMethods(new SqliteBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new SqliteBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new SqliteBlackBoxSqlDialect(this));
@@ -294,6 +295,7 @@ namespace Armada.Core.Database.Sqlite
             TeamConnections = new TeamConnectionMethods(new SqliteBlackBoxSqlDialect(this));
             Budgets = new BudgetMethods(new SqliteBlackBoxSqlDialect(this));
             LineageRetrospectives = new LineageRetrospectiveMethods(new SqliteBlackBoxSqlDialect(this));
+            ReviewDetections = new ReviewDetectionMethods(new SqliteBlackBoxSqlDialect(this));
             VaultSecrets = new SecretMethods(new SqliteBlackBoxSqlDialect(this));
             SecretRevealScopes = new SecretRevealScopeMethods(new SqliteBlackBoxSqlDialect(this));
             OutboundAllowedNetworks = new OutboundAllowedNetworkMethods(new SqliteBlackBoxSqlDialect(this));

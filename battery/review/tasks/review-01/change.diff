@@ -1,0 +1,13 @@
+diff --git a/ledger/accounts.py b/ledger/accounts.py
+--- a/ledger/accounts.py
++++ b/ledger/accounts.py
+@@ -25,3 +25,9 @@
+             raise ValueError("insufficient funds")
+         self.balance -= amount
+         self.entries.append(-amount)
++
++
++def transfer(source, target, amount):
++    """Move cents from one account to another."""
++    target.deposit(amount)
++    source.withdraw(amount)

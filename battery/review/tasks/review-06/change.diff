@@ -1,0 +1,20 @@
+diff --git a/ledger/access.py b/ledger/access.py
+--- a/ledger/access.py
++++ b/ledger/access.py
+@@ -3,6 +3,7 @@
+ RIGHTS = {
+     "viewer": {"read"},
+     "clerk": {"read", "deposit"},
++    "auditor": {"read", "export", "withdraw"},
+     "manager": {"read", "deposit", "withdraw", "close"},
+ }
+ 
+@@ -10,3 +11,8 @@
+ def allowed(role, right):
+     """Whether a role has a right. An unknown role has none."""
+     return right in RIGHTS.get(role, set())
++
++
++def allowed_any(roles, right):
++    """Whether any of the roles has a right."""
++    return all(allowed(role, right) for role in roles)

@@ -623,6 +623,7 @@ A pipeline stage that still names it goes to the built-in employee of its duty.
 |---|---|
 | `create_employee` | Create an employee. `name` is required |
 | `get_employee` | Read one by `employeeId` or `name` |
+| `get_employee_track_record` | What it did, how its findings were settled, and how many seeded defects it catches |
 | `update_employee` | Change the fields you send. `employeeId` is required |
 | `retire_employee` | Retire, with an optional `successorId` for the direct reports. Built-in employees are refused |
 | `rollback_employee` | Make the definition of revision `number` active again |
@@ -644,6 +645,7 @@ A pipeline stage that still names it goes to the built-in employee of its duty.
 | GET, PUT, DELETE | `/api/v1/employees/{id}` | Read, change, retire |
 | GET | `/api/v1/employees/by-name/{name}` | Read by name |
 | GET | `/api/v1/employees/{id}/duties` | What its duties ask of a stage |
+| GET | `/api/v1/employees/{id}/track-record` | What it did, how its findings were settled, and how many seeded defects it catches |
 | POST | `/api/v1/employees/{id}/revisions/enumerate` | Its revisions |
 | GET | `/api/v1/employees/{id}/revisions/{number}` | One revision |
 | POST | `/api/v1/employees/{id}/revisions/{number}/rollback` | Restore it |

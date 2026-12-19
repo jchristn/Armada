@@ -155,6 +155,21 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Read the track record of an employee the caller may see.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="employeeId">Employee id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The track record, or null when the employee was not found.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the caller is null.</exception>
+        public async Task<EmployeeTrackRecordReport?> ReadTrackRecordAsync(AuthContext caller, string employeeId, CancellationToken token = default)
+        {
+            Employee? employee = await ReadAsync(caller, employeeId, token).ConfigureAwait(false);
+            if (employee == null) return null;
+            return await new ReviewerDetectionService(_Database).ReadAsync(employee, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Read one revision of an employee the caller may see.
         /// </summary>
         /// <param name="caller">Caller.</param>

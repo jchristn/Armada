@@ -276,6 +276,11 @@ Added in 2.0.0. No id, name or text is ever a label.
 A reviewer's precision is not a metric. Each finding stores `Upheld`: true when its addressee fixed or deferred it, or when a
 dispute over it was decided for its author. Precision is the upheld findings over the findings raised.
 
+Detection, which is how many defects a reviewer catches, is not a metric either. It needs changes whose defects are known, so it is
+counted from the stored reviews of seeded changes (`review_detections`): seeded defects reported over seeded defects present. Both
+measures, with their counts and intervals, are in `GET /api/v1/employees/{id}/track-record`. See
+[CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#do-the-reviewers-catch-defects).
+
 ### Traces across A2A
 
 An A2A request with a W3C `traceparent` header is answered under the caller's trace: the request's span

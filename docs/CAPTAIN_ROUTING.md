@@ -377,6 +377,44 @@ requested captain (dispatch payload or voyage override) is not held to the rule.
 compares model identity: every captain on an author's model (the model name without a provider prefix, whatever
 runtime serves it) is excluded, not only the author's captain.
 
+#### Do the reviewers catch defects
+
+A tier says how strong a captain should be, not whether its reviews find anything. The reviewer battery measures that. It shows
+each verifying employee changes with seeded defects mixed with clean ones, on each captain it uses, and counts:
+
+| Rate | Is |
+|------|----|
+| Detection rate | Seeded defects reported over seeded defects present |
+| False positive rate | Clean changes reported as defective over clean changes reviewed. A remark beside a `PASS` is not a report |
+
+Both are in the employee's track record per duty, captain, model and revision, with their counts and 95 percent intervals: `GET
+/api/v1/employees/{id}/track-record`, MCP `get_employee_track_record`, or `armada employee show`. A change for which no review came
+back is counted apart (`Unreviewed`) and is in neither rate. The same record has the employee's precision on real work: findings
+upheld over findings raised. The rows behind the rates are kept in `review_detections` when a battery run is deleted.
+
+Start a measurement with `POST /api/v1/battery/reviewer-runs` or MCP `run_reviewer_battery`. It needs an admin and starts only when
+you ask, because it uses real captains and their allowance. Send `Preview: true` first to see which runs it would start. The default
+pack, `review`, has 16 changes, so one employee on one captain with the default three runs makes 48 reviews.
+
+**A minimum, if you want one.** `verification.minDetectionRate` names, for each tier of reviewed work, the detection rate a reviewer
+must have. It ships unset for every tier, and an unset tier refuses nothing: the rates are measured and shown, and routing does
+not read them. Only a person can set it.
+
+```json
+"verification": { "minDetectionRate": { "standard": 0.6, "premium": 0.8 } }
+```
+
+With a minimum set for the tier, a captain on which the reviewing employee measured lower does not meet the Judge strength rule:
+
+- Under `Wait` it is not eligible. The mission waits with `judge_strength`, and the blocker says how many defects it found.
+- Under `ProceedAndFlag` it is used only when nothing better is free, with a `mission.judge_strength_exception` event.
+- Under `Off` nothing changes, because the rule does not run.
+
+The rate compared is the measured one over all revisions of the employee, on that captain and its present model. A captain that
+was never measured, or that changed its model since, is not refused. The interval is shown and not compared, so give a captain
+enough runs before you set a minimum: with 15 defects found 12 times, 0.8 measured could be anything from 0.55 to 0.93. A requested
+captain is not held to the minimum, as it is not held to the rest of the rule.
+
 ## Explicit overrides and legacy defaults
 
 An explicit mission RequestedCaptainId takes precedence, followed by the voyage's exact per-employee captain assignment, then its wildcard (`*`) assignment. Those choices retain legacy behavior: an available requested captain bypasses AllowedDuties and tier checks; a busy or deleted one falls back through ordinary employee/tier routing. Ownership and quarantine checks still apply. These explicit overrides bypass the hierarchy.

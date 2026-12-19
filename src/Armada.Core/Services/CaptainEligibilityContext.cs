@@ -35,6 +35,9 @@ namespace Armada.Core.Services
         public Dictionary<string, string> ContextExclusions { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
         public JudgeStrengthPolicyEnum JudgePolicy { get; set; } = JudgeStrengthPolicyEnum.Off;
         public CaptainTierEnum? JudgeRequiredTier { get; set; } = null;
+
+        /// <summary>Why a captain's measured detection rate is too low for the reviewed work, by captain id. Empty while no minimum is set.</summary>
+        public Dictionary<string, string> DetectionRefusals { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
         public HashSet<string> SameFamilyAsAuthors { get; } = new HashSet<string>(StringComparer.Ordinal);
         public Dictionary<string, EmployeeOutcomeScore> OutcomeScores { get; } = new Dictionary<string, EmployeeOutcomeScore>(StringComparer.Ordinal);
 

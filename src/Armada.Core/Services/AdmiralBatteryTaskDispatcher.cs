@@ -177,7 +177,8 @@ namespace Armada.Core.Services
                 : new MissionDescription(request.Title, request.Description)
                 {
                     RequestedCaptainId = request.Captain.Id,
-                    Employee = request.EmployeeName
+                    Employee = request.EmployeeId ?? request.EmployeeName,
+                    Duty = request.EmployeeId == null ? null : request.Duty
                 };
 
             Voyage voyage;

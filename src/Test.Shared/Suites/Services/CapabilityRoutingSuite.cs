@@ -284,6 +284,66 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(events.Any(e => e.EventType == JudgeStrengthRule.ExceptionEventType), "The exception is flagged (G8)");
             }));
 
+            cases.Add(Case("minimum_detection_rate", "AG-7.15: a measured detection rate refuses nothing while the minimum is unset; set, Wait holds the review and ProceedAndFlag flags it", TestTags.Positive, async () =>
+            {
+                foreach (JudgeStrengthPolicyEnum policy in new[] { JudgeStrengthPolicyEnum.Wait, JudgeStrengthPolicyEnum.ProceedAndFlag })
+                {
+                    foreach (bool set in new[] { false, true })
+                    {
+                        using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                        Harness h = await BuildAsync(testDb.Driver, s => { if (set) s.Verification.MinDetectionRate.Premium = 0.8; }).ConfigureAwait(false);
+                        Mission judge = await JudgeChainAsync(testDb.Driver, h, policy, "claude-opus-5-5", CaptainTierEnum.Premium).ConfigureAwait(false);
+                        judge.EmployeeId = "emp_reader";
+                        judge = await testDb.Driver.Missions.UpdateAsync(judge).ConfigureAwait(false);
+                        // The blind captain is older, so it is chosen unless its rate counts against it.
+                        Captain blind = await AddCaptainAsync(testDb.Driver, "blind-judge", "gpt-6.1", CaptainTierEnum.Premium, null, DateTime.UtcNow.AddHours(-2)).ConfigureAwait(false);
+                        await testDb.Driver.ReviewDetections.CreateAsync(new ReviewDetection
+                        {
+                            TenantId = Armada.Core.Constants.DefaultTenantId, EmployeeId = "emp_reader", CaptainId = blind.Id, ModelIdentity = "model:gpt-6.1", RunId = "bat_1", PackId = "review", TaskId = "review-01",
+                            Reviewed = true, SeededCount = 10, DetectedCount = 4
+                        }).ConfigureAwait(false);
+                        string at = policy + (set ? " with a minimum" : " without one");
+                        bool assigned = await h.Missions.TryAssignAsync(judge, h.Vessel).ConfigureAwait(false);
+                        List<ArmadaEvent> events = await testDb.Driver.Events.EnumerateByMissionAsync(judge.Id, 50).ConfigureAwait(false);
+                        ArmadaEvent? flag = events.FirstOrDefault(e => e.EventType == JudgeStrengthRule.ExceptionEventType);
+                        AssertEqual(!set || policy == JudgeStrengthPolicyEnum.ProceedAndFlag, assigned, at + ": " + (await h.Missions.GetAssignmentBlockerAsync(judge).ConfigureAwait(false))?.Summary);
+                        AssertEqual(set && policy == JudgeStrengthPolicyEnum.ProceedAndFlag, flag != null, at);
+                        if (flag != null) AssertContains("found 4 of 10 seeded defects", flag.Message);
+                        if (assigned) continue;
+                        MissionAssignmentBlocker? blocker = await h.Missions.GetAssignmentBlockerAsync(judge).ConfigureAwait(false);
+                        AssertEqual(JudgeStrengthRule.BlockerCode, blocker!.SelectionReasonCode);
+                        AssertContains("found 4 of 10 seeded defects", blocker.Summary);
+                        Captain unmeasured = await AddCaptainAsync(testDb.Driver, "new-judge", "gpt-6.1", CaptainTierEnum.Premium).ConfigureAwait(false);
+                        AssertTrue(await h.Missions.TryAssignAsync(judge, h.Vessel).ConfigureAwait(false), "a captain never measured is not refused");
+                        AssertEqual(unmeasured.Id, (await testDb.Driver.Missions.ReadAsync(judge.Id).ConfigureAwait(false))!.CaptainId);
+                    }
+                }
+            }));
+
+            cases.Add(Case("minimum_detection_rate_is_for_its_tier_and_model", "AG-7.15: the minimum of one tier does not touch another, and a captain with a new model starts unmeasured", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                TierRateSettings minimum = new TierRateSettings { Premium = 0.8 };
+                AssertNull(ReviewerDetectionService.Refusal(TrackRecordRate.From(0, 10), minimum.For(CaptainTierEnum.Standard)), "no minimum for Standard");
+                AssertNotNull(ReviewerDetectionService.Refusal(TrackRecordRate.From(7, 10), minimum.For(CaptainTierEnum.Premium)));
+                AssertNull(ReviewerDetectionService.Refusal(TrackRecordRate.From(8, 10), minimum.For(CaptainTierEnum.Premium)), "equal is enough");
+                AssertNull(ReviewerDetectionService.Refusal(null, 0.8), "not measured");
+                foreach (double bad in new[] { -0.1, 1.1, 80, Double.NaN })
+                    AssertThrows<ArgumentOutOfRangeException>(() => minimum.Economy = bad, "rate " + bad);
+                foreach (string model in new[] { "model:old", "model:new" })
+                    await testDb.Driver.ReviewDetections.CreateAsync(new ReviewDetection
+                    {
+                        TenantId = "ten_a", EmployeeId = "emp_a", CaptainId = "cpt_a", ModelIdentity = model, RunId = "bat_1", PackId = "review", TaskId = "review-01",
+                        Reviewed = true, SeededCount = 2, DetectedCount = model == "model:new" ? 2 : 0
+                    }).ConfigureAwait(false);
+                Dictionary<string, TrackRecordRate> rates = await testDb.Driver.ReviewDetections.ReadRatesAsync("ten_a", "emp_a").ConfigureAwait(false);
+                AssertEqual((double?)1.0, rates[ReviewerDetectionService.RateKey("cpt_a", "model:new")].Rate);
+                AssertEqual((double?)0.0, rates[ReviewerDetectionService.RateKey("cpt_a", "model:old")].Rate);
+                AssertEqual(0, (await testDb.Driver.ReviewDetections.ReadRatesAsync("ten_b", "emp_a").ConfigureAwait(false)).Count, "another tenant");
+                AssertEqual(2, (await testDb.Driver.ReviewDetections.SummarizeAsync("ten_a", "emp_a", 10).ConfigureAwait(false)).Count);
+                AssertEqual(1, (await testDb.Driver.ReviewDetections.SummarizeAsync("ten_a", "emp_a", 1).ConfigureAwait(false)).Count, "bounded");
+            }));
+
             cases.Add(Case("judge_prefers_other_family", "Among Judges that meet the rule, one of another model family than the authors is preferred", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

@@ -200,6 +200,7 @@ If/when MCP-over-tunnel is added, this document will gain explicit routed-tool s
   - **Fixture Battery**
     - [list_battery_packs](#list_battery_packs)
     - [run_battery](#run_battery)
+    - [run_reviewer_battery](#run_reviewer_battery)
     - [get_battery_run](#get_battery_run)
     - [list_battery_results](#list_battery_results)
     - [list_battery_runs](#list_battery_runs)
@@ -2218,6 +2219,7 @@ conversation.
 |---|---|
 | `list_battery_packs` | Any authenticated person |
 | `run_battery` | Global admin, or a tenant admin of the captain's tenant |
+| `run_reviewer_battery` | Global admin or tenant admin, in their own tenant |
 | `get_battery_run`, `list_battery_results` | Any authenticated person: global admins every tenant, everyone else their own tenant |
 
 ### Battery pack management
@@ -2254,6 +2256,23 @@ mutation with Conflict; the guard cannot lock external writers or concurrent run
 Malformed packs are listed with `valid: false` and their `errors` (at most 256). Every manifest list holds at most 256
 entries; a pack with more is malformed and lists the first 256 tasks and toolchain entries with `taskCount` and
 `toolchainCount`.
+
+### run_reviewer_battery
+
+Measure whether the reviewers catch defects: queue one battery run for each verifying employee on each captain it uses. What the
+reviews find enters the track record (`get_employee_track_record`). It uses real captains and their allowance. See
+[CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#do-the-reviewers-catch-defects).
+
+| Argument | Default | |
+|---|---|---|
+| `employees` | every verifying employee | IDs or names |
+| `captainIds` | the captains each employee uses | IDs |
+| `packs` | `["review"]` | Packs with review tasks |
+| `runCount` | 3 | 1 to 10 runs of each task |
+| `createFixtureVessel` | false | Create the fixture vessel when there is none |
+| `preview` | false | Start nothing and say which runs it would start |
+
+Returns `ReviewerBatteryResult`: `reviewsPerRun`, and `runs` with the `runId` of each employee on each captain, or a `skippedReason`.
 
 ### run_battery
 
@@ -7109,6 +7128,7 @@ a caller who is no admin changes only its own employees. A mission's captain can
 |---|---|---|
 | `create_employee` | `name`; optional `title`, `description`, `parentEmployeeId`, `ownerUserId`, `duties`, `promptTemplateName`, `scope`, `shared`, `defaultCaptainId`, `captainPriorities`, `ladder`, `priorityAvailability`, `priorityExhaustion`, `selectionStrategy`, `firstResponseTimeoutMs`, `stageBudgetMinutes`, `overrunAction`, `reason`, `evidence` | The employee |
 | `get_employee` | `employeeId` or `name` | The employee |
+| `get_employee_track_record` | `employeeId` | Its work, its findings and its detection rate, with counts and intervals |
 | `update_employee` | `employeeId`, and the fields of `create_employee` to change. A field left out stays; null clears the fields that say so | The employee |
 | `retire_employee` | `employeeId`; optional `successorId` | The retired employee. Its direct reports moved to the successor, or to its manager |
 | `rollback_employee` | `employeeId`, `number`; optional `reason`, `evidence` | The employee with the definition of that revision, kept as a new revision |

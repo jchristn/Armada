@@ -613,6 +613,7 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | PUT | `/api/v1/employees/{id}` | EmployeeRoutes | Employee:Update | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | DELETE | `/api/v1/employees/{id}` | EmployeeRoutes | Employee:Delete | Authenticated | caller tenant/user (handler) | path + query | - |
 | GET | `/api/v1/employees/{id}/duties` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | path | - |
+| GET | `/api/v1/employees/{id}/track-record` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | path | - |
 | POST | `/api/v1/employees/{id}/revisions/enumerate` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | GET | `/api/v1/employees/{id}/revisions/{number}` | EmployeeRoutes | Employee:Read | Authenticated | caller tenant/user (handler) | path | - |
 | POST | `/api/v1/employees/{id}/revisions/{number}/rollback` | EmployeeRoutes | Employee:Update | Authenticated | caller tenant/user (handler) | typed JSON body | - |
@@ -687,13 +688,6 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | GET | `/api/v1/runtimes/mux/endpoints` | RuntimeRoutes | Runtime:Read | Authenticated | server-wide | path + query | - |
 | POST | `/api/v1/runtimes/mux/endpoints/enumerate` | RuntimeRoutes | Runtime:Read | Authenticated | server-wide | body + query | - |
 | GET | `/api/v1/runtimes/mux/endpoints/{name}` | RuntimeRoutes | Runtime:Read | Authenticated | server-wide | path + query | - |
-| GET | `/api/v1/signals` | SignalRoutes | Signal:Read | Authenticated | caller tenant/user (handler) | path + query | - |
-| POST | `/api/v1/signals/enumerate` | SignalRoutes | Signal:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
-| POST | `/api/v1/signals` | SignalRoutes | Signal:Create | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
-| GET | `/api/v1/signals/{id}` | SignalRoutes | Signal:Read | Authenticated | caller tenant/user (handler) | path | - |
-| PUT | `/api/v1/signals/{id}/read` | SignalRoutes | Signal:Update | TenantAdmin | caller tenant/user (handler) | no body / path | - |
-| DELETE | `/api/v1/signals/{id}` | SignalRoutes | Signal:Delete | TenantAdmin | caller tenant/user (handler) | path | - |
-| POST | `/api/v1/signals/delete/multiple` | SignalRoutes | Signal:Delete | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
 | GET | `/api/v1/skills` | SkillRoutes | Skill:Read | Authenticated | caller tenant/user (handler) | path + query | - |
 | POST | `/api/v1/skills/enumerate` | SkillRoutes | Skill:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | POST | `/api/v1/skills` | SkillRoutes | Skill:Create | Authenticated | caller tenant/user (handler) | typed JSON body | - |
@@ -824,6 +818,7 @@ advertised tool by `E2E.McpTenantIsolation`; `status` is tenant-scoped like `GET
 | `unfreeze` | Freeze:Update | Authenticated | a person who is an admin of the tenant; refused in runs and conversations | - |
 | `get_lineage` | Lineage:Read | Authenticated | caller tenant; a person sees the lineages that run for them | - |
 | `get_employee` | Employee:Read | Authenticated | caller tenant/user | F-25 Fixed |
+| `get_employee_track_record` | Employee:Read | Authenticated | caller tenant/user | - |
 | `get_organization_tree` | Employee:Read | Authenticated | caller tenant/user | - |
 | `get_pipeline` | Pipeline:Read | Authenticated | caller tenant/user | F-25 Fixed |
 | `get_playbook` | Playbook:Read | Authenticated | caller tenant/user | F-25 Fixed |
@@ -896,8 +891,6 @@ advertised tool by `E2E.McpTenantIsolation`; `status` is tenant-scoped like `GET
 | `purge_dock` | Dock:Delete | TenantAdmin | caller tenant/user | F-25 Fixed |
 | `repair_dock` | Dock:Execute | TenantAdmin | caller tenant/user | F-25 Fixed |
 | `unstick_dock` | Dock:Execute | TenantAdmin | caller tenant/user | F-25 Fixed |
-| `send_signal` | Signal:Execute | TenantAdmin | caller tenant/user | - |
-| `delete_signals` | Signal:Delete | TenantAdmin | caller tenant/user | F-25 Fixed |
 | `delete_event` | Event:Delete | TenantAdmin | caller tenant/user | F-19 Fixed |
 | `delete_events` | Event:Delete | TenantAdmin | caller tenant/user | F-19 Fixed |
 | `enqueue_merge` | MergeQueue:Create | TenantAdmin | caller tenant/user | - |
