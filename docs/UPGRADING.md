@@ -28,7 +28,7 @@ then replace the binaries the way you installed them. The new Admiral migrates t
 |--------------|----------------|
 | Source checkout with the `armada` global tool | `git pull`, then `scripts/linux/update.sh`, `scripts/macos/update.sh`, or `scripts\windows\update.bat`. The script stops repo-backed MCP stdio hosts and the server, reinstalls the `Armada.Helm` tool, redeploys the dashboard, and starts the server again. |
 | Startup scripts ([RUN_ON_STARTUP.md](RUN_ON_STARTUP.md)) | `git pull`, then `scripts/<os>/update-startup.sh` or `scripts\windows\update-startup.bat`. These republish `~/.armada/bin` and restart the registered server. |
-| Docker ([DOCKER.md](DOCKER.md)) | `git pull`, then `docker/update.sh` (or `docker\update.bat`), optionally with the compose file, for example `docker/update.sh armada/compose.split.yaml`. The compose files name release tags (`jchristn77/armada-server:v1.0.0` and so on), so the script pulls the tags the pulled checkout names, recreates the stack, and keeps `db/`, `logs/`, and the named volumes. |
+| Docker ([DOCKER.md](DOCKER.md)) | `git pull`, then `docker/update.sh` (or `docker\update.bat`), optionally with the compose file, for example `docker/update.sh armada/compose.split.yaml`. The compose files name release tags (`jchristn77/armada-server:v2.0.0` and so on), so the script pulls the tags the pulled checkout names, recreates the stack, and keeps `db/`, `logs/`, and the named volumes. |
 | Packages (`.msi`, Inno, `.pkg`, Deb/Rpm) | Install the new package over the old one. The package re-registers the service (see "Service and startup registration" in [OPERATIONS.md](OPERATIONS.md)). |
 
 Use the update script that matches how you installed; they are not interchangeable (for example `update.bat`
@@ -186,7 +186,7 @@ the tokens and keys of the old version in the clear, so delete it yourself once 
 
 #### Removed in 2.0.0
 
-These were already deprecated or ignored in 1.x. The upgrade moves the one value that matters, the Mux option. The two
+The upgrade moves the one value that matters, the Mux option. The two
 renames, persona to employee and escalation to tier-up, and the end of page numbers have their own sections below. The table
 explains the removals that need a decision. [REMOVED_IN_2.0.md](REMOVED_IN_2.0.md) lists every removed route, field, tool, command,
 event, setting and SDK member with its replacement: search it for the names that your scripts use.
@@ -1446,7 +1446,7 @@ After the last migration, one more transaction drops the tables and columns that
 moved rows with the old ones, and a difference stops the start before anything is dropped. Once there is nothing left to
 drop, this step does nothing.
 
-After migrating, startup seeds anything the new version ships that your database lacks: built-in prompt templates, personas, pipelines, fleet actions. Built-in records you never changed pick up the new defaults (for example the Recorder stage on the built-in `FullPipeline`, and the memory-recall section on working persona templates). Records you edited keep your version. The one exception is the built-in `FullPipeline`: its stage list is reset to the shipped definition whenever it differs, so copy it to a custom pipeline if you want different stages.
+After migrating, startup seeds anything the new version ships that your database lacks: built-in prompt templates, employees, pipelines, fleet actions. Built-in records you never changed pick up the new defaults (for example the Recorder stage on the built-in `FullPipeline`, and the memory-recall section on the templates of working employees). Records you edited keep your version. The one exception is the built-in `FullPipeline`: its stage list is reset to the shipped definition whenever it differs, so copy it to a custom pipeline if you want different stages.
 
 ### SQLite pre-migration backups
 
@@ -1520,7 +1520,7 @@ Start the Admiral once the restore finishes. If the restored schema is older tha
 ## Password hashes
 
 Starting with the 1.0 security release, user passwords are stored as salted PBKDF2-HMAC-SHA256 instead of unsalted
-SHA-256. No migration or user action is needed: every release from 1.0 to 1.8 rewrote the legacy hashes when it started (it
+SHA-256. No migration or user action is needed: every 1.x release rewrote the legacy hashes when it started (it
 stretched the stored SHA-256 value, so every password kept working), and any hash it could not rewrite is upgraded on that
 user's next successful login. Once upgraded, the database cannot be used for password login by an older Admiral; restore the
 pre-upgrade backup if you need to roll back.
@@ -1623,7 +1623,7 @@ With:
 }
 ```
 
-No other changes are required -- all other settings remain the same.
+No other changes are required. All other settings remain the same.
 
 #### Switching to PostgreSQL
 
@@ -1670,7 +1670,7 @@ migrations\migrate_v0.1.0_to_v0.2.0.bat C:\path\to\settings.json
 
 The script backs up your original file to `settings.json.v0.1.0.bak` before making changes.
 
-**Requires:** jq (Linux/macOS) -- install via `apt install jq`, `brew install jq`, etc.
+**Requires:** jq (Linux/macOS). Install it with `apt install jq`, `brew install jq`, etc.
 
 ### v0.2.0 to v0.3.0
 
