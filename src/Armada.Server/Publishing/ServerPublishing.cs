@@ -61,7 +61,7 @@ namespace Armada.Server.Publishing
             Propagations = new PropagationService(components.Database, components.Settings, components.Logging, components.LineageContext!, Dependencies, components.FleetActionService);
             Toolchains = new ToolchainService(components.Database, components.Settings, components.Logging, components.WorkflowProfileService, components.HarborConnectionManager, executor);
             Posts = new OutwardPostService(components.Database, components.Settings, components.Logging, components.Authority ?? new AuthorityService(components.Database), api);
-            Protection = new RemoteProtectionService(api);
+            Protection = new RemoteProtectionService(api, components.Database);
             Workflows = new WorkflowReleaseService(components.Database, components.Logging, api, Protection, Propagations);
             Audits = new ReleaseAuditService(components.Database, components.Logging);
             Access = new PublishingAccess(components.Database, components.Settings, components.ReleaseService, components.LineageContext!, this);

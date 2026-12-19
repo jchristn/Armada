@@ -87,7 +87,7 @@ namespace Armada.Core.Services.Releases
         {
             ArgumentNullException.ThrowIfNull(settings);
             ArgumentNullException.ThrowIfNull(checks);
-            string files = run.Packages.Count == 0 ? "- none, only the tag is released" : String.Join("\n", run.Packages.Select(p => "- " + p.FileName + " for " + p.Package + ", artifact " + p.ArtifactId + ", SHA-256 " + p.Sha256 + ", " + p.SizeBytes + " bytes"));
+            string files = run.Packages.Count == 0 ? "- none, only the tag is released" : String.Join("\n", run.Packages.Select(p => p.ArtifactId == null ? "- " + p.Package + ", which the workflow " + vessel.ReleaseWorkflow + " builds from this commit. Read that workflow too" : "- " + p.FileName + " for " + p.Package + ", artifact " + p.ArtifactId + ", SHA-256 " + p.Sha256 + ", " + p.SizeBytes + " bytes"));
             string text = "Verify release " + run.ApprovedVersion + " of " + vessel.Name + ". You did not build it and you do not publish it. Change nothing.\n\n"
                 + "Commit: " + run.ReleaseCommit + " on branch " + run.BranchName + "\nLast release: " + (run.PreviousTag ?? "none") + "\n\nFiles that would be published:\n" + files
                 + "\n\nChecks that ran:\n" + String.Join("\n", checks.Select(c => "- " + c.Label + " (" + c.Id + "): " + c.Status)) + "\n\nFail the release unless all of these hold:\n"

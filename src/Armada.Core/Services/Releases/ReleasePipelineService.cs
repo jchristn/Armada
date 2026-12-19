@@ -127,6 +127,16 @@ namespace Armada.Core.Services.Releases
             if (Conductor.DependentUpdates != null && preview.Packages.Count > 0)
                 preview.Dependents = (await Conductor.DependentUpdates.PreviewAsync(tenantId, vessel.Id, preview.Packages.Select(p => p.Label).Distinct().ToList(), null, token).ConfigureAwait(false))
                     .Select(t => new ReleaseDependent { VesselId = t.VesselId, Name = t.VesselName, Detail = t.Uses }).ToList();
+            if (vessel.ReleasePublisher != ReleasePublisherEnum.Agent)
+            {
+                // The workflow builds and pushes, with its own key or none.
+                preview.Commands.RemoveAll(c => c.Stage == ReleaseStageEnum.BuildAndTest || c.Stage == ReleaseStageEnum.Publish);
+                preview.Commands.Insert(0, new ReleaseCommandPreview { Stage = ReleaseStageEnum.Publish, Label = "Start the workflow", Command = vessel.ReleasePublisher == ReleasePublisherEnum.WorkflowOnTag ? "push tag " + tag + " for " + vessel.ReleaseWorkflow : "dispatch " + vessel.ReleaseWorkflow });
+                preview.Files.Clear();
+                preview.Secrets.Clear();
+                preview.Conditions.RemoveAll(c => c.Condition == ReleaseConditionEnum.RegistryGrant);
+            }
+
             string? refused = StartProblem(vessel, settings, registries);
             if (refused != null) preview.Conditions.Add(new ReleaseConditionResult { Condition = ReleaseConditionEnum.PublishingHost, Holds = false, Message = refused });
             if (registries.Count == 0 && (run.EmployeeId == null || run.VerifierEmployeeId == null)) preview.Conditions.Add(new ReleaseConditionResult { Condition = ReleaseConditionEnum.SeparateEmployees, Holds = false, Message = EmployeeProblem(run) });

@@ -367,11 +367,6 @@ namespace Armada.Core.Models
         public string? ReleaseWorkflow { get; set; } = null;
 
         /// <summary>
-        /// The tags of releases, such as v*, or null for v*. The remote's protection of them is read before a release (AG-8.19).
-        /// </summary>
-        public string? ReleaseTagPattern { get; set; } = null;
-
-        /// <summary>
         /// Default pipeline to use for dispatches to this vessel.
         /// Vessel setting overrides fleet setting. Null uses WorkerOnly pipeline.
         /// </summary>

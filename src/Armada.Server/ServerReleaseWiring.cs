@@ -59,6 +59,10 @@ namespace Armada.Server
             components.ReleaseService.Approvals = parts.Approvals;
             if (components.Publishing == null) return;
             components.Publishing.Audits.Approvals = parts.Approvals;
+            components.Publishing.Workflows.Approvals = parts.Approvals;
+            components.Publishing.Workflows.FollowUp = new ReleaseWorkflowFollowUp(components.Releases);
+            components.Publishing.Posts.Redactor = new Armada.Core.Services.Secrets.DeliveredOutwardRedactor();
+            conductor.WorkflowStage = new ReleaseWorkflowStage(components.Database, components.Publishing.Workflows, parts);
             components.Publishing.Audits.Sources.Add(new PublishAuditSource(components.Database));
             components.Publishing.Dependencies.PublishedPackages = new PublishedPackageSource(components.Database);
         }

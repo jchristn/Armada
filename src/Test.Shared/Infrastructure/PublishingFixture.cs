@@ -77,7 +77,7 @@ namespace Test.Shared.Infrastructure
             fx.Authority = await AuthorityFixture.CreateAsync().ConfigureAwait(false);
             fx.Api = new GitHubApi(fx.Settings, fx.GitHub);
             fx.Posts = new OutwardPostService(fx.Db, fx.Settings, fx.Logging, fx.Authority.Authority, fx.Api);
-            fx.Protection = new RemoteProtectionService(fx.Api);
+            fx.Protection = new RemoteProtectionService(fx.Api, fx.Db);
             fx._Runner = new FleetActionRunner(fx.Db, fx.Settings, fx.Logging, new StubFleetActionMissionDispatcher(), new LocalHostCommandExecutor(), null);
             FleetActionService actions = new FleetActionService(fx.Db, fx.Settings, fx._Runner, new FleetActionSeedService(fx.Db, fx.Logging), fx.Logging);
             PropagationService updates = new PropagationService(fx.Db, fx.Settings, fx.Logging, new LineageContext(fx.Db, fx.Settings, fx.Logging), new FleetDependencyService(fx.Db, new StubManifestReader(), fx.Logging), actions);

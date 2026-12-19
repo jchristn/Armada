@@ -549,8 +549,6 @@ export interface Vessel {
   releasePublisher?: ReleasePublisher;
   /** File name of the workflow that publishes, such as release.yml. */
   releaseWorkflow?: string | null;
-  /** Its release tags, such as v*. */
-  releaseTagPattern?: string | null;
   hotfixBranchPrefix: string;
   requirePullRequestForProtectedBranches: boolean;
   requireMergeQueueForReleaseBranches: boolean;

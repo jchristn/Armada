@@ -77,7 +77,6 @@ namespace Test.Shared.Suites.Database
             Vessel legacy = (await db.Vessels.ReadAsync("vsl_legacy", ct))!;
             AssertEqual("legacy Agent", legacy.Name + " " + legacy.ReleasePublisher, provider);
             AssertNull(legacy.ReleaseWorkflow);
-            AssertNull(legacy.ReleaseTagPattern);
             AuthorityItem item = (await db.AuthorityItems.EnumerateHeldAsync("default", "emp_legacy", ct)).Single();
             AssertFalse(item.AfterUntrusted, provider + " nothing may post after untrusted content");
             AssertNull(item.RatePerHour);
@@ -139,9 +138,9 @@ namespace Test.Shared.Suites.Database
             await db.Propagations.UpdateAsync(propagation, ct);
             AssertEqual(0, (await db.Propagations.ListOpenAsync(10, ct)).Count);
 
-            Vessel vessel = await db.Vessels.CreateAsync(new Vessel("flow", "https://example.invalid/flow") { TenantId = tenant, ReleasePublisher = ReleasePublisherEnum.WorkflowDispatch, ReleaseWorkflow = "ship.yml", ReleaseTagPattern = "r*" }, ct);
+            Vessel vessel = await db.Vessels.CreateAsync(new Vessel("flow", "https://example.invalid/flow") { TenantId = tenant, ReleasePublisher = ReleasePublisherEnum.WorkflowDispatch, ReleaseWorkflow = "ship.yml" }, ct);
             Vessel read = (await db.Vessels.ReadAsync(vessel.Id, ct))!;
-            AssertEqual("WorkflowDispatch ship.yml r*", read.ReleasePublisher + " " + read.ReleaseWorkflow + " " + read.ReleaseTagPattern);
+            AssertEqual("WorkflowDispatch ship.yml", read.ReleasePublisher + " " + read.ReleaseWorkflow);
             read.ReleasePublisher = ReleasePublisherEnum.Agent;
             read.ReleaseWorkflow = null;
             await db.Vessels.UpdateAsync(read, ct);

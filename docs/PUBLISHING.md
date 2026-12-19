@@ -13,7 +13,8 @@ Each vessel says who publishes its releases, with `ReleasePublisher`:
 | `WorkflowDispatch` | Armada starts the workflow in `ReleaseWorkflow` (a file name such as `release.yml`) on the default branch |
 | `WorkflowOnTag` | Armada pushes the release's tag, and the workflow that listens for it publishes |
 
-`ReleaseTagPattern` names the vessel's release tags (`v*` when it is empty).
+`TagPattern` in the vessel's release settings names its release tags, with `{version}` in the place of the version (`v{version}` by
+default). The protection of the tags is read for that pattern with `*` in its place.
 
 `POST /api/v1/releases/{id}/workflow` and the `start_release_workflow` tool start the workflow. Armada starts it only when:
 

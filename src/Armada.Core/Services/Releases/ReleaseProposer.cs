@@ -50,7 +50,7 @@ namespace Armada.Core.Services.Releases
         {
             ArgumentNullException.ThrowIfNull(vessel);
             VesselReleaseSettings settings = await _Database.VesselReleaseSettings.ReadAsync(vessel.Id, token).ConfigureAwait(false)
-                ?? new VesselReleaseSettings { VesselId = vessel.Id, TenantId = vessel.TenantId ?? "", TagPattern = String.IsNullOrWhiteSpace(vessel.ReleaseTagPattern) || !vessel.ReleaseTagPattern.Contains("{version}", StringComparison.Ordinal) ? "v{version}" : vessel.ReleaseTagPattern };
+                ?? new VesselReleaseSettings { VesselId = vessel.Id, TenantId = vessel.TenantId ?? "" };
             if (settings.Locations.Count == 0 && clone != null && commit != null)
                 settings.Locations = await VersionLocationDetector.DetectAsync(await _Git.ListFilesAsync(clone, commit, token).ConfigureAwait(false), path => _Git.ReadFileAsync(clone, commit, path, token)).ConfigureAwait(false);
             return settings;

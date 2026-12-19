@@ -35,7 +35,6 @@ namespace Armada.Core.Database
             }))
             .AddColumn("vessels", new SchemaColumn("release_publisher", SchemaColumnTypeEnum.Text, nullable: false, defaultSql: "'Agent'"))
             .AddColumn("vessels", new SchemaColumn("release_workflow", SchemaColumnTypeEnum.Text))
-            .AddColumn("vessels", new SchemaColumn("release_tag_pattern", SchemaColumnTypeEnum.Text))
             .CreateIndex(new SchemaIndex("idx_release_workflows_state", Table, false, "state", "created_utc"))
             .CreateIndex(new SchemaIndex("idx_release_workflows_tenant_vessel", Table, false, "tenant_id", "vessel_id"))
             .CreateIndex(new SchemaIndex("idx_release_workflows_vessel_version", Table, true, "vessel_id", "version"));

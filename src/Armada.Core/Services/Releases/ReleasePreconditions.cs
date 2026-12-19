@@ -111,6 +111,46 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <summary>
+        /// Refuse a workflow that may not be started for a release: the person's approval, another employee's Verify, and Publish for
+        /// each registry and the vessel. The workflow has its own key, so no grant is needed.
+        /// </summary>
+        /// <param name="run">The release.</param>
+        /// <param name="registries">Where the workflow publishes.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        /// <exception cref="ReleaseBlockedException">Thrown when a condition does not hold.</exception>
+        public async Task RequireWorkflowAsync(ReleaseRun run, List<PackageRegistry> registries, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(run);
+            ArgumentNullException.ThrowIfNull(registries);
+            string? problem = await EmployeeProblemAsync(run, token).ConfigureAwait(false);
+            ReleaseConditionEnum condition = ReleaseConditionEnum.SeparateEmployees;
+            if (problem == null && (run.DryRun || String.IsNullOrEmpty(run.ApprovedVersion) || String.IsNullOrEmpty(run.ApprovedByUserId)))
+            {
+                condition = ReleaseConditionEnum.ApprovedVersion;
+                problem = "No person approved a version for this release.";
+            }
+
+            if (problem == null && (String.IsNullOrEmpty(run.ReleaseCommit) || !String.Equals(run.ReleaseCommit, run.VerifiedCommit, StringComparison.Ordinal)))
+            {
+                condition = ReleaseConditionEnum.VerifyPass;
+                problem = "Verify has not passed the commit " + Short(run.ReleaseCommit) + ".";
+            }
+
+            foreach (PackageRegistry? registry in registries.Count == 0 ? new List<PackageRegistry?> { null } : registries.Select(r => (PackageRegistry?)r).ToList())
+            {
+                if (problem != null || await HoldsPublishAsync(run, registry, token).ConfigureAwait(false)) continue;
+                condition = ReleaseConditionEnum.PublishAuthority;
+                problem = "The employee " + run.EmployeeId + " does not hold Publish for " + (registry == null ? "this vessel" : "registry " + registry.Name + " and this vessel") + ". A person grants it on the employee's Authority page.";
+            }
+
+            if (problem == null) return;
+            PublishTelemetry.Blocked(condition);
+            throw new ReleaseBlockedException(condition, problem);
+        }
+
+        /// <summary>
         /// Stop when a condition does not hold.
         /// </summary>
         /// <param name="run">The release.</param>
@@ -140,12 +180,13 @@ namespace Armada.Core.Services.Releases
             return commit == null ? "(none)" : commit.Length > 12 ? commit.Substring(0, 12) : commit;
         }
 
-        private async Task<bool> HoldsPublishAsync(ReleaseRun run, PackageRegistry registry, CancellationToken token)
+        private async Task<bool> HoldsPublishAsync(ReleaseRun run, PackageRegistry? registry, CancellationToken token)
         {
             AuthContext context = new AuthContext { IsAuthenticated = true, TenantId = run.TenantId, EmployeeId = run.EmployeeId, LineageId = run.LineageId };
             AuthorityActor actor = await _Authority.ReadActorAsync(context, null, token).ConfigureAwait(false);
             if (actor.Employee == null) return false;
-            AuthorityDemand demand = new AuthorityDemand(AuthorityKindEnum.Publish).With(AuthorityScopeKindEnum.Registry, registry.Id).With(AuthorityScopeKindEnum.Vessel, run.VesselId);
+            AuthorityDemand demand = new AuthorityDemand(AuthorityKindEnum.Publish).With(AuthorityScopeKindEnum.Vessel, run.VesselId);
+            if (registry != null) demand = demand.With(AuthorityScopeKindEnum.Registry, registry.Id);
             return await _Authority.HoldsAsync(context, actor, new List<AuthorityDemand> { demand }, token).ConfigureAwait(false);
         }
 

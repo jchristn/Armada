@@ -149,6 +149,11 @@ namespace Armada.Core.Services.Publishing
             string? refusal = RefuseApproval(release, vessel, tenantId, approval);
             if (refusal != null) return Refuse(409, refusal);
 
+            // A release of the pipeline is verified first, by somebody who does not publish it (AG-8.12).
+            ReleaseRun? pipeline = await _Database.ReleaseRuns.ReadAsync(release.Id, token).ConfigureAwait(false);
+            if (pipeline != null && (pipeline.DryRun || pipeline.Stage != ReleaseStageEnum.Publish || !String.Equals(pipeline.VerifiedCommit, approval!.Commit, StringComparison.Ordinal)))
+                return Refuse(409, "This release is in " + pipeline.Stage + ". Its workflow starts once Verify passed the approved commit.");
+
             ReleaseWorkflow? before = await _Database.ReleaseWorkflows.ReadAsync(tenantId, release.Id, token).ConfigureAwait(false);
             if (before != null && !(before.State == ReleaseWorkflowStateEnum.Failed && (before.ApprovalId != approval!.Id || before.RunId == null))) return PublishingOutcome<ReleaseWorkflow>.Ok(before);
 
@@ -164,6 +169,7 @@ namespace Armada.Core.Services.Publishing
             refusal = await ReleaseTagPolicy.RefusalAsync(_Database, vessel, branch, token).ConfigureAwait(false);
             if (refusal != null) return Refuse(409, refusal);
 
+            string pattern = RemoteProtectionService.PatternOf(await _Database.VesselReleaseSettings.ReadAsync(vessel.Id, token).ConfigureAwait(false));
             ReleaseWorkflow workflow = new ReleaseWorkflow
             {
                 ReleaseId = release.Id,
@@ -173,14 +179,14 @@ namespace Armada.Core.Services.Publishing
                 Workflow = vessel.ReleaseWorkflow!.Trim(),
                 Version = approval.Version,
                 Commit = approval.Commit!,
-                TagName = TagOf(release, vessel),
+                TagName = TagOf(release, pattern),
                 ApprovalId = approval.Id,
                 EmployeeId = caller.EmployeeId ?? run?.EmployeeId,
                 LineageId = caller.LineageId ?? run?.LineageId
             };
             GitHubRepositoryAddress address = _Api.AddressOf(vessel);
             refusal = workflow.Publisher == ReleasePublisherEnum.WorkflowOnTag
-                ? await RefuseTagAsync(vessel, workflow, token).ConfigureAwait(false)
+                ? await RefuseTagAsync(vessel, workflow, pattern, token).ConfigureAwait(false)
                 : await RefuseBranchAsync(address, branch, workflow, token).ConfigureAwait(false);
             if (refusal != null) return Refuse(409, refusal);
 
@@ -204,16 +210,14 @@ namespace Armada.Core.Services.Publishing
             return String.IsNullOrEmpty(approval.Commit) ? "The approval names no commit, so Armada cannot tell what the workflow would publish." : null;
         }
 
-        private static string TagOf(Release release, Vessel vessel)
+        private static string TagOf(Release release, string pattern)
         {
             if (!String.IsNullOrWhiteSpace(release.TagName)) return release.TagName.Trim();
-            string pattern = RemoteProtectionService.PatternOf(vessel);
             return pattern.Contains('*') ? pattern.Replace("**", "*").Replace("*", release.Version) : pattern + release.Version;
         }
 
-        private async Task<string?> RefuseTagAsync(Vessel vessel, ReleaseWorkflow workflow, CancellationToken token)
+        private async Task<string?> RefuseTagAsync(Vessel vessel, ReleaseWorkflow workflow, string pattern, CancellationToken token)
         {
-            string pattern = RemoteProtectionService.PatternOf(vessel);
             if (!RemoteProtectionService.Matches(workflow.TagName, pattern)) return "Tag " + workflow.TagName + " does not match " + pattern + ", the release tags of " + vessel.Name + ".";
             RemoteProtection protection = await _Protection.ReadAsync(vessel, token).ConfigureAwait(false);
             if (protection.TagState == RemoteProtectionStateEnum.Protected && protection.TagCreationState == RemoteProtectionStateEnum.Protected) return null;

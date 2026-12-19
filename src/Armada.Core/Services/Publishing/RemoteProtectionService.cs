@@ -6,6 +6,7 @@ namespace Armada.Core.Services.Publishing
     using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
@@ -23,6 +24,7 @@ namespace Armada.Core.Services.Publishing
         private static readonly string[] _MoveRules = new[] { "pull_request", "update", "merge_queue" };
         private static readonly string[] _Samples = new[] { "1", "1.2.3", "10.20.30-rc.1", "x" };
         private readonly GitHubApi _Api;
+        private readonly DatabaseDriver _Database;
 
         #endregion
 
@@ -32,10 +34,12 @@ namespace Armada.Core.Services.Publishing
         /// Instantiate.
         /// </summary>
         /// <param name="api">GitHub.</param>
+        /// <param name="database">Database, for the release settings of vessels.</param>
         /// <exception cref="ArgumentNullException">api is null.</exception>
-        public RemoteProtectionService(GitHubApi api)
+        public RemoteProtectionService(GitHubApi api, DatabaseDriver database)
         {
             _Api = api ?? throw new ArgumentNullException(nameof(api));
+            _Database = database ?? throw new ArgumentNullException(nameof(database));
         }
 
         #endregion
@@ -50,7 +54,7 @@ namespace Armada.Core.Services.Publishing
             {
                 VesselId = vessel.Id,
                 Branch = String.IsNullOrWhiteSpace(vessel.DefaultBranch) ? "main" : vessel.DefaultBranch,
-                TagPattern = PatternOf(vessel),
+                TagPattern = PatternOf(await _Database.VesselReleaseSettings.ReadAsync(vessel.Id, token).ConfigureAwait(false)),
                 Publisher = vessel.ReleasePublisher
             };
             try
@@ -72,15 +76,13 @@ namespace Armada.Core.Services.Publishing
         }
 
         /// <summary>
-        /// The release tags of a vessel.
+        /// The release tags of a vessel as GitHub writes a pattern: the tag pattern of its release settings with * for the version.
         /// </summary>
-        /// <param name="vessel">Vessel.</param>
-        /// <returns>The pattern, v* unless the vessel sets one.</returns>
-        /// <exception cref="ArgumentNullException">vessel is null.</exception>
-        public static string PatternOf(Vessel vessel)
+        /// <param name="settings">Release settings, or null for the default.</param>
+        /// <returns>The pattern, such as v*.</returns>
+        public static string PatternOf(VesselReleaseSettings? settings)
         {
-            ArgumentNullException.ThrowIfNull(vessel);
-            return String.IsNullOrWhiteSpace(vessel.ReleaseTagPattern) ? "v*" : vessel.ReleaseTagPattern.Trim();
+            return (settings ?? new VesselReleaseSettings()).TagPattern.Replace("{version}", "*", StringComparison.Ordinal);
         }
 
         #endregion

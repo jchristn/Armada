@@ -862,7 +862,6 @@ namespace Armada.Core.Database.Sqlite
             catch { vessel.RequireMergeQueueForReleaseBranches = false; }
             vessel.ReleasePublisher = Enum.TryParse(NullableString(reader["release_publisher"]), out ReleasePublisherEnum publisher) ? publisher : ReleasePublisherEnum.Agent;
             vessel.ReleaseWorkflow = NullableString(reader["release_workflow"]);
-            vessel.ReleaseTagPattern = NullableString(reader["release_tag_pattern"]);
             vessel.DefaultBranch = reader["default_branch"].ToString()!;
             vessel.Active = Convert.ToInt64(reader["active"]) == 1;
             vessel.CreatedUtc = FromIso8601(reader["created_utc"].ToString()!);

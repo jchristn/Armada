@@ -100,7 +100,7 @@ namespace Test.Shared.Suites.Services
             RemoteProtection read = await fx.Protection.ReadAsync(fx.Vessel);
             AssertFalse(read.ReadyToPublish, "anyone could push a tag, and the tag publishes");
             AssertContains("Restrict creations", String.Join(" ", read.Findings));
-            fx.Vessel.ReleaseTagPattern = "release/*";
+            await fx.Db.VesselReleaseSettings.SaveAsync(new VesselReleaseSettings { VesselId = fx.Vessel.Id, TenantId = fx.Vessel.TenantId!, TagPattern = "release/{version}" }, ct);
             AssertEqual(RemoteProtectionStateEnum.Unprotected, (await fx.Protection.ReadAsync(fx.Vessel)).TagState, "a ruleset for other tags");
         }
 

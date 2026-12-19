@@ -27,6 +27,11 @@ namespace Armada.Core.Services.Releases
         public static readonly TimeSpan FreshnessInterval = TimeSpan.FromMinutes(5);
 
         /// <summary>
+        /// Publishes the release of a vessel that a workflow of its repository publishes (AG-8.20), or null.
+        /// </summary>
+        public ReleaseWorkflowStage? WorkflowStage { get; set; } = null;
+
+        /// <summary>
         /// Opens the updates of the vessels that use a package, or null.
         /// </summary>
         public IDependentUpdates? DependentUpdates { get; set; } = null;
@@ -471,6 +476,16 @@ namespace Armada.Core.Services.Releases
             string clone = await _Git.RefreshAsync(vessel, token).ConfigureAwait(false);
             VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, clone, run.BaseCommit, token).ConfigureAwait(false);
             List<PackageRegistry> registries = await _Proposer.RegistriesAsync(run.TenantId, run.VesselId, token).ConfigureAwait(false);
+            await RequireLandedAsync(vessel, token).ConfigureAwait(false);
+            if (vessel.ReleasePublisher != ReleasePublisherEnum.Agent)
+            {
+                await WorkflowOf(vessel).AdoptAsync(run, vessel, settings, registries, path => _Git.ReadFileAsync(clone, run.BaseCommit!, path, token), token).ConfigureAwait(false);
+                run.VerifyMissionId = null;
+                Enter(run, ReleaseStageEnum.Verify);
+                await SaveAsync(run, "Commit " + run.ReleaseCommit + " is what the workflow " + vessel.ReleaseWorkflow + " would publish.", token).ConfigureAwait(false);
+                return true;
+            }
+
             List<CheckRun> checks = await _Builder.BuildAsync(run, vessel, settings, registries, release.WorkflowProfileId, token).ConfigureAwait(false);
             release.CheckRunIds = release.CheckRunIds.Concat(checks.Select(c => c.Id)).Distinct().ToList();
             release.Artifacts = run.Packages.Where(p => p.ArtifactId != null).GroupBy(p => p.ArtifactId).Select(g => new ReleaseArtifact { SourceType = "Artifact", SourceId = g.Key, Path = g.First().FileName, SizeBytes = g.First().SizeBytes, LastWriteUtc = Now() }).ToList();
@@ -530,7 +545,7 @@ namespace Armada.Core.Services.Releases
             foreach (ReleasePackage package in run.Packages)
             {
                 PackageRegistry? registry = registries.FirstOrDefault(r => r.Id == package.RegistryId);
-                if (registry == null) continue;
+                if (registry == null || package.ArtifactId == null) continue;
                 CheckRun? check = await _Publisher.DryRunAsync(run, registry, package, token).ConfigureAwait(false);
                 if (check == null) without.Add(RegistryKindRules.For(registry.Kind).Name);
                 else if (check.Status != CheckRunStatusEnum.Passed) throw new ReleaseStoppedException("The dry run of " + package.Package + " failed (check " + check.Id + "): " + ReleaseCommands.Tail(check), failed: true);
@@ -542,11 +557,35 @@ namespace Armada.Core.Services.Releases
             return false;
         }
 
+        // A release branch that lands only through the merge queue gets no tag before it landed there (AG-8.19).
+        private async Task RequireLandedAsync(Vessel vessel, CancellationToken token)
+        {
+            string? refusal = await Armada.Core.Services.Publishing.ReleaseTagPolicy.RefusalAsync(_Database, vessel, vessel.DefaultBranch, token).ConfigureAwait(false);
+            if (refusal != null) throw new ReleaseStoppedException(refusal);
+        }
+
+        private ReleaseWorkflowStage WorkflowOf(Vessel vessel)
+        {
+            return WorkflowStage ?? throw new ReleaseStoppedException("A workflow publishes " + vessel.Name + " and this Admiral cannot start one.", failed: true);
+        }
+
         private async Task<bool> PublishAsync(ReleaseRun run, CancellationToken token)
         {
             List<PackageRegistry> registries = (await _Proposer.RegistriesAsync(run.TenantId, run.VesselId, token).ConfigureAwait(false)).Where(r => run.Packages.Any(p => p.RegistryId == r.Id)).ToList();
             string? missing = run.Packages.Select(p => p.RegistryId).FirstOrDefault(id => !registries.Any(r => r.Id == id));
             if (missing != null) throw new ReleaseBlockedException(ReleaseConditionEnum.RegistryUsable, "Registry " + missing + " is turned off, gone, or no longer holds a package of this vessel.");
+            Vessel publishing = await VesselAsync(run, token).ConfigureAwait(false);
+            if (publishing.ReleasePublisher != ReleasePublisherEnum.Agent)
+            {
+                await RequireOwnApprovalAsync(run, token).ConfigureAwait(false);
+                string? waiting = await WorkflowOf(publishing).AdvanceAsync(run, publishing, registries, token).ConfigureAwait(false);
+                if (waiting != null) { await WaitAsync(run, TimeSpan.FromMinutes(1), waiting, token).ConfigureAwait(false); return false; }
+                run.ConfirmAttempts = 0;
+                Enter(run, ReleaseStageEnum.Confirm);
+                await SaveAsync(run, "The workflow published it.", token).ConfigureAwait(false);
+                return true;
+            }
+
             if (run.PublishMissionId != null)
             {
                 Mission? mission = await _Database.Missions.ReadAsync(run.PublishMissionId, token).ConfigureAwait(false);
@@ -654,7 +693,7 @@ namespace Armada.Core.Services.Releases
                 RegistryProbeResult probe = await _Registries.ProbeAsync(registry, intent.Package, intent.Version, run.ReleaseId, token).ConfigureAwait(false);
                 bool? same = probe.State == RegistryVersionStateEnum.Present || probe.State == RegistryVersionStateEnum.Withdrawn ? PublishIntentRules.Matches(intent, probe) : null;
                 if (same == false) throw new ReleaseStoppedException(registry.Name + " serves " + intent.Package + " " + intent.Version + " with other content than was built. Find out who pushed it before anybody installs it.", failed: true, condition: ReleaseConditionEnum.PublishIntent);
-                if (same == true || run.PublishConsent && probe.State == RegistryVersionStateEnum.Present)
+                if (same == true || (run.PublishConsent || ReleaseWorkflowStage.Published(run)) && probe.State == RegistryVersionStateEnum.Present)
                 {
                     await _Intents.ConfirmAsync(intent, registry, token).ConfigureAwait(false);
                     continue;
@@ -688,6 +727,7 @@ namespace Armada.Core.Services.Releases
         {
             if (run.TagPushedUtc.HasValue) return;
             Vessel vessel = await VesselAsync(run, token).ConfigureAwait(false);
+            await RequireLandedAsync(vessel, token).ConfigureAwait(false);
             VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, null, null, token).ConfigureAwait(false);
             string tag = ReleaseProposer.TagOf(settings, run.ApprovedVersion!);
             string clone = await _Git.RefreshAsync(vessel, token).ConfigureAwait(false);
