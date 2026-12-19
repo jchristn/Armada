@@ -63,6 +63,35 @@ MILESTONES = {
 
 # Calls the extension makes today, and the command or view that reaches each one.
 IMPLEMENTED_API = {
+    # What reviewers found, as problems on their lines and as a document with its answers (AG-7.27).
+    "enumerateFindings": "setting:armada.findings.showInProblems",
+    "getFinding": "command:armada.findings.open",
+    "getDispute": "command:armada.findings.open",
+    "disposeFinding": "command:armada.findings.open",
+    "verifyFinding": "command:armada.findings.open",
+    "reopenFinding": "command:armada.findings.open",
+    "sendMessage": "command:armada.employee.leaveMessage",
+    # Missions, Feedback with its pages, and Server, Guards, which open in editor tabs from Manage.
+    "answerEscalation": "view:armadaNav",
+    "clearBudget": "view:armadaNav",
+    "clearGuardLimit": "view:armadaNav",
+    "decideDispute": "view:armadaNav",
+    "dismissInboxNotices": "view:armadaNav",
+    "enumerateBudgets": "view:armadaNav",
+    "enumerateConsults": "view:armadaNav",
+    "enumerateDisputes": "view:armadaNav",
+    "enumerateEscalations": "view:armadaNav",
+    "enumerateGuardEvents": "view:armadaNav",
+    "enumerateMessageThreads": "view:armadaNav",
+    "getConsult": "view:armadaNav",
+    "getEffectiveGuards": "view:armadaNav",
+    "getEscalation": "view:armadaNav",
+    "getGuards": "view:armadaNav",
+    "getMessageThread": "view:armadaNav",
+    "passUpEscalation": "view:armadaNav",
+    "setBudget": "view:armadaNav",
+    "setGuardLimit": "view:armadaNav",
+    "settleFreeze": "view:armadaNav",
     # The embedded Credentials tab (dashboard page); the extension itself also reveals a token.
     "createEnrollmentCode": "view:armadaNav",
     "createHarborCredential": "view:armadaNav",
@@ -152,6 +181,9 @@ _NOTICES = "An outbox that the onboarding portal reads and marks to send mail; n
 _TEMPLATES = "A template is imported, read and deleted on the dashboard's Templates page, which opens from Manage; its definition is written in a file and imported, not edited in a form"
 _MANIFESTS = "The Org Chart page in Manage exports, previews and applies a manifest; its history and revert are in the CLI (armada org revert) and over MCP"
 NOT_APPLICABLE_API = {
+    "enumerateMessages": "A thread is read with its messages (getMessageThread); the list across threads is for scripts and agents",
+    "getBudget": "The Guards page in Manage lists every budget with what is used (enumerateBudgets); reading one by id is for scripts and agents",
+    "getLineageRetrospective": "What a finished lineage took is on the phone and in the TUI; the editor shows the findings on their lines",
     **{name: _LOCKS for name in ("getEmployeeLocks", "lockEmployee", "unlockEmployee")},
     **{name: _EVALUATION_SETS for name in ("approveEvaluationSet", "listEvaluationSets", "withdrawEvaluationSet")},
     **{name: _NOTICES for name in ("enumerateAccountNotices", "markAccountNoticeSent")},
@@ -175,6 +207,11 @@ NOT_APPLICABLE_API = {
 # Dashboard surfaces of the organization, by kind and key: new entries are written as implemented. Its hub tabs
 # (pages named Organization...) are in the Manage tree.
 IMPLEMENTED_SURFACES = {
+    ("route", "/findings/:id"): "command:armada.findings.open",
+    ("route", "/escalations/:id"): "view:armadaNav",
+    ("route", "/consults/:id"): "view:armadaNav",
+    ("route", "/message-threads/:id"): "view:armadaNav",
+    ("tab", "MissionsHub:feedback"): "view:armadaNav",
     ("route", "/organization"): "view:armadaNav",
     ("route", "/employees"): "view:armadaNav",
     ("route", "/employees/:id"): "command:armada.employee.open",
