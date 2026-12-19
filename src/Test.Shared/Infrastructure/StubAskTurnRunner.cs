@@ -24,6 +24,11 @@ namespace Test.Shared.Infrastructure
         public string Reply { get; set; } = "Done.";
 
         /// <summary>
+        /// Cost the harness reports at the end of a turn, or null for no metrics.
+        /// </summary>
+        public double? CostUsd { get; set; } = null;
+
+        /// <summary>
         /// When set, the reply is a failure with this error.
         /// </summary>
         public string? Error { get; set; } = null;
@@ -62,7 +67,7 @@ namespace Test.Shared.Infrastructure
             token.ThrowIfCancellationRequested();
             CaptainChatTurnResult result = new CaptainChatTurnResult();
             result.Response = Error == null
-                ? new CaptainChatResponse { Success = true, Reply = Reply, Model = "stub" }
+                ? new CaptainChatResponse { Success = true, Reply = Reply, Model = "stub", Metrics = new CaptainChatMetrics { CostUsd = CostUsd } }
                 : new CaptainChatResponse { Success = false, Error = Error };
             result.ToolCalls = new List<ConversationToolCall>();
             foreach (ConversationToolCall call in ToolCalls)

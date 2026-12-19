@@ -2682,7 +2682,8 @@ namespace Armada.Core.Database.Postgresql.Queries
                 Armada.Core.Database.OutwardPostsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.ReleaseWorkflowsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.HostToolchainsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
-                Armada.Core.Database.OutwardAuthoritySchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql)
+                Armada.Core.Database.OutwardAuthoritySchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
+                Armada.Core.Database.SessionCostSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql)
             };
         }
 

@@ -116,17 +116,33 @@ namespace Armada.Server.Ask
         }
 
         /// <summary>
+        /// What a turn cost. Claude Code reports the cost of the whole session so far, so a turn that continues one is charged what
+        /// came on top of the last report. Null when the harness reported nothing, or when the last report is not known.
+        /// </summary>
+        /// <param name="continued">The session the turn continued, or null for a fresh turn.</param>
+        /// <param name="reportedUsd">What the harness reported at the end of the turn.</param>
+        /// <returns>The cost of the turn in US dollars, or null.</returns>
+        public static double? TurnCost(RunSession? continued, double? reportedUsd)
+        {
+            if (continued == null || !reportedUsd.HasValue) return reportedUsd;
+            if (!continued.ReportedCostUsd.HasValue) return null;
+            // A lower total means that the harness began to count again.
+            return reportedUsd.Value < continued.ReportedCostUsd.Value ? reportedUsd : reportedUsd.Value - continued.ReportedCostUsd.Value;
+        }
+
+        /// <summary>
         /// Keep the session a completed turn ran in, up to the message it last saw.
         /// </summary>
         /// <param name="conversation">Conversation.</param>
         /// <param name="captain">The captain that answered.</param>
         /// <param name="sessionId">The session id.</param>
         /// <param name="lastSequence">Sequence of the reply.</param>
+        /// <param name="reportedCostUsd">What the harness reported as the cost of the session so far, or null.</param>
         /// <param name="standingOrderId">The standing order whose wake the turn runs, which keeps a session of its own, or null for the conversation.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Task.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public async Task SaveAsync(Conversation conversation, Captain captain, string sessionId, long lastSequence, string? standingOrderId = null, CancellationToken token = default)
+        public async Task SaveAsync(Conversation conversation, Captain captain, string sessionId, long lastSequence, double? reportedCostUsd, string? standingOrderId = null, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(conversation);
             ArgumentNullException.ThrowIfNull(captain);
@@ -144,6 +160,7 @@ namespace Armada.Server.Ask
                 SessionId = sessionId,
                 Turns = same ? current!.Turns + 1 : 1,
                 LastSequence = lastSequence,
+                ReportedCostUsd = reportedCostUsd ?? (same ? current!.ReportedCostUsd : null),
                 CreatedUtc = same ? current!.CreatedUtc : now,
                 LastUpdateUtc = now
             }, token).ConfigureAwait(false);

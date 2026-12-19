@@ -654,9 +654,12 @@ namespace Armada.Server.Ask
                 // Every turn records its prompt length, so the saving of continued sessions can be measured against fresh turns.
                 SessionTelemetry.Turn(sessionOutcome, captain.Runtime, options.Prompt.Length);
                 await _Sessions.MarkAsync(handle.TurnId, options.ResumeSession, options.Prompt.Length).ConfigureAwait(false);
+                CaptainChatMetrics? metrics = result.Response.Metrics;
+                double? sessionCost = metrics?.CostUsd;
+                if (metrics != null && options.ResumeSession) metrics.CostUsd = AskSessionContinuity.TurnCost(session, sessionCost);
                 if (resumeSessions)
                 {
-                    if (result.Response.Success && !String.IsNullOrEmpty(options.SessionId)) await _Sessions.SaveAsync(current, captain, options.SessionId!, placeholder.Sequence, standingOrderId).ConfigureAwait(false);
+                    if (result.Response.Success && !String.IsNullOrEmpty(options.SessionId)) await _Sessions.SaveAsync(current, captain, options.SessionId!, placeholder.Sequence, sessionCost, standingOrderId).ConfigureAwait(false);
                     else await _Sessions.ForgetAsync(conversation.Id, standingOrderId).ConfigureAwait(false);
                 }
 

@@ -149,7 +149,8 @@ namespace Test.Shared.Suites.Database
             OutwardPostsSchema.Definition,
             ReleaseWorkflowsSchema.Definition,
             HostToolchainsSchema.Definition,
-            OutwardAuthoritySchema.Definition
+            OutwardAuthoritySchema.Definition,
+            SessionCostSchema.Definition
         };
 
         /// <summary>
