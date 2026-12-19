@@ -15,6 +15,31 @@ namespace Armada.Tui.Routing
         #region Public-Members
 
         /// <summary>
+        /// The standing orders.
+        /// </summary>
+        public const string StandingOrdersPath = "/organization?tab=orders";
+
+        /// <summary>
+        /// The wakes.
+        /// </summary>
+        public const string WakesPath = "/organization?tab=wakes";
+
+        /// <summary>
+        /// The triggers.
+        /// </summary>
+        public const string TriggersPath = "/organization?tab=triggers";
+
+        /// <summary>
+        /// The reports and briefs.
+        /// </summary>
+        public const string ReportsPath = "/organization?tab=reports";
+
+        /// <summary>
+        /// What reaches a person, and the addresses Armada posts to.
+        /// </summary>
+        public const string NotificationsPath = "/server?tab=notifications";
+
+        /// <summary>
         /// The peers of the organization.
         /// </summary>
         public const string PeersPath = "/organization?tab=peers";
@@ -97,6 +122,56 @@ namespace Armada.Tui.Routing
         #endregion
 
         #region Public-Methods
+
+        /// <summary>
+        /// One standing order.
+        /// </summary>
+        /// <param name="id">Order id.</param>
+        /// <returns>Address.</returns>
+        public static string StandingOrder(string id)
+        {
+            return "/standing-orders/" + Uri.EscapeDataString(id ?? "");
+        }
+
+        /// <summary>
+        /// One wake.
+        /// </summary>
+        /// <param name="id">Wake id.</param>
+        /// <returns>Address.</returns>
+        public static string Wake(string id)
+        {
+            return "/wakes/" + Uri.EscapeDataString(id ?? "");
+        }
+
+        /// <summary>
+        /// The wakes of one order.
+        /// </summary>
+        /// <param name="orderId">Order id.</param>
+        /// <returns>Address.</returns>
+        public static string Wakes(string orderId)
+        {
+            return WakesPath + "&order=" + Uri.EscapeDataString(orderId ?? "");
+        }
+
+        /// <summary>
+        /// One trigger.
+        /// </summary>
+        /// <param name="id">Trigger id.</param>
+        /// <returns>Address.</returns>
+        public static string Trigger(string id)
+        {
+            return "/triggers/" + Uri.EscapeDataString(id ?? "");
+        }
+
+        /// <summary>
+        /// One report or brief.
+        /// </summary>
+        /// <param name="id">Report id.</param>
+        /// <returns>Address.</returns>
+        public static string Report(string id)
+        {
+            return "/reports/" + Uri.EscapeDataString(id ?? "");
+        }
 
         /// <summary>
         /// Link to a conversation.

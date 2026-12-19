@@ -14,7 +14,7 @@ namespace Armada.Tui.Screens
         /// </summary>
         public static readonly string[] ScreenNames = new[]
         {
-            "DeploymentsScreen", "DeploymentScreen", "EnvironmentsScreen", "EnvironmentScreen", "ReleasesScreen", "ReleaseScreen", "IncidentsScreen", "IncidentScreen", "ChecksScreen", "CheckRunScreen", "RunbooksScreen", "RunbookScreen", "WorkflowProfilesScreen", "WorkflowProfileScreen", "ProjectProfilesScreen", "ProjectProfileScreen", "SkillsScreen", "SkillScreen", "OrgTreeScreen", "EmployeesScreen", "DirectoryScreen", "PeersScreen", "PeerScreen", "EmployeeScreen", "PipelinesScreen", "PipelineScreen", "PromptTemplatesScreen", "PromptTemplateScreen", "PlaybooksScreen", "PlaybookScreen", "EndpointsScreen", "HarborsScreen", "MemoryScreen"
+            "DeploymentsScreen", "DeploymentScreen", "EnvironmentsScreen", "EnvironmentScreen", "ReleasesScreen", "ReleaseScreen", "IncidentsScreen", "IncidentScreen", "ChecksScreen", "CheckRunScreen", "RunbooksScreen", "RunbookScreen", "WorkflowProfilesScreen", "WorkflowProfileScreen", "ProjectProfilesScreen", "ProjectProfileScreen", "SkillsScreen", "SkillScreen", "OrgTreeScreen", "EmployeesScreen", "DirectoryScreen", "StandingOrdersScreen", "StandingOrderScreen", "WakesScreen", "WakeScreen", "TriggersScreen", "TriggerScreen", "ReportsScreen", "ReportScreen", "PeersScreen", "PeerScreen", "EmployeeScreen", "PipelinesScreen", "PipelineScreen", "PromptTemplatesScreen", "PromptTemplateScreen", "PlaybooksScreen", "PlaybookScreen", "EndpointsScreen", "HarborsScreen", "MemoryScreen"
         };
 
         #endregion
@@ -50,6 +50,14 @@ namespace Armada.Tui.Screens
             factory.Register("OrgTreeScreen", (m, c) => new Organization.OrgTreeScreen(m, c));
             factory.Register("EmployeesScreen", (m, c) => new Configuration.EmployeesScreen(m, c));
             factory.Register("DirectoryScreen", (m, c) => new Organization.DirectoryScreen(m, c));
+            factory.Register("StandingOrdersScreen", (m, c) => new Organization.StandingOrdersScreen(m, c));
+            factory.Register("StandingOrderScreen", (m, c) => new Organization.StandingOrderScreen(m, c));
+            factory.Register("WakesScreen", (m, c) => new Organization.WakesScreen(m, c));
+            factory.Register("WakeScreen", (m, c) => new Organization.WakeScreen(m, c));
+            factory.Register("TriggersScreen", (m, c) => new Organization.TriggersScreen(m, c));
+            factory.Register("TriggerScreen", (m, c) => new Organization.TriggerScreen(m, c));
+            factory.Register("ReportsScreen", (m, c) => new Organization.ReportsScreen(m, c));
+            factory.Register("ReportScreen", (m, c) => new Organization.ReportScreen(m, c));
             factory.Register("PeersScreen", (m, c) => new Organization.PeersScreen(m, c));
             factory.Register("PeerScreen", (m, c) => new Organization.PeerScreen(m, c));
             factory.Register("EmployeeScreen", (m, c) => new Configuration.EmployeeScreen(m, c));
