@@ -10,6 +10,7 @@ from ..types import UNSET, Unset
 from ..wire import camel_names
 
 if TYPE_CHECKING:
+    from ..models.continuing_mission import ContinuingMission
     from ..models.voyage import Voyage
 
 
@@ -19,6 +20,8 @@ _WIRE_NAMES = camel_names(
     "Voyage",
     "CancelledMissions",
     "NotCancelledMissions",
+    "ContinuingMissions",
+    "Continuing",
     "FirstNotCancelledReason",
 )
 
@@ -30,12 +33,16 @@ class VoyageCancelResult:
         voyage (Voyage):
         cancelled_missions (int):
         not_cancelled_missions (int):
+        continuing_missions (int):
+        continuing (list[ContinuingMission]):
         first_not_cancelled_reason (None | str | Unset):
     """
 
     voyage: Voyage
     cancelled_missions: int
     not_cancelled_missions: int
+    continuing_missions: int
+    continuing: list[ContinuingMission]
     first_not_cancelled_reason: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -45,6 +52,13 @@ class VoyageCancelResult:
         cancelled_missions = self.cancelled_missions
 
         not_cancelled_missions = self.not_cancelled_missions
+
+        continuing_missions = self.continuing_missions
+
+        continuing = []
+        for continuing_item_data in self.continuing:
+            continuing_item = continuing_item_data.to_dict()
+            continuing.append(continuing_item)
 
         first_not_cancelled_reason: None | str | Unset
         if isinstance(self.first_not_cancelled_reason, Unset):
@@ -59,6 +73,8 @@ class VoyageCancelResult:
                 "Voyage": voyage,
                 "CancelledMissions": cancelled_missions,
                 "NotCancelledMissions": not_cancelled_missions,
+                "ContinuingMissions": continuing_missions,
+                "Continuing": continuing,
             }
         )
         if first_not_cancelled_reason is not UNSET:
@@ -68,6 +84,7 @@ class VoyageCancelResult:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.continuing_mission import ContinuingMission  # noqa: PLC0415
         from ..models.voyage import Voyage  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
@@ -76,6 +93,15 @@ class VoyageCancelResult:
         cancelled_missions = d.pop("CancelledMissions")
 
         not_cancelled_missions = d.pop("NotCancelledMissions")
+
+        continuing_missions = d.pop("ContinuingMissions")
+
+        continuing = []
+        _continuing = d.pop("Continuing")
+        for continuing_item_data in _continuing:
+            continuing_item = ContinuingMission.from_dict(continuing_item_data)
+
+            continuing.append(continuing_item)
 
         def _parse_first_not_cancelled_reason(data: object) -> None | str | Unset:
             if data is None:
@@ -90,6 +116,8 @@ class VoyageCancelResult:
             voyage=voyage,
             cancelled_missions=cancelled_missions,
             not_cancelled_missions=not_cancelled_missions,
+            continuing_missions=continuing_missions,
+            continuing=continuing,
             first_not_cancelled_reason=first_not_cancelled_reason,
         )
 

@@ -16237,7 +16237,7 @@
           "required": false
         }
       ],
-      "description": "End your wake: call it once, from the wake's turn, when you have checked what the standing order names. Quiet: all is healthy and you did nothing, so the next wake comes later. Acted: you found something and dealt with it. Attention: a person needs to look; give the condition. Escalated: you raised it with your manager; give the condition. Failed: you could not check. Attention and Escalated hold the order until the item is answered. nextWakeMinutes asks for the next wake, kept within the order's interval. A second call is refused with WakeOutcomeRefused.",
+      "description": "End your wake: call it once, from the wake's turn, when you have checked what the standing order names. Quiet: all is healthy and you did nothing, so the next wake comes later. Acted: you found something and dealt with it. Attention: a person needs to look; give the condition. Escalated: you raised it with your manager; give the condition. Failed: you could not check. Attention and Escalated hold the order until the item is answered. nextWakeMinutes asks for the next wake, kept within the order's interval; after Quiet or Failed it can only bring it forward. A second call is refused with WakeOutcomeRefused.",
       "experimental": false
     },
     {
@@ -16496,7 +16496,7 @@
           "required": true
         }
       ],
-      "description": "Cancel an entire voyage and its Pending, Assigned, and Blocked missions. Returns the voyage with CancelledMissions and NotCancelledMissions counts; read which missions remain with enumerate (entityType missions, voyageId).",
+      "description": "Cancel an entire voyage and its Pending, Assigned, and Blocked missions. Missions that are running, in review or landing go on. Returns the voyage with the counts CancelledMissions, NotCancelledMissions and ContinuingMissions, and Continuing, which names the first 20 that go on; cancel_mission stops one.",
       "experimental": false
     },
     {
