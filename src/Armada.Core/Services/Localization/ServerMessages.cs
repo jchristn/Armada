@@ -224,6 +224,12 @@ namespace Armada.Core.Services.Localization
         public const string InboxReleaseWithdrawalDetail = "Withdrawing hides the version from new installs. Whoever has it keeps it.";
 
         /// <summary>Inbox title.</summary>
+        public const string InboxPropagationLeft = "Update by hand: what uses {{vessel}} {{version}}";
+
+        /// <summary>Which repositories a release left for a person.</summary>
+        public const string InboxPropagationLeftDetail = "Repositories left for you: {{count}} ({{vessels}}). They depend on each other or publish something themselves, so no update was started there.";
+
+        /// <summary>A registry key expires.</summary>
         public const string InboxKeyExpires = "Registry key {{key}} expires on {{date}}";
 
         /// <summary>Inbox title.</summary>

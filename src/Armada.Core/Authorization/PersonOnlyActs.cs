@@ -189,6 +189,9 @@ namespace Armada.Core.Authorization
                 Lendable(LendableApprovalEnum.CommandRequest, "AllowCommandOnce", "Allow one call that a command permission request asks for.")
                     .Route(decideRoute, Decides(nameof(CliPermissionDecisionEnum.AllowOnce))).Tool(decideTool, Decides(nameof(CliPermissionDecisionEnum.AllowOnce)))
                     .Route(answerRoute, Answers(LendableApprovalEnum.CommandRequest)).Tool(answerTool, Answers(LendableApprovalEnum.CommandRequest)),
+                Act(approvals, "SettlePropagation", "Say that the repositories a release left for a person are taken care of.")
+                    .Route("POST /api/v1/propagations/{id}/settle").Tool("settle_propagation")
+                    .Route(answerRoute, Answers("handled")).Tool(answerTool, Answers("handled")),
                 Act(approvals, "UndeclaredAnswer", "Give an inbox item an answer that its kind does not declare.")
                     .Route(answerRoute, a => !OptionsOf(a).Any()).Tool(answerTool, a => !OptionsOf(a).Any()),
                 Act(approvals, "AllowConversation", "Let a whole conversation act or run commands without asking.")

@@ -131,6 +131,11 @@ namespace Armada.Core.Services
                 new InboxKind { Name = InboxItemKinds.KeyExpiry, Tier = InboxTierEnum.Notice, Delivery = InboxDeliveryEnum.List, IdPrefix = Constants.SecretIdPrefix },
                 new InboxKind
                 {
+                    Name = InboxItemKinds.PropagationLeft, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.List, IdPrefix = Constants.PropagationIdPrefix, AnsweredIn = everywhere,
+                    Options = new[] { new InboxOption { Name = "handled", PersonOnly = true, Tool = "settle_propagation", ItemArgument = "propagationId" } }
+                },
+                new InboxKind
+                {
                     Name = InboxItemKinds.Failed, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,
                     Options = new[] { new InboxOption { Name = "restart", Tool = "restart_mission", ItemArgument = _Mission } }
                 },

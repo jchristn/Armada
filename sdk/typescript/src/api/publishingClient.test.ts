@@ -15,6 +15,7 @@ import {
   probeToolchains,
   scanFleetDependencies,
   setAuthToken,
+  settlePropagation,
   startReleaseWorkflow,
 } from './client.ts';
 import { onlyCallArgs } from '../test/mockCalls.ts';
@@ -41,6 +42,7 @@ describe('dependent updates, outward posts, toolchains and release records', () 
     ['propagations', () => listPropagations({}, 'rel_1'), 'POST', '/api/v1/propagations/enumerate?releaseId=rel_1'],
     ['every propagation', () => listPropagations(), 'POST', '/api/v1/propagations/enumerate'],
     ['a propagation', () => getPropagation('pgn_1'), 'GET', '/api/v1/propagations/pgn_1'],
+    ['settle a propagation', () => settlePropagation('pgn_1'), 'POST', '/api/v1/propagations/pgn_1/settle'],
     ['posts', () => listOutwardPosts({}, 'rel_1'), 'POST', '/api/v1/outward-posts/enumerate?releaseId=rel_1'],
     ['a post', () => getOutwardPost('otp_1'), 'GET', '/api/v1/outward-posts/otp_1'],
     ['toolchains', () => listToolchains({}, 'admiral'), 'POST', '/api/v1/toolchains/enumerate?hostId=admiral'],

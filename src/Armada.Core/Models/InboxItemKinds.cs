@@ -14,6 +14,9 @@ namespace Armada.Core.Models
         /// <summary>The key of a registry expires, expired, or was refused (AG-8.9).</summary>
         public const string KeyExpiry = "key_expiry";
 
+        /// <summary>A release updated its dependents and left some of them for a person (AG-8.17).</summary>
+        public const string PropagationLeft = "propagation_left";
+
         /// <summary>A mission is awaiting review.</summary>
         public const string Review = "review";
 

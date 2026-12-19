@@ -18645,6 +18645,27 @@
                     }
                 },
                 {
+                    "name": "Settle propagation",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/propagations/{{propagationId}}/settle",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "propagations",
+                                "{{propagationId}}",
+                                "settle"
+                            ]
+                        },
+                        "description": "A person says that the repositories a propagation left for them are taken care of."
+                    }
+                },
+                {
                     "name": "List Outward Posts",
                     "request": {
                         "method": "GET",

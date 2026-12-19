@@ -47,6 +47,9 @@ namespace Armada.Core.Enums
         /// <summary>
         /// The version or the withdrawal of a release.
         /// </summary>
-        ReleaseApproval
+        ReleaseApproval,
+
+        /// <summary>The repositories a release left for a person.</summary>
+        Propagation
     }
 }

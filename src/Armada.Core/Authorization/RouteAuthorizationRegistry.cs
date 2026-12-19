@@ -738,6 +738,7 @@ namespace Armada.Core.Authorization
             Add("GET", "/api/v1/propagations", "Propagation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/propagations/enumerate", "Propagation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/propagations", "Propagation", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/propagations/{id}/settle", "Propagation", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/propagations/{id}", "Propagation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/toolchains", "Toolchain", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/toolchains/enumerate", "Toolchain", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

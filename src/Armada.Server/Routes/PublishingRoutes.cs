@@ -100,6 +100,9 @@ namespace Armada.Server.Routes
 
             app.Get("/api/v1/propagations/{id}", req => authorized(req, async caller => Answer(req, await _Access.PropagationAsync(caller, RouteParameters.Get(req, "id"), req.Http.Token).ConfigureAwait(false))),
                 api => api.WithTag(_Tag).WithSummary("Get a propagation").WithDescription("A propagation with its targets: the order, the state of each update, and why one is left for a person.").WithParameter(OpenApiParameterMetadata.Path("id", "Propagation ID (pgn_ prefix)")).WithResponse(200, OpenApiJson.For<Propagation>("The propagation")).WithResponse(404, OpenApiResponseMetadata.NotFound()));
+
+            app.Post("/api/v1/propagations/{id}/settle", req => authorized(req, async caller => Answer(req, await _Access.SettleAsync(caller, RouteParameters.Get(req, "id"), req.Http.Token).ConfigureAwait(false))),
+                api => api.WithTag(_Tag).WithSummary("Settle what was left").WithDescription("A person says that the repositories a propagation left for them are taken care of. Their item leaves Needs You. No agent can call it.").WithParameter(OpenApiParameterMetadata.Path("id", "Propagation ID (pgn_ prefix)")).WithResponse(200, OpenApiJson.For<Propagation>("The propagation")).WithResponse(404, OpenApiResponseMetadata.NotFound()));
         }
 
         private void RegisterHosts(Webserver app, Func<ApiRequest, Func<AuthContext, Task<object>>, Task<object>> authorized)

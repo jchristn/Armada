@@ -145,6 +145,28 @@ namespace Armada.Core.Database
             return EnumerationResult<Propagation>.Create(query, page, total);
         }
 
+        /// <inheritdoc />
+        public async Task<EnumerationResult<Propagation>> EnumerateLeftForPersonAsync(EnumerationQuery query, string? tenantId, string? userId, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(query);
+            List<string> conditions = new List<string> { "left_for_person_count > 0" };
+            if (userId != null) conditions.Add("user_id = @left_user_id");
+            Dictionary<string, string> excluded = new Dictionary<string, string>();
+            string? exclusion = ExcludedIds.Condition("id", query.ExcludeIds, (name, value) => excluded[name] = value);
+            if (exclusion != null) conditions.Add(exclusion);
+            string where = SqlPaging.Where(query, tenantId, conditions);
+            Action<DbCommand> bind = cmd =>
+            {
+                SqlPaging.Bind(_Sql, cmd, query, tenantId);
+                if (userId != null) _Sql.Add(cmd, "@left_user_id", userId);
+                foreach (KeyValuePair<string, string> id in excluded) _Sql.Add(cmd, id.Key, id.Value);
+            };
+            long total = await _Sql.ScalarLongAsync("SELECT COUNT(*) FROM " + _Table + where + ";", bind, token).ConfigureAwait(false);
+            List<Propagation> page = await _Sql.QueryAsync("SELECT * FROM " + _Table + where + " ORDER BY created_utc DESC, id DESC" + _Sql.Page(query.Offset, query.Limit) + ";", bind, FromReader, token).ConfigureAwait(false);
+            foreach (Propagation propagation in page) await FillAsync(propagation, token).ConfigureAwait(false);
+            return EnumerationResult<Propagation>.Create(query, page, total);
+        }
+
         private async Task<Propagation?> ReadOneAsync(string column, string tenantId, string value, CancellationToken token)
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));

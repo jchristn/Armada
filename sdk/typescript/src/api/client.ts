@@ -1392,6 +1392,8 @@ export const scanFleetDependencies = (id: string) => post<FleetDependencyScanRes
 export const listPropagations = (params?: PageParams, releaseId?: string) => post<EnumerationResult<Propagation>>(`/api/v1/propagations/enumerate${releaseId ? `?releaseId=${encodeURIComponent(releaseId)}` : ''}`, pageBody(params));
 /** A propagation with its targets. */
 export const getPropagation = (propagationId: string) => get<Propagation>(`/api/v1/propagations/${encodeURIComponent(propagationId)}`);
+/** Say that the repositories a propagation left for a person are taken care of. */
+export const settlePropagation = (propagationId: string) => post<Propagation>(`/api/v1/propagations/${encodeURIComponent(propagationId)}/settle`, {});
 /** Open the updates of the repositories that use a shipped release. Tenant admins. */
 export const openDependentUpdates = (request: PropagationOpenRequest) => post<Propagation>('/api/v1/propagations', request);
 /** One page of the posts made where outsiders read, or those of one release. */

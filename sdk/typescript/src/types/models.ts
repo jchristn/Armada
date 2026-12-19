@@ -2157,6 +2157,8 @@ export interface InboxItem {
   expiresUtc?: string | null;
   /** model_alert items: the scorecard alert with its suggested actions (Armada.Core.Models.ModelAlert). */
   modelAlert?: ModelAlert | null;
+  /** The key a key_expiry item is about. Never its value. */
+  registryKey?: RegistryKeyStatus | null;
   href: string;
 }
 

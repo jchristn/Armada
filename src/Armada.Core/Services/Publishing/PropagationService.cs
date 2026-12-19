@@ -147,6 +147,27 @@ namespace Armada.Core.Services.Publishing
         }
 
         /// <summary>
+        /// Record that a person took care of the repositories a propagation left for them.
+        /// </summary>
+        /// <param name="propagation">The propagation with its targets, changed.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The propagation.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the propagation is null.</exception>
+        public async Task<Propagation> SettleByPersonAsync(Propagation propagation, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(propagation);
+            List<PropagationTarget> left = propagation.Targets.Where(t => t.State == PropagationTargetStateEnum.LeftForPerson).ToList();
+            if (left.Count == 0 && propagation.LeftForPersonCount == 0) return propagation;
+            foreach (PropagationTarget target in left) await FinishAsync(target, PropagationTargetStateEnum.Skipped, "A person took care of it.", token).ConfigureAwait(false);
+            propagation.LeftForPersonCount = 0;
+            if (propagation.State == PropagationStateEnum.Completed) Settle(propagation);
+            propagation.LastUpdateUtc = DateTime.UtcNow;
+            await _Database.Propagations.UpdateAsync(propagation, token).ConfigureAwait(false);
+            await RecordAsync(propagation, "propagation.settled", "A person took care of " + String.Join(", ", left.Select(t => t.VesselName)) + ".", token).ConfigureAwait(false);
+            return propagation;
+        }
+
+        /// <summary>
         /// One page of propagations, without their targets.
         /// </summary>
         /// <param name="tenantId">Tenant, or null for every tenant.</param>

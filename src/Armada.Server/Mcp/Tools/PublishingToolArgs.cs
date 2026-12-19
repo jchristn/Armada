@@ -8,6 +8,11 @@ namespace Armada.Server.Mcp.Tools
     public sealed class PublishingToolArgs
     {
         /// <summary>
+        /// Propagation ID (pgn_ prefix).
+        /// </summary>
+        public string? PropagationId { get; set; } = null;
+
+        /// <summary>
         /// Release (rel_).
         /// </summary>
         public string? ReleaseId { get; set; } = null;

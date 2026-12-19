@@ -147,6 +147,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Publishing", "scan_fleet_dependencies", "POST", "/fleets/{id}/dependencies/scan"));
             list.Add(List("Publishing", "list_propagations", "/propagations/enumerate"));
             list.Add(Call("Publishing", "get_propagation", "GET", "/propagations/{id}"));
+            list.Add(Call("Publishing", "settle_propagation", "POST", "/propagations/{id}/settle"));
             list.Add(Call("Publishing", "open_dependent_updates", "POST", "/propagations"));
             list.Add(List("Publishing", "list_outward_posts", "/outward-posts/enumerate"));
             list.Add(Call("Publishing", "get_outward_post", "GET", "/outward-posts/{id}"));

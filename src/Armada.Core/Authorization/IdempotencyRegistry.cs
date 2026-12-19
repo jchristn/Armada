@@ -180,6 +180,7 @@ namespace Armada.Core.Authorization
             None("POST /api/v1/artifacts/{id}/attachments", "A repeat finds the attachment and changes nothing.");
             Stores("POST /api/v1/outward-posts");
             None("POST /api/v1/propagations", "A release has one propagation: a repeat returns it.");
+            None("POST /api/v1/propagations/{id}/settle", "Settling twice leaves what settling once left.");
             None("POST /api/v1/releases/{id}/workflow", "A release and its approval have one workflow: a repeat returns it.");
             None("POST /api/v1/fleets/{id}/dependencies/scan", "A scan replaces what the last one stored.");
             None("POST /api/v1/toolchains/probe", "A probe replaces what the last one stored.");
@@ -286,6 +287,7 @@ namespace Armada.Core.Authorization
             Stores("create_skill");
             Stores("post_outward");
             None("open_dependent_updates", "A release has one propagation: a repeat returns it.");
+            None("settle_propagation", "Settling twice leaves what settling once left.");
             None("start_release_workflow", "A release and its approval have one workflow: a repeat returns it.");
             Stores("add_registry");
             None("probe_registry", "It asks the registry and changes nothing.");

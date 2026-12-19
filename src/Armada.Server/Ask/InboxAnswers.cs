@@ -201,6 +201,11 @@ namespace Armada.Server.Ask
                         exists = card != null && (auth.IsAdmin || auth.IsTenantAdmin || card.RequestedByUserId == auth.UserId);
                         kind = card?.State == ReleaseApprovalStateEnum.Open ? InboxItemKinds.ReleaseApproval : null;
                         break;
+                    case InboxItemKinds.PropagationLeft:
+                        Propagation? updates = auth.TenantId == null ? null : await _Database.Propagations.ReadAsync(auth.TenantId, itemId, token).ConfigureAwait(false);
+                        exists = updates != null && Sees(auth, updates.TenantId, updates.UserId);
+                        kind = updates?.LeftForPersonCount > 0 ? InboxItemKinds.PropagationLeft : null;
+                        break;
                     case InboxItemKinds.KeyExpiry:
                         exists = (auth.IsAdmin || auth.IsTenantAdmin) && !String.IsNullOrEmpty(auth.TenantId) && await _Database.VaultSecrets.ReadAsync(auth.TenantId, itemId, token).ConfigureAwait(false) != null;
                         kind = exists && (await new RegistryKeyReader(_Database).KeysNeedingAttentionAsync(auth.TenantId!, token).ConfigureAwait(false)).Any(k => k.SecretId == itemId) ? InboxItemKinds.KeyExpiry : null;

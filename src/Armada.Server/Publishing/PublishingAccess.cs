@@ -72,6 +72,13 @@ namespace Armada.Server.Publishing
                 ? PublishingOutcome<Propagation>.Fail(404, "Propagation not found: " + id + ".") : PublishingOutcome<Propagation>.Ok(propagation);
         }
 
+        internal async Task<PublishingOutcome<Propagation>> SettleAsync(AuthContext caller, string? id, CancellationToken token)
+        {
+            if (String.IsNullOrWhiteSpace(id)) return PublishingOutcome<Propagation>.Fail(400, "PropagationId is required.");
+            PublishingOutcome<Propagation> found = await PropagationAsync(caller, id, token).ConfigureAwait(false);
+            return found.Value == null ? found : PublishingOutcome<Propagation>.Ok(await _Publishing.Propagations.SettleByPersonAsync(found.Value, token).ConfigureAwait(false));
+        }
+
         internal async Task<PublishingOutcome<Propagation>> OpenAsync(AuthContext caller, PropagationOpenRequest? request, CancellationToken token)
         {
             if (String.IsNullOrWhiteSpace(request?.ReleaseId)) return PublishingOutcome<Propagation>.Fail(400, "ReleaseId is required.");

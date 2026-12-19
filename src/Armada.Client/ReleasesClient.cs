@@ -166,6 +166,19 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// POST /api/v1/propagations/{propagationId}/settle: say that the repositories left for a person are taken care of.
+        /// </summary>
+        /// <param name="propagationId">Propagation id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The propagation.</returns>
+        /// <exception cref="ArmadaApiException">Thrown when the Admiral answers with an error.</exception>
+        [DashboardExport("settlePropagation")]
+        public Task<Propagation?> SettlePropagationAsync(string propagationId, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<Propagation>($"/api/v1/propagations/{ArmadaQueryString.Escape(propagationId)}/settle", null, null, token);
+        }
+
+        /// <summary>
         /// POST /api/v1/propagations: open the updates of the repositories that use a shipped release. Tenant admins.
         /// </summary>
         /// <param name="request">The release, and its packages.</param>

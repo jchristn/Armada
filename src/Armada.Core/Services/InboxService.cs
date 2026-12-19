@@ -158,6 +158,9 @@ namespace Armada.Core.Services
                     case InboxItemKinds.KeyExpiry:
                         sections.Add(MemorySection(snoozed, kind, t => KeyExpiryItemsAsync(auth, t)));
                         break;
+                    case InboxItemKinds.PropagationLeft:
+                        sections.Add(PropagationLeftSection(auth, snoozed));
+                        break;
                     case InboxItemKinds.BackgroundJobFailed:
                         sections.Add(BackgroundJobSection(auth, snoozed));
                         break;
@@ -353,6 +356,22 @@ namespace Armada.Core.Services
                 }
 
                 return EnumerationResult<InboxItem>.Create(window, items, page.TotalRecords);
+            });
+        }
+
+        private PagedSection<InboxItem> PropagationLeftSection(AuthContext auth, HashSet<string> snoozed)
+        {
+            return Guarded(InboxItemKinds.PropagationLeft, async (window, token) =>
+            {
+                EnumerationQuery query = new EnumerationQuery { ExcludeIds = snoozed };
+                query.CopyPagingFrom(window);
+                string? user = auth.IsAdmin || auth.IsTenantAdmin ? null : auth.UserId ?? "";
+                EnumerationResult<Propagation> page = await _Database.Propagations.EnumerateLeftForPersonAsync(query, auth.IsAdmin ? null : auth.TenantId ?? "", user, token).ConfigureAwait(false);
+                return EnumerationResult<InboxItem>.Create(window, page.Objects.Select(p => new InboxItem
+                {
+                    Kind = InboxItemKinds.PropagationLeft, Severity = InboxSeverityEnum.Warning, EntityName = p.SourceVesselName, EntityType = "propagation", EntityId = p.Id, Href = "/releases/" + p.ReleaseId + "?propagation=" + p.Id
+                }.Say(new ServerMessage(ServerMessages.InboxPropagationLeft, "vessel", p.SourceVesselName, "version", p.Version ?? ""),
+                    new ServerMessage(ServerMessages.InboxPropagationLeftDetail, "count", p.LeftForPersonCount.ToString(System.Globalization.CultureInfo.InvariantCulture), "vessels", String.Join(", ", p.Targets.Where(t => t.State == PropagationTargetStateEnum.LeftForPerson).Select(t => t.VesselName))))).ToList(), page.TotalRecords);
             });
         }
 
