@@ -42,7 +42,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task FourRegistriesAsync(ReleaseRig rig)
         {
-            AssertTrue(rig.Server.Server!.Components.Publishing.Posts.Redactor is SecretTextRedactor, "posts are redacted by value on a real Admiral");
+            AssertTrue(rig.Server.Server!.Components!.Publishing!.Posts.Redactor is SecretTextRedactor, "posts are redacted by value on a real Admiral");
             foreach (RegistryKindEnum kind in new[] { RegistryKindEnum.NuGet, RegistryKindEnum.Npm, RegistryKindEnum.PyPi, RegistryKindEnum.Oci }) await rig.RegistryAsync(kind, kind == RegistryKindEnum.Oci).ConfigureAwait(false);
             ReleasePreview preview = (await rig.Admin.Releases.PreviewAsync(new ReleaseStartRequest { VesselId = rig.Repository.Vessel.Id, EmployeeId = rig.Publisher.Id }).ConfigureAwait(false))!;
             AssertEqual(4, preview.Packages.Count);
