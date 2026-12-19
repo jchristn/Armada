@@ -5896,8 +5896,8 @@ sending in them answers `403`. A retired executive takes no message (`409`).
 
 A conversation belongs to the person who started it and is private to them: another user's (even an admin's, or one in the
 same tenant) returns `404`. With `Shared` on, the executive's owner and the members of its office read it too: the
-conversation, its messages, tool calls, proposals and work. Writing in it, changing it, marking it read and deciding its
-proposals stay with the person who started it. The work a conversation starts stays visible tenant-wide on the normal pages.
+conversation, its messages, tool calls, proposals and work, and they may send messages in it. Changing it and marking it
+read stay with the person who started it. The work a conversation starts stays visible tenant-wide on the normal pages.
 Live updates arrive over the WebSocket (`conversation.*`, `turn.changed` and `proposal.changed`; see WEBSOCKET_API.md).
 Retention: see `ConversationArchiveAfterDays` and `ConversationDeleteAfterDays`.
 
@@ -5919,7 +5919,7 @@ Retention: see `ConversationArchiveAfterDays` and `ConversationDeleteAfterDays`.
 | POST | `/api/v1/conversations/{id}/proposals/{pid}/approve` | `{ Reason? }` | `200` `Proposal` (`Executed` or `Failed`); `403` when your role does not cover the act; `409` when not pending, lapsed, or `Stale` |
 | POST | `/api/v1/conversations/{id}/proposals/{pid}/reject` | `{ Reason? }` | `200` `Proposal` (`Rejected`); `409` when not pending |
 | GET | `/api/v1/conversations/{id}/work/{workId}` | | `200` `TrackedWorkSnapshot` (counts; rows are paged below) |
-| POST | `/api/v1/conversations/{id}/work/enumerate` | `EnumerationQuery` (`Status`: `Active`, `Succeeded`, `Failed`, `Cancelled`) | `200` `EnumerationResult<TrackedWork>`, newest first by default; `400` for an unknown `Status` |
+| POST | `/api/v1/conversations/{id}/work/enumerate` | `EnumerationQuery` (`Status`, compared with the `State` of an item: `Active`, `Succeeded`, `Failed`, `Cancelled`; its own `Status` is that of the voyage or mission, such as `Complete`) | `200` `EnumerationResult<TrackedWork>`, newest first by default; `400` for an unknown `Status` |
 | POST | `/api/v1/conversations/{id}/work/{workId}/missions/enumerate` | `EnumerationQuery` | `200` `EnumerationResult<TrackedWorkMissionSnapshot>`: a voyage's missions paged in the database, or the one row of tracked Mission work; `400` for other work types (fleet action runs use `targets`) |
 | POST | `/api/v1/conversations/{id}/work/{workId}/targets/enumerate` | `EnumerationQuery` | `200` `EnumerationResult<TrackedWorkTargetSnapshot>` for tracked FleetActionRun work; `400` for other work types |
 | POST | `/api/v1/conversations/{id}/proposals/enumerate` | `EnumerationQuery` (`Status`: `Pending`, `Approved`, `Rejected`, `Expired`, `Executed`, `Failed`, `Stale`) | `200` `EnumerationResult<Proposal>`; `400` for an unknown `Status` |

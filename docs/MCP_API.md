@@ -3584,7 +3584,7 @@ collections: read them with [enumerate](#enumerate) (`conversation_messages`, `c
 | `employeeId` | string | No | Executive (`emp_`) to talk to; the built-in one otherwise |
 | `vesselId` | string | No | Vessel the conversation is about |
 | `objectiveId` | string | No | Objective the conversation is focused on |
-| `shared` | boolean | No | Let the executive's owner and the members of its office read it (default `false`) |
+| `shared` | boolean | No | Let the executive's owner and the members of its office read it and write in it (default `false`) |
 | `captainId` | string | No | Captain that answers; the server's default captain of executives otherwise. A captain the caller cannot see is `NotFound` |
 | `harborId` | string | No | Harbor (hbr_) in your tenant that runs every turn, so the captain works on that Harbor's machine; turns fail while it is not connected. A Harbor outside your tenant is `NotFound` |
 | `workingDirectory` | string | No | Folder the captain runs in, on the machine that runs the turn; a leading `~` is that machine's home directory. At most 1024 characters; a temporary scratch folder otherwise |
@@ -3601,7 +3601,7 @@ Only the fields supplied change.
 | `title` | string | No | New title |
 | `vesselId` | string | No | Vessel the conversation is about; an empty string clears it |
 | `objectiveId` | string | No | Objective the conversation is focused on; an empty string clears it |
-| `shared` | boolean | No | Let the executive's owner and the members of its office read it |
+| `shared` | boolean | No | Let the executive's owner and the members of its office read it and write in it |
 | `cliPermissionPolicy` | string | No | Command policy of the captain's own tools: `Refuse`, `ApproveInArmada`, or `Bypass` (an administrator's, and only from a signed-in session); an empty string clears it |
 | `captainId` | string | No | Captain that answers from now on |
 | `clearCaptain` | boolean | No | `true` to go back to the server's default captain of executives |

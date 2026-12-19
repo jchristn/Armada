@@ -105,6 +105,7 @@ namespace Armada.Client.Socket
         private int _Connected = 0;
         private int _ReconnectCount = 0;
         private int _Attempt = 0;
+        private int _DispatchThreadId = 0;
         private bool _Opened = false;
         private bool _Disposed = false;
 
@@ -192,11 +193,13 @@ namespace Armada.Client.Socket
         }
 
         /// <summary>
-        /// Close the connection and stop reconnecting.
+        /// Close the connection and stop reconnecting. A handler may call it: no event follows the one it handles.
         /// </summary>
-        /// <returns>A task that completes when the loop has exited.</returns>
+        /// <returns>A task that completes when the loop has exited, or, called by a handler, once the connection is closed.</returns>
         public async Task StopAsync()
         {
+            // The loop waits for its handlers, so a handler that waited for the loop would never return.
+            bool calledByHandler = Volatile.Read(ref _DispatchThreadId) == Environment.CurrentManagedThreadId;
             Task? loop;
             CancellationTokenSource? cts;
             lock (_Lock)
@@ -225,7 +228,7 @@ namespace Armada.Client.Socket
                 }
             }
 
-            if (loop != null)
+            if (loop != null && !calledByHandler)
             {
                 try { await loop.ConfigureAwait(false); }
                 catch (OperationCanceledException) { }
@@ -392,7 +395,10 @@ namespace Armada.Client.Socket
                         string? text = await transport.ReceiveTextAsync(token).ConfigureAwait(false);
                         if (text == null) break;
                         ArmadaSocketMessage? message = ArmadaSocketMessage.Parse(text);
-                        if (message != null) Dispatch(message);
+                        if (message == null) continue;
+                        Volatile.Write(ref _DispatchThreadId, Environment.CurrentManagedThreadId);
+                        try { Dispatch(message); }
+                        finally { Volatile.Write(ref _DispatchThreadId, 0); }
                     }
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -519,6 +525,7 @@ namespace Armada.Client.Socket
             lock (_Lock) snapshot = new List<ArmadaSocketSubscription>(_Subscriptions);
             foreach (ArmadaSocketSubscription subscription in snapshot)
             {
+                if (_Cts == null) return;
                 if (subscription.EventType != "*" && !String.Equals(subscription.EventType, message.Type, StringComparison.Ordinal)) continue;
                 try { subscription.Handler(message); }
                 catch (Exception) { }

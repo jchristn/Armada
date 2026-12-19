@@ -395,6 +395,27 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Async(Suite, "socket_stops_from_a_handler", "A handler may dispose the socket: it returns, and no event follows", async () =>
+            {
+                string chunk = "{\"type\":\"conversation.chunk\",\"data\":{\"conversationId\":\"ath_1\",\"turnId\":\"t\",\"delta\":\"Hi\"}}";
+                ArmadaSocketOptions options = new ArmadaSocketOptions("http://127.0.0.1:7890", () => "tok_1");
+                options.TransportFactory = () => new FakeSocketTransport(false, chunk, chunk);
+                ArmadaSocket socket = new ArmadaSocket(options);
+                TaskCompletionSource returned = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                int events = 0;
+                socket.On<ConversationDeltaEvent>(ArmadaEventTypes.ConversationChunk, (data, msg) =>
+                {
+                    Interlocked.Increment(ref events);
+                    socket.Dispose();
+                    returned.TrySetResult();
+                });
+                socket.Start();
+                await returned.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                await Task.Delay(50);
+                AssertEqual(1, events, "events after the stop");
+                AssertFalse(socket.IsConnected, "stopped");
+            }));
+
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI services and client plumbing", cases: cases);
         }
 
