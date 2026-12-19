@@ -5815,18 +5815,29 @@ runs with no repository. The real work has no set length. It starts when Phase 8
 - [ ] **AG-10.2** The VP of Product organization. The VP is the executive. Under it sit a Product Manager (Specify)
   and a Triage lead (Triage); an Engineering Director (Manage) with an Architect (Plan), a Senior Engineer on Claude
   Code, an Engineer on Codex, an Engineer on a local model through Mux and a Technical Writer (all Build); a QA Lead
-  (Manage) with a Test Engineer (Test), a Linter (Lint), a Usability Reviewer (ReviewUsability) on Antigravity,
-  which takes missions and reports through its output because it cannot be handed a token, and a Judge on a
-  different login from the builders; and a Release Engineer (Release). Joel's reference setup runs every captain on
-  one machine under one account (D18), so the Release Engineer has no Harbor of its own there, and the manifest
-  keeps that placement as a setting for an installation that separates them. Standing orders: watch the fleet's
-  issues and pull requests through GitHub triggers, check dependencies weekly, file a weekly brief. Authority:
-  Dispatch on the fleet, ChoosePipeline, ChooseCaptain over the captains AG-0.15 names, Hire and Retune inside its
-  subtree, OpenPullRequest, Land by pull request on protected branches, PostOutward on its repositories' issues, and
-  Publish through the Release Engineer's grant. The standards in `~/Code/Agents/requirements` reach every employee
-  as skills. The four runtimes the request names (Claude Code, Codex, Antigravity and Mux) each do real work in it,
-  and the captains run at the Shared account level, as AG-0.15 settled. Evidence: So far: the organization is built
-  and its scenario passes on scripted captains. Left: the four runtimes doing real work in it.
+  (Manage) with a Test Engineer (Test), a Linter (Lint), a Usability Reviewer (ReviewUsability) on Antigravity, which
+  takes missions and reports through its output because it cannot be handed a token, and a Judge on a different login
+  from the builders; and a Release Engineer (Release). Joel's reference setup runs every captain on one machine under
+  one account (D18), so the Release Engineer has no Harbor of its own there, and the manifest keeps that placement as
+  a setting for an installation that separates them. Standing orders: watch the fleet's issues and pull requests
+  through GitHub triggers, check dependencies weekly, file a weekly brief. Authority: Dispatch on the fleet,
+  ChoosePipeline, ChooseCaptain over the captains AG-0.15 names, Hire and Retune inside its subtree, OpenPullRequest,
+  Land by pull request on protected branches, PostOutward on its repositories' issues, and Publish through the Release
+  Engineer's grant. The standards in `~/Code/Agents/requirements` reach every employee as skills. The four runtimes
+  the request names (Claude Code, Codex, Antigravity and Mux) each do real work in it, and the captains run at the
+  Shared account level, as AG-0.15 settled. Evidence: So far: the organization is built and its scenario passes on
+  scripted captains. A person asked the VP of Product for a to-do web app; the VP planned it, gave the work to
+  engineers on four runtimes and merged the result, in about 1 hour 40 minutes, with six product defects found and
+  fixed on the way. The app passed 28 of 28 tests, and sign-up, sign-in, sign-out, separate lists and HTML shown as
+  text were checked by hand and in a headless browser. Missions that gave work: Claude Code 6 (6.70 M tokens), Codex 2
+  (1.03 M), Mux 3 (2.18 M), Antigravity 5. The run was not hands-off: the engineers had to be named again, approvals
+  answered, and a hung test run ended by hand three times. The four defects it left are fixed with scripted captains
+  and real git, joined in `9edacd9f8`: `enqueue_merge` names the mission to use (`Services.MergeQueueProcessing` 35 of
+  35), a Judge with parentKey judges again and `startFromMissionId` starts from unlanded work (`E2E.UnlandedTree`),
+  Antigravity usage of every step (`Services.ChatTurnTelemetryRecorder`), a stage over its budget names the commands
+  still running (`Services.StageOverrun`), and a dispatch answer names who got the work (`Services.DispatchTerms`);
+  green in the join, 328 of 328. Open: one real mission that confirms the fixes, and a live Admiral that stops a hung
+  test run by itself.
 - [ ] **AG-10.3** [HUMAN] Real keys. The organization is about to read strangers' issues while holding registry
   keys, `Land` and `PostOutward`, on an account its captains share with the Admiral (D18). The threat model and its
   review (AG-11.1), the authority fuzz with its hostile captain (AG-11.2), the secrets canary (AG-11.4) and the loop
@@ -5976,11 +5987,15 @@ here.
   single-path scenarios are joined by a Monday with thirty items waiting across all three tiers, one decision
   answered on two devices, a card that went stale before it was answered, the first day after an upgrade from 1.7.0,
   and two members sharing one executive. Evidence:
-- [ ] **AG-11.12** The readiness report. Collect R1 to R16 on the head of this phase from the items the table in
+- [x] **AG-11.12** The readiness report. Collect R1 to R16 on the head of this phase from the items the table in
   [Release readiness](#release-readiness) names, write each result into the Validation log, and put the whole report
-  in `docs/READINESS_2.0.md`, one row to a line with its number and the item that measured it. R11 comes from
-  AG-10.4 as far as it has run, and R16 is completed in Phase 13. Nothing in the report blocks a release (D15). A
-  result that surprises follows the rule under the table. Evidence:
+  in `docs/READINESS_2.0.md`, one row to a line with its number and the item that measured it. R11 comes from AG-10.4
+  as far as it has run, and R16 is completed in Phase 13. Nothing in the report blocks a release (D15). A result that
+  surprises follows the rule under the table. Evidence: `docs/READINESS_2.0.md`: R1 to R16, one row to a line with its
+  result, the item that measured it and the commit, and sections for R2, R3, R6 and R7, R9 and R14. Seven rows have
+  numbers, five are measured in part, and four are not measured, each saying what it waits for, as the item allows
+  (R11 waits for AG-10.4, R16 for Phase 13). Each result is in the plan's log, row of 2026-12-19 "AG-11.12". The rows
+  a script can repeat are to be measured again on the commit to be tagged (AG-15.1).
 - [ ] **AG-11.13** Final diff review. The branch's whole diff against `main` is reviewed by area by sessions that
   did not write it: no leftover code from removed features, no unexplained TODO, the five large classes still under
   1,500 lines, every source guard passing, every decision that has one owner still having one. Evidence: So far:
@@ -6064,8 +6079,10 @@ shipped files no iteration touched, and checks every example.
   screenshots. Left: the phone screenshots of the stores.
 - [ ] **AG-12.10** Changelog. The `v2.0.0` entry under Added, Changed, Removed, Deprecated, Fixed and Security, with
   the removal table linked and the 1.8.0 entries placed as AG-0.5 decided. Evidence: The entry names what is added,
-  changed, removed and fixed; faults of 1.7.0 were compared with its code, and not all of them reproduced. Work merged
-  after this line adds its own. Joined runs of 2026-12-19 in the plan's log.
+  changed, removed and fixed; faults of 1.7.0 were compared with its code, and not all of them reproduced. Since then,
+  the lines of what is on `3fc0dc3f7`: Slack and Teams, the A2A, MCP and chat page, the merge, Judge,
+  `startFromMissionId`, dispatch, Antigravity, stage budget, Harbor, VS Code and Python fixes, and the histogram
+  limits. Open: what is merged later (AG-16.8, AG-16.21, AG-11.4, AG-11.13) adds its own, until the release.
 - [x] **AG-12.11** `CLAUDE.md` and `AGENTS.md`. An "Organization architecture (2.0.0)" section names the single
   owners (`AuthorityService`, `LoopGuard`, `WakeScheduler`, `StageEmployeeResolver`, `SecretDeliveryPlanner`,
   `LineageContext`, `DutyCatalog`, `PersonOnlyActs`, `InboxKindCatalog`, `RetiredSurface`) and the source guards
@@ -6189,73 +6206,192 @@ The design rests on these rules:
 - **No approval by free text.** "Yes, do it" in a channel approves nothing. A decision is made with a button, by a
   linked person who may make it, or in Armada.
 
-- [ ] **AG-16.1** Facts first. A short `docs/CHAT.md` section, checked against the vendors' own documentation and where
-  possible against a test workspace: Slack's Socket Mode, scopes, posting limits and the rule on posting under another
-  name (`chat:write.customize`); the supported .NET library for Teams now that the Bot Framework SDK is retired,
-  single-tenant registration, permission to read a channel without a mention, whether bots hear each other, buttons,
-  and limits. Choose the libraries and say why. Evidence:
-- [ ] **AG-16.2** The connection. `chat_connections` (`chc_`): provider (Slack, Teams), workspace or tenant id, state,
-  last error, and its credentials as secrets of the vault, never shown again. One interface, `IChatConnector` (connect,
-  receive, send, update, look up a channel), one class per provider, and a scripted connector for tests. Outbound
-  addresses follow the policy of AG-4.3. One Admiral holds the connection's lease. Evidence:
-- [ ] **AG-16.3** Channel links. `chat_links` (`chl_`) ties a channel or a direct message to one of: an office (talk to
-  an executive), a team feed (what its members say to each other), a lineage thread, or Needs You. Each link names who
-  may post, whether it listens to mentions only (the default) or to every message, and how much it shows: summaries (the
-  default) or full text. Evidence:
-- [ ] **AG-16.4** Linked people. A person links their chat account with a one-time code from a signed-in session and can
-  unlink it. Removing the Armada user, or their right to the employee, ends its effect at once. Evidence:
-- [ ] **AG-16.5** Talking to an executive. A linked person writes in the linked channel or a direct message, and it is a
-  turn in the office conversation: one chat thread is one conversation, the answer comes back in the thread, and the same
-  conversation is open in the dashboard, phone and TUI, with where each message came from. Edits, deletions, files and
-  long answers have a defined result. Evidence:
-- [ ] **AG-16.6** Agents speak first. A `post_to_chat` tool and the authority kind `UseChat` (channel, posts per hour).
-  An executive can report, ask or warn in a channel it was granted, and mention the person it needs. A channel with
-  people from outside the organization counts as `PostOutward`. Secrets are redacted by value before anything leaves.
-  Evidence:
-- [ ] **AG-16.7** Watching agents talk. A team feed shows messages, consults, assignments, findings and escalations
+- [x] **AG-16.1** Facts first. A short `docs/CHAT.md` section, checked against the vendors' own documentation and
+  where possible against a test workspace: Slack's Socket Mode, scopes, posting limits and the rule on posting under
+  another name (`chat:write.customize`); the supported .NET library for Teams now that the Bot Framework SDK is
+  retired, single-tenant registration, permission to read a channel without a mention, whether bots hear each other,
+  buttons, and limits. Choose the libraries and say why. Evidence: `docs/CHAT.md`, "What the providers allow": Slack's
+  Socket Mode, the scopes, the posting limits and `chat:write.customize`; for Teams the end of the Bot Framework SDK,
+  single-tenant registration, `ChannelMessage.Read.Group`, that bots do not hear each other, `Action.Submit` against
+  `Action.Execute`, and the limits, each with the vendor's page, read on 2026-12-19. "What could not be confirmed"
+  lists the rest. Libraries: own clients over `HttpClient` and `ClientWebSocket`, so every call passes the outbound
+  address policy, and `Microsoft.AspNetCore.SignalR.Client` for Teams' socket, with the reasons. No test workspace was
+  available to an agent; the real ones are AG-16.22. Joined in `39e97ca14` (v2-chat16, chatops, chatui, chatcontract),
+  pushed as `3fc0dc3f7`. Run on `3fc0dc3f7`: the chat, wake and guard suites 184 of 184 (plan's log).
+- [x] **AG-16.2** The connection. `chat_connections` (`chc_`): provider (Slack, Teams), workspace or tenant id, state,
+  last error, and its credentials as secrets of the vault, never shown again. One interface, `IChatConnector`
+  (connect, receive, send, update, look up a channel), one class per provider, and a scripted connector for tests.
+  Outbound addresses follow the policy of AG-4.3. One Admiral holds the connection's lease. Evidence: `ChatConnection`
+  (`chc_`) with provider, workspace or tenant id, `State` and `LastError`; credentials go to the vault and are never
+  shown again (`Services.Chat` `credentials_stay_in_the_vault`, `connection_is_an_admins_act`). `IChatConnector` has
+  connect, receive, send, update and find channel; `SlackConnector` and `TeamsConnector`, and `ScriptedChatConnector`
+  for tests. `ChatConnectorFactory` and `ChatHttp` take `IOutboundAddressPolicy`; `ChatHost` holds a lease of 30 s
+  (`one_admiral_holds_it`). PostgreSQL: `Services.Chat`, `Database.SchemaSource` and `Services.OneTimeWakes` 97 of 97
+  before the last merge, which changed no SQL. Joined in `39e97ca14` (v2-chat16, chatops, chatui, chatcontract),
+  pushed as `3fc0dc3f7`. Run on `3fc0dc3f7`: the chat, wake and guard suites 184 of 184 (plan's log).
+- [x] **AG-16.3** Channel links. `chat_links` (`chl_`) ties a channel or a direct message to one of: an office (talk
+  to an executive), a team feed (what its members say to each other), a lineage thread, or Needs You. Each link names
+  who may post, whether it listens to mentions only (the default) or to every message, and how much it shows:
+  summaries (the default) or full text. Evidence: `ChatLink` (`chl_`), kind `Office`, `TeamFeed`, `Lineage` or
+  `NeedsYou`, for a channel or the direct messages; `Posters` (`LinkedPeople` by default, or named people), `Listen`
+  (`Mentions` by default, or `Everything`), `Show` (`Summaries` by default, or `Full`). `Services.Chat` `links`,
+  `channel_check`. Joined in `39e97ca14` (v2-chat16, chatops, chatui, chatcontract), pushed as `3fc0dc3f7`. Run on
+  `3fc0dc3f7`: the chat, wake and guard suites 184 of 184 (plan's log).
+- [x] **AG-16.4** Linked people. A person links their chat account with a one-time code from a signed-in session and
+  can unlink it. Removing the Armada user, or their right to the employee, ends its effect at once. Evidence: A
+  one-time code made in a signed-in session links the account it came from, once, for ten minutes, and five wrong ones
+  stop the account (`Services.Chat` `link_codes`); unlinking from every client. The person is read at each message: a
+  user turned off or an account unlinked counts as nobody at once (`a_person_is_read_live`), and membership of the
+  office is checked per message (`Services.ChatOffice` `strangers_start_nothing`). Joined in `39e97ca14` (v2-chat16,
+  chatops, chatui, chatcontract), pushed as `3fc0dc3f7`. Run on `3fc0dc3f7`: the chat, wake and guard suites 184 of
+  184 (plan's log).
+- [x] **AG-16.5** Talking to an executive. A linked person writes in the linked channel or a direct message, and it is
+  a turn in the office conversation: one chat thread is one conversation, the answer comes back in the thread, and the
+  same conversation is open in the dashboard, phone and TUI, with where each message came from. Edits, deletions,
+  files and long answers have a defined result. Evidence: `Services.ChatOffice` (9 cases): a thread is one shared
+  conversation as its writer, the answer comes back in the thread under the executive's name, direct messages are one
+  private conversation, files are said not to be read, an answer nobody saw is posted once. Edits and deletions:
+  `Services.Chat` `edits_and_deletions`; long answers are split or cut to the provider's size (`posts`). The source of
+  a message (`ChatSource`) is shown in the dashboard (`ChatSourceMark`), the phone (`MessageView`), the TUI
+  (`AskTranscriptBuilder`, `Tui.Chat`) and VS Code. The rules are a table in `docs/CHAT.md`. Joined in `39e97ca14`
+  (v2-chat16, chatops, chatui, chatcontract), pushed as `3fc0dc3f7`. Run on `3fc0dc3f7`: the chat, wake and guard
+  suites 184 of 184 (plan's log).
+- [x] **AG-16.6** Agents speak first. A `post_to_chat` tool and the authority kind `UseChat` (channel, posts per
+  hour). An executive can report, ask or warn in a channel it was granted, and mention the person it needs. A channel
+  with people from outside the organization counts as `PostOutward`. Secrets are redacted by value before anything
+  leaves. Evidence: MCP tool `post_to_chat` (registered with `UseChat`), authority kind `UseChat` with `RatePerHour`,
+  for a link or a whole connection. `Services.ChatVoice`: `needs_use_chat`, `rate`, `outside` (a link with
+  `HasOutsidePeople` needs `PostOutward`), `post` (the employee's name, `mention` of linked people, secrets removed,
+  `replyTo`), `refused`. Without the grant the post waits as a proposal. Joined in `39e97ca14` (v2-chat16, chatops,
+  chatui, chatcontract), pushed as `3fc0dc3f7`. Run on `3fc0dc3f7`: the chat, wake and guard suites 184 of 184 (plan's
+  log).
+- [x] **AG-16.7** Watching agents talk. A team feed shows messages, consults, assignments, findings and escalations
   among its employees, one thread per piece of work, each under the employee's name and marked as an agent. A linked
   person who replies in the thread reaches the employees in it as a message from that person. Evidence:
+  `Services.ChatFeed`: `messages` (one thread for each piece of work, each post under the employee's name), `kinds`
+  (consults, findings and escalations with their answers; assignments come as "Gives ... work"), `catch_up`,
+  `person_answers` (a linked person's answer reaches the employees as a message of that person), `strangers`,
+  `outside`. Slack posts carry the name with "(agent)" and a robot icon, Teams the name in bold with "(agent)".
+  `E2E.ChatStory` follows one thread from end to end. Joined in `39e97ca14` (v2-chat16, chatops, chatui,
+  chatcontract), pushed as `3fc0dc3f7`. Run on `3fc0dc3f7`: the chat, wake and guard suites 184 of 184 (plan's log).
 - [ ] **AG-16.8** Agents listening. A message in a listened channel wakes the employee, batched so that a burst is one
   wake, with the messages since it last looked. The employee may answer, act inside its authority, or stay quiet. A
   trigger kind `Chat` starts a standing order, with filters on channel, sender and words. Evidence:
-- [ ] **AG-16.9** Agents working together in a channel. Employees that share a linked channel can address each other by
-  name there: Armada carries the message along their line and shows it in the channel, on Slack and Teams alike. An
-  employee of another Admiral takes part over A2A, never by reading its chat posts. Evidence:
-- [ ] **AG-16.10** Decisions in chat. A Needs You item appears as a card with its options and is updated when it is
-  answered anywhere. Acts that `PersonOnlyActs` keeps for a signed-in person open Armada instead. An admin chooses which
-  other kinds a linked person may answer from chat. None is on by default (as D19). Evidence:
-- [ ] **AG-16.11** Wake me later. An employee can set a one-time wake for itself from any turn or mission ("look at the
-  build in 40 minutes", "ask again on Monday"), with a note to itself, and list and cancel them. It uses
+- [x] **AG-16.9** Agents working together in a channel. Employees that share a linked channel can address each other
+  by name there: Armada carries the message along their line and shows it in the channel, on Slack and Teams alike. An
+  employee of another Admiral takes part over A2A, never by reading its chat posts. Evidence: `post_to_chat` with `to`
+  sends an ordinary message along the line (`MessageService`) and shows it in the channel; the answer comes back to
+  the thread (`Services.ChatFeed` `speak_to`), and without a line nothing is posted (`no_line`). It goes through
+  `IChatConnector`, the same for Slack and Teams. A person's answer in a feed never goes to a remote employee
+  (`ChatFeedHandler`); an outside agent takes part over A2A and is shown in the thread (`E2E.ChatStory`,
+  `ChatFeedReader.PeerAsync`). Joined in `39e97ca14` (v2-chat16, chatops, chatui, chatcontract), pushed as
+  `3fc0dc3f7`. Run on `3fc0dc3f7`: the chat, wake and guard suites 184 of 184 (plan's log).
+- [x] **AG-16.10** Decisions in chat. A Needs You item appears as a card with its options and is updated when it is
+  answered anywhere. Acts that `PersonOnlyActs` keeps for a signed-in person open Armada instead. An admin chooses
+  which other kinds a linked person may answer from chat. None is on by default (as D19). Evidence:
+  `Services.ChatCards`: a Needs You item is a card with its options, changed when it is answered anywhere
+  (`answered_elsewhere`, `moved`); acts of `PersonOnlyActs` open Armada (`person_only`); nothing can be answered from
+  chat until an admin sets `AnswerKinds` on the link, which takes only the kinds `InboxKindCatalog.ForChat` allows
+  (`off_by_default`); a click counts once, for a linked person with their rights (`once`, `who`); text is never an
+  answer (`words`); a freeze drops a click (`freeze`). Slack and Teams render cards and clicks on their fakes
+  (`Services.SlackConnector`, `Services.TeamsConnector` `cards`). Joined in `39e97ca14` (v2-chat16, chatops, chatui,
+  chatcontract), pushed as `3fc0dc3f7`. Run on `3fc0dc3f7`: the chat, wake and guard suites 184 of 184 (plan's log).
+- [x] **AG-16.11** Wake me later. An employee can set a one-time wake for itself from any turn or mission ("look at
+  the build in 40 minutes", "ask again on Monday"), with a note to itself, and list and cancel them. It uses
   `WakeScheduler`, survives a restart, counts against the wake guards, and has a limit on how many can wait. Evidence:
-- [ ] **AG-16.12** Awake from the start. Every executive template ships with a sensible standing order as a draft that
+  MCP `schedule_wake` and `cancel_wake`, `enumerate` of `wakes`, REST `/api/v1/wakes`, `armada wake schedule`, `list`
+  and `cancel`, and the clients. `Services.OneTimeWakes` (19 cases): from a conversation, a mission or a person, with
+  its note; bounds and the limit of waiting wakes (`wakes.maxWaitingPerEmployee`, 10); only for itself; run by
+  `WakeScheduler`, once after the Admiral was off and after a crash at three points; counted by the wake rate; held by
+  a freeze. `E2E.WakeLaterStory`: set, Admiral restarted, the wake checks, acts and tells the person. Run on
+  `3fc0dc3f7`: the chat, wake and guard suites 184 of 184 (plan's log).
+- [x] **AG-16.12** Awake from the start. Every executive template ships with a sensible standing order as a draft that
   the person accepts when hiring it: what to check, how often, what it may do alone. The Org Chart shows when each
-  employee wakes next and why, and says plainly when nothing will ever wake it. Evidence:
-- [ ] **AG-16.13** Guards. Posts per channel and hour, replies without a person between them, and the loop guards of
-  Phase 2 across chat: a copied message never starts work a second time, and Armada ignores its own posts. A freeze stops
-  posting and listening. An undelivered post is retried, then shown as undelivered. `Services.GuardCoverage` has the rows.
-  Evidence:
-- [ ] **AG-16.14** A2A and MCP beside chat. One story uses all routes: an outside agent asks an executive over A2A, the
-  executive uses a tool from an MCP server, two employees settle a question, and the channel shows it as one thread. The
-  docs say when to use which, and that a vendor's Slack or Teams MCP server gives an agent tools but does not make it
-  listen. Evidence:
+  employee wakes next and why, and says plainly when nothing will ever wake it. Evidence: `ExecutiveTemplateOrders`
+  gives every executive template a standing order (what to check, healthy, what it may do, whom to ask, how often); it
+  waits as a draft or starts with the person's changes at hiring (`Services.ExecutiveCreation` `template_orders`, over
+  every template of `ExecutiveTemplateCatalog`). `NextWake` on the employee and in the organization tree; the Org
+  Chart shows "Wakes ... for ...", "It wakes only when a trigger fires", or "Nothing wakes it. It works only when
+  somebody asks" (`NextWakeLine`, `lib/standingOrders.ts`). Walked on screen in v2-wake16, merged in `d1ed890fa`. Run
+  on `3fc0dc3f7`: the chat, wake and guard suites 184 of 184 (plan's log).
+- [x] **AG-16.13** Guards. Posts per channel and hour, replies without a person between them, and the loop guards of
+  Phase 2 across chat: a copied message never starts work a second time, and Armada ignores its own posts. A freeze
+  stops posting and listening. An undelivered post is retried, then shown as undelivered. `Services.GuardCoverage` has
+  the rows. Evidence: Rows `ChatPostRate` and `ChatReplies` in `GuardDecisionTable`, checked by
+  `Services.GuardCoverage` and `Services.LoopGuardDecisionTable`. `Services.Chat`: `guards` (a full channel lets posts
+  wait, a thread without a person gets no more posts of employees), `what_is_stored` (own posts by flag and by id, and
+  a repeat, start nothing), `freeze` (no listening, posts held and given up after four hours), `undelivered` (retried,
+  then shown as undelivered). A person's answer in a feed goes through `MessageService` with its lineage, so the loop
+  guards of Phase 2 count it, and is not shown twice (`Services.ChatFeed` `person_answers`). Joined in `39e97ca14`
+  (v2-chat16, chatops, chatui, chatcontract), pushed as `3fc0dc3f7`. Run on `3fc0dc3f7`: the chat, wake and guard
+  suites 184 of 184 (plan's log).
+- [x] **AG-16.14** A2A and MCP beside chat. One story uses all routes: an outside agent asks an executive over A2A,
+  the executive uses a tool from an MCP server, two employees settle a question, and the channel shows it as one
+  thread. The docs say when to use which, and that a vendor's Slack or Teams MCP server gives an agent tools but does
+  not make it listen. Evidence: `E2E.ChatStory` `one_thread`: an outside agent as its own process asks over A2A, the
+  executive uses a tool of a stdio MCP server, two employees consult, and the channel shows it as one thread in order,
+  with no secret and no internal id; a person's reply reaches all three (skipped on Windows).
+  `docs/A2A_MCP_AND_CHAT.md` says when to use which, and that a vendor's Slack or Teams MCP server gives tools and
+  does not make an employee listen; `docs/CHAT.md` links it. Joined in `39e97ca14` (v2-chat16, chatops, chatui,
+  chatcontract), pushed as `3fc0dc3f7`. Run on `3fc0dc3f7`: the chat, wake and guard suites 184 of 184 (plan's log).
 
 ### Iteration 10 surfaces
 
-- [ ] **AG-16.15** REST, WebSocket, MCP and the three SDKs for connections, links, linked people and one-time wakes, with
-  Postman, the surface file and the references. Evidence:
-- [ ] **AG-16.16** Dashboard. A Chat page that sets up Slack or Teams step by step, with the app manifest to copy, a test
-  message and plain words for what is wrong; links on each employee, team and lineage; next wakes. Eight languages.
-  Evidence:
-- [ ] **AG-16.17** CLI, TUI, phone and VS Code. `armada chat` and the TUI manage connections and links. The phone and VS
-  Code show state and where a message came from, and link to the dashboard for setup. Parity manifests follow. Evidence:
-- [ ] **AG-16.18** Proxy, hosted mode and Harbor. The Proxy relays Teams' calls to a home Admiral after their signature
-  is checked. Connections are per tenant when hosted. Harbor: not applicable, since no captain holds a chat credential.
-  Evidence:
+- [ ] **AG-16.15** REST, WebSocket, MCP and the three SDKs for connections, links, linked people and one-time wakes,
+  with Postman, the surface file and the references. Evidence: So far: REST under `/api/v1/chat` and `/api/v1/wakes`,
+  WebSocket commands and the event `chat.changed`, `ChatClient` and `WakesClient` in .NET, `sdk/typescript`
+  (`chatClient.test.ts`) and `sdk/python`, Postman folders Chat (17) and Standing Orders and Wakes (13), the surface
+  file, `REST_API.md` and `WEBSOCKET_API.md`. `Client.Contract.Chat`, `Docs.RouteCoverage`, `E2E.ApiContract` and
+  `E2E.OpenApi` pass. MCP: `post_to_chat`, `schedule_wake`, `cancel_wake` and `enumerate` of `chat_connections`,
+  `chat_links`, `chat_people`, `chat_posts` and `wakes` (`McpEnumerateFilters`). Open: `docs/MCP_API.md` does not name
+  the chat types of `enumerate`; MCP has no tool that manages connections, links or linked people, and no page says
+  that this is on purpose. Joined in `39e97ca14` (v2-chat16, chatops, chatui, chatcontract), pushed as `3fc0dc3f7`.
+  Run on `3fc0dc3f7`: the chat, wake and guard suites 184 of 184 (plan's log).
+- [x] **AG-16.16** Dashboard. A Chat page that sets up Slack or Teams step by step, with the app manifest to copy, a
+  test message and plain words for what is wrong; links on each employee, team and lineage; next wakes. Eight
+  languages. Evidence: Settings, Chat: Connect Slack or Microsoft Teams on one page each (`ChatConnectionCreate.tsx`,
+  `ChatConnectionDetail.tsx`), with the manifest to copy (`SlackAppStep`) or the Teams package (`TeamsAppSteps`), a
+  test message for a link (`ChatLinksCard`), and the reason of a fault in plain words (`lib/chat.ts`). Links on the
+  employee, the executive and the lineage pages (`ChatLinksCard`); a team is followed from its manager's page; next
+  wakes in `NextWakeCard`. All strings in eight languages (`chatCatalog.test.ts`). Walked at 1280 and 390 px, light
+  and dark, English, German and Japanese, with no axe violations. The two pages have no unit tests of their own.
+  Joined in `39e97ca14` (v2-chat16, chatops, chatui, chatcontract), pushed as `3fc0dc3f7`. Run on `3fc0dc3f7`: the
+  chat, wake and guard suites 184 of 184 (plan's log).
+- [x] **AG-16.17** CLI, TUI, phone and VS Code. `armada chat` and the TUI manage connections and links. The phone and
+  VS Code show state and where a message came from, and link to the dashboard for setup. Parity manifests follow.
+  Evidence: `armada chat connection`, `link`, `person`, `post` and `manifest` (`Client.ChatCli`), credentials typed
+  without echo or from a file. TUI Settings, Chat (`Tui.Chat`, at 80x24 and 120x40). The phone's Settings, Chat
+  (`ChatTab`, `chatTab.test.tsx`) and VS Code's **Armada: Slack and Microsoft Teams...** show how each connection
+  stands, link one's own account, and open the dashboard for setup; both mark where a message came from. The three
+  parity manifests carry the chat routes and `Tui.Parity` passes. The pass of AG-16.21 on these clients is still in
+  work (v2-chatcli). Joined in `39e97ca14` (v2-chat16, chatops, chatui, chatcontract), pushed as `3fc0dc3f7`. Run on
+  `3fc0dc3f7`: the chat, wake and guard suites 184 of 184 (plan's log).
+- [x] **AG-16.18** Proxy, hosted mode and Harbor. The Proxy relays Teams' calls to a home Admiral after their
+  signature is checked. Connections are per tenant when hosted. Harbor: not applicable, since no captain holds a chat
+  credential. Evidence: `E2E.TeamsProxy`: the Proxy relays a call whose signature, time, bot and tenant it checked,
+  refuses a wrong one, and the Admiral checks again; the Proxy holds no credential. `E2E.HostedChat`: a connection
+  belongs to one tenant, and a hosted Admiral refuses addresses by policy. `docs/CHAT.md` "Harbors": not applicable,
+  no captain holds a chat credential. Joined in `39e97ca14` (v2-chat16, chatops, chatui, chatcontract), pushed as
+  `3fc0dc3f7`. Run on `3fc0dc3f7`: the chat, wake and guard suites 184 of 184 (plan's log).
 - [ ] **AG-16.19** Telemetry, doctor and docs. Counts of messages in and out, delay, failures and wakes from chat, by
   provider; doctor checks; `docs/CHAT.md` with a setup for each provider, what leaves Armada and who can read it, the
-  threat model, and the changelog. Evidence:
-- [ ] **AG-16.20** Tests. Suites for every rule above on the scripted connector, both databases for the new tables, and a
-  local fake of each provider's API that the real connectors run against. Evidence:
+  threat model, and the changelog. Evidence: So far: `ChatTelemetry` counts messages in and out with their delay (own
+  bucket limits), failures by code and turns started by chat, by provider (`Services.ChatHealth` `counts`,
+  `Services.TelemetryCoverage`); Grafana panels and the alert `ArmadaChatConnectionDown`; doctor lines Chat
+  Connections, Chat Secrets and Chat Channels (`doctor`, `doctor_is_quick`). `docs/CHAT.md` has a setup for Slack,
+  Teams over HTTPS, through the Proxy and over a socket, and "Who can read it"; the changelog has its lines. Open: the
+  threat model of chat (nothing in `docs/SECURITY_REVIEW.md` or `docs/CHAT.md`), and wakes from listening, which come
+  with AG-16.8. Joined in `39e97ca14` (v2-chat16, chatops, chatui, chatcontract), pushed as `3fc0dc3f7`. Run on
+  `3fc0dc3f7`: the chat, wake and guard suites 184 of 184 (plan's log).
+- [ ] **AG-16.20** Tests. Suites for every rule above on the scripted connector, both databases for the new tables,
+  and a local fake of each provider's API that the real connectors run against. Evidence: So far: a suite for each
+  rule of AG-16.2 to 16.7, 16.9 to 16.13 on the scripted connector (`Services.Chat`, `ChatOffice`, `ChatVoice`,
+  `ChatFeed`, `ChatCards`, `ChatNames`, `ChatHealth`, `E2E.ChatStory`, `E2E.HostedChat`, `E2E.TeamsProxy`); the real
+  `SlackConnector` and `TeamsConnector` run against local fakes (`FakeSlack`, `FakeTeams`; `Services.SlackConnector` 8
+  cases, `Services.TeamsConnector` 10); PostgreSQL 97 of 97 for the new tables. Open: the rules of AG-16.8 (in
+  v2-listen), and no suite runs a whole Admiral against a fake provider. Joined in `39e97ca14` (v2-chat16, chatops,
+  chatui, chatcontract), pushed as `3fc0dc3f7`. Run on `3fc0dc3f7`: the chat, wake and guard suites 184 of 184 (plan's
+  log).
 
 ### Iteration 10 passes and exit
 
@@ -6740,3 +6876,5 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-19 | AG-7.34, 8.39 | Real captains: feedback, escalation and a release; eleven defects fixed, among them work that waited behind a failed voyage and rework that never started after a dispute | 275 of 275, no warnings, no launch of a real CLI by a test |
 | 2026-12-19 | AG-9.28, 10.1, 10.7, 11.3, 11.5, 11.6, 12.2, 12.3, 12.5, 12.7, 12.8, 12.11, 12.12; parts of 10.2, 10.5, 10.6, 11.2, 11.7, 11.13, 12.4, 12.9, 12.10, 12.13, 13.2, 13.3, 15.1 | Eight joins, e5a680fbc: hardening, server and client review, gaps, tool budgets, design, developer surface, live runs, the review environment | Targeted suites of what each join changed: 533 of 536, 562 of 562, 1190 of 1195, 277 of 278, 106 of 106, 372 of 372; every failure was fixed or explained, and its suite passed on a rerun. Dashboard 2650, phone 1319 of 1324, the five fixed, VS Code 363. PostgreSQL for changed SQL only. No full run; no warnings |
 | 2026-12-19 | AG-10.5, 11.7, 12.4; parts of 11.11, 11.13, 12.10, 12.13, 13.1, 13.2 | Seven joined groups: journeys, server review, recovery, design, measurements, the to-do app | Targeted suites 641, 83, 287, 158, 93, 271, 120 and 262 cases, each group green after its fixes; dashboard, phone and VS Code tests of the changed files; no warnings. GitHub found two faults that the targeted choice had missed, both fixed |
+| 2026-12-19 | AG-11.12 | `docs/READINESS_2.0.md`, the rows copied here | R1 not measured (AG-11.10). R2 upgrade from 1.7.0 22 of 22 on each provider, interrupted and killed three times without loss. R3 0 names of 1.0 missing, 327 of 327 removed names in the guide. R4 32 of 32 loop scenarios stopped, nine on Mux. R5 0 false trips in AG-11.5, one in AG-7.34 fixed; real use not measured. R6 every call that must be refused was refused (863 routes, 709 commands, 390 tools, 13 callers); hostile captain at Shared account 0 of 12; separate account and host not measured. R7 refused in the same run, not counted apart. R8 not measured (AG-11.4). R9 a2a-sdk 34 of 34; a2a-tck 160 passed, 11 failed, 90 skipped. R10 45 crash cases, 0 lost, 0 done twice. R11 not measured (AG-10.4). R12 10 of 11 example organizations, 2 of 3 live runs. R13 `Docs.RouteCoverage` passes, executive tool list 14,250 of 14,500 tokens. R14 tree p95 31.9 and 90.4 ms, Needs You p95 8.4 and 33.3 ms, wake lag of 200 orders mean 1,649 and 3,922 ms (SQLite, PostgreSQL). R15 one trace of 62 spans, `Services.TelemetryCoverage` passes. R16 not measured with a person; scripted first answer 35 s |
+| 2026-12-19 | AG-16.1 to 16.7, 16.9 to 16.14, 16.16 to 16.18; parts of 10.2, 12.10, 16.15, 16.19, 16.20 | The chat join `39e97ca14` (v2-chat16, chatops, chatui, chatcontract, histogram limits), pushed as `3fc0dc3f7`; the closing run on `3fc0dc3f7` | Join: 735 cases, 725 passed, 10 skipped (no baseline host); PostgreSQL 97 of 97; dashboard 2720, phone 517, VS Code 377. Closing run: `Services.Chat` (prefix), `SlackConnector`, `TeamsConnector`, `GuardCoverage`, `LoopGuardDecisionTable`, `OneTimeWakes`, `ExecutiveCreation`, `E2E.WakeLaterStory`, `ChatStory`, `TeamsProxy`, `HostedChat`, `Tui.Chat`, `Client.ChatCli`, `Client.Contract.Chat`: 184 of 184. No real Slack or Teams |

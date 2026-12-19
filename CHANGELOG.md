@@ -97,6 +97,27 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **Other agents.** Employees speak A2A: an agent elsewhere can give one a task, an outside agent can be a remote employee of
   yours, and two Admirals can work for each other. The Proxy relays A2A and signed webhooks. See `docs/A2A_API.md`,
   `docs/REMOTE_EMPLOYEES.md` and `docs/PEERS.md`.
+- **Start from work that has not landed.** A mission can name `startFromMissionId`, a finished mission whose branch has not
+  landed, and starts from that branch. A refusal says what to do instead.
+- **A dispatch answer says who got each mission** (`Assigned`), and whom it was chosen over (`ChosenOver`).
+
+#### Slack and Microsoft Teams
+
+- **Talk to an executive from Slack or Teams.** A thread or a direct message is a conversation, the same one that every client
+  shows, with where each message was written. Only a person who linked their chat account with a one-time code is heard, with
+  their own rights, and writing "yes" approves nothing. Slack needs no public address; Teams calls over HTTPS, through the
+  Proxy, or over its socket, which Microsoft offers as a preview. See `docs/CHAT.md`.
+- **Employees write first** in a linked channel with `post_to_chat`, under the authority `UseChat`, and a channel that people
+  from outside read needs `PostOutward`. Secrets are removed before anything leaves.
+- **Follow a team or a piece of work in a channel**, one thread for each piece of work, each post under its employee's name and
+  marked as an agent. A linked person who answers in the thread sends a message to the employees in it.
+- **Needs You as cards** in a channel or a direct message, changed when the item is answered anywhere. Nothing can be answered
+  from chat until an admin chooses which kinds: then a linked person may deny, restart, retry, resume or pause there. Every
+  approval stays with a signed-in person.
+- **Setup on one page for each service.** Settings, Chat in the dashboard goes from nothing to the first answer, with the
+  manifest to copy and a test message. `armada chat`, the TUI, the phone and VS Code show how each connection stands.
+  `armada doctor` checks connections, secrets and channels, and telemetry counts messages, posts and failures by provider.
+- **Which one when.** `docs/A2A_MCP_AND_CHAT.md` says when to use A2A, an MCP tool or chat, with one story that uses all three.
 
 #### Limits and oversight
 
@@ -155,6 +176,7 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   deletes, approves or publishes. A model whose context window cannot hold its prompt and tools is refused before it starts.
 - **TypeScript and Python clients** in `sdk/typescript` and `sdk/python`. Neither is in a public registry yet. See
   `docs/SDKS.md`.
+  The Python client reads again what it missed after a reconnect, and its pauses between tries grow and are spread out.
 
 #### Hosting
 
@@ -166,6 +188,7 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   Stripe, support cases and account deletion. See `docs/ONBOARDING.md`.
 - **Kubernetes** manifests in `k8s/`, `k3s/` and `minikube/`, and `scripts/common/smoke-deployment.sh`, which checks a
   deployment. See `docs/KUBERNETES.md`.
+- **A Harbor can be unpaired**, and pairing a Harbor that has no owner makes it yours when the Admiral has one tenant.
 
 ### Changed
 
@@ -200,6 +223,8 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   through the merge queue where that setting is on.
 - **`retry-landing` answers `200`** after it opened a pull request or queued the work. It answered `409`.
 - **A turn in a conversation takes a slot of its captain** and waits for one as a mission does.
+- **A stage that runs over its time budget names the commands still running**, for example "still running: node --test
+  lib/app.test.js (for 14:02)".
 - **A new password needs at least eight characters (breaking)**, also one that an administrator sets for somebody else.
   Passwords that exist keep working.
 - **The CLI no longer starts an Admiral in place of one you named (breaking).** If the server from `--server`,
@@ -283,6 +308,16 @@ Nothing. What 1.x had deprecated is removed.
   names the kind and the id you asked for, and `armada doctor` says why it skipped a check.
 - Text that was English only in the dashboard, the TUI, the mobile app and VS Code is translated, and numbers follow the
   language.
+- `enqueue_merge` could land a mission and leave finished work of the same branch behind without saying so. It now names the
+  mission to use, and the last piece of a tree lands everything below it.
+- A Judge that ran with `parentKey` sent work back for rework and never judged it again.
+- Antigravity token usage recorded only part of a run. It is now read from every model step, and a record without a final
+  result is marked Estimated.
+- VS Code: a conversation did not answer its first message or show its input box, and a request did not show its reason.
+  After a reconnect it reads again what it missed.
+- Histograms in seconds (A2A, storage, usage, selection, turns, messages, consults, publishing, fleet actions and chat) used
+  bucket limits that begin at 5 s, so every p95 under 5 s showed as about 4.75 s. They now begin at 5 ms or 0.1 s, and the
+  answer times of findings and escalations reach 30 days instead of 10,000 s.
 
 ### Security
 
@@ -310,6 +345,10 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
 - **The policy `Refuse` holds for Mux captains too**, whatever approval policy the captain sets.
 - **A new data directory is readable by its owner only.** `armada doctor` checks an older one.
 - **VS Code no longer reads the Admiral's `settings.json`.**
+- **A revoked Harbor credential ends its live link** within 30 seconds.
+- **Every call from Teams is checked** before anything of it is used: signature, issuer, bot, time, service address, tenant and
+  recipient, by the Admiral and also by the Proxy that relays it. Chat credentials stay in the vault, and no captain or
+  Harbor receives one.
 
 ## v1.7.0 (2026-12-03)
 

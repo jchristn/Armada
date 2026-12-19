@@ -57,7 +57,7 @@ user as the Admiral. Such a captain can read the Admiral's files, the database a
 API do not hold it. What the page says about the levels Separate account and Separate host follows from how the operating system and
 Armada work, and waits for a live test on such a setup.
 
-Routes and tools added after `e6025193e`, such as those of one-time wakes, were not part of this run.
+Routes and tools added after `e6025193e`, such as those of one-time wakes and of Slack and Teams, were not part of this run.
 
 ## R9: A2A
 
