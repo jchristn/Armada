@@ -15,7 +15,7 @@ work, or replayed against finished work, before it is used for everything.
 | `Envelope` | The largest task it does reliably. Set with `set_employee_envelope`, not with a retune; see [WORK_BREAKDOWN.md](WORK_BREAKDOWN.md) |
 | `StandingOrder` | What the employee's [standing orders](STANDING_ORDERS.md) ask of it: created and edited with the standing order tools, not with `retune_employee` |
 | `WakeTuning` | When its orders wake it (schedule, pause, resume, wake now), and its `TurnSettings`: history length and time limits |
-| `Tools` | Reserved for later 2.0.0 work; nothing writes them yet |
+| `Tools` | Not used in 2.0.0. An employee gets tools by a grant of a tool server; see [TOOL_SERVERS.md](TOOL_SERVERS.md) |
 
 New instructions become a prompt template of the employee's own, named `employee.<id>.r<revision>`, so a rollback brings
 the text back too.

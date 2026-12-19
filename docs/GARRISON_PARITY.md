@@ -102,7 +102,7 @@ Armada's work also has things Garrison's agents do not: a [pipeline](PIPELINES.m
 | The architect, which drafts for its starter | An executive without `Hire` authority. Each hire it wants reaches you as a request | Adapted | [HIRING.md](HIRING.md) |
 | The board: direction, conversation with the CEO | Owners and approvers of an office, conversations, objectives and standing orders | Adapted | [EXECUTIVES.md](EXECUTIVES.md#owners-and-members) |
 | Manifests | Organization manifests in YAML, with a JSON Schema | Full | [ORG_MANIFESTS.md](ORG_MANIFESTS.md) |
-| Eleven autonomous examples | One organization ships, `examples/organizations/platform-team.yaml`, and 31 role templates. The eleven are not rebuilt in this version | Partial | [ORG_MANIFESTS.md](ORG_MANIFESTS.md) |
+| Eleven autonomous examples | Thirteen [example organizations](../examples/organizations/README.md) and 31 role templates. Nine of the eleven are among them; `gerbil` and `product-development` are not | Partial | [ORG_MANIFESTS.md](ORG_MANIFESTS.md) |
 
 ### Keeping it in hand
 

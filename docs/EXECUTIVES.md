@@ -14,7 +14,7 @@ captain answers a turn.
 Armada creates Ask Armada for each tenant on the first start of 2.0.0, and for a new tenant when the tenant is created. The
 built-in employees sit under it in the [organization tree](EMPLOYEES.md#the-organization-tree). It cannot be retired.
 
-After an upgrade it has no owner and holds no authority. That means three things:
+After an upgrade it has no owner and holds no authority. Until somebody changes that:
 
 - Everyone in the tenant may talk to it.
 - Every act that is not a read becomes a proposal, which the person who asked approves if their own role covers the act.
