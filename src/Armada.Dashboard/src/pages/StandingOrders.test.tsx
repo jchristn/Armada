@@ -55,7 +55,7 @@ const wake = (over: Partial<Wake> = {}): Wake => ({
 const trigger = (over: Partial<Trigger> = {}): Trigger => ({
   id: 'trg_1', tenantId: 'default', name: 'storefront issues', kind: 'GitHub', enabled: true, targetKind: 'StandingOrder', employeeId: 'emp_1', standingOrderId: 'sor_1', pipelineId: null, vesselId: null, intakeAction: null, authorityKinds: [],
   eventTypes: ['issues'], filter: 'example/storefront', labelMappings: [], secretId: 'sec_1', hasSigningSecret: true, ratePerMinute: 60, webhookPath: '/api/v1/triggers/trg_1/webhook', createdByUserId: 'usr_1', updatedByUserId: null,
-  lastFiredUtc: null, lastOutcome: null, createdUtc: '2026-12-01', lastUpdateUtc: '2026-12-01', ...over,
+  lastFiredUtc: null, lastOutcome: null, chatLinkId: null, chatSender: null, createdUtc: '2026-12-01', lastUpdateUtc: '2026-12-01', ...over,
 });
 const WAKES = [
   wake({ id: 'wak_2', startedUtc: '2026-12-02T08:00:00Z', endedUtc: '2026-12-02T08:03:00Z', intervalMinutes: 120 }),
