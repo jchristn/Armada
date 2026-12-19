@@ -171,6 +171,17 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     });
   }
 
+  /**
+   * Writes the open chat again in the display language: the editor tab's title and every word of the page. Called
+   * when the catalog or armada.language changes, so an open chat does not keep its old language until it is reopened.
+   * The Conversations list, which draws itself again when the shown conversation changes, is told too.
+   */
+  public relabel(): void {
+    if (this._Panel) this._Panel.title = t('Executives');
+    this.render();
+    this._OnDidChangeThread.fire(this._ShownConversationId);
+  }
+
   /** Shows the chat: the editor tab when one is open, else the sidebar view. */
   private async focus(): Promise<void> {
     if (this._Panel) this._Panel.reveal(undefined, false);

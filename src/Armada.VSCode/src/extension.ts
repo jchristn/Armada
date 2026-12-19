@@ -402,6 +402,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     statusBar.refresh();
     nav.refresh();
     organization.refreshIfLoaded();
+    reports.refreshIfLoaded();
+    standingOrders.refreshIfLoaded();
+    releases.refreshIfLoaded();
+    askView.relabel();
+    pages.relabel();
     void store.refresh();
     void ops.refreshAll();
   };
