@@ -4,7 +4,7 @@
  */
 
 import type { Captain, CaptainSelectionDecisionView, MergeEntry, Mission, MissionAttempt, MissionAttemptHistory, MissionSummary, VoyageProgress } from 'armada-ai-client/types/models';
-import { WORKSPACE_TEXT, worksInRepository } from '@dashboard/lib/workspaceKinds';
+import { usesRepository, WORKSPACE_KIND_TEXT } from '@dashboard/lib/workspaceKinds';
 import { selectionBandText, selectionReasonKey } from '@dashboard/lib/usageSelection';
 import { t, tf } from '../../i18n';
 import { describeTarget, isLoginReason, loginKey, STRATEGY_TEXT, TARGET_SOURCE_TEXT } from './captainTargets';
@@ -150,7 +150,7 @@ export function missionPage(mission: Mission, store: OpsStore, logTail: string |
     { label: 'View Log', command: 'armada.mission.viewLog', args: [mission.id], primary: true },
   ];
   // Work without a repository has no branch, changes or pull request, so nothing here speaks of them.
-  if (worksInRepository(mission)) actions.push({ label: 'View Changes', command: 'armada.mission.viewDiff', args: [mission.id] });
+  if (usesRepository(mission)) actions.push({ label: 'View Changes', command: 'armada.mission.viewDiff', args: [mission.id] });
   if (mission.status === 'Review') {
     actions.push({ label: 'Approve', command: 'armada.mission.approve', args: [mission.id], primary: true });
     actions.push({ label: 'Deny', command: 'armada.mission.deny', args: [mission.id] });
@@ -167,7 +167,7 @@ export function missionPage(mission: Mission, store: OpsStore, logTail: string |
     {
       kind: 'fields',
       rows: [
-        { label: 'Where it works', value: worksInRepository(mission) ? '' : t(WORKSPACE_TEXT[mission.workspaceKind!]) },
+        { label: 'Works on', value: usesRepository(mission) ? '' : t(WORKSPACE_KIND_TEXT[mission.workspaceKind!]) },
         { label: 'Vessel', value: mission.vesselId ? store.vesselName(mission.vesselId) : '', link: mission.vesselId ? { command: 'armada.resource.open', args: ['vessel', mission.vesselId] } : undefined },
         { label: 'Captain', value: store.captainName(mission.captainId), link: mission.captainId ? { command: 'armada.captain.open', args: [mission.captainId] } : undefined },
         { label: 'Voyage', value: mission.voyageId ? store.voyages.find((v) => v.voyage.id === mission.voyageId)?.voyage.title ?? mission.voyageId : '', link: mission.voyageId ? { command: 'armada.voyage.open', args: [mission.voyageId] } : undefined },

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import catalog from '@armada-i18n/armada.json';
 import { SLICE_FIT_KEYS } from '@dashboard/lib/sliceFitWords';
-import { WORKSPACE_TEXT } from '@dashboard/lib/workspaceKinds';
+import { WORKSPACE_KIND_TEXT } from '@dashboard/lib/workspaceKinds';
 import { EXPOSURE_TEXT } from '../screens/organization/EmployeeSummary';
 import { SECRET_KIND_TEXT } from '../screens/system/VaultTab';
 import { EXECUTIVE_RECORD_KEYS } from '@dashboard/lib/executiveRecords';
@@ -41,7 +41,7 @@ describe('strings of the organization, the duties and the contract check', () =>
       ...fileLiterals('screens/NeedsYouScreen.tsx'), ...fileLiterals('push/DeliveryPreferencesSection.tsx'), ...fileLiterals('push/NotificationSettingsSection.tsx'), ...EXECUTIVE_RECORD_KEYS,
       ...Object.values(CATEGORY_TEXT).flatMap((text) => [text.label, text.description]), ...Object.values(NOTE_SCOPE_TEXT), 'Standing orders', 'Reports', 'Notices', 'Agent Acts', 'Wake',
       // AG-6.26: the slices of a plan, artifacts, and where a mission works.
-      ...fileLiterals('components/plan/PlanSlices.tsx'), ...literals('screens/artifacts'), ...SLICE_FIT_KEYS, ...Object.values(WORKSPACE_TEXT), 'No repository', 'Where it works',
+      ...fileLiterals('components/plan/PlanSlices.tsx'), ...literals('screens/artifacts'), ...SLICE_FIT_KEYS, ...Object.values(WORKSPACE_KIND_TEXT), 'No repository', 'Works on',
       'Refine', 'Open a conversation with the employee that writes specifications, which refines this item and saves its summary, acceptance criteria, non-goals and rollout constraints.',
       'Most missions this captain can run at once. Blank uses the server default on create.',
     ])];

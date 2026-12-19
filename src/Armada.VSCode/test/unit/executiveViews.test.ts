@@ -93,7 +93,7 @@ describe('standing orders view', () => {
     assert.match(String(orderItem(order()).description), /^Ada \u00b7 Next wake in 2\d minutes$/);
     assert.match(String(orderItem(order()).contextValue), /pausable.*wakeable/);
     const held = orderItem(order({ isHeld: true, heldCondition: 'The token expired.' }));
-    assert.strictEqual(held.description, 'Waits for a person \u00b7 Ada');
+    assert.strictEqual(held.description, 'Waits for an answer \u00b7 Ada');
     assert.match((held.tooltip as unknown as { value: string }).value, /The token expired/);
     assert.match(String(held.contextValue), /pausable.*resumable/);
     assert.strictEqual(orderItem(order({ state: 'Paused' })).description, 'Paused \u00b7 Ada');
@@ -147,9 +147,9 @@ describe('standing orders view', () => {
     const detail: StandingOrderDetail = { order: order({ isHeld: true, heldCondition: 'The token expired.' }), employeeName: 'Ada', minIntervalMinutes: 30, maxIntervalMinutes: 240, openWake: null, recentWakes: NIGHT };
     const html = renderDetailContent(orderPage(detail));
     assert.ok(html.includes('Waits for an answer') && html.includes('The token expired.') && html.includes('Every 30 minutes') && html.includes('3 quiet wakes'));
-    assert.ok(html.includes('Something happened on GitHub \u00b7 1 hour ago'), 'a wake says why it started');
+    assert.ok(html.includes('GitHub \u00b7 1 hour ago'), 'a wake says why it started');
     assert.deepStrictEqual(orderPage(detail).actions.map((a) => a.label), ['Resume the order', 'Pause the order']);
     const woken = renderDetailContent(wakePage(wake('wak_5', { source: 'GitHub', note: 'Run 12 failed', lineageId: 'lin_1' }), 'Keep the build green'));
-    assert.ok(woken.includes('Something happened on GitHub: Run 12 failed') && woken.includes('/lineages/lin_1'));
+    assert.ok(woken.includes('GitHub: Run 12 failed') && woken.includes('/lineages/lin_1'));
   });
 });

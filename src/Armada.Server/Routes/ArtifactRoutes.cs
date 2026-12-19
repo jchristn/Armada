@@ -80,7 +80,7 @@ namespace Armada.Server.Routes
             };
 
             app.Get("/api/v1/artifacts", req => authorized(req, async caller => await _Artifacts.EnumerateAsync(caller, PageOf(req), req.Http.Token).ConfigureAwait(false)),
-                api => api.WithTag(_Tag).WithSummary("List artifacts").WithDescription("One page of artifacts without their bytes, newest first. Filters: missionId (made by or attached to the mission), employee (an employee id), createdAfter, createdBefore. A run sees its own mission's and lineage's.").WithPaging().WithResponse(200, OpenApiJson.For<EnumerationResult<Artifact>>("One page")));
+                api => api.WithTag(_Tag).WithSummary("List artifacts").WithDescription("One page of artifacts without their bytes, newest first. Filters: missionId (made by or attached to the mission), employee (an employee id), lineageId, conversationId (stored by or given to one of its turns), createdAfter, createdBefore. A run sees its own mission's and lineage's.").WithPaging().WithResponse(200, OpenApiJson.For<EnumerationResult<Artifact>>("One page")));
 
             app.Post("/api/v1/artifacts/enumerate", req => authorized(req, async caller => await _Artifacts.EnumerateAsync(caller, EnumerationRequestReader.Read(req, _Json), req.Http.Token).ConfigureAwait(false)),
                 api => api.WithTag(_Tag).WithSummary("Enumerate artifacts").WithDescription("The list as a POST: paging and the same filters come from the JSON body (EnumerationQuery) or the querystring.").WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false)).WithResponse(200, OpenApiJson.For<EnumerationResult<Artifact>>("One page")));

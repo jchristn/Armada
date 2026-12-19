@@ -21,11 +21,11 @@ def _get_kwargs(
     continuation_token: str | Unset = UNSET,
     kind: PostAgentTasksEnumerateKind | Unset = UNSET,
     employee_id: str | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     objective_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     order: PostAgentTasksEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
@@ -48,8 +48,6 @@ def _get_kwargs(
 
     params["employeeId"] = employee_id
 
-    params["lineageId"] = lineage_id
-
     params["objectiveId"] = objective_id
 
     params["status"] = status
@@ -57,6 +55,8 @@ def _get_kwargs(
     params["voyageId"] = voyage_id
 
     params["missionId"] = mission_id
+
+    params["lineageId"] = lineage_id
 
     json_order: str | Unset = UNSET
     if not isinstance(order, Unset):
@@ -109,11 +109,11 @@ def sync(
     continuation_token: str | Unset = UNSET,
     kind: PostAgentTasksEnumerateKind | Unset = UNSET,
     employee_id: str | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     objective_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     order: PostAgentTasksEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
@@ -135,11 +135,11 @@ def sync(
             after it. Keep every filter and the order the same
         kind (PostAgentTasksEnumerateKind | Unset): Filter: kind
         employee_id (str | Unset): Filter: employeeId
-        lineage_id (str | Unset): Filter: lineageId
         objective_id (str | Unset): Filter: objectiveId
         status (str | Unset): Filter: status
         voyage_id (str | Unset): Filter: voyageId
         mission_id (str | Unset): Filter: missionId
+        lineage_id (str | Unset): Filter: lineageId
         order (PostAgentTasksEnumerateOrder | Unset): CreatedDescending (default) or
             CreatedAscending
         created_after (datetime.datetime | Unset): Only records created after this time (ISO 8601)
@@ -157,11 +157,11 @@ def sync(
             continuation_token=continuation_token,
             kind=kind,
             employee_id=employee_id,
-            lineage_id=lineage_id,
             objective_id=objective_id,
             status=status,
             voyage_id=voyage_id,
             mission_id=mission_id,
+            lineage_id=lineage_id,
             order=order,
             created_after=created_after,
             created_before=created_before,
@@ -179,11 +179,11 @@ async def asyncio(
     continuation_token: str | Unset = UNSET,
     kind: PostAgentTasksEnumerateKind | Unset = UNSET,
     employee_id: str | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     objective_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     order: PostAgentTasksEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
@@ -205,11 +205,11 @@ async def asyncio(
             after it. Keep every filter and the order the same
         kind (PostAgentTasksEnumerateKind | Unset): Filter: kind
         employee_id (str | Unset): Filter: employeeId
-        lineage_id (str | Unset): Filter: lineageId
         objective_id (str | Unset): Filter: objectiveId
         status (str | Unset): Filter: status
         voyage_id (str | Unset): Filter: voyageId
         mission_id (str | Unset): Filter: missionId
+        lineage_id (str | Unset): Filter: lineageId
         order (PostAgentTasksEnumerateOrder | Unset): CreatedDescending (default) or
             CreatedAscending
         created_after (datetime.datetime | Unset): Only records created after this time (ISO 8601)
@@ -227,11 +227,11 @@ async def asyncio(
             continuation_token=continuation_token,
             kind=kind,
             employee_id=employee_id,
-            lineage_id=lineage_id,
             objective_id=objective_id,
             status=status,
             voyage_id=voyage_id,
             mission_id=mission_id,
+            lineage_id=lineage_id,
             order=order,
             created_after=created_after,
             created_before=created_before,

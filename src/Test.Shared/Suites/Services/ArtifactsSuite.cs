@@ -44,6 +44,7 @@ namespace Test.Shared.Suites.Services
                 Case("refuses_a_bad_request", "A missing name, two contents, bad base64, a bad type, retention or mission is refused", TestTags.Negative, BadRequestAsync),
                 Case("a_run_stays_in_its_lineage", "A run stores for its own mission, reads and lists its lineage, attaches only within it and deletes nothing", TestTags.Negative, RunAsync),
                 Case("turns_and_reports", "A run attaches to its own turn and report only, and the manager that reads a report reads its artifacts", TestTags.Negative, TurnsAndReportsAsync),
+                Case("lists_by_lineage_and_conversation", "The list filters by lineage and by the conversation behind a turn, inside what a run and a tenant may see", TestTags.Negative, FiltersAsync),
                 Case("tenants_are_apart", "Another tenant neither reads, lists, attaches nor deletes; a colleague reads and does not delete", TestTags.Negative, TenantsAsync),
                 Case("expires", "An artifact with a retention is deleted when it runs out, one without is kept", TestTags.Positive, ExpiryAsync),
                 Case("stores_outside_the_database", "With disk storage the bytes lie on disk beside the black box prefix and go with the record", TestTags.Positive, DiskAsync),
@@ -204,6 +205,52 @@ namespace Test.Shared.Suites.Services
             await service.RecordReadAsync(builder, made).ConfigureAwait(false);
             ArmadaEvent recorded = (await fx.Db.Events.EnumerateByTypeAsync(UntrustedInputRecorder.TurnEventType, 10).ConfigureAwait(false)).Single();
             AssertEqual(turn.Id, recorded.EntityId, "a turn that reads an artifact is recorded too");
+        }
+
+        private static async Task FiltersAsync()
+        {
+            using AuthorityFixture fx = await AuthorityFixture.CreateAsync().ConfigureAwait(false);
+            ArtifactService service = new ArtifactService(fx.Db, new ArmadaSettings(), Quiet());
+            Turn turn = await fx.Db.Turns.CreateAsync(new Turn { TenantId = EmployeeFixture.TenantA, EmployeeId = fx.Builder.Id, ConversationId = "cnv_a" }).ConfigureAwait(false);
+            Turn foreign = await fx.Db.Turns.CreateAsync(new Turn { TenantId = EmployeeFixture.TenantA, EmployeeId = fx.Vp.Id, ConversationId = "cnv_b" }).ConfigureAwait(false);
+            AuthContext builder = RunOfTurn(fx, fx.Builder, turn.Id, "lin_build");
+            AuthContext stranger = RunOfTurn(fx, fx.Vp, foreign.Id, "lin_vp");
+            Artifact made = await service.PutAsync(builder, new ArtifactPutRequest { Name = "made.csv", Text = "a,b" }).ConfigureAwait(false);
+            Artifact theirs = await service.PutAsync(stranger, new ArtifactPutRequest { Name = "theirs.csv", Text = "c,d" }).ConfigureAwait(false);
+            Artifact given = await service.PutAsync(fx.Admin, new ArtifactPutRequest { Name = "given.txt", Text = "x", AttachTo = ArtifactAttachmentKindEnum.Turn, AttachToId = turn.Id }).ConfigureAwait(false);
+
+            AssertEqual(made.Id, await IdsAsync(service, fx.Admin, new EnumerationQuery { LineageId = "lin_build" }).ConfigureAwait(false), "by lineage");
+            AssertEqual(Joined(made.Id, given.Id), await IdsAsync(service, fx.Admin, new EnumerationQuery { ConversationId = "cnv_a" }).ConfigureAwait(false), "stored by a turn, and given to it");
+            AssertEqual(theirs.Id, await IdsAsync(service, fx.Admin, new EnumerationQuery { ConversationId = "cnv_b" }).ConfigureAwait(false), "the other conversation");
+            AssertEqual("", await IdsAsync(service, fx.Admin, new EnumerationQuery { ConversationId = "cnv_b", LineageId = "lin_build" }).ConfigureAwait(false), "both must hold");
+            AssertEqual("", await IdsAsync(service, fx.Admin, new EnumerationQuery { ConversationId = "cnv_none" }).ConfigureAwait(false), "an unknown conversation");
+
+            // A filter narrows what a run may see. It never replaces it.
+            AssertEqual(made.Id, await IdsAsync(service, builder, new EnumerationQuery { LineageId = "lin_build" }).ConfigureAwait(false), "its own lineage");
+            AssertEqual("", await IdsAsync(service, builder, new EnumerationQuery { LineageId = "lin_vp" }).ConfigureAwait(false), "another lineage");
+            AssertEqual("", await IdsAsync(service, builder, new EnumerationQuery { ConversationId = "cnv_b" }).ConfigureAwait(false), "another conversation");
+            AssertEqual(made.Id, await IdsAsync(service, builder, new EnumerationQuery { ConversationId = "cnv_a" }).ConfigureAwait(false), "of its conversation, only its lineage's");
+            AuthContext loose = RunOfTurn(fx, fx.Builder, turn.Id, "lin_build");
+            loose.LineageId = null;
+            AssertEqual("", await IdsAsync(service, loose, new EnumerationQuery { LineageId = "lin_build" }).ConfigureAwait(false), "a run without a lineage gains none by naming it");
+
+            AuthContext elsewhere = Person("usr_x");
+            elsewhere.TenantId = EmployeeFixture.TenantB;
+            elsewhere.IsTenantAdmin = true;
+            AssertEqual("", await IdsAsync(service, elsewhere, new EnumerationQuery { LineageId = "lin_build" }).ConfigureAwait(false), "another tenant's lineage");
+            AssertEqual("", await IdsAsync(service, elsewhere, new EnumerationQuery { ConversationId = "cnv_a" }).ConfigureAwait(false), "another tenant's conversation");
+        }
+
+        private static async Task<string> IdsAsync(ArtifactService service, AuthContext caller, EnumerationQuery query)
+        {
+            EnumerationResult<Artifact> page = await service.EnumerateAsync(caller, query).ConfigureAwait(false);
+            AssertEqual((long)page.Objects.Count, page.TotalRecords, "the total counts the same rows");
+            return Joined(page.Objects.Select(a => a.Id).ToArray());
+        }
+
+        private static string Joined(params string[] ids)
+        {
+            return String.Join(",", ids.OrderBy(id => id, StringComparer.Ordinal));
         }
 
         private static AuthContext RunOfTurn(AuthorityFixture fx, Employee employee, string turnId, string lineageId)

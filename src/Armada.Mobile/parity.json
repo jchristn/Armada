@@ -66,9 +66,9 @@
     {
       "kind": "route",
       "key": "/artifacts/:id",
-      "status": "extension",
+      "status": "implemented",
       "mobile": "src/app/(app)/(work)/artifacts/[id].tsx",
-      "workstream": "W0.5",
+      "workstream": "AG-6.26",
       "notes": "One artifact in its viewer: Markdown, text, JSON, CSV and pictures, and the share sheet for any other file (AG-6.26)"
     },
     {
@@ -417,6 +417,14 @@
     },
     {
       "kind": "route",
+      "key": "/pipelines/compose",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-6.26",
+      "notes": "Pipelines are put together at a desk; nothing is configured on a phone."
+    },
+    {
+      "kind": "route",
       "key": "/planning",
       "status": "implemented",
       "mobile": "src/app/(app)/(work)/planning/index.tsx",
@@ -569,6 +577,14 @@
     },
     {
       "kind": "route",
+      "key": "/tool-servers/:id",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk; nothing is configured on a phone."
+    },
+    {
+      "kind": "route",
       "key": "/triggers/:id",
       "status": "not-applicable",
       "mobile": "",
@@ -670,6 +686,14 @@
       "mobile": "src/app/(app)/(work)/workspace/[vesselId]/[panel].tsx",
       "workstream": "W3.1",
       "notes": "panels files, search, changes, diff, terminal"
+    },
+    {
+      "kind": "route",
+      "key": "/workspace/scratch/:id",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed at a desk; on a phone its answer is an artifact, which opens in a viewer."
     },
     {
       "kind": "tab",
@@ -886,6 +910,14 @@
       "mobile": "/configuration?tab=skills",
       "workstream": "W4.2",
       "notes": "Skills"
+    },
+    {
+      "kind": "tab",
+      "key": "Configuration:tool-servers",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-6.26",
+      "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
     },
     {
       "kind": "tab",
@@ -4950,6 +4982,14 @@
       "mobile": "LoginsTab, CaptainLoginField, CaptainTargetPicker, EmployeePrioritySheet",
       "workstream": "ML-10.4",
       "notes": "Logins tab (paged, server filters) and every login picker"
+    },
+    {
+      "kind": "api",
+      "key": "listScratchDirectory",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-6.26",
+      "notes": "The files of work without a repository are browsed, searched and edited on the dashboard; on a phone the answer of that work is an artifact, which the mission lists and the viewer opens"
     },
     {
       "kind": "api",

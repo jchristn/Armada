@@ -100,7 +100,7 @@ export function dashboardHubs(): NavHub[] {
       pages: tabs('/delivery', 'tab', [['deployments', 'Deployments', 'cloud-upload'], ['environments', 'Environments', 'server-environment'], ['releases', 'Releases', 'tag'], ['incidents', 'Incidents', 'flame'], ['checks', 'Checks', 'pass'], ['runbooks', 'Runbooks', 'notebook']]),
     },
     {
-      key: 'configuration', label: 'Configuration', icon: 'settings', section: 'Configuration', route: '/configuration', tooltip: 'Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors and Memory',
+      key: 'configuration', label: 'Configuration', icon: 'settings', section: 'Configuration', route: '/configuration', tooltip: 'Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory and Tool Servers',
       pages: tabs('/configuration', 'tab', [
         ['workflow-profiles', 'Workflow Profiles', 'workflow'],
         ['project-profiles', 'Project Profiles', 'project'],
@@ -111,6 +111,7 @@ export function dashboardHubs(): NavHub[] {
         ['endpoints', 'Endpoints', 'plug'],
         ['harbors', 'Harbors', 'vm'],
         ['memory', 'Memory', 'database'],
+        ['tool-servers', 'Tool Servers', 'tools', 'Programs that give employees more tools than Armada\'s own, over MCP. You give one to an employee on its page.'],
       ]),
     },
     { key: 'apiExplorer', label: 'API Explorer', icon: 'symbol-interface', section: 'System', route: '/api-explorer', pages: [], tooltip: 'Call any Armada REST endpoint and see the response' },

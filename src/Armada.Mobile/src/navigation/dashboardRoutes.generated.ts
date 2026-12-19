@@ -41,6 +41,7 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { pattern: "/signals/:id", dashboard: "/signals/:id", tab: "work", title: "Signal", workstream: "W2.4", redirect: null, file: "(app)/(work)/signals/[id].tsx" },
   { pattern: "/events/:id", dashboard: "/events/:id", tab: "work", title: "Event", workstream: "W2.4", redirect: null, file: "(app)/(work)/events/[id].tsx" },
   { pattern: "/lineages/:id", dashboard: "/lineages/:id", tab: "work", title: "Lineage", workstream: "AG-2.40", redirect: null, file: "(app)/(work)/lineages/[id].tsx" },
+  { pattern: "/artifacts/:id", dashboard: "/artifacts/:id", tab: "work", title: "Artifact", workstream: "AG-6.26", redirect: null, file: "(app)/(work)/artifacts/[id].tsx" },
   { pattern: "/standing-orders/:id", dashboard: "/standing-orders/:id", tab: "work", title: "Standing Order", workstream: "AG-5.25", redirect: null, file: "(app)/(work)/standing-orders/[id].tsx" },
   { pattern: "/wakes/:id", dashboard: "/wakes/:id", tab: "work", title: "Wake", workstream: "AG-5.25", redirect: null, file: "(app)/(work)/wakes/[id].tsx" },
   { pattern: "/docks/:id", dashboard: "/docks/:id", tab: "work", title: "Dock", workstream: "W2.4", redirect: null, file: "(app)/(work)/docks/[id].tsx" },

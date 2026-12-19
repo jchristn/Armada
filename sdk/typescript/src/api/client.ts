@@ -1240,13 +1240,21 @@ export const updateCredentialApprovals = (id: string, approvals: LentApprovalReq
 
 // ==================== Artifacts (2.0.0) ====================
 /** Filters of the artifact lists. */
-export type ArtifactListParams = PageParams & { missionId?: string };
+export type ArtifactListParams = PageParams & { missionId?: string; lineageId?: string; /** Stored by or given to a turn of this conversation. */ conversationId?: string };
 /** One page of artifacts, newest first, without their bytes. */
 export const enumerateArtifacts = (params?: ArtifactListParams) =>
-  post<EnumerationResult<Artifact>>('/api/v1/artifacts/enumerate', { ...pageBody(params), ...(params?.missionId ? { MissionId: params.missionId } : {}) });
+  post<EnumerationResult<Artifact>>('/api/v1/artifacts/enumerate', {
+    ...pageBody(params),
+    ...(params?.missionId ? { MissionId: params.missionId } : {}),
+    ...(params?.lineageId ? { LineageId: params.lineageId } : {}),
+    ...(params?.conversationId ? { ConversationId: params.conversationId } : {}),
+  });
 /** The first page of artifacts. */
 export const listArtifacts = (params?: ArtifactListParams) =>
-  get<EnumerationResult<Artifact>>(`/api/v1/artifacts${buildQuery({ ...params, ...(params?.missionId ? { filters: { missionId: params.missionId } } : {}) })}`);
+  get<EnumerationResult<Artifact>>(`/api/v1/artifacts${buildQuery({
+    ...params,
+    filters: { missionId: params?.missionId ?? '', lineageId: params?.lineageId ?? '', conversationId: params?.conversationId ?? '' },
+  })}`);
 /** One artifact and what it is attached to, without its bytes. */
 export const getArtifact = (id: string) => get<Artifact>(`/api/v1/artifacts/${encodeURIComponent(id)}`);
 /**
@@ -1288,8 +1296,15 @@ export const attachArtifact = (id: string, kind: ArtifactAttachmentKind, targetI
 export const deleteArtifact = (id: string) => del<void>(`/api/v1/artifacts/${encodeURIComponent(id)}`);
 
 // ==================== Scratch workspaces (2.0.0) ====================
+/** Filters of the scratch workspace list. */
+export type ScratchListParams = PageParams & { status?: ScratchWorkspace['status']; missionId?: string };
 /** One page of scratch workspaces, newest first. */
-export const enumerateScratchWorkspaces = (params?: PageParams) => post<EnumerationResult<ScratchWorkspace>>('/api/v1/scratch-workspaces/enumerate', pageBody(params));
+export const enumerateScratchWorkspaces = (params?: ScratchListParams) =>
+  post<EnumerationResult<ScratchWorkspace>>('/api/v1/scratch-workspaces/enumerate', {
+    ...pageBody(params),
+    ...(params?.status ? { Status: params.status } : {}),
+    ...(params?.missionId ? { MissionId: params.missionId } : {}),
+  });
 /** The first page of scratch workspaces. */
 export const listScratchWorkspaces = (params?: PageParams) => get<EnumerationResult<ScratchWorkspace>>(`/api/v1/scratch-workspaces${buildQuery(params)}`);
 /** One scratch workspace. */
@@ -1642,6 +1657,11 @@ export const getWorkspaceTree = (vesselId: string, path?: string, page?: PagePar
 export const MAX_WORKSPACE_PAGES = 100;
 export async function listWorkspaceDirectory(vesselId: string, path?: string): Promise<WorkspaceTreeResult> {
   const pages = await readPages((page) => getWorkspaceTree(vesselId, path, page), { maxPages: MAX_WORKSPACE_PAGES });
+  return { ...pages[0], continuationToken: null, entries: pages.flatMap((page) => page.entries ?? []) };
+}
+/** Every entry of one directory of a scratch workspace, read in explicit pages like listWorkspaceDirectory. */
+export async function listScratchDirectory(id: string, path?: string): Promise<WorkspaceTreeResult> {
+  const pages = await readPages((page) => getScratchTree(id, path, page), { maxPages: MAX_WORKSPACE_PAGES });
   return { ...pages[0], continuationToken: null, entries: pages.flatMap((page) => page.entries ?? []) };
 }
 export const getWorkspaceFile = (vesselId: string, path: string) =>

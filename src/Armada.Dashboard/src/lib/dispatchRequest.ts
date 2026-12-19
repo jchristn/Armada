@@ -34,13 +34,15 @@ export interface DispatchPrefillState {
   prompt?: string;
   selectedPlaybooks?: SelectedPlaybook[];
   voyageTitle?: string;
+  /** A pipeline composed for this one piece of work; it runs by its id and is in no list. */
+  composedPipeline?: Pick<Pipeline, 'id' | 'name' | 'stages'>;
 }
 
 /** The wildcard step: with no explicit pipeline one captain choice applies to every step. */
 export const ALL_STEPS_EMPLOYEE = '*';
 
 /** The distinct employees of a pipeline's stages, in stage order. */
-export function pipelineStepEmployees(pipeline: Pipeline | null | undefined): string[] {
+export function pipelineStepEmployees(pipeline: Pick<Pipeline, 'stages'> | null | undefined): string[] {
   if (!pipeline) return [];
   return Array.from(new Set(pipeline.stages.slice().sort((a, b) => a.order - b.order).map((s) => s.employeeName)));
 }
@@ -70,7 +72,7 @@ export function seedStepAssignments(
 
 /** Whether a prefill should be applied at all. */
 export function hasDispatchPrefill(prefill: DispatchPrefillState | null | undefined): boolean {
-  return !!(prefill?.fromWorkspace || prefill?.fromIncident || prefill?.fromObjective || prefill?.fromVessel || prefill?.fromBlackBox);
+  return !!(prefill?.fromWorkspace || prefill?.fromIncident || prefill?.fromObjective || prefill?.fromVessel || prefill?.fromBlackBox || prefill?.composedPipeline);
 }
 
 /** The English notice shown above a prefilled draft (none for a plain vessel prefill). */
@@ -96,6 +98,8 @@ export interface DispatchDraft {
   voyageTitle: string;
   objectiveId: string;
   pipeline: string;
+  /** Id of a pipeline composed for this dispatch; wins over the name. */
+  pipelineId?: string;
   selectedPlaybooks: SelectedPlaybook[];
   stepAssignments: Record<string, StepAssignment>;
   /** Title used when several tasks are dispatched and no title was given (translated by the caller). */
@@ -123,7 +127,7 @@ export function buildDispatchVoyageRequest(draft: DispatchDraft): VoyageCreateRe
     vesselId: draft.vesselId,
     missions,
     ...(draft.objectiveId ? { objectiveId: draft.objectiveId } : {}),
-    ...(draft.pipeline ? { pipeline: draft.pipeline } : {}),
+    ...(draft.pipelineId ? { pipelineId: draft.pipelineId } : draft.pipeline ? { pipeline: draft.pipeline } : {}),
     ...(draft.selectedPlaybooks.length > 0 ? { selectedPlaybooks: draft.selectedPlaybooks } : {}),
     ...(captainAssignments.length > 0 ? { captainAssignments } : {}),
     ...(draft.captainTarget ? { captainTarget: draft.captainTarget } : {}),

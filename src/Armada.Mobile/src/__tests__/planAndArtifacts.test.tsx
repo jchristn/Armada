@@ -125,7 +125,7 @@ describe('a mission without a repository', () => {
     api.enumerateArtifacts.mockResolvedValue(page([artifact()]) as never);
     await renderScreen(<MissionDetail id="msn_1" />);
     expect(await screen.findByTestId('artifact-row-art_1')).toBeTruthy();
-    expect(screen.getByText('A directory of its own, without a repository')).toBeTruthy();
+    expect(screen.getByText('Files, no repository')).toBeTruthy();
     for (const label of ['Vessel', 'Branch Name', 'Dock', 'PR URL', 'Commit Hash', 'Linked Checks', 'Diff']) expect(screen.queryByText(label)).toBeNull();
     expect(api.getMissionLandingPreview).not.toHaveBeenCalled();
     expect(api.enumerateArtifacts).toHaveBeenCalledWith({ missionId: 'msn_1', maxResults: 10 });

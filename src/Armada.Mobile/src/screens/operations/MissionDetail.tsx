@@ -64,7 +64,7 @@ import { useApprovals } from '../../notifications/ApprovalsContext';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { PlanSlices } from '../../components/plan/PlanSlices';
 import { MissionArtifacts } from '../artifacts/MissionArtifacts';
-import { WORKSPACE_TEXT, worksInRepository } from '@dashboard/lib/workspaceKinds';
+import { usesRepository, WORKSPACE_KIND_TEXT } from '@dashboard/lib/workspaceKinds';
 import { TransitionSheet } from './mission/TransitionSheet';
 import { externalUrl, openExternalUrl } from '../../lib/externalLinks';
 import { BlackBoxPanel } from '../blackbox/BlackBoxPanel';
@@ -120,7 +120,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
   // The landing preview follows every change to the mission (the dashboard reloads it with the mission). It waits for the
   // mission, because work without a repository has none.
   const previewQuery = useQuery(
-    () => (!mission || !worksInRepository(mission) ? Promise.resolve(null) : getMissionLandingPreview(id).catch(() => null)),
+    () => (!mission || !usesRepository(mission) ? Promise.resolve(null) : getMissionLandingPreview(id).catch(() => null)),
     [id, mission?.lastUpdateUtc ?? ''],
   );
   const linkedQuery = useQuery(async () => {
@@ -167,7 +167,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
     );
   }
   // Work without a repository has no branch, changes, checks or landing, so none of their places are shown.
-  const inRepository = worksInRepository(mission);
+  const inRepository = usesRepository(mission);
   const landingState = landing ?? missionLandingState(mission, null);
   const state = inRepository ? landingState : { ...landingState, showLand: false, showManualMerge: false };
 
@@ -359,7 +359,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
         <KeyValueRow label={t('Reviewed By')} value={mission.reviewedByUserId} mono />
         <KeyValueRow label={t('Priority')} value={mission.priority} />
         <KeyValueRow label={t('Voyage')} value={mission.voyageId} mono onPress={mission.voyageId ? () => open(`/voyages/${mission.voyageId}`) : undefined} />
-        {inRepository ? null : <KeyValueRow label={t('Where it works')} value={t(WORKSPACE_TEXT[mission.workspaceKind!])} testID="mission-workspace" />}
+        {inRepository ? null : <KeyValueRow label={t('Works on')} value={t(WORKSPACE_KIND_TEXT[mission.workspaceKind!])} testID="mission-workspace" />}
         {inRepository || mission.vesselId ? <KeyValueRow label={t('Vessel')} value={mission.vesselId ? names.vesselName(mission.vesselId) : null} onPress={mission.vesselId ? () => open(`/vessels/${mission.vesselId}`) : undefined} /> : null}
         <KeyValueRow
           label={t('Preferred Captain')}

@@ -112,7 +112,7 @@ const ROUTE_PATTERNS: RegExp[] = [
   '/vessels/:id', '/vessels/:id/onboarding', '/vessels/:id/history', '/workspace/:id', '/workspace/:id/:panel',
   '/captains', '/captains/logins', '/captains/logins/:id', '/captains/:id', '/evaluations', '/evaluations/:id', '/model-profiles/:id', '/missions', '/missions/:id', '/voyages/create',
   '/voyages/:id', '/activity', '/signals/:id', '/events/:id', '/docks/:id', '/merge-queue/:id', '/configuration',
-  '/organization', '/employees/:id', '/executives', '/executives/:id', '/lineages/:id', '/standing-orders/:id', '/wakes/:id', '/triggers/:id', '/pipelines/:id', '/prompt-templates/create', '/prompt-templates/:id', '/playbooks/:id',
+  '/organization', '/employees/:id', '/executives', '/executives/:id', '/lineages/:id', '/standing-orders/:id', '/wakes/:id', '/triggers/:id', '/pipelines/compose', '/pipelines/:id', '/artifacts/:id', '/tool-servers/:id', '/workspace/scratch/:id', '/prompt-templates/create', '/prompt-templates/:id', '/playbooks/:id',
   '/workflow-profiles/:id', '/project-profiles/:id', '/skills/:id', '/inbox', '/blackbox/:id', '/delivery',
   '/fleet-actions', '/fleet-actions/runs/:id', '/checks/:id', '/environments/:id', '/deployments/:id', '/releases/new',
   '/releases/:id', '/incidents/:id', '/runbooks/:id', '/requests/:id', '/api-explorer', '/api-explorer/:id', '/server',

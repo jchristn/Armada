@@ -64,6 +64,10 @@ const FleetActionRunDetail = lazy(() => import('./pages/FleetActionRunDetail'));
 const BlackBoxEntry = lazy(() => import('./pages/BlackBoxEntry'));
 const Evaluations = lazy(() => import('./pages/Evaluations'));
 const EvaluationDetail = lazy(() => import('./pages/EvaluationDetail'));
+const ArtifactDetail = lazy(() => import('./pages/ArtifactDetail'));
+const PipelineCompose = lazy(() => import('./pages/PipelineCompose'));
+const ScratchWorkspace = lazy(() => import('./pages/ScratchWorkspace'));
+const ToolServerDetail = lazy(() => import('./pages/ToolServerDetail'));
 const ModelProfileDetail = lazy(() => import('./pages/ModelProfileDetail'));
 
 /** The dashboard's routes; `layout` is the element every page renders inside (it must render an Outlet). */
@@ -99,6 +103,7 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
         <Route path="vessels/:id" element={<VesselDetail />} />
         <Route path="vessels/:id/onboarding" element={<VesselOnboarding />} />
         <Route path="vessels/:id/history" element={<VesselHistory />} />
+        <Route path="workspace/scratch/:id" element={<ScratchWorkspace />} />
         <Route path="workspace/:vesselId" element={<Workspace />} />
         <Route path="workspace/:vesselId/:panel" element={<Workspace />} />
 
@@ -123,6 +128,8 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
 
         <Route path="lineages/:id" element={<LineageDetail />} />
         <Route path="agent-tasks/:id" element={<AgentTaskDetail />} />
+        <Route path="artifacts/:id" element={<ArtifactDetail />} />
+        <Route path="tool-servers/:id" element={<ToolServerDetail />} />
         <Route path="peers/:id" element={<PeerDetail />} />
         <Route path="standing-orders/:id" element={<StandingOrderDetail />} />
         <Route path="wakes/:id" element={<WakeDetail />} />
@@ -133,6 +140,7 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
         <Route path="merge-queue/:id" element={<MergeQueueDetail />} />
 
         <Route path="configuration" element={<Configuration />} />
+        <Route path="pipelines/compose" element={<PipelineCompose />} />
         <Route path="pipelines/:name" element={<PipelineDetail />} />
         <Route path="prompt-templates/create" element={<PromptTemplateDetail />} />
         <Route path="prompt-templates/:name" element={<PromptTemplateDetail />} />

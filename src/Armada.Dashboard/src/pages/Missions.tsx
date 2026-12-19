@@ -383,7 +383,7 @@ export default function Missions() {
       key: 'vessel', label: t('Vessel'), headerTitle: t('Repository the mission works in. Click a name to open that vessel.'), interactive: true,
       render: (m) => m.vesselId ? (
         <a href="#" onClick={e => { e.preventDefault(); navigate(`/vessels/${m.vesselId}`); }}><LoadingValue loading={!lookupsLoaded.vessels}>{vesselName(m.vesselId)}</LoadingValue></a>
-      ) : '-',
+      ) : <span className="text-dim">{t('No repository')}</span>,
     },
     {
       key: 'captain', label: t('Captain'), headerTitle: t('Agent that ran or is running the mission. Shows - until dispatch assigns one.'), interactive: true,

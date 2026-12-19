@@ -58,7 +58,7 @@ describe('navConfig', () => {
   });
 
   it('keeps the folded pages searchable in the command palette, pointing at their new tabs', () => {
-    expect(commands.slice(-15)).toEqual([
+    expect(commands.slice(-16)).toEqual([
       { to: '/missions?tab=blackbox', label: 'Black Box', section: 'OPERATIONS' },
       { to: '/server?tab=storage', label: 'Storage', section: 'SYSTEM' },
       { to: '/activity?source=agent-acts', label: 'Agent Acts', section: 'OPERATIONS' },
@@ -73,6 +73,7 @@ describe('navConfig', () => {
       { to: '/server?tab=guards', label: 'Freezes', section: 'SYSTEM' },
       { to: '/server?tab=cli-permissions', label: 'CLI Tool Permissions', section: 'SYSTEM' },
       { to: '/organization?tab=employees', label: 'Employees', section: 'BUILD' },
+      { to: '/configuration?tab=tool-servers', label: 'Tool Servers', section: 'CONFIGURATION' },
       { to: '/evaluations', label: 'Evaluations', section: 'BUILD' },
     ]);
     for (const old of ['/planning', '/jobs', '/storage', '/cli-permissions', '/blackbox']) {

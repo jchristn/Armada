@@ -15,7 +15,6 @@ from ..wire import camel_names, utc_text
 T = TypeVar("T", bound="CliPermissionRequestEnumerateRequest")
 
 _WIRE_NAMES = camel_names(
-    "ConversationId",
     "Order",
     "CreatedAfter",
     "CreatedBefore",
@@ -37,6 +36,8 @@ _WIRE_NAMES = camel_names(
     "WaitingGate",
     "MaxConcurrency",
     "LoginId",
+    "LineageId",
+    "ConversationId",
     "UserId",
     "TenantId",
     "MaxResults",
@@ -49,7 +50,6 @@ _WIRE_NAMES = camel_names(
 class CliPermissionRequestEnumerateRequest:
     """
     Attributes:
-        conversation_id (None | str | Unset):
         order (EnumerationOrderEnum | Unset):
         created_after (datetime.datetime | None | Unset):
         created_before (datetime.datetime | None | Unset):
@@ -71,6 +71,8 @@ class CliPermissionRequestEnumerateRequest:
         waiting_gate (MissionWaitGateEnum | None | Unset):
         max_concurrency (int | None | Unset):
         login_id (None | str | Unset):
+        lineage_id (None | str | Unset):
+        conversation_id (None | str | Unset):
         user_id (None | str | Unset):
         tenant_id (None | str | Unset):
         max_results (int | None | Unset):
@@ -78,7 +80,6 @@ class CliPermissionRequestEnumerateRequest:
         continuation_token (None | str | Unset):
     """
 
-    conversation_id: None | str | Unset = UNSET
     order: EnumerationOrderEnum | Unset = UNSET
     created_after: datetime.datetime | None | Unset = UNSET
     created_before: datetime.datetime | None | Unset = UNSET
@@ -100,6 +101,8 @@ class CliPermissionRequestEnumerateRequest:
     waiting_gate: MissionWaitGateEnum | None | Unset = UNSET
     max_concurrency: int | None | Unset = UNSET
     login_id: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
+    conversation_id: None | str | Unset = UNSET
     user_id: None | str | Unset = UNSET
     tenant_id: None | str | Unset = UNSET
     max_results: int | None | Unset = UNSET
@@ -108,12 +111,6 @@ class CliPermissionRequestEnumerateRequest:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        conversation_id: None | str | Unset
-        if isinstance(self.conversation_id, Unset):
-            conversation_id = UNSET
-        else:
-            conversation_id = self.conversation_id
-
         order: str | Unset = UNSET
         if not isinstance(self.order, Unset):
             order = self.order.value
@@ -248,6 +245,18 @@ class CliPermissionRequestEnumerateRequest:
         else:
             login_id = self.login_id
 
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
+
+        conversation_id: None | str | Unset
+        if isinstance(self.conversation_id, Unset):
+            conversation_id = UNSET
+        else:
+            conversation_id = self.conversation_id
+
         user_id: None | str | Unset
         if isinstance(self.user_id, Unset):
             user_id = UNSET
@@ -281,8 +290,6 @@ class CliPermissionRequestEnumerateRequest:
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
-        if conversation_id is not UNSET:
-            field_dict["ConversationId"] = conversation_id
         if order is not UNSET:
             field_dict["Order"] = order
         if created_after is not UNSET:
@@ -325,6 +332,10 @@ class CliPermissionRequestEnumerateRequest:
             field_dict["MaxConcurrency"] = max_concurrency
         if login_id is not UNSET:
             field_dict["LoginId"] = login_id
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
+        if conversation_id is not UNSET:
+            field_dict["ConversationId"] = conversation_id
         if user_id is not UNSET:
             field_dict["UserId"] = user_id
         if tenant_id is not UNSET:
@@ -341,16 +352,6 @@ class CliPermissionRequestEnumerateRequest:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
-
-        def _parse_conversation_id(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        conversation_id = _parse_conversation_id(d.pop("ConversationId", UNSET))
-
         _order = d.pop("Order", UNSET)
         order: EnumerationOrderEnum | Unset
         if isinstance(_order, Unset):
@@ -578,6 +579,24 @@ class CliPermissionRequestEnumerateRequest:
 
         login_id = _parse_login_id(d.pop("LoginId", UNSET))
 
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
+        def _parse_conversation_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        conversation_id = _parse_conversation_id(d.pop("ConversationId", UNSET))
+
         def _parse_user_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -624,7 +643,6 @@ class CliPermissionRequestEnumerateRequest:
         continuation_token = _parse_continuation_token(d.pop("ContinuationToken", UNSET))
 
         cli_permission_request_enumerate_request = cls(
-            conversation_id=conversation_id,
             order=order,
             created_after=created_after,
             created_before=created_before,
@@ -646,6 +664,8 @@ class CliPermissionRequestEnumerateRequest:
             waiting_gate=waiting_gate,
             max_concurrency=max_concurrency,
             login_id=login_id,
+            lineage_id=lineage_id,
+            conversation_id=conversation_id,
             user_id=user_id,
             tenant_id=tenant_id,
             max_results=max_results,

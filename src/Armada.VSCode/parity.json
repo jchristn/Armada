@@ -57,6 +57,14 @@
     },
     {
       "kind": "route",
+      "key": "/artifacts/:id",
+      "status": "implemented",
+      "surface": "command:armada.artifact.open",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/ask",
       "status": "implemented",
       "surface": "view:armadaAsk",
@@ -369,6 +377,14 @@
     },
     {
       "kind": "route",
+      "key": "/pipelines/compose",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/planning",
       "status": "implemented",
       "surface": "command:armada.ask.open",
@@ -489,6 +505,14 @@
     },
     {
       "kind": "route",
+      "key": "/tool-servers/:id",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/triggers/:id",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -588,6 +612,14 @@
       "key": "/workspace/:vesselId/:panel",
       "status": "implemented",
       "surface": "command:armada.vessel.openWorkspace",
+      "milestone": "V3",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/workspace/scratch/:id",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "V3",
       "notes": ""
     },
@@ -806,6 +838,14 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Skills"
+    },
+    {
+      "kind": "tab",
+      "key": "Configuration:tool-servers",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Tool Servers"
     },
     {
       "kind": "tab",
@@ -1226,10 +1266,10 @@
     {
       "kind": "api",
       "key": "attachArtifact",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V5",
-      "notes": "Artifacts (2.0.0)"
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Puts a stored artifact on another record, for scripts and agents; files are given to work where it is dispatched (uploadArtifact)"
     },
     {
       "kind": "api",
@@ -1786,10 +1826,10 @@
     {
       "kind": "api",
       "key": "deleteArtifact",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V5",
-      "notes": "Artifacts (2.0.0)"
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "An artifact opens in a read-only editor tab; the person who stored it, or an administrator, deletes it on its page in the browser"
     },
     {
       "kind": "api",
@@ -4873,6 +4913,14 @@
     },
     {
       "kind": "api",
+      "key": "listScratchDirectory",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Workspace"
+    },
+    {
+      "kind": "api",
       "key": "listScratchWorkspaces",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -7202,8 +7250,8 @@
     {
       "kind": "setting",
       "key": "settings.retention.inboxItemRetentionDays",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": ""
     },
@@ -7218,40 +7266,40 @@
     {
       "kind": "setting",
       "key": "settings.retention.notificationDeliveryRetentionDays",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": ""
     },
     {
       "kind": "setting",
       "key": "settings.retention.reportArchiveAfterDays",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": ""
     },
     {
       "kind": "setting",
       "key": "settings.retention.reportDeleteAfterDays",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": ""
     },
     {
       "kind": "setting",
       "key": "settings.retention.triggerFireRetentionDays",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": ""
     },
     {
       "kind": "setting",
       "key": "settings.retention.wakeRetentionDays",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": ""
     },

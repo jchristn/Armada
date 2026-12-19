@@ -75,10 +75,9 @@ IMPLEMENTED_API = {
         "listToolServers", "enumerateToolServers", "getToolServer", "grantToolServer",
         "listEmployeeToolGrants", "probeToolServer", "registerToolServer", "removeToolServer",
         "revokeToolServerGrant", "updateToolServer", "cleanScratchWorkspace", "enumerateScratchWorkspaces",
-        "getScratchFile", "getScratchTree", "getScratchWorkspace", "listScratchWorkspaces", "saveScratchFile",
+        "getScratchFile", "getScratchTree", "listScratchDirectory", "getScratchWorkspace", "listScratchWorkspaces", "saveScratchFile",
         "searchScratchWorkspace", "composePipeline", "suggestPipelines", "getEmployeeEnvelopes",
         "setEmployeeEnvelope", "setSliceTarget", "previewVesselScaffold", "scaffoldVessel", "uploadArtifact",
-        "attachArtifact", "deleteArtifact",
     )},
     # The embedded Credentials tab (dashboard page); the extension itself also reveals a token.
     "createEnrollmentCode": "view:armadaNav",
@@ -185,6 +184,8 @@ _NOTICES = "An outbox that the onboarding portal reads and marks to send mail; n
 _TEMPLATES = "A template is imported, read and deleted on the dashboard's Templates page, which opens from Manage; its definition is written in a file and imported, not edited in a form"
 _MANIFESTS = "The Org Chart page in Manage exports, previews and applies a manifest; its history and revert are in the CLI (armada org revert) and over MCP"
 NOT_APPLICABLE_API = {
+    "attachArtifact": "Puts a stored artifact on another record, for scripts and agents; files are given to work where it is dispatched (uploadArtifact)",
+    "deleteArtifact": "An artifact opens in a read-only editor tab; the person who stored it, or an administrator, deletes it on its page in the browser",
     "listArtifacts": "The paged enumerateArtifacts reads the same list",
     "previewPlanFit": "Checks a plan that is still being written, for scripts and agents; a submitted plan shows its fit on the mission page (getPlanFit)",
     **{name: _LOCKS for name in ("getEmployeeLocks", "lockEmployee", "unlockEmployee")},
@@ -227,6 +228,15 @@ IMPLEMENTED_SURFACES = {
     ("route", "/wakes/:id"): "command:armada.wake.open",
     ("route", "/triggers/:id"): "view:armadaNav",
     ("tab", "ServerHub:notifications"): "view:armadaNav",
+    # Retention settings of what standing orders, triggers, inboxes, notifications and reports leave behind.
+    **{("setting", "settings.retention." + field): "view:armadaNav" for field in (
+        "inboxItemRetentionDays", "notificationDeliveryRetentionDays", "reportArchiveAfterDays", "reportDeleteAfterDays",
+        "triggerFireRetentionDays", "wakeRetentionDays")},
+    ("route", "/artifacts/:id"): "command:armada.artifact.open",
+    ("route", "/pipelines/compose"): "view:armadaNav",
+    ("route", "/tool-servers/:id"): "view:armadaNav",
+    ("route", "/workspace/scratch/:id"): "view:armadaNav",
+    ("tab", "Configuration:tool-servers"): "view:armadaNav",
     ("event", "wake.changed"): "view:armadaStandingOrders",
     ("event", "report.filed"): "view:armadaReports",
     ("event", "employee.changed"): "view:armadaOrganization",

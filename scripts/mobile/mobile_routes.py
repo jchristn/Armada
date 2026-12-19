@@ -37,6 +37,7 @@ WORKSTREAMS = {
     "playbooks": "W4.2", "workflow-profiles": "W4.2", "project-profiles": "W4.2", "skills": "W4.2",
     "executives": "AG-2.40", "conversations": "AG-2.40", "lineages": "AG-2.40",
     "organization": "AG-1.30", "employees": "AG-1.30", "employee-templates": "AG-3.24", "personas": "AG-1.30",
+    "artifacts": "AG-6.26", "tool-servers": "AG-6.26",
     "peers": "AG-4.29", "agent-tasks": "AG-4.29",
     "standing-orders": "AG-5.25", "wakes": "AG-5.25", "triggers": "AG-5.25",
     "activity": "W4.3", "requests": "W4.3",
@@ -68,7 +69,6 @@ EXTENSION_ROUTES = {
     "/notification-center": (None, "notification-center.tsx", "In-app notification history (the dashboard's bell menu), a modal over every tab"),
     "/sign-in": (None, "sign-in.tsx", "Sign-in, biometric unlock, and unreachable-server states (the dashboard shows LoginFlow in place)"),
     "/password-change": (None, "password-change.tsx", "Default-password change with Skip (the dashboard shows PasswordChangeRequired in place)"),
-    "/artifacts/:id": ("work", "artifacts/[id].tsx", "One artifact in its viewer: Markdown, text, JSON, CSV and pictures, and the share sheet for any other file (AG-6.26)"),
 }
 
 
@@ -158,6 +158,9 @@ DASHBOARD_ONLY_ROUTES = {
     "/employee-templates/:id": ("AG-4.29", "A template is read and changed at a desk; the phone hires through requests in Needs You."),
     "/evaluations": ("W3.2", "Model evaluation lists remain dashboard-only; native has no evaluation screen."),
     "/evaluations/:id": ("W3.2", "Model evaluation results remain dashboard-only; native has no evaluation screen."),
+    "/pipelines/compose": ("AG-6.26", "Pipelines are put together at a desk; nothing is configured on a phone."),
+    "/tool-servers/:id": ("AG-6.26", "Tool servers are registered and granted at a desk; nothing is configured on a phone."),
+    "/workspace/scratch/:id": ("AG-6.26", "The files of work without a repository are browsed at a desk; on a phone its answer is an artifact, which opens in a viewer."),
     "/peers/:id": ("AG-4.29", "Peers and remote employees are set up at a desk."),
     "/triggers/:id": ("AG-5.25", "A trigger holds a signing secret and is set up at a desk; the phone shows the wakes it causes."),
     "/agent-tasks/:id": ("AG-4.29", "The phone has no task screen: a task that waits for a person is a request in Needs You."),

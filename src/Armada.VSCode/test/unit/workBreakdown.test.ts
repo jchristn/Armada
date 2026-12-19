@@ -65,7 +65,7 @@ describe('a plan and an assignment on the mission page', () => {
     const built = missionPage(mission, store, undefined, new Date(), undefined, artifactSections({ objects: [artifact()], totalRecords: 1 } as never, true));
     const html = renderDetailContent(built);
     assert.ok(!built.actions.some((a) => a.command === 'armada.mission.viewDiff'), 'no changes to view');
-    assert.ok(html.includes('A directory of its own, without a repository') && !html.includes('>Vessel<') && !html.includes('>Branch<'));
+    assert.ok(html.includes('Files, no repository') && !html.includes('>Vessel<') && !html.includes('>Branch<'));
     assert.ok(html.includes('armada.artifact.open" data-args="[&quot;art_1&quot;]"') && html.includes('answer.md'));
     assert.match(renderDetailContent({ title: 'x', actions: [], sections: artifactSections({ objects: [], totalRecords: 0 } as never, true) } as never), /No artifacts yet/, 'an answer that is not there yet is said');
     assert.deepStrictEqual(artifactSections({ objects: [], totalRecords: 0 } as never, false), []);

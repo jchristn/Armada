@@ -14,7 +14,7 @@ import { describeError } from '../../transport/errors';
 import { getMissionAttempts, getRuntimeLogin } from '../../transport/hostClient';
 import { openAsPage } from '../dashboard/pageRouting';
 import { entityRoute } from '../dashboard/routes';
-import { worksInRepository } from '@dashboard/lib/workspaceKinds';
+import { usesRepository } from '@dashboard/lib/workspaceKinds';
 import { orderPage, reportPage, wakePage } from '../executive/executivePages';
 import { DetailPage, escapeHtml, isDetailMessage, renderDetailContent, renderDetailHtml } from './detailHtml';
 import { captainPage, mergePage, missionPage, selectionSection, voyagePage } from './detailPages';
@@ -187,7 +187,7 @@ export class DetailPanelManager implements vscode.Disposable {
         return missionPage(mission, this._Store, tail, now, history, [
           ...planSections(plan, (id) => this._Store.captainName(id) || undefined, (id) => this._LoginNames.get(id)),
           ...assignmentSections(assignment, selection, decision),
-          ...artifactSections(artifacts, !worksInRepository(mission)),
+          ...artifactSections(artifacts, !usesRepository(mission)),
         ]);
       }
       case 'voyage': {
