@@ -27,6 +27,7 @@ RUN dotnet restore src/Armada.Proxy/Armada.Proxy.csproj
 # Build
 COPY src/Armada.Core/ src/Armada.Core/
 COPY examples/employee-templates/ examples/employee-templates/
+COPY examples/organizations/ examples/organizations/
 COPY src/Armada.Proxy/ src/Armada.Proxy/
 COPY --from=dashboard-build /src/Armada.Dashboard/dist/ src/Armada.Dashboard/dist/
 RUN dotnet publish src/Armada.Proxy -c Release -f net10.0 -o /app --no-restore

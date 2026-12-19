@@ -83,6 +83,11 @@ the mission ends the wait.
 | `waiting.dockKeepMinutes` | 30 | How long the worktree is kept, so it can be looked at. 0 gives it back at once |
 | `waiting.managerNoticeMinutes` | 60 | When the employee's manager is told, once, that the mission still waits. 0 never tells |
 
+A mission whose dependency lies in another voyage, and whose change will not land because that mission or voyage failed or
+was cancelled, stays `Pending` too. Armada asks a person, once, whether it may start without the change. It starts after
+the answer `Start it without the change`, and keeps waiting after any other answer. The question closes by itself when the mission
+no longer waits.
+
 A mission held by a freeze is not in this table: it stays `Pending` and starts when the freeze is released
 ([FREEZES.md](FREEZES.md)).
 

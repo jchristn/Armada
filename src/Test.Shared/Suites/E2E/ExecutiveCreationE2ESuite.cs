@@ -47,7 +47,7 @@ namespace Test.Shared.Suites.E2E
             object strong = new { Name = "Vera", Template = "VpOfProduct", StartingPoint = "Dispatch", Reach = new[] { new { Kind = "Vessel", Value = "*" } } };
 
             using HttpResponseMessage templates = await CredentialApi.SendAsync(client, HttpMethod.Get, Executives + "/templates", null, session).ConfigureAwait(false);
-            AssertEqual("VpOfProduct", (await JsonHelper.DeserializeAsync<ExecutiveTemplateList>(templates).ConfigureAwait(false)).Templates.Single().Id);
+            AssertEqual("VpOfProduct", (await JsonHelper.DeserializeAsync<ExecutiveTemplateList>(templates).ConfigureAwait(false)).Templates.First().Id);
             using HttpResponseMessage previewed = await CredentialApi.SendAsync(client, HttpMethod.Post, Executives + "/preview", strong, session).ConfigureAwait(false);
             ExecutivePreview preview = await JsonHelper.DeserializeAsync<ExecutivePreview>(previewed).ConfigureAwait(false);
             AssertEqual(3, preview.Authority.Count, "the starting point written out");

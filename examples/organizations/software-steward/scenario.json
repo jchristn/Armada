@@ -1,0 +1,74 @@
+{
+  "story": "The steward starts alone. It hires a maintainer and a reviewer, has a failing test repaired, and a person lands the change. The next wake is quiet.",
+  "fleets": ["Maintained"],
+  "vessels": [{"name": "importer", "fleet": "Maintained"}],
+  "captains": [{"name": "steward", "runtime": "ClaudeCode"}, {"name": "hands-1", "runtime": "ClaudeCode"}, {"name": "hands-2", "runtime": "ClaudeCode"}],
+  "steps": [
+    {
+      "title": "It hires its team",
+      "ask": "Steward",
+      "text": "Look after the importer.",
+      "answer": "I hired a maintainer and a reviewer.",
+      "parts": [
+        {
+          "who": "Steward",
+          "do": [
+            {"call": "hire_employee", "with": {"name": "Maintainer", "title": "Maintainer", "duties": ["Build"], "instructions": "You do the Build work of a small team that keeps existing software healthy. Make the smallest change that does it.", "reason": "The team starts."}},
+            {"call": "hire_employee", "with": {"name": "Change Reviewer", "title": "Reviewer", "duties": ["Judge"], "instructions": "You do the Judge work of a small team that keeps existing software healthy. Make the smallest change that does it.", "reason": "The team starts."}},
+            {"say": "I hired a maintainer and a reviewer. I look at the importer next."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The first wake finds a failing test",
+      "wake": "Upkeep",
+      "parts": [
+        {
+          "who": "Steward",
+          "do": [
+            {"call": "dispatch", "with": {"title": "Repair the date test", "vesselId": "{{vessel:importer}}", "pipeline": "Reviewed", "missions": [{"title": "Repair the date test", "description": "The date test fails on the first day of a month. Find out why and repair the cause."}]}},
+            {"call": "create_memory", "with": {"memoryScope": "Employee", "key": "importer", "summary": "One failing test", "content": "importer: the date test failed on the first day of a month. A repair runs."}},
+            {"call": "armada_submit_wake_outcome", "with": {"outcome": "Acted", "summary": "The date test of the importer fails. A repair runs."}},
+            {"say": "Started."}
+          ]
+        },
+        {
+          "who": "Maintainer",
+          "do": [
+            {"commit": "src/dates.txt", "content": "utc\n"},
+            {"call": "armada_submit_result", "with": {"status": "complete", "summary": "The test compared local time with UTC. It uses UTC now."}},
+            {"say": "Done."}
+          ]
+        },
+        {
+          "who": "Change Reviewer",
+          "do": [
+            {"call": "armada_submit_verdict", "with": {"verdict": "PASS", "correctness": "Read src/dates.txt and compared it with the request: it uses UTC now.", "blastRadius": "The change touches src/dates.txt and nothing that reads it behaves differently.", "sourceFidelity": "The request asks for this one change. The diff holds it and nothing that was not asked for.", "evidence": {"checksRun": ["git show --stat"], "inspectedFiles": ["src/dates.txt"]}}},
+            {"say": "Passed."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A person lands it",
+      "decide": {"kind": "proposal", "contains": null, "option": "approve"},
+      "parts": []
+    },
+    {
+      "title": "The next wake is quiet",
+      "wake": "Upkeep",
+      "parts": [
+        {
+          "who": "Steward",
+          "do": [
+            {"call": "file_report", "with": {"kind": "Status", "health": "Healthy", "audience": "Owner", "title": "The importer builds and its tests pass", "body": "One test was repaired this week. Nothing else is open."}},
+            {"call": "armada_submit_wake_outcome", "with": {"outcome": "Quiet", "summary": "The importer builds, and its tests pass."}},
+            {"say": "All healthy."}
+          ]
+        }
+      ]
+    }
+  ],
+  "end": {"missions": {"Maintainer": 1, "Change Reviewer": 1}, "wakes": {"Acted": 1, "Quiet": 1}, "reports": ["The importer builds and its tests pass"]}
+}

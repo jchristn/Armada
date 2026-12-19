@@ -47,6 +47,7 @@ namespace Test.Shared.Suites.Services
                 new TestCaseDescriptor(_Suite, "schema_matches_the_reader", "The JSON Schema names the fields and values the reader takes, at every level", ct => SchemaAsync(), tags: unit),
                 new TestCaseDescriptor(_Suite, "hand_written_examples_validate", "AG-3.32: every manifest in docs/ORG_MANIFESTS.md and examples/organizations validates", ct => ExamplesAsync(), tags: unit),
                 new TestCaseDescriptor(_Suite, "person_applies_and_reverts", "A person's apply hires, changes and moves with revisions of origin Manifest, lists asks for authority on the checklist, applies twice as once, and reverts", PersonAsync, tags: stored),
+                new TestCaseDescriptor(_Suite, "missing_skill_and_no_instructions", "A skill the Admiral lacks goes on the checklist and is attached by the next apply; an entry without instructions is hired for a duty that has no template of its own", SkillAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "run_files_what_it_may_not_do", "A run of an employee without Hire and Retune files every step as one request, and never creates an executive", RunAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "standing_orders_and_envelopes", "Standing orders and envelopes are set, exported, applied twice as once, changed and reverted, and a run without authority asks for them", WorkAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "template_fills_the_entry", "An entry that names an employee template gets its title, duties and instructions, and an unknown template is an error on its line", TemplateAsync, tags: stored),
@@ -184,7 +185,7 @@ namespace Test.Shared.Suites.Services
             string guide = File.ReadAllText(Path.Combine(root, "docs", "ORG_MANIFESTS.md")).Replace("\r\n", "\n");
             List<string> texts = Regex.Matches(guide, "```yaml\n(.*?)```", RegexOptions.Singleline).Select(m => m.Groups[1].Value).ToList();
             AssertTrue(texts.Count >= 1, "the guide holds a manifest");
-            texts.AddRange(Directory.GetFiles(Path.Combine(root, "examples", "organizations"), "*.yaml").Select(File.ReadAllText));
+            texts.AddRange(Directory.GetFiles(Path.Combine(root, "examples", "organizations"), "*.yaml", SearchOption.AllDirectories).Select(File.ReadAllText));
             AssertTrue(texts.Count >= 2, "and the examples folder one");
             foreach (string text in texts)
             {
@@ -268,6 +269,25 @@ namespace Test.Shared.Suites.Services
             AssertFalse(export.Text.Contains("Outside Judge", StringComparison.Ordinal), "not written");
             AssertEqual(1, export.EmployeeCount);
             AssertContains("Outside Judge is a remote employee", String.Join("|", export.Notes));
+        }
+
+        private static async Task SkillAsync(CancellationToken ct)
+        {
+            using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("manifestskill", token: ct);
+            using DatabaseDriver db = await OpenAsync(isolated, ct);
+            AuthContext person = Person();
+            Services services = new Services(db);
+            ManifestApplyRequest request = new ManifestApplyRequest { Manifest = _Head + "employees:\n  - name: Publisher\n    duties: [Release]\n    skills: [House style]\n" };
+            ManifestApply first = await services.Manifests.ApplyAsync(person, request, ct);
+            AssertEqual(ManifestApplyStatusEnum.Applied, first.Status, String.Join(" | ", first.Steps.Select(s => s.Kind + " " + s.Outcome + " " + s.Message)));
+            AssertTrue(first.Checklist.Any(c => c.Kind == ManifestChecklistKindEnum.Skill && c.Text.Contains("House style", StringComparison.Ordinal)), "the checklist names the skill");
+            Employee hired = (await db.Employees.ReadByNameAsync(Constants.DefaultTenantId, "Publisher", ct))!;
+            AssertFalse(String.IsNullOrEmpty(hired.PromptTemplateName), "it has a template");
+
+            await db.Skills.CreateAsync(new Skill { TenantId = Constants.DefaultTenantId, Name = "House style", Description = "How we write.", Content = "Short sentences." }, ct);
+            ManifestPlan second = await services.Manifests.PreviewAsync(person, request, ct);
+            AssertEqual("SetSkills", String.Join(",", second.Steps.Select(s => s.Kind)), "the next apply attaches it");
+            AssertFalse(second.Checklist.Any(c => c.Kind == ManifestChecklistKindEnum.Skill));
         }
 
         private static async Task RunAsync(CancellationToken ct)

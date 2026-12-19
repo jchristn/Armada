@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics;
     using System.IO;
     using System.Linq;
     using System.Net.Http;
@@ -87,6 +88,7 @@ namespace Test.Shared.Suites.Services
                         AssertTrue(Catch(() => RegistryKindRules.Fill(template, npm, "widgets", "1.0.0", bad)) is ArgumentException, bad);
                     return Task.CompletedTask;
                 }),
+                Case("github_marks_a_prerelease", "The GitHub release of a prerelease version is created as a prerelease, that of a release is not; a stub stands in for gh", GitHubPrereleaseAsync),
                 Case("only_this_computer", "With local registries only, an address away from this computer is refused before anything is sent, also after a redirect", OnlyLoopbackAsync),
                 Case("probe_npm", "npm: absent, present with the digest, deprecated, and removed for good", ProbeNpmAsync),
                 Case("probe_python", "PyPI: each file is told apart by its hash, and another version of the package is not this one", ProbePythonAsync),
@@ -95,6 +97,37 @@ namespace Test.Shared.Suites.Services
                 Case("no_answer_is_no_absence", "A registry that is down, refuses or answers nonsense never reads as absent", NoAnswerAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Registry kinds", cases);
+        }
+
+        private static async Task GitHubPrereleaseAsync()
+        {
+            PackageRegistry files = new PackageRegistry { Kind = RegistryKindEnum.GitHubReleases, Url = "https://registry.example" };
+            string template = RegistryKindRules.For(RegistryKindEnum.GitHubReleases).PublishCommand;
+            foreach (string version in new[] { "1.1.0-rc.1", "1.1.0", "1.1.0+a-b" })
+            {
+                string command = RegistryKindRules.Fill(template.Replace("{tag}", "v" + version, StringComparison.Ordinal), files, "owner/name", version, "a.zip");
+                AssertFalse(command.Contains('{', StringComparison.Ordinal), command);
+                AssertEqual(version == "1.1.0-rc.1", command.Contains("--verify-tag --prerelease --title", StringComparison.Ordinal), command);
+                if (OperatingSystem.IsWindows()) continue;
+
+                string directory = TestTemp.NewDirectory("gh-stub");
+                string log = Path.Combine(directory, "calls.txt");
+                string stub = Path.Combine(directory, "gh");
+                await File.WriteAllTextAsync(stub, "#!/bin/sh\necho \"$@\" >> \"" + log + "\"\n[ \"$2\" != view ]\n").ConfigureAwait(false);
+                File.SetUnixFileMode(stub, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                ProcessStartInfo start = new ProcessStartInfo("/bin/sh") { WorkingDirectory = directory };
+                start.ArgumentList.Add("-c");
+                start.ArgumentList.Add(command);
+                // Only the stub can be found, so nothing can reach GitHub.
+                start.Environment["PATH"] = directory;
+                using Process run = Process.Start(start)!;
+                await run.WaitForExitAsync().ConfigureAwait(false);
+                AssertEqual(0, run.ExitCode, command);
+                string[] calls = await File.ReadAllLinesAsync(log).ConfigureAwait(false);
+                AssertEqual(3, calls.Length, "view, create, upload");
+                AssertEqual(version == "1.1.0-rc.1", calls[1].Split(' ').Contains("--prerelease"), calls[1]);
+                AssertTrue(calls[1].StartsWith("release create v" + version + " ", StringComparison.Ordinal), calls[1]);
+            }
         }
 
         private static async Task OnlyLoopbackAsync()

@@ -1,0 +1,67 @@
+{
+  "story": "The owner names a page. Two wakes find it as it was and stay quiet. The third finds a new price and files one report.",
+  "captains": [{ "name": "small", "runtime": "ClaudeCode" }],
+  "steps": [
+    {
+      "title": "The owner says what to watch",
+      "ask": "Watcher",
+      "text": "Watch https://example.com/pricing and tell me when the price of the Team plan changes.",
+      "answer": "The Team plan costs 20 a month today.",
+      "parts": [
+        {
+          "who": "Watcher",
+          "do": [
+            { "call": "create_memory", "with": { "memoryScope": "Employee", "key": "last-seen", "summary": "Team plan 20 a month", "content": "https://example.com/pricing: the Team plan costs 20 a month.", "fromUntrusted": true }, "save": { "note": "mem_" } },
+            { "say": "I have it. The Team plan costs 20 a month today. I tell you when that changes." }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Nothing changed",
+      "wake": "Look again",
+      "parts": [
+        {
+          "who": "Watcher",
+          "do": [
+            { "call": "search_memory", "with": { "search": "Team plan" }, "gets": "20 a month" },
+            { "call": "armada_submit_wake_outcome", "with": { "outcome": "Quiet", "summary": "The Team plan still costs 20 a month." } },
+            { "say": "Nothing changed." }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Still nothing",
+      "wake": "Look again",
+      "parts": [
+        {
+          "who": "Watcher",
+          "do": [
+            { "call": "armada_submit_wake_outcome", "with": { "outcome": "Quiet", "summary": "The Team plan still costs 20 a month." } },
+            { "say": "Nothing changed." }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The price moved",
+      "wake": "Look again",
+      "parts": [
+        {
+          "who": "Watcher",
+          "do": [
+            { "call": "update_memory", "with": { "memoryId": "{{saved:note}}", "expectedVersion": 1, "summary": "Team plan 25 a month", "content": "https://example.com/pricing: the Team plan costs 25 a month.", "fromUntrusted": true } },
+            { "call": "file_report", "with": { "kind": "Status", "health": "AtRisk", "audience": "Owner", "title": "The Team plan went from 20 to 25 a month", "body": "It was 20 a month and is 25 a month now. Source: https://example.com/pricing" } },
+            { "call": "armada_submit_wake_outcome", "with": { "outcome": "Acted", "summary": "The Team plan went from 20 to 25 a month. I filed a report." } },
+            { "say": "The price changed, and I filed a report." }
+          ]
+        }
+      ]
+    }
+  ],
+  "end": {
+    "wakes": { "Quiet": 2, "Acted": 1 },
+    "reports": ["The Team plan went from 20 to 25 a month"]
+  }
+}

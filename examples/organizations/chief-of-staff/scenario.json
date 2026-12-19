@@ -1,0 +1,53 @@
+{
+  "story": "A watcher works beside the chief of staff. It reports a change, and the morning brief names it. The chief of staff tries to start work and may not.",
+  "beside": ["watcher"],
+  "captains": [{"name": "staff", "runtime": "ClaudeCode"}, {"name": "small", "runtime": "ClaudeCode"}],
+  "steps": [
+    {
+      "title": "Another organization reports",
+      "wake": "Look again",
+      "parts": [
+        {
+          "who": "Watcher",
+          "do": [
+            {"call": "file_report", "with": {"kind": "Status", "health": "AtRisk", "audience": "Owner", "title": "The status page is down", "body": "It answered 503 at 06:10. Source: https://example.com/status"}},
+            {"call": "armada_submit_wake_outcome", "with": {"outcome": "Acted", "summary": "The status page is down. I filed a report."}},
+            {"say": "Reported."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The morning brief names it",
+      "wake": "Morning brief",
+      "parts": [
+        {
+          "who": "Chief of Staff",
+          "do": [
+            {"call": "enumerate", "with": {"entityType": "reports", "maxResults": 10}, "gets": "The status page is down"},
+            {"call": "file_report", "with": {"kind": "Brief", "health": "AtRisk", "audience": "Owner", "title": "One thing needs you: the status page is down", "body": "The Watcher reports that the status page answered 503 at 06:10. I would have the team that runs it look now. Nothing else needs you today."}},
+            {"call": "armada_submit_wake_outcome", "with": {"outcome": "Acted", "summary": "Filed the morning brief with one item."}},
+            {"say": "The brief is filed."}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "It starts no work",
+      "ask": "Chief of Staff",
+      "text": "Have somebody fix the status page.",
+      "answer": "I start no work.",
+      "parts": [
+        {
+          "who": "Chief of Staff",
+          "do": [
+            {
+              "say": "I start no work. The Watcher reported it, and the team that runs the page can fix it. Tell me who that is and I put it in the brief."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "end": {"wakes": {"Acted": 2}, "reports": ["The status page is down", "One thing needs you: the status page is down"]}
+}

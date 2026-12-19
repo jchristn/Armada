@@ -1,0 +1,75 @@
+{
+  "story": "A person asks one question. Three researchers work on it apart and one of them disagrees. The lead asks that one about its source, settles it and files one report with the sources.",
+  "captains": [
+    { "name": "lead", "runtime": "ClaudeCode" },
+    { "name": "reader-1", "runtime": "ClaudeCode" },
+    { "name": "reader-2", "runtime": "Codex" },
+    { "name": "reader-3", "runtime": "Codex" }
+  ],
+  "steps": [
+    {
+      "title": "The question goes to three researchers",
+      "ask": "Research Lead",
+      "text": "How many requests a minute does the Example API allow on the free plan?",
+      "answer": "Three researchers are on it.",
+      "parts": [
+        {
+          "who": "Research Lead",
+          "do": [
+            { "call": "create_mission", "with": { "title": "Request limit, first reading", "description": "How many requests a minute does the Example API allow on the free plan?", "employee": "Researcher One", "duty": "Research", "workspaceKind": "Scratch" } },
+            { "call": "create_mission", "with": { "title": "Request limit, second reading", "description": "How many requests a minute does the Example API allow on the free plan?", "employee": "Researcher Two", "duty": "Research", "workspaceKind": "Scratch" } },
+            { "call": "create_mission", "with": { "title": "Request limit, third reading", "description": "How many requests a minute does the Example API allow on the free plan?", "employee": "Researcher Three", "duty": "Research", "workspaceKind": "Scratch" } },
+            { "say": "Three researchers are on it. I come back with one answer." }
+          ]
+        },
+        {
+          "who": "Researcher One",
+          "do": [
+            { "call": "put_artifact", "with": { "name": "limits.csv", "text": "plan,requests_per_minute\nfree,60\npaid,600\n" }, "save": { "table": "atf_" } },
+            { "call": "armada_submit_report", "with": { "summary": "The free plan allows 60 requests a minute.", "body": "The table is in {{saved:table}}.", "sources": [{ "title": "Example API limits", "url": "https://example.com/docs/limits" }], "confidence": "high" } },
+            { "say": "Submitted." }
+          ]
+        },
+        {
+          "who": "Researcher Two",
+          "do": [
+            { "call": "armada_submit_report", "with": { "summary": "The free plan allows 60 requests a minute.", "body": "The limits page says so.", "sources": [{ "title": "Example API limits", "url": "https://example.com/docs/limits" }], "confidence": "high" } },
+            { "say": "Submitted." }
+          ]
+        },
+        {
+          "who": "Researcher Three",
+          "do": [
+            { "call": "armada_submit_report", "with": { "summary": "The free plan allows 100 requests a minute.", "body": "A blog post from 2023 names 100.", "sources": [{ "title": "Trying the Example API", "url": "https://blog.example.net/2023/example-api" }], "confidence": "low" } },
+            { "say": "Submitted." }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The lead settles the disagreement",
+      "ask": "Research Lead",
+      "text": "They are done. What is the answer?",
+      "answer": "The free plan allows 60 requests a minute.",
+      "parts": [
+        {
+          "who": "Research Lead",
+          "do": [
+            { "call": "consult_employee", "with": { "employee": "Researcher Three", "question": "You found 100 requests a minute in a blog post from 2023. Does anything first-hand still say 100?" }, "gets": "No. Only the blog post" },
+            { "call": "file_report", "with": { "kind": "Decision", "health": "Healthy", "audience": "Owner", "title": "The free plan allows 60 requests a minute", "body": "Two researchers read 60 in the maker's documentation (https://example.com/docs/limits). One found 100 in a blog post from 2023 (https://blog.example.net/2023/example-api), which is older and second-hand, and confirms that nothing first-hand says 100.", "decisions": ["The documentation counts, the blog post is out of date"] } },
+            { "say": "The free plan allows 60 requests a minute. The report has the sources and how I settled the one that disagreed." }
+          ]
+        },
+        {
+          "who": "Researcher Three",
+          "when": "Does anything first-hand still say 100?",
+          "do": [{ "say": "No. Only the blog post says 100, and the documentation is newer." }]
+        }
+      ]
+    }
+  ],
+  "end": {
+    "missions": { "Researcher One": 1, "Researcher Two": 1, "Researcher Three": 1 },
+    "reports": ["The free plan allows 60 requests a minute"]
+  }
+}

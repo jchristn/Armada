@@ -20,6 +20,8 @@ namespace Armada.Core.Services
         #region Private-Members
 
         private readonly string _Header = "[StageSubmissionService] ";
+        private const int _LaunchLooks = 60;
+        private const int _LaunchLookMs = 50;
         private readonly DatabaseDriver _Database;
         private readonly LoggingModule _Logging;
         private readonly int _MaxHierarchyDepth;
@@ -99,7 +101,7 @@ namespace Armada.Core.Services
             {
                 TenantId = mission.TenantId,
                 MissionId = mission.Id,
-                AttemptId = HandoffArtifact.AttemptIdFor(mission.Id, mission.StartedUtc),
+                AttemptId = HandoffArtifact.AttemptIdFor(mission.Id, await LaunchedAsync(mission, token).ConfigureAwait(false)),
                 EmployeeName = String.IsNullOrWhiteSpace(mission.EmployeeName) ? LegacyPersonaDuties.Worker : LegacyPersonaDuties.NormalizeName(mission.EmployeeName),
                 EmployeeId = mission.EmployeeId,
                 Kind = kind,
@@ -162,6 +164,21 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // The launcher records the launch after the captain's process has started, so a fast captain can submit first. Stored
+        // under an attempt that never started, its submission would be lost, and the stage would run again for nothing.
+        private async Task<DateTime?> LaunchedAsync(Mission mission, CancellationToken token)
+        {
+            if (mission.StartedUtc != null || mission.Status != MissionStatusEnum.Assigned) return mission.StartedUtc;
+            for (int look = 0; look < _LaunchLooks; look++)
+            {
+                Mission? current = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
+                if (current == null || current.StartedUtc != null || current.Status != MissionStatusEnum.Assigned) return current?.StartedUtc;
+                await Task.Delay(_LaunchLookMs, token).ConfigureAwait(false);
+            }
+
+            return null;
+        }
 
         private void LogConflict(Mission mission, StageSubmissionEnvelope submission)
         {

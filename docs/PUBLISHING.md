@@ -130,7 +130,8 @@ grant covers the registry; the release holds the publish intent; the key is ther
 The stage has no source tree. Its directory holds the verified files and one script for each push, with a home directory of
 its own. The key is in no file, and no other secret the employee holds is handed over. The stage also
 loses every variable of the host that looks like a credential, except those its own harness signs in with. A request to run anything else is refused, also one that only reads, and so is a script or a package that changed; the
-brief is therefore in the prompt. npm gets a prerelease with `--tag next`, so that `latest` stays. With
+brief is therefore in the prompt. npm gets a prerelease with `--tag next`, so that `latest` stays,
+and a GitHub release of a prerelease version is marked as a prerelease. With
 `--brokered true`, or a brokered grant, the agent never has the key: it calls `publish_package`, and Armada pushes. Choose that
 where you can.
 
@@ -249,6 +250,8 @@ theirs, in dependency order. They run in batches no wider than the fan-out width
 
 - **One root.** Every update is a lineage caused by the release, so the whole propagation counts on the release's root and one
   freeze of that root holds it.
+- **A prerelease counts.** Dependents get update work from a prerelease version such as `1.1.0-rc.1` too. Nothing ships by that: each
+  update waits for its review, and a dependent that should stay on the stable version closes it.
 - **An update is not a release.** It changes the dependency and opens the change for review. A dependent ships only when a person
   approved that vessel, at that version, after the update started and for this work. An earlier approval does not count, and a run of an
   update cannot mark a release shipped.

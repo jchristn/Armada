@@ -50,7 +50,7 @@ namespace Armada.Core.Services.Organization
                 document.Error("", "Only names " + name + ", which the manifest does not hold.");
             List<Skill> skills = (await _Database.Skills.EnumerateAllAsync(new SkillQuery { TenantId = context.TenantId, MaxResults = CollectionLimits.MaxPageSize }, token).ConfigureAwait(false))
                 .Where(s => ScopedVisibility.CanView(caller, s.Scope, s.TenantId, s.UserId)).ToList();
-            await CheckReferencesAsync(document, manifest, context, skills, token).ConfigureAwait(false);
+            await CheckReferencesAsync(document, manifest, context, token).ConfigureAwait(false);
             if (!document.Valid) return new List<ManifestPlannedStep>();
 
             List<ManifestPlannedStep> templates = new List<ManifestPlannedStep>();
@@ -104,7 +104,7 @@ namespace Armada.Core.Services.Organization
 
                 if (!entry.Retired && (existing == null || existing.Status != EmployeeStatusEnum.Retired))
                 {
-                    await PlanDirectoryAsync(document, entry, existing, path, line, skills, directory, token).ConfigureAwait(false);
+                    await PlanDirectoryAsync(document, entry, existing, path, line, skills, checklist, directory, token).ConfigureAwait(false);
                     await _Work.PlanAsync(document, entry, existing, path, context, directory, token).ConfigureAwait(false);
                 }
 
@@ -145,7 +145,7 @@ namespace Armada.Core.Services.Organization
             }
         }
 
-        private async Task CheckReferencesAsync(ManifestDocument document, OrganizationManifest manifest, ManifestContext context, List<Skill> skills, CancellationToken token)
+        private async Task CheckReferencesAsync(ManifestDocument document, OrganizationManifest manifest, ManifestContext context, CancellationToken token)
         {
             HashSet<string> inFile = new HashSet<string>(manifest.Employees.Select(e => e.Name), StringComparer.OrdinalIgnoreCase);
             HashSet<string> handles = new HashSet<string>(StringComparer.Ordinal);
@@ -160,7 +160,7 @@ namespace Armada.Core.Services.Organization
                     else FillFromTemplate(entry, template);
                 }
 
-                CheckDirectoryFields(document, entry, path, context, skills, handles);
+                CheckDirectoryFields(document, entry, path, context, handles);
                 ManifestWorkPlanner.CheckFields(document, entry, path, context);
                 if (!String.IsNullOrWhiteSpace(entry.Manager) && !inFile.Contains(entry.Manager))
                 {
@@ -187,8 +187,8 @@ namespace Armada.Core.Services.Organization
             }
         }
 
-        // The handle, skills and card of an entry: a handle has its shape and is free, each skill exists, each card field is known.
-        private static void CheckDirectoryFields(ManifestDocument document, ManifestEmployee entry, string path, ManifestContext context, List<Skill> skills, HashSet<string> handles)
+        // The handle, skills and card of an entry: a handle has its shape and is free, each card field is known.
+        private static void CheckDirectoryFields(ManifestDocument document, ManifestEmployee entry, string path, ManifestContext context, HashSet<string> handles)
         {
             Employee? existing = context.Employee(entry.Name);
             if (!String.IsNullOrWhiteSpace(entry.Handle))
@@ -204,8 +204,6 @@ namespace Armada.Core.Services.Organization
 
             if (entry.Skills.Count > EmployeeSkillsRequest.MaxSkills) document.Error(path + ".skills", "An employee has at most " + EmployeeSkillsRequest.MaxSkills + " skills.");
             if (entry.Authority.Count > OrganizationManifest.MaxAuthorityAsks) document.Error(path + ".authority", "An employee asks for at most " + OrganizationManifest.MaxAuthorityAsks + " authority items.");
-            foreach (string reference in entry.Skills.Where(r => FindSkill(skills, r) == null))
-                document.Error(path + ".skills", "Skill " + reference + " does not exist on this Admiral, or you may not see it. Create it first, or leave it out.");
             foreach (string key in entry.Card.Keys.Where(k => !ManifestCardFields.IsKnown(k)))
                 document.Error(path + ".card." + key, "An Agent Card has no field " + key + ". The fields are " + String.Join(", ", ManifestCardFields.Names) + ".");
         }
@@ -217,13 +215,29 @@ namespace Armada.Core.Services.Organization
                 ?? skills.FirstOrDefault(s => String.Equals(s.Name, wanted, StringComparison.OrdinalIgnoreCase));
         }
 
-        // The skills and the card of an entry, each one step when it changes what the employee has.
-        private async Task PlanDirectoryAsync(ManifestDocument document, ManifestEmployee entry, Employee? existing, string path, int line, List<Skill> skills, List<ManifestPlannedStep> directory, CancellationToken token)
+        // The skills and the card of an entry, each one step when it changes what the employee has. A skill this Admiral does not
+        // have goes on the checklist, as a captain does, and then nothing the employee has is taken away, since the file may mean it.
+        private async Task PlanDirectoryAsync(ManifestDocument document, ManifestEmployee entry, Employee? existing, string path, int line, List<Skill> skills, ManifestChecklistBuilder checklist, List<ManifestPlannedStep> directory, CancellationToken token)
         {
             if (document.Has(path + ".skills") && (existing != null || entry.Skills.Count > 0))
             {
-                List<string> wanted = entry.Skills.Select(r => FindSkill(skills, r)!.Id).Distinct(StringComparer.Ordinal).ToList();
                 List<string> held = existing == null ? new List<string>() : await _Database.EmployeeSkills.ReadSkillIdsAsync(existing.Id, token).ConfigureAwait(false);
+                List<string> wanted = new List<string>();
+                bool missing = false;
+                foreach (string reference in entry.Skills)
+                {
+                    Skill? skill = FindSkill(skills, reference);
+                    if (skill != null)
+                    {
+                        wanted.Add(skill.Id);
+                        continue;
+                    }
+
+                    missing = true;
+                    checklist.Skill(reference, entry.Name);
+                }
+
+                wanted = (missing ? held.Concat(wanted) : wanted).Distinct(StringComparer.Ordinal).ToList();
                 if (!new HashSet<string>(held, StringComparer.Ordinal).SetEquals(wanted))
                 {
                     ManifestStep step = Step(ManifestStepKindEnum.SetSkills, entry, existing, line);
@@ -345,7 +359,7 @@ namespace Armada.Core.Services.Organization
                 HasOffice = entry.Executive,
                 Duties = duties,
                 Handle = String.IsNullOrWhiteSpace(entry.Handle) ? null : entry.Handle.Trim(),
-                PromptTemplateName = templateName ?? DutyCatalog.For(duties[0]).PromptTemplateName ?? DutyCatalog.For(DutyEnum.General).PromptTemplateName!
+                PromptTemplateName = templateName ?? DutyCatalog.For(duties[0]).PromptTemplateName ?? DutyCatalog.For(DutyEnum.Build).PromptTemplateName!
             };
             ManifestPlannedStep planned = new ManifestPlannedStep(step, entry) { Draft = draft, ManagerName = String.IsNullOrWhiteSpace(entry.Manager) ? null : entry.Manager.Trim() };
             try
