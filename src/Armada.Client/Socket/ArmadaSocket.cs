@@ -3,6 +3,7 @@ namespace Armada.Client.Socket
     using System;
     using System.Collections.Concurrent;
     using System.Collections.Generic;
+    using System.Diagnostics;
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
@@ -12,8 +13,8 @@ namespace Armada.Client.Socket
     /// <summary>
     /// The Armada WebSocket connection. The credential travels as a subprotocol and the contract version as a header (see
     /// <see cref="ArmadaSocketHandshake"/>); on open it sends <c>{ Route: "subscribe" }</c>; dropped connections reconnect
-    /// with exponential backoff (1 s doubling to a 30 s cap, plus or minus 20 percent jitter) that resets once a
-    /// connection opens; every open after the first raises <see cref="Reconnected"/> and increments
+    /// after growing pauses (up to 2 s, doubling to 30 s, each drawn from its upper half so that clients do not return
+    /// together), which start over once a connection stayed open for 30 s; every open after the first raises <see cref="Reconnected"/> and increments
     /// <see cref="ReconnectCount"/>. <see cref="CommandAsync{T}"/> runs a command and returns its typed result.
     /// Events are raised on a background thread; UI consumers must marshal (the TUI's EventPump posts to the loop).
     /// Thread-safe.
@@ -23,14 +24,19 @@ namespace Armada.Client.Socket
         #region Public-Members
 
         /// <summary>
-        /// First reconnect delay in milliseconds (1000).
+        /// Longest first reconnect delay in milliseconds (2000).
         /// </summary>
-        public const int ReconnectBaseMs = 1000;
+        public const int ReconnectBaseMs = 2000;
 
         /// <summary>
         /// Maximum reconnect delay in milliseconds (30000).
         /// </summary>
         public const int ReconnectMaxMs = 30000;
+
+        /// <summary>
+        /// How long a connection stays open, in milliseconds (30000), before the reconnect delays start over.
+        /// </summary>
+        public const int ReconnectStableMs = 30000;
 
         /// <summary>
         /// Raised for every parsed message.
@@ -70,7 +76,7 @@ namespace Armada.Client.Socket
         }
 
         /// <summary>
-        /// Consecutive failed attempts since the last successful open (drives the backoff).
+        /// Attempts since the last connection that stayed open for <see cref="ReconnectStableMs"/> (drives the backoff).
         /// </summary>
         public int FailedAttempts
         {
@@ -127,8 +133,8 @@ namespace Armada.Client.Socket
         #region Public-Methods
 
         /// <summary>
-        /// The dashboard's reconnect delay for an attempt: <c>min(30000, 1000 * 2^attempt)</c> scaled by a jitter factor
-        /// in [0.8, 1.2), capped at 30000.
+        /// The reconnect delay for an attempt, the same as the dashboard's: <c>min(30000, 2000 * 2^attempt)</c> scaled by a
+        /// factor in [0.5, 1).
         /// </summary>
         /// <param name="attempt">Zero-based attempt; clamped to 0..10.</param>
         /// <param name="random">Jitter source value in [0, 1).</param>
@@ -137,8 +143,7 @@ namespace Armada.Client.Socket
         {
             int safeAttempt = Math.Max(0, Math.Min(attempt, 10));
             double raw = Math.Min(ReconnectMaxMs, ReconnectBaseMs * Math.Pow(2, safeAttempt));
-            double jitter = 0.8 + Math.Clamp(random, 0.0, 1.0) * 0.4;
-            return (int)Math.Round(Math.Min(ReconnectMaxMs, raw * jitter));
+            return (int)Math.Round(raw * (0.5 + Math.Clamp(random, 0.0, 1.0) * 0.5));
         }
 
         /// <summary>
@@ -358,6 +363,7 @@ namespace Armada.Client.Socket
                     : new ClientWebSocketTransport();
                 _Transport = transport;
                 bool opened = false;
+                long openedAt = 0;
                 try
                 {
                     string? sessionToken = _Options.TokenProvider != null ? _Options.TokenProvider() : null;
@@ -370,9 +376,9 @@ namespace Armada.Client.Socket
                     }
 
                     opened = true;
+                    openedAt = Stopwatch.GetTimestamp();
                     bool isReconnect = _Opened;
                     _Opened = true;
-                    Volatile.Write(ref _Attempt, 0);
                     _Mismatch = null;
                     SetConnected(true);
 
@@ -417,6 +423,8 @@ namespace Armada.Client.Socket
 
                 if (token.IsCancellationRequested) break;
 
+                // A connection that is closed soon after it opened does not bring the client back faster.
+                if (opened && Stopwatch.GetElapsedTime(openedAt).TotalMilliseconds >= ReconnectStableMs) Volatile.Write(ref _Attempt, 0);
                 int attempt = Interlocked.Increment(ref _Attempt) - 1;
                 int delay = ReconnectDelayMs(attempt, NextRandom());
                 try

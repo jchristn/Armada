@@ -5,6 +5,7 @@ import queue
 import random
 import ssl
 import threading
+import time
 import uuid
 from collections.abc import Iterator, Mapping
 from concurrent.futures import Future
@@ -26,8 +27,9 @@ from .exceptions import (
     error_of,
 )
 
-RECONNECT_BASE = 1.0
+RECONNECT_BASE = 2.0
 RECONNECT_MAX = 30.0
+RECONNECT_STABLE = 30.0
 MAX_WAITING_EVENTS = 10000
 
 # Errors of the command channel itself have no status. These are the ones REST would give.
@@ -70,9 +72,9 @@ class SocketEvent:
 
 
 def reconnect_delay(attempt: int) -> float:
-    """Seconds before reconnect `attempt` (from 0): 1, 2, 4 and so on up to 30, with 20% of jitter either way."""
-    raw = min(RECONNECT_MAX, RECONNECT_BASE * 2.0 ** max(0, min(attempt, 10)))
-    return min(RECONNECT_MAX, raw * random.uniform(0.8, 1.2))
+    """Seconds before reconnect `attempt` (from 0): from the upper half of 2, 4, 8 and so on up to 30."""
+    longest = min(RECONNECT_MAX, RECONNECT_BASE * 2.0 ** max(0, min(attempt, 10)))
+    return longest * random.uniform(0.5, 1.0)
 
 
 class ArmadaSocket:
@@ -264,9 +266,12 @@ class ArmadaSocket:
         attempt = 0
         while not self._stopping.is_set():
             if current is not None:
-                attempt = 0
+                opened = time.monotonic()
                 self._read(current)
                 current = None
+                # A connection that is closed soon after it opened does not bring the client back faster.
+                if time.monotonic() - opened >= RECONNECT_STABLE:
+                    attempt = 0
             if self._stopping.wait(reconnect_delay(attempt)):
                 break
             attempt += 1

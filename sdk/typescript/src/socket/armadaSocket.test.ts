@@ -22,6 +22,7 @@ function harness(token: { value: string | null }) {
   const timers: Array<{ fn: () => void; ms: number; cancelled: boolean }> = [];
   const messages: unknown[] = [];
   const status: boolean[] = [];
+  const clock = { now: 0 };
   let reconnects = 0;
   const socket = new ArmadaSocket({
     url: () => buildSocketUrl({ protocol: 'https:', host: 'armada.example:7890' }, token.value),
@@ -31,9 +32,10 @@ function harness(token: { value: string | null }) {
     onReconnected: () => { reconnects += 1; },
     schedule: (fn, ms) => { const timer = { fn, ms, cancelled: false }; timers.push(timer); return timer; },
     cancel: (handle) => { (handle as { cancelled: boolean }).cancelled = true; },
-    random: () => 0.5,
+    random: () => 1,
+    now: () => clock.now,
   });
-  return { socket, sockets, timers, messages, status, reconnects: () => reconnects };
+  return { socket, clock, sockets, timers, messages, status, reconnects: () => reconnects };
 }
 
 describe('buildSocketUrl', () => {
@@ -49,11 +51,17 @@ describe('buildSocketUrl', () => {
 
 describe('reconnectDelay', () => {
   it('grows exponentially and caps', () => {
-    const mid = () => 0.5;
-    expect(reconnectDelay(0, mid)).toBe(1000);
-    expect(reconnectDelay(1, mid)).toBe(2000);
-    expect(reconnectDelay(3, mid)).toBe(8000);
-    expect(reconnectDelay(20, mid)).toBe(RECONNECT_MAX_MS);
+    const longest = () => 1;
+    expect(reconnectDelay(0, longest)).toBe(2000);
+    expect(reconnectDelay(1, longest)).toBe(4000);
+    expect(reconnectDelay(3, longest)).toBe(16000);
+    expect(reconnectDelay(20, longest)).toBe(RECONNECT_MAX_MS);
+  });
+
+  it('spreads clients over half of the pause, at the cap as well', () => {
+    expect(reconnectDelay(0, () => 0)).toBe(1000);
+    expect(reconnectDelay(20, () => 0)).toBe(RECONNECT_MAX_MS / 2);
+    expect(reconnectDelay(20, () => 0.9)).toBeLessThan(RECONNECT_MAX_MS);
   });
 });
 
@@ -77,12 +85,12 @@ describe('ArmadaSocket', () => {
     h.sockets[0].open();
     h.sockets[0].drop();
     expect(h.status).toEqual([true, false]);
-    expect(h.timers[0].ms).toBe(1000);
+    expect(h.timers[0].ms).toBe(2000);
 
     // First retry fails before opening: the next delay doubles.
     h.timers[0].fn();
     h.sockets[1].drop();
-    expect(h.timers[1].ms).toBe(2000);
+    expect(h.timers[1].ms).toBe(4000);
 
     token.value = 'tok_2';
     h.timers[1].fn();
@@ -91,9 +99,17 @@ describe('ArmadaSocket', () => {
     h.sockets[2].open();
     expect(h.reconnects()).toBe(1);
 
-    // Backoff resets after a successful open.
+    // An Admiral that closes the socket soon after it opened does not bring the client back faster.
+    h.clock.now += 1000;
     h.sockets[2].drop();
-    expect(h.timers[2].ms).toBe(1000);
+    expect(h.timers[2].ms).toBe(8000);
+
+    // The pauses start over once a connection lasted.
+    h.timers[2].fn();
+    h.sockets[3].open();
+    h.clock.now += 30000;
+    h.sockets[3].drop();
+    expect(h.timers[3].ms).toBe(2000);
   });
 
   it('stops cleanly: closes the socket and cancels a pending reconnect', () => {

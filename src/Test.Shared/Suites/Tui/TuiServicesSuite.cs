@@ -119,6 +119,12 @@ namespace Test.Shared.Suites.Tui
                 AssertTrue(DrainUntil(dispatcher, () => coalesced >= 2, 10000), "the next window's refresh arrived");
                 AssertEqual(20, each, "prefix filter");
                 AssertEqual(2, coalesced, "next window fires again");
+                int reconnects = 0;
+                pump.Reconnected += (s, e) => reconnects++;
+                pump.InjectReconnect();
+                AssertTrue(DrainUntil(dispatcher, () => coalesced >= 3, 10000), "a reconnect reads again what its missed events would have refreshed");
+                AssertEqual(1, reconnects, "the reconnect is reported");
+                AssertEqual(20, each, "no event is made up");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "refresh_service", "Auto-refresh intervals, pause, and F5", () =>
@@ -322,11 +328,11 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "socket_backoff_and_url", "Socket backoff is 1-30 s with jitter; the URL carries no token", () =>
             {
-                AssertEqual(800, ArmadaSocket.ReconnectDelayMs(0, 0.0), "1s minus 20%");
-                AssertEqual(1200, ArmadaSocket.ReconnectDelayMs(0, 1.0), "1s plus 20%");
-                AssertEqual(4000, ArmadaSocket.ReconnectDelayMs(2, 0.5), "doubling");
+                AssertEqual(1000, ArmadaSocket.ReconnectDelayMs(0, 0.0), "half of 2 s");
+                AssertEqual(2000, ArmadaSocket.ReconnectDelayMs(0, 1.0), "2 s");
+                AssertEqual(6000, ArmadaSocket.ReconnectDelayMs(2, 0.5), "doubling");
                 AssertEqual(30000, ArmadaSocket.ReconnectDelayMs(10, 1.0), "capped");
-                AssertEqual(30000, ArmadaSocket.ReconnectDelayMs(99, 0.5), "clamped attempt");
+                AssertEqual(15000, ArmadaSocket.ReconnectDelayMs(99, 0.0), "clients stay spread at the cap");
                 AssertEqual("ws://127.0.0.1:7890/ws", ArmadaSocket.BuildSocketUri("http://127.0.0.1:7890/").ToString(), "ws url");
                 AssertEqual("wss://h.example/ws", ArmadaSocket.BuildSocketUri("https://h.example").ToString(), "wss url");
                 AssertEqual("wss://h.example/armada/ws", ArmadaSocket.BuildSocketUri("https://h.example/armada/").ToString(), "a path prefix is kept");
@@ -370,7 +376,8 @@ namespace Test.Shared.Suites.Tui
             {
                 int attempt = 0;
                 ArmadaSocketOptions options = new ArmadaSocketOptions("http://127.0.0.1:7890", () => "tok_1");
-                options.Delay = (ms, ct) => Task.CompletedTask;
+                List<int> pauses = new List<int>();
+                options.Delay = (ms, ct) => { lock (pauses) pauses.Add(ms); return Task.CompletedTask; };
                 options.TransportFactory = () =>
                 {
                     int n = Interlocked.Increment(ref attempt);
@@ -387,6 +394,7 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(SpinWait.SpinUntil(() => socket.ReconnectCount >= 2, 5000), "reconnected twice");
                     await socket.StopAsync();
                     AssertTrue(reconnected >= 2, "event");
+                    lock (pauses) AssertTrue(pauses[0] <= 2000 && pauses[1] >= 2000 && pauses[2] >= 4000, "connections closed at once keep the pauses growing: " + String.Join(", ", pauses.Take(3)));
                     lock (deltas) AssertTrue(deltas.Count >= 2 && deltas.All(d => d == "Hi"), "typed payloads");
                     AssertTrue(FakeSocketTransport.Sent.Any(t => JsonHelper.Deserialize<SocketRouteFrame>(t).Route == "subscribe"), "subscribe sent");
                     AssertTrue(FakeSocketTransport.Connected.Any(h => h.Uri.Query == "" && h.Subprotocols.Contains("armada-token.dG9rXzE")), "the token travels as a subprotocol, not in the URL");

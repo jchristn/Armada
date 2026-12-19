@@ -274,9 +274,14 @@ All sockets were in one Python process, whose own reading is part of the number.
 | 100 | 1.0 / 1.2 | 1.3 | 1.0 / 1.3 | 2.0 |
 | 500 | 3.3 / 4.1 | 4.5 | 5.5 / 13.3 | 30.0 |
 
-A socket with 64 unread events is closed, and its client connects again and reads the state anew. 200 standing orders that fall
-due together send about 250 events, and 500 sockets took them without a loss. In the first 15 seconds after the start of a seeded
-Admiral about 800 events a second went to every socket, and all 500 were closed.
+Events wait for a socket that reads slowly, and only the newest state of a record is kept
+([When a client falls behind](WEBSOCKET_API.md#when-a-client-falls-behind)). In the first ten seconds after the start of a seeded
+Admiral about 1,000 events a second go to every socket. 500 sockets, read by five processes, took about 7,400 events each. None was
+closed, each had all 3,413 messages, and all ended with the same state of the 300 conversations (load 11 to 38, longest delay 0.1 s).
+
+Before, a socket with 64 unread events was closed. With one process that read all 500 sockets, and so fell behind, that closed all
+500. Now 178 to 357 of them were closed in the same test, none by the Admiral's own limits: macOS, which held both ends of the
+connections, ran out of memory for them.
 
 ### Insights rollup
 
@@ -303,6 +308,10 @@ were 1.6 to 1.9 s, 1.5 to 2.7 s, and 52 to 137 ms.
 Admission takes many small queries, each under a tenth of a millisecond in the database. On PostgreSQL each is also a round trip
 to the server, here into a container.
 
+An assignment now takes half the statements (see below), 41 instead of 90. Four runs each on PostgreSQL, taken in turn at loads of 8 to 36, gave
+medians of 154, 177, 221 and 588 ms before and 29, 158, 218 and 285 ms after. The runs differ more than the change does, so this shows no
+shorter wait for certain.
+
 `benchmarks/run-dispatch-queries.sh` counts statements on PostgreSQL 16 while 50 missions wait for one busy captain. A pass of the
 dispatcher with the health check around it came every ten seconds and took 80 statements, none of them once per waiting mission.
 In the minute the Admiral ran 1,051 statements, against 475 in 1.8.0. Six passes make 480 of them; the rest belong to the loops of wakes,
@@ -325,8 +334,13 @@ Reads that grew with the data, or were made more than once:
 - A pass of the wake scheduler read eight rows for each waiting wake while the tenant's limit of running wakes was reached. It
   now stops at the first.
 
-Still open: with ten captains, each mission of the latency benchmark read model profiles about 15 times and the missions of a
-captain about 12 times on its way. A full organization tree is 400 KB.
+- A mission that is created is assigned at once, outside a pass of the dispatcher, and that assignment read every captain, the
+  running turns and each captain's model profile again for every check. It now reads them once, the profiles in one query. Under the capacity lock it
+  still reads the captains and counts anew before it claims. From the insert of a mission to its claim PostgreSQL ran 41
+  statements (median of 25 missions, ten captains) where it ran 90.
+
+Still open: the missions of a captain are read about 12 times on the way of each mission of the latency benchmark, after its
+admission. A full organization tree is 400 KB.
 
 ## Not egregious yet, worth doing
 

@@ -77,7 +77,7 @@ describe('socket lifecycle', () => {
       await render(<SocketProvider serverUrl="http://h:1" token="t" factory={factory}><Probe /></SocketProvider>);
       await act(async () => { sockets[0].open(); sockets[0].drop(); });
       expect(sockets).toHaveLength(1);
-      await act(async () => { jest.advanceTimersByTime(1300); });
+      await act(async () => { jest.advanceTimersByTime(2000); });
       await waitFor(() => expect(sockets).toHaveLength(2));
     } finally {
       jest.useRealTimers();
