@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { listVessels, listPipelines, listCaptains, createVoyage, getVesselReadiness } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import { listWorkingEmployees } from '../lib/employees';
-import type { Vessel, Pipeline, SelectedPlaybook, VesselReadinessResult, Captain, Employee, MissionMode } from 'armada-ai-client/types/models';
+import type { Vessel, Pipeline, SelectedPlaybook, VesselReadinessResult, Captain, Employee, MissionMode, PlanFitReport, WorkspaceKind } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import PlaybookSelector from '../components/shared/PlaybookSelector';
@@ -17,6 +17,10 @@ import CaptainPicker from '../components/shared/CaptainPicker';
 import FallbackTierSelect from '../components/shared/FallbackTierSelect';
 import CaptainTargetPicker from '../components/targets/CaptainTargetPicker';
 import { buildCaptainTarget, emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '../lib/captainTarget';
+import { refusedPlanReport } from '../lib/planReview';
+import WorkspaceKindChoice from '../components/dispatch/WorkspaceKindChoice';
+import FreeDispatchForm from '../components/dispatch/FreeDispatchForm';
+import PlanSlices from '../components/plans/PlanSlices';
 import { sortByName } from '../lib/sortByName';
 import {
   buildDispatchVoyageRequest,
@@ -50,6 +54,9 @@ export default function Dispatch() {
   const [targetDraft, setTargetDraft] = useState<CaptainTargetDraft>(emptyTargetDraft());
   const [targetTried, setTargetTried] = useState(false);
 
+  const [kind, setKind] = useState<WorkspaceKind>('Dock');
+  const [composed, setComposed] = useState<DispatchPrefillState['composedPipeline']>(undefined);
+  const [refused, setRefused] = useState<PlanFitReport | null>(null);
   const [vesselId, setVesselId] = useState('');
   const [objectiveId, setObjectiveId] = useState('');
   const [prompt, setPrompt] = useState('');
@@ -78,7 +85,8 @@ export default function Dispatch() {
   }, []);
 
   // The distinct employees (steps) of the selected pipeline, in stage order, de-duplicated.
-  const selectedPipelineObj = pipelines.find((p) => p.name === selectedPipeline) ?? null;
+  const usesComposed = !!composed && selectedPipeline === composed.name;
+  const selectedPipelineObj = usesComposed ? composed : pipelines.find((p) => p.name === selectedPipeline) ?? null;
   const stepEmployees: string[] = pipelineStepEmployees(selectedPipelineObj);
 
   // With a specific pipeline, offer a captain per step. With "Inherit" (no explicit pipeline) the resolved
@@ -100,6 +108,7 @@ export default function Dispatch() {
 
     if (prefill.vesselId) setVesselId(prefill.vesselId);
     if (prefill.pipelineName) setSelectedPipeline(prefill.pipelineName);
+    if (prefill.composedPipeline) { setComposed(prefill.composedPipeline); setSelectedPipeline(prefill.composedPipeline.name); }
     if (prefill.prompt) setPrompt(prefill.prompt);
     if (prefill.selectedPlaybooks?.length) setSelectedPlaybooks(prefill.selectedPlaybooks);
     if (prefill.voyageTitle) setVoyageTitle(prefill.voyageTitle);
@@ -154,6 +163,7 @@ export default function Dispatch() {
 
     setDispatching(true);
     setResult(null);
+    setRefused(null);
     try {
       const request = buildDispatchVoyageRequest({
         vesselId,
@@ -162,6 +172,7 @@ export default function Dispatch() {
         voyageTitle,
         objectiveId,
         pipeline: selectedPipeline,
+        pipelineId: usesComposed ? composed?.id : undefined,
         selectedPlaybooks,
         stepAssignments,
         multiTaskTitle: t('Multi-task voyage'),
@@ -185,6 +196,7 @@ export default function Dispatch() {
         navigate(`/voyages/${voyage.id}`, { state: { dispatchWarnings: warnings } });
       }, 1500);
     } catch (e: unknown) {
+      setRefused(refusedPlanReport(e));
       const msg = e instanceof Error ? e.message : t('Unknown error');
       setResult({ ok: false, message: t('Failed: {{message}}', { message: msg }) });
     } finally {
@@ -196,7 +208,7 @@ export default function Dispatch() {
     <div>
       <PageHeader
         title={t('Dispatch')}
-        subtitle={t('Describe the work you want Armada to dispatch through the selected vessel and pipeline.')}
+        subtitle={kind === 'Dock' ? t('Describe the work you want Armada to dispatch through the selected vessel and pipeline.') : t('Describe the work. It needs no vessel, and nothing has to land.')}
       />
 
       <div className="card" style={{ marginBottom: '1rem' }}>
@@ -212,6 +224,10 @@ export default function Dispatch() {
             </div>
           )}
 
+          <WorkspaceKindChoice value={kind} onChange={(next) => { setKind(next); setResult(null); setRefused(null); }} disabled={dispatching} />
+
+          {kind !== 'Dock' ? <FreeDispatchForm key={kind} kind={kind} employees={employees} captains={captains} prompt={prompt} onPrompt={setPrompt} title={voyageTitle} onTitle={setVoyageTitle} /> : (
+          <>
           {vesselId && (
             <ReadinessPanel
               title={t('Vessel Readiness')}
@@ -254,6 +270,7 @@ export default function Dispatch() {
                 onChange={(e) => setSelectedPipeline(e.target.value)}
               >
                 <option value="">{t('Inherit (vessel, then fleet, then WorkerOnly)')}</option>
+                {composed && <option value={composed.name}>{t('The one you just put together')} ({composed.stages.map((s) => s.employeeName).join(' -> ')})</option>}
                 {pipelines.map((p) => (
                   <option key={p.id} value={p.name}>
                     {p.name} ({p.stages.map((s) => s.employeeName).join(' -> ')})
@@ -401,6 +418,9 @@ Armada will dispatch this request as a voyage on the selected vessel.`)}
             <div className={`alert ${result.ok ? 'alert-success' : 'alert-error'}`}>
               {result.message}
             </div>
+          )}
+          {refused && <PlanSlices report={refused} captainName={(captainId) => captains.find((captain) => captain.id === captainId)?.name} />}
+          </>
           )}
         </div>
       </div>

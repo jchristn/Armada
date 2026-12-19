@@ -49,6 +49,11 @@ import AssignmentBlockerCard from '../components/missions/AssignmentBlockerCard'
 import MissionWaitsCard from '../components/missions/MissionWaitsCard';
 import MissionAttemptsCard from '../components/missions/MissionAttemptsCard';
 import MissionSubmissionsCard from '../components/missions/MissionSubmissionsCard';
+import MissionAssignmentCard from '../components/missions/MissionAssignmentCard';
+import PlanReviewPanel from '../components/plans/PlanReviewPanel';
+import ArtifactsCard from '../components/artifacts/ArtifactsCard';
+import MissionScratchLink from '../components/workspace/MissionScratchLink';
+import { usesRepository, WORKSPACE_KIND_HELP_TEXT, WORKSPACE_KIND_TEXT } from '../lib/workspaceKinds';
 import MissionHierarchyCard from '../components/missions/MissionHierarchyCard';
 import VerificationStatusCard from '../components/missions/VerificationStatusCard';
 import BlackBoxPanel from '../components/blackbox/BlackBoxPanel';
@@ -452,7 +457,11 @@ export default function MissionDetail() {
   if (loading) return <p className="text-dim">{t('Loading...')}</p>;
   if (!mission) return <ErrorModal error={error || t('Mission not found.')} onClose={() => navigate('/missions')} />;
   const landing = missionLandingState(mission, landingPreview);
-  const { canResolveReview, canMarkComplete, showManualMerge, showLand } = landing;
+  // Work with no repository has no diff, no branch and nothing to land.
+  const hasRepository = usesRepository(mission);
+  const { canResolveReview, canMarkComplete } = landing;
+  const showManualMerge = landing.showManualMerge && hasRepository;
+  const showLand = landing.showLand && hasRepository;
   const landLabel = landing.isRetry ? t('Retry Landing') : t('Land');
   const landingPill = { className: landing.pill.tone, label: t(landing.pill.label) };
   // The first preview of this mission is still on its way (a refresh keeps the previous one on screen).
@@ -476,10 +485,10 @@ export default function MissionDetail() {
             {canMarkComplete && (
               <button className="btn btn-sm btn-primary" onClick={handleMarkComplete} title={t('Move this mission from Review to Complete without landing anything. Use it when the work has already been merged.')}>{t('Mark Complete')}</button>
             )}
-            <button className="btn btn-sm" onClick={handleViewDiff} title={t('Show the code changes this mission made, from its worktree or the snapshot saved when it finished.')}>{t('Diff')}</button>
+            {hasRepository && <button className="btn btn-sm" onClick={handleViewDiff} title={t('Show the code changes this mission made, from its worktree or the snapshot saved when it finished.')}>{t('Diff')}</button>}
             <button className="btn btn-sm" onClick={handleViewLog} title={t('Show the captain\'s session log for this mission, newest 200 lines by default.')}>{t('Log')}</button>
             <button className="btn btn-sm" onClick={handleViewInstructions} title={t('Show the instruction file Armada generated for the captain, such as CLAUDE.md or AGENTS.md, including the mission description.')}>{t('Instructions')}</button>
-            {mission.vesselId && (
+            {hasRepository && mission.vesselId && (
               <button className="btn btn-sm" onClick={() => navigate('/delivery?tab=checks', { state: { prefill: { vesselId: mission.vesselId, missionId: mission.id, voyageId: mission.voyageId || null, branchName: mission.branchName || null, commitHash: mission.commitHash || null, label: mission.title } } })} title={t('Open Checks with this mission\'s vessel, branch and commit filled in, to run a build, test or other check against its work.')}>
                 {t('Run Check')}
               </button>
@@ -498,10 +507,10 @@ export default function MissionDetail() {
               ...(canMarkComplete ? [
                 { label: 'Mark Complete', title: 'Move this mission from Review to Complete without landing anything. Use it when the work has already been merged.', onClick: handleMarkComplete },
               ] : []),
-              { label: 'View Diff', title: 'Show the code changes this mission made, from its worktree or the snapshot saved when it finished.', onClick: handleViewDiff },
+              ...(hasRepository ? [{ label: 'View Diff', title: 'Show the code changes this mission made, from its worktree or the snapshot saved when it finished.', onClick: handleViewDiff }] : []),
               { label: 'View Log', title: 'Show the captain\'s session log for this mission, newest 200 lines by default.', onClick: handleViewLog },
               { label: 'View Instructions', title: 'Show the instruction file Armada generated for the captain, such as CLAUDE.md or AGENTS.md, including the mission description.', onClick: handleViewInstructions },
-              ...(mission.vesselId ? [{ label: 'Run Check', title: 'Open Checks with this mission\'s vessel, branch and commit filled in, to run a build, test or other check against its work.', onClick: () => navigate('/delivery?tab=checks', { state: { prefill: { vesselId: mission.vesselId, missionId: mission.id, voyageId: mission.voyageId || null, branchName: mission.branchName || null, commitHash: mission.commitHash || null, label: mission.title } } }) }] : []),
+              ...(hasRepository && mission.vesselId ? [{ label: 'Run Check', title: 'Open Checks with this mission\'s vessel, branch and commit filled in, to run a build, test or other check against its work.', onClick: () => navigate('/delivery?tab=checks', { state: { prefill: { vesselId: mission.vesselId, missionId: mission.id, voyageId: mission.voyageId || null, branchName: mission.branchName || null, commitHash: mission.commitHash || null, label: mission.title } } }) }] : []),
               { label: 'Transition Status', title: 'Move the mission to another status by hand, such as InProgress to Failed. Only valid moves are accepted. Use it to correct a stuck mission.', onClick: () => setShowTransition(true) },
               { label: 'View JSON', title: 'Show the raw mission record as the API returns it.', onClick: () => setJsonData({ open: true, title: t('Mission: {{title}}', { title: mission.title }), data: mission }) },
               { label: 'Restart', title: 'Reset a Failed or Cancelled mission to Pending so it is dispatched again. Clears its captain, branch, pull request and timing.', onClick: handleRestart },
@@ -526,6 +535,9 @@ export default function MissionDetail() {
       {mission.status === 'Pending' && mission.assignmentBlocker && (
         <AssignmentBlockerCard blocker={mission.assignmentBlocker} />
       )}
+      {mission.duty === 'Plan' && <PlanReviewPanel mission={mission} captains={captains} />}
+      <ArtifactsCard of={{ missionId: mission.id }} empty={hasRepository ? undefined : mission.completedUtc ? t('It stored no artifact. Its answer is in the agent output below.') : t('Files it stores appear here.')} />
+      <MissionAssignmentCard missionId={mission.id} revision={mission.lastUpdateUtc} />
       <CaptainSelectionCard missionId={mission.id} status={mission.status} revision={mission.lastUpdateUtc} />
       <MissionWaitsCard missionId={mission.id} revision={mission.lastUpdateUtc} readyUtc={mission.readyUtc} assignedUtc={mission.assignedUtc} />
       <MissionAttemptsCard missionId={mission.id} revision={mission.lastUpdateUtc} />
@@ -543,7 +555,7 @@ export default function MissionDetail() {
         />
       )}
 
-      <div className="card landing-preview-card">
+      {hasRepository && <div className="card landing-preview-card">
         <div className="readiness-panel-header">
           <div>
             <h3 title={t('What would happen if this mission landed now, based on the vessel\'s landing mode, branch protection and check rules. Nothing is merged by viewing it.')}>{t('Landing Preview')}</h3>
@@ -599,7 +611,7 @@ export default function MissionDetail() {
             )}
           </>
         )}
-      </div>
+      </div>}
 
       <DiffViewer
         open={diffModal.open}
@@ -850,12 +862,19 @@ export default function MissionDetail() {
             ? <Link to={`/voyages/${mission.voyageId}`} className="mono">{mission.voyageId}</Link>
             : <span>-</span>}
         </div>
+        {hasRepository ? (
         <div className="detail-field">
           <span className="detail-label" title={t('Repository the mission works in.')}>{t('Vessel')}</span>
           {mission.vesselId
             ? <Link to={`/vessels/${mission.vesselId}`}>{vesselName(mission.vesselId)}</Link>
             : <span>-</span>}
         </div>
+        ) : (
+          <div className="detail-field">
+            <span className="detail-label" title={t(WORKSPACE_KIND_HELP_TEXT[mission.workspaceKind ?? 'None'])}>{t('Works on')}</span>
+            <span>{t(WORKSPACE_KIND_TEXT[mission.workspaceKind ?? 'None'])}{mission.workspaceKind === 'Scratch' && <> <MissionScratchLink missionId={mission.id} revision={mission.lastUpdateUtc} /></>}</span>
+          </div>
+        )}
         <div className="detail-field">
           <span className="detail-label" title={t('Captain this mission asked for. If that captain is busy, dispatch uses another idle captain of the same or higher tier.')}>{t('Preferred Captain')}</span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
@@ -917,6 +936,7 @@ export default function MissionDetail() {
             <span className="text-dim">{t('Work complete -- handed off to the next pipeline stage')}</span>
           </div>
         )}
+        {hasRepository && <>
         <div className="detail-field"><span className="detail-label" title={t('Git branch that holds this mission\'s commits. Its work lands from this branch.')}>{t('Branch Name')}</span><span className="mono">{mission.branchName || '-'}</span></div>
         <div className="detail-field">
           <span className="detail-label" title={t('Git worktree the captain works in for this mission. Released after the mission finishes.')}>{t('Dock')}</span>
@@ -924,7 +944,9 @@ export default function MissionDetail() {
             ? <Link to={`/docks/${mission.dockId}`} className="mono">{mission.dockId}</Link>
             : <span>-</span>}
         </div>
+        </>}
         <div className="detail-field"><span className="detail-label" title={t('Operating system process ID of the agent working this mission, while it runs.')}>{t('Process ID')}</span><span>{mission.processId ?? '-'}</span></div>
+        {hasRepository && <>
         <div className="detail-field">
           <span className="detail-label" title={t('Pull request opened for this mission\'s work, when the vessel lands by pull request.')}>{t('PR URL')}</span>
           {mission.prUrl
@@ -932,6 +954,7 @@ export default function MissionDetail() {
             : <span>-</span>}
         </div>
         <div className="detail-field"><span className="detail-label" title={t('Commit at the head of the mission branch when the mission finished.')}>{t('Commit Hash')}</span><span className="mono">{mission.commitHash || '-'}</span></div>
+        </>}
         <div className="detail-field">
           <span className="detail-label" title={t('When the mission was created.')}>{t('Created')}</span>
           <span title={mission.createdUtc}>

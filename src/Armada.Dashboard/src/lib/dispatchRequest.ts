@@ -42,7 +42,7 @@ export interface DispatchPrefillState {
 export const ALL_STEPS_EMPLOYEE = '*';
 
 /** The distinct employees of a pipeline's stages, in stage order. */
-export function pipelineStepEmployees(pipeline: Pipeline | null | undefined): string[] {
+export function pipelineStepEmployees(pipeline: Pick<Pipeline, 'stages'> | null | undefined): string[] {
   if (!pipeline) return [];
   return Array.from(new Set(pipeline.stages.slice().sort((a, b) => a.order - b.order).map((s) => s.employeeName)));
 }
