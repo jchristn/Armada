@@ -110,7 +110,8 @@ armada release cancel rel_...                  # end it; what was published stay
 
 Prepare, Verify and Publish are the stages of the built-in pipeline `Release`. Edit it like any pipeline to set, for every release, who
 verifies or publishes, a captain target or time limits. An employee that does not hold the stage's duty is passed over, and the one that
-publishes never verifies. A dispatch with this pipeline is refused.
+publishes never verifies. A dispatch with this pipeline is refused. Whoever verifies is given the release notes, and a list of what is in
+each built file with sizes and SHA-256, so that it can compare them with the commit.
 
 `GET` and `PUT /api/v1/vessels/{id}/release-settings` hold the tag pattern, the smoke command and the **version locations**: a file and a
 pattern for each place that names the version. Armada finds the common ones itself. A change to one of them outside a release is
@@ -128,7 +129,8 @@ grant covers the registry; the release holds the publish intent; the key is ther
 
 The stage has no source tree. Its directory holds the verified files and one script for each push, with a home directory of
 its own. The key is in no file, and no other secret the employee holds is handed over. The stage also
-loses every variable of the host that looks like a credential, except those its own harness signs in with. A request to run anything else is refused, and so is a script or a package that changed. With
+loses every variable of the host that looks like a credential, except those its own harness signs in with. A request to run anything else is refused, also one that only reads, and so is a script or a package that changed; the
+brief is therefore in the prompt. npm gets a prerelease with `--tag next`, so that `latest` stays. With
 `--brokered true`, or a brokered grant, the agent never has the key: it calls `publish_package`, and Armada pushes. Choose that
 where you can.
 

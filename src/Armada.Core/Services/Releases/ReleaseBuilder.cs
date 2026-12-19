@@ -24,6 +24,11 @@ namespace Armada.Core.Services.Releases
         /// </summary>
         public const string BranchPrefix = "armada/release/";
 
+        /// <summary>
+        /// Most files of one package that the brief of the Verify stage names.
+        /// </summary>
+        public const int MaxFilesListed = 200;
+
         #endregion
 
         #region Private-Members
@@ -113,6 +118,19 @@ namespace Armada.Core.Services.Releases
                     // The next build makes the directory again, and stops what still runs in it.
                 }
             }
+        }
+
+        /// <summary>
+        /// What a built file holds, for whoever verifies it.
+        /// </summary>
+        /// <param name="artifact">The stored file.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>One line for each file in it, or an empty list when it is no archive.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="artifact"/> is null.</exception>
+        public async Task<List<string>> ContentsAsync(Artifact artifact, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(artifact);
+            return ReleasePackageInspector.Contents(await _Artifacts.ReadBytesAsync(artifact, token).ConfigureAwait(false), MaxFilesListed);
         }
 
         #endregion

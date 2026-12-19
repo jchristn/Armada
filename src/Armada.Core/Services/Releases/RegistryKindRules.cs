@@ -32,8 +32,8 @@ namespace Armada.Core.Services.Releases
             {
                 Kind = RegistryKindEnum.Npm, Name = "npm", KeyVariable = "NPM_TOKEN", KeyPageUrl = "https://www.npmjs.com/settings/~/tokens",
                 WithdrawalAct = "deprecate", Permanence = _Never,
-                PublishCommand = "npm publish \"./{artifact}\" --registry \"{url}\" --ignore-scripts",
-                DryRunCommand = "npm publish \"./{artifact}\" --registry \"{url}\" --ignore-scripts --dry-run",
+                PublishCommand = "npm publish \"./{artifact}\" --registry \"{url}\" --ignore-scripts{npmtag}",
+                DryRunCommand = "npm publish \"./{artifact}\" --registry \"{url}\" --ignore-scripts{npmtag} --dry-run",
                 InstallCommand = "npm install \"{package}@{version}\" --registry \"{url}\" --no-audit --no-fund --ignore-scripts",
                 WithdrawCommand = "npm deprecate \"{package}@{version}\" \"Withdrawn by its publisher\" --registry \"{url}\""
             },
@@ -220,7 +220,9 @@ namespace Armada.Core.Services.Releases
             ArgumentNullException.ThrowIfNull(registry);
             string url = push && !String.IsNullOrWhiteSpace(registry.PublishUrl) ? registry.PublishUrl! : registry.Url;
             if (registry.Kind == RegistryKindEnum.Oci && Uri.TryCreate(url, UriKind.Absolute, out Uri? address) && !address.IsFile) url = address.Authority + address.AbsolutePath.TrimEnd('/');
-            return template.Replace("{version}", Plain(version, "version"), StringComparison.Ordinal).Replace("{package}", Plain(package, "package"), StringComparison.Ordinal)
+            // npm refuses a prerelease without a tag, and under "latest" everyone who names no version would get it.
+            string npmTag = version.Split('+')[0].Contains('-', StringComparison.Ordinal) ? " --tag next" : "";
+            return template.Replace("{npmtag}", npmTag, StringComparison.Ordinal).Replace("{version}", Plain(version, "version"), StringComparison.Ordinal).Replace("{package}", Plain(package, "package"), StringComparison.Ordinal)
                 .Replace("{artifact}", Plain(artifact ?? "", "artifact"), StringComparison.Ordinal).Replace("{url}", Plain(url, "url"), StringComparison.Ordinal);
         }
 

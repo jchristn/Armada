@@ -88,6 +88,10 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(2, inspector.Problems(RegistryKindEnum.Oci, "widgets", "1.2.0", ReleaseFiles.Image("CANARY-SECRET", "amd64", "arm64")).Count, "inside the layers too");
                     AssertEqual(2, inspector.Problems(RegistryKindEnum.Npm, "widgets", "1.2.0", ReleaseFiles.Npm("gadgets", "1.2.1")).Count);
                     AssertTrue(inspector.Problems(RegistryKindEnum.Npm, "widgets", "1.2.0", new byte[] { 1, 2, 3 }).Count > 0, "no package at all");
+                    List<string> held = ReleasePackageInspector.Contents(ReleaseFiles.Npm("widgets", "1.2.0", "x", "a.txt", "b"), 10);
+                    AssertTrue(held.Any(l => l.EndsWith("a.txt`, 1 bytes, SHA-256 " + ReleaseArtifactDigests.Sha256(new byte[] { (byte)'b' }), StringComparison.Ordinal)), String.Join("; ", held));
+                    AssertEqual("and " + (held.Count - 1) + " more", ReleasePackageInspector.Contents(ReleaseFiles.Npm("widgets", "1.2.0", "x", "a.txt", "b"), 1).Last());
+                    AssertEqual(0, ReleasePackageInspector.Contents(new byte[] { 1, 2, 3 }, 10).Count);
                     return Task.CompletedTask;
                 })
             };

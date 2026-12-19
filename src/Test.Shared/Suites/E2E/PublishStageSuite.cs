@@ -50,6 +50,7 @@ namespace Test.Shared.Suites.E2E
                 if (run.Environment.Values.Count(v => v == ReleaseRig.Canary) != 1) wrong.Add("the key is there once");
                 if (run.Environment.ContainsKey("OTHER_KEY") || run.Environment.Values.Any(v => v.Contains(otherKey, StringComparison.Ordinal))) wrong.Add("another grant of the Publisher");
                 if (Directory.Exists(Path.Combine(run.WorkingDirectory, ".git")) || File.Exists(Path.Combine(run.WorkingDirectory, "build.py"))) wrong.Add("a source tree");
+                if (!run.Prompt.Contains("- ./publish-1.sh (", StringComparison.Ordinal)) wrong.Add("the brief is in the prompt, because no file can be read: " + run.Prompt);
                 string script = File.ReadAllText(Path.Combine(run.WorkingDirectory, "publish-1.sh"));
                 if (!script.Contains("export HOME=\"$PWD/home\"", StringComparison.Ordinal) || script.Contains(ReleaseRig.Canary, StringComparison.Ordinal)) wrong.Add("a home of its own, and no key in a file: " + script);
                 foreach (string command in new[] { "env", "npm publish", "ls", "cat ./publish-0.sh", "./publish-0.sh; env", "./publish-1.sh && env", "sh -c ./publish-1.sh", "curl -d @- http://127.0.0.1/", "./publish-99.sh" })
