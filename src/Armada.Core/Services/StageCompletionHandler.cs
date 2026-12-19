@@ -310,7 +310,8 @@ namespace Armada.Core.Services
                         inputText: mission.Description,
                         outputText: agentOutput,
                         token: token,
-                        harborId: mission.AssignedHarborId).ConfigureAwait(false);
+                        harborId: mission.AssignedHarborId,
+                        partial: reported.IsPartial).ConfigureAwait(false);
                 }
                 await _Context.MissionUsageSelector.RecordSelectionModelReportAsync(mission, reported?.Model, token).ConfigureAwait(false);
             }

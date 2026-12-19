@@ -149,9 +149,9 @@ namespace Test.Shared.Suites.Database
                 UpgradeReport? report = await db.UpgradeReports.ReadLatestAsync(ct);
                 AssertNotNull(report, where + "the report");
                 List<UpgradeFinding> found = report!.Detail.Findings.Where(f => f.Kind == UpgradeFindingKindEnum.SystemTenantMoved).ToList();
-                foreach (string subject in new[] { "employee Twin", "employee Judge", "employee Worker", "employee Linter", "pipeline Twin", "prompt template team.notes", "runtime login work", "users", "usage_latest_state" })
+                foreach (string subject in new[] { "employee Twin", "employee Judge", "employee Worker", "built-in employees", "pipeline Twin", "prompt template team.notes", "runtime login work", "users", "usage_latest_state" })
                     AssertEqual(1, found.Count(f => f.Subject == subject), where + subject + " is reported once; found: " + string.Join("; ", found.Select(f => f.Subject)));
-                AssertEqual(UpgradeFindingSeverityEnum.Info, found.Single(f => f.Subject == "employee Linter").Severity, where + "a removed copy needs nothing");
+                AssertEqual(UpgradeFindingSeverityEnum.Info, found.Single(f => f.Subject == "built-in employees").Severity, where + "a removed copy needs nothing");
             }
         }
 

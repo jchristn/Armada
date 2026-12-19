@@ -208,7 +208,9 @@ namespace Armada.Core.Services
                     CorrelationId = handshake.CorrelationId,
                     ProtocolVersion = HarborProtocol.Version,
                     Accepted = false,
-                    Reason = "Harbor ID is registered to a different identity."
+                    Reason = String.IsNullOrEmpty(userId)
+                        ? "This Harbor belongs to an account. Choose Pair This Harbor in Settings, General."
+                        : "Harbor ID is registered to a different identity."
                 };
             }
             catch (TenantLimitExceededException ex)

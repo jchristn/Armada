@@ -10,8 +10,9 @@ namespace Armada.DemoSeed.Organization
     using Armada.Core.Models;
 
     /// <summary>
-    /// Lets the running Admiral do the last part of the story itself, with the stand-ins: a release that waits for its version, and a
-    /// hire that waits for an answer. Both are real work of this Admiral, so answering them continues them.
+    /// Lets the running Admiral do the last part of the story itself, with the stand-ins: a release that waits for its version, a
+    /// hire that waits for an answer, and an executive that looks at something again a few minutes later. All are real work of this
+    /// Admiral, so answering them continues them.
     /// </summary>
     public sealed class LiveStory
     {
@@ -66,6 +67,10 @@ namespace Armada.DemoSeed.Organization
             }
 
             if (run.State != ReleaseRunStateEnum.WaitingForPerson) throw new InvalidOperationException("The release of the design kit is " + run.State + ": " + run.Message);
+
+            // Last, so that whoever opens the dashboard now still sees it wait.
+            Conversation later = (await person.Conversations.CreateAsync(new ConversationCreateRequest { EmployeeId = executive.Id, Title = "Is anybody on issue 7?" }).ConfigureAwait(false))!;
+            await person.Conversations.SendMessageAsync(later.Id, "Please look at issue 7 again in 5 minutes and tell me whether anybody works on it.").ConfigureAwait(false);
         }
 
         private async Task<ArmadaClient> SignInAsync()

@@ -443,7 +443,7 @@ namespace Armada.Server.Routes
                     if (!existing.VerifyPassword(userRequest.CurrentPassword))
                     {
                         req.Http.Response.StatusCode = 403;
-                        return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "CurrentPassword is incorrect" };
+                        return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Current password is incorrect." };
                     }
                 }
                 if (!ctx.IsAdmin)

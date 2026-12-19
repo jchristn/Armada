@@ -4,7 +4,7 @@ import { enumerateWakes } from 'armada-ai-client';
 import type { Employee, PageParams, Wake } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
-import { oneTimeWakeAsker, oneTimeWakeNote, wakeHref } from '../../lib/standingOrders';
+import { oneTimeWakeAsker, oneTimeWakeNote, wakeHref, wakeMoment } from '../../lib/standingOrders';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import { useServerTable } from '../../lib/useServerTable';
 import { useUserNames } from '../../lib/useUserNames';
@@ -38,7 +38,7 @@ export default function OneTimeWakeList({ employee }: { employee?: Pick<Employee
   useLiveRefresh(['wake.'], reload);
 
   const columns: DataTableColumn<Wake>[] = [
-    { key: 'when', label: t('When'), required: true, cellClassName: 'cell-nowrap', cellTitle: (row) => formatDateTime(row.startedUtc ?? row.dueUtc), render: (row) => <Link to={wakeHref(row.id)} onClick={(event) => event.stopPropagation()}>{formatRelativeTime(row.startedUtc ?? row.dueUtc)}</Link> },
+    { key: 'when', label: t('When'), required: true, cellClassName: 'cell-nowrap', cellTitle: (row) => formatDateTime(wakeMoment(row)), render: (row) => <Link to={wakeHref(row.id)} onClick={(event) => event.stopPropagation()}>{formatRelativeTime(wakeMoment(row))}</Link> },
     ...(employee ? [] : [{ key: 'employee', label: t('Employee'), interactive: true, render: (row: Wake) => <WokenEmployee id={row.employeeId} /> }]),
     { key: 'note', label: t('What for'), cellClassName: 'truncate-cell', render: (row) => { const note = oneTimeWakeNote(t, row); return <span className={`truncate-text${row.isPrivate ? ' text-dim' : ''}`} title={note}>{note}</span>; } },
     { key: 'who', label: t('Who asked'), render: (row) => oneTimeWakeAsker(t, row, userName(row.sourceReference)) },
@@ -56,7 +56,7 @@ export default function OneTimeWakeList({ employee }: { employee?: Pick<Employee
       <DataTable tableKey="one-time-wakes" columns={columns} rows={table.rows} rowKey={(row) => row.id} onRowClick={(row) => navigate(wakeHref(row.id))} pagination={table.pagination} loading={table.loading} onRefresh={table.reload} ariaLabel={t('One-time wakes')}
         toolbarExtra={<label className="table-toolbar-check"><input type="checkbox" checked={all} onChange={(event) => setAll(event.target.checked)} /> {t('Show past ones too')}</label>}
         emptyMessage={all ? t('No one-time wakes yet.') : t('No one-time wake waits. Set one, or ask an employee to look at something later.')} />
-      {adding && <ScheduleWakeDialog employee={employee} onClose={() => setAdding(false)} onScheduled={(wake) => { setAdding(false); pushToast('success', t('It wakes {{when}}.', { when: formatDateTime(wake.dueUtc) })); reload(); }} />}
+      {adding && <ScheduleWakeDialog employee={employee} onClose={() => setAdding(false)} onScheduled={(wake) => { setAdding(false); pushToast('success', t('It wakes {{when}}.', { when: formatRelativeTime(wake.dueUtc) })); reload(); }} />}
       {dialogs}
     </section>
   );

@@ -21,6 +21,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// A message was deleted.
         /// </summary>
-        Deleted
+        Deleted,
+
+        /// <summary>
+        /// Somebody clicked a button of a card.
+        /// </summary>
+        Action
     }
 }

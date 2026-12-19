@@ -33,7 +33,7 @@ describe('a secret never reaches a webview', () => {
     const webview = { html: '', options: {}, cspSource: '', asWebviewUri: (uri: unknown) => uri, postMessage: async (message: unknown) => { replies.push(message as { id?: number }); return true; }, onDidReceiveMessage: (handler: (message: unknown) => void) => { send = handler; return nothing; } };
     (vscode.window as unknown as { createWebviewPanel: unknown }).createWebviewPanel = () => ({ webview, title: '', onDidDispose: () => nothing, dispose: () => undefined });
     const connection = { active: { baseUrl: 'http://127.0.0.1:1', dashboardUrl: '' }, connected: true, onDidChange: () => nothing };
-    const pages = new DashboardPages(vscode.Uri.file('/ext'), connection as unknown as ConnectionManager, { subscribe: () => nothing } as unknown as ArmadaEventBus);
+    const pages = new DashboardPages(vscode.Uri.file('/ext'), connection as unknown as ConnectionManager, { subscribe: () => nothing, onModeChange: () => nothing } as unknown as ArmadaEventBus);
     pages.open('/server?tab=vault');
     send({ type: 'fetch', id: 1, path: '/api/v1/secrets/sec_1/reveal', method: 'POST', headers: [] });
     await waitFor(() => replies.some((reply) => reply.id === 1));

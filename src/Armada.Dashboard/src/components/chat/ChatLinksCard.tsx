@@ -6,13 +6,14 @@ import type { ChatConnection, ChatLink, Employee } from 'armada-ai-client/types/
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
-import { CHAT_PATH, chatChannelName, chatConnectionHref, chatPurposeText, chatSettingsText, DIRECT_CHANNEL, type ChatLinkStart } from '../../lib/chat';
+import { CHAT_PATH, chatChannelName, chatConnectionHref, chatIsFeed, chatPurposeText, chatSettingsText, DIRECT_CHANNEL, type ChatLinkStart } from '../../lib/chat';
 import { lineageTitle } from '../../lib/lineages';
 import { useEmployeeNames } from '../../lib/useEmployeeNames';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import ActionMenu from '../shared/ActionMenu';
 import ConfirmDialog from '../shared/ConfirmDialog';
 import { ErrorState } from '../shared/StateBlocks';
+import ChatFeedThreads from './ChatFeedThreads';
 import ChatLinkDialog from './ChatLinkDialog';
 import './Chat.css';
 
@@ -28,12 +29,14 @@ interface ChatLinksCardProps {
   employee?: Pick<Employee, 'id' | 'name' | 'hasOffice'>;
   /** The channels where one piece of work is followed. */
   lineage?: { id: string; name: string };
+  /** Every channel of the organization, on the Chat page. */
+  all?: boolean;
   /** A channel was linked or a test arrived. */
   onChanged?: () => void;
 }
 
 /** The linked channels of a connection, an employee or a piece of work, each with a test, and the way to link another. */
-export default function ChatLinksCard({ connection, employee, lineage, onChanged }: ChatLinksCardProps) {
+export default function ChatLinksCard({ connection, employee, lineage, all = false, onChanged }: ChatLinksCardProps) {
   const { t } = useLocale();
   const { isAdmin, isTenantAdmin } = useAuth();
   const { pushToast } = useNotifications();
@@ -43,6 +46,7 @@ export default function ChatLinksCard({ connection, employee, lineage, onChanged
   const [works, setWorks] = useState<Record<string, string>>({});
   const [lost, setLost] = useState<Record<string, number>>({});
   const [tests, setTests] = useState<Record<string, Test>>({});
+  const [reading, setReading] = useState<Record<string, boolean>>({});
   const [problem, setProblem] = useState('');
   const [adding, setAdding] = useState<ChatLinkStart | null>(null);
   const [editing, setEditing] = useState<ChatLink | null>(null);
@@ -55,8 +59,8 @@ export default function ChatLinksCard({ connection, employee, lineage, onChanged
 
   const load = useCallback(async () => {
     try {
-      const [all, rows] = await Promise.all([listAll(enumerateChatConnections), listAll((page) => enumerateChatLinks(page, { connectionId, employeeId }))]);
-      setConnections(all.objects);
+      const [places, rows] = await Promise.all([listAll(enumerateChatConnections), listAll((page) => enumerateChatLinks(page, { connectionId, employeeId }))]);
+      setConnections(places.objects);
       const shown = lineageId ? rows.objects.filter((link) => link.lineageId === lineageId) : rows.objects;
       setLinks(shown);
       setProblem('');
@@ -134,23 +138,23 @@ export default function ChatLinksCard({ connection, employee, lineage, onChanged
 
   const usable = connection ? [connection] : connections;
   // Without a service there is nothing to say on somebody else's page, and only an admin can change that.
-  if (!connection && (links === null ? !problem : links.length === 0 && !admin)) return null;
+  if (!connection && !all && (links === null ? !problem : links.length === 0 && !admin)) return null;
   const start: ChatLinkStart = lineage ? { kind: 'Lineage', lineageId: lineage.id } : employee ? { kind: employee.hasOffice ? 'Office' : 'TeamFeed', employeeId: employee.id } : {};
   return (
     <section className="card artifact-card" aria-labelledby="chat-links-card">
       <div className="authority-sections-head">
-        <h3 id="chat-links-card">{connection ? t('Channels') : t('In Slack and Teams')}</h3>
+        <h3 id="chat-links-card">{connection || all ? t('Channels') : t('In Slack and Teams')}</h3>
         {admin && usable.length > 0 && (
           <div className="chat-buttons">
             <button type="button" className="btn btn-sm" onClick={() => setAdding(start)}>{t('Link a channel')}</button>
-            {employee?.hasOffice && <button type="button" className="btn btn-sm" onClick={() => setAdding({ ...start, kind: 'TeamFeed' })}>{t('Follow its team in a channel')}</button>}
+            {(all || employee?.hasOffice) && <button type="button" className="btn btn-sm" onClick={() => setAdding({ ...start, kind: 'TeamFeed' })}>{all ? t('Follow a team') : t('Follow its team')}</button>}
           </div>
         )}
       </div>
       {problem && <ErrorState message={problem} onRetry={() => void load()} />}
       {links?.length === 0 && (usable.length === 0
         ? <p className="text-dim">{t('Slack and Microsoft Teams are not connected.')} <Link to={CHAT_PATH}>{t('Open Chat')}</Link></p>
-        : <p className="text-dim">{lineage ? t('No channel follows this work.') : employee ? t('No channel is linked to {{name}}.', { name: employee.name }) : t('No channel yet. Link one to talk to an executive there, or to follow work.')}</p>)}
+        : <p className="text-dim">{lineage ? t('No channel follows this work.') : employee ? t('No channel is linked to {{name}}.', { name: employee.name }) : t('No channel yet. Link one to talk to an executive there, or to follow a team.')}</p>)}
       {!!links?.length && (
         <ul className="chat-links">
           {links.map((link) => {
@@ -167,21 +171,23 @@ export default function ChatLinksCard({ connection, employee, lineage, onChanged
                 </div>
                 {admin && (
                   <div className="chat-actions">
-                    {link.channelId !== DIRECT_CHANNEL && link.enabled && <button type="button" className="btn btn-sm" onClick={() => void test(link)} disabled={result?.state === 'sending'} title={t('Post a short test message in the channel.')}>{t('Test|verb')}</button>}
+                    {chatIsFeed(link.kind) ? <button type="button" className="btn btn-sm" onClick={() => void toggle(link)}>{link.enabled ? t('Turn off') : t('Turn on')}</button>
+                      : link.channelId !== DIRECT_CHANNEL && link.enabled && <button type="button" className="btn btn-sm" onClick={() => void test(link)} disabled={result?.state === 'sending'} title={t('Post a short test message in the channel.')}>{t('Test|verb')}</button>}
                     <ActionMenu id={`chat-link-${link.id}`} triggerLabel={t('Actions for {{name}}', { name: chatChannelName(link, t) })} items={[
                       { label: 'Edit', onClick: () => setEditing(link) },
-                      { label: link.enabled ? 'Turn off' : 'Turn on', onClick: () => void toggle(link) },
+                      ...(!chatIsFeed(link.kind) ? [{ label: link.enabled ? 'Turn off' : 'Turn on', onClick: () => void toggle(link) }] : link.enabled ? [{ label: 'Send a test', onClick: () => void test(link) }] : []),
                       { label: 'Remove', danger: true, onClick: () => setRemoving(link) },
                     ]} />
                   </div>
                 )}
+                {admin && chatIsFeed(link.kind) && <details onToggle={(event) => { const { open } = event.currentTarget; setReading((current) => ({ ...current, [link.id]: open })); }}><summary>{t('Last threads')}</summary>{reading[link.id] && <ChatFeedThreads link={link} />}</details>}
               </li>
             );
           })}
         </ul>
       )}
       {(adding || editing) && (
-        <ChatLinkDialog connections={usable} link={editing ?? undefined} start={adding ?? undefined} lineageName={lineage?.name} onClose={() => { setAdding(null); setEditing(null); }}
+        <ChatLinkDialog connections={usable} link={editing ?? undefined} start={adding ?? undefined} lineageName={lineage?.name} employeeName={employee?.name} onClose={() => { setAdding(null); setEditing(null); }}
           onSaved={(saved) => { setAdding(null); setEditing(null); pushToast('success', editing ? t('The link is saved.') : t('{{name}} is linked. Send a test to see that it works.', { name: chatChannelName(saved, t) })); void load(); onChanged?.(); }} />
       )}
       <ConfirmDialog open={!!removing} title={t('Remove {{name}}?', { name: removing ? chatChannelName(removing, t) : '' })} message={t('Armada stops reading and posting there. Conversations stay.')} confirmLabel={t('Remove')} danger onConfirm={() => void remove()} onCancel={() => setRemoving(null)} />

@@ -72,5 +72,10 @@ namespace Armada.Core.Services.Chat
         /// Teams: where its answers go.
         /// </summary>
         public string? ServiceUrl { get; set; } = null;
+
+        /// <summary>
+        /// The provider's id of a click, so that it counts once. Its Text is the value of the button.
+        /// </summary>
+        public string? ActionId { get; set; } = null;
     }
 }

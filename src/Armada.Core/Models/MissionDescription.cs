@@ -85,6 +85,12 @@ namespace Armada.Core.Models
         public string? ParentKey { get; set; } = null;
 
         /// <summary>
+        /// ID of a finished mission of the same vessel, in any voyage, whose work has not landed: this mission starts from its
+        /// branch instead of the default branch, and landing it lands that work too. Only for a mission with no ParentKey.
+        /// </summary>
+        public string? StartFromMissionId { get; set; } = null;
+
+        /// <summary>
         /// Branch strategy for a child: <c>ContinueParent</c> or <c>ForkFromParent</c>. Null applies the default rule (the
         /// first child continues the parent's branch and later children fork from its head).
         /// </summary>

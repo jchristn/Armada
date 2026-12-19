@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatConnection, ChatLink } from 'armada-ai-client/types/models';
+import type { ChatConnection, ChatLink, ChatPost } from 'armada-ai-client/types/models';
 import { translateTemplate } from '../i18n/runtime';
-import { chatChannelId, chatChannelName, chatChannelProblem, chatConnectionBody, chatConnectionForm, chatConnectionReady, chatFieldProblem, chatLinkBody, chatLinkForm, chatLinkProblem, chatPostBadge, chatPurposeText, chatRemedy, chatSettingsText, chatSourceText, chatStateBadge } from './chat';
+import { chatChannelId, chatChannelName, chatChannelProblem, chatConnectionBody, chatConnectionForm, chatConnectionReady, chatFeedThreads, chatFieldProblem, chatFreeName, chatHasWorked, chatLinkBody, chatLinkForm, chatLinkProblem, chatPostBadge, chatPurposeText, chatRemedy, chatSettingsText, chatSourceText, chatStateBadge } from './chat';
 
 const t = (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params);
 const connection = (over: Partial<ChatConnection> = {}) => ({ provider: 'Slack', delivery: 'Socket', enabled: true, state: 'Connected', lastErrorCode: null, lastEventUtc: null, ...over }) as ChatConnection;
@@ -28,6 +28,7 @@ describe('the credentials of a chat connection', () => {
 describe('the state of a chat connection', () => {
   it('is red only when a person has to act, and names the way out', () => {
     expect([chatStateBadge(failed('invalid_auth')).tone, chatRemedy(failed('invalid_auth'))]).toEqual(['failed', 'credentials']);
+    expect(chatRemedy(failed('invalid_client', { provider: 'Teams' }))).toBe('credentials');
     expect([chatStateBadge(failed('unreachable')).tone, chatRemedy(failed('unreachable'))]).toEqual(['warning', null]);
     expect(chatRemedy(failed('missing_scope'))).toBe('app');
     expect(chatRemedy(failed('socket_mode_disabled', { provider: 'Teams' }))).toBe('https');
@@ -69,5 +70,28 @@ describe('a linked channel', () => {
     expect(chatSettingsText(link, t)).toBe('Only messages that mention the app · The first lines, with a link · 1 person may write');
     expect(chatPostBadge({ state: 'Waiting', errorCode: 'frozen' }).text).toBe('Held by a freeze');
     expect(chatSourceText({ provider: 'Teams', channelName: null }, t)).toBe('Written in Microsoft Teams');
+  });
+});
+
+describe('setting up and following a team', () => {
+  const post = (over: Partial<ChatPost>) => ({ linkId: 'chl_1', channelId: 'C1', state: 'Sent', sourceKey: 'feed', threadId: null, threadPostId: null, conversationId: null, ...over }) as ChatPost;
+
+  it('gives a second connection of a service a name of its own', () => {
+    expect([chatFreeName('Slack', []), chatFreeName('Slack', ['slack', 'Slack 2'])]).toEqual(['Slack', 'Slack 3']);
+  });
+
+  it('is set up once an answer or a test arrived, and not by the reply to a code', () => {
+    const links = [{ id: 'chl_1', channelId: 'C1' }] as ChatLink[];
+    expect(chatHasWorked([post({ linkId: null, channelId: 'D1' })], links)).toBe(false);
+    expect(chatHasWorked([post({ linkId: null, channelId: 'D1', conversationId: 'ath_1' })], links)).toBe(true);
+    expect([chatHasWorked([post({})], links), chatHasWorked([post({ state: 'Undelivered' })], links)]).toEqual([true, false]);
+  });
+
+  it('puts what was said below the work that it is about, the last one first', () => {
+    const threads = chatFeedThreads([
+      post({ id: 'reply', threadId: '17.1', createdUtc: '2026-12-19T10:03:00Z' }), post({ id: 'b', createdUtc: '2026-12-19T10:02:00Z' }),
+      post({ id: 'a1', threadPostId: 'a', createdUtc: '2026-12-19T10:01:00Z' }), post({ id: 'a', providerMessageId: '17.1', createdUtc: '2026-12-19T10:00:00Z' }), post({ id: 'x', linkId: 'chl_2', createdUtc: '2026-12-19T10:00:00Z' }),
+    ], 'chl_1');
+    expect(threads.map(({ opening, replies }) => [opening.id, ...replies.map((reply) => reply.id)])).toEqual([['a', 'a1', 'reply'], ['b']]);
   });
 });

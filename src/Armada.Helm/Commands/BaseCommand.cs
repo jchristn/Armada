@@ -563,6 +563,24 @@ namespace Armada.Helm.Commands
         }
 
         /// <summary>
+        /// How the freeze with an ID ends, for the person who runs the command.
+        /// </summary>
+        /// <param name="id">Freeze ID.</param>
+        /// <returns>Markup, or an empty string when the freeze cannot be read.</returns>
+        protected async Task<string> ReleaseHintAsync(string id)
+        {
+            try
+            {
+                FreezeDetail? detail = await GetAsync<FreezeDetail>("/api/v1/freezes/" + Uri.EscapeDataString(id)).ConfigureAwait(false);
+                return detail == null ? "" : MemberHints.Release(detail.Freeze);
+            }
+            catch (Exception ex) when (ex is AdmiralTargetException || ex is HttpRequestException)
+            {
+                return "";
+            }
+        }
+
+        /// <summary>
         /// The signed-in user when they have no administrator rights, so that a hint names a step they may take.
         /// </summary>
         /// <returns>The user, or null for an administrator and when the Admiral does not say.</returns>

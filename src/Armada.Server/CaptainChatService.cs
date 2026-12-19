@@ -637,6 +637,7 @@ namespace Armada.Server
                     {
                         // agy stream-json: agent_response text deltas are reply text; init, tool steps and the result
                         // record (which repeats the reply) are not shown, so the raw JSON envelope never leaks.
+                        telemetry.ObserveLine(captain.Runtime, line);
                         string? antigravityText = AntigravityRuntime.TryExtractAssistantText(line);
                         if (!String.IsNullOrEmpty(antigravityText))
                         {
@@ -912,7 +913,8 @@ namespace Armada.Server
                     inputText: prompt,
                     outputText: reply,
                     token: token,
-                    harborId: remoteRuntime?.HarborId).ConfigureAwait(false);
+                    harborId: remoteRuntime?.HarborId,
+                    partial: telemetry.IsPartial).ConfigureAwait(false);
 
                 _Logging.Debug(_Header + "chat turn for captain " + captainId + " (" + captain.Runtime + "): " +
                     (response.Metrics.TotalMs?.ToString("F0") ?? "?") + "ms, exit " + (exitCode?.ToString() ?? "?"));

@@ -131,7 +131,7 @@ namespace Armada.Core
         /// armada_fleet_action_target_duration_seconds. Tag: kind (Command or Mission).
         /// </summary>
         public static readonly Histogram<double> FleetActionTargetDuration =
-            _Meter.CreateHistogram<double>("armada.fleet_action.target_duration", "s", "Fleet action target duration");
+            _Meter.CreateHistogram<double>("armada.fleet_action.target_duration", "s", "Fleet action target duration", null, TelemetryBuckets.Work);
 
         /// <summary>Vessel health evaluations, one per vessel, labeled by outcome (Succeeded, Failed, Cancelled).</summary>
         public static readonly Counter<long> HealthEvaluations =

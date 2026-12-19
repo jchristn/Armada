@@ -32,9 +32,9 @@ namespace Armada.Core.Database
             await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
             {
                 await _Sql.ExecuteAsync(conn, tx, "INSERT INTO " + _Table + " (id, tenant_id, connection_id, channel_id, channel_name, kind, employee_id, lineage_id, posters, listen, show, "
-                        + "has_outside_people, enabled, created_by_user_id, created_utc, last_update_utc) "
+                        + "has_outside_people, enabled, created_by_user_id, answer_kinds, created_utc, last_update_utc) "
                         + "VALUES (@id, @tenant_id, @connection_id, @channel_id, @channel_name, @kind, @employee_id, @lineage_id, @posters, @listen, @show, "
-                        + "@has_outside_people, @enabled, @created_by_user_id, @created_utc, @last_update_utc);", cmd => Bind(cmd, link), token).ConfigureAwait(false);
+                        + "@has_outside_people, @enabled, @created_by_user_id, @answer_kinds, @created_utc, @last_update_utc);", cmd => Bind(cmd, link), token).ConfigureAwait(false);
                 await WriteUsersAsync(conn, tx, link, token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
             return link;
@@ -76,7 +76,7 @@ namespace Armada.Core.Database
             await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
             {
                 await _Sql.ExecuteAsync(conn, tx, "UPDATE " + _Table + " SET channel_name = @channel_name, employee_id = @employee_id, lineage_id = @lineage_id, posters = @posters, "
-                    + "listen = @listen, show = @show, has_outside_people = @has_outside_people, enabled = @enabled, last_update_utc = @last_update_utc WHERE id = @id;", cmd => Bind(cmd, link), token).ConfigureAwait(false);
+                    + "listen = @listen, show = @show, has_outside_people = @has_outside_people, enabled = @enabled, answer_kinds = @answer_kinds, last_update_utc = @last_update_utc WHERE id = @id;", cmd => Bind(cmd, link), token).ConfigureAwait(false);
                 await _Sql.ExecuteAsync(conn, tx, "DELETE FROM " + _Users + " WHERE link_id = @id;", cmd => _Sql.Add(cmd, "@id", link.Id), token).ConfigureAwait(false);
                 await WriteUsersAsync(conn, tx, link, token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
@@ -177,6 +177,7 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@has_outside_people", link.HasOutsidePeople ? 1 : 0);
             _Sql.Add(cmd, "@enabled", link.Enabled ? 1 : 0);
             _Sql.Add(cmd, "@created_by_user_id", link.CreatedByUserId);
+            _Sql.Add(cmd, "@answer_kinds", link.AnswerKinds.Count == 0 ? null : String.Join(",", link.AnswerKinds));
             _Sql.AddDate(cmd, "@created_utc", link.CreatedUtc);
             _Sql.AddDate(cmd, "@last_update_utc", link.LastUpdateUtc);
         }
@@ -199,6 +200,7 @@ namespace Armada.Core.Database
                 HasOutsidePeople = BlackBoxSqlDialect.ReadBool(reader["has_outside_people"], false),
                 Enabled = BlackBoxSqlDialect.ReadBool(reader["enabled"], false),
                 CreatedByUserId = BlackBoxSqlDialect.ReadString(reader["created_by_user_id"]),
+                AnswerKinds = (BlackBoxSqlDialect.ReadString(reader["answer_kinds"]) ?? String.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries).ToList(),
                 CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? DateTime.UtcNow,
                 LastUpdateUtc = _Sql.ReadDate(reader["last_update_utc"]) ?? DateTime.UtcNow
             };

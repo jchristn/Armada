@@ -15,6 +15,7 @@ namespace Test.Shared.Suites.Tui
     using Armada.Tui.Approvals;
     using Armada.Tui.Ask;
     using Armada.Tui.Modals;
+    using Armada.Tui.Routing;
     using Armada.Tui.Screens.Activity;
     using Armada.Tui.Screens.Admin;
     using Armada.Tui.Screens.Build;
@@ -135,6 +136,15 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual<object?>(2, alerts[0].Args["count"], "argument");
                 AssertEqual(NotificationSeverityEnum.Warning, alerts[1].Severity, "failed missions warn");
                 AssertEqual("/missions", alerts[1].Route, "route");
+                AssertTrue(HomeScreen.ComputeAlerts(status, true).All(x => x.Hint == "Ask an executive what to do about it." && x.Route == TabLinks.ExecutivesPath), "a member restarts nothing");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "home_alerts_wrap", "A long Home alert continues on the next row instead of being cut", () =>
+            {
+                OpsLinkList list = new OpsLinkList { Wrap = true, Items = new List<OpsLinkItem> { new OpsLinkItem("! " + String.Join(" ", Enumerable.Repeat("word", 20)), null, null, "[View]"), new OpsLinkItem("short") } };
+                AssertEqual(4, list.HeightFor(60), "three rows and one");
+                list.Wrap = false;
+                AssertEqual(2, list.HeightFor(60), "one row each");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "event_route_by_entity_type", "Event entity links route by EntityType, never by id prefix", () =>

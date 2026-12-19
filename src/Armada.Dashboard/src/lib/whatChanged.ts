@@ -51,6 +51,8 @@ export function findingGroups(report: UpgradeReport): FindingGroup[] {
     { key: 'notes', title: 'Good to know', text: 'You do not have to do anything about these.', findings: [] },
   ];
   for (const finding of report.detail.findings) {
+    // "Harbors to update" lists them as they are now; this finding repeats how they were.
+    if (finding.kind === 'Client' && finding.subject === 'Harbors') continue;
     const key = finding.kind === 'AutoApprove' ? 'approvals' : SETTINGS.includes(finding.kind) ? 'settings' : finding.severity === 'Info' ? 'notes' : 'check';
     groups.find((group) => group.key === key)?.findings.push(finding);
   }

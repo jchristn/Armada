@@ -417,7 +417,7 @@ namespace Armada.Core.Services
                 && VerifierContract.Applies(DutyResolver.Of(mission))
                 && VerifierContract.IsBlocked(StageSubmissionText.EffectiveOutput(mission))
                 && !String.IsNullOrEmpty(mission.VoyageId)
-                && !String.IsNullOrEmpty(mission.DependsOnMissionId);
+                && (!String.IsNullOrEmpty(mission.DependsOnMissionId) || !String.IsNullOrEmpty(mission.ParentMissionId));
         }
 
         private async Task<Mission> RestartBlockedVerifierFromWorkerAsync(Mission verifier, string? guidance, CancellationToken token)

@@ -1029,7 +1029,7 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `events` | `eventType`, `captainId`, `missionId`, `vesselId`, `voyageId`, `createdAfter`, `createdBefore` |
 | `merge_queue` | `status` (Queued/Testing/Passed/Failed/Landed/Cancelled), `createdAfter`, `createdBefore` |
 | `harbors` | `createdAfter`, `createdBefore`, `order`. Counted and paged in the database within the caller's tenant, newest first, ties by id. |
-| `freezes` | `status` (Active/Released), `scope`, `scopeId`, `placedBy` (Person/Manager/Guard), `createdAfter`, `createdBefore`, `order`. Active rows carry `HeldCount` and `RunningCount` |
+| `freezes` | `status` (Active/Released), `scope`, `scopeId`, `placedBy` (Person/Manager/Guard), `createdAfter`, `createdBefore`, `order`. Active rows carry `HeldCount`, `RunningCount` and `MayRelease` |
 | `guard_events` | `guard`, `employeeId`, `lineageId`, `createdAfter`, `createdBefore`, `order`. Each row has its `Chain` |
 | `budgets` | `scope` (Employee/Subtree/Lineage/Tenant), `scopeId`, `createdAfter`, `createdBefore`, `order`. Each row carries `Status` with how much is used. Setting and clearing one is a person's act and has no tool |
 | `lineages` | `status` (Open/Frozen/Closed), `rootKind`, `rootEmployeeId`, `rootLineageId`, `createdAfter`, `createdBefore`, `order`. A person sees the lineages that run for them |
@@ -1725,7 +1725,7 @@ proposal without it. No tool returns a secret value. `enumerate` lists `registri
 | Tool | Arguments | Authority |
 |---|---|---|
 | `post_outward` | `kind`, `vesselId`, `target`, `text` (required), `releaseId` | `PostOutward` on the channel |
-| `post_to_chat` | `channel`, `text` (required), `mention`, `replyTo` | `UseChat` for the channel, `PostOutward` where people from outside read it ([CHAT.md](CHAT.md#employees-write-first)) |
+| `post_to_chat` | `channel`, `text` (required), `mention`, `to`, `replyTo` | `UseChat` for the channel, `PostOutward` where people from outside read it ([CHAT.md](CHAT.md#employees-write-first)) |
 | `open_dependent_updates` | `releaseId` (required), `packages` | `Dispatch` for any vessel |
 | `start_release_workflow` | `vesselId`, `releaseId` (required) | `Publish` |
 | `preview_release` | `vesselId` (required), `employeeId` | None. Starts nothing |
@@ -3829,7 +3829,7 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
 | `description` | string | No | Voyage description |
 | `vesselId` | string | Yes, unless a draft | Target vessel ID (prefix `vsl_`) |
 | `draft` | boolean | No | `true` to create the voyage empty and add its missions later with `create_mission` and `voyageId`; it then takes no `missions`. Default `false` |
-| `missions` | array | Yes, unless a draft | At least one. Array of mission objects with `title` and optional `description`, `requestedCaptainId` (runs this mission, the first stage in a pipeline, overriding employee priorities), `tier` (minimum captain tier for every stage), `employee` (when every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it), and `mode` (`Implementation` by default, or the read-only report modes `Audit` and `Research`). |
+| `missions` | array | Yes, unless a draft | At least one. Array of mission objects with `title` and optional `description`, `requestedCaptainId` (runs this mission, the first stage in a pipeline, overriding employee priorities), `tier` (minimum captain tier for every stage), `employee` (when every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it), `mode` (`Implementation` by default, or the read-only report modes `Audit` and `Research`), and `startFromMissionId` (a finished mission whose work has not landed: start from its branch). |
 | `pipelineId` | string | No | Pipeline ID to use for this voyage (overrides vessel/fleet default) |
 | `pipeline` | string | No | Pipeline name to use (convenience alias for `pipelineId` - resolves by name; a bad name is rejected) |
 | `objectiveId` | string | No | Objective (prefix `obj_`) to link this voyage to; must exist |
@@ -3873,7 +3873,8 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
 }
 ```
 
-**Response:** [Voyage](#voyage) object (the newly created voyage with all missions).
+**Response:** [Voyage](#voyage) object. `Assigned` names who does each mission (`MissionId`, `Title`, `Employee`, `Duty`), and in `ChosenOver` the others who
+stood for a duty when the dispatch named nobody, so a caller sees when Armada chose someone the person did not ask for.
 
 **Captain targets (1.6.0).** Each `missions` item may carry `requestedCaptainId` and a `captainTarget` (see
 [Captain targets](#captain-targets)); the target wins over `requestedCaptainId`. A top-level `captainTarget` is the
@@ -8044,7 +8045,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `disconnect_teams` | Remove a team connection. | `teamConnectionId`* | Authenticated |
 | `discover_runtime_logins` | List login locations on the Admiral host (or a Harbor) that Armada does not track yet, ready to adopt. | `harborId`, `idempotencyKey` | TenantAdmin |
 | `discover_vessels` | Discover git repositories on the Admiral host to onboard as vessels. | `directories`, `idempotencyKey`, `maxDepth`, `roots`, `runInBackground` | TenantAdmin |
-| `dispatch` | Dispatch a new voyage with missions to a vessel | `title`*, `approvalOptions`, `captainAssignments`, `captainTarget`, `description`, `draft`, `idempotencyKey`, `isEvaluation`, `landingMode`, `missions`, `objectiveId`, `pipeline`, `pipelineId`, `selectedPlaybooks`, `vesselId` | TenantAdmin |
+| `dispatch` | Dispatch a new voyage with missions to a vessel. | `title`*, `approvalOptions`, `captainAssignments`, `captainTarget`, `description`, `draft`, `idempotencyKey`, `isEvaluation`, `landingMode`, `missions`, `objectiveId`, `pipeline`, `pipelineId`, `selectedPlaybooks`, `vesselId` | TenantAdmin |
 | `dispose_finding` | Answer a finding that is addressed to you: Fixed (with commitHash for a change), Rejected (with reason), Deferred (with reason; it goes to the backlog as an objective) or Duplicate (with reason and duplicateOfFindingId). | `disposition`*, `findingId`*, `commitHash`, `duplicateOfFindingId`, `idempotencyKey`, `objectiveId`, `reason` | Authenticated |
 | `draft_failure_cause_rule` | Draft (without storing) a failure-cause rule from a classified stage outcome: its cause and tenant, priority 5, and a match on its failure kind, runtime failure kind, stage-check status and reason, disposition and employee. | `outcomeId`* | Authenticated |
 | `duplicate_model_endpoint` | Create an edited copy of an editable endpoint. | `configuration`*, `endpointId`*, `idempotencyKey` | Authenticated |
@@ -8183,7 +8184,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `pause_standing_order` | Pause a standing order: it stops coming due, and a wake that runs finishes. | `standingOrderId`*, `reason` | Authenticated |
 | `pin_blackbox` | Pin (pinned true, the default) or unpin (pinned false) a black box entry. | `entryId`, `missionId`, `pinned`, `voyageId` | Authenticated |
 | `post_outward` | Post where outsiders read, on the vessel's GitHub repository: a comment on an issue or pull request, the notes of a release whose tag exists, or a reply in a discussion. | `kind`*, `target`*, `text`*, `vesselId`*, `idempotencyKey`, `releaseId` | TenantAdmin |
-| `post_to_chat` | Write in a linked channel of Slack or Teams: report, ask or warn, when somebody there has to know. | `channel`*, `text`*, `idempotencyKey`, `mention`, `replyTo` | TenantAdmin |
+| `post_to_chat` | Write in a linked channel of Slack or Teams: report, ask or warn, when somebody there has to know. | `channel`*, `text`*, `idempotencyKey`, `mention`, `replyTo`, `to` | TenantAdmin |
 | `preview_authority` | Say in plain words what an employee may do without asking and what it would ask for. | `arguments`, `drafts`, `employeeId`, `reach`, `startingPoint`, `tool` | Authenticated |
 | `preview_captain_selection` | Read-only current-state comparison using the configured strategy and shared routing/eligibility. | `continuationToken`, `employee`, `maxResults`, `missionId`, `skip`, `target`, `tier`, `vesselId` | Authenticated |
 | `preview_employee_priorities` | For each captain priority of an employee, or of an unsaved list: how many captains match, may do the work now, and are free. selectedIndex is the row dispatch would draw from. | `captainPriorities`, `duty`, `employee`, `priorityAvailability`, `priorityExhaustion`, `tenantId`, `tier`, `vesselId` | Authenticated |

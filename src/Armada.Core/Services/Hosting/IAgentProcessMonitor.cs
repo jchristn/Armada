@@ -46,5 +46,14 @@ namespace Armada.Core.Services.Hosting
         /// <param name="processId">Process id.</param>
         /// <returns>The start time, or null when no tool call is outstanding.</returns>
         DateTime? GetToolWaitStartedUtc(int processId);
+
+        /// <summary>
+        /// What the process is working on, for the reason of a stage that is stopped for time: the commands it waits for
+        /// when it runs on this host, otherwise the last activity its runtime reported. May read the process table, so it is
+        /// asked only before a stop.
+        /// </summary>
+        /// <param name="processId">Process id.</param>
+        /// <returns>For example "still running: node --test (for 14:02)", or null when nothing is known.</returns>
+        string? DescribeRunningWork(int processId);
     }
 }

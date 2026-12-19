@@ -124,7 +124,7 @@ namespace Armada.Core.Services.Chat.Slack
         {
             if (String.IsNullOrEmpty(messageId)) throw new ArgumentNullException(nameof(messageId));
             ArgumentNullException.ThrowIfNull(message);
-            await CallAsync("chat.update", new SlackPost { Channel = message.ChannelId, Ts = messageId, Text = TextOf(message, _PlainName) }, _Context.Secret, token).ConfigureAwait(false);
+            await CallAsync("chat.update", new SlackPost { Channel = message.ChannelId, Ts = messageId, Text = TextOf(message, _PlainName), Blocks = SlackCards.Build(message) }, _Context.Secret, token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
@@ -193,6 +193,7 @@ namespace Armada.Core.Services.Chat.Slack
                 Channel = message.ChannelId,
                 ThreadTs = message.ThreadId,
                 Text = TextOf(message, !underName),
+                Blocks = SlackCards.Build(message),
                 Username = underName ? message.AuthorName + " (agent)" : null,
                 IconEmoji = underName ? ":robot_face:" : null,
                 UnfurlLinks = false,
@@ -287,7 +288,7 @@ namespace Armada.Core.Services.Chat.Slack
                     continue;
                 }
 
-                ChatIncoming? incoming = envelope.Type == "events_api" ? ToIncoming(envelope.Payload?.Event) : null;
+                ChatIncoming? incoming = envelope.Type == "events_api" ? ToIncoming(envelope.Payload?.Event) : envelope.Type == "interactive" ? ToClick(envelope.Payload) : null;
                 if (incoming != null) await receiver.OnEventAsync(incoming, token).ConfigureAwait(false);
                 if (String.IsNullOrEmpty(envelope.EnvelopeId)) continue;
                 byte[] done = JsonSerializer.SerializeToUtf8Bytes(new SlackAcknowledgment { EnvelopeId = envelope.EnvelopeId }, ChatHttp.Json);
@@ -314,6 +315,14 @@ namespace Armada.Core.Services.Chat.Slack
             {
                 ArrayPool<byte>.Shared.Return(buffer);
             }
+        }
+
+        // A button that opens an address has no value and is only acknowledged.
+        private static ChatIncoming? ToClick(SlackPayload? payload)
+        {
+            SlackAction? action = payload?.Type == "block_actions" ? payload.Actions?.FirstOrDefault() : null;
+            if (String.IsNullOrEmpty(action?.Value) || String.IsNullOrEmpty(action.ActionTs) || String.IsNullOrEmpty(payload!.Channel?.Id) || String.IsNullOrEmpty(payload.Message?.Ts) || String.IsNullOrEmpty(payload.User?.Id)) return null;
+            return new ChatIncoming { Kind = ChatEventKindEnum.Action, ChannelId = payload.Channel.Id, MessageId = payload.Message.Ts, AccountId = payload.User.Id, Text = action.Value, ActionId = payload.User.Id + ":" + action.ActionTs };
         }
 
         private ChatIncoming? ToIncoming(SlackEvent? happened)

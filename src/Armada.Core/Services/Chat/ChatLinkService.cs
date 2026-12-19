@@ -8,6 +8,7 @@ namespace Armada.Core.Services.Chat
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Core.Services.Chat.Slack;
 
     /// <summary>
@@ -368,13 +369,25 @@ namespace Armada.Core.Services.Chat
             if (request.Show != null) link.Show = request.Show.Value;
             if (request.HasOutsidePeople != null) link.HasOutsidePeople = request.HasOutsidePeople.Value;
             if (request.Enabled != null) link.Enabled = request.Enabled.Value;
+            if (request.AnswerKinds != null) link.AnswerKinds = AnswerKinds(link, request.AnswerKinds);
             RequireInside(link);
+        }
+
+        // Nobody answers from chat unless an admin names the kind, and what stays with a signed-in person cannot be named.
+        private static List<string> AnswerKinds(ChatLink link, List<string> wanted)
+        {
+            List<string> names = wanted.Where(k => !String.IsNullOrWhiteSpace(k)).Select(k => k.Trim()).Distinct(StringComparer.Ordinal).ToList();
+            if (names.Count > 0 && link.Kind != ChatLinkKindEnum.NeedsYou) throw new ArgumentException("AnswerKinds is for the kind NeedsYou.");
+            List<string> possible = InboxKindCatalog.All.Where(k => InboxKindCatalog.ForChat(k).Count > 0).Select(k => k.Name).ToList();
+            string? other = names.FirstOrDefault(n => !possible.Contains(n));
+            if (other != null) throw new ArgumentException(other + " cannot be answered from chat. AnswerKinds takes " + String.Join(", ", possible) + ".");
+            return names;
         }
 
         private static void RequireInside(ChatLink link)
         {
-            if (link.HasOutsidePeople && (link.Kind == ChatLinkKindEnum.TeamFeed || link.Kind == ChatLinkKindEnum.Lineage))
-                throw new ArgumentException("People from outside the organization read this channel, and a feed shows what employees say to each other. Use a channel of your own people.");
+            if (link.HasOutsidePeople && (link.Kind == ChatLinkKindEnum.TeamFeed || link.Kind == ChatLinkKindEnum.Lineage || link.Kind == ChatLinkKindEnum.NeedsYou))
+                throw new ArgumentException("People from outside the organization read this channel. What employees say to each other and what waits for a decision is not for them. Use a channel of your own people.");
         }
 
         #endregion

@@ -66,6 +66,7 @@ namespace Armada.Core.Database
             HashSet<string> spare = new HashSet<string>(clashes.Where(c => c[2] == "1" && c[5] == "1" && c[3] == "0" && Number(c[4]) <= 1).Select(c => c[0]), StringComparer.Ordinal);
             await KeepReferencedAsync(context, layout, spare, token).ConfigureAwait(false);
 
+            List<string> removed = new List<string>();
             foreach (string[] clash in clashes)
             {
                 string id = clash[0];
@@ -73,7 +74,7 @@ namespace Armada.Core.Database
                 if (spare.Contains(id))
                 {
                     await DeleteAsync(context, layout, id, token).ConfigureAwait(false);
-                    findings.Add(Removed(name));
+                    removed.Add(name);
                     continue;
                 }
 
@@ -95,6 +96,8 @@ namespace Armada.Core.Database
                 Renamed[id] = renamed;
                 findings.Add(RenamedTo(name, renamed, clash[2] == "1"));
             }
+
+            if (removed.Count > 0) findings.Add(Removed(removed));
         }
 
         /// <summary>
@@ -129,14 +132,14 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
-        /// The finding about a copy of a built-in employee that is removed.
+        /// The one finding about every copy of a built-in employee that is removed.
         /// </summary>
-        /// <param name="name">Employee name.</param>
+        /// <param name="names">Employee names.</param>
         /// <returns>The finding.</returns>
-        internal static UpgradeFinding Removed(string name)
+        internal static UpgradeFinding Removed(IReadOnlyCollection<string> names)
         {
-            return new UpgradeFinding(UpgradeFindingKindEnum.SystemTenantMoved, UpgradeFindingSeverityEnum.Info, new ServerMessage(UpgradeMessages.SubjectEmployee, "name", name),
-                new ServerMessage(UpgradeMessages.CopyRemoved, "name", name));
+            return new UpgradeFinding(UpgradeFindingKindEnum.SystemTenantMoved, UpgradeFindingSeverityEnum.Info, new ServerMessage(UpgradeMessages.SubjectBuiltInEmployees),
+                new ServerMessage(UpgradeMessages.CopiesRemoved, "names", String.Join(", ", names)), names.Count);
         }
 
         /// <summary>

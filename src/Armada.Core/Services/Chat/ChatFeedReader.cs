@@ -68,11 +68,11 @@ namespace Armada.Core.Services.Chat
             if (task?.TenantId == null || task.Kind == AgentTaskKindEnum.Consult) return items;
             string to = await NamesAsync(new[] { task.EmployeeId }, token).ConfigureAwait(false);
             List<string?> both = new List<string?> { task.CallerEmployeeId, task.EmployeeId };
-            string? person = task.CallerEmployeeId == null ? await WriterAsync(task.CallerUserId, token).ConfigureAwait(false) : null;
+            string? person = task.CallerEmployeeId != null ? null : task.CallerKind == AgentTaskCallerKindEnum.Peer ? await PeerAsync(task, token).ConfigureAwait(false) : await WriterAsync(task.CallerUserId, token).ConfigureAwait(false);
             items.Add(new ChatFeedItem
             {
                 TenantId = task.TenantId, Key = "task:" + id, LineageId = task.LineageId, EmployeeId = task.CallerEmployeeId, PersonName = person, Concerns = both, Subject = task.Title,
-                Text = "**Gives " + to + " work:** " + task.Title + (String.IsNullOrWhiteSpace(task.Instructions) ? "" : "\n\n" + task.Instructions), CreatedUtc = task.CreatedUtc
+                Text = (task.Kind == AgentTaskKindEnum.Question ? "**Asks " + to + ":** " : "**Gives " + to + " work:** ") + AskedText(task), CreatedUtc = task.CreatedUtc
             });
             string? end = task.State == AgentTaskStateEnum.Completed ? "Finished" : task.State == AgentTaskStateEnum.Failed ? "Could not finish" : task.State == AgentTaskStateEnum.Rejected ? "Did not take" : task.State == AgentTaskStateEnum.Canceled ? "Stopped" : null;
             if (end == null) return items;
@@ -158,6 +158,26 @@ namespace Armada.Core.Services.Chat
         private static EnumerationQuery Since(DateTime sinceUtc, int limit)
         {
             return new EnumerationQuery { CreatedAfter = sinceUtc, MaxResults = limit, Order = EnumerationOrderEnum.CreatedDescending };
+        }
+
+        // A title that was made of the first line says nothing that the text does not.
+        private static string AskedText(AgentTask task)
+        {
+            if (String.IsNullOrWhiteSpace(task.Instructions)) return task.Title;
+            string title = task.Title.TrimEnd('.', ' ', '\u2026');
+            return task.Instructions.StartsWith(title, StringComparison.Ordinal) ? task.Instructions : task.Title + "\n\n" + task.Instructions;
+        }
+
+        // An agent of another organization is no person. The work it began names it, else the request it sent.
+        private async Task<string> PeerAsync(AgentTask task, CancellationToken token)
+        {
+            const string prefix = "peer:";
+            Lineage? lineage = task.LineageId == null ? null : await _Database.Lineages.ReadAsync(task.LineageId, token).ConfigureAwait(false);
+            string? peerId = lineage?.RootKind == LineageRootKindEnum.Peer ? lineage.RootReference : null;
+            string? principal = peerId != null ? null : (await _Database.A2A.ReadBindingByTaskAsync(task.Id, token).ConfigureAwait(false))?.Principal;
+            if (principal != null && principal.StartsWith(prefix, StringComparison.Ordinal)) peerId = principal.Substring(prefix.Length);
+            A2APeer? peer = peerId == null ? null : await _Database.A2APeers.ReadAsync(peerId, token).ConfigureAwait(false);
+            return peer == null || peer.TenantId != task.TenantId ? "An outside agent" : peer.Name + " (outside agent)";
         }
 
         private async Task<string> WriterAsync(string? userId, CancellationToken token)

@@ -229,6 +229,19 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "freezes_release_not_offered", "The Freezes tab offers no release to a person whom the Admiral would refuse", () =>
+            {
+                StubHttpHandler stub = TuiFixtures.SignedInServer();
+                stub.Page("/api/v1/freezes/enumerate", "[{\"Id\":\"frz_1\",\"Scope\":\"Tenant\",\"Reason\":\"Bad deploy\",\"MayRelease\":false,\"CreatedUtc\":\"2026-12-01T00:00:00Z\"}]");
+                using (TuiTestHost host = TuiCase.SignedIn(80, 24, "/server?tab=guards", stub))
+                {
+                    AssertTrue(host.WaitForText("Bad deploy"), "listed\n" + host.Screen());
+                    host.Press("r");
+                    host.Pump();
+                    AssertFalse(host.App.Modals.IsActive, "no form\n" + host.Screen());
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "grant_states_containment", "Giving a permission confirms with what the containment level in use protects, and the advice to wait for more", () =>
             {
                 StubHttpHandler stub = TuiFixtures.SignedInServer();

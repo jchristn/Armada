@@ -51,10 +51,12 @@ namespace Armada.Helm.Commands
 
             AnsiConsole.Write(table);
             TableRenderer.RenderPaginationHeader(page);
-            Freeze? held = page.Objects.FirstOrDefault(f => !f.ReleasedUtc.HasValue);
-            if (held == null) return 0;
-            UserMaster? member = await ReadMemberAsync().ConfigureAwait(false);
-            AnsiConsole.MarkupLine(member == null ? "Release one with: [green]armada unfreeze <id> --reason \"why\"[/]" : MemberHints.Release(member, held.Id, held.Scope));
+            List<Freeze> held = page.Objects.Where(f => !f.ReleasedUtc.HasValue).ToList();
+            List<Freeze> mine = held.Where(f => f.MayRelease == true).ToList();
+            if (mine.Count == 1) AnsiConsole.MarkupLine((held.Count > 1 ? "You may release one of them. " : "") + MemberHints.Release(mine[0]));
+            else if (mine.Count > 1)
+                AnsiConsole.MarkupLine("Release one with: [green]armada unfreeze <id> --reason \"why\"[/]" + (mine.Count == held.Count ? "" : "\nYou may release: " + Markup.Escape(String.Join(", ", mine.Select(f => f.Id)))));
+            else if (held.Count > 0) AnsiConsole.MarkupLine(MemberHints.Release(held[0]));
             return 0;
         }
     }

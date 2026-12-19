@@ -48,6 +48,9 @@ def sync(
     (the team below Employee), Lineage (LineageId) or NeedsYou. Posters is LinkedPeople, or NamedPeople
     with UserIds. Listen is Mentions or Everything, and Show is Summaries or Full. HasOutsidePeople
     warns that people from outside read the channel; it is set by itself when the provider says so.
+    AnswerKinds, for NeedsYou, names the inbox kinds that linked people may answer with a button:
+    review, landing_failed, deployment_approval, proposal, cli_permission, wake_attention, failed. None
+    at first.
 
     Args:
         body (ChatLinkRequest):
@@ -74,6 +77,9 @@ async def asyncio(
     (the team below Employee), Lineage (LineageId) or NeedsYou. Posters is LinkedPeople, or NamedPeople
     with UserIds. Listen is Mentions or Everything, and Show is Summaries or Full. HasOutsidePeople
     warns that people from outside read the channel; it is set by itself when the provider says so.
+    AnswerKinds, for NeedsYou, names the inbox kinds that linked people may answer with a button:
+    review, landing_failed, deployment_approval, proposal, cli_permission, wake_attention, failed. None
+    at first.
 
     Args:
         body (ChatLinkRequest):

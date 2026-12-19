@@ -31,6 +31,9 @@ namespace Armada.Core.Services.Chat
         // Only a test names others than Microsoft's.
         internal TeamsAddresses Teams { get; } = new TeamsAddresses();
 
+        // Only a test puts its own in the place of both services.
+        internal IChatConnectorFactory? StandIn { get; set; } = null;
+
         /// <summary>
         /// Create what takes the calls of Teams, at the same addresses of Microsoft as the connectors.
         /// </summary>
@@ -48,6 +51,7 @@ namespace Armada.Core.Services.Chat
         public IChatConnector Create(ChatConnectorContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
+            if (StandIn != null) return StandIn.Create(context);
             switch (context.Connection.Provider)
             {
                 case ChatProviderEnum.Slack: return new SlackConnector(context, _Policy, _Logging);

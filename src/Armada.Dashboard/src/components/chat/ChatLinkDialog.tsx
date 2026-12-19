@@ -2,11 +2,12 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { apiErrorMessage, checkChatChannel, createChatLink, enumerateLineages, updateChatLink } from 'armada-ai-client';
 import type { ChatChannelCheck, ChatConnection, ChatLink, Employee, Lineage } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
-import { CHAT_KIND_TEXT, CHAT_LISTEN_TEXT, CHAT_PROVIDER_TEXT, CHAT_SHOW_TEXT, chatChannelId, chatChannelName, chatChannelProblem, chatKinds, chatLinkBody, chatLinkForm, chatLinkProblem, DIRECT_CHANNEL, type ChatLinkForm, type ChatLinkStart } from '../../lib/chat';
+import { CHAT_KIND_TEXT, CHAT_LISTEN_TEXT, CHAT_PROVIDER_TEXT, CHAT_SHOW_TEXT, chatChannelId, chatChannelName, chatChannelProblem, chatIsFeed, chatKinds, chatLinkBody, chatLinkForm, chatLinkProblem, DIRECT_CHANNEL, type ChatLinkForm, type ChatLinkStart } from '../../lib/chat';
 import { listWorkingEmployees } from '../../lib/employees';
 import { lineageTitle } from '../../lib/lineages';
 import { isRemote } from '../../lib/remoteAgents';
 import { userLabel, useUsers } from '../../lib/useUserNames';
+import ChatThreadSample from './ChatThreadSample';
 import ChoiceList from '../executives/ChoiceList';
 import DialogShell from '../shared/DialogShell';
 import './Chat.css';
@@ -21,12 +22,14 @@ interface ChatLinkDialogProps {
   start?: ChatLinkStart;
   /** The piece of work of `start`, which may not be among the open ones. */
   lineageName?: string;
+  /** The employee of `start`. With it nobody is asked for the employee again. */
+  employeeName?: string;
   onClose: () => void;
   onSaved: (link: ChatLink) => void;
 }
 
 /** Link a channel in three questions: which one, what for, how much. The last one is answered safely already. */
-export default function ChatLinkDialog({ connections, link, start, lineageName, onClose, onSaved }: ChatLinkDialogProps) {
+export default function ChatLinkDialog({ connections, link, start, lineageName, employeeName, onClose, onSaved }: ChatLinkDialogProps) {
   const { t } = useLocale();
   const users = useUsers();
   const [form, setForm] = useState<ChatLinkForm>(() => chatLinkForm(link, { connectionId: connections.length === 1 ? connections[0].id : undefined, ...start }));
@@ -39,7 +42,14 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
   const change = (part: Partial<ChatLinkForm>) => setForm((current) => ({ ...current, ...part }));
   const connection = connections.find((row) => row.id === form.connectionId);
   const provider = connection?.provider;
+  // A page that says what is followed leaves one question: in which channel.
+  const followed = !link && start?.kind === 'TeamFeed' ? employeeName : !link && start?.kind === 'Lineage' ? lineageName : undefined;
   const problem = chatLinkProblem(form, provider, !!link);
+  const feed = chatIsFeed(form.kind);
+  const startsFeed = !link && !!start?.kind && chatIsFeed(start.kind);
+  const startsWith = !link && !!start?.employeeId && !!employeeName;
+  // A feed shows what employees say to each other, and Armada refuses it where strangers read.
+  const strangers = feed && !!check?.hasOutsidePeople;
   const channelProblem = !link && !form.direct && provider ? chatChannelProblem(provider, form.channel) : null;
 
   useEffect(() => {
@@ -60,7 +70,7 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
   }, [channelId, connectionId, asked]);
 
   const choices = employees.filter((employee) => (form.kind === 'Office' ? employee.hasOffice : employee.hasOffice || employee.duties.includes('Manage')));
-  const executive = employees.find((employee) => employee.id === form.employeeId)?.name;
+  const executive = employeeName ?? employees.find((employee) => employee.id === form.employeeId)?.name;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -77,12 +87,12 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
   }
 
   return (
-    <DialogShell open title={link ? t('Edit {{name}}', { name: chatChannelName(link, t) }) : t('Link a channel')} onClose={onClose} dismissible={!busy}
+    <DialogShell open title={link ? t('Edit {{name}}', { name: chatChannelName(link, t) }) : !followed ? (startsFeed && form.kind === 'TeamFeed' ? t('Follow a team') : t('Link a channel')) : feed && form.kind === 'TeamFeed' ? t('Follow the team of {{name}}', { name: followed }) : t('Follow "{{name}}"', { name: followed })} onClose={onClose} dismissible={!busy}
       footer={(
         <>
           {problem && !channelProblem && <span className="text-dim">{t(problem)}</span>}
           <button type="button" className="btn" onClick={onClose} disabled={busy}>{t('Cancel')}</button>
-          <button type="submit" form="chat-link-form" className="btn btn-primary" disabled={!!problem || busy || !!check?.linkId}>{busy ? t('Saving...') : link ? t('Save') : t('Link it')}</button>
+          <button type="submit" form="chat-link-form" className="btn btn-primary" disabled={!!problem || busy || !!check?.linkId || strangers}>{busy ? t('Saving...') : link ? t('Save') : t('Link it')}</button>
         </>
       )}>
       {error && <div className="alert alert-error" role="alert">{error}</div>}
@@ -97,9 +107,9 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
         )}
         {!link && (
           <fieldset className="form-fieldset choice-list">
-            <legend>{t('Which channel?')}</legend>
+            <legend className={startsFeed ? 'sr-only' : undefined}>{t('Which channel?')}</legend>
             <div className="chat-choice">
-              <label className="checkbox-row"><input type="radio" name="chat-where" checked={!form.direct} onChange={() => change({ direct: false })} disabled={busy} /> <span>{t('A channel')}</span></label>
+              {!startsFeed && <label className="checkbox-row"><input type="radio" name="chat-where" checked={!form.direct} onChange={() => change({ direct: false })} disabled={busy} /> <span>{t('A channel')}</span></label>}
               {!form.direct && (
                 <div className="form-field chat-field">
                   <label htmlFor="chat-channel">{provider === 'Slack' ? t('Name or link of the channel') : t('Link of the channel')}</label>
@@ -109,11 +119,12 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
                     : provider === 'Teams' ? t('In Teams: More options on the channel, Get link to channel. The app has to be installed in its team.') : t('In Slack: right-click the channel, Copy, Copy link. Its name works too, such as #builds. Invite the app to the channel first.')}</span>
                   <div role="status">
                     {check && <p className={check.ready ? 'text-dim' : 'alert alert-warning'}>{check.name && <><strong>#{check.name}</strong> </>}{t(check.message)} {!check.ready && <button type="button" className="btn btn-sm" onClick={() => setAsked((count) => count + 1)}>{t('Check again')}</button>}</p>}
+                    {strangers && <p className="alert alert-warning">{t('People from outside read this channel, and employees would talk in front of them. Choose a channel that only your own people read.')}</p>}
                   </div>
                 </div>
               )}
-              <label className="checkbox-row"><input type="radio" name="chat-where" checked={form.direct} disabled={busy || form.kind === 'TeamFeed' && !!start?.kind || form.kind === 'Lineage' && !!start?.kind}
-                onChange={() => change({ direct: true, ...(chatKinds(true).includes(form.kind) ? {} : { kind: 'Office' }) })} /> <span>{t('Direct messages to the app')}</span></label>
+              {!startsFeed && <label className="checkbox-row"><input type="radio" name="chat-where" checked={form.direct} disabled={busy}
+                onChange={() => change({ direct: true, ...(chatKinds(true).includes(form.kind) ? {} : { kind: 'Office' }) })} /> <span>{t('Direct messages to the app')}</span></label>}
             </div>
           </fieldset>
         )}
@@ -128,7 +139,7 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
             </div>
           </fieldset>
         )}
-        {(form.kind === 'Office' || form.kind === 'TeamFeed') && (
+        {!startsWith && (form.kind === 'Office' || form.kind === 'TeamFeed') && (
           <label className="form-field"><span>{form.kind === 'Office' ? t('Executive') : t('Manager')}</span>
             <select value={form.employeeId} onChange={(event) => change({ employeeId: event.target.value })} disabled={busy}>
               <option value="">{form.kind === 'Office' ? t('Choose an executive') : t('Choose a manager')}</option>
@@ -136,7 +147,7 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
             </select>
           </label>
         )}
-        {form.kind === 'Lineage' && !link && (
+        {form.kind === 'Lineage' && !link && !followed && (
           <label className="form-field"><span>{t('Piece of work')}</span>
             <select value={form.lineageId} onChange={(event) => change({ lineageId: event.target.value })} disabled={busy}>
               <option value="">{t('Choose a piece of work')}</option>
@@ -145,6 +156,7 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
             </select>
           </label>
         )}
+        {feed && <ChatThreadSample />}
         <details open={!!link || undefined}>
           <summary>{t('How much')}<span className="text-dim"> {t('The safe answers are chosen already.')}</span></summary>
           <div className="form-stack" style={{ marginTop: '0.75rem' }}>
@@ -156,19 +168,19 @@ export default function ChatLinkDialog({ connections, link, start, lineageName, 
             <label className="form-field"><span>{t('It shows')}</span>
               <select value={form.show} onChange={(event) => change({ show: event.target.value as ChatLinkForm['show'] })} disabled={busy}>{(['Summaries', 'Full'] as const).map((value) => <option key={value} value={value}>{t(CHAT_SHOW_TEXT[value])}</option>)}</select>
             </label>
-            {form.kind === 'Office' && (
+            {form.kind !== 'NeedsYou' && (
               <label className="form-field"><span>{t('Who may write')}</span>
                 <select value={form.posters} onChange={(event) => change({ posters: event.target.value as ChatLinkForm['posters'] })} disabled={busy}>
-                  <option value="LinkedPeople">{executive ? t('Everybody who linked an account and may talk to {{name}}', { name: executive }) : t('Everybody who linked an account and may talk to the executive')}</option>
+                  <option value="LinkedPeople">{feed ? t('Everybody who linked an account') : executive ? t('Everybody who linked an account and may talk to {{name}}', { name: executive }) : t('Everybody who linked an account and may talk to the executive')}</option>
                   <option value="NamedPeople">{t('Only these people')}</option>
                 </select>
               </label>
             )}
             {form.posters === 'NamedPeople' && <ChoiceList legend={t('People')} choices={users.map((user) => ({ id: user.id, name: userLabel(user) }))} selected={form.userIds} onChange={(userIds) => change({ userIds })} empty={t('No people to choose.')} />}
-            {!form.direct && link?.channelId !== DIRECT_CHANNEL && (
+            {!feed && !form.direct && link?.channelId !== DIRECT_CHANNEL && (
               <label className="checkbox-row"><input type="checkbox" checked={form.hasOutsidePeople} onChange={(event) => change({ hasOutsidePeople: event.target.checked })} disabled={busy} /> <span>{t('People from outside the organization read this channel')}</span></label>
             )}
-            {(form.hasOutsidePeople || check?.hasOutsidePeople) && <p className="alert alert-warning" role="note">{t('They can read everything that is posted here.')}</p>}
+            {!feed && (form.hasOutsidePeople || check?.hasOutsidePeople) && <p className="alert alert-warning" role="note">{t('They can read everything that is posted here.')}</p>}
           </div>
         </details>
       </form>

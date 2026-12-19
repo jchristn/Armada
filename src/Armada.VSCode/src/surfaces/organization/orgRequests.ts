@@ -98,14 +98,19 @@ export function editedHire(asked: HireRequest, values: Record<string, string>): 
 
 type Choice = 'approve' | 'edit' | 'deny' | 'conversation';
 
-async function decide(kind: OrgRequestKind, proposal: Proposal): Promise<Choice | undefined> {
+async function decide(kind: OrgRequestKind, proposal: Proposal, why?: string | null): Promise<Choice | undefined> {
   const items: Array<{ label: string; detail?: string; choice: Choice }> = [
     { label: `$(check) ${t(REQUEST_TEXT.approve)}`, detail: t(REQUEST_TEXT.approveHint), choice: 'approve' },
     ...(kind === 'hire' ? [{ label: `$(edit) ${t(REQUEST_TEXT.edit)}`, detail: t(REQUEST_TEXT.editHint), choice: 'edit' as const }] : []),
     { label: `$(close) ${t(REQUEST_TEXT.deny)}`, detail: t(REQUEST_TEXT.denyHint), choice: 'deny' },
     ...(proposal.conversationId ? [{ label: `$(comment-discussion) ${t(REQUEST_TEXT.openConversation)}`, choice: 'conversation' as const }] : []),
   ];
-  return (await vscode.window.showQuickPick(items, { title: t(REQUEST_TEXT.decide), ignoreFocusOut: true }))?.choice;
+  return (await vscode.window.showQuickPick(items, {
+    title: t(REQUEST_TEXT.decide),
+    // The list covers the top of the request behind it, which is where the reason is.
+    placeHolder: (why || proposal.reasonText)?.replace(/\s+/g, ' ').trim() || proposal.summaryText || undefined,
+    ignoreFocusOut: true,
+  }))?.choice;
 }
 
 async function editHire(record: HireRequestRecord, run: FormRunner): Promise<HireRequest | undefined> {
@@ -145,7 +150,9 @@ async function decideHire(record: HireRequestRecord, choice: Choice, run: FormRu
     const edited = choice === 'edit' ? await editHire(record, run) : undefined;
     if (choice === 'edit' && !edited) return;
     const decided = await api.approveHireRequest(record.id, edited ? { hire: edited } : {});
-    void vscode.window.showInformationMessage(tf(REQUEST_TEXT.approved, { result: decided.resultText ?? '' }).trim());
+    // The result of a tool is often the created record as JSON, which says nothing to a person.
+    const said = decided.resultText?.trim();
+    void vscode.window.showInformationMessage(tf(REQUEST_TEXT.approved, { result: said && !/^[[{]/.test(said) ? said : decided.summary || record.summary }));
   } catch (err) {
     if (noLongerWaits(err)) void vscode.window.showInformationMessage(`Armada: ${t('This no longer waits for an answer.')}`);
     else void vscode.window.showErrorMessage(`Armada: ${describeError(err)}`);
@@ -176,7 +183,7 @@ export async function reviewRequest(item: InboxItem, run: FormRunner = showForm)
     if (record.hire?.parentEmployeeId) managerName = await api.getEmployee(record.hire.parentEmployeeId).then((e) => e.name).catch(() => undefined);
     const templateName = record.hire?.templateId ? await api.getEmployeeTemplate(record.hire.templateId).then((tpl) => tpl.title || tpl.name).catch(() => undefined) : undefined;
     await showMarkdown(hireRequestMarkdown(record, managerName, templateName));
-    const choice = await decide('hire', proposal);
+    const choice = await decide('hire', proposal, record.reasonText ?? record.hire?.reason);
     if (choice === 'conversation') await vscode.commands.executeCommand('armada.conversations.open', proposal.conversationId);
     else if (choice) await decideHire(record, choice, run);
     return true;

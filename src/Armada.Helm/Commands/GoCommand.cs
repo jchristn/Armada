@@ -171,7 +171,7 @@ namespace Armada.Helm.Commands
         {
             EnumerationResult<Freeze>? page = await PostAsync<EnumerationResult<Freeze>>("/api/v1/freezes/enumerate", new FreezeEnumerateRequest { Status = FreezeStateEnum.Active.ToString() }).ConfigureAwait(false);
             Freeze? freeze = page?.Objects.FirstOrDefault(f => f.Scope == FreezeScopeEnum.Server || f.Scope == FreezeScopeEnum.Tenant);
-            if (freeze != null) AnsiConsole.MarkupLine("  [gold1]It does not start yet: all work is frozen (" + Markup.Escape(freeze.Reason) + ").[/] It starts when somebody runs [green]armada unfreeze " + Markup.Escape(freeze.Id) + "[/].");
+            if (freeze != null) AnsiConsole.MarkupLine("  [gold1]It does not start yet: all work is frozen (" + Markup.Escape(freeze.Reason) + ").[/] " + MemberHints.Release(freeze));
         }
 
         private async Task<string?> ResolveVesselIdAsync(GoSettings settings)

@@ -303,7 +303,7 @@ namespace Armada.Server.Routes
                 if (!first && !user.VerifyPassword(change.CurrentPassword!))
                 {
                     req.Http.Response.StatusCode = 403;
-                    return new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "CurrentPassword is incorrect" };
+                    return new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Current password is incorrect." };
                 }
 
                 user.PasswordSha256 = UserMaster.ComputePasswordHash(change.NewPassword);

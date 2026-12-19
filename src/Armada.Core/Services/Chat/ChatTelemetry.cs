@@ -37,11 +37,13 @@ namespace Armada.Core.Services.Chat
             "restricted_action_read_only_channel", "restricted_action_thread_only_channel", "access_denied", "msg_too_long", "http_400", "http_401", "http_403", "http_404", "http_500", "http_502", "http_503", "http_504"
         };
 
+        // Most take less than a second, and a post waits up to four hours. The usual limits begin at five seconds.
+        private static readonly InstrumentAdvice<double> _DelayBuckets = new InstrumentAdvice<double> { HistogramBucketBoundaries = new double[] { 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 300, 900, 3600, 14400 } };
         private static readonly Meter _Meter = new Meter(ArmadaMetrics.MeterName);
         private static readonly Counter<long> _Received = _Meter.CreateCounter<long>("armada.chat.received.total", null, "Messages from chat services, by what became of them");
-        private static readonly Histogram<double> _ReceivedDelay = _Meter.CreateHistogram<double>("armada.chat.received.delay", "s", "Time from the arrival of a chat message until Armada had handled it");
+        private static readonly Histogram<double> _ReceivedDelay = _Meter.CreateHistogram<double>("armada.chat.received.delay", "s", "Time from the arrival of a chat message until Armada had handled it", null, _DelayBuckets);
         private static readonly Counter<long> _Posts = _Meter.CreateCounter<long>("armada.chat.posts.total", null, "Posts to chat services, sent or given up");
-        private static readonly Histogram<double> _PostsDelay = _Meter.CreateHistogram<double>("armada.chat.posts.delay", "s", "Time from queueing a chat post until the service took it or it was given up");
+        private static readonly Histogram<double> _PostsDelay = _Meter.CreateHistogram<double>("armada.chat.posts.delay", "s", "Time from queueing a chat post until the service took it or it was given up", null, _DelayBuckets);
         private static readonly Counter<long> _Failures = _Meter.CreateCounter<long>("armada.chat.failures.total", null, "Failures of chat connections, posts and calls, by code");
         private static readonly Counter<long> _Wakes = _Meter.CreateCounter<long>("armada.chat.wakes.total", null, "Chat messages that started a turn of an employee");
 

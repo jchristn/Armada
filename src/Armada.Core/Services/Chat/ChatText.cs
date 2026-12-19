@@ -29,6 +29,16 @@ namespace Armada.Core.Services.Chat
         /// </summary>
         public const string MoreInArmada = "_This is the first part. The whole text is in Armada._";
 
+        internal const string OpenInArmada = "Open in Armada";
+
+        internal static string Short(string text, int max)
+        {
+            if (text.Length <= max) return text;
+            int length = max - 3;
+            if (Char.IsHighSurrogate(text[length - 1])) length--;
+            return text.Substring(0, length) + "...";
+        }
+
         /// <summary>
         /// The posts of a text.
         /// </summary>

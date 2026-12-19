@@ -96,6 +96,11 @@ namespace Test.Shared.Infrastructure
         public RecordingPushTransport PushTransport { get; } = new RecordingPushTransport();
 
         /// <summary>
+        /// Chat service the server connects to, so tests never call Slack or Microsoft Teams.
+        /// </summary>
+        public ScriptedChatConnector Chat { get; } = new ScriptedChatConnector();
+
+        /// <summary>
         /// Temp directory holding the server's database, logs, docks, and repos.
         /// </summary>
         public string TempDir { get; private set; } = "";
@@ -383,6 +388,7 @@ namespace Test.Shared.Infrastructure
             _Server.GitHubHttpHandler = GitHub;
             _Server.RuntimeToolDiscoverySource = RuntimeToolDiscovery;
             _Server.PushTransport = PushTransport;
+            _Server.ChatServices = Chat;
             StubAgents = new StubAgentProcesses(logging);
             StubAgents.InstallOn(_Server);
             try

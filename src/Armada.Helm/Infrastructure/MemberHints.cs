@@ -35,16 +35,14 @@ namespace Armada.Helm.Infrastructure
         /// <summary>
         /// How a freeze ends.
         /// </summary>
-        /// <param name="member">The signed-in user without administrator rights, or null for anybody else.</param>
-        /// <param name="freezeId">The freeze.</param>
-        /// <param name="scope">What it holds, or null when that is not known.</param>
+        /// <param name="freeze">The freeze, as the Admiral gave it to the person who reads this.</param>
         /// <returns>Markup.</returns>
-        internal static string Release(UserMaster? member, string freezeId, FreezeScopeEnum? scope = null)
+        internal static string Release(Freeze freeze)
         {
-            if (member == null) return "Release it with: [green]armada unfreeze " + Markup.Escape(freezeId) + "[/]";
-            return scope == FreezeScopeEnum.Server || scope == FreezeScopeEnum.Tenant
-                ? "Only an administrator can release it."
-                : "An administrator or the people responsible for that work can release it.";
+            if (freeze.MayRelease == true) return "Release it with: [green]armada unfreeze " + Markup.Escape(freeze.Id) + "[/]";
+            if (freeze.Scope == FreezeScopeEnum.Server) return "Only a global administrator can release it.";
+            if (freeze.Scope == FreezeScopeEnum.Tenant) return "Only an administrator can release it.";
+            return "An administrator or the people responsible for that work can release it" + (freeze.PlacedBy == FreezePlacerEnum.Guard ? ", signed in with: [green]armada login[/]" : ".");
         }
     }
 }

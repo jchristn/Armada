@@ -332,6 +332,11 @@ namespace Test.Shared.Suites.Services
             Freeze first = (await fx.Freezes.PlaceAsync(member, Request(FreezeScopeEnum.Employee, fx.Report.Id), "test")).Freeze;
             UnauthorizedAccessException why = await RefusedAsync<UnauthorizedAccessException>(() => fx.Freezes.ReleaseAsync(member, first.Id, null, "test"), "the member who placed it");
             AssertContains("approvers of Executive one", why.Message);
+            AssertEqual(false, first.MayRelease, "placing it gives no right to release it");
+            AssertEqual(false, await MayReleaseAsync(fx, member, first.Id));
+            AssertEqual(true, await MayReleaseAsync(fx, approver, first.Id));
+            AssertEqual(true, await MayReleaseAsync(fx, owner, first.Id));
+            AssertEqual(true, (await fx.Freezes.ReadAsync(approver, first.Id)).Freeze.MayRelease);
             await RefusedAsync<UnauthorizedAccessException>(() => fx.Freezes.ReleaseAsync(Person("usr_nobody"), first.Id, null, "test"));
             AssertEqual(FreezeStateEnum.Released, (await fx.Freezes.ReleaseAsync(approver, first.Id, "seen", "test")).State, "a member who may approve");
 
@@ -359,6 +364,11 @@ namespace Test.Shared.Suites.Services
             AssertEqual(FreezeStateEnum.Released, (await fx.Freezes.ReleaseAsync(self, freeze.Id, null, "test")).State);
         }
 
+        private static async Task<bool?> MayReleaseAsync(LineageFixture fx, AuthContext caller, string id)
+        {
+            return (await fx.Freezes.EnumerateAsync(caller, new EnumerationQuery())).Objects.Single(f => f.Id == id).MayRelease;
+        }
+
         private static async Task GuardFreezeAsync(LineageFixture fx)
         {
             await OfficeAsync(fx);
@@ -371,7 +381,10 @@ namespace Test.Shared.Suites.Services
                 token.CredentialKind = kind;
                 PersonOnlyException why = await RefusedAsync<PersonOnlyException>(() => fx.Freezes.ReleaseAsync(token, guard.Id, null, "test"), "a tenant admin's " + kind + " token");
                 AssertContains("signed in", why.Message);
+                AssertEqual(false, await MayReleaseAsync(fx, token, guard.Id), "the list says so too");
             }
+
+            AssertEqual(true, await MayReleaseAsync(fx, Person(Constants.DefaultUserId, true), guard.Id), "a tenant admin who is signed in");
 
             await RefusedAsync<UnauthorizedAccessException>(() => fx.Freezes.ReleaseAsync(Person("usr_member"), guard.Id, null, "test"), "a session outside the approver set");
             AssertEqual(1, (await fx.Db.Freezes.EnumerateActiveAsync(null)).Count, "still holds");

@@ -146,6 +146,10 @@ namespace Armada.Core.Services
                 && await _Missions.ChooseTierUpAsync(mission, captain.Id, token).ConfigureAwait(false) != null;
             StageOverrunVerdict verdict = _Admiral.WorkRecovery.DecideOverrun(mission, settings, trigger, options, canTierUp, now);
 
+            // Asked before the stop, while the command that hung still runs.
+            string? work = trigger == StageOverrunTriggerEnum.Budget && captain.ProcessId.HasValue ? _Admiral.Processes?.DescribeRunningWork(captain.ProcessId.Value) : null;
+            if (work != null) verdict.Reason += ", " + work;
+
             if (verdict.Action == WorkRecoveryActionEnum.NoAction)
             {
                 string key = mission.Id + "|" + trigger;

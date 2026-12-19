@@ -37,6 +37,7 @@ namespace Test.Shared.Suites.Services
                 Case("sockets_are_replaced", "A socket that Slack announces to close is replaced before it ends, and one that breaks fails the connection", TestTags.Positive, ReplaceAsync),
                 Case("post", "A post carries its thread and its employee's name, mentions nobody, and puts the name in the text when the app may not use another", TestTags.Positive, PostAsync),
                 Case("post_failures", "A pause carries its time, a missing channel is final, and an unknown passing error is tried again", TestTags.Negative, PostFailuresAsync),
+                Case("cards", "A card is blocks of plain text with buttons, and a click comes back as one", TestTags.Positive, CardsAsync),
                 Case("text", "Markdown becomes the markup of Slack and back, without a way to mention", TestTags.Positive, Text)
             };
             return new TestSuiteDescriptor(SuiteId, "Slack connector (AG-16.2)", cases);
@@ -167,6 +168,39 @@ namespace Test.Shared.Suites.Services
             await slack.UpdateAsync("10.9", new ChatOutgoing { ChannelId = "C1", Text = "answered", Mentions = new List<ChatMention> { new ChatMention { AccountId = "U7", Name = "Ann" } } });
             AssertStartsWith("<@U7> answered", ChatHttp.Read<SlackPost>(rig.Server.CallsOf("chat.update").Single())!.Text!);
             AssertEqual("10.9", ChatHttp.Read<SlackPost>(rig.Server.CallsOf("chat.update").Single())!.Ts);
+        }
+
+        private static async Task CardsAsync(Rig rig)
+        {
+            SlackConnector slack = rig.Slack();
+            await slack.ConnectAsync();
+            ChatOutgoing message = new ChatOutgoing { ChannelId = "C1", Text = "Ship <!channel>?", PostId = "chp_1", CardVersion = 3, Card = ConnectorCard.Create() };
+            await slack.SendAsync(message);
+            SlackPost sent = ChatHttp.Read<SlackPost>(rig.Server.CallsOf("chat.postMessage").Single())!;
+            AssertEqual("header,section,section,actions", String.Join(",", sent.Blocks!.Select(b => b.Type)));
+            AssertTrue(sent.Blocks!.Where(b => b.Text != null).All(b => b.Text!.Type == "plain_text"), "nothing in it can mention or link");
+            AssertEqual("Ship <!channel>?", sent.Blocks![0].Text!.Text);
+            SlackButton deny = sent.Blocks[3].Elements![0];
+            AssertEqual("Deny|deny|armada|chp_1|3|deny", deny.Text!.Text + "|" + deny.ActionId + "|" + deny.Value);
+            AssertEqual("https://armada.example/x", sent.Blocks[3].Elements![1].Url);
+            message.Card = new ChatCard { Title = new string('t', 400), Outcome = "Deny: Ada" };
+            await slack.UpdateAsync("10.9", message);
+            sent = ChatHttp.Read<SlackPost>(rig.Server.CallsOf("chat.update").Single())!;
+            AssertEqual("header,section", String.Join(",", sent.Blocks!.Select(b => b.Type)), "nothing is left to click");
+            AssertEqual(150, sent.Blocks![0].Text!.Text.Length);
+
+            RecordingChatReceiver receiver = new RecordingChatReceiver();
+            using CancellationTokenSource stop = new CancellationTokenSource();
+            Task running = slack.ReceiveAsync(receiver, stop.Token);
+            await rig.OpenedAsync(1);
+            string head = "{\"type\":\"interactive\",\"accepts_response_payload\":true,\"envelope_id\":\"ID\",\"payload\":{\"type\":\"block_actions\",\"user\":{\"id\":\"U1\",\"team_id\":\"T1\"},\"channel\":{\"id\":\"C1\",\"name\":\"x\"},\"message\":{\"type\":\"message\",\"ts\":\"10.9\"},\"actions\":[{\"type\":\"button\",\"action_ts\":\"11.ID\"";
+            await rig.Server.SendAsync(head.Replace("ID", "1", StringComparison.Ordinal) + ",\"action_id\":\"deny\",\"value\":\"" + deny.Value + "\"}]}}");
+            await rig.Server.SendAsync(head.Replace("ID", "2", StringComparison.Ordinal) + ",\"action_id\":\"open\"}]}}");
+            AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(rig.Server.Acknowledged.Count == 2)), "both are acknowledged");
+            ChatIncoming click = receiver.Events.Single();
+            AssertEqual("Action|C1|10.9|U1|U1:11.1|" + deny.Value, click.Kind + "|" + click.ChannelId + "|" + click.MessageId + "|" + click.AccountId + "|" + click.ActionId + "|" + click.Text);
+            stop.Cancel();
+            await AssertThrowsAsync<OperationCanceledException>(() => running);
         }
 
         private static async Task PostFailuresAsync(Rig rig)

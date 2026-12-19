@@ -67,6 +67,15 @@ namespace Armada.Server.Hosting
             return _Lifecycle()?.GetToolWaitStartedUtc(processId);
         }
 
+        /// <inheritdoc />
+        public string? DescribeRunningWork(int processId)
+        {
+            string? commands = IsRemoteProcessTracked(processId) ? null : RunningCommands.Describe(processId);
+            if (commands != null) return "still running: " + commands;
+            string? last = _Lifecycle()?.GetLastActivity(processId);
+            return String.IsNullOrWhiteSpace(last) ? null : "last seen doing: " + last;
+        }
+
         #endregion
     }
 }

@@ -54,9 +54,10 @@ namespace Armada.Core.Database.Interfaces
         /// </summary>
         /// <param name="id">Id.</param>
         /// <param name="nowUtc">The time (UTC).</param>
+        /// <param name="directChannelId">Its direct conversation with the app, or null to keep the known one.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Task.</returns>
-        Task TouchAsync(string id, DateTime nowUtc, CancellationToken token = default);
+        Task TouchAsync(string id, DateTime nowUtc, string? directChannelId = null, CancellationToken token = default);
 
         /// <summary>
         /// Accounts whose name is to be read again, the longest waiting first.

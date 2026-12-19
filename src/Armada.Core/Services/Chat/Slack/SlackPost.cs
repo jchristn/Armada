@@ -1,5 +1,6 @@
 namespace Armada.Core.Services.Chat.Slack
 {
+    using System.Collections.Generic;
     using System.Text.Json.Serialization;
 
     /// <summary>
@@ -38,5 +39,9 @@ namespace Armada.Core.Services.Chat.Slack
         /// <summary>Whether media get a preview.</summary>
         [JsonPropertyName("unfurl_media")]
         public bool? UnfurlMedia { get; set; } = null;
+
+        /// <summary>The parts of a card, shown in place of the text.</summary>
+        [JsonPropertyName("blocks")]
+        public List<SlackBlock>? Blocks { get; set; } = null;
     }
 }

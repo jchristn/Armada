@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { translateTemplate } from '../../i18n/runtime';
 
 const api = vi.hoisted(() => ({
-  enumerateChatConnections: vi.fn(), enumerateChatLinks: vi.fn(), enumerateChatPosts: vi.fn(), createChatLink: vi.fn(), checkChatChannel: vi.fn(), getEmployee: vi.fn(), getLineage: vi.fn(),
+  enumerateChatConnections: vi.fn(), enumerateChatLinks: vi.fn(), enumerateChatPosts: vi.fn(), createChatLink: vi.fn(), updateChatLink: vi.fn(), checkChatChannel: vi.fn(), getEmployee: vi.fn(), getLineage: vi.fn(),
   enumerateEmployees: vi.fn(), enumerateLineages: vi.fn(), listUsers: vi.fn(),
 }));
 const auth = vi.hoisted(() => ({ value: { isAdmin: false, isTenantAdmin: true } }));
@@ -30,6 +30,8 @@ describe('ChatLinksCard', () => {
     auth.value = { isAdmin: false, isTenantAdmin: true };
     api.enumerateChatConnections.mockResolvedValue(page([CONNECTION]));
     api.enumerateChatLinks.mockResolvedValue(page([LINK, { ...LINK, id: 'chl_2', channelName: 'other', lineageId: 'lin_2' }]));
+    api.getEmployee.mockResolvedValue({ id: 'emp_1', name: 'Ava' });
+    api.enumerateChatPosts.mockResolvedValue(page([]));
     api.enumerateEmployees.mockResolvedValue(page([{ id: 'emp_1', name: 'Ava', hasOffice: true, duties: ['Converse'], status: 'Active' }]));
     api.enumerateLineages.mockResolvedValue(page([]));
     api.listUsers.mockResolvedValue(page([]));
@@ -73,5 +75,29 @@ describe('ChatLinksCard', () => {
     fireEvent.change(screen.getByLabelText('Name or link of the channel'), { target: { value: 'C0123ABCD' } });
     expect(await screen.findByText(/This channel is linked already/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Link it' })).toBeDisabled();
+  });
+
+  it('follows a team without asking again whose, and refuses a channel that strangers read', async () => {
+    api.enumerateChatLinks.mockResolvedValue(page([]));
+    api.checkChatChannel.mockImplementation(async (_: string, channelId: string) => ({ channelId, ready: true, name: 'x', message: 'The app is in this channel.', linkId: null, hasOutsidePeople: channelId === 'C0PARTNER1' }));
+    show(<ChatLinksCard employee={{ id: 'emp_1', name: 'Ava', hasOffice: true }} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Follow its team' }));
+    const dialog = screen.getByRole('dialog', { name: 'Follow the team of Ava' });
+    expect(within(dialog).queryByLabelText('Manager')).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText('Link of the channel'), { target: { value: 'C0PARTNER1' } });
+    expect(await within(dialog).findByText(/Choose a channel that only your own people read/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Link it' })).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText('Link of the channel'), { target: { value: 'C0TEAM0001' } });
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Link it' })).toBeEnabled());
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Link it' }));
+    await waitFor(() => expect(api.createChatLink).toHaveBeenCalledWith(expect.objectContaining({ channelId: 'C0TEAM0001', kind: 'TeamFeed', employee: 'emp_1' })));
+  });
+
+  it('turns a feed off with one button', async () => {
+    api.enumerateChatLinks.mockResolvedValue(page([{ ...LINK, kind: 'TeamFeed', employeeId: 'emp_1', lineageId: null, hasOutsidePeople: false }]));
+    api.updateChatLink.mockResolvedValue({ ...LINK, enabled: false });
+    show(<ChatLinksCard all />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Turn off' }));
+    await waitFor(() => expect(api.updateChatLink).toHaveBeenCalledWith('chl_1', expect.objectContaining({ enabled: false })));
   });
 });

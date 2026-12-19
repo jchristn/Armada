@@ -227,12 +227,11 @@ namespace Armada.Helm.Commands
             }
 
             if (page == null || page.Objects.Count == 0) return;
-            UserMaster? member = await ReadMemberAsync().ConfigureAwait(false);
             foreach (Freeze freeze in page.Objects)
             {
                 string reason = String.IsNullOrWhiteSpace(freeze.Reason) ? "" : ": " + freeze.Reason;
                 AnsiConsole.MarkupLine("[red bold]Frozen[/] " + freeze.Scope + " " + Markup.Escape(freeze.ScopeId ?? freeze.TenantId ?? "") + " since "
-                    + freeze.CreatedUtc.ToString("yyyy-MM-dd HH:mm") + " UTC" + Markup.Escape(reason.TrimEnd('.')) + ". " + MemberHints.Release(member, freeze.Id, freeze.Scope));
+                    + freeze.CreatedUtc.ToString("yyyy-MM-dd HH:mm") + " UTC" + Markup.Escape(reason.TrimEnd('.')) + ". " + MemberHints.Release(freeze));
             }
 
             if (page.TotalRecords > page.Objects.Count) AnsiConsole.MarkupLine("[dim]More freezes:[/] [green]armada freeze list[/]");

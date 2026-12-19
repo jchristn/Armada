@@ -20,8 +20,8 @@ namespace Armada.Core.Services.Releases
         private static readonly Counter<long> _Approvals = _Meter.CreateCounter<long>("armada.publish.approvals.total", null, "Release approvals answered or closed, by kind and state");
         private static readonly Counter<long> _KeysSuspect = _Meter.CreateCounter<long>("armada.publish.keys.suspect.total", null, "Registry keys a registry refused during a publish");
         private static readonly Counter<long> _Attempts = _Meter.CreateCounter<long>("armada.publish.attempts.total", null, "Packages a release tried to publish, by registry kind and outcome");
-        private static readonly Histogram<double> _Seconds = _Meter.CreateHistogram<double>("armada.publish.duration", "s", "From the start of a push to its outcome");
-        private static readonly Histogram<double> _ConfirmSeconds = _Meter.CreateHistogram<double>("armada.publish.confirm.duration", "s", "From the push to the registry serving the version with the right digest");
+        private static readonly Histogram<double> _Seconds = _Meter.CreateHistogram<double>("armada.publish.duration", "s", "From the start of a push to its outcome", null, TelemetryBuckets.Work);
+        private static readonly Histogram<double> _ConfirmSeconds = _Meter.CreateHistogram<double>("armada.publish.confirm.duration", "s", "From the push to the registry serving the version with the right digest", null, TelemetryBuckets.Work);
 
         /// <summary>
         /// Start a span.

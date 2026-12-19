@@ -69,7 +69,7 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine("[green]Frozen:[/] " + Markup.Escape(FreezeText.Scope(null, placed.Freeze.Scope, name)) + ". Nothing new starts until somebody releases it. [dim](" + Markup.Escape(placed.Freeze.Id) + ")[/]");
             WriteWork(placed.Work, "waits", settings.Cancel ? "still stopping" : "finishes first");
             foreach (string failure in placed.Failures) AnsiConsole.MarkupLine("  [red]" + Markup.Escape(failure) + "[/] Armada tries it again.");
-            AnsiConsole.MarkupLine(MemberHints.Release(await ReadMemberAsync().ConfigureAwait(false), placed.Freeze.Id, placed.Freeze.Scope));
+            AnsiConsole.MarkupLine(MemberHints.Release(placed.Freeze));
             return placed.Failures.Count == 0 ? 0 : 1;
         }
 

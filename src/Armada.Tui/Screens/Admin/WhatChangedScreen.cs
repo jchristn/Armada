@@ -137,7 +137,8 @@ namespace Armada.Tui.Screens.Admin
 
             List<UpgradeFinding> approvals = report.Detail.Findings.Where(f => f.Kind == UpgradeFindingKindEnum.AutoApprove).ToList();
             List<UpgradeFinding> settings = report.Detail.Findings.Where(f => IsSetting(f.Kind)).ToList();
-            List<UpgradeFinding> others = report.Detail.Findings.Except(approvals).Except(settings).ToList();
+            // "Harbors to update" above lists them as they are now; the finding repeats how they were.
+            List<UpgradeFinding> others = report.Detail.Findings.Except(approvals).Except(settings).Where(f => f.Kind != UpgradeFindingKindEnum.Client || f.Subject != "Harbors").ToList();
             Section(text, "Please check", "The update could not settle these by itself.", Lines(others.Where(f => f.Severity != UpgradeFindingSeverityEnum.Info)));
             Section(text, "Acting without asking", "Armada could act without asking you in these places. Check that each one still does what you want.", Lines(approvals));
             if (approvals.Any(AskedNobody)) text.Append('\n').Append(T("To let your executive start work without asking again, press g. The form is filled in, and you confirm it.")).Append('\n');
