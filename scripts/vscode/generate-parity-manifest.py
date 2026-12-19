@@ -63,6 +63,15 @@ MILESTONES = {
 
 # Calls the extension makes today, and the command or view that reaches each one.
 IMPLEMENTED_API = {
+    # Insights in an editor tab, and the lineages of the open workspace's missions (AG-9.17).
+    **{name: "command:armada.insights.open" for name in (
+        "getEmployeeRevisionEffect", "getInsightsA2a", "getInsightsAttention", "getInsightsCapacity", "getInsightsDefinitions", "getInsightsEscalations",
+        "getInsightsFeedback", "getInsightsGuards", "getInsightsOrganization", "getInsightsPeople", "getInsightsPublishing", "getInsightsStatus", "getInsightsWakes")},
+    "getInsightsCost": "command:armada.insights.cost",
+    "exportInsights": "command:armada.insights.export",
+    "exportInsightsJson": "command:armada.insights.export",
+    "getLineageSummary": "command:armada.lineage.open",
+    "enumerateLineageTimeline": "command:armada.lineage.open",
     # Work breakdown, work without a repository and artifacts (AG-6.27). The mission page and the editor show what a person
     # reads; what is set up (tool servers, envelopes, pipelines, scratch files, a slice's owner) is on the embedded
     # dashboard's pages.
@@ -258,7 +267,10 @@ NOT_APPLICABLE_API = {
     "previewPlanFit": "Checks a plan that is still being written, for scripts and agents; a submitted plan shows its fit on the mission page (getPlanFit)",
     "enumerateMessages": "A thread is read with its messages (getMessageThread); the list across threads is for scripts and agents",
     "getBudget": "The Guards page in Manage lists every budget with what is used (enumerateBudgets); reading one by id is for scripts and agents",
-    "getLineageRetrospective": "What a finished lineage took is on the phone and in the TUI; the editor shows the findings on their lines",
+    "getLineageRetrospective": "A lineage's page says what it took from its summary (getLineageSummary), which has the same numbers and more",
+    "getInsights": "Any view by its name, for scripts and agents; the Insights tab reads each view by its own call",
+    "rollUpInsights": "Counts days again after a repair: an administrator's command in the CLI (armada insights rollup)",
+    "setInsightsTimeZone": "One setting for the whole organization, which moves the days of every report; an administrator sets it on the dashboard or in the CLI",
     **{name: _LOCKS for name in ("getEmployeeLocks", "lockEmployee", "unlockEmployee")},
     **{name: _EVALUATION_SETS for name in ("approveEvaluationSet", "listEvaluationSets", "withdrawEvaluationSet")},
     **{name: _NOTICES for name in ("enumerateAccountNotices", "markAccountNoticeSent")},
@@ -283,6 +295,7 @@ NOT_APPLICABLE_API = {
 # (pages named Organization...) are in the Manage tree.
 IMPLEMENTED_SURFACES = {
     ("route", "/findings/:id"): "command:armada.findings.open",
+    ("route", "/insights"): "command:armada.insights.open",
     ("route", "/escalations/:id"): "view:armadaNav",
     ("route", "/consults/:id"): "view:armadaNav",
     ("route", "/message-threads/:id"): "view:armadaNav",

@@ -126,7 +126,7 @@ describe('extension manifest and activation', () => {
         for (const match of welcome.contents.matchAll(/command:([A-Za-z.]+)/g)) assert.ok(contributed.includes(match[1]), `welcome link ${match[1]}`);
       }
       assert.deepStrictEqual(fake.treeViews, [OPS_VIEW_IDS.needsYou, OPS_VIEW_IDS.missions, NAV_VIEW_ID, ORGANIZATION_VIEW_ID, REPORTS_VIEW_ID, STANDING_ORDERS_VIEW_ID, RELEASES_VIEW_ID, CONVERSATIONS_VIEW_ID, FAILURES_EXPLORER_VIEW_ID]);
-      assert.deepStrictEqual(fake.statusBarItems.map((i) => (typeof i.command === 'string' ? i.command : (i.command as { command: string } | undefined)?.command)), ['armada.page.open', 'armada.page.open', 'armada.showConnectionActions']);
+      assert.deepStrictEqual(fake.statusBarItems.map((i) => (typeof i.command === 'string' ? i.command : (i.command as { command: string } | undefined)?.command)), ['armada.page.open', 'armada.page.open', 'armadaNeedsYou.focus', 'armada.showConnectionActions']);
       assert.strictEqual(api.connection.state.phase, 'disconnected', 'no network work during activate');
       assert.strictEqual(api.liveMode(), 'stopped');
       for (const s of context.subscriptions) s.dispose();

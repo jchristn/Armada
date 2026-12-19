@@ -172,6 +172,7 @@ export function missionPage(mission: Mission, store: OpsStore, logTail: string |
         { label: 'Captain', value: store.captainName(mission.captainId), link: mission.captainId ? { command: 'armada.captain.open', args: [mission.captainId] } : undefined },
         { label: 'Voyage', value: mission.voyageId ? store.voyages.find((v) => v.voyage.id === mission.voyageId)?.voyage.title ?? mission.voyageId : '', link: mission.voyageId ? { command: 'armada.voyage.open', args: [mission.voyageId] } : undefined },
         { label: 'Parent', value: mission.parentMissionId ?? '', code: true, link: mission.parentMissionId ? { command: 'armada.mission.open', args: [mission.parentMissionId] } : undefined },
+        { label: 'Lineage', value: mission.lineageId ? t('Everything that the same request caused') : '', link: mission.lineageId ? { command: 'armada.lineage.open', args: [mission.lineageId] } : undefined },
         { label: EMPLOYEE_WORK.employee, value: mission.employeeName ?? '', link: mission.employeeId || mission.employeeName ? { command: 'armada.employee.open', args: [mission.employeeId || mission.employeeName] } : undefined },
         { label: EMPLOYEE_WORK.duty, value: mission.duty ? dutyLine(mission.duty) : '' },
         { label: 'Mode', value: mission.mode ? humanize(mission.mode) : '' },

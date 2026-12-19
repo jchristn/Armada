@@ -1252,6 +1252,33 @@
         "icon": "$(book)"
       },
       {
+        "command": "armada.insights.open",
+        "title": "%command.armada.insights.open%",
+        "category": "Armada",
+        "icon": "$(graph)"
+      },
+      {
+        "command": "armada.insights.cost",
+        "title": "%command.armada.insights.cost%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.insights.range",
+        "title": "%command.armada.insights.range%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.insights.export",
+        "title": "%command.armada.insights.export%",
+        "category": "Armada"
+      },
+      {
+        "command": "armada.lineage.open",
+        "title": "%command.armada.lineage.open%",
+        "category": "Armada",
+        "icon": "$(type-hierarchy)"
+      },
+      {
         "command": "armada.orders.refresh",
         "title": "%command.armada.orders.refresh%",
         "category": "Armada",
@@ -1978,6 +2005,26 @@
           "when": "armada.connected"
         },
         {
+          "command": "armada.insights.open",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.insights.cost",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.insights.range",
+          "when": "false"
+        },
+        {
+          "command": "armada.insights.export",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.lineage.open",
+          "when": "armada.connected"
+        },
+        {
           "command": "armada.orders.refresh",
           "when": "armada.connected"
         },
@@ -2395,6 +2442,11 @@
           "group": "navigation@1"
         },
         {
+          "command": "armada.insights.open",
+          "when": "view == armadaNeedsYou && armada.connected",
+          "group": "navigation@1"
+        },
+        {
           "command": "armada.reports.refresh",
           "when": "view == armadaReports && armada.connected",
           "group": "navigation@2"
@@ -2525,6 +2577,11 @@
           "command": "armada.mission.viewLog",
           "when": "viewItem =~ /armadaMission\\b/",
           "group": "inline@1"
+        },
+        {
+          "command": "armada.lineage.open",
+          "when": "viewItem =~ /armadaMission\\b/",
+          "group": "1_view@4"
         },
         {
           "command": "armada.mission.approve",

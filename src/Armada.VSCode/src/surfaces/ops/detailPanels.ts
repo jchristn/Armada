@@ -20,6 +20,8 @@ import { orderPage, reportPage, wakePage } from '../executive/executivePages';
 import { DetailPage, escapeHtml, isDetailMessage, renderDetailContent, renderDetailHtml } from './detailHtml';
 import { captainPage, mergePage, missionPage, selectionSection, voyagePage } from './detailPages';
 import { ACTIVE_MISSION_STATUSES, OpsDomain, OpsStore } from './opsStore';
+import { loadInsightsPage } from '../insights/insightPages';
+import { loadLineagePage } from '../insights/lineagePage';
 import { artifactPage } from '../artifacts/artifactFiles';
 import { artifactSections, assignmentSections, answerSections, planSections } from './workSections';
 
@@ -27,7 +29,7 @@ import { artifactSections, assignmentSections, answerSections, planSections } fr
 type EntityKind = 'mission' | 'voyage' | 'captain' | 'merge';
 
 /** The kinds of detail page. A report, a standing order, a wake and a release always open here, to be read beside the code. */
-export type DetailKind = EntityKind | 'report' | 'order' | 'wake' | 'artifact' | 'release' | 'releaseApproval';
+export type DetailKind = EntityKind | 'report' | 'order' | 'wake' | 'artifact' | 'release' | 'releaseApproval' | 'insights' | 'lineage';
 
 const isEntity = (kind: DetailKind): kind is EntityKind => kind === 'mission' || kind === 'voyage' || kind === 'captain' || kind === 'merge';
 
@@ -54,6 +56,8 @@ const RELOAD_ON: Record<DetailKind, OpsDomain[]> = {
   artifact: [],
   release: [],
   releaseApproval: [],
+  insights: [],
+  lineage: ['missions'],
 };
 
 interface OpenPage {
@@ -63,6 +67,8 @@ interface OpenPage {
   html: string;
   live: boolean;
   loading: boolean;
+  /** The tab shows another page than the one last drawn. */
+  moved?: boolean;
   /** Why a mission runs where it does, kept until something it depends on changes: a live page reloads every few seconds. */
   assignment?: { key: string; answer: MissionAssignmentExplanation | undefined };
 }
@@ -94,9 +100,12 @@ export class DetailPanelManager implements vscode.Disposable {
   /** Opens (or reveals) the page for an entity. */
   public async open(kind: DetailKind, id: string): Promise<void> {
     if (isEntity(kind) && openAsPage(entityRoute(kind, id))) return;
-    const key = `${kind}:${id}`;
+    // Insights is one tab that moves between its views; every other page has a tab of its own.
+    const key = kind === 'insights' ? kind : `${kind}:${id}`;
     const existing = this._Pages.get(key);
     if (existing) {
+      existing.moved = existing.id !== id;
+      existing.id = id;
       existing.panel.reveal(undefined, false);
       await this.load(existing);
       return;
@@ -138,21 +147,29 @@ export class DetailPanelManager implements vscode.Disposable {
   private async load(page: OpenPage): Promise<void> {
     if (page.loading) return;
     page.loading = true;
+    const { id } = page;
     try {
       const built = await this.build(page);
-      page.panel.title = built.title.length > 40 ? `${built.title.slice(0, 39)}…` : built.title;
-      const body = renderDetailContent(built);
-      if (!page.html) {
-        page.panel.webview.html = renderDetailHtml(built, crypto.randomBytes(16).toString('base64'));
-      } else if (body !== page.html) {
-        void page.panel.webview.postMessage({ type: 'update', html: body });
-      }
-      page.html = body;
+      // The person moved on while this was read: what they asked for last is read next.
+      if (page.id === id) this.draw(page, built);
     } catch (err) {
       if (!page.html) page.panel.webview.html = errorHtml(titleFor(page.kind, page.id, this._Store), describeError(err));
     } finally {
       page.loading = false;
     }
+    if (page.id !== id) await this.load(page);
+  }
+
+  private draw(page: OpenPage, built: DetailPage): void {
+    page.panel.title = built.title.length > 40 ? `${built.title.slice(0, 39)}…` : built.title;
+    const body = renderDetailContent(built);
+    if (!page.html) {
+      page.panel.webview.html = renderDetailHtml(built, crypto.randomBytes(16).toString('base64'));
+    } else if (body !== page.html) {
+      void page.panel.webview.postMessage({ type: 'update', html: body, moved: page.moved === true });
+    }
+    page.moved = false;
+    page.html = body;
   }
 
   /** Reads the names of logins not read before; one that cannot be read keeps its id. */
@@ -225,6 +242,10 @@ export class DetailPanelManager implements vscode.Disposable {
         return loadReleasePage(page.id);
       case 'releaseApproval':
         return loadApprovalPage(page.id);
+      case 'insights':
+        return loadInsightsPage(page.id);
+      case 'lineage':
+        return loadLineagePage(page.id);
       case 'report':
         return reportPage(await getReport(page.id));
       case 'order':
@@ -241,6 +262,7 @@ export class DetailPanelManager implements vscode.Disposable {
 function titleFor(kind: DetailKind, id: string, store: OpsStore): string {
   if (kind === 'mission') return store.missions.find((m) => m.id === id)?.title ?? id;
   if (kind === 'voyage') return store.voyages.find((v) => v.voyage.id === id)?.voyage.title ?? id;
+  if (kind === 'insights') return t('Insights');
   if (kind === 'captain') return store.captainName(id) || id;
   return id;
 }

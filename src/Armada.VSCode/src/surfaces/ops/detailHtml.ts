@@ -40,6 +40,13 @@ export interface DetailListItem {
   link?: DetailLink;
 }
 
+/** One cell of a table. `hint` is read out and shown when the cell is pointed at. */
+export interface DetailTableCell {
+  text: string;
+  hint?: string;
+  link?: DetailLink;
+}
+
 /** A page section. */
 export type DetailSection =
   | { kind: 'fields'; title?: string; rows: DetailField[] }
@@ -47,6 +54,7 @@ export type DetailSection =
   | { kind: 'markdown'; text: string }
   | { kind: 'pre'; title: string; text: string; note?: string }
   | { kind: 'list'; title: string; items: DetailListItem[]; empty?: string }
+  | { kind: 'table'; title: string; /** Already in the display language. */ head: string[]; rows: DetailTableCell[][]; note?: string; empty?: string }
   | { kind: 'progress'; title?: string; done: number; failed: number; running: number; total: number }
   | { kind: 'bars'; title: string; note?: string; bars: Array<{ label: string; parts: Array<{ value: number; tone: Tone; name: string }> }> };
 
@@ -110,6 +118,18 @@ function renderSection(section: DetailSection): string {
       }).join('');
       return `<section><h2>${escapeHtml(t(section.title))}</h2><ul class="list">${items}</ul></section>`;
     }
+    case 'table': {
+      const title = escapeHtml(t(section.title));
+      const note = section.note ? `<p class="muted">${escapeHtml(section.note)}</p>` : '';
+      if (!section.rows.length) return `<section><h2>${title}</h2>${note || `<p class="muted">${escapeHtml(t(section.empty ?? 'None.'))}</p>`}</section>`;
+      const cell = (value: DetailTableCell, index: number): string => {
+        const text = value.link ? `<a href="#" ${linkAttrs(value.link)}>${escapeHtml(value.text)}</a>` : escapeHtml(value.text);
+        const hint = value.hint ? ` title="${escapeHtml(value.hint)}" aria-label="${escapeHtml(`${value.text}: ${value.hint}`)}"` : '';
+        return index === 0 ? `<th scope="row"${hint}>${text}</th>` : `<td${hint}>${text}</td>`;
+      };
+      // Wide or long tables scroll inside their own frame, which the keyboard can reach.
+      return `<section><h2>${title}</h2>${note}<div class="grid-frame" tabindex="0" role="region" aria-label="${title}"><table class="grid"><thead><tr>${section.head.map((head) => `<th scope="col">${escapeHtml(head)}</th>`).join('')}</tr></thead><tbody>${section.rows.map((row) => `<tr>${row.map(cell).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+    }
     case 'bars': {
       const max = Math.max(1, ...section.bars.map((b) => b.parts.reduce((sum, p) => sum + p.value, 0)));
       const rows = section.bars.map((b) => {
@@ -132,7 +152,7 @@ function renderSection(section: DetailSection): string {
 /** The page body (everything that live updates replace). */
 export function renderDetailContent(page: DetailPage): string {
   const actions = page.actions.map((a) => `<button class="${a.primary ? '' : 'secondary'}" ${linkAttrs(a)}>${escapeHtml(t(a.label))}</button>`).join('');
-  return `<header>${page.kicker ? `<div class="kicker">${escapeHtml(page.kicker)}</div>` : ''}<h1>${escapeHtml(page.title)} ${page.status ? pill(page.status) : ''}</h1>${page.subtitle ? `<div class="subtitle"><code>${escapeHtml(page.subtitle)}</code> <a href="#" ${linkAttrs({ command: 'armada.copyText', args: [page.subtitle] })} title="${escapeHtml(t('Copy'))}">${escapeHtml(t('Copy'))}</a></div>` : ''}</header>
+  return `<header>${page.kicker ? `<div class="kicker">${escapeHtml(page.kicker)}</div>` : ''}<h1 tabindex="-1">${escapeHtml(page.title)} ${page.status ? pill(page.status) : ''}</h1>${page.subtitle ? `<div class="subtitle"><code>${escapeHtml(page.subtitle)}</code> <a href="#" ${linkAttrs({ command: 'armada.copyText', args: [page.subtitle] })} title="${escapeHtml(t('Copy'))}">${escapeHtml(t('Copy'))}</a></div>` : ''}</header>
 <div class="toolbar" role="toolbar" aria-label="${escapeHtml(t('Actions'))}">${actions}</div>
 ${page.sections.map(renderSection).join('\n')}`;
 }
@@ -160,6 +180,7 @@ h2 { font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.04em; color
 .subtitle { color: var(--vscode-descriptionForeground); font-size: 0.92em; }
 a { color: var(--vscode-textLink-foreground); text-decoration: none; cursor: pointer; }
 a:hover { text-decoration: underline; color: var(--vscode-textLink-activeForeground); }
+h1:focus { outline: none; }
 a:focus-visible, button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px; }
 code, .pre { font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size); }
 .toolbar { position: sticky; top: 0; z-index: 1; background: var(--vscode-editor-background); padding: 10px 0; border-bottom: 1px solid var(--vscode-panel-border); display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -171,6 +192,11 @@ table.fields { border-collapse: collapse; }
 section + section > table.fields:first-child { margin-top: 14px; }
 table.fields th { text-align: left; font-weight: normal; color: var(--vscode-descriptionForeground); padding: 3px 18px 3px 0; vertical-align: top; white-space: nowrap; }
 table.fields td { padding: 3px 0; }
+.grid-frame { overflow: auto; max-height: 460px; border: 1px solid var(--vscode-panel-border); }
+.grid-frame:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
+table.grid { border-collapse: collapse; min-width: 100%; font-variant-numeric: tabular-nums; }
+table.grid th, table.grid td { text-align: left; vertical-align: top; padding: 4px 12px; border-bottom: 1px solid var(--vscode-panel-border); font-weight: normal; min-width: 7em; max-width: 26em; overflow-wrap: break-word; }
+table.grid thead th { position: sticky; top: 0; background: var(--vscode-editor-background); color: var(--vscode-descriptionForeground); font-weight: 600; white-space: nowrap; }
 .text { white-space: pre-wrap; background: var(--vscode-textBlockQuote-background); border-left: 3px solid var(--vscode-textBlockQuote-border); padding: 8px 12px; }
 .text.error { border-left-color: var(--vscode-errorForeground); }
 .pre { white-space: pre; overflow: auto; max-height: 360px; background: var(--vscode-textCodeBlock-background); padding: 8px 10px; margin: 0; }
@@ -216,6 +242,8 @@ window.addEventListener('message', (event) => {
   const pres = Array.from(document.querySelectorAll('.pre')).map((p) => ({ top: p.scrollTop, atEnd: p.scrollTop + p.clientHeight >= p.scrollHeight - 4 }));
   document.getElementById('content').innerHTML = message.html;
   Array.from(document.querySelectorAll('.pre')).forEach((p, i) => { const s = pres[i]; p.scrollTop = !s || s.atEnd ? p.scrollHeight : s.top; });
+  // Another page in the same tab starts at its top, and a screen reader hears its title.
+  if (message.moved) { window.scrollTo(0, 0); document.querySelector('h1').focus(); }
 });
 Array.from(document.querySelectorAll('.pre')).forEach((p) => { p.scrollTop = p.scrollHeight; });
 </script>

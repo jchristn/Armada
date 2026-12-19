@@ -18,9 +18,10 @@ The Armada icon in the activity bar opens nine views: **Needs You** (what waits 
 **Conversations** (its conversation list), **Briefs and Reports**, **Standing Orders**, **Releases**, **Organization** (your employees, each under its manager), **Missions**
 and **Manage** (everything else, in one tree laid out like the dashboard's navigation). Briefs and Reports, Standing Orders,
 Releases, Organization and Missions are collapsed at first. They
-update live from the Admiral's event stream. A status bar item shows the active mission count and how many requests
-wait for your answer (click it to open Needs You, or Missions when nothing waits), and a second one, on a warning
-background, appears while work is frozen (click it for the freezes and who can release them).
+update live from the Admiral's event stream. A status bar item shows the active mission count (click it
+for Missions). A second one counts what needs you, while something does: point at it for how many requests wait for your
+answer, the item that has waited the longest and how often people had to act in the last seven days; click it for Needs You.
+A third one, on a warning background, appears while work is frozen (click it for the freezes and who can release them).
 
 - **Needs You**: what waits for your answer first, then problems to fix, then what is good to know, 25 at a time with
   **Show more**. Click an item to open the page where it is acted on. A request from an employee has **Approve** and
@@ -391,6 +392,10 @@ Set `armada.findings.showInProblems` to `false` to keep the Problems panel for y
 | Armada: Open Standing Order... | Its schedule, what it is asked to do and its latest wakes |
 | Armada: Pause Standing Order..., Resume Standing Order... | Stop an order from waking, or put it back on its schedule |
 | Armada: Wake Standing Order Now... | One wake now; the schedule stays |
+| Armada: Open Insights | Five questions about your organization answered in sentences, then a page for each view with its numbers and tables |
+| Armada: Show Usage and Cost by Employee | The usage and cost view for the last 30 days, with the employees first |
+| Armada: Export Insights... | Save one view as CSV or JSON |
+| Armada: Open Lineage... | Everything that one request caused, for a mission of the repository open here |
 | Armada: Open Artifact... | A file that a mission or an employee stored, in an editor tab |
 | Armada: Refresh Briefs and Reports, Refresh Standing Orders, Refresh Releases | Read the list again |
 | Armada: Refresh Organization | Read the organization again |

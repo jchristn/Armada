@@ -1,22 +1,11 @@
 import * as vscode from 'vscode';
 import { FREEZES_PATH } from '@dashboard/lib/freezes';
-import { APPROVAL_KINDS } from '@dashboard/lib/inboxKinds';
-import type { InboxItem } from 'armada-ai-client/types/models';
 import { t, tf } from '../../i18n';
 import { ACTIVE_MISSION_STATUSES, OpsStore } from './opsStore';
 
-/** The Needs You view (package.json contributes.views.armada). */
-const NEEDS_YOU_FOCUS = 'armadaNeedsYou.focus';
-
-/** True for an item that waits for a person's answer (an approval), not a problem or a notice. */
-export function waitsForAnswer(item: Pick<InboxItem, 'tier' | 'kind'>): boolean {
-  return item.tier ? item.tier === 'Decision' : APPROVAL_KINDS.has(item.kind);
-}
-
 /**
- * Status bar summary of live work: active missions and the approvals that wait for you (a spinner while they load), and
- * beside it a warning while work is frozen. The work item opens Needs You when something waits for an answer, else
- * Missions; the frozen item opens the freezes.
+ * Status bar summary of live work: active missions (a spinner while they load), which opens Missions, and beside it a
+ * warning while work is frozen, which opens the freezes. What waits for a person is AttentionStatusBar's.
  */
 export class OpsStatusBar implements vscode.Disposable {
   private readonly _Item: vscode.StatusBarItem;
@@ -61,17 +50,8 @@ export class OpsStatusBar implements vscode.Disposable {
       return;
     }
     const active = this._Store.missionsIn(ACTIVE_MISSION_STATUSES).length;
-    const answers = this._Store.inbox.filter(waitsForAnswer).length;
-    const others = this._Store.inbox.length - answers;
-    this._Item.text = `$(pulse) ${active}${answers ? `  $(bell-dot) ${answers}` : ''}`;
-    const lines = [tf('{count, plural, one {# active mission} other {# active missions}}', { count: active })];
-    if (answers) lines.push(tf('{count, plural, one {# request waits for your answer} other {# requests wait for your answer}}', { count: answers }));
-    if (others) lines.push(tf('{count, plural, one {# other item needs you} other {# other items need you}}', { count: others }));
-    lines.push(answers ? t('Click to open Needs You.') : t('Click to open Missions.'));
-    this._Item.tooltip = `Armada: ${lines.join('\n')}`;
-    this._Item.command = answers
-      ? { command: NEEDS_YOU_FOCUS, title: t('Open Needs You') }
-      : { command: 'armada.page.open', title: t('Open Missions'), arguments: ['/missions'] };
+    this._Item.text = `$(pulse) ${active}`;
+    this._Item.tooltip = `Armada: ${tf('{count, plural, one {# active mission} other {# active missions}}', { count: active })}\n${t('Click to open Missions.')}`;
     this._Item.show();
   }
 

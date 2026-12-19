@@ -32,6 +32,8 @@ export const fake = {
   error: [] as Responder[],
   executeHandlers: new Map<string, (...args: any[]) => any>(),
   statusBarItems: [] as FakeStatusBarItem[],
+  /** Editor tabs made, with what was posted to each. */
+  webviewPanels: [] as any[],
   logLines: [] as string[],
   treeViews: [] as string[],
   /** The last tree view made, as the extension left it. */
@@ -66,6 +68,7 @@ export const fake = {
     this.error = [];
     this.executeHandlers.clear();
     this.statusBarItems = [];
+    this.webviewPanels = [];
     this.logLines = [];
     this.treeView = undefined;
     this.activeTextEditor = undefined;
@@ -262,8 +265,14 @@ export const window = {
     return fake.treeView;
   },
   registerFileDecorationProvider: () => new Disposable(() => undefined),
-  createWebviewPanel: () => {
-    throw new Error('webviews are not faked');
+  createWebviewPanel: (_type: string, title: string) => {
+    const posted: any[] = [];
+    const panel = {
+      title, visible: true, posted, reveal: () => undefined, onDidDispose: () => new Disposable(() => undefined), dispose: () => undefined,
+      webview: { html: '', onDidReceiveMessage: () => new Disposable(() => undefined), postMessage: async (message: any) => posted.push(message) > 0 },
+    };
+    fake.webviewPanels.push(panel);
+    return panel;
   },
   registerWebviewPanelSerializer: () => new Disposable(() => undefined),
 };
