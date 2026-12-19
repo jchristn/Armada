@@ -34,7 +34,7 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 | WebSocket commands | 636 | 0 |
 | WebSocket event types | 91 | 0 |
 | CLI commands | 250 | 0 |
-| Settings keys | 502 | 12 |
+| Settings keys | 493 | 12 |
 | A2A protocol endpoints | 15 | 0 |
 
 ## REST API
@@ -1614,17 +1614,14 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `blackBox.retention.retentionDays` | int | `180` |  |
 | `blackBox.storage` | object |  |  |
 | `blackBox.storage.azureBlob` | object |  |  |
-| `blackBox.storage.azureBlob.accessKey` | string | `null` |  |
 | `blackBox.storage.azureBlob.accessKeySecret` | string | `null` |  |
 | `blackBox.storage.azureBlob.accountName` | string | `null` |  |
-| `blackBox.storage.azureBlob.connectionString` | string | `null` |  |
 | `blackBox.storage.azureBlob.connectionStringSecret` | string | `null` |  |
 | `blackBox.storage.azureBlob.container` | string | `null` |  |
 | `blackBox.storage.azureBlob.endpoint` | string | `null` |  |
 | `blackBox.storage.cifs` | object |  |  |
 | `blackBox.storage.cifs.domain` | string | `null` |  |
 | `blackBox.storage.cifs.hostname` | string | `null` |  |
-| `blackBox.storage.cifs.password` | string | `null` |  |
 | `blackBox.storage.cifs.passwordSecret` | string | `null` |  |
 | `blackBox.storage.cifs.port` | int | `445` |  |
 | `blackBox.storage.cifs.preferEncryption` | bool | `true` |  |
@@ -1651,12 +1648,10 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `blackBox.storage.nfs.userId` | int | `0` |  |
 | `blackBox.storage.nfs.version` | int | `3` |  |
 | `blackBox.storage.s3` | object |  |  |
-| `blackBox.storage.s3.accessKey` | string | `null` |  |
 | `blackBox.storage.s3.accessKeySecret` | string | `null` |  |
 | `blackBox.storage.s3.bucket` | string | `null` |  |
 | `blackBox.storage.s3.endpoint` | string | `null` |  |
 | `blackBox.storage.s3.region` | string | `"us-east-1"` |  |
-| `blackBox.storage.s3.secretKey` | string | `null` |  |
 | `blackBox.storage.s3.secretKeySecret` | string | `null` |  |
 | `blackBox.storage.s3.usePathStyle` | bool | `true` |  |
 | `blackBox.storage.s3.useSsl` | bool | `true` |  |
@@ -1746,7 +1741,6 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `fleetActions.offline` | bool | `false` |  |
 | `fleetActions.offlineHarborIds` | array<string> | `[]` |  |
 | `fleetActions.runRetentionDays` | int | `30` |  |
-| `gitHubToken` | string | `null` |  |
 | `gitHubTokenSecret` | string | `null` |  |
 | `guards` | object |  |  |
 | `guards.delegationDepth` | object |  |  |
@@ -1907,7 +1901,6 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `push.categories` | array<enum PushCategoryEnum (Proposal\|CliPermission\|MissionReview\|DeploymentApproval\|MissionFailed\|LandingFailed\|CaptainStalled\|VoyageFinished\|ModelAlert\|MissionTieredUp\|RecoveryExhausted\|RuntimeLogin\|ReleaseApproval\|KeyExpiry)> | `["Proposal","CliPermission","MissionReview","DeploymentApproval","MissionFail...` |  |
 | `push.dedupeWindowSeconds` | int | `300` |  |
 | `push.enabled` | bool | `true` |  |
-| `push.expoAccessToken` | string | `null` |  |
 | `push.expoAccessTokenSecret` | string | `null` |  |
 | `push.maxDevicesPerUser` | int | `10` |  |
 | `push.maxPerUserPerMinute` | int | `20` |  |
@@ -1917,11 +1910,9 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `remoteControl.allowInvalidCertificates` | bool | `false` |  |
 | `remoteControl.connectTimeoutSeconds` | int | `15` |  |
 | `remoteControl.enabled` | bool | `false` |  |
-| `remoteControl.enrollmentToken` | string | `null` |  |
 | `remoteControl.enrollmentTokenSecret` | string | `null` |  |
 | `remoteControl.heartbeatIntervalSeconds` | int | `30` |  |
 | `remoteControl.instanceId` | string | `null` |  |
-| `remoteControl.password` | string | `"armadaadmin"` |  |
 | `remoteControl.passwordSecret` | string | `null` |  |
 | `remoteControl.reconnectBaseDelaySeconds` | int | `5` |  |
 | `remoteControl.reconnectMaxDelaySeconds` | int | `60` |  |

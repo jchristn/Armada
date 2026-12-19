@@ -51920,12 +51920,6 @@
       "experimental": false
     },
     {
-      "key": "blackBox.storage.azureBlob.accessKey",
-      "type": "string",
-      "default": "null",
-      "experimental": false
-    },
-    {
       "key": "blackBox.storage.azureBlob.accessKeySecret",
       "type": "string",
       "default": "null",
@@ -51933,12 +51927,6 @@
     },
     {
       "key": "blackBox.storage.azureBlob.accountName",
-      "type": "string",
-      "default": "null",
-      "experimental": false
-    },
-    {
-      "key": "blackBox.storage.azureBlob.connectionString",
       "type": "string",
       "default": "null",
       "experimental": false
@@ -51975,12 +51963,6 @@
     },
     {
       "key": "blackBox.storage.cifs.hostname",
-      "type": "string",
-      "default": "null",
-      "experimental": false
-    },
-    {
-      "key": "blackBox.storage.cifs.password",
       "type": "string",
       "default": "null",
       "experimental": false
@@ -52142,12 +52124,6 @@
       "experimental": false
     },
     {
-      "key": "blackBox.storage.s3.accessKey",
-      "type": "string",
-      "default": "null",
-      "experimental": false
-    },
-    {
       "key": "blackBox.storage.s3.accessKeySecret",
       "type": "string",
       "default": "null",
@@ -52169,12 +52145,6 @@
       "key": "blackBox.storage.s3.region",
       "type": "string",
       "default": "\"us-east-1\"",
-      "experimental": false
-    },
-    {
-      "key": "blackBox.storage.s3.secretKey",
-      "type": "string",
-      "default": "null",
       "experimental": false
     },
     {
@@ -52749,12 +52719,6 @@
       "key": "fleetActions.runRetentionDays",
       "type": "int",
       "default": "30",
-      "experimental": false
-    },
-    {
-      "key": "gitHubToken",
-      "type": "string",
-      "default": "null",
       "experimental": false
     },
     {
@@ -53738,12 +53702,6 @@
       "experimental": false
     },
     {
-      "key": "push.expoAccessToken",
-      "type": "string",
-      "default": "null",
-      "experimental": false
-    },
-    {
       "key": "push.expoAccessTokenSecret",
       "type": "string",
       "default": "null",
@@ -53798,12 +53756,6 @@
       "experimental": false
     },
     {
-      "key": "remoteControl.enrollmentToken",
-      "type": "string",
-      "default": "null",
-      "experimental": false
-    },
-    {
       "key": "remoteControl.enrollmentTokenSecret",
       "type": "string",
       "default": "null",
@@ -53819,12 +53771,6 @@
       "key": "remoteControl.instanceId",
       "type": "string",
       "default": "null",
-      "experimental": false
-    },
-    {
-      "key": "remoteControl.password",
-      "type": "string",
-      "default": "\"armadaadmin\"",
       "experimental": false
     },
     {

@@ -1583,6 +1583,7 @@ What follows a release, and what it needs: see [PUBLISHING.md](PUBLISHING.md) fo
 | `POST /api/v1/registries`, `PUT` and `DELETE /api/v1/registries/{id}` | TenantAdmin | `Name`, `Kind`, `Url`, `PublishUrl`, `SecretId`, `Brokered`, `KeyReach`, `Packages: [{ "VesselId", "Package", "ArtifactPattern" }]`. `409` over `MaxRegistries` |
 | `POST /api/v1/registries/{id}/probe` | Authenticated | `{ "Package", "Version" }`. What the registry holds now: `State` and `Digest` |
 | `GET`, `PUT /api/v1/vessels/{id}/release-settings` | Authenticated, TenantAdmin | `TagPattern`, `SmokeCommand`, `GuardVersions` and `Locations` |
+| `GET`, `POST /api/v1/objectives/{id}/versions`, `DELETE .../versions/{version}` | Authenticated; a person to change | The versions the work of an objective may write outside a release |
 | `POST /api/v1/releases/preview` | Authenticated | `{ "VesselId", "EmployeeId" }`. Version, packages, commands and what is missing. Changes nothing |
 | `POST /api/v1/releases/start` | A person | The same body with `DryRun` and `Title`. `201` with the `ReleaseRun`; `403` `PersonOnly` for a token |
 | `GET /api/v1/releases/{id}/run` | Authenticated | The stage, its state and message, the commit, the packages with their hashes |

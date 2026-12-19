@@ -32,7 +32,10 @@ namespace Armada.Helm.Commands
             if (card == null) return 1;
             if (!IsJsonMode(settings)) ReleaseRendering.Write(card);
             if (!settings.Yes && !ConfirmOrExplain(settings.Reject ? "Reject it?" : card.Kind == ReleaseApprovalKindEnum.Withdrawal ? "Withdraw it?" : "Release " + (settings.Version ?? card.ProposedVersion) + "?", "answer the release approval")) return 1;
-            ReleaseApproval? answered = await PostAsync<ReleaseApproval>("/api/v1/release-approvals/" + Uri.EscapeDataString(id) + (settings.Reject ? "/reject" : "/approve"), new ReleaseAnswerRequest { Version = settings.Version, Comment = settings.Comment }).ConfigureAwait(false);
+            ReleaseAnswerRequest answer = new ReleaseAnswerRequest { Version = settings.Version, Comment = settings.Comment };
+            ReleaseApproval? answered = settings.Reject
+                ? await PostAsync<ReleaseApproval>("/api/v1/release-approvals/" + Uri.EscapeDataString(id) + "/reject", answer).ConfigureAwait(false)
+                : await PostAsync<ReleaseApproval>("/api/v1/release-approvals/" + Uri.EscapeDataString(id) + "/approve", answer).ConfigureAwait(false);
             if (answered == null) return 1;
             if (IsJsonMode(settings)) WriteResponseJson(answered);
             else AnsiConsole.MarkupLine("[green]" + answered.State + "[/] " + Markup.Escape(answered.ApprovedVersion ?? answered.ProposedVersion ?? ""));

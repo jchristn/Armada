@@ -32,6 +32,7 @@ namespace Test.Shared.Suites.E2E
         // Routes whose 200 response is a bare list, with why the list is not a stored collection.
         private static readonly Dictionary<string, string> _UnpagedListRoutes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["GET /api/v1/objectives/{id}/versions"] = "The versions a person approved for one objective, each by hand",
             ["GET /api/v1/evaluation-sets"] = "The battery packs a person approved in one tenant; there are few, and a person adds each",
             ["GET /api/v1/conversations/actions"] = "Fixed catalog defined in code",
             ["GET /api/v1/a2a/signing-keys"] = "A tenant's card signing keys that still verify: the active key and the ones rotated out within a2a.previousKeyDays, at most A2ACardSigning.MaxValidKeys (20)",
@@ -47,6 +48,7 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/evaluation-sets"] = "The battery packs a person approved in one tenant; there are few, and a person adds each",
             ["GET /api/v1/executives/templates"] = "Fixed catalog defined in code",
             ["GET /api/v1/a2a/signing-keys"] = "A tenant's card signing keys that still verify: the active key and the ones rotated out within a2a.previousKeyDays, at most A2ACardSigning.MaxValidKeys (20)",
+            ["GET /api/v1/objectives/{id}/versions"] = "The versions a person approved for one objective, each by hand",
             ["GET /api/v1/credentials/{id}/reveal-scope"] = "The reveal scope of one token: at most RevealScopeRequest.MaxSecrets (100) secrets",
             ["GET /api/v1/outbound/allowed-networks"] = "The tenant's outbound allow list: at most OutboundAllowedNetworksRequest.MaxNetworks (100) entries",
             ["GET /api/v1/employees/{id}/locks"] = "The locks of one employee: at most one per definition field",
@@ -99,6 +101,8 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/releases/{id}/audit"] = "One release's record, at most 1000 acts, with Truncated",
             ["GET /api/v1/releases/{id}/workflow"] = "One workflow run",
             ["GET /api/v1/vessels/{id}/remote-protection"] = "One report",
+            ["GET /api/v1/vessels/{id}/release-settings"] = "The settings of one vessel",
+            ["GET /api/v1/releases/{id}/run"] = "The pipeline of one release",
             ["GET /api/v1/missions/{id}/evaluate-autoland"] = "One decision",
             ["GET /api/v1/missions/{id}/diff"] = "One mission's diff",
             ["GET /api/v1/missions/{id}/log"] = "Log read bounded by lines (1-5000) with offset paging",
