@@ -5,6 +5,7 @@ namespace Armada.Core.Services.Secrets
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;

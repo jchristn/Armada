@@ -1,13 +1,14 @@
-namespace Armada.Core.Models
+namespace Armada.Core.Authorization
 {
     using System;
     using System.Collections.Generic;
     using System.Linq;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
 
     /// <summary>
     /// Where a record sends the secrets it names: which secrets, and the address or the commands that receive them. Read by
-    /// <see cref="Armada.Core.Authorization.SecretDestinationRule"/>, which compares the record before and after a change.
+    /// <see cref="SecretDestinationRule"/>, which compares the record before and after a change.
     /// </summary>
     public sealed class SecretDestination
     {
@@ -88,6 +89,20 @@ namespace Armada.Core.Models
                 e.EnvironmentName, e.DeployCommand, e.RollbackCommand, e.SmokeTestCommand, e.HealthCheckCommand, e.DeploymentVerificationCommand, e.RollbackVerificationCommand
             })));
             return new SecretDestination(declared.Concat(granted.Select(g => "grant:" + g)), commands.ToArray());
+        }
+
+        /// <summary>
+        /// Where a remote employee's agent receives its credential: its endpoint and the addresses its Agent Card names.
+        /// </summary>
+        /// <param name="agent">Agent, with its credential as an id.</param>
+        /// <param name="addresses">Addresses of the card.</param>
+        /// <returns>The destination.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static SecretDestination Of(RemoteAgent agent, IEnumerable<string> addresses)
+        {
+            ArgumentNullException.ThrowIfNull(agent);
+            ArgumentNullException.ThrowIfNull(addresses);
+            return new SecretDestination(One(agent.CredentialSecretId), agent.Endpoint, Join(addresses));
         }
 
         /// <summary>

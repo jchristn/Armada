@@ -3,6 +3,7 @@ namespace Armada.Core.Models
     using System;
     using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Measures of an employee before and after a revision of its definition.
@@ -37,9 +38,11 @@ namespace Armada.Core.Models
         public string TimeZone { get; set; } = "UTC";
 
         /// <summary>The measures, each with its interval and sample size on both sides.</summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<InsightComparison> Measures { get; set; } = new List<InsightComparison>();
 
         /// <summary>Trials of the revision.</summary>
+        [CollectionBound(CollectionLimits.MaxPageSize)]
         public List<RetuneTrial> Trials { get; set; } = new List<RetuneTrial>();
 
         /// <summary>What it comes to, in a sentence.</summary>

@@ -37,6 +37,14 @@ namespace Armada.Core.Database.Interfaces
         Task<RemoteAgent?> ReadAnnouncedAsync(string peerId, string endpoint, CancellationToken token = default);
 
         /// <summary>
+        /// How many agents a peer announced that nobody has accepted, those of retired employees left out.
+        /// </summary>
+        /// <param name="peerId">Peer.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The count.</returns>
+        Task<int> CountDraftsAsync(string peerId, CancellationToken token = default);
+
+        /// <summary>
         /// Write every field of an agent.
         /// </summary>
         /// <param name="agent">Agent.</param>

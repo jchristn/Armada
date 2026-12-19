@@ -6,8 +6,10 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Security.Cryptography;
     using System.Text.Json;
+    using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Authorization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -51,6 +53,9 @@ namespace Test.Shared.Suites.Services
                 Case("changed_card", "A changed card is kept aside as a diff, the employee takes no work, and only a person accepts it", TestTags.Positive, ChangedCardAsync),
                 Case("signed_card", "A signed card is verified with a trusted key, and a card signed with another key is refused", TestTags.Negative, SignedCardAsync),
                 Case("work_round_trip", "Work goes out with the agent's ids kept, by send and poll and by stream, and comes back wrapped as untrusted with its data part", TestTags.Positive, RoundTripAsync),
+                Case("answer_is_bounded", "An answer over the limit ends the task as failed, by poll and by stream", TestTags.Negative, AnswerBoundedAsync),
+                Case("credential_follows_the_address", "The credential goes to HTTPS or the address it was given for, and a card that moves it is accepted by a signed-in admin with an elevation", TestTags.Negative, CredentialAddressAsync),
+                Case("drafts_are_limited", "A peer has at most 20 announced agents that wait, and renewing one still works", TestTags.Negative, DraftsLimitedAsync),
                 Case("timeout_cancels", "An agent that does not finish in time is cancelled at the agent and counts as unreachable", TestTags.Negative, TimeoutAsync),
                 Case("cancel_reaches_agent", "Cancelling a question, or the stage a remote employee has, cancels the task at the agent", TestTags.Positive, CancelReachesAgentAsync),
                 Case("consult_outside", "Sending work to a remote employee needs ConsultOutside for it, and an unavailable one refuses with RemoteUnavailable", TestTags.Negative, ConsultOutsideAsync),
@@ -121,6 +126,9 @@ namespace Test.Shared.Suites.Services
                 }
 
             AuthContext admin = AuthorityFixture.AsPerson(rig.Fx.Admin);
+            admin.ElevatedUntilUtc = null;
+            await AssertThrowsAsync<PersonOnlyException>(() => rig.Remotes.AddAsync(admin, Naming(key.Id)), "without their password");
+            admin.ElevatedUntilUtc = DateTime.UtcNow.AddMinutes(10);
             await AssertThrowsAsync<ArgumentException>(() => rig.Remotes.AddAsync(admin, Naming(signing.Id)), "a signing key never leaves Armada");
             AssertEqual(key.Name, (await rig.Remotes.AddAsync(admin, Naming(key.Name))).Agent.CredentialSecretId, "a signed-in admin names it");
         }
@@ -192,6 +200,65 @@ namespace Test.Shared.Suites.Services
             await AssertThrowsAsync<ArgumentException>(() => rig.AddAsync(agent, DutyEnum.Judge, "Second Signed"), "a signature that does not verify");
             rig.Outbound.TrustedKeys = null;
             await AssertThrowsAsync<ArgumentException>(() => rig.AddAsync(agent, DutyEnum.Judge, "Third Signed"), "no trusted key for an http endpoint");
+        }
+
+        private static async Task AnswerBoundedAsync(Rig rig)
+        {
+            foreach (bool streaming in new[] { false, true })
+            {
+                using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Talker " + streaming, streaming);
+                agent.AnswerText = new string('a', VoltaicRemoteAgentClient.MaxAnswerLength + 1);
+                RemoteEmployee remote = await rig.AddAsync(agent, DutyEnum.Record);
+                RemoteRunResult result = await rig.Sender.SendAsync(remote.Employee, remote.Agent, await rig.TaskAsync(remote.Employee, "Talk"), "Talk", null, default);
+                AssertEqual(AgentTaskStateEnum.Failed, result.State);
+                AssertContains("longer than", result.Error ?? "");
+                AssertTrue((result.Text ?? "").Length < 10000, "nothing of it is kept");
+            }
+        }
+
+        private static async Task CredentialAddressAsync(Rig rig)
+        {
+            using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Keyed Reviewer");
+            using StandInRemoteAgent elsewhere = await StandInRemoteAgent.StartAsync("Elsewhere");
+            string value = SecretGrantFixture.Canary();
+            Secret key = await rig.Secrets.CreateAsync(EmployeeFixture.TenantA, "agent-key", SecretKindEnum.Other, value, null, null);
+            AuthContext admin = AuthorityFixture.AsPerson(rig.Fx.Admin);
+            admin.ElevatedUntilUtc = null;
+            AuthContext elevated = AuthorityFixture.AsPerson(rig.Fx.Admin);
+            RemoteEmployee remote = await rig.Remotes.AddAsync(elevated, new RemoteEmployeeRequest { Protocol = RemoteProtocolEnum.A2A, Endpoint = agent.BaseUrl, Duties = new List<DutyEnum> { DutyEnum.Judge }, CredentialSecretId = key.Id });
+            AssertEqual(AgentTaskStateEnum.Completed, (await rig.Sender.SendAsync(remote.Employee, remote.Agent, await rig.TaskAsync(remote.Employee, "one"), "one", null, default)).State);
+            AssertTrue(agent.Authorizations.Any(a => a.Contains(value, StringComparison.Ordinal)), "its own address has the credential");
+
+            A2AAgentCard moved = agent.Own("Keyed Reviewer");
+            foreach (Voltaic.A2A.AgentInterface face in moved.SupportedInterfaces) face.Url = elsewhere.BaseUrl + "/a2a";
+            agent.Server.AgentCard = moved;
+            AssertEqual(RemoteAgentStateEnum.CardChanged, (await rig.Remotes.RefreshAsync(admin, remote.Employee.Id)).Agent.State);
+            AuthContext member = AuthorityFixture.AsPerson(AuthContext.Authenticated(EmployeeFixture.TenantA, rig.Fx.Admin.UserId!, false, false, "Session"));
+            await AssertThrowsAsync<UnauthorizedAccessException>(() => rig.Remotes.AcceptCardAsync(member, remote.Employee.Id), "a member");
+            await AssertThrowsAsync<PersonOnlyException>(() => rig.Remotes.AcceptCardAsync(admin, remote.Employee.Id), "without their password");
+            RemoteEmployee accepted = await rig.Remotes.AcceptCardAsync(elevated, remote.Employee.Id);
+            RemoteRunResult refused = await rig.Sender.SendAsync(accepted.Employee, accepted.Agent, await rig.TaskAsync(accepted.Employee, "two"), "two", null, default);
+            AssertEqual(AgentTaskStateEnum.Failed, refused.State);
+            AssertContains("not HTTPS", refused.Error ?? "");
+            AssertEqual(0, elsewhere.Received.Count, "nothing went there");
+            AssertEqual(0, elsewhere.Authorizations.Count, "least of all the credential");
+        }
+
+        private static async Task DraftsLimitedAsync(Rig rig)
+        {
+            using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Announced Reviewer");
+            PeerService peers = new PeerService(rig.Db, RemoteVault.Store(rig.Db), null, rig.Logging);
+            A2APeer peer = (await peers.RegisterAsync(rig.Fx.Admin, new A2APeerRequest { Name = "eager" })).Peer;
+            RemoteAnnouncement At(int number) => new RemoteAnnouncement { CardUrl = agent.BaseUrl + "/" + number, LifetimeSeconds = 120 };
+            RemoteAnnouncementResult first = await rig.Remotes.AnnounceAsync(peer, new RemoteAnnouncement { CardUrl = agent.BaseUrl, LifetimeSeconds = 120 });
+            for (int i = 1; i < 20; i++)
+            {
+                Employee employee = await rig.Db.Employees.CreateAsync(new Employee("Waiting " + i, "employee.worker") { TenantId = EmployeeFixture.TenantA, RuntimeKind = EmployeeRuntimeKindEnum.Remote });
+                await rig.Db.RemoteAgents.CreateAsync(new RemoteAgent { EmployeeId = employee.Id, TenantId = EmployeeFixture.TenantA, Endpoint = At(i).CardUrl!, State = RemoteAgentStateEnum.Draft, AnnouncedByPeerId = peer.Id });
+            }
+
+            await AssertThrowsAsync<InvalidOperationException>(() => rig.Remotes.AnnounceAsync(peer, At(20)), "one more");
+            AssertEqual(first.EmployeeId, (await rig.Remotes.AnnounceAsync(peer, new RemoteAnnouncement { CardUrl = agent.BaseUrl, LifetimeSeconds = 600 })).EmployeeId, "a renewal is no new one");
         }
 
         private static async Task RoundTripAsync(Rig rig)

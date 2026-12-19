@@ -1,6 +1,7 @@
 namespace Armada.Core.Models
 {
     using System.Collections.Generic;
+    using Armada.Core.Services;
 
     /// <summary>
     /// One table of an Insights view. Every chart draws from one, and it is what exports.
@@ -14,9 +15,11 @@ namespace Armada.Core.Models
         public string Title { get; set; } = "";
 
         /// <summary>Columns of Values, in order.</summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<string> Columns { get; set; } = new List<string>();
 
         /// <summary>Rows.</summary>
+        [CollectionBound(InsightsQuery.ExportLimit)]
         public List<InsightRow> Rows { get; set; } = new List<InsightRow>();
 
         /// <summary>Rows there are, before the limit.</summary>

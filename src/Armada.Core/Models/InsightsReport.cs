@@ -3,6 +3,7 @@ namespace Armada.Core.Models
     using System;
     using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// One view of Insights.
@@ -37,15 +38,19 @@ namespace Armada.Core.Models
         public string? FirstRolledDay { get; set; } = null;
 
         /// <summary>Headline values by name.</summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public Dictionary<string, InsightValue> Values { get; set; } = new Dictionary<string, InsightValue>();
 
         /// <summary>The headline values against the period before.</summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<InsightComparison> Comparisons { get; set; } = new List<InsightComparison>();
 
         /// <summary>Tables.</summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<InsightTable> Tables { get; set; } = new List<InsightTable>();
 
         /// <summary>What to know when reading it.</summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<string> Notes { get; set; } = new List<string>();
     }
 }

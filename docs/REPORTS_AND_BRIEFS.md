@@ -99,7 +99,8 @@ armada report show rpt_...
 Who reads a report: the employee that filed it; its manager, for a `Manager` report; every manager above it, for a
 `Chain` report; and among people, a tenant admin, the owner of its organization, and for a report that is not for the
 owner, anyone who may talk to the root executive. An employee that holds `ReadAcross` also reads what the teams its authority
-names filed; a report for an owner only when both organizations have the same owner, or the other one has none. MCP `enumerate` with `entityType` `reports` lists the same.
+names filed; a report for an owner only when both organizations have the same owner, or the other one has none. A run that read such a report through `ReadAcross` files its own reports for the owner only and
+writes no notes, so the text does not reach people who could not read it. MCP `enumerate` with `entityType` `reports` lists the same.
 
 ## Briefs
 

@@ -30,6 +30,9 @@ its value goes, so only a signed-in tenant admin may, and never a secret that Ar
   plain HTTP anyone on the way could replace both. A signed card under an `http` address is therefore refused, and no setting
   trusts a key for one. An Armada signs the cards of its employees, so to add an employee of a second Armada, put that Admiral
   behind HTTPS first (a reverse proxy or the Armada proxy), also on your own network. An unsigned card works over HTTP.
+- **A credential goes to HTTPS,** or to the address it was given for. When a card names another `http` address, the work fails
+  and the credential is not sent. Naming a credential, and accepting a card that moves its address, needs a tenant admin who
+  has just entered their password.
 - **A changed card** is not used. It is kept aside, the employee is `CardChanged` and takes no work, and
   `GET /api/v1/remote-employees/{id}` shows the change as a list of lines. It is in Needs You (`card_changed`) for the
   employee's owner and administrators until it is accepted. Accepting it is a person's act:
@@ -86,7 +89,7 @@ Authorization: Bearer armada_peer_...
 The first announcement makes a **draft** remote employee, in no tree and taking no work. A person who owns the manager
 (or an admin), or an executive with Hire through `add_remote_employee` with its `employeeId`, accepts it into a tree:
 `armada remote accept <employee> --manager <manager>` or `POST /api/v1/remote-employees/{id}/hire`. Announcing the same
-card URL again renews it. An announcement that is not renewed within its lifetime (60 seconds to 7 days) expires, and
+card URL again renews it. A peer has at most 20 that wait. An announcement that is not renewed within its lifetime (60 seconds to 7 days) expires, and
 the employee is `Unavailable` until the peer announces it again.
 
 ## Employees as MCP tools

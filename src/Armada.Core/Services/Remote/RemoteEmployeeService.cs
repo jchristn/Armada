@@ -43,6 +43,7 @@ namespace Armada.Core.Services.Remote
 
         #region Private-Members
 
+        private const int _MaxDraftsPerPeer = 20;
         private const string _Header = "[RemoteEmployeeService] ";
         private readonly DatabaseDriver _Database;
         private readonly IRemoteAgentClient _Client;
@@ -188,6 +189,15 @@ namespace Armada.Core.Services.Remote
             RemoteEmployee remote = await ReadAsync(caller, id, token).ConfigureAwait(false);
             RemoteAgent agent = remote.Agent;
             if (agent.PendingCardJson == null) throw new InvalidOperationException("No changed Agent Card of " + remote.Employee.Name + " waits to be accepted.");
+            // The credential goes to the addresses the card names, so a change of them is as much as naming the credential again.
+            SecretDestination from = SecretDestination.Of(agent, RemoteCards.Addresses(agent.CardJson));
+            SecretDestination to = SecretDestination.Of(agent, RemoteCards.Addresses(agent.PendingCardJson));
+            if (SecretDestinationRule.Applies(from, to))
+            {
+                if (!caller.IsAdmin && !caller.IsTenantAdmin) throw new UnauthorizedAccessException("The changed Agent Card names another address, and a secret is sent there. Only a tenant admin accepts it.");
+                await SecretDestinationRule.RequireAsync(_Database, caller, from, to, token).ConfigureAwait(false);
+            }
+
             agent.CardJson = agent.PendingCardJson;
             agent.CardVerified = agent.PendingCardVerified;
             agent.CardSigned = (RemoteCards.Read(agent.CardJson)?.Signatures.Count ?? 0) > 0;
@@ -239,6 +249,8 @@ namespace Armada.Core.Services.Remote
                 return new RemoteAnnouncementResult { EmployeeId = known.EmployeeId, Accepted = known.AcceptedUtc != null, ExpiresUtc = expires };
             }
 
+            if (await _Database.RemoteAgents.CountDraftsAsync(peer.Id, token).ConfigureAwait(false) >= _MaxDraftsPerPeer)
+                throw new InvalidOperationException("Peer " + peer.Name + " has " + _MaxDraftsPerPeer + " announced agents that nobody has accepted yet, the most it may have. Accept or retire some of them first.");
             RemoteCardCheck check = await FetchAsync(tenantId, endpoint, null, token).ConfigureAwait(false);
             RemoteCardShape? card = RemoteCards.Read(check.Json);
             string name = await FreeNameAsync(tenantId, String.IsNullOrWhiteSpace(card?.Name) ? "Remote agent" : card.Name.Trim(), token).ConfigureAwait(false);
@@ -480,7 +492,7 @@ namespace Armada.Core.Services.Remote
         private async Task CheckSecretAsync(AuthContext caller, string tenantId, string? secretId, CancellationToken token)
         {
             if (String.IsNullOrWhiteSpace(secretId)) return;
-            PersonProof.Require(caller, "have a secret sent to a remote employee");
+            await SecretDestinationRule.RequireAsync(_Database, caller, null, SecretDestination.Of(new RemoteAgent { CredentialSecretId = secretId }, Array.Empty<string>()), token).ConfigureAwait(false);
             if (!caller.IsAdmin && !caller.IsTenantAdmin) throw new UnauthorizedAccessException("Only a tenant admin has a secret sent to a remote employee.");
             Secret secret = await _Secrets.ReadAsync(tenantId, secretId.Trim(), token).ConfigureAwait(false)
                 ?? throw new ArgumentException("Secret not found: " + secretId + ". Store the agent's credential in the vault first.", nameof(secretId));
