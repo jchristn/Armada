@@ -873,7 +873,7 @@ h3 { font-size: 1.1rem; margin-bottom: 0.5rem; font-weight: 600; margin-top: 1re
 .mission-history-title { font-weight: 600; font-size: 0.85rem; white-space: nowrap; }
 .mission-history-controls { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; min-width: 0; }
 .mission-history-controls select { font-size: 0.75rem; padding: 0.2rem 0.4rem; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); max-width: 160px; }
-.mission-history-time-tabs { display: flex; gap: 0; }
+.mission-history-time-tabs { display: flex; flex-wrap: wrap; gap: 0; }
 .mission-history-time-tab { background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-dim); padding: 0.4rem 0.75rem; font-size: 0.8rem; font-family: var(--font); cursor: pointer; transition: all 0.15s; }
 .mission-history-time-tab:hover { color: var(--text); background: var(--bg-hover); }
 .mission-history-time-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--bg-hover); font-weight: 600; }
@@ -4427,7 +4427,7 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
 @media (max-width: 1100px) {
 
     .playbook-overview-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
     }
 }
 

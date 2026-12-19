@@ -76,7 +76,7 @@ export default function AppTabsLayout() {
         options={{
           title: t('Needs You|tab'),
           tabBarButtonTestID: 'tab-approvals',
-          tabBarAccessibilityLabel: count > 0 ? `${t('Needs You')}, ${count}` : t('Needs You'),
+          tabBarAccessibilityLabel: count > 0 ? `${t('Needs You|tab')}, ${count}` : t('Needs You|tab'),
           tabBarIcon: tabIcon('file-tray-outline', 'file-tray', count),
         }}
       />

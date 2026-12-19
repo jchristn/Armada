@@ -15,13 +15,16 @@ export default function StatusBadge({ status, className = '', title, text }: Sta
   const normalized = (status || '').toLowerCase();
   const description = statusDescription(normalized);
   const tooltip = description ? t(description) : '';
+  // A state that the catalog leaves as it is ("InProgress" in English) is written in words, as on the phone and in the terminal.
+  const translated = text || status ? t(text || status) : null;
+  const words = translated !== null && translated === status && !text ? status.replace(/([a-z])([A-Z])/g, '$1 $2') : translated;
 
   return (
     <span
       className={`tag ${normalized} ${className}`.trim()}
       title={title || tooltip}
     >
-      {text || status ? t(text || status) : null}
+      {words}
     </span>
   );
 }
