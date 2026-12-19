@@ -51,7 +51,8 @@ namespace Armada.Server.Mcp
             server.RegisterMethod(McpToolListFilter.ToolsListMethod, async (RpcParameters? parameters, CancellationToken token) =>
             {
                 object answer = await original(parameters!, token).ConfigureAwait(false);
-                if (answer is not McpListToolsResult list) return answer;
+                // On the last page only: a client that follows the cursor reads every page and would list them once for each.
+                if (answer is not McpListToolsResult list || !String.IsNullOrEmpty(list.NextCursor)) return answer;
                 List<EmployeeToolOffer> offers = await tools.ListForAsync(McpToolHelpers.ResolveCallerContext(), token).ConfigureAwait(false);
                 foreach (EmployeeToolOffer offer in offers) list.Tools.Add(Definition(offer));
                 return list;
