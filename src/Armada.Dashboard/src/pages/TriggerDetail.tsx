@@ -131,7 +131,7 @@ export default function TriggerDetail() {
         </section>
       )}
       <section className="card" aria-labelledby="trigger-starts">
-        <h3 id="trigger-starts">{t('What it does')}</h3>
+        <h3 id="trigger-starts">{t('What this trigger does')}</h3>
         <dl className="approval-facts">
           <div><dt>{t('Status')}</dt><dd><StatusBadge status={trigger.enabled ? 'Active' : 'Disabled'} title={trigger.enabled ? t('It starts work when something arrives.') : t('It starts nothing until somebody turns it on.')} /></dd></div>
           {trigger.kind !== 'Webhook' && <div><dt>{t('Events')}</dt><dd>{events.join(', ') || t('All of them')}</dd></div>}

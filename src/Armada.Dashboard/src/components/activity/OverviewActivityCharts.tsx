@@ -40,7 +40,7 @@ export default function OverviewActivityCharts() {
   }, [load, usageRevision]);
 
   return (
-    <div className="overview-activity-charts" style={{ display: 'grid', gap: '1rem', marginTop: '1.5rem' }}>
+    <div className="overview-activity-charts" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '1rem', marginTop: '1.5rem' }}>
       {!unavailable && (
         <div className="card request-history-activity-card">
           <div className="request-card-header">

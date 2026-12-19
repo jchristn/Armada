@@ -11930,7 +11930,8 @@
         "{{name}} is waking up.": "{{name}} está despertando.",
         "{{name}} took the test.": "{{name}} aceptó la prueba.",
         "{{name}} wakes on its schedule again.": "{{name}} vuelve a despertar según su programación.",
-        "{{name}} would get a message.": "{{name}} recibiría un mensaje."
+        "{{name}} would get a message.": "{{name}} recibiría un mensaje.",
+        "What this trigger does": "Qué hace este disparador"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -22929,7 +22930,8 @@
         "{{name}} is waking up.": "{{name}} 正在唤醒。",
         "{{name}} took the test.": "{{name}} 已接收测试。",
         "{{name}} wakes on its schedule again.": "{{name}} 已恢复按日程唤醒。",
-        "{{name}} would get a message.": "{{name}} 会收到一条消息。"
+        "{{name}} would get a message.": "{{name}} 会收到一条消息。",
+        "What this trigger does": "此触发器的作用"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -33895,7 +33897,8 @@
         "{{name}} is waking up.": "{{name}} 正在喚醒。",
         "{{name}} took the test.": "{{name}} 已接收測試。",
         "{{name}} wakes on its schedule again.": "{{name}} 已恢復按排程喚醒。",
-        "{{name}} would get a message.": "{{name}} 會收到一則訊息。"
+        "{{name}} would get a message.": "{{name}} 會收到一則訊息。",
+        "What this trigger does": "此觸發器的作用"
       },
       "sections": {}
     },
@@ -44825,7 +44828,8 @@
         "{{name}} is waking up.": "{{name}} 喚醒緊。",
         "{{name}} took the test.": "{{name}} 收到測試。",
         "{{name}} wakes on its schedule again.": "{{name}} 已經恢復按時間表喚醒。",
-        "{{name}} would get a message.": "{{name}} 會收到一則訊息。"
+        "{{name}} would get a message.": "{{name}} 會收到一則訊息。",
+        "What this trigger does": "呢個觸發器做啲咩"
       },
       "sections": {}
     },
@@ -55771,7 +55775,8 @@
         "{{name}} is waking up.": "{{name}} を起動しています。",
         "{{name}} took the test.": "{{name}} はテストを受け取りました。",
         "{{name}} wakes on its schedule again.": "{{name}} はスケジュールどおりの起動に戻りました。",
-        "{{name}} would get a message.": "{{name}} にメッセージが届きます。"
+        "{{name}} would get a message.": "{{name}} にメッセージが届きます。",
+        "What this trigger does": "このトリガーの動作"
       },
       "sections": {}
     },
@@ -66708,7 +66713,8 @@
         "{{name}} is waking up.": "{{name}} weckt gerade.",
         "{{name}} took the test.": "{{name}} hat den Test angenommen.",
         "{{name}} wakes on its schedule again.": "{{name}} weckt wieder nach Zeitplan.",
-        "{{name}} would get a message.": "{{name}} bekäme eine Nachricht."
+        "{{name}} would get a message.": "{{name}} bekäme eine Nachricht.",
+        "What this trigger does": "Was dieser Auslöser tut"
       },
       "sections": {}
     },
@@ -77645,7 +77651,8 @@
         "{{name}} is waking up.": "{{name}} se réveille.",
         "{{name}} took the test.": "{{name}} a accepté le test.",
         "{{name}} wakes on its schedule again.": "{{name}} réveille de nouveau selon son planning.",
-        "{{name}} would get a message.": "{{name}} recevrait un message."
+        "{{name}} would get a message.": "{{name}} recevrait un message.",
+        "What this trigger does": "Ce que fait ce déclencheur"
       },
       "sections": {}
     },
@@ -88582,7 +88589,8 @@
         "{{name}} is waking up.": "{{name}} si sta svegliando.",
         "{{name}} took the test.": "{{name}} ha accettato la prova.",
         "{{name}} wakes on its schedule again.": "{{name}} torna a svegliare secondo la pianificazione.",
-        "{{name}} would get a message.": "{{name}} riceverebbe un messaggio."
+        "{{name}} would get a message.": "{{name}} riceverebbe un messaggio.",
+        "What this trigger does": "Che cosa fa questo trigger"
       },
       "sections": {}
     }
