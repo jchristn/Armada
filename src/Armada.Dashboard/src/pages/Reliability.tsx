@@ -7,10 +7,12 @@ import DutyBadges from '../components/employees/DutyBadges';
 import EmployeeRef from '../components/employees/EmployeeRef';
 import { listWorkingEmployees } from '../lib/employees';
 import DataTable, { type DataTableColumn, type DataTableSort } from '../components/shared/DataTable';
+import CaptainTierBadge from '../components/shared/CaptainTierBadge';
 import LoadingIndicator from '../components/shared/LoadingIndicator';
 import PageHeader from '../components/shared/PageHeader';
 import ErrorModal from '../components/shared/ErrorModal';
 import { useLocale } from '../context/LocaleContext';
+import { CAPTAIN_TIERS } from '../lib/tierMix';
 import { usePersistedPageSize } from '../lib/usePersistedPageSize';
 import { formatDurationMs, formatRate, summarizeKinds, windowStartUtc } from '../lib/reliability';
 
@@ -104,6 +106,10 @@ export default function Reliability() {
         const known = employees.find((e) => e.name === r.employeeName);
         return <><EmployeeRef name={r.employeeName} id={known?.id} />{known && <> <DutyBadges duties={known.duties} /></>}</>;
       },
+    },
+    {
+      key: 'tier', label: t('Tier'), cellClassName: 'cell-nowrap', headerTitle: t('The capability tier of the captains that ran the attempts, with the number of attempts.'),
+      render: (r) => { const tiers = CAPTAIN_TIERS.filter((tier) => r.tiers?.[tier]); return tiers.length === 0 ? '-' : <span className="voyage-tier-path">{tiers.map((tier) => <span key={tier}><CaptainTierBadge tier={tier} />{tiers.length > 1 && <> {r.tiers![tier]!.toLocaleString()}</>}</span>)}</span>; },
     },
     { key: 'attempts', label: t('Attempts'), sortKey: 'attempts', cellClassName: 'cell-nowrap', headerTitle: t('Stage attempts recorded in the window.'), render: (r) => r.attempts.toLocaleString() },
     {

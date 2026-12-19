@@ -1,7 +1,7 @@
 // Reliability surfaces (1.5.0): mission attempt history, structured stage submissions, the reliability summary per
 // model and employee, acceptance gate reports, and battery runs. Field names follow the Admiral's camelCase JSON.
 
-import type { PageParams, PageReply } from './models.ts';
+import type { CaptainTier, PageParams, PageReply } from './models.ts';
 
 /** Outcome totals for one model and employee over the summary window. Rates are 0..1. */
 export interface ReliabilitySummaryRow {
@@ -18,6 +18,8 @@ export interface ReliabilitySummaryRow {
   unclassifiedRate: number;
   failureKinds: Record<string, number>;
   runtimeFailureKinds: Record<string, number>;
+  /** Attempts per capability tier of the captain that ran them; attempts without a recorded tier are left out. */
+  tiers?: Partial<Record<CaptainTier, number>>;
   medianDurationMs?: number | null;
 }
 

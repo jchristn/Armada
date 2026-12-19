@@ -367,6 +367,14 @@
     },
     {
       "kind": "route",
+      "key": "/insights",
+      "status": "planned",
+      "tui": "",
+      "workstream": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/lineages/:id",
       "status": "implemented",
       "tui": "LineageScreen",

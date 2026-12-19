@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import VoyageDetail from './VoyageDetail';
-import { getMission, getVoyage, getVoyageBlackBoxCascade, getVoyageBlockers, listCaptains, listMissions, listVessels, restartMission, retryMissionLanding } from 'armada-ai-client';
+import { cancelVoyage, getMission, getVoyage, getVoyageBlackBoxCascade, getVoyageBlockers, listCaptains, listMissions, listStageOutcomes, listVessels, restartMission, retryMissionLanding } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import { LIVE_REFRESH_DEBOUNCE_MS } from '../lib/useLiveRefresh';
 import type { Mission, Voyage, WebSocketMessage } from 'armada-ai-client/types/models';
@@ -22,6 +22,7 @@ vi.mock('armada-ai-client', () => ({
   getMission: vi.fn(),
   purgeVoyage: vi.fn(),
   cancelVoyage: vi.fn(),
+  listStageOutcomes: vi.fn(() => Promise.resolve({ objects: [], totalRecords: 0 })),
   listMissions: vi.fn(),
   getMissionDiff: vi.fn(),
   getMissionLog: vi.fn(),
@@ -182,6 +183,33 @@ describe('VoyageDetail missions table', () => {
     vi.mocked(listVessels).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
     vi.mocked(listCaptains).mockResolvedValue({ success: true, totalRecords: 0, totalMs: 1, objects: [] });
     serve(voyage('InProgress'), [mission('InProgress')]);
+  });
+
+  it('shows which tiers did the work, for the voyage and for each mission', async () => {
+    serve(voyage('Complete'), [mission('Complete')]);
+    vi.mocked(listStageOutcomes).mockResolvedValue({ totalRecords: 2, objects: [
+      { missionId: 'msn_1', captainTier: 'Economy', disposition: 'TieredUp', endedUtc: '2026-10-04T01:00:00Z' }, { missionId: 'msn_1', captainTier: 'Premium', disposition: 'Completed', endedUtc: '2026-10-04T02:00:00Z' },
+    ] } as never);
+    render(<MemoryRouter initialEntries={['/voyages/vyg_1']}><Routes><Route path="/voyages/:id" element={<VoyageDetail />} /></Routes></MemoryRouter>);
+    const card = await screen.findByTestId('voyage-tier-mix');
+    expect(card).toHaveTextContent('Economy1 mission, 1 attempt');
+    expect(card).toHaveTextContent('One attempt moved up to a higher tier.');
+    expect(within(screen.getByText('Add request logging').closest('tr')!).getByText('Premium')).toBeInTheDocument();
+    vi.mocked(listStageOutcomes).mockResolvedValue({ totalRecords: 0, objects: [] } as never);
+  });
+
+  it('names the missions that go on after a cancel', async () => {
+    serve(voyage('InProgress'), [mission('InProgress')]);
+    vi.mocked(cancelVoyage).mockResolvedValue({ cancelledMissions: 2, notCancelledMissions: 0, firstNotCancelledReason: null, continuingMissions: 2, continuing: [{ id: 'msn_1', title: 'Add request logging', status: 'InProgress' }] } as never);
+    render(<MemoryRouter initialEntries={['/voyages/vyg_1']}><Routes><Route path="/voyages/:id" element={<VoyageDetail />} /></Routes></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel Voyage' }));
+    const ask = screen.getByRole('alertdialog', { name: 'Cancel Voyage' });
+    expect(ask).toHaveTextContent('Missions that already run go on.');
+    fireEvent.click(within(ask).getByRole('button', { name: /^(Confirm|Cancel Voyage|OK|Yes)$/ }));
+    const left = await screen.findByRole('dialog', { name: 'Cancelled, but not everything stopped' });
+    expect(left).toHaveTextContent('2 missions go on');
+    expect(within(left).getByRole('link', { name: 'Add request logging' })).toHaveAttribute('href', '/missions/msn_1');
+    expect(left).toHaveTextContent('And one more.');
   });
 
   it('reads the missions one server page at a time and takes progress from the server counts', async () => {

@@ -46,6 +46,7 @@ const { handlers, socketValue, localeValue, authValue } = vi.hoisted(() => {
   return { handlers, socketValue, localeValue, authValue };
 });
 
+vi.mock('../components/home/OrganizationCards', () => ({ default: () => null }));
 vi.mock('armada-ai-client', () => ({
   getStatus: vi.fn(),
   listMissionSummaries: vi.fn(),

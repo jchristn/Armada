@@ -122,6 +122,7 @@ namespace Armada.Core.Services.Insights
                     new InsightTableSpec("allowance_share", "Who used each login", ShareAsync),
                     new InsightTableSpec("trend", "Seats and waiting over time", t => _Reader.TrendAsync(t, InsightCatalog.SeatTime, InsightCatalog.CapacityWait, InsightCatalog.Tokens)),
                     new InsightTableSpec("by_executive", "By organization", t => _Reader.ByAsync(t, InsightDimensionEnum.Executive, InsightCatalog.SeatTime, InsightCatalog.CapacityWait, InsightCatalog.Tokens)),
+                    new InsightTableSpec("by_executive_trend", "Tokens by organization over time", t => _Reader.StackByAsync(t, InsightDimensionEnum.Executive, InsightCatalog.Tokens)),
                     new InsightTableSpec("by_subtree", "By team", t => _Reader.BySubtreeAsync(t, InsightCatalog.SeatTime, InsightCatalog.CapacityWait, InsightCatalog.Tokens)),
                     new InsightTableSpec("by_employee", "By employee", t => _Reader.ByAsync(t, InsightDimensionEnum.Employee, InsightCatalog.SeatTime, InsightCatalog.CapacityWait, InsightCatalog.Tokens)),
                     new InsightTableSpec("by_login", "By login", t => _Reader.ByAsync(t, InsightDimensionEnum.Login, InsightCatalog.Tokens, InsightCatalog.UnpricedTokens)),
