@@ -98,6 +98,26 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(guide == RetiredSurfaceMarkdown.Apply(guide), "run scripts/common/generate-api-surface.sh");
             }));
 
+            cases.Add(Case("successors_of_removed_tools", "Every tool 1.x had and 2.0 has not is known with its successors, or is known to have none", TestTags.Positive, () =>
+            {
+                List<ApiMcpTool> old = ApiSurfaceFiles.LoadFrozen().Mcp;
+                List<ApiMcpTool> now = ApiSurfaceFiles.LoadBaseline().Mcp;
+                string[] none = new[] { "restore", "list_ask_quick_actions" };
+                List<string> problems = old.Select(t => t.Name).Where(n => !now.Any(t => t.Name == n) && ToolSuccessor.Find(n) == null && !none.Contains(n)).Select(n => n + " has no entry in ToolSuccessor").ToList();
+                foreach (ToolSuccessor entry in ToolSuccessor.All)
+                {
+                    if (RetiredSurface.Find(RetiredSurfaceKindEnum.Tool, entry.Removed) == null) problems.Add(entry.Removed + " is not removed");
+                    foreach (string tool in entry.Tools)
+                    {
+                        ApiMcpTool? successor = now.FirstOrDefault(t => t.Name == tool);
+                        if (successor == null) problems.Add(entry.Removed + " names " + tool + ", which does not exist");
+                        else if (entry.KeepsArguments && old.Single(t => t.Name == entry.Removed).Arguments.Any(a => !successor.Arguments.Any(b => b.Name == a.Name))) problems.Add(entry.Removed + " lost an argument name in " + tool);
+                    }
+                }
+
+                AssertEqual("", String.Join("\n", problems), "successors");
+            }));
+
             cases.Add(Case("unlisted_removal_is_reported", "A name that leaves 1.0 is reported in the form the removal list uses", TestTags.Negative, () =>
             {
                 ApiSurfaceDocument frozen = ApiSurfaceFiles.LoadFrozen();

@@ -244,7 +244,7 @@ namespace Test.Shared.Suites.Services
                     .Where(e => e.Kind is RetiredSurfaceKindEnum.Tool or RetiredSurfaceKindEnum.WebSocketCommand or RetiredSurfaceKindEnum.Event or RetiredSurfaceKindEnum.Setting)
                     .Select(e => e.Name).Where(n => n.IndexOfAny(new[] { '_', '.', '-' }) > 0 && !kept.Contains(n)).ToHashSet(StringComparer.Ordinal);
                 AssertTrue(names.Count > 100, "names to look for: " + names.Count);
-                string[] readers = new[] { "Armada.Core/ApiSurface/RetiredSurface.cs", "Armada.Core/Settings/SettingsNameMove.cs", "Armada.Core/Settings/SettingsSecretSlot.cs" };
+                string[] readers = new[] { "Armada.Core/ApiSurface/RetiredSurface.cs", "Armada.Core/ApiSurface/ToolSuccessor.cs", "Armada.Core/Settings/SettingsNameMove.cs", "Armada.Core/Settings/SettingsSecretSlot.cs" };
                 List<string> offenders = new List<string>();
                 foreach (SourceFile file in Sources(_AllProductProjects).Where(f => !readers.Contains(f.Relative) && !f.Relative.StartsWith("Armada.Core/Database/", StringComparison.Ordinal)))
                     for (int i = 0; i < file.Code.Length; i++)

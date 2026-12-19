@@ -5,7 +5,6 @@ namespace Armada.Core.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
-    using Armada.Core.ApiSurface;
     using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -43,7 +42,9 @@ namespace Armada.Core.Services
 
             await AddConversationsAsync(context, report, layout, token).ConfigureAwait(false);
             await AddCredentialsAsync(context, report, layout, token).ConfigureAwait(false);
-            await AddCommandRulesAsync(context, report, layout, token).ConfigureAwait(false);
+            CommandRuleCarryPlan rules = await CommandRuleCarryPlan.ReadAsync(context, token).ConfigureAwait(false);
+            Add(report, "deny rules to carry to a renamed tool", rules.Carried.Count);
+            report.Findings.AddRange(rules.Findings);
             await AddStoredTextAsync(context, report, layout, token).ConfigureAwait(false);
             if (!layout.Columns.ContainsKey("schema_migrations") || await SystemTenantMoveStep.HasRunAsync(context, token).ConfigureAwait(false)) return;
             await AddSystemTenantAsync(context, report, layout, personas, token).ConfigureAwait(false);
@@ -116,23 +117,6 @@ namespace Armada.Core.Services
             }
 
             Add(report, "keys to move into the vault", keys);
-        }
-
-        // A rule that allows or denies a tool 2.0 no longer has matches nothing from then on, so a person has to write it again.
-        private static async Task AddCommandRulesAsync(SchemaStepContext context, UpgradeCheckReport report, SystemTenantLayout layout, CancellationToken token)
-        {
-            const string server = "mcp__armada__";
-            if (!layout.Has("cli_permission_rules", "pattern")) return;
-            List<string[]> rules = await context.QueryAsync("SELECT pattern, action FROM cli_permission_rules WHERE pattern LIKE '" + server + "%' ORDER BY pattern, action",
-                reader => new[] { reader.GetString(0), reader.GetString(1) }, token).ConfigureAwait(false);
-            foreach (string[] rule in rules)
-            {
-                string tool = rule[0].Substring(server.Length).Split('(')[0].Trim();
-                RetiredSurfaceEntry? retired = RetiredSurface.Find(RetiredSurfaceKindEnum.Tool, tool) ?? RetiredSurface.Find(RetiredSurfaceKindEnum.Tool, tool.StartsWith("armada_", StringComparison.Ordinal) ? tool.Substring("armada_".Length) : null);
-                if (retired == null) continue;
-                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.AutoApprove, UpgradeFindingSeverityEnum.Warning, "command rule " + rule[0],
-                    "The rule (" + rule[1] + ") names the Armada tool " + tool + ", which 2.0 does not have, so it matches nothing any more. Use instead: " + retired.Replacement + ". Write the rule again for that and delete this one."));
-            }
         }
 
         private static async Task AddStoredTextAsync(SchemaStepContext context, UpgradeCheckReport report, SystemTenantLayout layout, CancellationToken token)

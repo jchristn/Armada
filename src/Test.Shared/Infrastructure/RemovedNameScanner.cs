@@ -39,6 +39,7 @@ namespace Test.Shared.Infrastructure
         private static readonly string[] _Readers = new[]
         {
             "Armada.Core/ApiSurface/RetiredSurface.cs",
+            "Armada.Core/ApiSurface/ToolSuccessor.cs",
             "Armada.Core/Settings/SettingsNameMove.cs",
             "Armada.Server/Routes/RemovedRequestNames.cs",
             "Armada.Core/Services/UpgradeCheckService.cs",
