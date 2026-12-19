@@ -47,7 +47,7 @@ namespace Test.Shared.Infrastructure
                 turn.CaptainId = candidates[0].Id;
             }
 
-            while (!await _Database.Turns.TryClaimAsync(turn.Id, turn.CaptainId!, 32, token).ConfigureAwait(false))
+            while (!await _Database.Turns.TryClaimAsync(turn.Id, turn.CaptainId!, 32, 64, token).ConfigureAwait(false))
             {
                 Captain? captain = await _Database.Captains.ReadAsync(turn.CaptainId!, token).ConfigureAwait(false);
                 if (captain == null) return TurnAdmission.Refuse("The conversation's captain no longer exists.");

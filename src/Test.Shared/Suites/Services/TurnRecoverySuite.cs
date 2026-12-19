@@ -58,7 +58,7 @@ namespace Test.Shared.Suites.Services
                 Turn turn = await RunTokenFixture.StartTurnAsync(h.Db.Driver, owner.TenantId!, owner.UserId!, thread.Id).ConfigureAwait(false);
                 AssertEqual(TurnStateEnum.Running, turn.State);
                 AssertNotNull(turn.StartedUtc, "start time");
-                AssertFalse(await h.Db.Driver.Turns.TryClaimAsync(turn.Id, turn.CaptainId!, 32).ConfigureAwait(false), "a running turn is not claimed twice");
+                AssertFalse(await h.Db.Driver.Turns.TryClaimAsync(turn.Id, turn.CaptainId!, 32, 64).ConfigureAwait(false), "a running turn is not claimed twice");
                 AssertFalse(await h.Db.Driver.Turns.TryTransitionAsync(turn.Id, TurnStateEnum.Queued, TurnStateEnum.Cancelled, null).ConfigureAwait(false), "the state it is expected in must be the state it is in");
 
                 TurnService turns = new TurnService(h.Db.Driver, h.Logging);

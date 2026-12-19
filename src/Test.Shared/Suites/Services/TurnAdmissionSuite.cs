@@ -170,8 +170,51 @@ namespace Test.Shared.Suites.Services
                 Captain captain = await s.CaptainAsync(1, null).ConfigureAwait(false);
                 Turn turn = await s.TurnAsync(captain).ConfigureAwait(false);
                 AssertTrue(await new TurnService(s.Db, s.Logging).EndAsync(turn.Id, TurnStateEnum.Cancelled, "Stopped.").ConfigureAwait(false), "queued to cancelled");
-                AssertFalse(await s.Db.Turns.TryClaimAsync(turn.Id, captain.Id, 32).ConfigureAwait(false), "not claimed");
+                AssertFalse(await s.Db.Turns.TryClaimAsync(turn.Id, captain.Id, 32, 64).ConfigureAwait(false), "not claimed");
                 AssertEqual(TurnStateEnum.Cancelled, (await s.Db.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!.State);
+            }));
+
+            cases.Add(CaseAsync("wakes_never_run_over_their_limit", "Wakes that waited for a captain start no more than the limit when many captains are free", async s =>
+            {
+                s.Settings.Wakes.MaxConcurrent = 2;
+                List<Turn> turns = new List<Turn>();
+                for (int i = 0; i < 5; i++)
+                {
+                    Wake wake = new Wake { TenantId = Constants.DefaultTenantId, StandingOrderId = "sto_" + i, EmployeeId = "emp_x", InboxItemId = "ibx_limit_" + i, DueUtc = DateTime.UtcNow };
+                    AssertTrue(await s.Db.Wakes.TryClaimAsync(wake).ConfigureAwait(false), "wake " + i);
+                    turns.Add(await new TurnService(s.Db, s.Logging).CreateAsync(new Turn { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, InboxItemId = wake.InboxItemId }).ConfigureAwait(false));
+                }
+
+                List<Task<TurnAdmission>> waiting = turns.Select(t => s.AdmitAsync(t)).ToList();
+                foreach (Turn turn in turns) await s.ExpectWaitAsync(turn, MissionAssignmentBlockerReasonEnum.NoEligibleCaptain).ConfigureAwait(false);
+                List<Captain> free = new List<Captain>();
+                for (int i = 0; i < 5; i++) free.Add(await s.CaptainAsync(1, null).ConfigureAwait(false));
+                foreach (int expected in new[] { 2, 2, 1 })
+                {
+                    s.Admiral.Turns.SlotFreed();
+                    List<Turn> running = new List<Turn>();
+                    for (int tries = 0; tries < 300 && running.Count < expected; tries++)
+                    {
+                        await Task.Delay(50).ConfigureAwait(false);
+                        running = await s.Db.Turns.EnumerateByStateAsync(TurnStateEnum.Running, 10).ConfigureAwait(false);
+                    }
+
+                    s.Admiral.Turns.SlotFreed();
+                    await Task.Delay(300).ConfigureAwait(false);
+                    running = await s.Db.Turns.EnumerateByStateAsync(TurnStateEnum.Running, 10).ConfigureAwait(false);
+                    AssertEqual(expected, running.Count, "as many as the limit allows, and no more");
+                    foreach (Turn queued in await s.Db.Turns.EnumerateByStateAsync(TurnStateEnum.Queued, 10).ConfigureAwait(false))
+                        AssertEqual(MissionAssignmentBlockerReasonEnum.TenantConcurrencyLimit, queued.WaitReason, "the rest say why they wait");
+                    foreach (Turn turn in running) await new TurnService(s.Db, s.Logging).EndAsync(turn.Id, TurnStateEnum.Finished, null).ConfigureAwait(false);
+                }
+
+                AssertTrue((await Task.WhenAll(waiting).ConfigureAwait(false)).All(a => a.Admitted), "every wake ran");
+
+                // The start itself holds the limit, also when several starts arrive at the same time.
+                List<Turn> late = new List<Turn>();
+                foreach (Turn turn in turns) late.Add(await new TurnService(s.Db, s.Logging).CreateAsync(new Turn { TenantId = turn.TenantId, UserId = turn.UserId, InboxItemId = turn.InboxItemId }).ConfigureAwait(false));
+                bool[] claims = await Task.WhenAll(late.Select((t, i) => Task.Run(() => s.Db.Turns.TryClaimAsync(t.Id, free[i].Id, 32, 2)))).ConfigureAwait(false);
+                AssertEqual(2, claims.Count(c => c), "two of five starts at once");
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Turn admission", cases: cases);
@@ -208,13 +251,15 @@ namespace Test.Shared.Suites.Services
 
             public AdmiralService Admiral { get; }
 
+            public ArmadaSettings Settings { get; } = new ArmadaSettings();
+
             private readonly CancellationTokenSource _Stop = new CancellationTokenSource();
 
             public Scenario(DatabaseDriver db)
             {
                 Db = db;
                 Logging.Settings.EnableConsole = false;
-                ArmadaSettings settings = new ArmadaSettings();
+                ArmadaSettings settings = Settings;
                 settings.DocksDirectory = TestTemp.NewDirectory("turn_docks");
                 settings.ReposDirectory = TestTemp.NewDirectory("turn_repos");
                 StubGitService git = new StubGitService();

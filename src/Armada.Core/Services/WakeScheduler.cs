@@ -618,10 +618,16 @@ namespace Armada.Core.Services
                 return;
             }
 
-            wake.State = WakeStateEnum.Running;
             wake.StartedUtc = Now();
             wake.LastUpdateUtc = wake.StartedUtc.Value;
-            if (!await _Database.Wakes.TryUpdateAsync(wake, WakeStateEnum.Claimed, wake.Attempt, token).ConfigureAwait(false)) return;
+            if (!await _Database.Wakes.TryStartDispatchAsync(wake, _Settings.Wakes.MaxConcurrent, token).ConfigureAwait(false))
+            {
+                // No place, or another attempt has it: the next pass looks at it again.
+                pass.Waiting++;
+                return;
+            }
+
+            wake.State = WakeStateEnum.Running;
             pass.Started++;
             WakeTelemetry.Started(wake);
             StandingOrderDispatchResult result;

@@ -155,6 +155,27 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<bool> TryStartDispatchAsync(Wake wake, int maxWakes, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(wake);
+            int changed = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
+            {
+                await WakeRunLimit.LockAsync(_Sql, conn, tx, wake.TenantId, token).ConfigureAwait(false);
+                changed = await _Sql.ExecuteAsync(conn, tx, "UPDATE wakes SET state = 'Running', lineage_id = @lineage, started_utc = @started, last_update_utc = @started WHERE id = @id AND state = 'Claimed' AND attempt = @attempt AND " + WakeRunLimit.AtWork + " < @max_wakes;", cmd =>
+                {
+                    _Sql.Add(cmd, "@id", wake.Id);
+                    _Sql.Add(cmd, "@attempt", wake.Attempt);
+                    _Sql.Add(cmd, "@lineage", wake.LineageId);
+                    _Sql.AddDate(cmd, "@started", wake.StartedUtc);
+                    _Sql.Add(cmd, "@wake_tenant", wake.TenantId);
+                    _Sql.Add(cmd, "@max_wakes", Math.Max(1, maxWakes));
+                }, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return changed == 1;
+        }
+
+        /// <inheritdoc />
         public async Task<int> DeleteEndedBeforeAsync(DateTime beforeUtc, int keepPerOrder, int limit, CancellationToken token = default)
         {
             // Which wakes are kept is decided here and not row by row after: a page of kept ones would be read again for ever.

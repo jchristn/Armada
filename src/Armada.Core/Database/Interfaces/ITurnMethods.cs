@@ -55,14 +55,26 @@ namespace Armada.Core.Database.Interfaces
 
         /// <summary>
         /// Admit a queued turn: take a slot of its captain and set the turn Running, in one transaction that holds the
-        /// captain's row (and its login's, when the login caps concurrency), the way a mission is claimed.
+        /// captain's row (and its login's, when the login caps concurrency), the way a mission is claimed. A turn that a wake
+        /// started is admitted only while fewer than <paramref name="maxWakes"/> wakes of its tenant are at work.
         /// </summary>
         /// <param name="turnId">Turn id.</param>
         /// <param name="captainId">Captain id.</param>
         /// <param name="ceiling">Server ceiling on a captain's concurrency.</param>
+        /// <param name="maxWakes">The most wakes of one tenant at work at once.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>True when the turn is now Running; false when the captain or its login has no room, or the turn is no longer queued.</returns>
-        Task<bool> TryClaimAsync(string turnId, string captainId, int ceiling, CancellationToken token = default);
+        /// <returns>True when the turn is now Running; false when the captain, its login or the wakes have no room, or the turn is no longer queued.</returns>
+        Task<bool> TryClaimAsync(string turnId, string captainId, int ceiling, int maxWakes, CancellationToken token = default);
+
+        /// <summary>
+        /// Whether a queued turn was started by a wake whose tenant has that many wakes at work already. To say why a turn
+        /// waits; <see cref="TryClaimAsync"/> checks it again as it starts the turn.
+        /// </summary>
+        /// <param name="turnId">Turn id.</param>
+        /// <param name="maxWakes">The most wakes of one tenant at work at once.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when it has to wait.</returns>
+        Task<bool> IsOverWakeLimitAsync(string turnId, int maxWakes, CancellationToken token = default);
 
         /// <summary>
         /// Move a turn from one state to another, if it is still in the first.
