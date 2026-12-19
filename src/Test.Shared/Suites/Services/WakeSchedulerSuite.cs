@@ -115,6 +115,11 @@ namespace Test.Shared.Suites.Services
             AssertEqual(rig.Fx.Admin.UserId, order.RequestedByUserId);
             AssertEqual(StandingOrderOriginEnum.Person, order.Origin);
 
+            Trigger Issues(string name, TriggerTargetKindEnum target, bool enabled) => new Trigger { TenantId = order.TenantId!, Name = name, Kind = TriggerKindEnum.GitHub, TargetKind = target, EmployeeId = order.EmployeeId, EventTypes = new List<string> { "issues" }, Filter = "acme/" + name, Enabled = enabled, CreatedByUserId = rig.Fx.Admin.UserId };
+            await rig.Db.Triggers.CreateAsync(Issues("shop", TriggerTargetKindEnum.IntakeRule, true));
+            await rig.Db.Triggers.CreateAsync(Issues("off", TriggerTargetKindEnum.IntakeRule, false));
+            await rig.Db.Triggers.CreateAsync(Issues("pipes", TriggerTargetKindEnum.Pipeline, true));
+
             WakePass early = await rig.Scheduler.TickAsync();
             AssertTrue(early.HoldsLease, "the first scheduler takes the lease");
             AssertEqual(0, early.Claimed, "not due yet");
@@ -143,6 +148,8 @@ namespace Test.Shared.Suites.Services
             AssertContains("Keep the main branch green", note.Body);
             AssertContains("The last build passed", note.Body);
             AssertContains("Build 41 of main failed.", note.Body);
+            AssertContains("- GitHub (issues) of acme/shop, through the trigger shop, kept as backlog objectives", note.Body, "a quiet day is a check without access to the source");
+            AssertFalse(note.Body!.Contains("acme/off") || note.Body.Contains("acme/pipes"), "only what is on and wakes the employee");
             AssertContains("armada_submit_wake_outcome", note.Body);
             AssertContains(wake.Id, note.Body);
 

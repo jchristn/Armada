@@ -586,8 +586,11 @@ namespace Armada.Core.Services
             List<Wake> recent = await _Database.Wakes.EnumerateRecentAsync(order.Id, 5, token).ConfigureAwait(false);
             string? digest = null;
             string? notes = null;
+            List<Trigger>? triggers = null;
             try
             {
+                EnumerationResult<Trigger> enabled = await _Database.Triggers.EnumerateAsync(new EnumerationQuery { MaxResults = 20 }, employee.TenantId, new TriggerCriteria { EmployeeId = employee.Id, Enabled = true }, token).ConfigureAwait(false);
+                triggers = enabled.Objects.FindAll(trigger => trigger.TargetKind == TriggerTargetKindEnum.StandingOrder ? trigger.StandingOrderId == order.Id : trigger.TargetKind != TriggerTargetKindEnum.Pipeline);
                 digest = await _Outcomes.Desk.ReadSinceAsync(employee, order.LastWakeUtc, token).ConfigureAwait(false);
                 IWakeNotes? pinned = Notes;
                 if (pinned != null) notes = await pinned.ReadPinnedAsync(employee, token).ConfigureAwait(false);
@@ -597,7 +600,7 @@ namespace Armada.Core.Services
                 _Logging.Warn(_Header + "wake " + wake.Id + " starts without its digest or notes: " + ex.Message);
             }
 
-            return WakePrompt.Build(order, wake, recent, digest, notes);
+            return WakePrompt.Build(order, wake, recent, digest, notes, triggers);
         }
 
         // A wake of a standing order is written before it starts, so it is one of those counted; a note to an employee is not.

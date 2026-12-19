@@ -38,9 +38,10 @@ namespace Armada.Core.Services
         /// <param name="recent">The latest ended wakes of the order, newest first.</param>
         /// <param name="digest">What changed since the last wake, or null.</param>
         /// <param name="notes">The pinned notes, or null.</param>
+        /// <param name="triggers">The enabled triggers that wake the employee for this order, or null.</param>
         /// <returns>The text.</returns>
         /// <exception cref="ArgumentNullException">Thrown when order, wake or recent is null.</exception>
-        public static string Build(StandingOrder order, Wake wake, List<Wake> recent, string? digest, string? notes)
+        public static string Build(StandingOrder order, Wake wake, List<Wake> recent, string? digest, string? notes, List<Trigger>? triggers = null)
         {
             ArgumentNullException.ThrowIfNull(order);
             ArgumentNullException.ThrowIfNull(wake);
@@ -66,6 +67,14 @@ namespace Armada.Core.Services
                 // The scheduler wrapped what a trigger sent, word by word, when it wrote the wake.
                 text.Append('\n').Append(IsMessage(wake) ? "An urgent message woke you:\n" : wake.Source == WakeSourceEnum.Manual ? "The person who woke you says:\n" : "What fired this wake:\n");
                 text.Append(wake.Source == WakeSourceEnum.Manual ? UntrustedContent.Wrap(UntrustedSourceEnum.CommandOutput, wake.Note, wake.SourceReference) : wake.Note).Append('\n');
+            }
+
+            if (triggers != null && triggers.Count > 0)
+            {
+                // Without this a real model looks for GitHub access of its own, finds none and reports Failed on every quiet day.
+                text.Append("\nDelivered to you when it happens:\n");
+                foreach (Trigger trigger in triggers) text.Append("- ").Append(DeliveryText(trigger)).Append('\n');
+                text.Append("Each delivery wakes you. When nothing is listed below and no earlier one is open, nothing new came: that is a check, and you need no access of your own to the source.\n");
             }
 
             text.Append("\nWhat changed since ").Append(order.LastWakeUtc.HasValue ? "your last wake (" + Stamp(order.LastWakeUtc.Value) + ")" : "the order was set").Append(":\n");
@@ -107,6 +116,14 @@ namespace Armada.Core.Services
         private static bool IsMessage(Wake wake)
         {
             return wake.Source == WakeSourceEnum.Manual && wake.SourceReference != null && wake.SourceReference.StartsWith(Constants.AgentMessageIdPrefix, StringComparison.Ordinal);
+        }
+
+        private static string DeliveryText(Trigger trigger)
+        {
+            string what = trigger.Kind == TriggerKindEnum.GitHub ? "GitHub" : trigger.Kind == TriggerKindEnum.Event ? "Armada events" : "webhook calls";
+            if (trigger.EventTypes.Count > 0) what += " (" + String.Join(", ", trigger.EventTypes) + ")";
+            if (!String.IsNullOrWhiteSpace(trigger.Filter)) what += " of " + trigger.Filter;
+            return what + ", through the trigger " + trigger.Name + (trigger.TargetKind == TriggerTargetKindEnum.IntakeRule ? ", kept as backlog objectives" : "");
         }
 
         private static string Stamp(DateTime utc)
