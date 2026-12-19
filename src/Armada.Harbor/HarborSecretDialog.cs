@@ -77,6 +77,8 @@ namespace Armada.Harbor
             Button cancel = new Button { Content = "Cancel", IsCancel = true };
             cancel.Click += (sender, args) => Close();
             _Submit = new Button { Content = record == null ? "Add secret" : "Save value", IsDefault = true };
+            // The step that goes on is the primary action, as on the dashboard (and Enter presses it).
+            _Submit.Classes.Add("accent");
             _Submit.Click += (sender, args) => _ = SubmitAsync();
             StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Right };
             buttons.Children.Add(cancel);
