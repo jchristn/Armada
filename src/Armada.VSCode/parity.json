@@ -985,6 +985,86 @@
     },
     {
       "kind": "tab",
+      "key": "InsightsHub:a2a",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "A2A"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:attention",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Attention"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:capacity",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Capacity"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:feedback",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Feedback"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:guards",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Guards"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:organization",
+      "status": "planned",
+      "surface": "",
+      "milestone": "V5",
+      "notes": "Organization"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:overview",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Overview"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:people",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "People"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:publishing",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Publishing"
+    },
+    {
+      "kind": "tab",
+      "key": "InsightsHub:wakes",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Wakes"
+    },
+    {
+      "kind": "tab",
       "key": "MissionsHub:blackbox",
       "status": "implemented",
       "surface": "view:armadaNav",
