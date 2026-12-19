@@ -885,6 +885,20 @@ namespace Armada.Server
         }
 
         /// <summary>
+        /// The last activity the runtime of a process reported for its mission, or null.
+        /// </summary>
+        internal string? GetLastActivity(int processId)
+        {
+            string? missionId = null;
+            lock (_ProcessToCaptain)
+            {
+                _ProcessToMission.TryGetValue(processId, out missionId);
+            }
+
+            return missionId == null ? null : MissionActivity.Get(missionId)?.Summary;
+        }
+
+        /// <summary>
         /// Start tracking a mission's activity for a launch: forget any left from an earlier run and set up its broadcast.
         /// </summary>
         internal LatestValueThrottle<RuntimeActivity> BeginMissionActivity(Mission mission)

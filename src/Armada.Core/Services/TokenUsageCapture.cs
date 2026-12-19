@@ -62,6 +62,7 @@ namespace Armada.Core.Services
         /// <param name="outputText">Text used to estimate output tokens when outputTokens is null.</param>
         /// <param name="token">Cancellation token.</param>
         /// <param name="harborId">Harbor the work ran on, or null when it ran on the Admiral host.</param>
+        /// <param name="partial">Whether the runtime stated only part of its usage; the record is then marked as an estimate.</param>
         public static async Task CaptureAsync(
             DatabaseDriver database,
             LoggingModule logging,
@@ -79,13 +80,14 @@ namespace Armada.Core.Services
             string? inputText,
             string? outputText,
             CancellationToken token = default,
-            string? harborId = null)
+            string? harborId = null,
+            bool partial = false)
         {
             try
             {
                 if (database == null) return;
 
-                bool estimated = false;
+                bool estimated = partial;
 
                 // Prefer counts the agent reported via an [ARMADA:TOKENS] marker over a text estimate.
                 long? reportedInput = null;

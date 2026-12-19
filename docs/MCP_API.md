@@ -3828,7 +3828,7 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
 | `description` | string | No | Voyage description |
 | `vesselId` | string | Yes, unless a draft | Target vessel ID (prefix `vsl_`) |
 | `draft` | boolean | No | `true` to create the voyage empty and add its missions later with `create_mission` and `voyageId`; it then takes no `missions`. Default `false` |
-| `missions` | array | Yes, unless a draft | At least one. Array of mission objects with `title` and optional `description`, `requestedCaptainId` (runs this mission, the first stage in a pipeline, overriding employee priorities), `tier` (minimum captain tier for every stage), `employee` (when every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it), and `mode` (`Implementation` by default, or the read-only report modes `Audit` and `Research`). |
+| `missions` | array | Yes, unless a draft | At least one. Array of mission objects with `title` and optional `description`, `requestedCaptainId` (runs this mission, the first stage in a pipeline, overriding employee priorities), `tier` (minimum captain tier for every stage), `employee` (when every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it), `mode` (`Implementation` by default, or the read-only report modes `Audit` and `Research`), and `startFromMissionId` (a finished mission whose work has not landed: start from its branch). |
 | `pipelineId` | string | No | Pipeline ID to use for this voyage (overrides vessel/fleet default) |
 | `pipeline` | string | No | Pipeline name to use (convenience alias for `pipelineId` - resolves by name; a bad name is rejected) |
 | `objectiveId` | string | No | Objective (prefix `obj_`) to link this voyage to; must exist |
@@ -3872,7 +3872,8 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
 }
 ```
 
-**Response:** [Voyage](#voyage) object (the newly created voyage with all missions).
+**Response:** [Voyage](#voyage) object. `Assigned` names who does each mission (`MissionId`, `Title`, `Employee`, `Duty`), and in `ChosenOver` the others who
+stood for a duty when the dispatch named nobody, so a caller sees when Armada chose someone the person did not ask for.
 
 **Captain targets (1.6.0).** Each `missions` item may carry `requestedCaptainId` and a `captainTarget` (see
 [Captain targets](#captain-targets)); the target wins over `requestedCaptainId`. A top-level `captainTarget` is the
@@ -8043,7 +8044,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `disconnect_teams` | Remove a team connection. | `teamConnectionId`* | Authenticated |
 | `discover_runtime_logins` | List login locations on the Admiral host (or a Harbor) that Armada does not track yet, ready to adopt. | `harborId`, `idempotencyKey` | TenantAdmin |
 | `discover_vessels` | Discover git repositories on the Admiral host to onboard as vessels. | `directories`, `idempotencyKey`, `maxDepth`, `roots`, `runInBackground` | TenantAdmin |
-| `dispatch` | Dispatch a new voyage with missions to a vessel | `title`*, `approvalOptions`, `captainAssignments`, `captainTarget`, `description`, `draft`, `idempotencyKey`, `isEvaluation`, `landingMode`, `missions`, `objectiveId`, `pipeline`, `pipelineId`, `selectedPlaybooks`, `vesselId` | TenantAdmin |
+| `dispatch` | Dispatch a new voyage with missions to a vessel. | `title`*, `approvalOptions`, `captainAssignments`, `captainTarget`, `description`, `draft`, `idempotencyKey`, `isEvaluation`, `landingMode`, `missions`, `objectiveId`, `pipeline`, `pipelineId`, `selectedPlaybooks`, `vesselId` | TenantAdmin |
 | `dispose_finding` | Answer a finding that is addressed to you: Fixed (with commitHash for a change), Rejected (with reason), Deferred (with reason; it goes to the backlog as an objective) or Duplicate (with reason and duplicateOfFindingId). | `disposition`*, `findingId`*, `commitHash`, `duplicateOfFindingId`, `idempotencyKey`, `objectiveId`, `reason` | Authenticated |
 | `draft_failure_cause_rule` | Draft (without storing) a failure-cause rule from a classified stage outcome: its cause and tenant, priority 5, and a match on its failure kind, runtime failure kind, stage-check status and reason, disposition and employee. | `outcomeId`* | Authenticated |
 | `duplicate_model_endpoint` | Create an edited copy of an editable endpoint. | `configuration`*, `endpointId`*, `idempotencyKey` | Authenticated |

@@ -96,7 +96,8 @@ namespace Armada.Server.Mcp.Tools
                     {
                         // A hosted Admiral (2.0.0) ignores a test command sent by anyone but a global admin.
                         queueImpl.Policy.ScrubMergeEntry(entry, caller);
-                        string? landed = await queueImpl.GetAlreadyLandedReasonAsync(entry).ConfigureAwait(false);
+                        string? landed = await queueImpl.GetAlreadyLandedReasonAsync(entry).ConfigureAwait(false)
+                            ?? await queueImpl.GetLeftOutWorkReasonAsync(entry).ConfigureAwait(false);
                         if (landed != null) return (object)McpToolError.Conflict("Not enqueued: " + landed);
                     }
                     entry = await mergeQueue.EnqueueAsync(entry).ConfigureAwait(false);

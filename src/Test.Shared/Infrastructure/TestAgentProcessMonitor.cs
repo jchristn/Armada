@@ -26,6 +26,9 @@ namespace Test.Shared.Infrastructure
         /// <summary>Answer for <see cref="GetToolWaitStartedUtc"/>, or null for no outstanding tool call.</summary>
         public Func<int, DateTime?>? ToolWaitStartedUtc { get; set; } = null;
 
+        /// <summary>Answer for <see cref="DescribeRunningWork"/>, or null for nothing known.</summary>
+        public Func<int, string?>? RunningWork { get; set; } = null;
+
         #endregion
 
         #region Public-Methods
@@ -44,6 +47,9 @@ namespace Test.Shared.Infrastructure
 
         /// <inheritdoc />
         public DateTime? GetToolWaitStartedUtc(int processId) => ToolWaitStartedUtc?.Invoke(processId);
+
+        /// <inheritdoc />
+        public string? DescribeRunningWork(int processId) => RunningWork?.Invoke(processId);
 
         #endregion
     }
