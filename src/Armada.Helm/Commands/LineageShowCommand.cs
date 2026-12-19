@@ -35,7 +35,7 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine("[bold]" + Markup.Escape(lineage.Id) + "[/] " + lineage.State + ". Started by: " + Markup.Escape(LineageText.Root(lineage.RootKind).ToLowerInvariant() + (lineage.RootEmployeeId == null ? "" : ", with " + names.Of(lineage.RootEmployeeId)))
                 + (lineage.RootReference == null ? "" : " [dim]" + Markup.Escape(lineage.RootReference) + "[/]"));
             AnsiConsole.MarkupLine("  Everything from that start: " + detail.RootTotals.Missions + " missions, " + detail.RootTotals.Turns + " turns and " + detail.RootTotals.Lineages + (detail.RootTotals.Lineages == 1 ? " lineage" : " lineages"));
-            if (detail.Hold != null) AnsiConsole.MarkupLine("  [gold1]Frozen[/]: " + Markup.Escape((detail.Hold.Reason ?? "no reason given").TrimEnd('.')) + ". " + MemberHints.Release(await ReadMemberAsync().ConfigureAwait(false), detail.Hold.FreezeId ?? "", FreezeScopeEnum.Lineage));
+            if (detail.Hold != null) AnsiConsole.MarkupLine("  [gold1]Frozen[/]: " + Markup.Escape((detail.Hold.Reason ?? "no reason given").TrimEnd('.')) + ". " + await ReleaseHintAsync(detail.Hold.FreezeId).ConfigureAwait(false));
             if (detail.Missions.Count > 0) AnsiConsole.MarkupLine("[bold]Missions[/]");
             foreach (LineageMission mission in detail.Missions)
                 AnsiConsole.MarkupLine("  " + OrganizationWords.Say(mission.Status) + ": " + Markup.Escape(mission.Title) + (mission.EmployeeId == null ? "" : ", " + Markup.Escape(names.Of(mission.EmployeeId)!))

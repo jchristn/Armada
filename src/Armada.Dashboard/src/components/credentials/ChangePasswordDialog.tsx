@@ -1,11 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { apiErrorMessage, changePassword } from 'armada-ai-client';
+import { apiErrorMessage, changePassword, isApiStatus } from 'armada-ai-client';
 import DialogShell from '../shared/DialogShell';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
-
-/** The shortest password Armada accepts. */
-export const MIN_PASSWORD_LENGTH = 8;
+import { MIN_PASSWORD_LENGTH } from '../../lib/password';
 
 /** Lets the signed-in person, administrator or not, change their own password. */
 export default function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
@@ -28,7 +26,7 @@ export default function ChangePasswordDialog({ onClose }: { onClose: () => void 
       pushToast('success', t('Your password is changed, and your other sessions are ended.'));
       onClose();
     } catch (err) {
-      setError(apiErrorMessage(err, t('The password could not be saved.')));
+      setError(isApiStatus(err, 403) ? t('Current password is incorrect.') : apiErrorMessage(err, t('The password could not be saved.')));
       setBusy(false);
     }
   }

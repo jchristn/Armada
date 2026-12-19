@@ -49,7 +49,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("refusal_says_its_cause", "A 403 prints what the Admiral says, such as a wrong password, and the advice about roles only when it says nothing more", TestTags.Negative, () =>
             {
-                AssertEqual("CurrentPassword is incorrect", Cause("CurrentPassword is incorrect"));
+                AssertEqual("Current password is incorrect.", Cause("Current password is incorrect."));
                 AssertNull(Cause("You do not have permission to perform this action"));
                 static string? Cause(string message) => BaseCommand<OutputSettings>.RefusalCause(null, message);
             }));
@@ -60,9 +60,9 @@ namespace Test.Shared.Suites.Services
                 AssertContains("armada go", MemberHints.Start(null, "armada go"));
                 AssertFalse(MemberHints.Start(member, "armada go").Contains("armada go", StringComparison.Ordinal));
                 AssertFalse(MemberHints.Add(member, "armada vessel add").Contains("armada vessel", StringComparison.Ordinal));
-                AssertContains("armada unfreeze frz_1", MemberHints.Release(null, "frz_1", FreezeScopeEnum.Server));
-                AssertFalse(MemberHints.Release(member, "frz_1", FreezeScopeEnum.Tenant).Contains("unfreeze", StringComparison.Ordinal));
-                AssertFalse(MemberHints.Release(member, "frz_1", FreezeScopeEnum.Employee).Contains("unfreeze", StringComparison.Ordinal));
+                AssertContains("armada unfreeze frz_1", MemberHints.Release(new Freeze { Id = "frz_1", Scope = FreezeScopeEnum.Server, MayRelease = true }));
+                foreach (FreezeScopeEnum scope in Enum.GetValues<FreezeScopeEnum>())
+                    AssertFalse(MemberHints.Release(new Freeze { Id = "frz_1", Scope = scope, MayRelease = false }).Contains("unfreeze", StringComparison.Ordinal), scope.ToString());
             }));
 
             cases.Add(Case("secret_grant_names_the_variable", "armada secret grant without --variable suggests the secret's name in capitals, and nothing for an ID, a broker or a registry", TestTags.Positive, () =>

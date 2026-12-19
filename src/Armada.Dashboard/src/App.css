@@ -7036,6 +7036,7 @@ thead tr.column-filter-row td input.col-filter::placeholder {
 .what-changed { display: flex; flex-direction: column; gap: 1rem; max-width: 60rem; }
 .what-changed .card { padding: 1rem 1.25rem; overflow-wrap: anywhere; }
 .what-changed-list { display: flex; flex-direction: column; gap: 0.75rem; margin: 0.5rem 0; padding: 0; list-style: none; }
+.what-changed ul:not(.what-changed-list) { padding-left: 1.25rem; }
 .what-changed-list li { display: flex; flex-direction: column; gap: 0.2rem; align-items: flex-start; }
 
 /* Actions bar */

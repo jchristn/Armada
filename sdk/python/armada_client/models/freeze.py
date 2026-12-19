@@ -38,6 +38,7 @@ _WIRE_NAMES = camel_names(
     "SubjectTitle",
     "HeldCount",
     "RunningCount",
+    "MayRelease",
 )
 
 
@@ -66,6 +67,7 @@ class Freeze:
         subject_title (None | str | Unset):
         held_count (int | None | Unset):
         running_count (int | None | Unset):
+        may_release (bool | None | Unset):
     """
 
     id: str
@@ -89,6 +91,7 @@ class Freeze:
     subject_title: None | str | Unset = UNSET
     held_count: int | None | Unset = UNSET
     running_count: int | None | Unset = UNSET
+    may_release: bool | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -194,6 +197,12 @@ class Freeze:
         else:
             running_count = self.running_count
 
+        may_release: bool | None | Unset
+        if isinstance(self.may_release, Unset):
+            may_release = UNSET
+        else:
+            may_release = self.may_release
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -235,6 +244,8 @@ class Freeze:
             field_dict["HeldCount"] = held_count
         if running_count is not UNSET:
             field_dict["RunningCount"] = running_count
+        if may_release is not UNSET:
+            field_dict["MayRelease"] = may_release
 
         return field_dict
 
@@ -397,6 +408,15 @@ class Freeze:
 
         running_count = _parse_running_count(d.pop("RunningCount", UNSET))
 
+        def _parse_may_release(data: object) -> bool | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(bool | None | Unset, data)
+
+        may_release = _parse_may_release(d.pop("MayRelease", UNSET))
+
         freeze = cls(
             id=id,
             scope=scope,
@@ -419,6 +439,7 @@ class Freeze:
             subject_title=subject_title,
             held_count=held_count,
             running_count=running_count,
+            may_release=may_release,
         )
 
         freeze.additional_properties = d

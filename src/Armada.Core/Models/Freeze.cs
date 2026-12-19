@@ -109,6 +109,11 @@ namespace Armada.Core.Models
         public int? RunningCount { get; set; } = null;
 
         /// <summary>
+        /// Whether the caller may release it, filled in when it is read through the API while it holds, and null otherwise.
+        /// </summary>
+        public bool? MayRelease { get; set; } = null;
+
+        /// <summary>
         /// Whether it still holds.
         /// </summary>
         public FreezeStateEnum State => ReleasedUtc.HasValue ? FreezeStateEnum.Released : FreezeStateEnum.Active;

@@ -1029,7 +1029,7 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 | `events` | `eventType`, `captainId`, `missionId`, `vesselId`, `voyageId`, `createdAfter`, `createdBefore` |
 | `merge_queue` | `status` (Queued/Testing/Passed/Failed/Landed/Cancelled), `createdAfter`, `createdBefore` |
 | `harbors` | `createdAfter`, `createdBefore`, `order`. Counted and paged in the database within the caller's tenant, newest first, ties by id. |
-| `freezes` | `status` (Active/Released), `scope`, `scopeId`, `placedBy` (Person/Manager/Guard), `createdAfter`, `createdBefore`, `order`. Active rows carry `HeldCount` and `RunningCount` |
+| `freezes` | `status` (Active/Released), `scope`, `scopeId`, `placedBy` (Person/Manager/Guard), `createdAfter`, `createdBefore`, `order`. Active rows carry `HeldCount`, `RunningCount` and `MayRelease` |
 | `guard_events` | `guard`, `employeeId`, `lineageId`, `createdAfter`, `createdBefore`, `order`. Each row has its `Chain` |
 | `budgets` | `scope` (Employee/Subtree/Lineage/Tenant), `scopeId`, `createdAfter`, `createdBefore`, `order`. Each row carries `Status` with how much is used. Setting and clearing one is a person's act and has no tool |
 | `lineages` | `status` (Open/Frozen/Closed), `rootKind`, `rootEmployeeId`, `rootLineageId`, `createdAfter`, `createdBefore`, `order`. A person sees the lineages that run for them |

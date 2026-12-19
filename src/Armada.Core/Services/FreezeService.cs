@@ -112,6 +112,7 @@ namespace Armada.Core.Services
             freeze = existing ?? await _Lineages.Freezes.PlaceAsync(freeze, token).ConfigureAwait(false);
             FreezeDetail detail = new FreezeDetail { Freeze = freeze };
             await NameAsync(caller, freeze, token).ConfigureAwait(false);
+            await MarkReleasableAsync(caller, freeze, token).ConfigureAwait(false);
             if (freeze.Cancel) detail.Failures = await CancelRunningAsync(freeze, token).ConfigureAwait(false);
             detail.Work = Summarize(await ListAsync(freeze, token).ConfigureAwait(false));
             return detail;
@@ -190,6 +191,7 @@ namespace Armada.Core.Services
         public async Task<FreezeDetail> ReadAsync(AuthContext caller, string id, CancellationToken token = default)
         {
             Freeze freeze = await ReadVisibleAsync(caller, id, token).ConfigureAwait(false);
+            await MarkReleasableAsync(caller, freeze, token).ConfigureAwait(false);
             FreezeDetail detail = new FreezeDetail { Freeze = freeze };
             if (freeze.State == FreezeStateEnum.Active) detail.Work = Summarize(await ListAsync(freeze, token).ConfigureAwait(false), caller.IsAdmin || freeze.Scope != FreezeScopeEnum.Server);
             return detail;
@@ -210,7 +212,12 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(query);
             ScopedEnumerationFilter filter = caller.IsAdmin ? new ScopedEnumerationFilter() : ScopedEnumerationFilter.ForTenant(caller.TenantId);
             EnumerationResult<Freeze> page = await _Database.Freezes.EnumeratePageAsync(query, filter, criteria, token).ConfigureAwait(false);
-            foreach (Freeze freeze in page.Objects) await NameAsync(caller, freeze, token).ConfigureAwait(false);
+            foreach (Freeze freeze in page.Objects)
+            {
+                await NameAsync(caller, freeze, token).ConfigureAwait(false);
+                await MarkReleasableAsync(caller, freeze, token).ConfigureAwait(false);
+            }
+
             foreach (Freeze freeze in page.Objects.Where(f => f.State == FreezeStateEnum.Active && (caller.IsAdmin || f.Scope != FreezeScopeEnum.Server)))
             {
                 List<FreezableWorkItem> work = await ListAsync(freeze, token).ConfigureAwait(false);
@@ -270,6 +277,15 @@ namespace Armada.Core.Services
             };
             List<string> failures = await CancelRunningAsync(stop, token, true).ConfigureAwait(false);
             if (failures.Count > 0) throw new InvalidOperationException("The lineage is still frozen, because some of its work did not stop: " + String.Join(" ", failures) + " Try again when it has.");
+        }
+
+        // The same three questions as SettleAsync, so that no client offers a release that is refused.
+        private async Task MarkReleasableAsync(AuthContext caller, Freeze freeze, CancellationToken token)
+        {
+            if (freeze.State != FreezeStateEnum.Active) return;
+            freeze.MayRelease = !IsRun(caller) && caller.ConversationId == null
+                && (freeze.PlacedBy != FreezePlacerEnum.Guard || IsSession(caller))
+                && await new FreezeApprovers(_Database).WhyNotAsync(caller, freeze, token).ConfigureAwait(false) == null;
         }
 
         private static bool IsRun(AuthContext caller)

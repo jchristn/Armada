@@ -79,7 +79,7 @@ namespace Armada.Core.Database
             if (stored.Count > kept.Count)
             {
                 report.Counts.Add(new UpgradeCount("default tokens retired", stored.Count - kept.Count));
-                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.DefaultCredentialRetired, UpgradeFindingSeverityEnum.Warning, Constants.DefaultBearerToken,
+                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.DefaultCredentialRetired, UpgradeFindingSeverityEnum.Warning, new ServerMessage(UpgradeMessages.SubjectToken, "token", Constants.DefaultBearerToken),
                     new ServerMessage(UpgradeMessages.DefaultTokenRetired, "token", Constants.DefaultBearerToken), stored.Count - kept.Count));
             }
         }

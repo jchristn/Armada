@@ -9723,7 +9723,7 @@ are in [GUARDS.md](GUARDS.md).
 |---|---|---|
 | POST | `/api/v1/freezes` | Place a freeze. `FreezeRequest`; `201` with a `FreezeDetail` |
 | POST | `/api/v1/freezes/preview` | What it would hold and stop. `FreezeRequest`; `200` with a `FreezePreview`. Changes nothing |
-| POST | `/api/v1/freezes/enumerate` | One page. `FreezeEnumerateRequest`; an active freeze carries `HeldCount` and `RunningCount` |
+| POST | `/api/v1/freezes/enumerate` | One page. `FreezeEnumerateRequest`; an active freeze carries `HeldCount`, `RunningCount` and `MayRelease` (whether the caller may release it) |
 | GET | `/api/v1/freezes/{id}` | The freeze with the work it holds (`FreezeDetail`) |
 | POST | `/api/v1/freezes/{id}/release` | Release it. Optional `FreezeReleaseRequest`; `200` with the `Freeze` |
 

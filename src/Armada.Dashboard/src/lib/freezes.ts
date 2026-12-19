@@ -22,9 +22,9 @@ export function widestFreeze(freezes: readonly Freeze[]): Freeze | undefined {
   return freezes.find((freeze) => freeze.scope === 'Server') ?? freezes.find((freeze) => freeze.scope === 'Tenant') ?? (freezes.length === 1 ? freezes[0] : undefined);
 }
 
-/** Whether this person may end a freeze. The server decides; this only hides a button that would be refused. */
-export function canRelease(freeze: Pick<Freeze, 'scope'>, viewer: { isAdmin: boolean; isTenantAdmin: boolean }): boolean {
-  return viewer.isAdmin || (viewer.isTenantAdmin && freeze.scope !== 'Server');
+/** Whether this person may end a freeze, as the server says with each one; events carry no such answer, so rights decide then. */
+export function canRelease(freeze: Pick<Freeze, 'scope' | 'mayRelease'>, viewer: { isAdmin: boolean; isTenantAdmin: boolean }): boolean {
+  return freeze.mayRelease ?? (viewer.isAdmin || (viewer.isTenantAdmin && freeze.scope !== 'Server'));
 }
 
 /** The active freeze that holds each employee: one on it, on the team it is in, or on everything. */

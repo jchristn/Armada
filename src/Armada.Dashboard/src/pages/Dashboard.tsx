@@ -221,7 +221,7 @@ export default function Dashboard() {
   const loginAttention = useRuntimeLoginAttention(historyRefresh);
   const member = useIsMember();
   const alerts = useMemo(() => member
-    ? dashboardAlerts(status, t).map((alert) => ({ ...alert, action: t('Ask an executive what to do about it.'), link: '/executives' }))
+    ? dashboardAlerts(status, t, true)
     : [...dashboardAlerts(status, t), ...runtimeLoginAlerts(loginAttention, t)], [member, status, loginAttention, t]);
 
   const totalMissions = useMemo(() => totalMissionCount(status), [status]);
