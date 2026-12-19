@@ -1,0 +1,121 @@
+namespace Armada.Core.Services.Secrets
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Threading;
+
+    /// <summary>
+    /// The values this process handed to runs, so that none of them leaves it again (AG-8.7). <see cref="SecretRedactor"/> removes
+    /// them before its patterns. A value is watched for from before the process that gets it starts until a day after its run
+    /// ended, because a handoff, a retry or a late upload can still carry it. It is kept in memory and nowhere else. Thread safe.
+    /// </summary>
+    public static class DeliveredSecrets
+    {
+        #region Public-Members
+
+        /// <summary>
+        /// How long a value is watched for after its run ended.
+        /// </summary>
+        public static readonly TimeSpan KeptAfterRun = TimeSpan.FromHours(24);
+
+        #endregion
+
+        #region Private-Members
+
+        private static readonly object _Lock = new object();
+        private static readonly Dictionary<string, DeliveredSecretRun> _Runs = new Dictionary<string, DeliveredSecretRun>(StringComparer.Ordinal);
+        private static DeliveredSecretSet _Set = DeliveredSecretSet.Empty;
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Watch for a value. Call it before the value is handed to anything.
+        /// </summary>
+        /// <param name="runId">The run that gets it.</param>
+        /// <param name="value">The value.</param>
+        /// <exception cref="ArgumentNullException">Thrown when runId or value is null or empty.</exception>
+        /// <exception cref="ArgumentException">Thrown when the value is too short to be told apart from ordinary text.</exception>
+        public static void Register(string runId, string value)
+        {
+            if (String.IsNullOrEmpty(runId)) throw new ArgumentNullException(nameof(runId));
+            if (String.IsNullOrEmpty(value)) throw new ArgumentNullException(nameof(value));
+            if (value.Trim().Length < DeliveredSecretForms.MinLength) throw new ArgumentException("A secret has at least " + DeliveredSecretForms.MinLength + " characters.", nameof(value));
+            IReadOnlyCollection<string> forms = DeliveredSecretForms.Of(value);
+            lock (_Lock)
+            {
+                if (!_Runs.TryGetValue(runId, out DeliveredSecretRun? run))
+                {
+                    run = new DeliveredSecretRun();
+                    _Runs[runId] = run;
+                }
+
+                run.EndedUtc = null;
+                run.Forms.UnionWith(forms);
+                Rebuild(DateTime.UtcNow);
+            }
+        }
+
+        /// <summary>
+        /// Say that a run ended. Its values are watched for a while longer.
+        /// </summary>
+        /// <param name="runId">The run.</param>
+        /// <param name="endedUtc">When, in UTC, or null for now.</param>
+        public static void EndRun(string runId, DateTime? endedUtc = null)
+        {
+            if (String.IsNullOrEmpty(runId)) return;
+            lock (_Lock)
+            {
+                if (_Runs.TryGetValue(runId, out DeliveredSecretRun? run)) run.EndedUtc = endedUtc ?? DateTime.UtcNow;
+            }
+        }
+
+        /// <summary>
+        /// The text without any delivered value.
+        /// </summary>
+        /// <param name="text">Text.</param>
+        /// <param name="redacted">Whether anything was removed.</param>
+        /// <returns>The text.</returns>
+        public static string Redact(string text, out bool redacted)
+        {
+            return Volatile.Read(ref _Set).Redact(text, out redacted);
+        }
+
+        /// <summary>
+        /// The text without any delivered value.
+        /// </summary>
+        /// <param name="text">Text.</param>
+        /// <returns>The text, or null when it was null.</returns>
+        [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(text))]
+        public static string? Redact(string? text)
+        {
+            return text == null ? null : Redact(text, out _);
+        }
+
+        #endregion
+
+        #region Internal-Methods
+
+        internal static DeliveredSecretSet Current => Volatile.Read(ref _Set);
+
+        // Forgets the runs that ended long ago.
+        internal static void Sweep(DateTime nowUtc)
+        {
+            lock (_Lock) Rebuild(nowUtc);
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static void Rebuild(DateTime nowUtc)
+        {
+            foreach (string old in _Runs.Where(r => r.Value.EndedUtc.HasValue && r.Value.EndedUtc.Value + KeptAfterRun <= nowUtc).Select(r => r.Key).ToList()) _Runs.Remove(old);
+            Volatile.Write(ref _Set, _Runs.Count == 0 ? DeliveredSecretSet.Empty : new DeliveredSecretSet(_Runs.Values.SelectMany(r => r.Forms)));
+        }
+
+        #endregion
+    }
+}

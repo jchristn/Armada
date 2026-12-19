@@ -76,13 +76,19 @@ namespace Armada.Core.Harbor
         public const string RuntimeLoginTerminal = "runtime-login-terminal";
 
         /// <summary>
+        /// Handing a run its granted secrets (AG-8.5, AG-8.7): the values the Admiral sent and those this host holds, as variables
+        /// or files, removed from everything the Harbor sends back. Without it no secret goes to the Harbor.
+        /// </summary>
+        public const string SecretDelivery = "secret-delivery-v1";
+
+        /// <summary>
         /// Every flag name this class declares, whether or not this build implements it yet.
         /// </summary>
         public static IReadOnlyList<string> All { get; } = new List<string>
         {
             InferenceStreaming, SubmitTool, ToolScope, CompletionLine, CliFinalMessageHygiene, TextToolCallRecovery, MalformedCallRetry,
             RepetitionGuard, ReasoningHygiene, ToolLimitsScaled, EditEncodingPreserve, EditLinePrefixGuard, ContextDiscovery, ModelWarmup,
-            RuntimeLogins, RuntimeLoginTerminal
+            RuntimeLogins, RuntimeLoginTerminal, SecretDelivery
         };
 
         /// <summary>
@@ -92,7 +98,7 @@ namespace Armada.Core.Harbor
         public static IReadOnlyList<string> Advertised { get; } = new List<string>
         {
             SubmitTool, ToolScope, CompletionLine, CliFinalMessageHygiene, TextToolCallRecovery, RepetitionGuard, ToolLimitsScaled, EditEncodingPreserve,
-            EditLinePrefixGuard, ContextDiscovery, MalformedCallRetry, ReasoningHygiene, ModelWarmup, RuntimeLogins
+            EditLinePrefixGuard, ContextDiscovery, MalformedCallRetry, ReasoningHygiene, ModelWarmup, RuntimeLogins, SecretDelivery
         };
 
         #endregion

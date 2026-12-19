@@ -4,6 +4,7 @@ namespace Armada.Core.Services.Secrets
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Harbor;
     using Armada.Core.Models;
 
     /// <summary>
@@ -26,6 +27,12 @@ namespace Armada.Core.Services.Secrets
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore]
         public IReadOnlyList<ToolServerSecret> ToolServers { get; }
+
+        /// <summary>
+        /// What a launch on a Harbor carries over the link. Empty for a process of this host.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyList<HarborSecret> ForHarbor { get; init; } = Array.Empty<HarborSecret>();
 
         /// <summary>
         /// What was handed over, by name.

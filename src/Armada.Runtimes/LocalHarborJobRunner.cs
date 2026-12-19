@@ -7,7 +7,9 @@ namespace Armada.Runtimes
     using Armada.Core.Enums;
     using Armada.Core.Harbor;
     using Armada.Core.Hosting;
+    using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Secrets;
     using Armada.Runtimes.Interfaces;
     using SyslogLogging;
 
@@ -53,6 +55,12 @@ namespace Armada.Runtimes
 
         /// <inheritdoc />
         public event Action<string, Armada.Core.Models.RuntimeActivity>? ActivityReported;
+
+        /// <summary>
+        /// Lays out the secrets a launch carries (AG-8.5). The Harbor gives it the references that its host holds; by default only
+        /// values that the Admiral sent are delivered.
+        /// </summary>
+        public SecretMaterialBuilder Secrets { get; set; } = new SecretMaterialBuilder(null);
 
         #endregion
 
@@ -346,8 +354,23 @@ namespace Armada.Runtimes
             if (request.CliPermissionPolicy.HasValue && request.CliPermissionPolicy != Armada.Core.Enums.CliPermissionPolicyEnum.ApproveInArmada)
                 CliPermissionPromptSetup.Configure(runtime, request.CliPermissionPolicy.Value, request.PermissionPromptTimeoutSeconds ?? 600);
 
+            SecretRunMaterial? secrets = null;
             try
             {
+                if (request.Secrets != null && request.Secrets.Count > 0)
+                {
+                    if (!(runtime is ISecretReceiver receiver)) throw new NotSupportedException(runtimeType + " cannot be given secrets on this host.");
+                    secrets = await Secrets.ReceiveAsync(request.Secrets, token).ConfigureAwait(false);
+                    receiver.SecretMaterial = secrets;
+                    foreach (SecretWithheld failed in secrets.Failed) jobLog?.WriteNote("secret " + failed.SecretName + " was not delivered: " + failed.Message);
+                    foreach (SecretDelivery delivery in secrets.Delivered) jobLog?.WriteNote("secret " + delivery.SecretName + " delivered as " + delivery.VariableName);
+                    onOutput(HarborOutputStreamEnum.Secrets, System.Text.Json.JsonSerializer.Serialize(new HarborSecretReport
+                    {
+                        DeliveredGrantIds = secrets.Delivered.Select(d => d.GrantId).Distinct(StringComparer.Ordinal).ToList(),
+                        Failed = secrets.Failed.ToList()
+                    }));
+                }
+
                 // The runtime login the Admiral named (ML-2.7): its directory is resolved and validated here, on this host,
                 // when the runtime starts; a missing directory fails the launch with a typed runtime-login error.
                 Armada.Core.Models.RuntimeLogin? login = Armada.Runtimes.Logins.RuntimeLoginBinding.BindHarborRequest(runtime, request, runtimeType);
@@ -365,6 +388,7 @@ namespace Armada.Runtimes
             }
             catch (Exception ex)
             {
+                if (secrets != null) await secrets.DisposeAsync().ConfigureAwait(false);
                 _LogPaths.TryRemove(jobId, out string? _);
                 jobLog?.WriteNote("launch failed: " + ex.Message);
                 jobLog?.Dispose();

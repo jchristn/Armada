@@ -33,6 +33,14 @@ namespace Armada.Core.Services.Interfaces
         Task<List<SecretUse>> RecordAsync(SecretDeliveryPlan plan, IReadOnlyList<SecretDelivery> deliveries, CancellationToken token = default);
 
         /// <summary>
+        /// Say that a run ended: its uses are closed and its values are watched for a while longer.
+        /// </summary>
+        /// <param name="runId">The mission or the check run.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        Task EndRunAsync(string runId, CancellationToken token = default);
+
+        /// <summary>
         /// Read the value of a brokered delivery for an Armada tool that uses it for the run, register it with the redactor and
         /// record the use. The value is never returned to the run.
         /// </summary>
