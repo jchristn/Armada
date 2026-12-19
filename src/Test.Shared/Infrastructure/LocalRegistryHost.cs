@@ -336,7 +336,7 @@ namespace Test.Shared.Infrastructure
                 {
                     string digest = context.Request.QueryString["digest"] ?? "";
                     if (digest != "sha256:" + Hash(body)) { Send(context, 400, "digest"); return; }
-                    Push(context, "blob " + name, () => { _Blobs[digest] = body; return true; });
+                    Push(context, "blob " + name + " " + digest, () => { _Blobs[digest] = body; return true; });
                     return;
                 }
 

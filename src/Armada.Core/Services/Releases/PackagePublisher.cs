@@ -150,7 +150,9 @@ namespace Armada.Core.Services.Releases
             ArgumentNullException.ThrowIfNull(registry);
             ArgumentNullException.ThrowIfNull(package);
             string? template = RegistryKindRules.For(registry.Kind).DryRunCommand;
-            if (template == null) return null;
+            // A package with a publish command of its own is not pushed with the tool this dry run would test.
+            bool own = registry.Packages.Any(p => p.VesselId == run.VesselId && p.Package == package.Package && !String.IsNullOrWhiteSpace(p.PublishCommand));
+            if (template == null || own) return null;
             string directory = Fresh(run, "dry-run");
             try
             {

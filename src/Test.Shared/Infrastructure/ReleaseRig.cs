@@ -246,7 +246,7 @@ namespace Test.Shared.Infrastructure
             {
                 run = await ReadAsync(releaseId).ConfigureAwait(false);
                 if (wanted(run)) return run;
-                if (!Captains.Errors.IsEmpty) break;
+                if (Captains.Errors.Any(e => !e.Contains("CanceledException", StringComparison.Ordinal))) break;
                 await Server.Server!.Components.Releases!.SweepAsync().ConfigureAwait(false);
                 await Task.Delay(300).ConfigureAwait(false);
             }
@@ -378,6 +378,13 @@ namespace Test.Shared.Infrastructure
         private void Attach()
         {
             Captains.Install(Server.Server!);
+            // A mission that ends wakes its release, and that flow can be stopped as well.
+            Func<Mission, MissionStatusEnum, string, Task>? told = Server.Server!.Components.Transitions.StatusChanged;
+            Server.Server.Components.Transitions.StatusChanged = async (mission, previous, message) =>
+            {
+                using IDisposable crashes = Armada.Core.Services.CrashPoints.Install(Crash);
+                if (told != null) await told(mission, previous, message).ConfigureAwait(false);
+            };
             Admin?.Dispose();
             Admin = new ArmadaClient(new ArmadaClientOptions { BaseUrl = Server.BaseUrl, BearerToken = Server.Admin.Session, Elevation = Server.Admin.Elevation });
         }

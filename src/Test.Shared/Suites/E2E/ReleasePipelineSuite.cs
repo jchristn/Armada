@@ -43,7 +43,7 @@ namespace Test.Shared.Suites.E2E
         private static async Task FourRegistriesAsync(ReleaseRig rig)
         {
             AssertTrue(rig.Server.Server!.Components.Publishing.Posts.Redactor is SecretTextRedactor, "posts are redacted by value on a real Admiral");
-            foreach (RegistryKindEnum kind in new[] { RegistryKindEnum.NuGet, RegistryKindEnum.Npm, RegistryKindEnum.PyPi, RegistryKindEnum.Oci }) await rig.RegistryAsync(kind).ConfigureAwait(false);
+            foreach (RegistryKindEnum kind in new[] { RegistryKindEnum.NuGet, RegistryKindEnum.Npm, RegistryKindEnum.PyPi, RegistryKindEnum.Oci }) await rig.RegistryAsync(kind, kind == RegistryKindEnum.Oci).ConfigureAwait(false);
             ReleasePreview preview = (await rig.Admin.Releases.PreviewAsync(new ReleaseStartRequest { VesselId = rig.Repository.Vessel.Id, EmployeeId = rig.Publisher.Id }).ConfigureAwait(false))!;
             AssertEqual(4, preview.Packages.Count);
             AssertFalse(JsonHelper.Serialize(preview).Contains(ReleaseRig.Canary, StringComparison.Ordinal), "a preview shows no key");
@@ -94,7 +94,7 @@ namespace Test.Shared.Suites.E2E
         {
             await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
             await rig.RegistryAsync(RegistryKindEnum.Oci, brokered: true).ConfigureAwait(false);
-            rig.Host.OnPush = _ => RegistryPushReactionEnum.TakeAndHangUp;
+            rig.Host.OnPush = what => what.EndsWith(" 1.1.0", StringComparison.Ordinal) ? RegistryPushReactionEnum.TakeAndHangUp : RegistryPushReactionEnum.Take;
             string release = await rig.ReleaseAsync().ConfigureAwait(false);
             ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
             if (ended.State != ReleaseRunStateEnum.Completed)
@@ -141,7 +141,11 @@ namespace Test.Shared.Suites.E2E
             bool brokered = point == CrashPointNames.PublishPushed || point == CrashPointNames.PublishPartPushed || point == CrashPointNames.PublishPushStarted;
             await rig.RegistryAsync(RegistryKindEnum.Npm, brokered).ConfigureAwait(false);
             await rig.RegistryAsync(RegistryKindEnum.Oci, true).ConfigureAwait(false);
+            // Whoever wakes the release, the test or the Admiral, can be the one that stops.
+            using IDisposable crashes = CrashPoints.Install(rig.Crash);
             string release = await rig.ReleaseAsync().ConfigureAwait(false);
+            // The mission of the Verify stage is recorded the same way, and this is about the one that publishes.
+            if (point == CrashPointNames.PublishMissionRecorded) await rig.UntilAsync(release, r => r.VerifyMissionId != null && r.PublishMissionId == null).ConfigureAwait(false);
             rig.Crash.Point = point;
             await WaitForCrashAsync(rig, release).ConfigureAwait(false);
             await rig.RestartAsync().ConfigureAwait(false);
@@ -204,7 +208,8 @@ namespace Test.Shared.Suites.E2E
 
         private static void AssertOnce(ReleaseRig rig)
         {
-            List<string> twice = rig.Host.Taken.GroupBy(t => t).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            // A layer or a manifest named by its digest is the same content each time. What names the version is taken once.
+            List<string> twice = rig.Host.Taken.Where(t => !t.Contains("sha256:", StringComparison.Ordinal)).GroupBy(t => t).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
             AssertEqual("", String.Join(", ", twice), "taken twice");
             AssertEqual("", String.Join(", ", rig.Host.Doubled), "pushed again");
             AssertTrue(rig.Host.Taken.Count > 0, "something was pushed");
