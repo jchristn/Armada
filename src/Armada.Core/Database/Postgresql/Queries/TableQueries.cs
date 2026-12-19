@@ -2683,6 +2683,12 @@ namespace Armada.Core.Database.Postgresql.Queries
                 Armada.Core.Database.ReleaseWorkflowsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.HostToolchainsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.OutwardAuthoritySchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
+                Armada.Core.Database.EmployeeDailyRollupsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
+                Armada.Core.Database.OrgDailyRollupsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
+                Armada.Core.Database.LineageSummariesSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
+                Armada.Core.Database.TenantTimeZoneSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
+                Armada.Core.Database.InsightsIndexesSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
+                Armada.Core.Database.AttributionBackfillSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.TraceAndOrgAlertsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql)
             };
         }

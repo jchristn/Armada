@@ -128,7 +128,7 @@ namespace Armada.Core.Database
                     _Sql.AddDate(cmd, "@now", message.CreatedUtc);
                 }, token).ConfigureAwait(false) == 0) return;
                 message.Sequence = (int)await _Sql.ScalarLongAsync(conn, tx, "SELECT message_count FROM message_threads WHERE id = @id;", cmd => _Sql.Add(cmd, "@id", message.MessageThreadId), token).ConfigureAwait(false);
-                await _Sql.ExecuteAsync(conn, tx, "INSERT INTO agent_messages (" + _MessageColumns + ") VALUES (@id, @tenant_id, @thread_id, @sequence, @sender_employee_id, @sender_user_id, @body_text, @urgency, @hop, @employee_id, @revision_id, @executive_id, @lineage_id, @objective_id, @duty, @trigger_kind, @login_id, @created_utc);", cmd =>
+                await _Sql.ExecuteAsync(conn, tx, "INSERT INTO agent_messages (" + _MessageColumns + ") VALUES (@id, @tenant_id, @thread_id, @sequence, @sender_employee_id, @sender_user_id, @body_text, @urgency, @hop, @employee_id, @revision_id, @executive_id, @lineage_id, COALESCE(@objective_id, " + AttributionColumns.Objective("@lineage_id") + "), @duty, @trigger_kind, @login_id, @created_utc);", cmd =>
                 {
                     _Sql.Add(cmd, "@id", message.Id);
                     _Sql.Add(cmd, "@tenant_id", message.TenantId);

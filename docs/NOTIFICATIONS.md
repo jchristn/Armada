@@ -58,6 +58,7 @@ returns it again.
 | `wake.attention` | Warning | A standing order's wake ended in Attention or Escalated |
 | `report.unhealthy` | Warning | An employee filed a report whose health is Unhealthy |
 | `brief.filed` | Info | A root executive filed a brief for its owner |
+| `insights.digest` | Info | The weekly digest of Insights, on Monday from 08:00 in the tenant's time zone ([INSIGHTS.md](INSIGHTS.md#the-weekly-digest)) |
 | `hire.applied`, `retune.applied` | Info | A hire or a retune was applied. A retune on trial is told when its trial ends better |
 | `trial.rolled_back` | Warning | A retune's trial did worse and was rolled back |
 | `release.published` | Info | A release of a vessel shipped for the first time |

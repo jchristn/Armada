@@ -150,6 +150,12 @@ namespace Test.Shared.Suites.Database
             ReleaseWorkflowsSchema.Definition,
             HostToolchainsSchema.Definition,
             OutwardAuthoritySchema.Definition,
+            EmployeeDailyRollupsSchema.Definition,
+            OrgDailyRollupsSchema.Definition,
+            LineageSummariesSchema.Definition,
+            TenantTimeZoneSchema.Definition,
+            InsightsIndexesSchema.Definition,
+            AttributionBackfillSchema.Definition,
             TraceAndOrgAlertsSchema.Definition
         };
 

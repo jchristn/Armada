@@ -230,6 +230,11 @@ namespace Armada.Client
         public LineagesClient Lineages { get; }
 
         /// <summary>
+        /// Insights: how an organization does, with the interval and the definition of every number.
+        /// </summary>
+        public InsightsClient Insights { get; }
+
+        /// <summary>
         /// Guards: limits, which apply, and trips.
         /// </summary>
         public GuardsClient Guards { get; }
@@ -620,6 +625,7 @@ namespace Armada.Client
             AgentCards = new AgentCardsClient(_Transport);
             Manifest = new ManifestClient(_Transport);
             Lineages = new LineagesClient(_Transport);
+            Insights = new InsightsClient(_Transport);
             Guards = new GuardsClient(_Transport);
             AgentTasks = new AgentTasksClient(_Transport);
             Consults = new ConsultsClient(_Transport);

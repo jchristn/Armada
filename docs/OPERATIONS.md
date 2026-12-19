@@ -279,6 +279,16 @@ together are served in turn. See [STANDING_ORDERS.md](STANDING_ORDERS.md).
 | `access.outsideChangeHoldHours` | null: 24 in hosted mode, 0 otherwise (0 to 168) | How long an admin whose account was changed from outside the tenant cannot reveal or lend a token |
 | `vault.masterKeySource`, `vault.masterKeyFile` | null | Where the master key is (above) |
 
+## Insights rollups
+
+A job counts each day into the rows that [Insights](INSIGHTS.md) reads. `armada doctor` warns when it is behind.
+
+| Setting | Default | Effect |
+|---|---|---|
+| `insights.rollupIntervalMinutes` | 10 | How often it runs. A pass that finds nothing new is cheap |
+| `insights.rollupRetentionDays` | 400 | How long its rows are kept. 0 keeps them all |
+| `insights.weeklyDigest` | true | Whether `insights.digest` is sent on Mondays |
+
 ## Retention
 
 Armada prunes some data on its own and lets other data grow. Know which is which before a long-running install
@@ -303,6 +313,7 @@ fills a disk.
 | Ended wakes of standing orders (the 5 latest of each order are kept) | `retention.wakeRetentionDays` (0 disables) | 90 days |
 | Fires of triggers (one that still waits is kept) | `retention.triggerFireRetentionDays` (0 disables) | 90 days |
 | Finished deliveries to notification endpoints | `retention.notificationDeliveryRetentionDays` (0 disables) | 90 days |
+| Daily numbers of [Insights](INSIGHTS.md) and summaries of closed lineages; a hosted plan's `RetentionDays` shortens it | `insights.rollupRetentionDays` (0 disables) | 400 days |
 | Reports and briefs: archived first, then deleted | `retention.reportArchiveAfterDays` (0 never archives), `retention.reportDeleteAfterDays` (0 keeps them) | archived at 90 days, never deleted |
 | Pre-migration database backups (the backup of the upgrade to 2.0 is not counted and never deleted) | `database.migrationBackupRetentionCount` | 5 |
 | Black box entries (pinned entries are kept; see [Black box retention and storage](#black-box-retention-and-storage)) | `blackBox.retention.*` | 180 days; 30 days after resolution; 1000 per vessel; 1 GB in total |

@@ -4600,6 +4600,26 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/employees/{id}/revisions/{number}/effect",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RevisionEffect",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "Compare a revision with the one before it",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/employees/{id}/revisions/{number}/rollback",
       "auth": "Authenticated",
@@ -6636,6 +6656,326 @@
     },
     {
       "method": "GET",
+      "route": "/api/v1/insights/a2a",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "InsightsReport",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "Tasks to and from other teams",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/insights/attention",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "InsightsReport",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "What the work took from people",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/insights/capacity",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "InsightsReport",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "Seats, allowance and waiting",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/insights/cost",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "InsightsReport",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "Tokens and their API-equivalent cost",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/insights/definitions",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "List<InsightDefinition>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "List the Insights definitions",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/insights/escalations",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "InsightsReport",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "Questions that went up",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/insights/feedback",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "InsightsReport",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "Findings and what became of them",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/insights/guards",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "InsightsReport",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "Guards that stopped work",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/insights/organization",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "InsightsReport",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "How the organizations do",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/insights/people",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "InsightsReport",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "A scorecard per employee",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/insights/publishing",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "InsightsReport",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "Releases and what followed",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/insights/rollup",
+      "auth": "TenantAdmin",
+      "resource": "Insight:Execute",
+      "requestType": "InsightsRollupRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "InsightsRollupResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "Roll up days again",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/insights/status",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "InsightsRollupStatus",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "Get the state of the rollups",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/insights/time-zone",
+      "auth": "TenantAdmin",
+      "resource": "Insight:Update",
+      "requestType": "InsightsTimeZoneRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "InsightsRollupStatus",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "Set the time zone of Insights",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/insights/wakes",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "InsightsReport",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "Wakes of standing orders",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/insights/{view}/export",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "string",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "Export a view of Insights",
+      "experimental": false
+    },
+    {
+      "method": "GET",
       "route": "/api/v1/jobs",
       "auth": "Authenticated",
       "resource": "Job:Read",
@@ -6782,6 +7122,66 @@
         "Lineages"
       ],
       "summary": "Get the retrospective of a lineage",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/lineages/{id}/summary",
+      "auth": "Authenticated",
+      "resource": "Lineage:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "LineageSummary",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "Get the summary of a lineage",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/lineages/{id}/timeline",
+      "auth": "Authenticated",
+      "resource": "Lineage:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<LineageTimelineEntry>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "List the timeline of a lineage",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/lineages/{id}/timeline/enumerate",
+      "auth": "Authenticated",
+      "resource": "Lineage:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<LineageTimelineEntry>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Insights"
+      ],
+      "summary": "Enumerate the timeline of a lineage",
       "experimental": false
     },
     {
@@ -16658,6 +17058,30 @@
       "experimental": false
     },
     {
+      "name": "compare_revisions",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "arguments": [
+        {
+          "name": "against",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "revision",
+          "type": "integer",
+          "required": true
+        }
+      ],
+      "description": "Compare an employee's work under a revision of its definition with its work under the revision before, or under another one. It names a change only when the two 95% intervals do not overlap, and otherwise says that there is no measurable change yet, with both sample sizes. Read it before you retune the employee again.",
+      "experimental": false
+    },
+    {
       "name": "compose_pipeline",
       "auth": "Authenticated",
       "resource": "Pipeline:Create",
@@ -20331,6 +20755,25 @@
       "experimental": false
     },
     {
+      "name": "get_attention_summary",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "arguments": [
+        {
+          "name": "range",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "subtreeId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Read what your team's work took from people in a range: acts per shipped change, how long people took and waited, the kinds of item, and which employee caused them. A cell holds the counts, then the rate and its 95% interval. A rate over fewer than five is withheld, and a value that is unavailable says why: neither is zero.",
+      "experimental": false
+    },
+    {
       "name": "get_battery_pack",
       "auth": "Authenticated",
       "resource": "BatteryPack:Read",
@@ -21031,6 +21474,85 @@
       "experimental": true
     },
     {
+      "name": "get_insights",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "arguments": [
+        {
+          "name": "bucket",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "captainId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "duty",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "executiveId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "from",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "loginId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "range",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "subtreeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "table",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "to",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "vesselId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "view",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Read a view of Insights for your own team: Attention, Organization, People, Feedback, Escalations, Guards, Wakes, A2a, Publishing, Capacity or Cost. It answers the headline values, how they compare with the range before, and one table; name another table to read it. A cell holds the counts, then the rate and its 95% interval. A rate over fewer than five is withheld, and a value that is unavailable says why: neither is zero.",
+      "experimental": false
+    },
+    {
       "name": "get_lineage",
       "auth": "Authenticated",
       "resource": "Lineage:Read",
@@ -21042,6 +21564,20 @@
         }
       ],
       "description": "Read a lineage: what one piece of work caused, with its missions, the lineages it opened, the totals of its root and the freeze that holds it.",
+      "experimental": false
+    },
+    {
+      "name": "get_lineage_summary",
+      "auth": "Authenticated",
+      "resource": "Lineage:Read",
+      "arguments": [
+        {
+          "name": "lineageId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Read one lineage in numbers: what opened it, employees, hops, turns, missions, rework rounds, guards, acts of people, tokens, cost and how it ended.",
       "experimental": false
     },
     {
@@ -21607,6 +22143,30 @@
         }
       ],
       "description": "Observed stage duration per employee of every captain with completed stages in the caller's tenant: p50, p95, samples, the fleet median and which captains are slow.",
+      "experimental": false
+    },
+    {
+      "name": "get_team_performance",
+      "auth": "Authenticated",
+      "resource": "Insight:Read",
+      "arguments": [
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "range",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Read how each direct report of a manager does, its own work only: first-pass rate, rework rounds, findings received and upheld, wake yield and the attention it caused. Without employeeId it is your own team. A cell holds the counts, then the rate and its 95% interval. A rate over fewer than five is withheld, and a value that is unavailable says why: neither is zero.",
       "experimental": false
     },
     {
@@ -29333,6 +29893,7 @@
       "get_employee_mcp_tool",
       "get_employee_note",
       "get_employee_revision",
+      "get_employee_revision_effect",
       "get_employee_skills",
       "get_employee_template",
       "get_employee_template_library_entry",
@@ -29355,9 +29916,23 @@
       "get_hire_request",
       "get_inbox_item",
       "get_incident",
+      "get_insights_a2a",
+      "get_insights_attention",
+      "get_insights_capacity",
+      "get_insights_cost",
+      "get_insights_definitions",
+      "get_insights_escalations",
+      "get_insights_feedback",
+      "get_insights_guards",
+      "get_insights_organization",
+      "get_insights_people",
+      "get_insights_publishing",
+      "get_insights_status",
+      "get_insights_wakes",
       "get_job",
       "get_lineage",
       "get_lineage_retrospective",
+      "get_lineage_summary",
       "get_manifest_apply",
       "get_memory",
       "get_merge_entry",
@@ -29515,6 +30090,7 @@
       "list_harbor_jobs",
       "list_history",
       "list_installed_runtimes",
+      "list_lineage_timeline",
       "list_manifest_applies",
       "list_merge_queue",
       "list_mission_blackbox_entries",
@@ -29667,6 +30243,7 @@
       "revoke_objective_version",
       "revoke_secret_grant",
       "revoke_tool_server_grant",
+      "roll_up_insights",
       "rollback_deployment",
       "rollback_employee",
       "rollback_server",
@@ -29700,6 +30277,7 @@
       "set_employee_exposure",
       "set_employee_skills",
       "set_guard",
+      "set_insights_time_zone",
       "set_model_profile_revision_compatibility",
       "set_office_member",
       "set_runtime_login_api_key",
@@ -30024,6 +30602,7 @@
       "get_employee_mcp_tool": "GET /api/v1/employees/{id}/mcp-tool",
       "get_employee_note": "GET /api/v1/employees/{id}/memory/{memoryId}",
       "get_employee_revision": "GET /api/v1/employees/{id}/revisions/{number}",
+      "get_employee_revision_effect": "GET /api/v1/employees/{id}/revisions/{number}/effect",
       "get_employee_skills": "GET /api/v1/employees/{id}/skills",
       "get_employee_template": "GET /api/v1/employee-templates/{id}",
       "get_employee_template_library_entry": "GET /api/v1/employee-templates/library/{name}",
@@ -30046,9 +30625,23 @@
       "get_hire_request": "GET /api/v1/hire-requests/{id}",
       "get_inbox_item": "GET /api/v1/inbox/{id}",
       "get_incident": "GET /api/v1/incidents/{id}",
+      "get_insights_a2a": "GET /api/v1/insights/a2a",
+      "get_insights_attention": "GET /api/v1/insights/attention",
+      "get_insights_capacity": "GET /api/v1/insights/capacity",
+      "get_insights_cost": "GET /api/v1/insights/cost",
+      "get_insights_definitions": "GET /api/v1/insights/definitions",
+      "get_insights_escalations": "GET /api/v1/insights/escalations",
+      "get_insights_feedback": "GET /api/v1/insights/feedback",
+      "get_insights_guards": "GET /api/v1/insights/guards",
+      "get_insights_organization": "GET /api/v1/insights/organization",
+      "get_insights_people": "GET /api/v1/insights/people",
+      "get_insights_publishing": "GET /api/v1/insights/publishing",
+      "get_insights_status": "GET /api/v1/insights/status",
+      "get_insights_wakes": "GET /api/v1/insights/wakes",
       "get_job": "GET /api/v1/jobs/{id}",
       "get_lineage": "GET /api/v1/lineages/{id}",
       "get_lineage_retrospective": "GET /api/v1/lineages/{id}/retrospective",
+      "get_lineage_summary": "GET /api/v1/lineages/{id}/summary",
       "get_manifest_apply": "GET /api/v1/organization/manifest/applies/{id}",
       "get_memory": "GET /api/v1/memories/{id}",
       "get_merge_entry": "GET /api/v1/merge-queue/{id}",
@@ -30206,6 +30799,7 @@
       "list_harbor_jobs": "POST /api/v1/harbors/{id}/jobs/enumerate",
       "list_history": "POST /api/v1/history/enumerate",
       "list_installed_runtimes": "GET /api/v1/runtimes/installed",
+      "list_lineage_timeline": "POST /api/v1/lineages/{id}/timeline/enumerate",
       "list_manifest_applies": "POST /api/v1/organization/manifest/applies/enumerate",
       "list_merge_queue": "POST /api/v1/merge-queue/enumerate",
       "list_mission_blackbox_entries": "POST /api/v1/missions/{id}/blackbox/entries/enumerate",
@@ -30357,6 +30951,7 @@
       "revoke_objective_version": "DELETE /api/v1/objectives/{id}/versions/{version}",
       "revoke_secret_grant": "DELETE /api/v1/secret-grants/{id}",
       "revoke_tool_server_grant": "DELETE /api/v1/employees/{id}/tool-grants/{serverId}",
+      "roll_up_insights": "POST /api/v1/insights/rollup",
       "rollback_deployment": "POST /api/v1/deployments/{id}/rollback",
       "rollback_employee": "POST /api/v1/employees/{id}/revisions/{number}/rollback",
       "rollback_server": "POST /api/v1/server/rollback",
@@ -30390,6 +30985,7 @@
       "set_employee_exposure": "PUT /api/v1/employees/{id}/exposure",
       "set_employee_skills": "PUT /api/v1/employees/{id}/skills",
       "set_guard": "PUT /api/v1/guards",
+      "set_insights_time_zone": "PUT /api/v1/insights/time-zone",
       "set_model_profile_revision_compatibility": "PUT /api/v1/model-profiles/{id}/revisions/{revisionId}/compatible-with",
       "set_office_member": "PUT /api/v1/executives/{id}/members/{userId}",
       "set_runtime_login_api_key": "PUT /api/v1/runtime-logins/{id}/api-key",
@@ -42371,6 +42967,14 @@
         },
         {
           "kind": "option",
+          "name": "against",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "continuation-token",
           "short": null,
           "valueKind": "scalar",
@@ -42380,6 +42984,14 @@
         {
           "kind": "option",
           "name": "diff",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "effect",
           "short": null,
           "valueKind": "flag",
           "type": "Boolean",
@@ -46403,6 +47015,1906 @@
           "short": null,
           "valueKind": "flag",
           "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "insights a2a",
+      "description": "Tasks to and from other teams",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "bucket",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "captain",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "csv",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "executive",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "from",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "limit",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "range",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "subtree",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "table",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "to",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "insights attention",
+      "description": "What the work took from people",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "bucket",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "captain",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "csv",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "executive",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "from",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "limit",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "range",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "subtree",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "table",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "to",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "insights capacity",
+      "description": "Seats, allowance and waiting",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "bucket",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "captain",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "csv",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "executive",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "from",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "limit",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "range",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "subtree",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "table",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "to",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "insights cost",
+      "description": "Tokens and their API-equivalent cost",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "bucket",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "captain",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "csv",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "executive",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "from",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "limit",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "range",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "subtree",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "table",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "to",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "insights escalations",
+      "description": "Questions that went up",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "bucket",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "captain",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "csv",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "executive",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "from",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "limit",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "range",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "subtree",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "table",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "to",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "insights feedback",
+      "description": "Findings and what became of them",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "bucket",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "captain",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "csv",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "executive",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "from",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "limit",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "range",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "subtree",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "table",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "to",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "insights guards",
+      "description": "Guards that stopped work",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "bucket",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "captain",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "csv",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "executive",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "from",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "limit",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "range",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "subtree",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "table",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "to",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "insights organization",
+      "description": "How the organizations do",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "bucket",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "captain",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "csv",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "executive",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "from",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "limit",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "range",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "subtree",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "table",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "to",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "insights people",
+      "description": "A scorecard per employee",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "bucket",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "captain",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "csv",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "executive",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "from",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "limit",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "range",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "subtree",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "table",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "to",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "insights publishing",
+      "description": "Releases and what followed",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "bucket",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "captain",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "csv",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "executive",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "from",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "limit",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "range",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "subtree",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "table",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "to",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "insights rollup",
+      "description": "Count a range of days again",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "from",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "to",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "insights status",
+      "description": "Show how fresh the numbers are, and their time zone",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "insights time-zone",
+      "description": "Set the time zone in which days are counted",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "time-zone",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "insights wakes",
+      "description": "Wakes of standing orders",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "bucket",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "captain",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "csv",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "executive",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "from",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "limit",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "login",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "range",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "subtree",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "table",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "to",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         }
       ]
@@ -57810,6 +60322,100 @@
       ]
     },
     {
+      "command": "usage",
+      "description": "Show tokens and their API-equivalent cost",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "by",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "csv",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "from",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "limit",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "range",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "to",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "vessel add",
       "description": "Register a new vessel",
       "parameters": [
@@ -61771,6 +64377,30 @@
       "key": "import.maxDepth",
       "type": "int",
       "default": "6",
+      "experimental": false
+    },
+    {
+      "key": "insights",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "insights.rollupIntervalMinutes",
+      "type": "int",
+      "default": "10",
+      "experimental": false
+    },
+    {
+      "key": "insights.rollupRetentionDays",
+      "type": "int",
+      "default": "400",
+      "experimental": false
+    },
+    {
+      "key": "insights.weeklyDigest",
+      "type": "bool",
+      "default": "true",
       "experimental": false
     },
     {

@@ -33,7 +33,7 @@ namespace Armada.Core.Database
         {
             ArgumentNullException.ThrowIfNull(consult);
             await _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx,
-                "INSERT INTO consults (" + _Columns + ") VALUES (@id, @tenant_id, @state, @asker_employee_id, @asker_user_id, @asker_conversation_id, @asker_turn_id, @asker_mission_id, @question_text, @references_json, @parent_consult_id, @depth, @hop, @task_id, @turn_id, @answer_text, @error_text, @inbox_item_id, @employee_id, @revision_id, @executive_id, @lineage_id, @objective_id, @duty, @trigger_kind, @login_id, @ticketed_utc, @created_utc, @started_utc, @completed_utc, @last_update_utc);", cmd =>
+                "INSERT INTO consults (" + _Columns + ") VALUES (@id, @tenant_id, @state, @asker_employee_id, @asker_user_id, @asker_conversation_id, @asker_turn_id, @asker_mission_id, @question_text, @references_json, @parent_consult_id, @depth, @hop, @task_id, @turn_id, @answer_text, @error_text, @inbox_item_id, @employee_id, @revision_id, @executive_id, @lineage_id, COALESCE(@objective_id, " + AttributionColumns.Objective("@lineage_id") + "), @duty, @trigger_kind, @login_id, @ticketed_utc, @created_utc, @started_utc, @completed_utc, @last_update_utc);", cmd =>
                 {
                     _Sql.Add(cmd, "@id", consult.Id);
                     _Sql.Add(cmd, "@tenant_id", consult.TenantId);

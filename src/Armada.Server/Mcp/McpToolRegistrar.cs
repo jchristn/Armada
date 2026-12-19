@@ -131,6 +131,7 @@ namespace Armada.Server.Mcp
         /// start nothing until a scheduler runs.</param>
         /// <param name="wakeOutcomes">Optional wake outcome service, for armada_submit_wake_outcome.</param>
         /// <param name="triggers">Optional trigger service; without it the trigger tools answer Unavailable.</param>
+        /// <param name="insights">Insights. Null builds one on the database.</param>
         public static void RegisterAll(
             RegisterToolDelegate register,
             DatabaseDriver database,
@@ -210,7 +211,8 @@ namespace Armada.Server.Mcp
             NotificationDispatcher? notifications = null,
             StandingOrderService? standingOrders = null,
             WakeOutcomeService? wakeOutcomes = null,
-            Armada.Core.Services.Triggers.TriggerService? triggers = null)
+            Armada.Core.Services.Triggers.TriggerService? triggers = null,
+            Armada.Core.Services.Insights.InsightsService? insights = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
             register = McpUntrustedOutput.Decorate(McpDeliveredSecrets.Decorate(MapToolExceptions(MarkExperimental(register))), (tool, sources) => RecordUntrustedAsync(database, logging, tool, sources));
@@ -266,6 +268,7 @@ namespace Armada.Server.Mcp
             McpDirectoryTools.Register(register, new EmployeeDirectoryService(database), new AgentCardService(database, settings), new SkillService(database), new TeamConnectionService(database));
             McpRemoteTools.Register(register, peers, remoteEmployees);
             McpLineageTools.Register(register, lineages);
+            McpInsightTools.Register(register, insights ?? InsightsFor(database, settings, logging), lineages);
             McpGuardTools.Register(register, guards);
             McpAuthorityTools.Register(register, authorityGrants, new ExecutiveCreationService(database, employees, authorityGrants), askActions?.Decisions);
             McpOrganizationTools.Register(register,
@@ -401,6 +404,7 @@ namespace Armada.Server.Mcp
             if (deploymentService != null) RegisterCatalogGroup("Armada MCP / Deployments", register => McpDeploymentTools.Register(register, deploymentService));
             if (runbookService != null) RegisterCatalogGroup("Armada MCP / Runbooks", register => McpRunbookTools.Register(register, runbookService));
             if (templateService != null) RegisterCatalogGroup("Armada MCP / Prompt Templates", register => McpPromptTemplateTools.Register(register, database, templateService));
+            RegisterCatalogGroup("Armada MCP / Insights", register => McpInsightTools.Register(register, InsightsFor(database, settings, logging), new LineageService(database, new LineageContext(database, settings ?? new ArmadaSettings(), logging ?? new SyslogLogging.LoggingModule()))));
             RegisterCatalogGroup("Armada MCP / Employees", register => McpEmployeeTools.Register(register, new EmployeeService(database, new OrganizationTreeService(database))));
             RegisterCatalogGroup("Armada MCP / Employees", register =>
             {
@@ -454,6 +458,14 @@ namespace Armada.Server.Mcp
 
         // One hiring service for the MCP tools: hires are broadcast as employee.hired, and a hire request is filed in the
         // conversation the hirer works in when the Ask actions are there.
+        private static Armada.Core.Services.Insights.InsightsService InsightsFor(DatabaseDriver database, ArmadaSettings? settings, SyslogLogging.LoggingModule? logging)
+        {
+            ArmadaSettings used = settings ?? new ArmadaSettings();
+            SyslogLogging.LoggingModule log = logging ?? new SyslogLogging.LoggingModule();
+            Armada.Core.Services.Insights.InsightsRollupService rollup = new Armada.Core.Services.Insights.InsightsRollupService(database, used, log, new LineageRetrospectiveService(database, log));
+            return new Armada.Core.Services.Insights.InsightsService(database, used, rollup, new Armada.Core.Services.Authority.AuthorityService(database));
+        }
+
         private static Armada.Core.Services.Hiring.HiringService HiringFor(DatabaseDriver database, EmployeeService employees, Armada.Core.Services.Authority.AuthorityGrantService grants, LoopGuard guard,
             Armada.Server.WebSocket.ArmadaWebSocketHub? webSocketHub, Armada.Server.Ask.AskActionService? askActions, NotificationDispatcher? notifications)
         {

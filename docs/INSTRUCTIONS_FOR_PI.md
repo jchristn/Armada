@@ -479,6 +479,11 @@ Complete, Failed, and Cancelled are terminal.
 | `preview_freeze` | `scope` (required), `scopeId` | What a freeze would hold and stop |
 | `unfreeze` | `freezeId` (required), `reason` | Release a freeze (a person only) |
 | `get_lineage` | `lineageId` (required) | What one piece of work caused, and the freeze that holds it |
+| `get_lineage_summary` | `lineageId` (required) | One piece of work in numbers: outcome, changes, acts of people, tokens |
+| `get_insights` | `view` (required), `table`, `range`, `from`, `to`, `bucket`, filters, `limit` | How the organization does, within what you may see |
+| `get_attention_summary` | `range`, `subtreeId` | What the work took from people |
+| `get_team_performance` | `employeeId`, `range`, `limit` | One row per direct report |
+| `compare_revisions` | `employeeId`, `revision` (required), `against` | The work under a revision against the one before it |
 | `delete_captain` | `captainId` (required) | Delete captain (stops it first if working) |
 | `get_captain_log` | `captainId` (required), `lines` (default 100), `offset` (default 0) | Get paginated session log |
 

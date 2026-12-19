@@ -14906,6 +14906,85 @@
                     }
                 },
                 {
+                    "name": "Get Lineage Summary",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/lineages/{{lineageId}}/summary",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "lineages",
+                                "{{lineageId}}",
+                                "summary"
+                            ]
+                        },
+                        "description": "One lineage in numbers, stored when it closes and counted now while it is open."
+                    }
+                },
+                {
+                    "name": "List Lineage Timeline",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/lineages/{{lineageId}}/timeline?maxResults=100",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "lineages",
+                                "{{lineageId}}",
+                                "timeline"
+                            ],
+                            "query": [
+                                {
+                                    "key": "maxResults",
+                                    "value": "100"
+                                }
+                            ]
+                        },
+                        "description": "One page of what happened in the lineage, oldest first."
+                    }
+                },
+                {
+                    "name": "List Lineage Timeline (enumerate)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/lineages/{{lineageId}}/timeline/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "lineages",
+                                "{{lineageId}}",
+                                "timeline",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of what happened in the lineage, oldest first.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"MaxResults\":100}"
+                        }
+                    }
+                },
+                {
                     "name": "Close Lineage",
                     "request": {
                         "method": "POST",
@@ -14928,6 +15007,450 @@
                 }
             ],
             "description": "Lineages (2.0.0): what each piece of work caused, from the person, objective or schedule at its root."
+        },
+        {
+            "name": "Insights",
+            "item": [
+                {
+                    "name": "Insights: What the work took from people",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/insights/attention?range=7d",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "insights",
+                                "attention"
+                            ],
+                            "query": [
+                                {
+                                    "key": "range",
+                                    "value": "7d"
+                                }
+                            ]
+                        },
+                        "description": "What the work took from people. Filters: range or from and to, bucket, executiveId, subtreeId, employeeId, duty, captainId, loginId, vesselId, table, limit."
+                    }
+                },
+                {
+                    "name": "Insights: How the organizations do",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/insights/organization?range=7d",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "insights",
+                                "organization"
+                            ],
+                            "query": [
+                                {
+                                    "key": "range",
+                                    "value": "7d"
+                                }
+                            ]
+                        },
+                        "description": "How the organizations do. Filters: range or from and to, bucket, executiveId, subtreeId, employeeId, duty, captainId, loginId, vesselId, table, limit."
+                    }
+                },
+                {
+                    "name": "Insights: A scorecard per employee",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/insights/people?range=7d",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "insights",
+                                "people"
+                            ],
+                            "query": [
+                                {
+                                    "key": "range",
+                                    "value": "7d"
+                                }
+                            ]
+                        },
+                        "description": "A scorecard per employee. Filters: range or from and to, bucket, executiveId, subtreeId, employeeId, duty, captainId, loginId, vesselId, table, limit."
+                    }
+                },
+                {
+                    "name": "Insights: Findings and what became of them",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/insights/feedback?range=7d",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "insights",
+                                "feedback"
+                            ],
+                            "query": [
+                                {
+                                    "key": "range",
+                                    "value": "7d"
+                                }
+                            ]
+                        },
+                        "description": "Findings and what became of them. Filters: range or from and to, bucket, executiveId, subtreeId, employeeId, duty, captainId, loginId, vesselId, table, limit."
+                    }
+                },
+                {
+                    "name": "Insights: Questions that went up",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/insights/escalations?range=7d",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "insights",
+                                "escalations"
+                            ],
+                            "query": [
+                                {
+                                    "key": "range",
+                                    "value": "7d"
+                                }
+                            ]
+                        },
+                        "description": "Questions that went up. Filters: range or from and to, bucket, executiveId, subtreeId, employeeId, duty, captainId, loginId, vesselId, table, limit."
+                    }
+                },
+                {
+                    "name": "Insights: Guards that stopped work",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/insights/guards?range=7d",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "insights",
+                                "guards"
+                            ],
+                            "query": [
+                                {
+                                    "key": "range",
+                                    "value": "7d"
+                                }
+                            ]
+                        },
+                        "description": "Guards that stopped work. Filters: range or from and to, bucket, executiveId, subtreeId, employeeId, duty, captainId, loginId, vesselId, table, limit."
+                    }
+                },
+                {
+                    "name": "Insights: Wakes of standing orders",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/insights/wakes?range=7d",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "insights",
+                                "wakes"
+                            ],
+                            "query": [
+                                {
+                                    "key": "range",
+                                    "value": "7d"
+                                }
+                            ]
+                        },
+                        "description": "Wakes of standing orders. Filters: range or from and to, bucket, executiveId, subtreeId, employeeId, duty, captainId, loginId, vesselId, table, limit."
+                    }
+                },
+                {
+                    "name": "Insights: Tasks to and from other teams",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/insights/a2a?range=7d",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "insights",
+                                "a2a"
+                            ],
+                            "query": [
+                                {
+                                    "key": "range",
+                                    "value": "7d"
+                                }
+                            ]
+                        },
+                        "description": "Tasks to and from other teams. Filters: range or from and to, bucket, executiveId, subtreeId, employeeId, duty, captainId, loginId, vesselId, table, limit."
+                    }
+                },
+                {
+                    "name": "Insights: Releases and what followed",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/insights/publishing?range=7d",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "insights",
+                                "publishing"
+                            ],
+                            "query": [
+                                {
+                                    "key": "range",
+                                    "value": "7d"
+                                }
+                            ]
+                        },
+                        "description": "Releases and what followed. Filters: range or from and to, bucket, executiveId, subtreeId, employeeId, duty, captainId, loginId, vesselId, table, limit."
+                    }
+                },
+                {
+                    "name": "Insights: Seats, allowance and waiting",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/insights/capacity?range=7d",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "insights",
+                                "capacity"
+                            ],
+                            "query": [
+                                {
+                                    "key": "range",
+                                    "value": "7d"
+                                }
+                            ]
+                        },
+                        "description": "Seats, allowance and waiting. Filters: range or from and to, bucket, executiveId, subtreeId, employeeId, duty, captainId, loginId, vesselId, table, limit."
+                    }
+                },
+                {
+                    "name": "Insights: Tokens and their API-equivalent cost",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/insights/cost?range=7d",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "insights",
+                                "cost"
+                            ],
+                            "query": [
+                                {
+                                    "key": "range",
+                                    "value": "7d"
+                                }
+                            ]
+                        },
+                        "description": "Tokens and their API-equivalent cost. Filters: range or from and to, bucket, executiveId, subtreeId, employeeId, duty, captainId, loginId, vesselId, table, limit."
+                    }
+                },
+                {
+                    "name": "Insights Definitions",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/insights/definitions",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "insights",
+                                "definitions"
+                            ]
+                        },
+                        "description": "What every value means: its numerator, denominator, kind and unit."
+                    }
+                },
+                {
+                    "name": "Insights Status",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/insights/status",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "insights",
+                                "status"
+                            ]
+                        },
+                        "description": "How far the rollups are behind, and the time zone of the tenant."
+                    }
+                },
+                {
+                    "name": "Export Insights",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/insights/people/export?range=30d&format=csv",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "insights",
+                                "people",
+                                "export"
+                            ],
+                            "query": [
+                                {
+                                    "key": "range",
+                                    "value": "30d"
+                                },
+                                {
+                                    "key": "format",
+                                    "value": "csv"
+                                }
+                            ]
+                        },
+                        "description": "Every row of a view as CSV, or with format=json as JSON."
+                    }
+                },
+                {
+                    "name": "Roll Up Insights",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/insights/rollup",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "insights",
+                                "rollup"
+                            ]
+                        },
+                        "description": "Count a range of days again. It takes a tenant administrator.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"From\": \"2026-12-01\",\n    \"To\": \"2026-12-07\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Set Insights Time Zone",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/insights/time-zone",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "insights",
+                                "time-zone"
+                            ]
+                        },
+                        "description": "Where the days of the tenant begin, as an IANA name. It takes a tenant administrator.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"TimeZone\": \"UTC\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Compare Revision",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/revisions/{{employeeRevisionNumber}}/effect",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "employees",
+                                "{{employeeId}}",
+                                "revisions",
+                                "{{employeeRevisionNumber}}",
+                                "effect"
+                            ]
+                        },
+                        "description": "The work under a revision against the work under the one before it."
+                    }
+                }
+            ],
+            "description": "Insights (2.0.0): how the organization does. Every value has its counts, its interval and its definition, or a reason why it is unavailable."
         },
         {
             "name": "Freezes",

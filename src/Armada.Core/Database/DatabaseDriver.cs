@@ -357,6 +357,11 @@ namespace Armada.Core.Database
         public IAgentActMethods AgentActs { get; protected set; } = null!;
 
         /// <summary>
+        /// Daily rollups, lineage summaries and the reads behind Insights.
+        /// </summary>
+        internal IInsightsMethods Insights { get; set; } = null!;
+
+        /// <summary>
         /// The attention ledger: one row per act of a person.
         /// </summary>
         public IAttentionEventMethods AttentionEvents { get; protected set; } = null!;

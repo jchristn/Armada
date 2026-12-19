@@ -76,6 +76,16 @@ namespace Armada.Core.Models
         public DateTime? DeletionScheduledUtc { get; set; } = null;
 
         /// <summary>
+        /// IANA time zone in which the days of the tenant's Insights begin, such as "America/Los_Angeles". Null is UTC. Set it
+        /// with PUT /api/v1/insights/time-zone.
+        /// </summary>
+        public string? TimeZone
+        {
+            get => _TimeZone;
+            set => _TimeZone = String.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+
+        /// <summary>
         /// Whether the tenant's users and tokens may authenticate: active and in the Active state.
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore]
@@ -103,6 +113,7 @@ namespace Armada.Core.Models
         private string _Id = Constants.IdGenerator.GenerateKSortable(Constants.TenantIdPrefix, 24);
         private string _Name = "My Tenant";
         private string? _StateReason = null;
+        private string? _TimeZone = null;
 
         #endregion
 

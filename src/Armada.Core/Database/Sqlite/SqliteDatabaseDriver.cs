@@ -203,6 +203,7 @@ namespace Armada.Core.Database.Sqlite
             EmployeeTrackRecords = new EmployeeTrackRecordMethods(new SqliteBlackBoxSqlDialect(this));
             AgentActs = new AgentActMethods(new SqliteBlackBoxSqlDialect(this));
             AttentionEvents = new AttentionEventMethods(new SqliteBlackBoxSqlDialect(this));
+            Insights = new InsightsMethods(new SqliteBlackBoxSqlDialect(this));
             IdempotencyKeys = new IdempotencyMethods(new SqliteBlackBoxSqlDialect(this));
             StageSubmissions = new StageSubmissionMethods(this);
             BlackBoxMigrations = new BlackBoxMigrationMethods(this);
@@ -372,6 +373,7 @@ namespace Armada.Core.Database.Sqlite
             EmployeeTrackRecords = new EmployeeTrackRecordMethods(new SqliteBlackBoxSqlDialect(this));
             AgentActs = new AgentActMethods(new SqliteBlackBoxSqlDialect(this));
             AttentionEvents = new AttentionEventMethods(new SqliteBlackBoxSqlDialect(this));
+            Insights = new InsightsMethods(new SqliteBlackBoxSqlDialect(this));
             IdempotencyKeys = new IdempotencyMethods(new SqliteBlackBoxSqlDialect(this));
             StageSubmissions = new StageSubmissionMethods(this);
             BlackBoxMigrations = new BlackBoxMigrationMethods(this);

@@ -48,7 +48,9 @@ namespace Test.Shared.Suites.Client
         private static readonly Dictionary<string, string[]> _CliDynamicRequests = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             // BaseCommand.GetRemoteLogTailAsync / GetRemoteLogPageAsync: kind is "missions" or "captains".
-            ["GET /api/v1/x/x/log"] = new[] { "GET /api/v1/missions/x/log", "GET /api/v1/captains/x/log" }
+            ["GET /api/v1/x/x/log"] = new[] { "GET /api/v1/missions/x/log", "GET /api/v1/captains/x/log" },
+            // InsightsCommandBase: each command names one view.
+            ["GET /api/v1/insights/x"] = new[] { "GET /api/v1/insights/attention", "GET /api/v1/insights/organization", "GET /api/v1/insights/people", "GET /api/v1/insights/feedback", "GET /api/v1/insights/escalations", "GET /api/v1/insights/guards", "GET /api/v1/insights/wakes", "GET /api/v1/insights/a2a", "GET /api/v1/insights/publishing", "GET /api/v1/insights/capacity", "GET /api/v1/insights/cost" }
         };
 
         /// <summary>
@@ -56,6 +58,7 @@ namespace Test.Shared.Suites.Client
         /// </summary>
         private static readonly Dictionary<string, string> _DashboardExportsNotChecked = new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            ["getInsights"] = "Calls the function of its view, which is checked itself",
             ["restartCaptain"] = "Composes deleteCaptain and createCaptain, which are checked themselves",
             ["listAllMuxEndpoints"] = "Reads pages through enumerateMuxEndpoints, which is checked itself",
             ["listMuxEndpoints"] = "Calls listAllMuxEndpoints (pages of enumerateMuxEndpoints, which is checked itself)",
@@ -103,6 +106,7 @@ namespace Test.Shared.Suites.Client
             ["POST /api/v1/captains/delete/multiple"] = "Batch delete not offered by the dashboard (captains are deleted one at a time)",
             ["POST /api/v1/captain-selection-decisions/{id}/candidates/enumerate"] = "Enumerate twin of the GET list; SDK and dashboard use the bounded GET query",
             ["POST /api/v1/missions/{id}/captain-selection/history/enumerate"] = "Enumerate twin of the GET list; SDK and dashboard use the bounded GET query",
+            ["POST /api/v1/lineages/{id}/timeline/enumerate"] = "Enumerate twin of the GET list; the client uses the GET list with query parameters",
             ["POST /api/v1/employees/{id}/memory/enumerate"] = "Enumerate twin of the GET list; the dashboard and the client use the GET list with query parameters",
             ["POST /api/v1/triggers/{id}/webhook"] = "Called by outside systems with a signed body and no Armada credential, not by a client; E2E.Triggers posts to it",
             ["POST /api/v1/captains/enumerate"] = "Enumerate twin of the GET list; the dashboard and the client use the GET list with query parameters",

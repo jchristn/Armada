@@ -864,6 +864,7 @@ namespace Armada.Core.Services
                 EventType = "objective.snapshot",
                 EntityType = "objective",
                 EntityId = objective.Id,
+                ObjectiveId = objective.Id,
                 VesselId = objective.VesselIds.Count > 0 ? objective.VesselIds[0] : null,
                 VoyageId = objective.VoyageIds.Count > 0 ? objective.VoyageIds[0] : null,
                 Message = objective.Title,

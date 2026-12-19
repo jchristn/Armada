@@ -11,6 +11,7 @@ namespace Test.Shared.Infrastructure
     using Armada.Core.Services;
     using Armada.Core.Services.Health;
     using Armada.Core.Services.Hiring;
+    using Armada.Core.Services.Insights;
     using Armada.Core.Services.Peers;
     using Armada.Core.Services.Publishing;
     using Armada.Core.Services.Releases;
@@ -66,6 +67,8 @@ namespace Test.Shared.Infrastructure
                 FindingTelemetry.Answered(new Finding { Disposition = (FindingDispositionEnum)odd, CreatedUtc = before, DisposedUtc = now }, true);
                 FindingTelemetry.Checked(new Finding { Disposition = (FindingDispositionEnum)odd, Verification = (FindingVerificationEnum)odd });
                 FindingTelemetry.Passed(odd);
+                InsightsTelemetry.Rolled(odd == 0 ? "lineage_summaries" : Hostile, TimeSpan.FromSeconds(1));
+                InsightsTelemetry.Behind(odd == 0 ? "lineage_summaries" : Hostile, odd);
                 MessageTelemetry.Count(odd == 0, (InboxUrgencyEnum)odd, odd == 0 ? MessageTelemetry.Delivered : Hostile, TimeSpan.FromSeconds(1));
                 InboxTelemetry.Depth(odd);
                 InboxTelemetry.Redelivered();

@@ -2975,6 +2975,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateLineageTimeline",
+      "status": "implemented",
+      "tui": "ArmadaClient.Lineages.EnumerateTimelineAsync",
+      "workstream": "W0.2",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateLineages",
       "status": "implemented",
       "tui": "ArmadaClient.Lineages.EnumerateAsync",
@@ -3364,6 +3372,22 @@
       "tui": "ArmadaClient.BlackBox.ExportFixtureAsync",
       "workstream": "W0.2",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "exportInsights",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.ExportCsvAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "exportInsightsJson",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.ExportAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",
@@ -3767,6 +3791,14 @@
     },
     {
       "kind": "api",
+      "key": "getEmployeeRevisionEffect",
+      "status": "implemented",
+      "tui": "ArmadaClient.Employees.GetRevisionEffectAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getEmployeeSkills",
       "status": "implemented",
       "tui": "ArmadaClient.Skills.GetForEmployeeAsync",
@@ -3983,6 +4015,118 @@
     },
     {
       "kind": "api",
+      "key": "getInsights",
+      "status": "implemented",
+      "tui": "ArmadaClient.GetInsightsAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsA2a",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.GetA2aAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsAttention",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.GetAttentionAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsCapacity",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.GetCapacityAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsCost",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.GetCostAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsDefinitions",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.GetDefinitionsAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsEscalations",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.GetEscalationsAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsFeedback",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.GetFeedbackAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsGuards",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.GetGuardsAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsOrganization",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.GetOrganizationAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsPeople",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.GetPeopleAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsPublishing",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.GetPublishingAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsStatus",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.GetStatusAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsWakes",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.GetWakesAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getInstalledRuntimes",
       "status": "implemented",
       "tui": "ArmadaClient.Runtimes.GetInstalledAsync",
@@ -4010,6 +4154,14 @@
       "key": "getLineageRetrospective",
       "status": "implemented",
       "tui": "ArmadaClient.Lineages.GetRetrospectiveAsync",
+      "workstream": "W0.2",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getLineageSummary",
+      "status": "implemented",
+      "tui": "ArmadaClient.Lineages.GetSummaryAsync",
       "workstream": "W0.2",
       "notes": "Lineages and freezes (2.0.0)"
     },
@@ -6439,6 +6591,14 @@
     },
     {
       "kind": "api",
+      "key": "rollUpInsights",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.RollUpAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "rollbackDeployment",
       "status": "implemented",
       "tui": "ArmadaClient.Deployments.RollbackAsync",
@@ -6692,6 +6852,14 @@
       "tui": "ArmadaClient.Guards.SetAsync",
       "workstream": "W0.2",
       "notes": "Guards (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "setInsightsTimeZone",
+      "status": "implemented",
+      "tui": "ArmadaClient.Insights.SetTimeZoneAsync",
+      "workstream": "W0.2",
+      "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",

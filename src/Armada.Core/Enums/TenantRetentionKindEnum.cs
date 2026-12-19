@@ -16,6 +16,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Messages between employees.
         /// </summary>
-        Messages
+        Messages,
+
+        /// <summary>
+        /// Insights rollups and lineage summaries, which the plan's general retention binds.
+        /// </summary>
+        Rollups
     }
 }

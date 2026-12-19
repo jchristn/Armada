@@ -131,9 +131,42 @@ namespace Armada.Core.Services
             return page.TotalRecords;
         }
 
+        /// <summary>
+        /// How many items wait for a person, and since when the first of them does.
+        /// </summary>
+        /// <param name="auth">Caller authentication context.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The backlog. OldestUtc is null when nothing waits, or when more items wait than are read to find it.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when auth is null.</exception>
+        public async Task<InboxBacklog> ReadBacklogAsync(AuthContext auth, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(auth);
+            InboxBacklog backlog = new InboxBacklog();
+            List<PagedSection<InboxItem>> sections = await BuildSectionsAsync(auth, null, token).ConfigureAwait(false);
+            EnumerationQuery query = new EnumerationQuery(500);
+            for (int read = 1; read <= _BacklogPages; read++)
+            {
+                EnumerationResult<InboxItem> items = await SectionedPaging.PageAsync(query, sections, token).ConfigureAwait(false);
+                backlog.Items = items.TotalRecords;
+                foreach (InboxItem item in items.Objects.Where(i => i.WaitingSinceUtc.HasValue && (backlog.OldestUtc == null || i.WaitingSinceUtc < backlog.OldestUtc)))
+                {
+                    backlog.OldestUtc = item.WaitingSinceUtc;
+                    backlog.OldestKind = item.Kind;
+                }
+
+                if (!query.MoveNext(items)) return backlog;
+            }
+
+            backlog.OldestUtc = null;
+            backlog.OldestKind = null;
+            return backlog;
+        }
+
         #endregion
 
         #region Private-Methods
+
+        private const int _BacklogPages = 4;
 
         private async Task<List<PagedSection<InboxItem>>> BuildSectionsAsync(AuthContext auth, HashSet<string>? kinds, CancellationToken token)
         {
@@ -258,6 +291,7 @@ namespace Armada.Core.Services
                     string? missionTitle = await MergeEntryMissionTitleAsync(entry, token).ConfigureAwait(false);
                     items.Add(new InboxItem
                     {
+                        WaitingSinceUtc = entry.LastUpdateUtc,
                         Kind = InboxItemKinds.MergeFailed,
                         Severity = InboxSeverityEnum.Critical,
                         EntityName = entry.TargetBranch,
@@ -306,6 +340,7 @@ namespace Armada.Core.Services
                 EnumerationResult<Job> page = await _Database.Jobs.EnumeratePageAsync(query, token).ConfigureAwait(false);
                 List<InboxItem> items = page.Objects.Select(job => new InboxItem
                 {
+                    WaitingSinceUtc = job.LastUpdateUtc,
                     Kind = InboxItemKinds.BackgroundJobFailed, Severity = InboxSeverityEnum.Warning,
                     EntityName = job.Name, EntityType = "job", EntityId = job.Id,
                     Href = JobActivity.Href(job)
@@ -336,6 +371,7 @@ namespace Armada.Core.Services
                 string detail = budget.Measure == BudgetMeasureEnum.Tokens ? ServerMessages.InboxBudgetTokensDetail : budget.Measure == BudgetMeasureEnum.Cost ? ServerMessages.InboxBudgetCostDetail : ServerMessages.InboxBudgetAllowanceDetail;
                 items.Add(new InboxItem
                 {
+                    WaitingSinceUtc = budget.WarnedUtc,
                     Kind = InboxItemKinds.BudgetWarning, Severity = InboxSeverityEnum.Info, EntityName = name, EntityType = "budget", EntityId = budget.Id,
                     Href = employee ? "/employees/" + Uri.EscapeDataString(budget.ScopeId!) : budget.Scope == BudgetScopeEnum.Lineage ? "/lineages/" + Uri.EscapeDataString(budget.ScopeId!) : "/server?tab=guards&view=budgets"
                 }.Say(new ServerMessage(ServerMessages.InboxBudgetWarning, "scope", name), new ServerMessage(detail, "limit", budget.Limit.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))));
@@ -388,6 +424,7 @@ namespace Armada.Core.Services
         {
             return new InboxItem
             {
+                WaitingSinceUtc = wait.WaitingSinceUtc,
                 Kind = InboxItemKinds.SelectionBlocked,
                 Severity = InboxSeverityEnum.Warning,
                 EntityName = wait.MissionTitle,
@@ -444,6 +481,7 @@ namespace Armada.Core.Services
                     string version = (withdrawal ? approval.CurrentVersion : approval.ProposedVersion) ?? "";
                     items.Add(new InboxItem
                     {
+                        WaitingSinceUtc = approval.CreatedUtc,
                         Kind = InboxItemKinds.ReleaseApproval, Severity = InboxSeverityEnum.Warning, EntityName = name, EntityType = "release_approval", EntityId = approval.Id,
                         ExecutiveId = approval.RequestedByEmployeeId, Href = "/releases/" + approval.ReleaseId + "?approval=" + approval.Id
                     }.Say(new ServerMessage(withdrawal ? ServerMessages.InboxReleaseWithdrawal : ServerMessages.InboxReleaseApproval, "vessel", name, "version", version),
@@ -464,6 +502,7 @@ namespace Armada.Core.Services
                 EnumerationResult<Propagation> page = await _Database.Propagations.EnumerateLeftAsync(query, auth.IsAdmin ? null : auth.TenantId ?? "", user, token).ConfigureAwait(false);
                 return EnumerationResult<InboxItem>.Create(window, page.Objects.Select(p => new InboxItem
                 {
+                    WaitingSinceUtc = p.LastUpdateUtc,
                     Kind = InboxItemKinds.PropagationLeft, Severity = InboxSeverityEnum.Warning, EntityName = p.SourceVesselName, EntityType = "propagation", EntityId = p.Id, Href = "/releases/" + p.ReleaseId + "?propagation=" + p.Id
                 }.Say(new ServerMessage(ServerMessages.InboxPropagationLeft, "vessel", p.SourceVesselName, "version", p.Version ?? ""),
                     new ServerMessage(ServerMessages.InboxPropagationLeftDetail, "count", p.LeftForPersonCount.ToString(System.Globalization.CultureInfo.InvariantCulture), "vessels", String.Join(", ", p.Targets.Where(t => t.State == PropagationTargetStateEnum.LeftForPerson).Select(t => t.VesselName))))).ToList(), page.TotalRecords);
@@ -485,6 +524,7 @@ namespace Armada.Core.Services
         {
             return new InboxItem
             {
+                WaitingSinceUtc = alert.CreatedUtc,
                 Kind = InboxItemKinds.ModelAlert,
                 Severity = InboxSeverityEnum.Info,
                 EntityName = String.IsNullOrWhiteSpace(alert.Model) ? alert.ProfileId : alert.Model,
@@ -567,6 +607,7 @@ namespace Armada.Core.Services
                     string employee = await EmployeeNameAsync(escalation.EmployeeId, token).ConfigureAwait(false);
                     items.Add(new InboxItem
                     {
+                        WaitingSinceUtc = escalation.HeldSinceUtc,
                         Kind = InboxItemKinds.Escalation,
                         Severity = escalation.Severity == EscalationSeverityEnum.Critical ? InboxSeverityEnum.Critical : escalation.Blocking || escalation.Severity == EscalationSeverityEnum.High ? InboxSeverityEnum.Warning : InboxSeverityEnum.Info,
                         EntityName = escalation.Question,
@@ -604,6 +645,7 @@ namespace Armada.Core.Services
                     string addressee = await EmployeeNameAsync(dispute.Addressee.EmployeeId, token).ConfigureAwait(false);
                     items.Add(new InboxItem
                     {
+                        WaitingSinceUtc = dispute.HeldSinceUtc,
                         Kind = InboxItemKinds.Dispute,
                         Severity = InboxSeverityEnum.Warning,
                         EntityName = dispute.Subject,
@@ -648,6 +690,7 @@ namespace Armada.Core.Services
             string subject = employee?.Name ?? freeze.ScopeId ?? "";
             InboxItem item = new InboxItem
             {
+                WaitingSinceUtc = freeze.CreatedUtc,
                 Kind = kind,
                 Severity = InboxSeverityEnum.Critical,
                 EntityName = subject,
@@ -676,6 +719,7 @@ namespace Armada.Core.Services
             bool overdue = mission.ReviewDeadlineUtc.HasValue && mission.ReviewDeadlineUtc.Value < DateTime.UtcNow;
             return new InboxItem
             {
+                WaitingSinceUtc = mission.ReviewRequestedUtc ?? mission.LastUpdateUtc,
                 Kind = InboxItemKinds.Review,
                 ExpiresUtc = approvalOptions == null ? null : mission.ReviewDeadlineUtc,
                 TimeoutDecision = approvalOptions?.TimeoutDecision,
@@ -695,6 +739,7 @@ namespace Armada.Core.Services
         {
             return new InboxItem
             {
+                WaitingSinceUtc = mission.CompletedUtc ?? mission.LastUpdateUtc,
                 Kind = InboxItemKinds.LandingFailed,
                 Severity = InboxSeverityEnum.Critical,
                 EntityName = mission.Title,
@@ -711,6 +756,7 @@ namespace Armada.Core.Services
         {
             return new InboxItem
             {
+                WaitingSinceUtc = mission.CompletedUtc ?? mission.LastUpdateUtc,
                 Kind = InboxItemKinds.Failed,
                 Severity = InboxSeverityEnum.Warning,
                 EntityName = mission.Title,
@@ -727,6 +773,7 @@ namespace Armada.Core.Services
         {
             return new InboxItem
             {
+                WaitingSinceUtc = captain.LastUpdateUtc,
                 Kind = InboxItemKinds.StalledCaptain,
                 Severity = InboxSeverityEnum.Warning,
                 EntityName = captain.Name,
@@ -763,6 +810,7 @@ namespace Armada.Core.Services
         {
             return new InboxItem
             {
+                WaitingSinceUtc = deployment.CreatedUtc,
                 Kind = InboxItemKinds.DeploymentApproval,
                 Severity = InboxSeverityEnum.Warning,
                 EntityName = String.IsNullOrWhiteSpace(deployment.EnvironmentName) ? deployment.Id : deployment.EnvironmentName!,
@@ -779,6 +827,7 @@ namespace Armada.Core.Services
         {
             return new InboxItem
             {
+                WaitingSinceUtc = deployment.LastUpdateUtc,
                 Kind = InboxItemKinds.DeploymentFailed,
                 Severity = InboxSeverityEnum.Critical,
                 EntityName = String.IsNullOrWhiteSpace(deployment.EnvironmentName) ? deployment.Id : deployment.EnvironmentName!,
@@ -802,6 +851,7 @@ namespace Armada.Core.Services
             string summary = String.IsNullOrWhiteSpace(proposal.SummaryText) ? proposal.ToolName : proposal.SummaryText;
             return new InboxItem
             {
+                WaitingSinceUtc = proposal.CreatedUtc,
                 Kind = InboxItemKinds.Proposal,
                 Severity = InboxSeverityEnum.Warning,
                 EntityName = summary,
@@ -824,6 +874,7 @@ namespace Armada.Core.Services
             bool ownThread = !String.IsNullOrEmpty(request.ConversationId) && String.Equals(request.UserId, auth.UserId, StringComparison.Ordinal);
             return new InboxItem
             {
+                WaitingSinceUtc = request.ParkedUtc ?? request.CreatedUtc,
                 Kind = InboxItemKinds.CliPermission,
                 Severity = InboxSeverityEnum.Warning,
                 EntityName = request.ToolName,
@@ -852,6 +903,7 @@ namespace Armada.Core.Services
                 if (String.IsNullOrEmpty(order.HeldItemId) || !StandingOrderService.MayAnswer(auth, order, employee)) continue;
                 items.Add(new InboxItem
                 {
+                    WaitingSinceUtc = order.LastWakeUtc ?? order.LastUpdateUtc,
                     Kind = InboxItemKinds.WakeAttention,
                     Severity = InboxSeverityEnum.Warning,
                     EntityName = order.Definition.Title,

@@ -1536,7 +1536,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-691 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+709 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2087,10 +2087,33 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_lineage` | `GET /api/v1/lineages/{id}` | `id` |  | Authenticated |
 | `get_lineage_retrospective` | `GET /api/v1/lineages/{id}/retrospective` | `id` |  | Authenticated |
 | `close_lineage` | `POST /api/v1/lineages/{id}/close` | `id` |  | Authenticated |
+| `get_lineage_summary` | `GET /api/v1/lineages/{id}/summary` | `id` |  | Authenticated |
+| `list_lineage_timeline` | `POST /api/v1/lineages/{id}/timeline/enumerate` | `id` | `EnumerationQuery` | Authenticated |
 | `freeze` | `POST /api/v1/freezes` |  | `FreezeRequest` | Authenticated |
 | `preview_freeze` | `POST /api/v1/freezes/preview` |  | `FreezeRequest` | Authenticated |
 | `get_freeze` | `GET /api/v1/freezes/{id}` | `id` |  | Authenticated |
 | `unfreeze` | `POST /api/v1/freezes/{id}/release` | `id` | `FreezeReleaseRequest` | Authenticated |
+
+### Insights
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `get_insights_attention` | `GET /api/v1/insights/attention` |  |  | Authenticated |
+| `get_insights_organization` | `GET /api/v1/insights/organization` |  |  | Authenticated |
+| `get_insights_people` | `GET /api/v1/insights/people` |  |  | Authenticated |
+| `get_insights_feedback` | `GET /api/v1/insights/feedback` |  |  | Authenticated |
+| `get_insights_escalations` | `GET /api/v1/insights/escalations` |  |  | Authenticated |
+| `get_insights_guards` | `GET /api/v1/insights/guards` |  |  | Authenticated |
+| `get_insights_wakes` | `GET /api/v1/insights/wakes` |  |  | Authenticated |
+| `get_insights_a2a` | `GET /api/v1/insights/a2a` |  |  | Authenticated |
+| `get_insights_publishing` | `GET /api/v1/insights/publishing` |  |  | Authenticated |
+| `get_insights_capacity` | `GET /api/v1/insights/capacity` |  |  | Authenticated |
+| `get_insights_cost` | `GET /api/v1/insights/cost` |  |  | Authenticated |
+| `get_insights_definitions` | `GET /api/v1/insights/definitions` |  |  | Authenticated |
+| `get_insights_status` | `GET /api/v1/insights/status` |  |  | Authenticated |
+| `roll_up_insights` | `POST /api/v1/insights/rollup` |  | `InsightsRollupRequest` | TenantAdmin |
+| `set_insights_time_zone` | `PUT /api/v1/insights/time-zone` |  | `InsightsTimeZoneRequest` | TenantAdmin |
+| `get_employee_revision_effect` | `GET /api/v1/employees/{id}/revisions/{number}/effect` | `id`, `path.number` |  | Authenticated |
 
 ### Consults and messages
 
@@ -2614,6 +2637,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `GET /api/v1/blackbox/{id}/download` | Download: it returns an archive |
 | `GET /api/v1/blackbox/{id}/objects/{name}` | Download: it returns the bytes of a stored object |
 | `GET /api/v1/tenants/{id}/exports/{exportId}/download` | Download: it returns an archive |
+| `GET /api/v1/insights/{view}/export` | Download: it returns a CSV file. The commands get_insights_attention to get_insights_cost read the same tables |
 | `GET /api/v1/audit/agents/export` | Download: it returns a CSV file. The command list_agent_acts pages through the same rows |
 | `POST /api/v1/triggers/{id}/webhook` | A sender's delivery: it takes no credential, and its signature over the exact body is the proof |
 | `GET /api/v1/status/health` | Health probe, for a caller with no credential |

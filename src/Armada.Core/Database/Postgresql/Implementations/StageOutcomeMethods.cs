@@ -29,7 +29,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
              suspected_cause, cause_source, cause_rule_id, cause_note, classified_by_user_id,
              classified_utc, is_evaluation, started_utc, ended_utc, duration_ms, created_utc, last_update_utc, workspace_kind" + AttributionColumns.Names(AttributionColumns.AddedToStageOutcomes) + @")
             VALUES
-            (@id, @tenant_id, @user_id, @mission_id, @voyage_id, @vessel_id, @captain_id, @captain_name, @employee_name, @employee_id, @duty, @revision_id, @attempt, @rework_round,
+            (@id, @tenant_id, @user_id, @mission_id, @voyage_id, @vessel_id, @captain_id, @captain_name, @employee_name, @employee_id, @duty, COALESCE(@revision_id, (SELECT revision_id FROM missions WHERE id = @mission_id), (SELECT current_revision_id FROM employees WHERE id = @employee_id)), @attempt, @rework_round,
              @runtime, @model, @model_provider, @model_endpoint_id, @harbor_id, @context_tokens, @temperature, @top_p, @tools_enabled,
              @mcp_tools_enabled, @reasoning_effort, @runtime_version, @model_digest, @prompt_version, @armada_version, @exit_code,
              @runtime_failure_kind, @stage_check_status, @stage_check_reason, @disposition, @failure_kind, @failure_reason, @judge_verdict,
@@ -39,7 +39,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
 
         private static readonly string _Update = @"UPDATE stage_outcomes SET
             user_id = @user_id, mission_id = @mission_id, voyage_id = @voyage_id, vessel_id = @vessel_id, captain_id = @captain_id,
-            captain_name = @captain_name, employee_name = @employee_name, employee_id = @employee_id, duty = @duty, revision_id = @revision_id, attempt = @attempt, rework_round = @rework_round, runtime = @runtime,
+            captain_name = @captain_name, employee_name = @employee_name, employee_id = @employee_id, duty = @duty, revision_id = COALESCE(@revision_id, revision_id), attempt = @attempt, rework_round = @rework_round, runtime = @runtime,
             model = @model, model_provider = @model_provider, model_endpoint_id = @model_endpoint_id, harbor_id = @harbor_id,
             context_tokens = @context_tokens, temperature = @temperature, top_p = @top_p, tools_enabled = @tools_enabled,
             mcp_tools_enabled = @mcp_tools_enabled, reasoning_effort = @reasoning_effort, runtime_version = @runtime_version,

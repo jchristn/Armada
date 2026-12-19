@@ -389,7 +389,8 @@ namespace Armada.Server
                 _Components.Notifications,
                 _Components.StandingOrders,
                 _Components.WakeOutcomes,
-                _Components.Triggers);
+                _Components.Triggers,
+                _Components.Insights);
         }
 
         /// <summary>

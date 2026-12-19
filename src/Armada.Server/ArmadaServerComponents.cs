@@ -238,6 +238,12 @@ namespace Armada.Server
         /// <summary>Employee inboxes: kinds, redelivery and forwarding (AG-5.3).</summary>
         internal EmployeeInboxService EmployeeInbox { get; set; } = null!;
 
+        /// <summary>The Insights rollup job (AG-9.2).</summary>
+        internal Armada.Core.Services.Insights.InsightsRollupService InsightsRollup { get; set; } = null!;
+
+        /// <summary>Insights (AG-9.4).</summary>
+        internal Armada.Core.Services.Insights.InsightsService Insights { get; set; } = null!;
+
         /// <summary>Reports and briefs (AG-5.10).</summary>
         internal ReportService Reports { get; set; } = null!;
 

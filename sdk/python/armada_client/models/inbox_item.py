@@ -50,6 +50,7 @@ _WIRE_NAMES = camel_names(
     "CliPermission",
     "MissingKind",
     "ModelAlert",
+    "WaitingSinceUtc",
     "ExpiresUtc",
     "TimeoutDecision",
     "EmployeeId",
@@ -90,6 +91,7 @@ class InboxItem:
         cli_permission (CliPermissionRequest | None | Unset):
         missing_kind (AuthorityKindEnum | None | Unset):
         model_alert (ModelAlert | None | Unset):
+        waiting_since_utc (datetime.datetime | None | Unset):
         expires_utc (datetime.datetime | None | Unset):
         timeout_decision (ApprovalTimeoutDecisionEnum | None | Unset):
         employee_id (None | str | Unset):
@@ -125,6 +127,7 @@ class InboxItem:
     cli_permission: CliPermissionRequest | None | Unset = UNSET
     missing_kind: AuthorityKindEnum | None | Unset = UNSET
     model_alert: ModelAlert | None | Unset = UNSET
+    waiting_since_utc: datetime.datetime | None | Unset = UNSET
     expires_utc: datetime.datetime | None | Unset = UNSET
     timeout_decision: ApprovalTimeoutDecisionEnum | None | Unset = UNSET
     employee_id: None | str | Unset = UNSET
@@ -254,6 +257,14 @@ class InboxItem:
         else:
             model_alert = self.model_alert
 
+        waiting_since_utc: None | str | Unset
+        if isinstance(self.waiting_since_utc, Unset):
+            waiting_since_utc = UNSET
+        elif isinstance(self.waiting_since_utc, datetime.datetime):
+            waiting_since_utc = utc_text(self.waiting_since_utc)
+        else:
+            waiting_since_utc = self.waiting_since_utc
+
         expires_utc: None | str | Unset
         if isinstance(self.expires_utc, Unset):
             expires_utc = UNSET
@@ -359,6 +370,8 @@ class InboxItem:
             field_dict["MissingKind"] = missing_kind
         if model_alert is not UNSET:
             field_dict["ModelAlert"] = model_alert
+        if waiting_since_utc is not UNSET:
+            field_dict["WaitingSinceUtc"] = waiting_since_utc
         if expires_utc is not UNSET:
             field_dict["ExpiresUtc"] = expires_utc
         if timeout_decision is not UNSET:
@@ -569,6 +582,23 @@ class InboxItem:
 
         model_alert = _parse_model_alert(d.pop("ModelAlert", UNSET))
 
+        def _parse_waiting_since_utc(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                waiting_since_utc_type_0 = datetime.datetime.fromisoformat(data)
+
+                return waiting_since_utc_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        waiting_since_utc = _parse_waiting_since_utc(d.pop("WaitingSinceUtc", UNSET))
+
         def _parse_expires_utc(data: object) -> datetime.datetime | None | Unset:
             if data is None:
                 return data
@@ -707,6 +737,7 @@ class InboxItem:
             cli_permission=cli_permission,
             missing_kind=missing_kind,
             model_alert=model_alert,
+            waiting_since_utc=waiting_since_utc,
             expires_utc=expires_utc,
             timeout_decision=timeout_decision,
             employee_id=employee_id,
