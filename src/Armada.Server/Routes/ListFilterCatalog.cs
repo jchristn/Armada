@@ -157,6 +157,7 @@ namespace Armada.Server.Routes
                 Post("/disputes/enumerate", typeof(DisputeEnumerateRequest), With(new string[] { "*", "status", "voyageId", "missionId" }, _Dates)),
                 Post("/findings/enumerate", typeof(FindingEnumerateRequest), With(new string[] { "*", "status", "voyageId", "missionId", "vesselId" }, _Dates)),
                 Post("/freezes/enumerate", typeof(FreezeEnumerateRequest), With(new string[] { "*", "status" }, _Dates)),
+                Post("/guards/events/enumerate", typeof(GuardEventEnumerateRequest), With(new string[] { "*" }, _Dates)),
                 Post("/budgets/enumerate", typeof(BudgetEnumerateRequest), With(new string[] { "*" }, _Dates)),
                 Get("/directory", typeof(DirectorySearchRequest), "*"),
                 Post("/team-connections/enumerate", typeof(TeamConnectionEnumerateRequest), With(new string[] { "*" }, _Dates)),

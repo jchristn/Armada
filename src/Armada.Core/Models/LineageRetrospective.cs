@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System;
     using System.Collections.Generic;
+    using Armada.Core.Services;
 
     /// <summary>
     /// What a lineage took, counted from its records (AG-7.13). A root counts everything under it. It is stored when the lineage closes; for an open lineage it is counted on request and Final is false.
@@ -101,6 +102,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// The employees whose missions or findings it counts.
         /// </summary>
+        [CollectionBound(CollectionLimits.MaxLinkedIds, Reason = "Capped by LineageRetrospectiveService")]
         public List<string> EmployeeIds { get; set; } = new List<string>();
 
         /// <summary>

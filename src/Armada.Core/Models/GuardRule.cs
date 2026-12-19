@@ -3,6 +3,7 @@ namespace Armada.Core.Models
     using System;
     using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// One row of the guard decision table.
@@ -42,6 +43,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Names of its limits under guards in settings.json, the main one first. Empty for the one guard that has no default.
         /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "The settings of one guard")]
         public IReadOnlyList<string> Settings { get; init; } = Array.Empty<string>();
 
         /// <summary>

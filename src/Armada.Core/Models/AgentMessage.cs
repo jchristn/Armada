@@ -3,6 +3,7 @@ namespace Armada.Core.Models
     using System;
     using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// A message from an employee or a person (AG-7.5). The attribution names the sender when it is an employee.
@@ -67,6 +68,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Who it went to, and whether each has read it.
         /// </summary>
+        [CollectionBound(AgentMessageService.MaxRecipients, Reason = "AgentMessageService refuses more")]
         public List<AgentMessageRecipient> Recipients { get; set; } = new List<AgentMessageRecipient>();
 
         /// <summary>

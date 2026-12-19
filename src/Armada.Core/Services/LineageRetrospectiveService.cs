@@ -179,7 +179,7 @@ namespace Armada.Core.Services
                 Upheld = findings.Count(f => f.Upheld)
             };
             retrospective.EmployeeIds = retrospective.EmployeeIds.Concat(findings.Select(f => f.AuthorEmployeeId)).Concat(findings.Select(f => f.AddresseeEmployeeId))
-                .OfType<string>().Where(id => id.Length > 0).Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToList();
+                .OfType<string>().Where(id => id.Length > 0).Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).Take(CollectionLimits.MaxLinkedIds).ToList();
             return retrospective;
         }
 

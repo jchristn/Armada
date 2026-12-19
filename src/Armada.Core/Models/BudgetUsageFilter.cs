@@ -16,7 +16,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Usage of these employees, or null for everybody's.
         /// </summary>
-        public List<string>? EmployeeIds { get; set; } = null;
+        internal List<string>? EmployeeIds { get; set; } = null;
 
         /// <summary>
         /// Usage recorded under this executive as well, so that an employee who left the team still counts for the time before.
