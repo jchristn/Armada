@@ -49,8 +49,9 @@ def sync(
     """Check a channel before it is linked
 
      Asks the service whether the channel exists and the app is in it, and for its name. Takes the
-    channel's id or the link to it, and answers the id. Stores nothing. Ready says whether it can be
-    linked now, Code and Message what is in the way. Teams tells a bot no name. Tenant admins.
+    channel's id, the link to it, or the #name of a Slack channel (looked up in the workspace), and
+    answers the id. Stores nothing. Ready says whether it can be linked now, Code and Message what is in
+    the way. Teams tells a bot no name. Tenant admins.
 
     Args:
         id (str): Connection ID (chc_ prefix) or name
@@ -76,8 +77,9 @@ async def asyncio(
     """Check a channel before it is linked
 
      Asks the service whether the channel exists and the app is in it, and for its name. Takes the
-    channel's id or the link to it, and answers the id. Stores nothing. Ready says whether it can be
-    linked now, Code and Message what is in the way. Teams tells a bot no name. Tenant admins.
+    channel's id, the link to it, or the #name of a Slack channel (looked up in the workspace), and
+    answers the id. Stores nothing. Ready says whether it can be linked now, Code and Message what is in
+    the way. Teams tells a bot no name. Tenant admins.
 
     Args:
         id (str): Connection ID (chc_ prefix) or name
