@@ -261,6 +261,16 @@ namespace Armada.Core.Database
             summary.GreatestDepth = await _Sql.ScalarLongAsync("SELECT MAX(greatest_depth) FROM lineages WHERE root_lineage_id = @lineage;", bind, token).ConfigureAwait(false);
         }
 
+        public Task<long> CountRemoteTasksAsync(string tenantId, DateTime fromUtc, DateTime toUtc, CancellationToken token = default)
+        {
+            return _Sql.ScalarLongAsync("SELECT COUNT(*) FROM agent_tasks x WHERE x.tenant_id = @tenant AND x.created_utc >= @from AND x.created_utc < @to AND " + RollupSources.RemoteTask + ";", cmd =>
+            {
+                _Sql.Add(cmd, "@tenant", tenantId);
+                _Sql.AddDate(cmd, "@from", fromUtc);
+                _Sql.AddDate(cmd, "@to", toUtc);
+            }, token);
+        }
+
         public Task SaveSummaryAsync(LineageSummary summary, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(summary);

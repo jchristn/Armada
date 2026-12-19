@@ -196,3 +196,17 @@ All clients read the same fields and use the same labels and catalog strings. No
   Usage also offers.
 - **SDK** (`Armada.Client`): the cost fields on the usage results, `SettingsData.Weathertop`, and
   `client.Usage.GetPricingStatusAsync()` / `RefreshPricingAsync()`.
+
+## By employee, subtree, lineage and login
+
+[Insights](INSIGHTS.md) adds the same cost up by who spent it (2.0.0):
+
+```bash
+armada usage --by employee --range 30d
+armada usage --by subtree
+armada usage --by lineage --csv usage.csv
+```
+
+`--by` is `employee`, `subtree`, `executive`, `lineage` or `login`. The rollup prices a day with the rate cards of that day. Tokens with
+no known price are never counted as free: they are listed as unpriced tokens, and a row with nothing but such tokens shows its cost
+as unavailable. Cost is always marked as an estimate, because a subscription does not bill it.

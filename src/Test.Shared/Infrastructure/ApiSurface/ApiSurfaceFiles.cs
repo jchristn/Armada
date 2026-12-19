@@ -126,6 +126,8 @@ namespace Test.Shared.Infrastructure.ApiSurface
             string reference = Path.Combine(outputDirectory, WebSocketCommandMarkdown.FileName);
             if (File.Exists(reference))
                 File.WriteAllText(reference, WebSocketCommandMarkdown.Apply(File.ReadAllText(reference), document.Rest), new UTF8Encoding(false));
+            string insights = Path.Combine(outputDirectory, InsightDefinitionMarkdown.FileName);
+            if (File.Exists(insights)) File.WriteAllText(insights, InsightDefinitionMarkdown.Apply(File.ReadAllText(insights)), new UTF8Encoding(false));
             return document;
         }
 

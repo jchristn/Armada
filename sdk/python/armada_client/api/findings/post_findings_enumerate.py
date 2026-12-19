@@ -25,7 +25,6 @@ def _get_kwargs(
     severity: PostFindingsEnumerateSeverity | Unset = UNSET,
     disposition: PostFindingsEnumerateDisposition | Unset = UNSET,
     employee_id: str | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     unsettled_only: bool | Unset = UNSET,
     status: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
@@ -64,8 +63,6 @@ def _get_kwargs(
     params["disposition"] = json_disposition
 
     params["employeeId"] = employee_id
-
-    params["lineageId"] = lineage_id
 
     params["unsettledOnly"] = unsettled_only
 
@@ -130,7 +127,6 @@ def sync(
     severity: PostFindingsEnumerateSeverity | Unset = UNSET,
     disposition: PostFindingsEnumerateDisposition | Unset = UNSET,
     employee_id: str | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     unsettled_only: bool | Unset = UNSET,
     status: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
@@ -161,7 +157,6 @@ def sync(
         severity (PostFindingsEnumerateSeverity | Unset): Filter: severity
         disposition (PostFindingsEnumerateDisposition | Unset): Filter: disposition
         employee_id (str | Unset): Filter: employeeId
-        lineage_id (str | Unset): Filter: lineageId
         unsettled_only (bool | Unset): Filter: unsettledOnly
         status (str | Unset): Filter: status
         voyage_id (str | Unset): Filter: voyageId
@@ -186,7 +181,6 @@ def sync(
             severity=severity,
             disposition=disposition,
             employee_id=employee_id,
-            lineage_id=lineage_id,
             unsettled_only=unsettled_only,
             status=status,
             voyage_id=voyage_id,
@@ -211,7 +205,6 @@ async def asyncio(
     severity: PostFindingsEnumerateSeverity | Unset = UNSET,
     disposition: PostFindingsEnumerateDisposition | Unset = UNSET,
     employee_id: str | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     unsettled_only: bool | Unset = UNSET,
     status: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
@@ -242,7 +235,6 @@ async def asyncio(
         severity (PostFindingsEnumerateSeverity | Unset): Filter: severity
         disposition (PostFindingsEnumerateDisposition | Unset): Filter: disposition
         employee_id (str | Unset): Filter: employeeId
-        lineage_id (str | Unset): Filter: lineageId
         unsettled_only (bool | Unset): Filter: unsettledOnly
         status (str | Unset): Filter: status
         voyage_id (str | Unset): Filter: voyageId
@@ -267,7 +259,6 @@ async def asyncio(
             severity=severity,
             disposition=disposition,
             employee_id=employee_id,
-            lineage_id=lineage_id,
             unsettled_only=unsettled_only,
             status=status,
             voyage_id=voyage_id,

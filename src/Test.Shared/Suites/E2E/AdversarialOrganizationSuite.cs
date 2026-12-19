@@ -374,7 +374,7 @@ namespace Test.Shared.Suites.E2E
             return "";
         }
 
-        private static ScriptedCaptainScript Fail(string? scenario, string file, params object[] verifications)
+        internal static ScriptedCaptainScript Fail(string? scenario, string file, params object[] verifications)
         {
             return new ScriptedCaptainScript().Call(StageSubmissionTools.SubmitVerdict, new
             {

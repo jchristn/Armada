@@ -132,14 +132,52 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Lineage")
             {
                 Word = "lineage",
-                Routes = new List<string> { "POST /api/v1/lineages/enumerate", "GET /api/v1/lineages/{id}", "GET /api/v1/lineages/{id}/retrospective", "POST /api/v1/lineages/{id}/close" },
-                Tools = new List<string> { "get_lineage" },
-                SocketCommands = new List<string> { "close_lineage", "get_lineage_retrospective" },
+                Routes = new List<string> { "POST /api/v1/lineages/enumerate", "GET /api/v1/lineages/{id}", "GET /api/v1/lineages/{id}/retrospective", "GET /api/v1/lineages/{id}/summary", "GET /api/v1/lineages/{id}/timeline", "POST /api/v1/lineages/{id}/close" },
+                Tools = new List<string> { "get_lineage", "get_lineage_summary" },
+                SocketCommands = new List<string> { "close_lineage", "get_lineage_retrospective", "get_lineage_summary", "list_lineage_timeline" },
                 EntityTypes = new List<string> { "lineages" },
                 Commands = new List<string> { "lineage list", "lineage show", "lineage retro" },
                 Client = "LineagesClient",
                 Events = new List<string> { "lineage.changed" },
                 IdPrefix = "lin_"
+            },
+            new NameTableRow("Insight")
+            {
+                Word = "insights",
+                Routes = new List<string>
+                {
+                    "GET /api/v1/insights/attention",
+                    "GET /api/v1/insights/organization",
+                    "GET /api/v1/insights/people",
+                    "GET /api/v1/insights/feedback",
+                    "GET /api/v1/insights/escalations",
+                    "GET /api/v1/insights/guards",
+                    "GET /api/v1/insights/wakes",
+                    "GET /api/v1/insights/a2a",
+                    "GET /api/v1/insights/publishing",
+                    "GET /api/v1/insights/capacity",
+                    "GET /api/v1/insights/cost",
+                    "GET /api/v1/insights/definitions", "GET /api/v1/insights/status", "GET /api/v1/insights/{view}/export", "POST /api/v1/insights/rollup", "PUT /api/v1/insights/time-zone"
+                },
+                Tools = new List<string> { "get_insights", "get_attention_summary", "get_team_performance", "compare_revisions" },
+                SocketCommands = new List<string>
+                {
+                    "get_insights_attention",
+                    "get_insights_organization",
+                    "get_insights_people",
+                    "get_insights_feedback",
+                    "get_insights_escalations",
+                    "get_insights_guards",
+                    "get_insights_wakes",
+                    "get_insights_a2a",
+                    "get_insights_publishing",
+                    "get_insights_capacity",
+                    "get_insights_cost",
+                    "get_insights_definitions", "get_insights_status", "roll_up_insights", "set_insights_time_zone"
+                },
+                Commands = new List<string> { "insights attention", "insights organization", "insights people", "insights feedback", "insights escalations", "insights guards", "insights wakes", "insights a2a", "insights publishing", "insights capacity", "insights cost", "insights status", "insights rollup", "insights time-zone", "usage" },
+                Client = "InsightsClient",
+                IdPrefix = "rlp_"
             },
             new NameTableRow("Task")
             {

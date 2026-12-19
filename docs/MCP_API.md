@@ -7783,6 +7783,24 @@ Returns `{ "Error": "Model endpoint not found", "ErrorCode": "NotFound" }` if th
 
 ---
 
+### Insight tools
+
+How the organization does (2.0.0), from the same numbers as [INSIGHTS.md](INSIGHTS.md). An employee reads its own subtree, or the
+whole organization when it holds `ReadAcross`. Anything else is `NotFound`.
+
+| Tool | Arguments | Answer |
+|---|---|---|
+| `get_insights` | `view`; optional `table`, `range`, `from`, `to`, `bucket`, `executiveId`, `subtreeId`, `employeeId`, `duty`, `captainId`, `loginId`, `vesselId`, `limit` | The headline values of the view against the period before, one table, and the names of the others |
+| `get_attention_summary` | optional `range`, `subtreeId` | What the work took from people, with the open backlog |
+| `get_team_performance` | optional `employeeId` (the manager, default yourself), `range`, `limit` | Per direct report: first-pass rate, rework, findings received and upheld, wake yield, attention caused |
+| `compare_revisions` | `employeeId`, `revision`; optional `against` | The work under a revision against the work under the last one before it, with what can be told from it |
+| `get_lineage_summary` | `lineageId` | One lineage in numbers |
+
+Each cell is text, such as `9 of 11 (82%, 52 to 95)`, `3 of 4 (too few for a rate)` or `Unavailable: ...`. A table has 10 rows unless
+`limit` says otherwise, at most 50, and a note says how many were left out.
+
+---
+
 ### health_check_model_endpoints
 
 Probe all enabled model endpoints, deduplicated by base URL, and persist each endpoint's health status. Returns the number of distinct base URLs that were probed.

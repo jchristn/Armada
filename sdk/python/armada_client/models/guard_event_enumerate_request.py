@@ -18,7 +18,6 @@ T = TypeVar("T", bound="GuardEventEnumerateRequest")
 _WIRE_NAMES = camel_names(
     "Guard",
     "EmployeeId",
-    "LineageId",
     "RootLineageId",
     "FreezeId",
     "Order",
@@ -39,6 +38,7 @@ _WIRE_NAMES = camel_names(
     "WaitingGate",
     "MaxConcurrency",
     "LoginId",
+    "LineageId",
     "ConversationId",
     "UserId",
     "TenantId",
@@ -54,7 +54,6 @@ class GuardEventEnumerateRequest:
     Attributes:
         guard (GuardEnum | None | Unset):
         employee_id (None | str | Unset):
-        lineage_id (None | str | Unset):
         root_lineage_id (None | str | Unset):
         freeze_id (None | str | Unset):
         order (EnumerationOrderEnum | Unset):
@@ -75,6 +74,7 @@ class GuardEventEnumerateRequest:
         waiting_gate (MissionWaitGateEnum | None | Unset):
         max_concurrency (int | None | Unset):
         login_id (None | str | Unset):
+        lineage_id (None | str | Unset):
         conversation_id (None | str | Unset):
         user_id (None | str | Unset):
         tenant_id (None | str | Unset):
@@ -85,7 +85,6 @@ class GuardEventEnumerateRequest:
 
     guard: GuardEnum | None | Unset = UNSET
     employee_id: None | str | Unset = UNSET
-    lineage_id: None | str | Unset = UNSET
     root_lineage_id: None | str | Unset = UNSET
     freeze_id: None | str | Unset = UNSET
     order: EnumerationOrderEnum | Unset = UNSET
@@ -106,6 +105,7 @@ class GuardEventEnumerateRequest:
     waiting_gate: MissionWaitGateEnum | None | Unset = UNSET
     max_concurrency: int | None | Unset = UNSET
     login_id: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
     conversation_id: None | str | Unset = UNSET
     user_id: None | str | Unset = UNSET
     tenant_id: None | str | Unset = UNSET
@@ -128,12 +128,6 @@ class GuardEventEnumerateRequest:
             employee_id = UNSET
         else:
             employee_id = self.employee_id
-
-        lineage_id: None | str | Unset
-        if isinstance(self.lineage_id, Unset):
-            lineage_id = UNSET
-        else:
-            lineage_id = self.lineage_id
 
         root_lineage_id: None | str | Unset
         if isinstance(self.root_lineage_id, Unset):
@@ -263,6 +257,12 @@ class GuardEventEnumerateRequest:
         else:
             login_id = self.login_id
 
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
+
         conversation_id: None | str | Unset
         if isinstance(self.conversation_id, Unset):
             conversation_id = UNSET
@@ -306,8 +306,6 @@ class GuardEventEnumerateRequest:
             field_dict["Guard"] = guard
         if employee_id is not UNSET:
             field_dict["EmployeeId"] = employee_id
-        if lineage_id is not UNSET:
-            field_dict["LineageId"] = lineage_id
         if root_lineage_id is not UNSET:
             field_dict["RootLineageId"] = root_lineage_id
         if freeze_id is not UNSET:
@@ -348,6 +346,8 @@ class GuardEventEnumerateRequest:
             field_dict["MaxConcurrency"] = max_concurrency
         if login_id is not UNSET:
             field_dict["LoginId"] = login_id
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
         if conversation_id is not UNSET:
             field_dict["ConversationId"] = conversation_id
         if user_id is not UNSET:
@@ -392,15 +392,6 @@ class GuardEventEnumerateRequest:
             return cast(None | str | Unset, data)
 
         employee_id = _parse_employee_id(d.pop("EmployeeId", UNSET))
-
-        def _parse_lineage_id(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
 
         def _parse_root_lineage_id(data: object) -> None | str | Unset:
             if data is None:
@@ -620,6 +611,15 @@ class GuardEventEnumerateRequest:
 
         login_id = _parse_login_id(d.pop("LoginId", UNSET))
 
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
         def _parse_conversation_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -677,7 +677,6 @@ class GuardEventEnumerateRequest:
         guard_event_enumerate_request = cls(
             guard=guard,
             employee_id=employee_id,
-            lineage_id=lineage_id,
             root_lineage_id=root_lineage_id,
             freeze_id=freeze_id,
             order=order,
@@ -698,6 +697,7 @@ class GuardEventEnumerateRequest:
             waiting_gate=waiting_gate,
             max_concurrency=max_concurrency,
             login_id=login_id,
+            lineage_id=lineage_id,
             conversation_id=conversation_id,
             user_id=user_id,
             tenant_id=tenant_id,

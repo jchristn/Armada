@@ -68,5 +68,15 @@ namespace Armada.Core.Models
         /// Bytes in scratch workspaces at their last measure (AG-6.17); the entitlement is MaxScratchStorageBytes.
         /// </summary>
         public long ScratchStorageBytes { get; set; } = 0;
+
+        /// <summary>
+        /// Wakes of standing orders created in the range.
+        /// </summary>
+        public long WakesInRange { get; set; } = 0;
+
+        /// <summary>
+        /// Tasks from peers and tasks to remote agents created in the range.
+        /// </summary>
+        public long A2ATasksInRange { get; set; } = 0;
     }
 }

@@ -34,7 +34,7 @@ namespace Armada.Core.Database
             ArgumentNullException.ThrowIfNull(task);
             await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
             {
-                await _Sql.ExecuteAsync(conn, tx, "INSERT INTO agent_tasks (" + _Columns + ") VALUES (@id, @tenant, @kind, @state, @caller_kind, @caller_employee, @caller_user, @caller_conversation, @context, @title, @instructions, @vessel, @voyage, @mission, @conversation, @inbox, @turn, @parent, @hop, @depth, @result, @error, @request_key, @employee, @revision, @executive, @lineage, @objective, @duty, @trigger, @login, @created, @updated, @completed, @fan_out);", cmd =>
+                await _Sql.ExecuteAsync(conn, tx, "INSERT INTO agent_tasks (" + _Columns + ") VALUES (@id, @tenant, @kind, @state, @caller_kind, @caller_employee, @caller_user, @caller_conversation, @context, @title, @instructions, @vessel, @voyage, @mission, @conversation, @inbox, @turn, @parent, @hop, @depth, @result, @error, @request_key, @employee, @revision, @executive, @lineage, COALESCE(@objective, " + AttributionColumns.Objective("@lineage") + "), @duty, @trigger, @login, @created, @updated, @completed, @fan_out);", cmd =>
                 {
                     _Sql.Add(cmd, "@id", task.Id);
                     _Sql.Add(cmd, "@tenant", task.TenantId);

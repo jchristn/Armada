@@ -40,6 +40,11 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public ArmadaClient Person { get; }
 
+        /// <summary>
+        /// Runtime login of the captains added from now on, or null for the login of the host.
+        /// </summary>
+        public string? LoginId { get; set; } = null;
+
         private ScriptedAdmiral(InProcessArmadaServer server, IsolatedTestDatabase database, string dataDirectory)
         {
             Server = server;
@@ -83,7 +88,7 @@ namespace Test.Shared.Infrastructure
         /// <returns>The captain.</returns>
         public async Task<Captain> AddCaptainAsync(string name)
         {
-            return (await Person.Captains.CreateAsync(new Captain { Name = name, Runtime = AgentRuntimeEnum.ClaudeCode }).ConfigureAwait(false))!;
+            return (await Person.Captains.CreateAsync(new Captain { Name = name, Runtime = AgentRuntimeEnum.ClaudeCode, LoginId = LoginId }).ConfigureAwait(false))!;
         }
 
         /// <summary>

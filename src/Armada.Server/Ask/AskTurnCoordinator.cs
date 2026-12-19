@@ -450,7 +450,6 @@ namespace Armada.Server.Ask
                 options.TenantId = conversation.TenantId;
                 options.UserId = conversation.UserId;
                 options.EmployeeId = handle.Turn.EmployeeId;
-                options.LineageId = handle.Turn.LineageId;
                 options.TimeoutMs = limits.NarrationTimeoutSeconds * 1000;
                 options.Display = HarborLaunchDisplayBuilder.ForAskTurn(conversation.Id, null, captain);
 
@@ -462,6 +461,8 @@ namespace Armada.Server.Ask
                     await WaitForAdmissionAsync(handle, admission.Token).ConfigureAwait(false);
                 }
 
+                // Known once the turn is stored: that places it in its lineage.
+                options.LineageId = handle.Turn.LineageId;
                 options.McpSessionToken = await MintTokenAsync(handle, TimeSpan.FromSeconds(limits.NarrationTimeoutSeconds + 60)).ConfigureAwait(false);
                 using (CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(token))
                 {

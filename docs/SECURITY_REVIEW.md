@@ -817,6 +817,11 @@ advertised tool by `E2E.McpTenantIsolation`; `status` is tenant-scoped like `GET
 | `preview_freeze` | Freeze:Read | Authenticated | as `freeze` | - |
 | `unfreeze` | Freeze:Update | Authenticated | a person who is an admin of the tenant; refused in runs and conversations | - |
 | `get_lineage` | Lineage:Read | Authenticated | caller tenant; a person sees the lineages that run for them | - |
+| `get_insights` | Insight:Read | Authenticated | caller tenant; `InsightsAccess`: an employee its own subtree, a person the organizations they may talk to | - |
+| `get_attention_summary` | Insight:Read | Authenticated | caller tenant; `InsightsAccess`: an employee its own subtree, a person the organizations they may talk to | - |
+| `get_team_performance` | Insight:Read | Authenticated | caller tenant; `InsightsAccess`: an employee its own subtree, a person the organizations they may talk to | - |
+| `compare_revisions` | Insight:Read | Authenticated | caller tenant; `InsightsAccess`: an employee its own subtree, a person the organizations they may talk to | - |
+| `get_lineage_summary` | Lineage:Read | Authenticated | caller tenant; `InsightsAccess`: an employee its own subtree, a person the organizations they may talk to | - |
 | `get_employee` | Employee:Read | Authenticated | caller tenant/user | F-25 Fixed |
 | `get_employee_track_record` | Employee:Read | Authenticated | caller tenant/user | - |
 | `get_organization_tree` | Employee:Read | Authenticated | caller tenant/user | - |

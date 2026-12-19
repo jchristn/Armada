@@ -689,6 +689,7 @@ namespace Armada.Core.Services
                 RequestedByUserId = order.RequestedByUserId,
                 RevisionId = whose.RevisionId,
                 ExecutiveId = whose.ExecutiveId,
+                Duty = DutyEnum.General,
                 TriggerKind = whose.TriggerKind!.Value,
                 IntervalMinutes = intervalMinutes,
                 CreatedUtc = now,

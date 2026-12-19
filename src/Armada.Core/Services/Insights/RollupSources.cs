@@ -13,6 +13,9 @@ namespace Armada.Core.Services.Insights
         // The rows of one finished stage belong to the reviewed attempt: the last one that ended before the review.
         private const string _ReviewedAttempt = "stage_outcomes j JOIN stage_outcomes x ON x.id = (SELECT r.id FROM stage_outcomes r WHERE r.mission_id = j.reviewed_mission_id AND r.created_utc <= j.created_utc AND r.id <> j.id ORDER BY r.attempt DESC, r.id DESC LIMIT 1)";
 
+        // A task that crossed the boundary of the tenant: from a peer, or to a remote agent.
+        internal const string RemoteTask = "(x.caller_kind = 'Peer' OR x.remote_task_id IS NOT NULL)";
+
         // Only the first review of a work item says whether it passed with no rework.
         private const string _FirstVerdict = "j.is_evaluation = {0} AND COALESCE(j.judge_verdict, '') NOT IN ('', 'None') AND NOT EXISTS (SELECT 1 FROM stage_outcomes e WHERE e.reviewed_mission_id = j.reviewed_mission_id AND COALESCE(e.judge_verdict, '') NOT IN ('', 'None') AND (e.created_utc < j.created_utc OR (e.created_utc = j.created_utc AND e.id < j.id)))";
 
@@ -71,7 +74,7 @@ namespace Armada.Core.Services.Insights
                 new RollupSource(InsightMeasures.HarnessApprovals, "attention_events x LEFT JOIN missions m ON m.id = x.mission_id", "x.created_utc") { Duty = "m.duty", Captain = "m.captain_id", Vessel = "m.vessel_id", Breakdown = "x.item_kind", Where = "x.counts_as_attention = 0" },
                 new RollupSource(InsightMeasures.Consults, "consults x", "x.created_utc") { Duty = "x.duty", Login = "x.login_id", Revision = "x.revision_id", Breakdown = "x.state" },
                 new RollupSource(InsightMeasures.Messages, "agent_messages x", "x.created_utc") { Duty = "x.duty", Login = "x.login_id", Revision = "x.revision_id" },
-                new RollupSource(InsightMeasures.RemoteTasks, "agent_tasks x", "x.created_utc") { Duty = "x.duty", Login = "x.login_id", Vessel = "x.vessel_id", Revision = "x.revision_id", Breakdown = "CASE WHEN x.remote_task_id IS NULL THEN 'Inbound:' ELSE 'Outbound:' END || x.state", Where = "(x.caller_kind = 'Peer' OR x.remote_task_id IS NOT NULL)" },
+                new RollupSource(InsightMeasures.RemoteTasks, "agent_tasks x", "x.created_utc") { Duty = "x.duty", Login = "x.login_id", Vessel = "x.vessel_id", Revision = "x.revision_id", Breakdown = "CASE WHEN x.remote_task_id IS NULL THEN 'Inbound:' ELSE 'Outbound:' END || x.state", Where = RemoteTask },
                 new RollupSource(InsightMeasures.Retunes, "employee_revisions x", "x.created_utc") { Executive = null, Revision = "x.id", Breakdown = "x.origin", Where = "x.revision_number > 1" },
                 new RollupSource(InsightMeasures.Trials, "retune_trials x", "x.finished_utc") { Revision = "x.revision_id", Breakdown = "COALESCE(x.outcome, 'Inconclusive')" },
                 new RollupSource(InsightMeasures.PublishIntents, "publish_intents x", "x.created_utc") { Executive = null, Vessel = "x.vessel_id", Breakdown = "x.state" },

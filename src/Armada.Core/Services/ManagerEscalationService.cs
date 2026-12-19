@@ -196,7 +196,7 @@ namespace Armada.Core.Services
                 ExecutiveId = executiveId,
                 LineageId = lineageId,
                 ObjectiveId = lineage?.RootKind == LineageRootKindEnum.Objective ? lineage.RootReference : null,
-                Duty = mission?.Duty,
+                Duty = mission?.Duty ?? DutyEnum.General,
                 TriggerKind = WorkTriggerKindEnum.Employee,
                 CreatedUtc = now,
                 LastUpdateUtc = now

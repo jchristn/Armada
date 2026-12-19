@@ -560,6 +560,7 @@ if TYPE_CHECKING:
     from .enumeration_result_of_incident import EnumerationResultOfIncident
     from .enumeration_result_of_job import EnumerationResultOfJob
     from .enumeration_result_of_lineage import EnumerationResultOfLineage
+    from .enumeration_result_of_lineage_timeline_entry import EnumerationResultOfLineageTimelineEntry
     from .enumeration_result_of_manifest_apply import EnumerationResultOfManifestApply
     from .enumeration_result_of_memory import EnumerationResultOfMemory
     from .enumeration_result_of_merge_entry import EnumerationResultOfMergeEntry
@@ -863,6 +864,28 @@ if TYPE_CHECKING:
     from .inference_options import InferenceOptions
     from .inference_options_input import InferenceOptionsInput
     from .inference_streaming_mode_enum import InferenceStreamingModeEnum
+    from .insight_bucket_enum import InsightBucketEnum
+    from .insight_comparison import InsightComparison
+    from .insight_definition import InsightDefinition
+    from .insight_dimension_enum import InsightDimensionEnum
+    from .insight_kind_enum import InsightKindEnum
+    from .insight_period import InsightPeriod
+    from .insight_row import InsightRow
+    from .insight_row_values import InsightRowValues
+    from .insight_scope import InsightScope
+    from .insight_scope_kind_enum import InsightScopeKindEnum
+    from .insight_table import InsightTable
+    from .insight_unit_enum import InsightUnitEnum
+    from .insight_value import InsightValue
+    from .insight_verdict_enum import InsightVerdictEnum
+    from .insight_view_enum import InsightViewEnum
+    from .insights_report import InsightsReport
+    from .insights_report_values import InsightsReportValues
+    from .insights_rollup_request import InsightsRollupRequest
+    from .insights_rollup_result import InsightsRollupResult
+    from .insights_rollup_status import InsightsRollupStatus
+    from .insights_rollup_table import InsightsRollupTable
+    from .insights_time_zone_request import InsightsTimeZoneRequest
     from .job import Job
     from .job_kind_enum import JobKindEnum
     from .job_query import JobQuery
@@ -881,10 +904,14 @@ if TYPE_CHECKING:
     from .lineage_detail import LineageDetail
     from .lineage_enumerate_request import LineageEnumerateRequest
     from .lineage_mission import LineageMission
+    from .lineage_outcome_enum import LineageOutcomeEnum
     from .lineage_person import LineagePerson
     from .lineage_retrospective import LineageRetrospective
     from .lineage_root_kind_enum import LineageRootKindEnum
     from .lineage_state_enum import LineageStateEnum
+    from .lineage_summary import LineageSummary
+    from .lineage_timeline_entry import LineageTimelineEntry
+    from .lineage_timeline_kind_enum import LineageTimelineKindEnum
     from .lineage_totals import LineageTotals
     from .manifest_apply import ManifestApply
     from .manifest_apply_request import ManifestApplyRequest
@@ -1413,6 +1440,7 @@ if TYPE_CHECKING:
     from .reviewer_battery_result import ReviewerBatteryResult
     from .reviewer_battery_run import ReviewerBatteryRun
     from .reviewer_detection import ReviewerDetection
+    from .revision_effect import RevisionEffect
     from .routing_chooser_enum import RoutingChooserEnum
     from .routing_data_settings import RoutingDataSettings
     from .routing_data_settings_input import RoutingDataSettingsInput
@@ -2407,6 +2435,7 @@ _MODULES = {
     "EnumerationResultOfIncident": ".enumeration_result_of_incident",
     "EnumerationResultOfJob": ".enumeration_result_of_job",
     "EnumerationResultOfLineage": ".enumeration_result_of_lineage",
+    "EnumerationResultOfLineageTimelineEntry": ".enumeration_result_of_lineage_timeline_entry",
     "EnumerationResultOfManifestApply": ".enumeration_result_of_manifest_apply",
     "EnumerationResultOfMemory": ".enumeration_result_of_memory",
     "EnumerationResultOfMergeEntry": ".enumeration_result_of_merge_entry",
@@ -2710,6 +2739,28 @@ _MODULES = {
     "InferenceOptions": ".inference_options",
     "InferenceOptionsInput": ".inference_options_input",
     "InferenceStreamingModeEnum": ".inference_streaming_mode_enum",
+    "InsightBucketEnum": ".insight_bucket_enum",
+    "InsightComparison": ".insight_comparison",
+    "InsightDefinition": ".insight_definition",
+    "InsightDimensionEnum": ".insight_dimension_enum",
+    "InsightKindEnum": ".insight_kind_enum",
+    "InsightPeriod": ".insight_period",
+    "InsightRow": ".insight_row",
+    "InsightRowValues": ".insight_row_values",
+    "InsightScope": ".insight_scope",
+    "InsightScopeKindEnum": ".insight_scope_kind_enum",
+    "InsightTable": ".insight_table",
+    "InsightUnitEnum": ".insight_unit_enum",
+    "InsightValue": ".insight_value",
+    "InsightVerdictEnum": ".insight_verdict_enum",
+    "InsightViewEnum": ".insight_view_enum",
+    "InsightsReport": ".insights_report",
+    "InsightsReportValues": ".insights_report_values",
+    "InsightsRollupRequest": ".insights_rollup_request",
+    "InsightsRollupResult": ".insights_rollup_result",
+    "InsightsRollupStatus": ".insights_rollup_status",
+    "InsightsRollupTable": ".insights_rollup_table",
+    "InsightsTimeZoneRequest": ".insights_time_zone_request",
     "Job": ".job",
     "JobKindEnum": ".job_kind_enum",
     "JobQuery": ".job_query",
@@ -2728,10 +2779,14 @@ _MODULES = {
     "LineageDetail": ".lineage_detail",
     "LineageEnumerateRequest": ".lineage_enumerate_request",
     "LineageMission": ".lineage_mission",
+    "LineageOutcomeEnum": ".lineage_outcome_enum",
     "LineagePerson": ".lineage_person",
     "LineageRetrospective": ".lineage_retrospective",
     "LineageRootKindEnum": ".lineage_root_kind_enum",
     "LineageStateEnum": ".lineage_state_enum",
+    "LineageSummary": ".lineage_summary",
+    "LineageTimelineEntry": ".lineage_timeline_entry",
+    "LineageTimelineKindEnum": ".lineage_timeline_kind_enum",
     "LineageTotals": ".lineage_totals",
     "ManifestApply": ".manifest_apply",
     "ManifestApplyRequest": ".manifest_apply_request",
@@ -3250,6 +3305,7 @@ _MODULES = {
     "ReviewerBatteryResult": ".reviewer_battery_result",
     "ReviewerBatteryRun": ".reviewer_battery_run",
     "ReviewerDetection": ".reviewer_detection",
+    "RevisionEffect": ".revision_effect",
     "RoutingChooserEnum": ".routing_chooser_enum",
     "RoutingDataSettings": ".routing_data_settings",
     "RoutingDataSettingsInput": ".routing_data_settings_input",
@@ -4243,6 +4299,7 @@ __all__ = (
     "EnumerationResultOfIncident",
     "EnumerationResultOfJob",
     "EnumerationResultOfLineage",
+    "EnumerationResultOfLineageTimelineEntry",
     "EnumerationResultOfManifestApply",
     "EnumerationResultOfMemory",
     "EnumerationResultOfMergeEntry",
@@ -4546,6 +4603,28 @@ __all__ = (
     "InferenceOptions",
     "InferenceOptionsInput",
     "InferenceStreamingModeEnum",
+    "InsightBucketEnum",
+    "InsightComparison",
+    "InsightDefinition",
+    "InsightDimensionEnum",
+    "InsightKindEnum",
+    "InsightPeriod",
+    "InsightRow",
+    "InsightRowValues",
+    "InsightScope",
+    "InsightScopeKindEnum",
+    "InsightsReport",
+    "InsightsReportValues",
+    "InsightsRollupRequest",
+    "InsightsRollupResult",
+    "InsightsRollupStatus",
+    "InsightsRollupTable",
+    "InsightsTimeZoneRequest",
+    "InsightTable",
+    "InsightUnitEnum",
+    "InsightValue",
+    "InsightVerdictEnum",
+    "InsightViewEnum",
     "Job",
     "JobKindEnum",
     "JobQuery",
@@ -4564,10 +4643,14 @@ __all__ = (
     "LineageDetail",
     "LineageEnumerateRequest",
     "LineageMission",
+    "LineageOutcomeEnum",
     "LineagePerson",
     "LineageRetrospective",
     "LineageRootKindEnum",
     "LineageStateEnum",
+    "LineageSummary",
+    "LineageTimelineEntry",
+    "LineageTimelineKindEnum",
     "LineageTotals",
     "ManifestApply",
     "ManifestApplyRequest",
@@ -5086,6 +5169,7 @@ __all__ = (
     "ReviewerBatteryResult",
     "ReviewerBatteryRun",
     "ReviewerDetection",
+    "RevisionEffect",
     "RoutingChooserEnum",
     "RoutingDataSettings",
     "RoutingDataSettingsInput",

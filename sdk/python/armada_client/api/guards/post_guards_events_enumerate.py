@@ -21,7 +21,6 @@ def _get_kwargs(
     continuation_token: str | Unset = UNSET,
     guard: PostGuardsEventsEnumerateGuard | Unset = UNSET,
     employee_id: str | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     root_lineage_id: str | Unset = UNSET,
     freeze_id: str | Unset = UNSET,
     order: PostGuardsEventsEnumerateOrder | Unset = UNSET,
@@ -45,8 +44,6 @@ def _get_kwargs(
     params["guard"] = json_guard
 
     params["employeeId"] = employee_id
-
-    params["lineageId"] = lineage_id
 
     params["rootLineageId"] = root_lineage_id
 
@@ -103,7 +100,6 @@ def sync(
     continuation_token: str | Unset = UNSET,
     guard: PostGuardsEventsEnumerateGuard | Unset = UNSET,
     employee_id: str | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     root_lineage_id: str | Unset = UNSET,
     freeze_id: str | Unset = UNSET,
     order: PostGuardsEventsEnumerateOrder | Unset = UNSET,
@@ -124,7 +120,6 @@ def sync(
             after it. Keep every filter and the order the same
         guard (PostGuardsEventsEnumerateGuard | Unset): Filter: guard
         employee_id (str | Unset): Filter: employeeId
-        lineage_id (str | Unset): Filter: lineageId
         root_lineage_id (str | Unset): Filter: rootLineageId
         freeze_id (str | Unset): Filter: freezeId
         order (PostGuardsEventsEnumerateOrder | Unset): CreatedDescending (default) or
@@ -144,7 +139,6 @@ def sync(
             continuation_token=continuation_token,
             guard=guard,
             employee_id=employee_id,
-            lineage_id=lineage_id,
             root_lineage_id=root_lineage_id,
             freeze_id=freeze_id,
             order=order,
@@ -164,7 +158,6 @@ async def asyncio(
     continuation_token: str | Unset = UNSET,
     guard: PostGuardsEventsEnumerateGuard | Unset = UNSET,
     employee_id: str | Unset = UNSET,
-    lineage_id: str | Unset = UNSET,
     root_lineage_id: str | Unset = UNSET,
     freeze_id: str | Unset = UNSET,
     order: PostGuardsEventsEnumerateOrder | Unset = UNSET,
@@ -185,7 +178,6 @@ async def asyncio(
             after it. Keep every filter and the order the same
         guard (PostGuardsEventsEnumerateGuard | Unset): Filter: guard
         employee_id (str | Unset): Filter: employeeId
-        lineage_id (str | Unset): Filter: lineageId
         root_lineage_id (str | Unset): Filter: rootLineageId
         freeze_id (str | Unset): Filter: freezeId
         order (PostGuardsEventsEnumerateOrder | Unset): CreatedDescending (default) or
@@ -205,7 +197,6 @@ async def asyncio(
             continuation_token=continuation_token,
             guard=guard,
             employee_id=employee_id,
-            lineage_id=lineage_id,
             root_lineage_id=root_lineage_id,
             freeze_id=freeze_id,
             order=order,

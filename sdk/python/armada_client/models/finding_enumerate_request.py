@@ -22,7 +22,6 @@ _WIRE_NAMES = camel_names(
     "Severity",
     "Disposition",
     "EmployeeId",
-    "LineageId",
     "UnsettledOnly",
     "Order",
     "CreatedAfter",
@@ -42,6 +41,7 @@ _WIRE_NAMES = camel_names(
     "WaitingGate",
     "MaxConcurrency",
     "LoginId",
+    "LineageId",
     "ConversationId",
     "UserId",
     "TenantId",
@@ -59,7 +59,6 @@ class FindingEnumerateRequest:
         severity (HandoffFindingSeverityEnum | None | Unset):
         disposition (FindingDispositionEnum | None | Unset):
         employee_id (None | str | Unset):
-        lineage_id (None | str | Unset):
         unsettled_only (bool | Unset):
         order (EnumerationOrderEnum | Unset):
         created_after (datetime.datetime | None | Unset):
@@ -79,6 +78,7 @@ class FindingEnumerateRequest:
         waiting_gate (MissionWaitGateEnum | None | Unset):
         max_concurrency (int | None | Unset):
         login_id (None | str | Unset):
+        lineage_id (None | str | Unset):
         conversation_id (None | str | Unset):
         user_id (None | str | Unset):
         tenant_id (None | str | Unset):
@@ -91,7 +91,6 @@ class FindingEnumerateRequest:
     severity: HandoffFindingSeverityEnum | None | Unset = UNSET
     disposition: FindingDispositionEnum | None | Unset = UNSET
     employee_id: None | str | Unset = UNSET
-    lineage_id: None | str | Unset = UNSET
     unsettled_only: bool | Unset = UNSET
     order: EnumerationOrderEnum | Unset = UNSET
     created_after: datetime.datetime | None | Unset = UNSET
@@ -111,6 +110,7 @@ class FindingEnumerateRequest:
     waiting_gate: MissionWaitGateEnum | None | Unset = UNSET
     max_concurrency: int | None | Unset = UNSET
     login_id: None | str | Unset = UNSET
+    lineage_id: None | str | Unset = UNSET
     conversation_id: None | str | Unset = UNSET
     user_id: None | str | Unset = UNSET
     tenant_id: None | str | Unset = UNSET
@@ -149,12 +149,6 @@ class FindingEnumerateRequest:
             employee_id = UNSET
         else:
             employee_id = self.employee_id
-
-        lineage_id: None | str | Unset
-        if isinstance(self.lineage_id, Unset):
-            lineage_id = UNSET
-        else:
-            lineage_id = self.lineage_id
 
         unsettled_only = self.unsettled_only
 
@@ -274,6 +268,12 @@ class FindingEnumerateRequest:
         else:
             login_id = self.login_id
 
+        lineage_id: None | str | Unset
+        if isinstance(self.lineage_id, Unset):
+            lineage_id = UNSET
+        else:
+            lineage_id = self.lineage_id
+
         conversation_id: None | str | Unset
         if isinstance(self.conversation_id, Unset):
             conversation_id = UNSET
@@ -321,8 +321,6 @@ class FindingEnumerateRequest:
             field_dict["Disposition"] = disposition
         if employee_id is not UNSET:
             field_dict["EmployeeId"] = employee_id
-        if lineage_id is not UNSET:
-            field_dict["LineageId"] = lineage_id
         if unsettled_only is not UNSET:
             field_dict["UnsettledOnly"] = unsettled_only
         if order is not UNSET:
@@ -361,6 +359,8 @@ class FindingEnumerateRequest:
             field_dict["MaxConcurrency"] = max_concurrency
         if login_id is not UNSET:
             field_dict["LoginId"] = login_id
+        if lineage_id is not UNSET:
+            field_dict["LineageId"] = lineage_id
         if conversation_id is not UNSET:
             field_dict["ConversationId"] = conversation_id
         if user_id is not UNSET:
@@ -439,15 +439,6 @@ class FindingEnumerateRequest:
             return cast(None | str | Unset, data)
 
         employee_id = _parse_employee_id(d.pop("EmployeeId", UNSET))
-
-        def _parse_lineage_id(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
 
         unsettled_only = d.pop("UnsettledOnly", UNSET)
 
@@ -651,6 +642,15 @@ class FindingEnumerateRequest:
 
         login_id = _parse_login_id(d.pop("LoginId", UNSET))
 
+        def _parse_lineage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
         def _parse_conversation_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -710,7 +710,6 @@ class FindingEnumerateRequest:
             severity=severity,
             disposition=disposition,
             employee_id=employee_id,
-            lineage_id=lineage_id,
             unsettled_only=unsettled_only,
             order=order,
             created_after=created_after,
@@ -730,6 +729,7 @@ class FindingEnumerateRequest:
             waiting_gate=waiting_gate,
             max_concurrency=max_concurrency,
             login_id=login_id,
+            lineage_id=lineage_id,
             conversation_id=conversation_id,
             user_id=user_id,
             tenant_id=tenant_id,

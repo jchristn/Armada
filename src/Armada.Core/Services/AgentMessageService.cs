@@ -321,6 +321,7 @@ namespace Armada.Core.Services
                 RevisionId = sender?.CurrentRevisionId,
                 ExecutiveId = root?.Id,
                 LineageId = lineageId,
+                Duty = sender == null ? null : await DutyOfAsync(caller, token).ConfigureAwait(false),
                 TriggerKind = sender == null ? WorkTriggerKindEnum.Person : WorkTriggerKindEnum.Employee
             };
             if (!await _Database.AgentMessages.AppendAsync(message, token).ConfigureAwait(false)) throw Closed(thread);
@@ -329,6 +330,13 @@ namespace Armada.Core.Services
             await DeliverAsync(message, token).ConfigureAwait(false);
             if (sender != null) await CountExchangesAsync(message, sender, employees, token).ConfigureAwait(false);
             return message;
+        }
+
+        // The duty of the mission that writes, or that of a turn.
+        private async Task<DutyEnum> DutyOfAsync(AuthContext caller, CancellationToken token)
+        {
+            Mission? mission = String.IsNullOrEmpty(caller.MissionId) ? null : await _Database.Missions.ReadAsync(caller.MissionId, token).ConfigureAwait(false);
+            return mission == null ? DutyEnum.General : DutyResolver.Of(mission);
         }
 
         // Every message of a person in a thread belongs to one lineage, as long as it is open.

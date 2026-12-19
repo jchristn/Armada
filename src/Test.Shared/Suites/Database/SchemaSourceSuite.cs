@@ -154,7 +154,8 @@ namespace Test.Shared.Suites.Database
             OrgDailyRollupsSchema.Definition,
             LineageSummariesSchema.Definition,
             TenantTimeZoneSchema.Definition,
-            InsightsIndexesSchema.Definition
+            InsightsIndexesSchema.Definition,
+            AttributionBackfillSchema.Definition
         };
 
         /// <summary>

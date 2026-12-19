@@ -2915,6 +2915,158 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/employees/{id}/revisions/{number}/effect",
+   "summary": "Compare a revision with the one before it",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/insights/a2a",
+   "summary": "Tasks to and from other teams",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/insights/attention",
+   "summary": "What the work took from people",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/insights/capacity",
+   "summary": "Seats, allowance and waiting",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/insights/cost",
+   "summary": "Tokens and their API-equivalent cost",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/insights/definitions",
+   "summary": "List the Insights definitions",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/insights/escalations",
+   "summary": "Questions that went up",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/insights/feedback",
+   "summary": "Findings and what became of them",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/insights/guards",
+   "summary": "Guards that stopped work",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/insights/organization",
+   "summary": "How the organizations do",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/insights/people",
+   "summary": "A scorecard per employee",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/insights/publishing",
+   "summary": "Releases and what followed",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/insights/rollup",
+   "summary": "Roll up days again",
+   "tag": "Insights",
+   "requestType": "InsightsRollupRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/insights/status",
+   "summary": "Get the state of the rollups",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/insights/time-zone",
+   "summary": "Set the time zone of Insights",
+   "tag": "Insights",
+   "requestType": "InsightsTimeZoneRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/insights/wakes",
+   "summary": "Wakes of standing orders",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/insights/{view}/export",
+   "summary": "Export a view of Insights",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/lineages/{id}/summary",
+   "summary": "Get the summary of a lineage",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/lineages/{id}/timeline",
+   "summary": "List the timeline of a lineage",
+   "tag": "Insights",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/jobs",
    "summary": "List one page of background jobs",
    "tag": "Jobs",

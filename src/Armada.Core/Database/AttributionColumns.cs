@@ -86,7 +86,7 @@ namespace Armada.Core.Database
         /// <param name="lineageFallback">SQL for the lineage when neither the record nor its mission has one, or null.</param>
         internal static string Values(IReadOnlyList<string> columns, string? lineageFallback = null)
         {
-            return String.Concat(columns.Select(c => ", COALESCE(@attr_" + c + ", " + Lookup(c) + (c == "lineage_id" && lineageFallback != null ? lineageFallback + ", " : String.Empty) + "@ctx_" + c + ")"));
+            return String.Concat(columns.Select(c => ", COALESCE(@attr_" + c + ", " + Lookup(c) + (c == "lineage_id" && lineageFallback != null ? lineageFallback + ", " : String.Empty) + "@ctx_" + c + Fallback(c, lineageFallback == null ? "@who_lineage" : "COALESCE(@who_lineage, " + lineageFallback + ")") + ")"));
         }
 
         /// <summary>
@@ -97,6 +97,10 @@ namespace Armada.Core.Database
             AddText(command, "@attr_mission", missionId);
             AddText(command, "@attr_captain", captainId);
             WorkAttribution? context = WorkContext.Current;
+            AddText(command, "@who_employee", record.EmployeeId ?? context?.EmployeeId);
+            AddText(command, "@who_lineage", record.LineageId ?? context?.LineageId);
+            AddText(command, "@who_mission", context?.MissionId);
+            AddText(command, "@who_turn", context?.TurnId);
             foreach (string column in columns)
             {
                 AddText(command, "@attr_" + column, ValueOf(record, column));
@@ -128,17 +132,46 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
-        /// Adds to the insert of a mission a statement that writes who started it, when the current flow says so. A mission
-        /// without it was started by a person.
+        /// Adds to the insert of a mission a statement that writes what started it, for which organization and for which
+        /// objective. The current flow says so for a caller's own dispatch. A mission that Armada derives (a rework, the next
+        /// stage, a rescue) starts outside such a flow and takes it from the work it continues, else from its lineage.
         /// </summary>
         internal static void StampMission(DbCommand command)
         {
             WorkAttribution? context = WorkContext.Current;
-            if (context == null || (context.ExecutiveId == null && context.ObjectiveId == null && context.TriggerKind == null)) return;
-            command.CommandText += " UPDATE missions SET executive_id = @ctx_executive_id, objective_id = @ctx_objective_id, trigger_kind = @ctx_trigger_kind WHERE id = @id;";
-            AddText(command, "@ctx_executive_id", context.ExecutiveId);
-            AddText(command, "@ctx_objective_id", context.ObjectiveId);
-            AddText(command, "@ctx_trigger_kind", context.TriggerKind?.ToString());
+            command.CommandText += " UPDATE missions SET executive_id = COALESCE(@ctx_executive_id, " + Executive("@employee_id", "@requested_by_employee_id", "@lineage_id") + "), objective_id = COALESCE(@ctx_objective_id, " + Objective("@lineage_id")
+                + "), trigger_kind = COALESCE(@ctx_trigger_kind, (SELECT p.trigger_kind FROM missions p WHERE p.id = @parent_mission_id), (SELECT p.trigger_kind FROM missions p WHERE p.id = @rescue_of_mission_id), "
+                + "(SELECT p.trigger_kind FROM missions p WHERE p.voyage_id = @voyage_id AND p.trigger_kind IS NOT NULL ORDER BY p.created_utc, p.id LIMIT 1), " + StartedBy("@lineage_id") + ") WHERE id = @id;";
+            AddText(command, "@ctx_executive_id", context?.ExecutiveId);
+            AddText(command, "@ctx_objective_id", context?.ObjectiveId);
+            AddText(command, "@ctx_trigger_kind", context?.TriggerKind?.ToString());
+        }
+
+        /// <summary>
+        /// SQL for the root of an organization: of the tree the employee stands in, else of the one that asked for the work, else
+        /// of the one its lineage started in. Null is work with no organization. A built-in employee stands in no tree.
+        /// </summary>
+        internal static string Executive(string employee, string? requester, string lineage)
+        {
+            return "(WITH RECURSIVE up(id, parent, steps) AS (SELECT w.id, w.parent_employee_id, 0 FROM employees w WHERE w.id = COALESCE((SELECT e.id FROM employees e WHERE e.id = " + employee
+                + " AND (e.parent_employee_id IS NOT NULL OR e.has_office = 1)), " + (requester == null ? "" : "(SELECT e.id FROM employees e WHERE e.id = " + requester + "), ") + "(SELECT l.root_employee_id FROM lineages l WHERE l.id = " + lineage
+                + ")) UNION ALL SELECT m.id, m.parent_employee_id, up.steps + 1 FROM employees m JOIN up ON m.id = up.parent WHERE up.steps < 64) SELECT up.id FROM up WHERE up.parent IS NULL LIMIT 1)";
+        }
+
+        /// <summary>
+        /// SQL for the objective a lineage works for.
+        /// </summary>
+        internal static string Objective(string lineage)
+        {
+            return "(SELECT l.root_reference FROM lineages l WHERE l.id = " + lineage + " AND l.root_kind = 'Objective')";
+        }
+
+        /// <summary>
+        /// SQL for what started a lineage, as <see cref="EmployeeAttribution.TriggerOf"/> has it.
+        /// </summary>
+        internal static string StartedBy(string lineage)
+        {
+            return "(SELECT CASE l.root_kind WHEN 'Schedule' THEN 'StandingOrder' WHEN 'Trigger' THEN 'Event' WHEN 'Peer' THEN 'RemoteTask' ELSE 'Person' END FROM lineages l WHERE l.id = " + lineage + ")";
         }
 
         #endregion
@@ -149,7 +182,23 @@ namespace Armada.Core.Database
         {
             if (column == TriggerColumn) return "(SELECT COALESCE(trigger_kind, 'Person') FROM missions WHERE id = @attr_mission), ";
             if (column == "login_id") return "(SELECT login_id FROM captains WHERE id = @attr_captain), ";
+            // A revision is fixed when the mission launches. Before that it is the one its employee has now.
+            if (column == "revision_id") return "(SELECT COALESCE(m.revision_id, e.current_revision_id) FROM missions m LEFT JOIN employees e ON e.id = m.employee_id WHERE m.id = @attr_mission), ";
             return OnMission.Contains(column) ? "(SELECT " + column + " FROM missions WHERE id = @attr_mission), " : String.Empty;
+        }
+
+        // What the employee and the lineage of a row still say when neither the row, its mission nor the flow does.
+        private static string Fallback(string column, string lineage)
+        {
+            switch (column)
+            {
+                case "revision_id": return ", (SELECT revision_id FROM missions WHERE id = @who_mission), (SELECT current_revision_id FROM employees WHERE id = @who_employee)";
+                case "executive_id": return ", " + Executive("@who_employee", null, lineage);
+                case "objective_id": return ", " + Objective(lineage);
+                case "duty": return ", (SELECT duty FROM missions WHERE id = @who_mission)";
+                case "login_id": return ", (SELECT c.login_id FROM missions m JOIN captains c ON c.id = m.captain_id WHERE m.id = @who_mission), (SELECT c.login_id FROM turns t JOIN captains c ON c.id = t.captain_id WHERE t.id = @who_turn)";
+                default: return String.Empty;
+            }
         }
 
         private static string? ValueOf(IAttributedRecord record, string column)

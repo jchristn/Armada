@@ -174,6 +174,7 @@ namespace Armada.Server
             Lineage? lineage = String.IsNullOrEmpty(options.LineageId) ? null : await _Database.Lineages.ReadAsync(options.LineageId, token).ConfigureAwait(false);
             WorkAttribution attribution = await EmployeeAttribution.OfAsync(_Database, employee, EmployeeAttribution.TriggerOf(lineage?.RootKind), lineage?.Id, token).ConfigureAwait(false);
             attribution.LoginId = captain.LoginId;
+            attribution.ObjectiveId = lineage?.RootKind == LineageRootKindEnum.Objective ? lineage.RootReference : null;
             attribution.Duty = employee == null ? null : DutyEnum.General;
 
             // A consult costs the lineage and the organization that asked, not the ones of the employee that answers.
@@ -182,6 +183,7 @@ namespace Armada.Server
             attribution.RevisionId = consult.RevisionId;
             attribution.ExecutiveId = consult.ExecutiveId;
             attribution.LineageId = consult.LineageId;
+            attribution.ObjectiveId = consult.ObjectiveId;
             attribution.TriggerKind = WorkTriggerKindEnum.Employee;
             return attribution;
         }

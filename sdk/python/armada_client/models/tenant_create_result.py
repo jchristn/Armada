@@ -33,6 +33,7 @@ _WIRE_NAMES = camel_names(
     "StateReason",
     "StateChangedUtc",
     "DeletionScheduledUtc",
+    "TimeZone",
 )
 
 
@@ -55,6 +56,7 @@ class TenantCreateResult:
         state_reason (None | str | Unset):
         state_changed_utc (datetime.datetime | None | Unset):
         deletion_scheduled_utc (datetime.datetime | None | Unset):
+        time_zone (None | str | Unset):
     """
 
     id: str
@@ -72,6 +74,7 @@ class TenantCreateResult:
     state_reason: None | str | Unset = UNSET
     state_changed_utc: datetime.datetime | None | Unset = UNSET
     deletion_scheduled_utc: datetime.datetime | None | Unset = UNSET
+    time_zone: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -145,6 +148,12 @@ class TenantCreateResult:
         else:
             deletion_scheduled_utc = self.deletion_scheduled_utc
 
+        time_zone: None | str | Unset
+        if isinstance(self.time_zone, Unset):
+            time_zone = UNSET
+        else:
+            time_zone = self.time_zone
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -174,6 +183,8 @@ class TenantCreateResult:
             field_dict["StateChangedUtc"] = state_changed_utc
         if deletion_scheduled_utc is not UNSET:
             field_dict["DeletionScheduledUtc"] = deletion_scheduled_utc
+        if time_zone is not UNSET:
+            field_dict["TimeZone"] = time_zone
 
         return field_dict
 
@@ -292,6 +303,15 @@ class TenantCreateResult:
 
         deletion_scheduled_utc = _parse_deletion_scheduled_utc(d.pop("DeletionScheduledUtc", UNSET))
 
+        def _parse_time_zone(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        time_zone = _parse_time_zone(d.pop("TimeZone", UNSET))
+
         tenant_create_result = cls(
             id=id,
             name=name,
@@ -308,6 +328,7 @@ class TenantCreateResult:
             state_reason=state_reason,
             state_changed_utc=state_changed_utc,
             deletion_scheduled_utc=deletion_scheduled_utc,
+            time_zone=time_zone,
         )
 
         tenant_create_result.additional_properties = d

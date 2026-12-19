@@ -672,7 +672,7 @@ namespace Armada.Core.Services
                 TenantId = author?.TenantId, SubjectKind = kind, Severity = severity == HandoffFindingSeverityEnum.Blocking ? severity : HandoffFindingSeverityEnum.NonBlocking,
                 AuthorEmployeeId = author?.EmployeeId, AuthorEmployeeName = author?.EmployeeName, AuthorMissionId = author?.Id, AuthorUserId = author?.UserId,
                 VoyageId = author?.VoyageId, VesselId = author?.VesselId, RevisionId = author?.RevisionId, LineageId = author?.LineageId,
-                Duty = author == null ? null : DutyResolver.Of(author), TriggerKind = context?.TriggerKind, LoginId = context?.LoginId
+                Duty = author == null ? null : DutyResolver.Of(author), TriggerKind = context?.TriggerKind ?? WorkTriggerKindEnum.Employee, LoginId = context?.LoginId
             };
         }
 

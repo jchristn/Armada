@@ -66,6 +66,8 @@ namespace Armada.Core.Database.Interfaces
 
         Task<List<LineageSummary>> EnumerateSummariesAsync(InsightRollupFilter filter, DateTime fromUtc, DateTime toUtc, int limit, CancellationToken token = default);
 
+        Task<long> CountRemoteTasksAsync(string tenantId, DateTime fromUtc, DateTime toUtc, CancellationToken token = default);
+
         Task<int> DeleteBeforeAsync(string? tenantId, DateTime beforeUtc, CancellationToken token = default);
     }
 }

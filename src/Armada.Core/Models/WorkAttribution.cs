@@ -21,6 +21,11 @@ namespace Armada.Core.Models
         /// </summary>
         public string? RunTokenId { get; set; } = null;
 
+        /// <summary>
+        /// Mission whose run does the work (msn_), or null. A row about another mission keeps that mission's attribution.
+        /// </summary>
+        public string? MissionId { get; set; } = null;
+
         #endregion
 
         #region Public-Methods
@@ -40,6 +45,8 @@ namespace Armada.Core.Models
                 LineageId = caller.LineageId,
                 TurnId = caller.TurnId,
                 RunTokenId = caller.RunTokenId,
+                MissionId = String.IsNullOrEmpty(caller.EmployeeId) ? null : caller.MissionId,
+                Duty = String.IsNullOrEmpty(caller.TurnId) ? null : DutyEnum.General,
                 TriggerKind = String.IsNullOrEmpty(caller.EmployeeId) ? WorkTriggerKindEnum.Person : WorkTriggerKindEnum.Employee
             };
         }
