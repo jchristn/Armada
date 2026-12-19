@@ -1,5 +1,7 @@
 namespace Armada.Core.Models
 {
+    using System.Collections.Generic;
+
     /// <summary>
     /// Summary of a working tree's status, as reported by git status --porcelain.
     /// </summary>
@@ -30,6 +32,16 @@ namespace Armada.Core.Models
         /// True when there are no modified tracked files and no untracked files.
         /// </summary>
         public bool IsClean => _ModifiedCount == 0 && _UntrackedCount == 0;
+
+        /// <summary>
+        /// The first changed and untracked paths, at most <see cref="MaxPaths"/>.
+        /// </summary>
+        public List<string> Paths { get; set; } = new List<string>();
+
+        /// <summary>
+        /// Most paths kept in <see cref="Paths"/>.
+        /// </summary>
+        public const int MaxPaths = 10;
 
         #endregion
 
