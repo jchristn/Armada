@@ -170,18 +170,7 @@ namespace Armada.Harbor
         /// <returns>The settings, or null when the file could not be read or is not Harbor settings JSON.</returns>
         public static HarborAppSettings? TryLoadFile(string path, out string? error)
         {
-            if (string.IsNullOrWhiteSpace(path)) throw new ArgumentNullException(nameof(path));
-            try
-            {
-                HarborAppSettings? loaded = JsonSerializer.Deserialize<HarborAppSettings>(File.ReadAllText(path));
-                error = loaded == null ? "the file is empty" : null;
-                return loaded;
-            }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException)
-            {
-                error = ex.Message;
-                return null;
-            }
+            return SettingsFileStore.TryRead<HarborAppSettings>(path, out error);
         }
 
         /// <summary>

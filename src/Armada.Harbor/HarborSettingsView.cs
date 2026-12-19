@@ -344,8 +344,7 @@ namespace Armada.Harbor
 
         private void OpenFile()
         {
-            // Never over edits made in another editor.
-            if (!System.IO.File.Exists(HarborAppSettings.DefaultPath())) _Session.Settings.Save();
+            SettingsFileStore.WriteIfMissing(HarborAppSettings.DefaultPath(), _Session.Settings.Save);
             if (!PlatformShell.OpenInTextEditor(HarborAppSettings.DefaultPath(), out string? error))
                 SetMessage("Could not open the file: " + error, true);
             else
@@ -354,8 +353,7 @@ namespace Armada.Harbor
 
         private void RevealFile()
         {
-            // Never over edits made in another editor.
-            if (!System.IO.File.Exists(HarborAppSettings.DefaultPath())) _Session.Settings.Save();
+            SettingsFileStore.WriteIfMissing(HarborAppSettings.DefaultPath(), _Session.Settings.Save);
             if (!PlatformShell.Reveal(HarborAppSettings.DefaultPath(), out string? error))
                 SetMessage("Could not show the file: " + error, true);
         }
