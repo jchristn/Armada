@@ -61,6 +61,7 @@ namespace Test.Shared.Suites.Services
                 Case("lost_task_ends", "A task no Admiral follows any more fails in the sweep and says so, and one still followed goes on", TestTags.Negative, LostTaskAsync),
                 Case("tree_guards", "Hiring a remote employee goes through the hiring service: a manager at the Span limit or one at the TreeDepth limit is refused, for an added agent and an accepted draft", TestTags.Negative, TreeGuardsAsync),
                 Case("announcement_lifetime", "A peer's announcement makes a draft a person accepts into a tree, a renewal keeps it, and a lapsed one is unavailable", TestTags.Positive, AnnouncementAsync),
+                Case("sweep_timeout", "A card fetch that times out counts as a failed fetch, and the sweep goes on to the next agent", TestTags.Reliability, SweepTimeoutAsync),
                 Case("remote_stage", "A stage of a remote employee goes to its agent and completes with the wrapped report; an unavailable one waits with RemoteUnavailable", TestTags.Positive, RemoteStageAsync),
                 Case("remote_verdict", "A review stage of a remote employee is sent the change and the contract, and a verdict given as JSON in plain text is checked and stored", TestTags.Positive, RemoteVerdictAsync),
                 Case("remote_verdict_refused", "A text without JSON, and JSON that does not meet the contract, fail the review stage", TestTags.Negative, RemoteVerdictRefusedAsync),
@@ -495,6 +496,26 @@ namespace Test.Shared.Suites.Services
             AssertEqual(RemoteAgentStateEnum.Unavailable, (await rig.Db.RemoteAgents.ReadAsync(first.EmployeeId))!.State, "a lapsed announcement");
             await rig.Remotes.AnnounceAsync(peer, new RemoteAnnouncement { CardUrl = agent.BaseUrl, LifetimeSeconds = 600 });
             AssertEqual(RemoteAgentStateEnum.Available, (await rig.Db.RemoteAgents.ReadAsync(first.EmployeeId))!.State, "announced again");
+        }
+
+        private static async Task SweepTimeoutAsync(Rig rig)
+        {
+            List<string> ids = new List<string>();
+            foreach (string name in new[] { "Slow One", "Slow Two" })
+            {
+                using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync(name);
+                RemoteEmployee added = await rig.AddAsync(agent, DutyEnum.Judge);
+                RemoteAgent stored = (await rig.Db.RemoteAgents.ReadAsync(added.Employee.Id))!;
+                stored.CardRefreshUtc = DateTime.UtcNow.AddMinutes(-1);
+                await rig.Db.RemoteAgents.UpdateAsync(stored);
+                ids.Add(added.Employee.Id);
+            }
+
+            TimingOutRemoteAgentClient client = new TimingOutRemoteAgentClient();
+            RemoteEmployeeService remotes = new RemoteEmployeeService(rig.Db, client, new Armada.Core.Services.Hiring.HiringService(rig.Db, rig.Fx.Employees.Employees, rig.Fx.Grants, rig.Guard), rig.Secrets, rig.Settings, rig.Logging);
+            AssertEqual(2, await remotes.SweepAsync(), "both became unavailable");
+            AssertEqual(2, client.Fetches, "the first timeout did not stop the sweep");
+            foreach (string id in ids) AssertEqual(RemoteAgentStateEnum.Unavailable, (await rig.Db.RemoteAgents.ReadAsync(id))!.State);
         }
 
         private static async Task RemoteStageAsync(Rig rig)

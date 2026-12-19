@@ -47,6 +47,24 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<int> SettleInterruptedAsync(DateTime beforeUtc, string message, CancellationToken token = default)
+        {
+            int changed = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
+            {
+                changed = await _Sql.ExecuteAsync(conn, tx, "UPDATE " + _Table + " SET state = @unconfirmed, message = @message, completed_utc = @now WHERE state = @sending AND created_utc < @before;", cmd =>
+                {
+                    _Sql.Add(cmd, "@unconfirmed", OutwardPostStateEnum.Unconfirmed.ToString());
+                    _Sql.Add(cmd, "@message", message);
+                    _Sql.AddDate(cmd, "@now", DateTime.UtcNow);
+                    _Sql.Add(cmd, "@sending", OutwardPostStateEnum.Sending.ToString());
+                    _Sql.AddDate(cmd, "@before", beforeUtc);
+                }, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return changed;
+        }
+
+        /// <inheritdoc />
         public async Task<OutwardPost?> ReadAsync(string tenantId, string id, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));

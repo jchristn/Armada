@@ -725,6 +725,8 @@ namespace Armada.Core.Services.Releases
             if (!answer.Approve)
             {
                 if (!await Parts.Approvals.TryCloseAsync(card, ReleaseApprovalStateEnum.Rejected, caller, null, answer.Comment, "The release was rejected.", token).ConfigureAwait(false)) throw new OrganizationRefusedException("Conflict", "This was answered already.");
+                // The answer is stored and cannot be given again, so a caller that leaves does not keep the release waiting for it.
+                token = CancellationToken.None;
                 await Conductor.EndAsync(run, ReleaseRunStateEnum.Cancelled, "A person rejected the release." + (String.IsNullOrWhiteSpace(answer.Comment) ? "" : " " + answer.Comment.Trim()), token).ConfigureAwait(false);
                 await SetStatusAsync(run, ReleaseStatusEnum.Failed, token).ConfigureAwait(false);
                 return card;
@@ -743,7 +745,7 @@ namespace Armada.Core.Services.Releases
             if (!await Parts.Git.IsTagNameAsync(repository, tag, token).ConfigureAwait(false)) throw new ArgumentException(tag + " cannot be a tag.", nameof(answer));
             if (await Parts.Git.RemoteTagAsync(repository, tag, token).ConfigureAwait(false) != null) throw new ArgumentException("The tag " + tag + " exists already. Choose another version.", nameof(answer));
             if (!await Parts.Approvals.TryCloseAsync(card, ReleaseApprovalStateEnum.Approved, caller, version, answer.Comment, "Version " + version + " was approved.", token).ConfigureAwait(false)) throw new OrganizationRefusedException("Conflict", "This was answered already.");
-            await Conductor.ApproveWithAsync(run, card, token).ConfigureAwait(false);
+            await Conductor.ApproveWithAsync(run, card, CancellationToken.None).ConfigureAwait(false);
             _ = Wake(run.ReleaseId);
             return card;
         }
