@@ -75,6 +75,12 @@ namespace Armada.Core.Services.Authority
 
         public string? DefaultCaptainId { get; set; } = null;
 
+        public List<EmployeeCaptainPriority>? CaptainPriorities { get; set; } = null;
+
+        public List<EmployeeCaptainPriority>? Ladder { get; set; } = null;
+
+        public RetuneRouting? Routing { get; set; } = null;
+
         public string? TemplateId { get; set; } = null;
 
         public string? RepoUrl { get; set; } = null;

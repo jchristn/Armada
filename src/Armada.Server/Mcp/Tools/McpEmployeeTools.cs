@@ -86,7 +86,7 @@ namespace Armada.Server.Mcp.Tools
                 });
 
             register("update_employee",
-                "Change an employee. Omitted fields stay. A change to the definition writes a revision; a new name, title, scope or manager does not.",
+                "Change an employee. Omitted fields stay. A change to the definition writes a revision; a new name, title, scope or manager does not. A run of an employee changes a definition with retune_employee instead.",
                 new { type = "object", properties = Fields(true), required = new[] { "employeeId" } },
                 async args =>
                 {
@@ -116,7 +116,7 @@ namespace Armada.Server.Mcp.Tools
                 });
 
             register("rollback_employee",
-                "Make the definition of an earlier revision active again, as a new revision. List revisions with enumerate entityType employee_revisions.",
+                "Make the definition of an earlier revision active again, as a new revision. List revisions with enumerate entityType employee_revisions. A run of an employee may do it once; going back and forth, or undoing a locked field, takes a person.",
                 new
                 {
                     type = "object",

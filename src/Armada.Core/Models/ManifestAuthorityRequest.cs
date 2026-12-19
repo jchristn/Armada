@@ -42,6 +42,21 @@ namespace Armada.Core.Models
         public int? DepthLimit { get; set; } = null;
 
         /// <summary>
+        /// Most retunes per period in its whole team, for Retune.
+        /// </summary>
+        public int? RetuneLimit { get; set; } = null;
+
+        /// <summary>
+        /// The period RetuneLimit counts over, in hours, for Retune.
+        /// </summary>
+        public int? RetunePeriodHours { get; set; } = null;
+
+        /// <summary>
+        /// Whether every retune must be tried first, for Retune.
+        /// </summary>
+        public bool TrialRequired { get; set; } = false;
+
+        /// <summary>
         /// Why the employee needs it.
         /// </summary>
         public string? Reason { get; set; } = null;

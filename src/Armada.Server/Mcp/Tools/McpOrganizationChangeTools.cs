@@ -78,7 +78,7 @@ namespace Armada.Server.Mcp.Tools
                     fleetId = _Text,
                     reason = _Reason,
                     evidence = new { type = "array", items = new { type = "string" }, description = "Missions (msn_), stage outcomes (sto_) or memories (mem_) of the employee; required for a self-initiated retune" },
-                    confirmationMessageId = new { type = "string", description = "The message (amg_) in which a person accepted the diff" },
+                    confirmationMessageId = new { type = "string", description = "The message (amg_) in this conversation in which a person accepted the diff you showed. Find it with enumerate, entityType conversation_messages" },
                     trial = _Options
                 },
                 required = new[] { "employeeId" }
@@ -109,7 +109,7 @@ namespace Armada.Server.Mcp.Tools
                 });
 
             register("retune_employee",
-                "Change the instructions, skills, duties or routing of an employee below you. A self-initiated retune cites evidence and is limited by the retune guards; one a person accepted cites confirmationMessageId. With trial it is tried first; with vesselId or fleetId it is written as a project override.",
+                "Change the instructions, skills, duties or routing of an employee below you. Routing that names a captain, login, runtime or model also needs ChooseCaptain. A self-initiated retune cites evidence and is limited by the retune guards; one a person accepted cites confirmationMessageId. With trial it is tried first; with vesselId or fleetId it is written as a project override.",
                 retune, async args =>
                 {
                     OrganizationChangeToolArgs request = Read(args);

@@ -39,7 +39,7 @@ namespace Armada.Core.Services.Organization
         /// <summary>
         /// Fields of an authority request.
         /// </summary>
-        public static readonly IReadOnlyList<string> Authority = new[] { "kind", "scopes", "delegable", "parallelLimit", "headcountLimit", "depthLimit", "reason" };
+        public static readonly IReadOnlyList<string> Authority = new[] { "kind", "scopes", "delegable", "parallelLimit", "headcountLimit", "depthLimit", "retuneLimit", "retunePeriodHours", "trialRequired", "reason" };
 
         /// <summary>
         /// Fields of a scope of an authority request.

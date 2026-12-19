@@ -37,6 +37,9 @@ namespace Armada.Helm.Commands
                 ParallelLimit = settings.Parallel,
                 HeadcountLimit = settings.Headcount,
                 DepthLimit = settings.Depth,
+                RetuneLimit = settings.Retunes,
+                RetunePeriodHours = settings.RetuneHours,
+                TrialRequired = settings.TrialRequired,
                 ExpiresUtc = settings.Days.HasValue ? DateTime.UtcNow.AddDays(settings.Days.Value) : null,
                 Reason = settings.Reason
             };

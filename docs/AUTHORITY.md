@@ -37,7 +37,7 @@ need a signed-in person (below).
 |---|---|---|
 | `Dispatch` | Start, change, restart and cancel voyages and missions. `ParallelLimit` caps its unfinished work | `Fleet` or `Vessel` (required), `WorkspaceKind` |
 | `ChoosePipeline` | Pick the pipeline of a voyage | `Pipeline` (required) |
-| `ChooseCaptain` | Pick the captain, login, runtime, model or tier of a mission | `Captain`, `Login`, `Runtime`, `Model`, `Tier` (one required) |
+| `ChooseCaptain` | Pick the captain, login, runtime, model or tier of a mission, and of an employee it hires or retunes | `Captain`, `Login`, `Runtime`, `Model`, `Tier` (one required) |
 | `Hire` | Create direct reports. `HeadcountLimit` and `DepthLimit` bound them | `Duty` (required), `Captain` |
 | `Retune` | Change the definition of an employee below it | `Subtree`, `RetuneClass` |
 | `Retire` | Retire an employee below it | `Subtree` |
