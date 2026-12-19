@@ -54,6 +54,7 @@ import { useFocusTrap } from '../lib/useFocusTrap';
 import { ASK_LIST_MAX_WIDTH, ASK_LIST_MIN_WIDTH, useAskListResize } from '../lib/askListResize';
 import { askCaptainAccess, instructionsDocUrl } from '../lib/askCaptain';
 import { fallbackReasonText, isPendingRequest, parseCliPermissionEvent } from '../lib/cliPermissions';
+import { conversationCaptain } from '../lib/firstAnswer';
 
 const CAPTAIN_STORAGE_KEY = 'armada_ask_captain';
 const THINKING_STORAGE_KEY = 'armada_ask_show_thinking';
@@ -224,7 +225,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive }: A
       .then((result) => {
         const list = result.objects || [];
         setCaptains(list);
-        setDraftCaptainId((current) => (current && list.some((c) => c.id === current) ? current : list[0]?.id ?? ''));
+        setDraftCaptainId((current) => (current && list.some((c) => c.id === current) ? current : conversationCaptain(list)?.id ?? ''));
       })
       .catch(() => setCaptains([]))
       .finally(() => setCaptainsLoaded(true));

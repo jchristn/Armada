@@ -33,6 +33,7 @@ import { useNotifications } from '../notifications/NotificationContext';
 import { useSocket } from '../socket/SocketContext';
 import { readPref, writePref } from '../storage/prefs';
 import { setOpenAskThread } from './openThread';
+import { conversationCaptain } from '@dashboard/lib/firstAnswer';
 
 /** Preference keys of the executives and their conversations (non-secret, per device). */
 export const ASK_PREF_KEYS = {
@@ -234,7 +235,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
       .then((result) => {
         const list = result?.objects || [];
         setCaptains(list);
-        setDraftCaptainIdState((current) => (current && list.some((c) => c.id === current) ? current : list[0]?.id ?? ''));
+        setDraftCaptainIdState((current) => (current && list.some((c) => c.id === current) ? current : conversationCaptain(list)?.id ?? ''));
       })
       .catch(() => setCaptains([]))
       .finally(() => setCaptainsLoaded(true));

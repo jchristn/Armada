@@ -12,6 +12,7 @@ namespace Armada.Tui.Ask
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Routing;
+    using Armada.Tui.Screens.Admin;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
 
@@ -279,6 +280,7 @@ namespace Armada.Tui.Ask
 
         #region Private-Members
 
+        private string? _UnknownCaptainId = null;
         private const string ArmadaSocketEventsCaptain = "captain.changed";
         private readonly Dictionary<string, CaptainToolAccessResult> _ToolsCache = new Dictionary<string, CaptainToolAccessResult>(StringComparer.Ordinal);
         private string? _ToolsRequestedFor = null;
@@ -717,7 +719,11 @@ namespace Armada.Tui.Ask
                 }
                 catch (ArmadaApiException ex)
                 {
-                    Context.Dispatcher.Post(() => Fail("Failed to start a conversation.", ex));
+                    Context.Dispatcher.Post(() =>
+                    {
+                        GiveBack(null, raw);
+                        Fail("Failed to start a conversation.", ex);
+                    });
                     return;
                 }
 
@@ -735,6 +741,7 @@ namespace Armada.Tui.Ask
                     Context.Dispatcher.Post(() =>
                     {
                         if (Conversation.ConversationId == id) Conversation.DropOptimistic(localId);
+                        GiveBack(id, raw);
                         Fail("The message could not be sent.", ex);
                     });
                 }
@@ -968,6 +975,7 @@ namespace Armada.Tui.Ask
                         merged.CliPermissionPolicy = updated?.CliPermissionPolicy ?? policy;
                         FoldThread(merged, Conversation.ConversationId);
                         Conversation.ApplyThread(merged);
+                        LoadUnknownCaptain(merged);
                         if (policy == CliPermissionPolicyEnum.Bypass)
                             Context.Notifications.Toast(NotificationSeverityEnum.Warning, Context.Loc.T("CLI tools bypass is on: the captain runs any command in this conversation without asking."));
                         done?.Invoke(merged);
@@ -1027,6 +1035,7 @@ namespace Armada.Tui.Ask
                         Conversation merged = updated ?? Patched(target, patch);
                         FoldThread(merged, Conversation.ConversationId);
                         Conversation.ApplyThread(merged);
+                        LoadUnknownCaptain(merged);
                         EnsureTools();
                         done?.Invoke(merged);
                     });
@@ -1671,10 +1680,35 @@ namespace Armada.Tui.Ask
                 {
                     Captains = list;
                     string current = DraftCaptainId;
-                    DraftCaptainId = current.Length > 0 && list.Any(c => c.Id == current) ? current : (list.Count > 0 ? list[0].Id : "");
+                    DraftCaptainId = current.Length > 0 && list.Any(c => c.Id == current) ? current : StartingCaptain(list)?.Id ?? "";
                     EnsureTools();
                 });
             });
+        }
+
+        // A message that was not sent goes back in the message box, unless the person has typed something new.
+        private void GiveBack(string? conversationId, string text)
+        {
+            if (Conversation.ConversationId != conversationId || ComposerDraft.Trim().Length > 0) return;
+            ComposerDraft = text;
+            DraftChanged?.Invoke(this, text);
+        }
+
+        // A captain that was made after the list was read (the setup wizard, another client) would show as its id.
+        private void LoadUnknownCaptain(Conversation thread)
+        {
+            if (!String.IsNullOrEmpty(thread.CaptainId) && Captains.Count > 0 && CaptainName(thread.CaptainId) == null && _UnknownCaptainId != thread.CaptainId)
+            {
+                _UnknownCaptainId = thread.CaptainId;
+                LoadCaptains();
+            }
+        }
+
+        // A new conversation starts with a captain that can act for an executive, an idle one first, when the person has chosen none.
+        private static Captain? StartingCaptain(List<Captain> captains)
+        {
+            List<Captain> hosts = captains.Where(c => c.Active && SetupFirstAnswer.CanHost(c)).ToList();
+            return hosts.FirstOrDefault(c => c.State == CaptainStateEnum.Idle) ?? hosts.FirstOrDefault() ?? captains.FirstOrDefault();
         }
 
         private void LoadQuickActions()
@@ -1711,6 +1745,7 @@ namespace Armada.Tui.Ask
                 _Drafts[created.Id] = carried;
                 Conversation.Reset(created.Id);
                 Conversation.ApplyThread(created);
+                LoadUnknownCaptain(created);
                 FoldThread(created, created.Id);
                 Context.Prefs.Current.LastAskThreadId = created.Id;
                 ThreadCreated?.Invoke(this, created.Id);

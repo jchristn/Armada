@@ -123,6 +123,7 @@ namespace Armada.Tui.Screens.Ask
 
         #region Private-Members
 
+        private const int _BriefRows = 30;
         private DateTime _LastEscapeUtc = DateTime.MinValue;
         private int _CliPolicyRow = -1;
         private int _CliPolicyX = 0;
@@ -788,7 +789,7 @@ namespace Armada.Tui.Screens.Ask
                 _CliPolicyX = x0;
                 SurfaceText.FillRow(surface, x0, y, cw, Theme.Text);
                 SurfaceText.Draw(surface, x0 + 1, y++, line, bypass ? Theme.Warning : Theme.Muted, cw - 2);
-                if (resolution?.FallbackReason != null)
+                if (resolution?.FallbackReason != null && !Brief(surface))
                 {
                     foreach (string note in TextCells.Wrap(CliPermissionText.Fallback(Context.Loc, resolution.FallbackReason.Value), cw - 2).Take(2))
                         SurfaceText.Draw(surface, x0 + 1, y++, note, Theme.Info, cw - 2);
@@ -799,8 +800,9 @@ namespace Armada.Tui.Screens.Ask
             if (Ask.McpMissing)
             {
                 string note = T("This captain is not connected to Armada over MCP, so it can answer but cannot propose actions. Quick actions still work.");
-                foreach (string line in TextCells.Wrap(note, cw - 2).Take(2)) SurfaceText.Draw(surface, x0 + 1, y++, line, Theme.Info, cw - 2);
-                foreach (string line in TextCells.Wrap(T("How to connect") + ": " + AskController.InstructionsUrl(Ask.ActiveCaptain?.Runtime), cw - 2).Take(2))
+                if (Brief(surface)) SurfaceText.Draw(surface, x0 + 1, y++, T("This captain can answer but cannot propose actions."), Theme.Info, cw - 2);
+                else foreach (string line in TextCells.Wrap(note, cw - 2).Take(2)) SurfaceText.Draw(surface, x0 + 1, y++, line, Theme.Info, cw - 2);
+                if (!Brief(surface)) foreach (string line in TextCells.Wrap(T("How to connect") + ": " + AskController.InstructionsUrl(Ask.ActiveCaptain?.Runtime), cw - 2).Take(2))
                     SurfaceText.Draw(surface, x0 + 1, y++, line, Theme.Link, cw - 2);
             }
 
@@ -827,6 +829,13 @@ namespace Armada.Tui.Screens.Ask
             // A blank row, not a rule: it is the top line of the transcript's box.
             y++;
             return y;
+        }
+
+        // In a short window a conversation that has begun keeps its rows for the messages; the notes shrink to one line. The
+        // palette's "How to connect a captain over MCP" still opens the instructions.
+        private bool Brief(ISurface surface)
+        {
+            return surface.Size.Height < _BriefRows && Ask.Conversation.Messages.Count > 0;
         }
 
         private void RenderConvError(ISurface surface, int x0, int top, int cw, int height)
