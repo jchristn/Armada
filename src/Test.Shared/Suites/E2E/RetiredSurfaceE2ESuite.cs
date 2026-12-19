@@ -55,7 +55,8 @@ namespace Test.Shared.Suites.E2E
                 using HttpResponseMessage response = await fx.AuthClient.SendAsync(request).ConfigureAwait(false);
                 string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                 AssertEqual(410, (int)response.StatusCode, route + ": " + body);
-                AssertContains(RetiredSurface.Find(RetiredSurfaceKindEnum.Route, route)!.Replacement, body, route);
+                // A replacement that starts with "nothing: " is told as "Nothing replaces it: ".
+                AssertContains(RetiredSurface.Find(RetiredSurfaceKindEnum.Route, route)!.Replacement.Replace("nothing: ", "Nothing replaces it: ", StringComparison.Ordinal), body, route);
             }
 
             AssertEqual(before, await EmployeesAsync(fx).ConfigureAwait(false), "no employee changed");

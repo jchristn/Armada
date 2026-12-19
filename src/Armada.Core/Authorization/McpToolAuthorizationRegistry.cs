@@ -320,8 +320,8 @@ namespace Armada.Core.Authorization
             Add("decide_dispute", "Dispute", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.Holder);
             // FindingService holds each call to the finding's addressee, its author, or a person of the lineage.
             Add("file_finding", "Finding", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
-            Add("dispose_finding", "Finding", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
-            Add("verify_finding", "Finding", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
+            Add("dispose_finding", "Finding", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
+            Add("verify_finding", "Finding", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
             Add("armada_amend_plan", "Finding", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("preview_authority", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("revoke_authority", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);

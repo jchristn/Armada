@@ -8564,7 +8564,7 @@ Ask a connected Harbor to stop one job. The Admiral stops tracking it at once; t
 
 ### Jobs
 
-Jobs are internal background tasks retained for workflow progress and status polling; the Dashboard has no dedicated Jobs page. Completed, failed and cancelled outcomes are recorded as scoped `job.succeeded`, `job.failed` and `job.cancelled` events. Only a winning terminal transition emits an outcome, with no heartbeat/progress noise. Failures also emit scoped `Error` signals, except expected usage-capture discards (`SettingsGenerationChanged`, `CaptureDisabled`, `NoMembers`). Event/signal payloads include job ID, name, kind, status, progress, error reason and the related workflow URL; opaque `ResultJson` is not copied. The existing list/read/cancel APIs remain available. `/jobs` and `Activity?source=jobs` bookmarks redirect to Events.
+Jobs are internal background tasks retained for workflow progress and status polling; the Dashboard has no dedicated Jobs page. Completed, failed and cancelled outcomes are recorded as scoped `job.succeeded`, `job.failed` and `job.cancelled` events. Only a winning terminal transition emits an outcome, with no heartbeat/progress noise. Event payloads include job ID, name, kind, status, progress, error reason and the related workflow URL; opaque `ResultJson` is not copied. The existing list/read/cancel APIs remain available. `/jobs` and `Activity?source=jobs` bookmarks redirect to Events.
 
 `Kind` is one of `Generic`, `Cleanup`, `Sync`, `Report` (vessel health evaluation), `VesselDiscovery` (background import discovery), `VesselImport` (background vessel import), `FleetCategorization` (a captain recommending fleets for an import), and `UsageProbe` (captain account usage capture). Import-related job names include the batch ID (`vib_...`). Cancelling a `VesselDiscovery` or `FleetCategorization` job stops the scan or the captain's process within a few seconds.
 
@@ -12869,7 +12869,15 @@ A recorded event representing a state change in the system.
 - `mission.created` - Mission was created
 - `mission.status_changed` - Mission status transitioned. `Payload` is a `MissionStatusChangedPayload` JSON object with `Status` (the new status) and `PreviousStatus`; the WebSocket event carries them as `status` and `previousStatus`. Read the status from these fields, not from `Message`.
 - `mission.completed` - Mission completed successfully
-- `mission.failed` - Mission failed
+- `mission.failed` - Mission failed; the message ends with the reason
+- `mission.landing_failed` - The finished work could not be landed; the message ends with the reason
+- `mission.assigned` - A captain was given the mission and its dock is ready (2.0.0)
+- `mission.launch_failed` - The captain's agent could not be started, or the mission moved on before it was; the message has the reason (2.0.0)
+- `captain.progress` - The captain reported progress with a status line (2.0.0)
+- `captain.recovery_attempted` - An agent that stopped responding was started again; the message says which attempt it was (2.0.0)
+- `captain.recovery_abandoned` - The agent could not be started again, and the mission had already ended or moved on (2.0.0)
+- `escalation.fired` - A rule of `escalationRules` fired. It names no tenant, so only a global administrator sees it (2.0.0)
+- `finding.changed` - A finding was raised, answered, checked or decided (2.0.0)
 - `captain.launched` - Captain agent process started (1.6.0: for a captain bound to a runtime login, `Payload` is a `CaptainLaunchedPayload` with `LoginId`, `LoginName`, `LoginMode`, `AccountEmail` shown per `RuntimeLogins.IdentityDisplay`, `HarnessVersion` such as the `agy` version, and `HarborId`)
 - `captain.stopped` - Captain agent process stopped
 - `captain.stalled` - Captain detected as stalled, once per recovery attempt. `Payload` is a `CaptainStalledPayload` (`IdleMinutes`, `StallThresholdMinutes`, `Attempt`, `MaxAttempts`, `WaitingOnStop`, `RetryDelayMinutes`, `NextRetryUtc`)

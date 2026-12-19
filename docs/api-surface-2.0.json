@@ -15762,7 +15762,7 @@
     {
       "name": "dispose_finding",
       "auth": "Authenticated",
-      "resource": "Finding:Update",
+      "resource": "Finding:Execute",
       "arguments": [
         {
           "name": "commitHash",
@@ -23735,7 +23735,7 @@
     {
       "name": "verify_finding",
       "auth": "Authenticated",
-      "resource": "Finding:Update",
+      "resource": "Finding:Execute",
       "arguments": [
         {
           "name": "evidence",

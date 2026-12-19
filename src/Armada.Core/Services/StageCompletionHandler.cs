@@ -547,6 +547,11 @@ namespace Armada.Core.Services
                 mission = missionAfterHandoff;
             }
 
+            // A review that no stage reads is settled here too, so its findings are up to date when the voyage ends. The
+            // recorder of the attempt adds the outcome to this artifact.
+            if ((mission.Status == MissionStatusEnum.WorkProduced || mission.Status == MissionStatusEnum.Failed) && FindingContract.Reviews(DutyResolver.OfOrBuild(mission)))
+                await new HandoffArtifactService(_Database, _Logging, _Context.Findings).RecordAttemptAsync(mission, null, captain, null, token).ConfigureAwait(false);
+
             if (mission.Status == MissionStatusEnum.Failed ||
                 mission.Status == MissionStatusEnum.Cancelled ||
                 mission.Status == MissionStatusEnum.LandingFailed)

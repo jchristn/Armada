@@ -383,6 +383,9 @@ namespace Armada.Core.ApiSurface
             Removed(RetiredSurfaceKindEnum.Event, "signal.batch_deleted", "event.batch_deleted", "2.0.0", "AG-7.18"),
             Removed(RetiredSurfaceKindEnum.Field, "enumerate entityType signals", "entityType events", "2.0.0", "AG-7.18"),
             Removed(RetiredSurfaceKindEnum.Field, "enumerate.signalType", "enumerate.eventType", "2.0.0", "AG-7.18"),
+            Removed(RetiredSurfaceKindEnum.Field, "enumerate.toCaptainId", "enumerate.captainId", "2.0.0", "AG-7.18"),
+            Removed(RetiredSurfaceKindEnum.Field, "enumerate.unreadOnly", "nothing: an event has no read state", "2.0.0", "AG-7.18"),
+            Removed(RetiredSurfaceKindEnum.Field, "enumerate.includeMessage", "nothing: an event always carries its message", "2.0.0", "AG-7.18"),
             Removed(RetiredSurfaceKindEnum.Field, "ArmadaStatus.RecentSignals", "ArmadaStatus.RecentEvents", "2.0.0", "AG-7.18"),
             Removed(RetiredSurfaceKindEnum.SdkMember, "SignalsClient", "EventsClient and MessagesClient", "2.0.0", "AG-7.18"),
 
