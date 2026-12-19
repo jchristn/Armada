@@ -281,6 +281,81 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(Case("a_later_ending_releases_what_waits", "When a voyage fails or is cancelled after work was chained to it, the health check of a restarted Admiral releases the chained work in order", TestTags.Positive, async () =>
+            {
+                foreach (VoyageStatusEnum end in new[] { VoyageStatusEnum.Failed, VoyageStatusEnum.Cancelled })
+                {
+                    using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                    bb.Insights.Analyzer.TrackedFilesOverride = v => new List<string> { "src/a.cs" };
+                    AdmiralService admiral = CreateAdmiral(t.Driver);
+                    admiral.DispatchAdvisor = bb.Insights.DispatchAdvisor;
+                    Vessel vessel = await t.Driver.Vessels.CreateAsync(new Vessel("bb-later-" + Suffix(), "https://example.invalid/later.git") { SerializeOverlappingMissions = true }).ConfigureAwait(false);
+                    Voyage voyage = await t.Driver.Voyages.CreateAsync(new Voyage("later") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+                    Mission left = NewMission(vessel, "Left", "Touch only src/a.cs");
+                    left.VoyageId = voyage.Id;
+                    left.Status = MissionStatusEnum.WorkProduced;
+                    left.BranchName = "armada/left";
+                    left = await t.Driver.Missions.CreateAsync(left).ConfigureAwait(false);
+                    Mission one = await admiral.DispatchMissionAsync(NewMission(vessel, "One", "Touch only src/a.cs")).ConfigureAwait(false);
+                    Voyage second = await admiral.DispatchVoyageAsync("Two", "v", vessel.Id, new List<MissionDescription> { new MissionDescription("Two", "Touch only src/a.cs") }).ConfigureAwait(false);
+                    Mission two = (await t.Driver.Missions.EnumerateByVoyageAsync(second.Id).ConfigureAwait(false)).Single();
+                    two.DependsOnMissionId = left.Id;
+                    two = await t.Driver.Missions.UpdateAsync(two).ConfigureAwait(false);
+                    await EndedDependencyRelease.RecordChainAsync(t.Driver, two, CancellationToken.None).ConfigureAwait(false);
+                    AssertEqual(left.Id, one.DependsOnMissionId);
+                    AssertEqual(0, await admiral.EndedDependencies.SweepAsync().ConfigureAwait(false), "the open voyage may still land it");
+
+                    voyage.Status = end;
+                    await t.Driver.Voyages.UpdateAsync(voyage).ConfigureAwait(false);
+                    AdmiralService restarted = CreateAdmiral(t.Driver);
+                    restarted.DispatchAdvisor = bb.Insights.DispatchAdvisor;
+                    await restarted.HealthCheckAsync().ConfigureAwait(false);
+
+                    AssertNull((await t.Driver.Missions.ReadAsync(one.Id).ConfigureAwait(false))!.DependsOnMissionId, "the oldest may start");
+                    AssertEqual(one.Id, (await t.Driver.Missions.ReadAsync(two.Id).ConfigureAwait(false))!.DependsOnMissionId, "the next overlaps it and waits for it");
+                    AssertEqual(2, (await t.Driver.Events.EnumerateByTypeAsync(EndedDependencyRelease.ReleasedEvent).ConfigureAwait(false)).Count);
+                    AssertEqual(0, await restarted.EndedDependencies.SweepAsync().ConfigureAwait(false), "done once");
+                }
+            }));
+
+            cases.Add(Case("a_chosen_dependency_asks_a_person", "Work that a person made wait for a change that will not land says so, asks a person once, and starts only on that answer", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                AdmiralService admiral = CreateAdmiral(t.Driver);
+                ManagerEscalationService escalations = new ManagerEscalationService(t.Driver, admiral.Waiting, new LineageContext(t.Driver, BlackBoxTestKit.Settings(), BlackBoxTestKit.Logging()).Guard, BlackBoxTestKit.Logging());
+                admiral.EndedDependencies.Questions = escalations;
+                Vessel vessel = await t.Driver.Vessels.CreateAsync(new Vessel("bb-chosen-" + Suffix(), "https://example.invalid/chosen.git")).ConfigureAwait(false);
+                Voyage voyage = await t.Driver.Voyages.CreateAsync(new Voyage("chosen") { Status = VoyageStatusEnum.Cancelled }).ConfigureAwait(false);
+                Mission needed = NewMission(vessel, "Needed", "Touch only src/a.cs");
+                needed.VoyageId = voyage.Id;
+                needed.Status = MissionStatusEnum.WorkProduced;
+                needed.BranchName = "armada/needed";
+                needed = await t.Driver.Missions.CreateAsync(needed).ConfigureAwait(false);
+                Mission waiting = NewMission(vessel, "Uses it", "Touch only src/b.cs");
+                waiting.DependsOnMissionId = needed.Id;
+                waiting.TenantId = Armada.Core.Constants.DefaultTenantId;
+                waiting.UserId = Armada.Core.Constants.DefaultUserId;
+                waiting = await admiral.DispatchMissionAsync(waiting).ConfigureAwait(false);
+
+                for (int i = 0; i < 3; i++) AssertEqual(0, await admiral.EndedDependencies.SweepAsync().ConfigureAwait(false));
+                Escalation asked = (await t.Driver.Escalations.EnumerateByMissionAsync(waiting.Id).ConfigureAwait(false)).Single();
+                AssertEqual(EscalationLevelEnum.Person, asked.Level);
+                AssertContains("will not land", asked.Question);
+                Mission held = (await t.Driver.Missions.ReadAsync(waiting.Id).ConfigureAwait(false))!;
+                AssertEqual(needed.Id, held.DependsOnMissionId, "it does not start blind");
+                AssertContains("before the change landed", (await admiral.Missions.GetAssignmentBlockerAsync(held).ConfigureAwait(false))!.Summary);
+                await escalations.SweepAsync().ConfigureAwait(false);
+                AssertEqual(EscalationStateEnum.Open, (await t.Driver.Escalations.ReadAsync(asked.Id).ConfigureAwait(false))!.State, "still open while it waits");
+
+                AuthContext person = AuthorityFixture.AsPerson(BlackBoxTestKit.User(Armada.Core.Constants.DefaultTenantId, Armada.Core.Constants.DefaultUserId, true));
+                await escalations.AnswerAsync(person, asked.Id, new EscalationAnswerRequest { Option = 1 }).ConfigureAwait(false);
+                AdmiralService restarted = CreateAdmiral(t.Driver);
+                restarted.EndedDependencies.Questions = escalations;
+                AssertEqual(1, await restarted.EndedDependencies.SweepAsync().ConfigureAwait(false), "the answer is carried out after a restart too");
+                AssertNull((await t.Driver.Missions.ReadAsync(waiting.Id).ConfigureAwait(false))!.DependsOnMissionId);
+            }));
+
             cases.Add(Case("voyage_advice_reads_the_vessel_once_and_prefers_owned_paths", "Creating a voyage reads the vessel context once for all its missions, finds overlaps between them from declared owned paths, and ignores files guessed from prose when paths are declared (RS-10.4)", TestTags.Positive, async () =>
             {
                 using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

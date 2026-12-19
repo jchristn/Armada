@@ -325,7 +325,17 @@ namespace Armada.Core.Services
                 Mission? dependency = await _Database.Missions.ReadAsync(mission.DependsOnMissionId, token).ConfigureAwait(false);
                 MissionAssignmentBlocker? dependencyBlocker = MissionAdmissionEvaluator.Dependency(mission, dependency,
                     dependency != null && MissionHandoffService.IsPipelineHandoffPrepared(mission, dependency));
-                if (dependencyBlocker != null) return new ReadinessAdmissionOutcome(dependencyBlocker);
+                if (dependencyBlocker != null)
+                {
+                    string? ended = await EndedDependency.ReasonAsync(_Database, mission, dependency, token).ConfigureAwait(false);
+                    if (ended != null)
+                    {
+                        dependencyBlocker.Reason = MissionAssignmentBlockerReasonEnum.DependencyNotFinished;
+                        dependencyBlocker.Summary = ended + " This mission waits for that change. Restart the other mission, or answer the question in Needs You whether this one may start without it."
+                            + " When it only waits because both touch the same files, Armada releases it by itself.";
+                    }
+                    return new ReadinessAdmissionOutcome(dependencyBlocker);
+                }
             }
 
             HierarchyReadiness hierarchy = await _Context.MissionHierarchyService.EvaluateParentReadinessAsync(mission, token).ConfigureAwait(false);
