@@ -329,7 +329,7 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(caller);
             StandingOrder order = await VisibleAsync(caller, id, token).ConfigureAwait(false);
             Employee? employee = await _Database.Employees.ReadAsync(order.EmployeeId, token).ConfigureAwait(false);
-            return new StandingOrderDetail
+            StandingOrderDetail detail = new StandingOrderDetail
             {
                 Order = order,
                 EmployeeName = employee?.Name,
@@ -338,6 +338,8 @@ namespace Armada.Core.Services
                 OpenWake = await _Database.Wakes.ReadOpenAsync(order.Id, token).ConfigureAwait(false),
                 RecentWakes = await _Database.Wakes.EnumerateRecentAsync(order.Id, 10, token).ConfigureAwait(false)
             };
+            await SayWaitingAsync(detail.OpenWake == null ? detail.RecentWakes : detail.RecentWakes.Append(detail.OpenWake), token).ConfigureAwait(false);
+            return detail;
         }
 
         /// <summary>
@@ -390,6 +392,7 @@ namespace Armada.Core.Services
             Wake? wake = String.IsNullOrWhiteSpace(id) ? null : await _Database.Wakes.ReadAsync(id.Trim(), token).ConfigureAwait(false);
             Employee? employee = wake == null ? null : await _Database.Employees.ReadAsync(wake.EmployeeId, token).ConfigureAwait(false);
             if (wake == null || !CanSee(caller, wake.TenantId, employee)) throw new KeyNotFoundException("Wake not found: " + id + ". List the wakes to see their ids.");
+            await SayWaitingAsync(new[] { wake }, token).ConfigureAwait(false);
             return wake;
         }
 
@@ -402,11 +405,13 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page.</returns>
         /// <exception cref="ArgumentNullException">Thrown when caller or query is null.</exception>
-        public Task<EnumerationResult<Wake>> EnumerateWakesAsync(AuthContext caller, EnumerationQuery query, WakeCriteria? criteria = null, CancellationToken token = default)
+        public async Task<EnumerationResult<Wake>> EnumerateWakesAsync(AuthContext caller, EnumerationQuery query, WakeCriteria? criteria = null, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(query);
-            return _Database.Wakes.EnumeratePageAsync(query, ScopedEnumerationFilter.ForEmployees(caller), criteria, token);
+            EnumerationResult<Wake> page = await _Database.Wakes.EnumeratePageAsync(query, ScopedEnumerationFilter.ForEmployees(caller), criteria, token).ConfigureAwait(false);
+            await SayWaitingAsync(page.Objects, token).ConfigureAwait(false);
+            return page;
         }
 
         /// <summary>
@@ -431,6 +436,21 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // A wake is Running from the moment its item is filed. While its turn still waits for a captain, its summary says so,
+        // in the answer only.
+        private async Task SayWaitingAsync(IEnumerable<Wake> wakes, CancellationToken token)
+        {
+            List<Wake> silent = wakes.Where(w => w.State == WakeStateEnum.Running && w.InboxItemId != null && w.Summary == null).ToList();
+            if (silent.Count == 0) return;
+            List<Turn> queued = await _Database.Turns.EnumerateByStateAsync(TurnStateEnum.Queued, 500, token).ConfigureAwait(false);
+            foreach (Wake wake in silent)
+            {
+                Turn? turn = queued.Find(t => t.InboxItemId == wake.InboxItemId);
+                if (turn?.WaitDetail != null) wake.Summary = "Waiting to start. " + turn.WaitDetail;
+            }
+        }
+
 
         private async Task<StandingOrder> VisibleAsync(AuthContext caller, string? id, CancellationToken token)
         {
