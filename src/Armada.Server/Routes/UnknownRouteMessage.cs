@@ -27,7 +27,7 @@ namespace Armada.Server.Routes
             bool listed = Answers("POST", asked + "/enumerate");
             string list = listed ? "To list, send POST " + asked + "/enumerate with {} or filters as the body. " : String.Empty;
             List<string> methods = _Methods.Where(m => Answers(m, asked)).ToList();
-            if (methods.Count > 0) return start + "This address takes " + String.Join(", ", methods) + ". " + (method == "GET" ? list : String.Empty).TrimEnd();
+            if (methods.Count > 0) return (start + "This address takes " + String.Join(", ", methods) + ". " + (method == "GET" ? list : String.Empty)).TrimEnd();
             if (listed) return start + list.TrimEnd();
             string? near = Nearest(asked);
             return start + (near == null ? String.Empty : "Did you mean " + near + "? ") + "GET /openapi.json describes every route.";

@@ -94,7 +94,7 @@ namespace Armada.Helm.Infrastructure
 
             // Diagnostics go to stderr so a script that reads stdout never parses an error as a result.
             IAnsiConsole console = ErrorConsole(error);
-            string? conversion = DescribeConversionFailure(exception.Message);
+            string? conversion = DescribeConversionFailure(exception.Message) ?? DescribeConversionFailure(inner.Message);
             if (conversion != null)
             {
                 console.MarkupLine("[red]Error:[/] " + Markup.Escape(conversion));
@@ -109,6 +109,7 @@ namespace Armada.Helm.Infrastructure
             }
 
             console.MarkupLine("[red]Error:[/] " + Markup.Escape(inner.Message));
+            if (exception is CommandParseException || inner is CommandRuntimeException) console.MarkupLine("[dim]Run the command with --help to see its arguments and options.[/]");
             return -1;
         }
 
