@@ -28,6 +28,11 @@ the text back too.
 An employee never retunes itself, anyone above it, or anyone outside its own team. The server derives the origin; a
 caller cannot claim one.
 
+Routing that names a captain, login, runtime, model or tier also needs `ChooseCaptain` authority that reaches it. An
+employee changes a definition only this way: `update_employee` refuses it. With `rollback_employee` it may take a retune
+back once, as itself; a locked field, a revision that was tried or rolled back before, and a second rollback take a person.
+The hire of an employee is no retune, so it counts against neither the guards nor `RetuneLimit`.
+
 Evidence is a list of ids: missions (`msn_`), stage outcomes (`sto_`) or memories (`mem_`) of the employee being retuned.
 Each is checked; one that is missing or about someone else is refused with `EvidenceRequired`.
 

@@ -54,7 +54,7 @@ namespace Armada.Server.Mcp.Tools
             };
 
             register("hire_employee",
-                "Hire an employee under you or an employee below you, inside your Hire authority. Its authority is what you ask for cut down to what you may pass on. Too deep or too many direct reports is refused (GuardTripped); past the headcount or the day's hire limit the hire becomes a hire request that a person decides on. Without Hire authority, in a conversation, the hire becomes a proposal. Try preview_hire first.",
+                "Hire an employee under you or an employee below you, inside your Hire authority; naming a captain, login, runtime or model also needs ChooseCaptain. Its authority is what you ask for cut down to what you may pass on. Too deep or too many direct reports is refused (GuardTripped); past the headcount or the day's hire limit the hire becomes a hire request that a person decides on. Without Hire authority, in a conversation, the hire becomes a proposal. Try preview_hire first.",
                 new { type = "object", properties, required = new[] { "name" } },
                 async args => Result(await hiring.HireAsync(McpToolHelpers.ResolveCallerContext(), Read(args), McpToolHelpers.CallToken).ConfigureAwait(false)));
 

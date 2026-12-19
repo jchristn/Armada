@@ -109,7 +109,7 @@ namespace Armada.Server.Mcp.Tools
                 });
 
             register("retune_employee",
-                "Change the instructions, skills, duties or routing of an employee below you. A self-initiated retune cites evidence and is limited by the retune guards; one a person accepted cites confirmationMessageId. With trial it is tried first; with vesselId or fleetId it is written as a project override.",
+                "Change the instructions, skills, duties or routing of an employee below you. Routing that names a captain, login, runtime or model also needs ChooseCaptain. A self-initiated retune cites evidence and is limited by the retune guards; one a person accepted cites confirmationMessageId. With trial it is tried first; with vesselId or fleetId it is written as a project override.",
                 retune, async args =>
                 {
                     OrganizationChangeToolArgs request = Read(args);

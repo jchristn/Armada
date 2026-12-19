@@ -291,6 +291,8 @@ busy, the mission waits with the usual reason.
 - An authority for any captain limits nothing. An employee with no `ChooseCaptain` authority names no captain, and its work
   is routed like any other.
 - A person who restarts a mission with `RequestedCaptainId` lifts the set for that mission.
+- A hire and a retune by an employee keep to the same captains: routing that names a captain, login, runtime, model or tier
+  outside its `ChooseCaptain` authority waits for an approver.
 
 The selection shows `Executive` as the source of a target that the employee chose, and `NotInAllowedSet` for each captain
 outside the set.

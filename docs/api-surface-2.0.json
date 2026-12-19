@@ -17737,7 +17737,7 @@
           "required": false
         }
       ],
-      "description": "Hire an employee under you or an employee below you, inside your Hire authority. Its authority is what you ask for cut down to what you may pass on. Too deep or too many direct reports is refused (GuardTripped); past the headcount or the day's hire limit the hire becomes a hire request that a person decides on. Without Hire authority, in a conversation, the hire becomes a proposal. Try preview_hire first.",
+      "description": "Hire an employee under you or an employee below you, inside your Hire authority; naming a captain, login, runtime or model also needs ChooseCaptain. Its authority is what you ask for cut down to what you may pass on. Too deep or too many direct reports is refused (GuardTripped); past the headcount or the day's hire limit the hire becomes a hire request that a person decides on. Without Hire authority, in a conversation, the hire becomes a proposal. Try preview_hire first.",
       "experimental": false
     },
     {
@@ -20349,7 +20349,7 @@
           "required": false
         }
       ],
-      "description": "Change the instructions, skills, duties or routing of an employee below you. A self-initiated retune cites evidence and is limited by the retune guards; one a person accepted cites confirmationMessageId. With trial it is tried first; with vesselId or fleetId it is written as a project override.",
+      "description": "Change the instructions, skills, duties or routing of an employee below you. Routing that names a captain, login, runtime or model also needs ChooseCaptain. A self-initiated retune cites evidence and is limited by the retune guards; one a person accepted cites confirmationMessageId. With trial it is tried first; with vesselId or fleetId it is written as a project override.",
       "experimental": false
     },
     {
@@ -20435,7 +20435,7 @@
           "required": false
         }
       ],
-      "description": "Make the definition of an earlier revision active again, as a new revision. List revisions with enumerate entityType employee_revisions.",
+      "description": "Make the definition of an earlier revision active again, as a new revision. List revisions with enumerate entityType employee_revisions. A run of an employee may do it once; going back and forth, or undoing a locked field, takes a person.",
       "experimental": false
     },
     {
@@ -21869,7 +21869,7 @@
           "required": false
         }
       ],
-      "description": "Change an employee. Omitted fields stay. A change to the definition writes a revision; a new name, title, scope or manager does not.",
+      "description": "Change an employee. Omitted fields stay. A change to the definition writes a revision; a new name, title, scope or manager does not. A run of an employee changes a definition with retune_employee instead.",
       "experimental": false
     },
     {
@@ -27191,6 +27191,22 @@
         },
         {
           "kind": "option",
+          "name": "retune-hours",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "retunes",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "scope",
           "short": null,
           "valueKind": "vector",
@@ -27219,6 +27235,14 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "trial-required",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
           "required": false
         },
         {
