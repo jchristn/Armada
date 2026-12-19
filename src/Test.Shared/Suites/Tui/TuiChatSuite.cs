@@ -113,6 +113,37 @@ namespace Test.Shared.Suites.Tui
                 AssertTrue(host.WaitForText("The test arrived in the channel."), "test\n" + host.Screen());
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "listen_everything", "An office that reads every message can let people who have not linked an account wake it; other kinds offer neither", () =>
+            {
+                StubHttpHandler stub = TuiChatFixtures.Server();
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/chat/connections/" + TuiChatFixtures.Slack);
+                AssertTrue(host.WaitForText("Acme Corporation"), "page\n" + host.Screen());
+                host.Press("n");
+                FormModal form = TuiOutsideFixtures.Form(host);
+                SelectField<string> kind = TuiOutsideFixtures.Field<SelectField<string>>(form, "What is it for?");
+                SelectField<string> listen = TuiOutsideFixtures.Field<SelectField<string>>(form, "It listens to");
+                ToggleField strangers = TuiOutsideFixtures.Field<ToggleField>(form, "People who have not linked an account may wake it");
+                AssertTrue(listen.Visible && strangers.Visible, "an office listens");
+                kind.Choose(kind.Options.First(o => o.Value == nameof(ChatLinkKindEnum.NeedsYou)));
+                AssertTrue(host.PumpUntil(() => !strangers.Visible), "Needs You wakes nobody");
+                AssertFalse(listen.Visible, "and listens to nothing");
+                kind.Choose(kind.Options.First(o => o.Value == nameof(ChatLinkKindEnum.Office)));
+                AssertTrue(host.PumpUntil(() => strangers.Visible), "an office again");
+                SelectField<string> employee = TuiOutsideFixtures.Field<SelectField<string>>(form, "Executive or manager");
+                AssertTrue(host.PumpUntil(() => employee.Options.Count > 1), "employees");
+                employee.Choose(employee.Options.Last());
+                TuiOutsideFixtures.Field<InputField>(form, "Which channel?").Value = "C0123456789";
+                listen.Choose(listen.Options.First(o => o.Value == nameof(ChatListenEnum.Everything)));
+                strangers.SetValue(true);
+                host.Press("ctrl+s");
+                AssertTrue(host.PumpUntil(() => form.Error != null), "the check comes first\n" + host.Screen());
+                host.Press("ctrl+s");
+                AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/chat/links") == 1), "sent\n" + host.Screen());
+                ChatLinkRequest sent = stub.LastBody<ChatLinkRequest>("POST", "/api/v1/chat/links");
+                AssertEqual(ChatListenEnum.Everything, sent.Listen, "every message");
+                AssertEqual(true, sent.OutsidersMayWake, "people who have not linked may wake it");
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "own_account", "A person links their own account with a code and unlinks it after a question; only an admin sets up", () =>
             {
                 StubHttpHandler stub = TuiChatFixtures.Server();

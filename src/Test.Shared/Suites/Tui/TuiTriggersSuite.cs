@@ -65,6 +65,58 @@ namespace Test.Shared.Suites.Tui
                 TuiCase.NotContains(host.Screen(), "whsec_once_only", "the secret is gone");
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "chat_trigger", "A Chat trigger needs a linked office channel, takes words and a sender, and dispatches no pipeline", () =>
+            {
+                StubHttpHandler none = TuiStandingFixtures.Server();
+                using (TuiTestHost host = TuiEntityFixtures.Open(none, "/organization?tab=orders&view=triggers"))
+                {
+                    AssertTrue(host.WaitForText("Storefront issues"), "listed\n" + host.Screen());
+                    host.Press("n");
+                    FormModal form = TuiOutsideFixtures.Form(host);
+                    Choose(form, "What should it listen to?", "Chat");
+                    TuiOutsideFixtures.Field<InputField>(form, "Name").Value = "Outages";
+                    Choose(form, "Employee", "emp_ada");
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => (form.Error ?? "").Contains("No channel is linked", StringComparison.Ordinal)), "no channel: " + form.Error);
+                }
+
+                StubHttpHandler stub = TuiStandingFixtures.Server();
+                stub.Page("/api/v1/chat/links/enumerate", TuiStandingFixtures.List(
+                    new ChatLink { Id = "chl_ops", ConnectionId = "chc_1", ChannelId = "C1", ChannelName = "ops", Kind = ChatLinkKindEnum.Office, EmployeeId = "emp_ada", Listen = ChatListenEnum.Everything },
+                    new ChatLink { Id = "chl_dm", ConnectionId = "chc_1", ChannelId = ChatLink.Direct, Kind = ChatLinkKindEnum.Office, EmployeeId = "emp_ada" },
+                    new ChatLink { Id = "chl_feed", ConnectionId = "chc_1", ChannelId = "C2", ChannelName = "feed", Kind = ChatLinkKindEnum.TeamFeed, EmployeeId = "emp_ada" }));
+                using (TuiTestHost host = TuiEntityFixtures.Open(stub, "/organization?tab=orders&view=triggers"))
+                {
+                    AssertTrue(host.WaitForText("Storefront issues"), "listed\n" + host.Screen());
+                    host.Press("n");
+                    FormModal form = TuiOutsideFixtures.Form(host);
+                    Choose(form, "What should it listen to?", "Chat");
+                    SelectField<string> channel = TuiOutsideFixtures.Field<SelectField<string>>(form, "Which channel?");
+                    AssertTrue(channel.Visible, "a channel to choose");
+                    AssertFalse(TuiOutsideFixtures.Field<InputField>(form, "Which Armada events?").Visible, "no events");
+                    AssertEqual("chl_ops", String.Join(",", channel.Options.Where(o => !String.IsNullOrEmpty(o.Value)).Select(o => o.Value)), "only office channels, no direct messages and no feeds");
+                    TuiOutsideFixtures.Field<InputField>(form, "Name").Value = "Outages";
+                    Choose(form, "Which channel?", "chl_ops");
+                    TuiOutsideFixtures.Field<InputField>(form, "Only with one of these words (optional)").Value = " outage, server down ";
+                    Choose(form, "What should it do?", "Pipeline");
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => (form.Error ?? "").Contains("dispatches no pipeline", StringComparison.Ordinal)), "no pipeline: " + form.Error);
+                    Choose(form, "What should it do?", "Employee");
+                    Choose(form, "Employee", "emp_ada");
+                    host.Press("ctrl+s");
+                    AssertTrue(host.WaitForText("Create this trigger?"), "confirmation\n" + host.Screen());
+                    TuiCase.Contains(TuiOutsideFixtures.Flat(host), "#ops", "which channel");
+                    host.Press("y");
+                    TuiEntityFixtures.WaitFor(host, () => stub.CountFor("POST", Triggers) == 1, "sent");
+                    TriggerWriteRequest sent = stub.LastBody<TriggerWriteRequest>("POST", Triggers);
+                    AssertEqual(TriggerKindEnum.Chat, sent.Kind, "kind");
+                    AssertEqual("chl_ops", sent.ChatLinkId, "channel");
+                    AssertEqual("outage, server down", sent.Filter, "words");
+                    AssertEqual(0, sent.EventTypes!.Count, "no events");
+                    AssertTrue(String.IsNullOrEmpty(sent.ChatSender), "everybody whom the link allows");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "fire_log", "The log says what arrived, what came of it and, for a refused one, what to do", () =>
             {
                 StubHttpHandler stub = TuiStandingFixtures.Server();
