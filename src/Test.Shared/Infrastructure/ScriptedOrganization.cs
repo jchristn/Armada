@@ -91,7 +91,7 @@ namespace Test.Shared.Infrastructure
         /// The runtime that plays the same scripts on a Harbor.
         /// </summary>
         /// <param name="logging">Logging.</param>
-        /// <param name="nameOf">The captain a prompt is for.</param>
+        /// <param name="nameOf">The captain that a working directory and a prompt are for.</param>
         /// <returns>The runtime of one launch.</returns>
         public HarborScriptedRuntime OnHarbor(SyslogLogging.LoggingModule logging, Func<string, string> nameOf)
         {

@@ -223,7 +223,8 @@ The key of a package registry can do lasting harm, so keep it on a computer wher
    --variable NPM_TOKEN --preview`, then without `--preview`. The answer says `Separate host`.
 6. `armada doctor` shows **Secret Host** without a warning.
 
-When the Harbor is away, a mission that needs the key waits for it. It never runs elsewhere without the key.
+A release of a registry with that key is then built and published on this Harbor, see
+[PUBLISHING.md](PUBLISHING.md#a-release-on-a-harbor). When the Harbor is away, a mission that needs the key waits for it. It never runs elsewhere without the key.
 
 ## Beside containment
 

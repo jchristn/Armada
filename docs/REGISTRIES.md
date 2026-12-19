@@ -42,6 +42,6 @@ refused is marked `Suspect` and no release uses it until its value is replaced. 
 
 A registry that answers only with a key is asked by whoever holds it. When the secret lives on a Harbor, that Harbor asks and the
 Admiral hears only what the registry said, so the Harbor must be connected and up to date. A hosted Admiral uses no key of its own
-here: keep the key on a Harbor.
+here: keep the key on a Harbor. That Harbor then also builds and publishes the release.
 
 How a release uses a registry is in [PUBLISHING.md](PUBLISHING.md).

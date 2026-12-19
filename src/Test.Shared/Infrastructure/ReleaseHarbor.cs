@@ -6,6 +6,7 @@ namespace Test.Shared.Infrastructure
     using System.IO;
     using System.Linq;
     using System.Text.Json;
+    using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
@@ -66,6 +67,7 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public SettableTimeProvider Clock { get; } = new SettableTimeProvider();
 
+        private static readonly Regex _Mission = new Regex("(msn|swk)_[a-z0-9]+_[A-Za-z0-9]+", RegexOptions.CultureInvariant);
         private readonly ReleaseRig _Rig;
         private readonly LoggingModule _Logging = new LoggingModule();
         private readonly HostSecretStore _Store;
@@ -141,17 +143,16 @@ namespace Test.Shared.Infrastructure
             HarborReleaseHandler handler = new HarborReleaseHandler(providers, own, docks, new HarborPushLedger(Path.Combine(Root, "release-pushes.json"), Clock), commands);
             HarborRegistryProbeHandler probes = new HarborRegistryProbeHandler(providers, own);
             AgentRuntimeFactory runtimes = new AgentRuntimeFactory(_Logging);
-            runtimes.Override(AgentRuntimeEnum.ClaudeCode, () => _Rig.Captains.OnHarbor(_Logging, prompt => prompt.Contains("You did not build it and you do not publish it", StringComparison.Ordinal) ? _Rig.JudgeCaptain : _Rig.PublisherCaptain));
+            runtimes.Override(AgentRuntimeEnum.ClaudeCode, () => _Rig.Captains.OnHarbor(_Logging, CaptainOf));
             LocalHarborJobRunner jobs = new LocalHarborJobRunner(_Logging, runtimes, Path.Combine(Root, "scratch")) { Secrets = secrets };
-            List<string> capabilities = HarborCapabilityFlags.Advertised.Where(f => !Without.Contains(f)).ToList();
-            capabilities.AddRange(new[] { "ClaudeCode", "git", HarborProtocol.CliPermissionPromptCapability + "=ClaudeCode" });
+            List<string> capabilities = new List<string> { "ClaudeCode", "git" };
             _Handler = handler;
             _Link = await InProcessHarbor.ConnectAsync(_Rig.Server.Server!.HarborConnections, Id, (await _Rig.Server.Server.Database.Harbors.ReadAsync(Id).ConfigureAwait(false))!.TenantId, Constants.DefaultUserId, runtimes, capabilities, _Logging, commands, jobs, docks, configure: client =>
             {
                 handler.StopMission = client.StopMissionAsync;
                 client.RegistryProbes = probes.HandleAsync;
                 client.Releases = (request, token) => AnswerAsync(handler, request, token);
-            }).ConfigureAwait(false);
+            }, without: Without).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -170,6 +171,20 @@ namespace Test.Shared.Infrastructure
         {
             DropAsync().GetAwaiter().GetResult();
             _Handler?.Dispose();
+        }
+
+        // A Harbor is not told the captain's name, so the test looks up whose mission it is.
+        private string CaptainOf(string text)
+        {
+            Armada.Core.Database.DatabaseDriver database = _Rig.Server.Server!.Database;
+            foreach (Match match in _Mission.Matches(text))
+            {
+                string? id = match.Value.StartsWith("swk_", StringComparison.Ordinal) ? database.ScratchWorkspaces.ReadAsync(Constants.DefaultTenantId, match.Value).GetAwaiter().GetResult()?.MissionId : match.Value;
+                Mission? mission = id == null ? null : database.Missions.ReadAsync(id).GetAwaiter().GetResult();
+                if (mission?.CaptainId != null) return database.Captains.ReadAsync(mission.CaptainId).GetAwaiter().GetResult()!.Name;
+            }
+
+            throw new InvalidOperationException("no captain has a mission in " + text);
         }
 
         private async Task<HarborReleaseResult> AnswerAsync(HarborReleaseHandler handler, HarborReleaseRequest request, CancellationToken token)

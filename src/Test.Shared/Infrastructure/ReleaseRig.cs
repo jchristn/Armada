@@ -112,6 +112,7 @@ namespace Test.Shared.Infrastructure
         public string DataDirectory => _Directory;
 
         private string _Directory = "";
+        private bool _OnHarbor = false;
         private string? _SecretId = null;
 
         private ReleaseRig()
@@ -220,7 +221,7 @@ namespace Test.Shared.Infrastructure
             if (keyed)
                 await Admin.SecretGrants.GrantAsync(new SecretGrantRequest
                 {
-                    Secret = _SecretId!, Employee = Publisher.Id, DeliveryMode = brokered ? SecretDeliveryModeEnum.Brokered : SecretDeliveryModeEnum.EnvironmentVariable, VariableName = brokered ? null : RegistryVariable(kind),
+                    Secret = _SecretId!, Employee = Publisher.Id, DeliveryMode = brokered && !_OnHarbor ? SecretDeliveryModeEnum.Brokered : SecretDeliveryModeEnum.EnvironmentVariable, VariableName = brokered && !_OnHarbor ? null : RegistryVariable(kind),
                     Scopes = new List<SecretGrantScope> { new SecretGrantScope { Kind = SecretGrantScopeKindEnum.Registry, Value = registry.Id }, new SecretGrantScope { Kind = SecretGrantScopeKindEnum.Vessel, Value = Repository.Vessel.Id } }
                 }).ConfigureAwait(false);
             if (authority)
@@ -233,12 +234,13 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
-        /// Let the registries that are added from now on take their key from a secret that exists.
+        /// Let the registries that are added from now on take their key from a secret that a Harbor holds.
         /// </summary>
-        /// <param name="secretId">The secret.</param>
+        /// <param name="secretId">The secret, or null for a key of the Admiral again.</param>
         public void UseKey(string? secretId)
         {
             _SecretId = secretId;
+            _OnHarbor = secretId != null;
         }
 
         /// <summary>

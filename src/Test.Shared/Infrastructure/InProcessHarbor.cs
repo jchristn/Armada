@@ -79,6 +79,7 @@ namespace Test.Shared.Infrastructure
         /// <param name="usageProbe">Host-side usage helper the Harbor runs account usage capture probes with, or null for a
         /// Harbor that predates usage probes (it does not advertise the capability).</param>
         /// <param name="configure">Sets what else the Harbor answers, before it connects.</param>
+        /// <param name="without">Capability flags the Harbor does not advertise, as one that predates them.</param>
         /// <returns>The connected Harbor.</returns>
         public static async Task<InProcessHarbor> ConnectAsync(
             HarborConnectionManager manager,
@@ -92,20 +93,18 @@ namespace Test.Shared.Infrastructure
             IHarborJobRunner? jobs = null,
             HarborDockManager? docks = null,
             IUsageProbe? usageProbe = null,
-            Action<HarborLinkClient>? configure = null)
+            Action<HarborLinkClient>? configure = null,
+            IEnumerable<string>? without = null)
         {
             string scratchRoot = TestTemp.NewDirectory("harbor_scratch");
             RecordingHarborJobRunner runner = new RecordingHarborJobRunner(jobs ?? new LocalHarborJobRunner(logging, runtimes, scratchRoot));
             List<HarborCapability> advertised = new List<HarborCapability>();
-            foreach (string name in capabilities)
-            {
-                string[] parts = name.Split('=', 2);
-                advertised.Add(new HarborCapability { Name = parts[0], Available = true, Detail = parts.Length > 1 ? parts[1] : null });
-            }
+            foreach (string name in capabilities) advertised.Add(new HarborCapability { Name = name, Available = true });
 
             HarborLinkClient client = new HarborLinkClient(harborId, harborId, advertised, 4, commands ?? new LocalHostCommandExecutor(), logging, 0, null, runner, docks, usageProbe);
             configure?.Invoke(client);
             LoopbackHarborTransport transport = new LoopbackHarborTransport(manager, harborId, tenantId, userId);
+            if (without != null) transport.Without.UnionWith(without);
             InProcessHarbor harbor = new InProcessHarbor(harborId, runner, scratchRoot, transport, client);
 
             TaskCompletionSource<bool> connected = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);

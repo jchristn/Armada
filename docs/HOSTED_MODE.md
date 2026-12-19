@@ -83,6 +83,8 @@ are `400`), and the Admiral does not clone a new vessel to inspect its layout.
   stores its name, expiry and history, never the value: creating one with a value is `403`, and the person enters it in
   the Harbor app (Status, **Secrets**) or with `armada-harbor --set-secret NAME`. See
   [VAULT.md](VAULT.md#where-a-value-lives).
+- A release runs on the tenant's Harbor, from the build to the push. The Admiral builds and publishes nothing, and no shared
+  Harbor and no other tenant's is used. See [PUBLISHING.md](PUBLISHING.md#a-release-on-a-harbor).
 - The Admiral keeps only what it uses itself: model endpoint keys, GitHub tokens, webhook secrets and credentials of
   peers.
 - References to the Admiral's own environment, files, command line tools or identity are refused, global admins

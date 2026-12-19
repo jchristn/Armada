@@ -379,6 +379,10 @@ See [VAULT.md](VAULT.md#where-a-value-lives).
 A registry that answers only with a key this computer holds is asked from here: the Admiral sends the address, the package and the
 version, and gets back whether the version is there (2.0.0, capability `registry-probe-v1`).
 
+A release whose registry key this computer holds is built and published here too, from the checkout that missions use, in a folder under
+the docks directory. `release-pushes.json` in the settings folder records each push. Do not delete it: it keeps a version
+from being pushed twice. See [PUBLISHING.md](PUBLISHING.md#a-release-on-a-harbor).
+
 ### Tools on this computer
 
 The **Toolchains** tab of the Status window shows the versions of the tools that releases use: `dotnet`, `node`, `npm`, `docker`,

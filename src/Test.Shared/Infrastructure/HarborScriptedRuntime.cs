@@ -26,7 +26,7 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         /// <param name="logging">Logging.</param>
         /// <param name="behavior">What the captains do.</param>
-        /// <param name="nameOf">The captain a prompt is for. A Harbor is not told.</param>
+        /// <param name="nameOf">The captain that a working directory and a prompt are for. A Harbor is not told.</param>
         public HarborScriptedRuntime(LoggingModule logging, StubCaptainBehavior behavior, Func<string, string> nameOf) : base(logging)
         {
             _Behavior = behavior ?? throw new ArgumentNullException(nameof(behavior));
@@ -42,7 +42,7 @@ namespace Test.Shared.Infrastructure
             Dictionary<string, string> variables = new Dictionary<string, string>(environment ?? new Dictionary<string, string>());
             if (SecretMaterial != null)
                 foreach (KeyValuePair<string, string> variable in SecretMaterial.Environment) variables[variable.Key] = variable.Value;
-            string name = _NameOf(prompt);
+            string name = _NameOf(workingDirectory + "\n" + prompt);
             ScriptedCaptainRun run = new ScriptedCaptainRun(name, true, prompt, workingDirectory, _Behavior.NextCaptainLaunch(name), McpRelayUrl ?? McpUrl ?? "", McpSessionToken, line => RaiseStdout(processId, line), stop.Token) { Environment = variables };
             run.AskedOverMcp = true;
             run.AsksEveryTool = AskEveryTool && PermissionPromptTool != null;

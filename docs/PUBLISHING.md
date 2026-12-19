@@ -125,14 +125,32 @@ nothing is published twice. Raise the setting for a registry that is slow to sho
 `armada release withdraw rel_... --reason "..."` asks for a withdrawal. A person approves it, and then Armada unlists, deprecates or
 deletes, whatever the registry offers. The number stays used, and whoever downloaded the package keeps it.
 
-### What does not work yet
+### A release on a Harbor
 
-A release runs on the Admiral's own host. A Publish stage whose captain runs on a Harbor is refused with the reason. A hosted
-Admiral refuses a preview and a release before anything starts, because it builds nothing itself and keeps no registry key. A tenant
-of a hosted Admiral publishes outside Armada until a Harbor can build and publish a release.
+A release runs on one computer: the Admiral's own, or a Harbor. The key decides. When a Harbor holds the keys of the registries
+([VAULT.md](VAULT.md#where-a-value-lives)), that Harbor prepares, builds, tests, verifies, publishes and tags. The preview names it. Without such a key a
+release runs on the Admiral, except on a hosted Admiral and with `RequireHarborForLaunch`: there it runs on a connected Harbor of
+the tenant that has the repository, a publishing host first.
 
-Asking a registry works there: a key that lives on a Harbor is used on that Harbor, and the Admiral only hears whether the version
-is there.
+- The Harbor uses its checkout of the repository only to fetch. It builds in a directory of its own, and your branch, files and tags stay as they are.
+- The key never leaves the Harbor. The Admiral sends a reference to the secret, and the Harbor takes the value out of everything it answers.
+- The Publish stage has every protection it has on the Admiral. The captain must be a Claude Code or Pi captain whose Harbor can send its permission
+  prompts to Armada.
+- For a registry with `--brokered true` the Harbor pushes, and no agent has the key. The grant of a key that a Harbor holds is always `EnvironmentVariable` or `File`,
+  also for such a registry. Armada then gives it to no captain.
+
+Armada refuses the preview or the start, and says why, when:
+
+- keys of the release live on two Harbors, or on a Harbor and the Admiral,
+- the Harbor is away, disabled, shared by all tenants, of another tenant, or too old (`release-publish-v1`, see [HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md)),
+- the Admiral is hosted and holds one of the keys itself,
+- a registry is a folder. A folder on a Harbor is not one the Admiral can ask,
+- the Harbor's checkout has another repository as its origin.
+
+**When the link closes.** A release waits for its Harbor and goes on when it is back. The Harbor writes each push to a file on its disk before the push
+begins. Until the Harbor has answered for a push, Armada does not push that version again, even when the registry holds nothing.
+A push whose process may still run counts as running until its time limit. If a Harbor is gone for good in the middle of a push, the
+release stays where it is until the registry shows the version.
 
 ## Release branches and tags
 

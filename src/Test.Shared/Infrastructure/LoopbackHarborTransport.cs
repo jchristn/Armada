@@ -1,6 +1,7 @@
 namespace Test.Shared.Infrastructure
 {
     using System;
+    using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Channels;
     using System.Threading.Tasks;
@@ -15,6 +16,15 @@ namespace Test.Shared.Infrastructure
     /// </summary>
     public sealed class LoopbackHarborTransport : IHarborTransport
     {
+        #region Public-Members
+
+        /// <summary>
+        /// Capability flags the handshake leaves out, as that of a Harbor that predates them.
+        /// </summary>
+        public HashSet<string> Without { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+        #endregion
+
         #region Private-Members
 
         private readonly HarborConnectionManager _Manager;
@@ -63,6 +73,7 @@ namespace Test.Shared.Infrastructure
             HarborMessage message = HarborProtocol.Deserialize(text);
             if (message is HarborHandshake handshake)
             {
+                handshake.Capabilities?.RemoveAll(c => Without.Contains(c.Name));
                 HarborHandshakeAck ack = await _Manager.OnHandshakeAsync(handshake, _TenantId, _UserId, _Link, token).ConfigureAwait(false);
                 await _Inbound.Writer.WriteAsync(HarborProtocol.Serialize(ack), token).ConfigureAwait(false);
                 return;
