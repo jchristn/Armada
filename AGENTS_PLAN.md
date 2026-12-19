@@ -6037,11 +6037,16 @@ Phase 13 repeats both passes on the whole product, as a person will install it.
 The mobile app comes from a store and cannot ship with the server. Joel says when the build is submitted and when it
 is released after approval (D17), so this phase prepares the build and waits for his word at both points.
 
-- [ ] **AG-14.1** The 2.0.0 mobile build. Phones update themselves, so this build will meet Admirals that are still
+- [x] **AG-14.1** The 2.0.0 mobile build. Phones update themselves, so this build will meet Admirals that are still
   on 1.x. It speaks the 2.0 surface, checks the contract version when it connects, and for an Admiral on 1.x keeps
   the essentials working on the old surface under a banner: sign in, Needs You with approve and deny, mission and
   voyage status, and pushes. Every other screen says it needs a 2.0 Admiral, with the link. The bridge is dropped in
   the first 2.x minor after the release. An Admiral on a later major gets "update this app". Evidence:
+  `docs/MOBILE.md`. The web export ran against a real 1.7.0 Admiral built from its tag: sign-in, missions, voyages,
+  and approve and deny, read back from its database; approving a deployment was refused there for want of a workflow
+  profile in the seed. An upgrade to 2.0 under the open app was noticed. The bridge is
+  `src/Armada.Mobile/src/contract/legacy/`. Not checked: an iOS or Android build, a delivered push, 1.8.0 (it does
+  not exist). Joined run of 2026-12-19 in the plan's log.
 - [ ] **AG-14.2** [HUMAN] Store submission, when Joel says (D17), following the runbook he keeps outside this
   repository. Reference its sections and copy nothing from it. Both stores are asked to hold the approved build for
   manual release, so that the release is his act as well. Evidence:
@@ -6537,3 +6542,4 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-19 | Tests | Tests had launched the real Claude Code CLI 15 times: a restarted Admiral took up waiting work before the stub captains were in place | Stubs are in place before a server starts, and the test host refuses to launch a real agent CLI unless a test opts in (`Runtimes.RealHarnessGuard`) |
 | 2026-12-19 | AG-6.34, 7.15, 9.12 to 9.17, 9.26 | Insights and the track record of reviewers merged on the dashboard, TUI, CLI, phone and VS Code | SQLite 179 of 179, PostgreSQL 31 of 31, vitest 2643, jest 326, VS Code 349, no warnings, no launch of a real CLI |
 | 2026-12-19 | AG-12.1, 12.6; parts of 12.3, 12.8, 12.9 | Organization guide, glossary, Garrison parity, generated reference lists, key and enrollment code in every deployment shape | 67 cases: 66 passed; two enums lacked the string converter, fixed, then 37 of 37 of the suites that cover it; no warnings |
+| 2026-12-19 | AG-14.1, the mobile sentence of AG-11.9 | The 2.0 mobile app keeps its essentials on a 1.x Admiral | jest 1175, dashboard library and catalog tests 892, `Docs.` and the text catalog 25 of 25 |

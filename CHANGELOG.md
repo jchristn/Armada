@@ -252,6 +252,8 @@ All notable changes to Armada are documented in this file.
 - A key in a read-only directory no longer stops the Admiral at its start, and `armada doctor` no longer advises a file mode that
   a container cannot set.
 - New pages: `docs/ORGANIZATIONS.md`, `docs/GLOSSARY.md` and `docs/GARRISON_PARITY.md`.
+- **One mobile app for 1.x and 2.0.** On a 1.x Admiral the app keeps sign-in, requests with approve and deny, missions, voyages and
+  notification settings under a banner; other screens say that they need a 2.0 Admiral.
 - **Track record of reviewers.** A battery of planted defects measures how many a reviewer finds and how many clean changes it
   stops, with counts and a range. A minimum for reviewers can be set by tier and is empty until a person fills it.
 - A voyage shows which tiers did the work, and cancelling names the missions that go on.
