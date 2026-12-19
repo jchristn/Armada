@@ -10,6 +10,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Chat;
+    using Armada.Core.Services.Releases;
     using Armada.Core.Settings;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -37,6 +38,10 @@ namespace Test.Shared.Suites.Services
                 Case("one_admiral_holds_it", "One Admiral holds a connection; another takes it when the lease ran out or was given up, and an app is connected once", TestTags.Negative, LeaseAsync),
                 Case("state_and_recovery", "A connection that cannot be opened says why, works after the credential is changed, and stops when it is turned off", TestTags.Positive, StateAsync),
                 Case("links", "A link ties a channel to one thing, checks what it names, and learns from the provider that outsiders read it", TestTags.Negative, LinksAsync),
+                Case("channel_check", "A channel is checked before it is linked, by its id or its link, and the check says what is in the way and stores nothing", TestTags.Negative, ChannelCheckAsync),
+                Case("secret_date", "The date that a client secret runs out is kept in the vault, warns like a key, and goes when the secret is replaced", TestTags.Positive, SecretDateAsync),
+                Case("missing_permissions", "What the app was not allowed is stored and said with what does not work without it", TestTags.Positive, MissingPermissionsAsync),
+                Case("manifests", "The manifests ask for what the connectors need, and the one for Teams is a package with the address of its connection", TestTags.Positive, ManifestsAsync),
                 Case("link_codes", "A code links the account it came from once, for ten minutes, on its own connection, and five wrong ones stop the account", TestTags.Negative, CodesAsync),
                 Case("a_person_is_read_live", "A linked account counts as nobody at once when its user is turned off or it is unlinked, and is never a signed-in person", TestTags.Negative, PeopleAsync),
                 Case("what_is_stored", "Own posts, other apps, unlinked channels and messages without a mention are not stored, and a repeat is handled once", TestTags.Negative, IntakeAsync),
@@ -74,7 +79,7 @@ namespace Test.Shared.Suites.Services
             AssertStartsWith(Constants.ChatConnectionIdPrefix, created.Id);
             AssertTrue(created.HasCredentials);
             string json = JsonSerializer.Serialize(await rig.Connections.EnumerateAsync(rig.Fx.Admin, new ChatConnectionEnumerateRequest()));
-            AssertFalse(json.Contains("scripted", StringComparison.Ordinal) || json.Contains("Secret", StringComparison.Ordinal), "nothing of a credential: " + json);
+            AssertFalse(json.Contains("scripted", StringComparison.Ordinal) || json.Contains("SecretId", StringComparison.Ordinal), "nothing of a credential: " + json);
             ChatConnection stored = (await rig.Db.ChatConnections.ReadAsync(created.Id))!;
             ChatConnectorContext opened = await rig.Connections.OpenAsync(stored, default);
             AssertEqual("xoxb-scripted-workspace", opened.Secret);
@@ -196,6 +201,110 @@ namespace Test.Shared.Suites.Services
             AssertEqual(3L, (await rig.Links.EnumerateAsync(rig.Fx.Admin, new ChatLinkEnumerateRequest { ConnectionId = connection.Id })).TotalRecords);
             await rig.Links.DeleteAsync(rig.Fx.Admin, link.Id);
             AssertEqual(1L, (await rig.Links.EnumerateAsync(rig.Fx.Admin, new ChatLinkEnumerateRequest { EmployeeId = rig.Fx.Vp.Id })).TotalRecords);
+        }
+
+        private static async Task ChannelCheckAsync(ChatRig rig)
+        {
+            ChatConnection connection = await rig.SlackAsync();
+            ChatConnection off = await rig.Connections.CreateAsync(rig.Fx.Admin, new ChatConnectionRequest { Name = "off", Provider = ChatProviderEnum.Slack, BotToken = "xoxb-scripted-off", AppToken = "xapp-scripted-off", Enabled = false });
+            rig.Service.Channels["C1"] = new ChatChannel { Id = "C1", Name = "builds", AppIsIn = true, HasOutsidePeople = true };
+            rig.Service.Channels["C2"] = new ChatChannel { Id = "C2", Name = "private", AppIsIn = false };
+            rig.Service.Channels["C3"] = new ChatChannel { Id = "C3", Name = "old", AppIsIn = true, IsArchived = true };
+            rig.Links.FindChannel = rig.Host().LookUpAsync;
+            async Task<string> CheckAsync(string channel, string? on = null)
+            {
+                ChatChannelCheck check = await rig.Links.CheckAsync(rig.Fx.Admin, on ?? connection.Name, new ChatChannelCheckRequest { ChannelId = channel });
+                AssertTrue(check.Message.Length > 10, "it says what to do");
+                return check.ChannelId + "," + check.Ready + "," + check.Exists + "," + check.AppIsIn + "," + check.Name + "," + check.HasOutsidePeople + "," + check.Code;
+            }
+
+            AssertEqual("C1,True,True,True,builds,True,", await CheckAsync("https://example.slack.com/archives/C1"));
+            AssertEqual("C1,True,True,True,builds,True,", await CheckAsync("https://app.slack.com/client/T1/C1"));
+            AssertEqual("C2,False,True,False,private,False,not_in_channel", await CheckAsync(" C2 "));
+            AssertEqual("C3,False,True,True,old,False,archived", await CheckAsync("C3"));
+            AssertEqual("C9,False,False,,,,not_found", await CheckAsync("C9"));
+            AssertEqual("direct,True,,,,,", await CheckAsync("direct"));
+            AssertEqual("C1,False,,,,,off", await CheckAsync("C1", off.Id));
+            AssertEqual(0L, (await rig.Links.EnumerateAsync(rig.Fx.Admin, new ChatLinkEnumerateRequest())).TotalRecords);
+            ChatLink link = await rig.OfficeAsync(connection, "https://example.slack.com/archives/C1");
+            AssertEqual("C1,builds", link.ChannelId + "," + link.ChannelName);
+            AssertEqual("C1,False,True,True,builds,True,linked", await CheckAsync("C1"));
+            await AssertThrowsAsync<ArgumentException>(() => CheckAsync("https://example.com/archives/C1"), "another site");
+            await AssertThrowsAsync<ArgumentException>(() => CheckAsync(" "), "no channel");
+            await AssertThrowsAsync<KeyNotFoundException>(() => rig.Links.CheckAsync(AuthorityFixture.AsPerson(rig.Fx.Employees.AdminB), connection.Id, new ChatChannelCheckRequest { ChannelId = "C1" }), "another tenant");
+
+            ChatConnection teams = await TeamsAsync(rig, null);
+            rig.Service.Channels["19:abc@thread.tacv2"] = new ChatChannel { Id = "19:abc@thread.tacv2", AppIsIn = true };
+            AssertEqual("19:abc@thread.tacv2,True,True,True,,,", await CheckAsync("https://teams.microsoft.com/l/channel/19%3Aabc%40thread.tacv2/General?groupId=1&tenantId=2", teams.Id));
+        }
+
+        private static Task<ChatConnection> TeamsAsync(ChatRig rig, DateTime? expires)
+        {
+            return rig.Connections.CreateAsync(rig.Fx.Admin, new ChatConnectionRequest
+            {
+                Name = "teams", Provider = ChatProviderEnum.Teams, WorkspaceId = "11111111-1111-1111-1111-111111111111", AppId = "22222222-2222-2222-2222-222222222222", ClientSecret = "scripted", SecretExpiresUtc = expires
+            });
+        }
+
+        private static async Task SecretDateAsync(ChatRig rig)
+        {
+            await AssertThrowsAsync<ArgumentException>(() => TeamsAsync(rig, DateTime.UtcNow.AddDays(-1)), "a past date");
+            DateTime expires = new DateTime(DateTime.UtcNow.Year + 1, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+            ChatConnection connection = await TeamsAsync(rig, expires);
+            AssertEqual(expires, connection.SecretExpiresUtc);
+            AssertEqual(expires, (await rig.Connections.ReadAsync(rig.Fx.Admin, "teams")).SecretExpiresUtc, "by name");
+            AssertEqual(expires, (await rig.Connections.EnumerateAsync(rig.Fx.Admin, new ChatConnectionEnumerateRequest())).Objects.Single().SecretExpiresUtc);
+
+            SettableTimeProvider time = new SettableTimeProvider();
+            RegistryKeyReader keys = new RegistryKeyReader(rig.Db, time);
+            time.Advance(DateTime.UtcNow - time.GetUtcNow().UtcDateTime);
+            AssertEqual(0, (await keys.KeysNeedingAttentionAsync(EmployeeFixture.TenantA)).Count, "far off");
+            time.Advance(expires.AddDays(-2) - time.GetUtcNow().UtcDateTime);
+            RegistryKeyStatus key = (await keys.KeysNeedingAttentionAsync(EmployeeFixture.TenantA)).Single();
+            AssertEqual(connection.Id + "," + RegistryKeyWindowEnum.Decision, key.ChatConnectionId + "," + key.Window);
+            AssertContains("Teams connection teams expires on", RegistryKeyMessages.Title(key).Text);
+            AssertContains("Microsoft Entra", RegistryKeyMessages.Detail(key).Text);
+
+            connection = await rig.Connections.UpdateAsync(rig.Fx.Admin, connection.Id, new ChatConnectionRequest { ClientSecret = "next" });
+            AssertNull(connection.SecretExpiresUtc, "the date was the old secret's");
+            ChatConnection slack = await rig.SlackAsync();
+            await AssertThrowsAsync<ArgumentException>(() => rig.Connections.UpdateAsync(rig.Fx.Admin, slack.Id, new ChatConnectionRequest { SecretExpiresUtc = expires }), "Slack");
+        }
+
+        private static async Task MissingPermissionsAsync(ChatRig rig)
+        {
+            ChatConnection connection = await rig.SlackAsync();
+            rig.Service.Identity.MissingPermissions = new List<string> { "channels:read", "chat:write.customize" };
+            await using ChatHost host = rig.Host();
+            await host.PassAsync();
+            AssertTrue(await AskTestHarness.WaitUntilAsync(async () => (await rig.Connections.ReadAsync(rig.Fx.Admin, connection.Id)).State == ChatConnectionStateEnum.Connected), "connected");
+            connection = await rig.Connections.ReadAsync(rig.Fx.Admin, connection.Id);
+            AssertEqual("chat:write.customize,channels:read", String.Join(",", connection.MissingPermissions.Select(p => p.Permission)));
+            AssertContains("names of channels are not shown", connection.MissingPermissions[1].Effect);
+        }
+
+        private static async Task ManifestsAsync(ChatRig rig)
+        {
+            ChatAppManifest slack = ChatManifests.Slack("Our Armada");
+            foreach (string needed in new[] { "\"name\": \"Our Armada\"", "\"socket_mode_enabled\": true", "\"token_rotation_enabled\": false", "\"im:history\"", "\"message.im\"", "\"messages_tab_read_only_enabled\": false" }) AssertContains(needed, slack.Content);
+            AssertTrue(slack.CreateUrl.StartsWith("https://api.slack.com/apps?new_app=1&manifest_json=%7B", StringComparison.Ordinal));
+            AssertThrows<ArgumentException>(() => ChatManifests.Slack(new string('x', 31)));
+            AssertThrows<ArgumentException>(() => ChatManifests.Teams(null, null, null, null));
+
+            ChatConnection connection = await TeamsAsync(rig, null);
+            ChatAppManifest teams = ChatManifests.Teams(null, null, "https://armada.example.com/", connection);
+            AssertEqual("https://armada.example.com/api/v1/chat/connections/" + connection.Id + "/teams", teams.MessagingEndpoint);
+            AssertNull(teams.Note);
+            AssertContains("\"botId\": \"22222222-2222-2222-2222-222222222222\"", teams.Content);
+            AssertContains("ChannelMessage.Read.Group", teams.Content);
+            using System.IO.Compression.ZipArchive zip = new System.IO.Compression.ZipArchive(new System.IO.MemoryStream(Convert.FromBase64String(teams.Package!)));
+            AssertEqual("manifest.json,color.png,outline.png", String.Join(",", zip.Entries.Select(e => e.FullName)));
+            AssertContains("public address is not known", ChatManifests.Teams(null, null, null, connection).Note!);
+            AssertNull(ChatManifests.Teams(null, null, "http://localhost:7890", connection).MessagingEndpoint);
+            AssertContains("Create the connection first", ChatManifests.Teams(null, connection.AppId, "https://armada.example.com", null).Note!);
+            connection.Delivery = ChatDeliveryEnum.Socket;
+            AssertNull(ChatManifests.Teams(null, null, "https://armada.example.com", connection).MessagingEndpoint);
+            AssertFalse((slack.Content + teams.Content).Contains("xoxb", StringComparison.Ordinal));
         }
 
         private static async Task CodesAsync(ChatRig rig)
@@ -385,7 +494,7 @@ namespace Test.Shared.Suites.Services
         {
             ChatConnection connection = await rig.SlackAsync();
             List<ChatPost> settled = new List<ChatPost>();
-            rig.Outbox.OnSettled = settled.Add;
+            rig.Outbox.OnChanged = post => { if (post.State != ChatPostStateEnum.Waiting) settled.Add(post); };
             ChatPost post = new ChatPost { TenantId = connection.TenantId, ConnectionId = connection.Id, ChannelId = "C1", SourceKey = "1", Text = "hello" };
             await rig.Outbox.QueueAsync(post, ChatShowEnum.Full);
             rig.Service.FailNextSend(new ChatConnectorException(ChatConnectorException.Limited, "slow down", false, TimeSpan.FromSeconds(30)));

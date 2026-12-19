@@ -57,9 +57,9 @@ namespace Armada.Core.Services.Chat
         public Action<string>? OnQueued { get; set; } = null;
 
         /// <summary>
-        /// Called after a post was sent or given up.
+        /// Called after a post was stored, sent or given up.
         /// </summary>
-        public Action<ChatPost>? OnSettled { get; set; } = null;
+        public Action<ChatPost>? OnChanged { get; set; } = null;
 
         #endregion
 
@@ -124,6 +124,8 @@ namespace Armada.Core.Services.Chat
                 if (await _Database.ChatPosts.TryCreateAsync(post, token).ConfigureAwait(false)) stored.Add(post);
             }
 
+            foreach (ChatPost post in stored) OnChanged?.Invoke(post);
+
             if (stored.Count > 0) OnQueued?.Invoke(template.ConnectionId);
             return stored;
         }
@@ -150,11 +152,18 @@ namespace Armada.Core.Services.Chat
                 if (post.NextAttemptUtc > now || (_NextByChannel.TryGetValue(channel, out DateTime next) && next > now)) continue;
                 if (await HoldAsync(post, now, token).ConfigureAwait(false))
                 {
-                    if (post.State == ChatPostStateEnum.Undelivered) settled++;
+                    if (post.State != ChatPostStateEnum.Undelivered) continue;
+                    ChatTelemetry.Posted(connection.Provider, post, now);
+                    settled++;
                     continue;
                 }
 
-                if (await SendAsync(connector, post, token).ConfigureAwait(false)) settled++;
+                if (await SendAsync(connector, post, token).ConfigureAwait(false))
+                {
+                    ChatTelemetry.Posted(connection.Provider, post, _Time.GetUtcNow().UtcDateTime);
+                    settled++;
+                }
+
                 _NextByChannel[channel] = _Time.GetUtcNow().UtcDateTime + Pace;
             }
 
@@ -263,7 +272,7 @@ namespace Armada.Core.Services.Chat
             post.SentUtc = _Time.GetUtcNow().UtcDateTime;
             // The provider took it, so this is stored even while the Admiral stops.
             await _Database.ChatPosts.UpdateAsync(post, CancellationToken.None).ConfigureAwait(false);
-            OnSettled?.Invoke(post);
+            OnChanged?.Invoke(post);
             return true;
         }
 
@@ -274,7 +283,7 @@ namespace Armada.Core.Services.Chat
             post.Error = error;
             await _Database.ChatPosts.UpdateAsync(post, token).ConfigureAwait(false);
             _Logging.Warn(_Header + "post " + post.Id + " was not delivered (" + code + ") after " + post.Attempts + " attempt(s)");
-            OnSettled?.Invoke(post);
+            OnChanged?.Invoke(post);
         }
 
         private static TimeSpan Backoff(int attempts)

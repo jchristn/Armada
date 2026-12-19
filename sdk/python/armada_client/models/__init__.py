@@ -313,6 +313,9 @@ if TYPE_CHECKING:
     from .captain_tool_source_kind_enum import CaptainToolSourceKindEnum
     from .captain_tool_summary import CaptainToolSummary
     from .captain_tools_query import CaptainToolsQuery
+    from .chat_app_manifest import ChatAppManifest
+    from .chat_channel_check import ChatChannelCheck
+    from .chat_channel_check_request import ChatChannelCheckRequest
     from .chat_connection import ChatConnection
     from .chat_connection_enumerate_request import ChatConnectionEnumerateRequest
     from .chat_connection_request import ChatConnectionRequest
@@ -324,6 +327,8 @@ if TYPE_CHECKING:
     from .chat_link_kind_enum import ChatLinkKindEnum
     from .chat_link_request import ChatLinkRequest
     from .chat_listen_enum import ChatListenEnum
+    from .chat_message_source import ChatMessageSource
+    from .chat_missing_permission import ChatMissingPermission
     from .chat_person import ChatPerson
     from .chat_person_enumerate_request import ChatPersonEnumerateRequest
     from .chat_post import ChatPost
@@ -2225,6 +2230,9 @@ _MODULES = {
     "CaptainToolSourceKindEnum": ".captain_tool_source_kind_enum",
     "CaptainToolSummary": ".captain_tool_summary",
     "CaptainToolsQuery": ".captain_tools_query",
+    "ChatAppManifest": ".chat_app_manifest",
+    "ChatChannelCheck": ".chat_channel_check",
+    "ChatChannelCheckRequest": ".chat_channel_check_request",
     "ChatConnection": ".chat_connection",
     "ChatConnectionEnumerateRequest": ".chat_connection_enumerate_request",
     "ChatConnectionRequest": ".chat_connection_request",
@@ -2236,6 +2244,8 @@ _MODULES = {
     "ChatLinkKindEnum": ".chat_link_kind_enum",
     "ChatLinkRequest": ".chat_link_request",
     "ChatListenEnum": ".chat_listen_enum",
+    "ChatMessageSource": ".chat_message_source",
+    "ChatMissingPermission": ".chat_missing_permission",
     "ChatPerson": ".chat_person",
     "ChatPersonEnumerateRequest": ".chat_person_enumerate_request",
     "ChatPost": ".chat_post",
@@ -4124,6 +4134,9 @@ __all__ = (
     "CaptainToolSourceKindEnum",
     "CaptainToolsQuery",
     "CaptainToolSummary",
+    "ChatAppManifest",
+    "ChatChannelCheck",
+    "ChatChannelCheckRequest",
     "ChatConnection",
     "ChatConnectionEnumerateRequest",
     "ChatConnectionRequest",
@@ -4135,6 +4148,8 @@ __all__ = (
     "ChatLinkKindEnum",
     "ChatLinkRequest",
     "ChatListenEnum",
+    "ChatMessageSource",
+    "ChatMissingPermission",
     "ChatPerson",
     "ChatPersonEnumerateRequest",
     "ChatPost",

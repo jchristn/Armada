@@ -318,6 +318,7 @@ The Admiral serves only the generic relay methods over the tunnel:
 - `armada.http.request` (dashboard REST traffic for `/api/v1/*`)
 - `armada.ws.open`, `armada.ws.message`, `armada.ws.close` (the dashboard `/ws` WebSocket)
 - `armada.a2a.request`, `armada.a2a.cancel` and `armada.a2a.published` (A2A callers, from 2.0.0)
+- `armada.chat.bots` (which Teams bots a call may be for, from 2.0.0)
 
 The older feature-specific methods (`armada.instance.*`, `armada.fleets.list`, `armada.mission.create`, and the rest)
 were removed; any other method returns `404` with error code `unsupported_method`. See

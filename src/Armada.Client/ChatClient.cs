@@ -1,11 +1,13 @@
 namespace Armada.Client
 {
     using System;
+    using System.Collections.Generic;
     using System.Net.Http;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client.Http;
     using Armada.Core.Client;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
 
     /// <summary>
@@ -88,6 +90,43 @@ namespace Armada.Client
         public Task DeleteConnectionAsync(string id, CancellationToken token = default)
         {
             return _Transport.SendNoResultAsync(HttpMethod.Delete, $"/api/v1/chat/connections/{ArmadaQueryString.Escape(id)}", null, null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/chat/connections/{id}/check-channel: what the service says about a channel before it is linked. Stores
+        /// nothing.
+        /// </summary>
+        /// <param name="connectionId">Connection, by id or name.</param>
+        /// <param name="channelId">The channel's id, or the link to it.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The answer.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("checkChatChannel")]
+        public Task<ChatChannelCheck?> CheckChannelAsync(string connectionId, string channelId, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<ChatChannelCheck>($"/api/v1/chat/connections/{ArmadaQueryString.Escape(connectionId)}/check-channel", new ChatChannelCheckRequest { ChannelId = channelId }, null, token);
+        }
+
+        /// <summary>
+        /// GET /api/v1/chat/manifests/{provider}: what creates Armada's app at Slack or Teams.
+        /// </summary>
+        /// <param name="provider">Chat service.</param>
+        /// <param name="name">Name of the app, or null.</param>
+        /// <param name="connectionId">Teams: the connection, or null.</param>
+        /// <param name="appId">Teams, without a connection: the application (client) id.</param>
+        /// <param name="address">Teams: the public address of the Admiral, or null for the configured one.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The answer.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getChatManifest")]
+        public Task<ChatAppManifest?> GetManifestAsync(ChatProviderEnum provider, string? name = null, string? connectionId = null, string? appId = null, string? address = null, CancellationToken token = default)
+        {
+            string query = ArmadaQueryString.FromPairs(new List<KeyValuePair<string, string?>>
+            {
+                new KeyValuePair<string, string?>("name", name), new KeyValuePair<string, string?>("connectionId", connectionId),
+                new KeyValuePair<string, string?>("appId", appId), new KeyValuePair<string, string?>("address", address)
+            });
+            return _Transport.GetAsync<ChatAppManifest>("/api/v1/chat/manifests/" + provider + query, null, token);
         }
 
         /// <summary>

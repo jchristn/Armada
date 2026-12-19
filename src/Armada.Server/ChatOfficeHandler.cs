@@ -98,6 +98,7 @@ namespace Armada.Server
                 return;
             }
 
+            ChatTelemetry.Woke(connection.Provider);
             chatEvent.ConversationMessageId = start.Response.MessageId;
             // The turn may have ended already. From here on its end finds the message, and before here nobody looked.
             await _Database.ChatEvents.UpdateAsync(chatEvent, CancellationToken.None).ConfigureAwait(false);

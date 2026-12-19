@@ -41,7 +41,7 @@ namespace Armada.Server
             ChatIntake intake = new ChatIntake(components.Database, people, outbox, components.Time, components.Logging) { Freezes = components.FreezeGate };
             ChatConnectorFactory services = new ChatConnectorFactory(components.OutboundPolicy, components.Logging);
             ChatHost host = new ChatHost(components.Database, connections, services, intake, outbox, components.Time, components.Logging);
-            links.FindChannel = host.FindChannelAsync;
+            links.FindChannel = host.LookUpAsync;
             intake.OnStored = host.Wake;
             outbox.OnQueued = host.Wake;
             CancellationToken stop = components.TokenSource.Token;
@@ -53,9 +53,9 @@ namespace Armada.Server
             links.OnChanged = link => Broadcast(components, link.TenantId, "Link", link.Id, link.ConnectionId, null);
             people.OnChanged = person => Broadcast(components, person.TenantId, "Person", person.Id, person.ConnectionId, null);
             host.OnState = connection => Broadcast(components, connection.TenantId, "Connection", connection.Id, connection.Id, connection.State.ToString());
-            outbox.OnSettled = post =>
+            outbox.OnChanged = post =>
             {
-                if (post.State == ChatPostStateEnum.Undelivered) Broadcast(components, post.TenantId, "Post", post.Id, post.ConnectionId, post.State.ToString());
+                Broadcast(components, post.TenantId, "Post", post.Id, post.ConnectionId, post.State.ToString());
             };
             components.Chat = new ChatComponents
             {

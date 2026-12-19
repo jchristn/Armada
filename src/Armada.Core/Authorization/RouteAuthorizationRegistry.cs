@@ -889,6 +889,8 @@ namespace Armada.Core.Authorization
             Add("GET", "/api/v1/chat/connections/{id}", "Chat", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("PUT", "/api/v1/chat/connections/{id}", "Chat", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("DELETE", "/api/v1/chat/connections/{id}", "Chat", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/chat/connections/{id}/check-channel", "Chat", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+            Add("GET", "/api/v1/chat/manifests/{provider}", "Chat", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/chat/connections/{id}/link-code", "Chat", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/chat/connections/{id}/teams", "Chat", ResourceOperationEnum.Execute, PermissionLevel.NoAuthRequired);
             Add("POST", "/api/v1/chat/links/enumerate", "Chat", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

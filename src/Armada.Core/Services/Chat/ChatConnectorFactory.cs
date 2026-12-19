@@ -1,6 +1,7 @@
 namespace Armada.Core.Services.Chat
 {
     using System;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Services.Chat.Slack;
     using Armada.Core.Services.Chat.Teams;

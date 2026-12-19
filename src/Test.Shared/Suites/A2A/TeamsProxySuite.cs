@@ -174,7 +174,7 @@ namespace Test.Shared.Suites.A2A
             List<RequestHistoryEntry> seen = new List<RequestHistoryEntry>();
             await LiveServerSetup.WaitUntilAsync(async () =>
             {
-                seen = (await home.World.Db.RequestHistory.EnumerateAsync(new RequestHistoryQuery { PageSize = 200 }).ConfigureAwait(false)).Objects.Where(e => (e.Route ?? "").EndsWith("/teams", StringComparison.Ordinal)).ToList();
+                seen = (await home.World.Db.RequestHistory.EnumerateAsync(new RequestHistoryQuery { Method = "POST", MaxResults = 200 }).ConfigureAwait(false)).Objects.Where(e => (e.Route ?? "").EndsWith("/teams", StringComparison.Ordinal)).ToList();
                 return seen.Count >= count;
             }, 10000).ConfigureAwait(false);
             return seen;

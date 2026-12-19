@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  checkChatChannel,
   configureClient,
   createChatConnection,
   createChatLink,
@@ -12,6 +13,7 @@ import {
   enumerateChatPosts,
   getChatConnection,
   getChatLink,
+  getChatManifest,
   testChatLink,
   unlinkChatPerson,
   updateChatConnection,
@@ -32,6 +34,8 @@ describe('chat: Slack and Microsoft Teams', () => {
     ['connects Slack', () => createChatConnection({ name: 'a', provider: 'Slack', botToken: 'xoxb-1', appToken: 'xapp-1' }), 'POST', 'connections', { Name: 'a', Provider: 'Slack', BotToken: 'xoxb-1', AppToken: 'xapp-1' }],
     ['changes only what is given', () => updateChatConnection('chc_1', { enabled: false, name: undefined }), 'PUT', 'connections/chc_1', { Enabled: false }],
     ['deletes a connection', () => deleteChatConnection('chc_1'), 'DELETE', 'connections/chc_1', null],
+    ['checks a channel', () => checkChatChannel('chc_1', 'C1'), 'POST', 'connections/chc_1/check-channel', { ChannelId: 'C1' }],
+    ['reads a manifest', () => getChatManifest('Slack'), 'GET', 'manifests/Slack', null],
     ['makes a link code', () => createChatLinkCode('chc_1'), 'POST', 'connections/chc_1/link-code', null],
     ['lists links of an employee', () => enumerateChatLinks(undefined, { employeeId: 'emp_1' }), 'POST', 'links/enumerate', { EmployeeId: 'emp_1' }],
     ['reads a link', () => getChatLink('chl_1'), 'GET', 'links/chl_1', null],

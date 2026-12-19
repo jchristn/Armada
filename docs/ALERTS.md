@@ -17,6 +17,7 @@ the [metrics](TELEMETRY.md) to be collected. Prometheus lists them, with what fi
 | `ArmadaA2AAuthenticationFailures` | More than 20 A2A credentials were refused in 15 minutes | The peers and their last use ([PEERS.md](PEERS.md)): one has an old credential, or somebody guesses |
 | `ArmadaPushDeliveriesFail` | A push notification of an A2A task was given up in the last hour | The receiver of the caller. It does not know how its task went until it asks |
 | `ArmadaNotificationsFail` | A delivery to a notification endpoint was given up in the last hour | The delivery log of the endpoint ([NOTIFICATIONS.md](NOTIFICATIONS.md)) |
+| `ArmadaChatConnectionDown` | A connection to Slack or Teams failed more than three times in 30 minutes | `armada doctor`, which names the connection and what to do ([CHAT.md](CHAT.md#when-a-connection-does-not-work)) |
 | `ArmadaSecretExpiresSoon` | A secret expires within seven days, or has expired | The Vault. Replace the value; every grant stays |
 | `ArmadaRegistryKeyRefused` | A registry refused a key during a release | The key of the registry. Replace it, then retry the release ([PUBLISHING.md](PUBLISHING.md)) |
 | `ArmadaInsightsRollupLate` | The numbers of Insights are more than an hour behind the work they count, for ten minutes | `armada doctor`, which reports the lag, and the log of the Admiral |

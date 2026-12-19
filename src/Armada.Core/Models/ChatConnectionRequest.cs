@@ -53,5 +53,11 @@ namespace Armada.Core.Models
         /// Teams: the client secret of the app registration. Stored in the vault and never returned.
         /// </summary>
         public string? ClientSecret { get; set; } = null;
+
+        /// <summary>
+        /// Teams: the day the client secret runs out, as Microsoft Entra shows it. Armada then warns before that day. A new
+        /// ClientSecret without it clears the date.
+        /// </summary>
+        public DateTime? SecretExpiresUtc { get; set; } = null;
     }
 }

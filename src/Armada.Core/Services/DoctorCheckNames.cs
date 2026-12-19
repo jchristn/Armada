@@ -54,5 +54,20 @@ namespace Armada.Core.Services
         /// The budgets in force that the caller may see. There is no such row without one.
         /// </summary>
         public const string Budgets = "Budgets";
+
+        /// <summary>
+        /// Chat connections that are down or lack a permission.
+        /// </summary>
+        public const string ChatConnections = "Chat Connections";
+
+        /// <summary>
+        /// Client secrets of Teams connections that run out.
+        /// </summary>
+        public const string ChatSecrets = "Chat Secrets";
+
+        /// <summary>
+        /// Links to a channel that is gone, archived or without the app.
+        /// </summary>
+        public const string ChatChannels = "Chat Channels";
     }
 }

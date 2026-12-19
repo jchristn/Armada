@@ -14,6 +14,7 @@ from ..wire import camel_names, utc_text
 
 if TYPE_CHECKING:
     from ..models.captain_chat_metrics import CaptainChatMetrics
+    from ..models.chat_message_source import ChatMessageSource
     from ..models.cli_permission_request import CliPermissionRequest
     from ..models.proposal import Proposal
     from ..models.tracked_work import TrackedWork
@@ -42,6 +43,7 @@ _WIRE_NAMES = camel_names(
     "Proposal",
     "TrackedWork",
     "CliPermissionRequest",
+    "ChatSource",
 )
 
 
@@ -69,6 +71,7 @@ class ConversationMessage:
         proposal (None | Proposal | Unset):
         tracked_work (None | TrackedWork | Unset):
         cli_permission_request (CliPermissionRequest | None | Unset):
+        chat_source (ChatMessageSource | None | Unset):
     """
 
     id: str
@@ -91,10 +94,12 @@ class ConversationMessage:
     proposal: None | Proposal | Unset = UNSET
     tracked_work: None | TrackedWork | Unset = UNSET
     cli_permission_request: CliPermissionRequest | None | Unset = UNSET
+    chat_source: ChatMessageSource | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.captain_chat_metrics import CaptainChatMetrics  # noqa: PLC0415
+        from ..models.chat_message_source import ChatMessageSource  # noqa: PLC0415
         from ..models.cli_permission_request import CliPermissionRequest  # noqa: PLC0415
         from ..models.proposal import Proposal  # noqa: PLC0415
         from ..models.tracked_work import TrackedWork  # noqa: PLC0415
@@ -191,6 +196,14 @@ class ConversationMessage:
         else:
             cli_permission_request = self.cli_permission_request
 
+        chat_source: dict[str, Any] | None | Unset
+        if isinstance(self.chat_source, Unset):
+            chat_source = UNSET
+        elif isinstance(self.chat_source, ChatMessageSource):
+            chat_source = self.chat_source.to_dict()
+        else:
+            chat_source = self.chat_source
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -228,12 +241,15 @@ class ConversationMessage:
             field_dict["TrackedWork"] = tracked_work
         if cli_permission_request is not UNSET:
             field_dict["CliPermissionRequest"] = cli_permission_request
+        if chat_source is not UNSET:
+            field_dict["ChatSource"] = chat_source
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.captain_chat_metrics import CaptainChatMetrics  # noqa: PLC0415
+        from ..models.chat_message_source import ChatMessageSource  # noqa: PLC0415
         from ..models.cli_permission_request import CliPermissionRequest  # noqa: PLC0415
         from ..models.proposal import Proposal  # noqa: PLC0415
         from ..models.tracked_work import TrackedWork  # noqa: PLC0415
@@ -388,6 +404,23 @@ class ConversationMessage:
 
         cli_permission_request = _parse_cli_permission_request(d.pop("CliPermissionRequest", UNSET))
 
+        def _parse_chat_source(data: object) -> ChatMessageSource | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                chat_source_type_0 = ChatMessageSource.from_dict(data)
+
+                return chat_source_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ChatMessageSource | None | Unset, data)
+
+        chat_source = _parse_chat_source(d.pop("ChatSource", UNSET))
+
         conversation_message = cls(
             id=id,
             conversation_id=conversation_id,
@@ -409,6 +442,7 @@ class ConversationMessage:
             proposal=proposal,
             tracked_work=tracked_work,
             cli_permission_request=cli_permission_request,
+            chat_source=chat_source,
         )
 
         conversation_message.additional_properties = d

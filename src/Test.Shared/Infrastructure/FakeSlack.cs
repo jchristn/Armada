@@ -38,6 +38,11 @@ namespace Test.Shared.Infrastructure
         /// <summary>Sockets opened so far.</summary>
         public int Opened => _Sockets.Count;
 
+        /// <summary>
+        /// The scopes that the answers name, or null for none.
+        /// </summary>
+        public string? Scopes { get; set; } = null;
+
         private readonly HttpListener _Listener;
         private readonly int _Port;
         private readonly List<WebSocket> _Sockets = new List<WebSocket>();
@@ -160,6 +165,7 @@ namespace Test.Shared.Infrastructure
                 answer = "{\"ok\":false,\"error\":\"ratelimited\"}";
             }
 
+            if (Scopes != null) context.Response.Headers["x-oauth-scopes"] = Scopes;
             byte[] bytes = Encoding.UTF8.GetBytes(answer);
             context.Response.ContentType = "application/json; charset=utf-8";
             context.Response.ContentLength64 = bytes.Length;

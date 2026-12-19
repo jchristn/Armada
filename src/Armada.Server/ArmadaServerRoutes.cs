@@ -110,6 +110,7 @@ namespace Armada.Server
             {
                 RuntimeLogins = _Components.RuntimeLoginAccess,
                 Triggers = _Components.Triggers,
+                Chat = new ChatDoctorCheck(_Components.Database, _Components.Chat.Links),
                 BlackBox = _Components.BlackBox,
                 Containment = _Components.Containment,
                 ToolServers = _Components.ToolServers,
@@ -381,7 +382,7 @@ namespace Armada.Server
             new NotificationEndpointRoutes(_Components.Database, _Components.NotificationEndpoints, _Components.Notifications, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new StandingOrderRoutes(_Components.StandingOrders, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new TriggerRoutes(_Components.Triggers, _Components.TriggerReceiver, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
-            new ChatRoutes(_Components.Chat, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new ChatRoutes(_Components.Chat, ArmadaServer.JsonOptions, () => _Components.Settings.A2A.PublicBaseUrl).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new FreezeRoutes(_Components.Freezes, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new BudgetRoutes(_Components.Budgets, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             new DirectoryRoutes(_Components.Directory, _Components.AgentCards, _Components.TeamConnections, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);

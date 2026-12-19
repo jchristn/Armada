@@ -18,5 +18,13 @@ namespace Armada.Core.Services.Chat.Slack
         /// <summary>Whether another organization shares it.</summary>
         [JsonPropertyName("is_ext_shared")]
         public bool? IsExtShared { get; set; } = null;
+
+        /// <summary>Whether the app is in it.</summary>
+        [JsonPropertyName("is_member")]
+        public bool? IsMember { get; set; } = null;
+
+        /// <summary>Whether it is closed.</summary>
+        [JsonPropertyName("is_archived")]
+        public bool? IsArchived { get; set; } = null;
     }
 }

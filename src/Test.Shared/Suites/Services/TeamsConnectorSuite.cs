@@ -51,7 +51,9 @@ namespace Test.Shared.Suites.Services
             ChatIdentity identity = await rig.Teams().ConnectAsync();
             AssertEqual(FakeTeams.Tenant + "," + Bot, identity.WorkspaceId + "," + identity.BotUserId);
             AssertEqual("invalid_client,True", await CodeAsync(() => rig.Teams(ChatDeliveryEnum.Https, "wrong").ConnectAsync()));
-            AssertNull(await rig.Teams().FindChannelAsync("19:a@thread.tacv2"));
+            AssertEqual(true, (await rig.Teams().FindChannelAsync("19:a@thread.tacv2"))!.AppIsIn);
+            rig.Server.NextStatus.Enqueue(403);
+            AssertEqual(false, (await rig.Teams().FindChannelAsync("19:a@thread.tacv2"))!.AppIsIn);
         }
 
         private static async Task PostAsync(Rig rig)

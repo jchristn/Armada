@@ -8,6 +8,7 @@ namespace Armada.Core.Services.Chat
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Chat.Slack;
 
     /// <summary>
     /// Channel links (AG-16.3): what a channel is tied to, who may post through it, which messages count and how much it
@@ -76,12 +77,8 @@ namespace Armada.Core.Services.Chat
             CollectionBounds.Validate(request);
             if (request.Kind == null) throw new ArgumentException("Kind is required: Office, TeamFeed, Lineage or NeedsYou.", nameof(request));
             if (String.IsNullOrWhiteSpace(request.ConnectionId)) throw new ArgumentException("ConnectionId is required.", nameof(request));
-            string channelId = (request.ChannelId ?? String.Empty).Trim();
-            if (channelId.Length == 0 || channelId.Length > _MaxChannelIdLength) throw new ArgumentException("ChannelId is required: the channel's id at the provider, or \"direct\" for direct messages to the app.", nameof(request));
-            string key = request.ConnectionId.Trim();
-            ChatConnection? connection = await _Database.ChatConnections.ReadAsync(key, token).ConfigureAwait(false);
-            if (connection == null || connection.TenantId != tenantId) connection = await _Database.ChatConnections.ReadByNameAsync(tenantId, key, token).ConfigureAwait(false);
-            if (connection == null) throw new ArgumentException("No chat connection " + key + " in the tenant.", nameof(request));
+            ChatConnection connection = await ConnectionAsync(tenantId, request.ConnectionId, token).ConfigureAwait(false) ?? throw new ArgumentException("No chat connection " + request.ConnectionId + " in the tenant.", nameof(request));
+            string channelId = ReadChannelId(connection, request.ChannelId);
             bool direct = channelId == ChatLink.Direct;
             if (direct && request.Kind != ChatLinkKindEnum.Office && request.Kind != ChatLinkKindEnum.NeedsYou) throw new ArgumentException("Direct messages can be tied to an Office or to NeedsYou. A team or a piece of work needs a channel.", nameof(request));
             List<ChatLink> existing = await _Database.ChatLinks.EnumerateByChannelAsync(connection.Id, channelId, token).ConfigureAwait(false);
@@ -92,7 +89,16 @@ namespace Armada.Core.Services.Chat
             await ApplyAsync(link, request, token).ConfigureAwait(false);
             if (!direct && FindChannel != null)
             {
-                ChatChannel? found = await FindChannel(connection, channelId, token).ConfigureAwait(false);
+                ChatChannel? found = null;
+                try
+                {
+                    found = await FindChannel(connection, channelId, token).ConfigureAwait(false);
+                }
+                catch (ChatConnectorException)
+                {
+                    // The link works without the channel's name. CheckAsync says why there is none.
+                }
+
                 link.ChannelName = found?.Name;
                 // The provider can say that outsiders read it. Only an admin can say that they do not matter, and nobody does here.
                 if (found?.HasOutsidePeople == true) link.HasOutsidePeople = true;
@@ -102,6 +108,57 @@ namespace Armada.Core.Services.Chat
             await ChatAdmin.AuditAsync(_Database, caller, tenantId, "add_chat_link", link.Id, "Linked the channel " + (link.ChannelName ?? link.ChannelId) + " of " + connection.Name + " as " + link.Kind + ".", token).ConfigureAwait(false);
             OnChanged?.Invoke(link);
             return link;
+        }
+
+        /// <summary>
+        /// Ask the service about a channel before it is linked: whether it exists, whether the app is in it, and its name.
+        /// </summary>
+        /// <param name="caller">An admin of the tenant.</param>
+        /// <param name="connectionId">Connection, by id or name.</param>
+        /// <param name="request">The channel.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What the service says.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when no channel is named.</exception>
+        /// <exception cref="KeyNotFoundException">Thrown when the tenant has no such connection.</exception>
+        public async Task<ChatChannelCheck> CheckAsync(AuthContext caller, string? connectionId, ChatChannelCheckRequest request, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(caller);
+            ArgumentNullException.ThrowIfNull(request);
+            ChatConnection connection = await ConnectionAsync(ChatAdmin.TenantOf(caller), connectionId, token).ConfigureAwait(false) ?? throw new KeyNotFoundException("Chat connection not found: " + connectionId + ".");
+            ChatChannelCheck check = new ChatChannelCheck { ChannelId = ReadChannelId(connection, request.ChannelId) };
+            if (check.ChannelId == ChatLink.Direct)
+            {
+                check.Ready = true;
+                check.Message = "Everybody can write to the app directly, after linking their account.";
+                return check;
+            }
+
+            check.LinkId = (await _Database.ChatLinks.EnumerateByChannelAsync(connection.Id, check.ChannelId, token).ConfigureAwait(false)).FirstOrDefault()?.Id;
+            await AskAsync(connection, check, token).ConfigureAwait(false);
+            if (check.LinkId == null) return check;
+            check.Ready = false;
+            check.Code = "linked";
+            check.Message = "This channel is linked already. Change that link, or delete it first.";
+            return check;
+        }
+
+        /// <summary>
+        /// Ask the service about the channel of a link that exists: whether it is still there and the app is in it.
+        /// </summary>
+        /// <param name="connection">Its connection.</param>
+        /// <param name="link">The link.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What the service says, with the link's id.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task<ChatChannelCheck> InspectAsync(ChatConnection connection, ChatLink link, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(connection);
+            ArgumentNullException.ThrowIfNull(link);
+            ChatChannelCheck check = new ChatChannelCheck { ChannelId = link.ChannelId, LinkId = link.Id };
+            if (link.ChannelId == ChatLink.Direct) check.Ready = true;
+            else await AskAsync(connection, check, token).ConfigureAwait(false);
+            return check;
         }
 
         /// <summary>
@@ -199,6 +256,61 @@ namespace Armada.Core.Services.Chat
         #endregion
 
         #region Private-Methods
+
+        private async Task AskAsync(ChatConnection connection, ChatChannelCheck check, CancellationToken token)
+        {
+            try
+            {
+                ChatChannel? found = FindChannel == null ? throw new ChatConnectorException("unavailable", "The channel cannot be checked here.", false) : await FindChannel(connection, check.ChannelId, token).ConfigureAwait(false);
+                Describe(check, connection.Provider, found);
+            }
+            catch (ChatConnectorException ex)
+            {
+                // Without the permission to ask, a channel can still be linked: the test post says whether it works.
+                check.Ready = ex.Code == SlackErrors.MissingScope;
+                check.Code = ex.Code;
+                check.Message = ex.Code == SlackErrors.MissingScope ? "The app may not look channels up, so this was not checked. Link the channel and send a test message." : ex.Message;
+            }
+        }
+
+        private static void Describe(ChatChannelCheck check, ChatProviderEnum provider, ChatChannel? found)
+        {
+            bool slack = provider == ChatProviderEnum.Slack;
+            check.Exists = found == null ? false : slack || found.AppIsIn == true ? true : null;
+            check.AppIsIn = found?.AppIsIn;
+            check.Name = found?.Name;
+            check.HasOutsidePeople = found != null && slack ? found.HasOutsidePeople : null;
+            if (found == null) Blocked(check, "not_found", "Slack knows no such channel, or it is private and the app is not in it. Check the link, and invite the app into a private channel first.");
+            else if (found.IsArchived) Blocked(check, "archived", "This channel is archived. It takes no messages.");
+            else if (found.AppIsIn == false) Blocked(check, "not_in_channel", slack ? "The app is not in this channel. Write /invite and the app's name there, then check again."
+                : "The app is not in this channel, or there is no such channel. Install the app in the team, then check again. It cannot work in a private channel.");
+            else
+            {
+                check.Ready = true;
+                check.Message = found.HasOutsidePeople ? "The app is in this channel. People from outside the organization read it." : "The app is in this channel.";
+            }
+        }
+
+        private static void Blocked(ChatChannelCheck check, string code, string message)
+        {
+            check.Code = code;
+            check.Message = message;
+        }
+
+        private static string ReadChannelId(ChatConnection connection, string? given)
+        {
+            string channelId = ChatChannelReference.Read(connection.Provider, given);
+            if (channelId.Length == 0 || channelId.Length > _MaxChannelIdLength) throw new ArgumentException("ChannelId is required: the channel's id at the provider or the link to it, or \"direct\" for direct messages to the app.", nameof(given));
+            return channelId;
+        }
+
+        private async Task<ChatConnection?> ConnectionAsync(string tenantId, string? idOrName, CancellationToken token)
+        {
+            if (String.IsNullOrWhiteSpace(idOrName)) return null;
+            string key = idOrName.Trim();
+            ChatConnection? connection = await _Database.ChatConnections.ReadAsync(key, token).ConfigureAwait(false);
+            return connection != null && connection.TenantId == tenantId ? connection : await _Database.ChatConnections.ReadByNameAsync(tenantId, key, token).ConfigureAwait(false);
+        }
 
         private async Task ApplyAsync(ChatLink link, ChatLinkRequest request, CancellationToken token)
         {

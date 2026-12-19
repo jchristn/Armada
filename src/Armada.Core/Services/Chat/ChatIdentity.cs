@@ -1,5 +1,6 @@
 namespace Armada.Core.Services.Chat
 {
+    using System.Collections.Generic;
 
     /// <summary>
     /// Who Armada is at a provider.
@@ -25,5 +26,10 @@ namespace Armada.Core.Services.Chat
         /// The account Armada posts as.
         /// </summary>
         public string? BotUserId { get; set; } = null;
+
+        /// <summary>
+        /// The permissions that the app was not given, or null when the service did not say.
+        /// </summary>
+        public List<string>? MissingPermissions { get; set; } = null;
     }
 }

@@ -44,8 +44,9 @@ def sync(
     """Connect Slack or Teams
 
      A tenant admin's act from a signed-in session. Slack takes BotToken (xoxb-) and AppToken (xapp-) and
-    opens a socket. Teams takes WorkspaceId (the Microsoft tenant), AppId and ClientSecret; Delivery is
-    Https (Microsoft calls InboundPath at the Admiral's public address) or Socket, a public preview of
+    opens a socket. Teams takes WorkspaceId (the Microsoft tenant), AppId, ClientSecret and
+    SecretExpiresUtc, the day the secret runs out, before which Armada warns; Delivery is Https
+    (Microsoft calls InboundPath at the Admiral's public address) or Socket, a public preview of
     Microsoft for newly created bots only, which needs no public address. The credentials go into the
     vault and are never returned. State and LastError say whether it works. See docs/CHAT.md.
 
@@ -70,8 +71,9 @@ async def asyncio(
     """Connect Slack or Teams
 
      A tenant admin's act from a signed-in session. Slack takes BotToken (xoxb-) and AppToken (xapp-) and
-    opens a socket. Teams takes WorkspaceId (the Microsoft tenant), AppId and ClientSecret; Delivery is
-    Https (Microsoft calls InboundPath at the Admiral's public address) or Socket, a public preview of
+    opens a socket. Teams takes WorkspaceId (the Microsoft tenant), AppId, ClientSecret and
+    SecretExpiresUtc, the day the secret runs out, before which Armada warns; Delivery is Https
+    (Microsoft calls InboundPath at the Admiral's public address) or Socket, a public preview of
     Microsoft for newly created bots only, which needs no public address. The credentials go into the
     vault and are never returned. State and LastError say whether it works. See docs/CHAT.md.
 

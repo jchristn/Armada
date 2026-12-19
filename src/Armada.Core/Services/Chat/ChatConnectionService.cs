@@ -171,8 +171,11 @@ namespace Armada.Core.Services.Chat
         public async Task<ChatConnection> ReadAsync(AuthContext caller, string? id, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
+            string tenantId = ChatAdmin.TenantOf(caller);
             ChatConnection? connection = String.IsNullOrWhiteSpace(id) ? null : await _Database.ChatConnections.ReadAsync(id.Trim(), token).ConfigureAwait(false);
-            if (connection == null || !String.Equals(connection.TenantId, ChatAdmin.TenantOf(caller), StringComparison.Ordinal)) throw new KeyNotFoundException("Chat connection not found: " + id + ".");
+            if (connection == null || connection.TenantId != tenantId) connection = String.IsNullOrWhiteSpace(id) ? null : await _Database.ChatConnections.ReadByNameAsync(tenantId, id.Trim(), token).ConfigureAwait(false);
+            if (connection == null) throw new KeyNotFoundException("Chat connection not found: " + id + ".");
+            await DescribeAsync(_Database, connection, token).ConfigureAwait(false);
             return connection;
         }
 
@@ -184,11 +187,30 @@ namespace Armada.Core.Services.Chat
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public Task<EnumerationResult<ChatConnection>> EnumerateAsync(AuthContext caller, ChatConnectionEnumerateRequest request, CancellationToken token = default)
+        public async Task<EnumerationResult<ChatConnection>> EnumerateAsync(AuthContext caller, ChatConnectionEnumerateRequest request, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(request);
-            return _Database.ChatConnections.EnumerateAsync(request, ChatAdmin.TenantOf(caller), request.Provider, token);
+            return await EnumerateAsync(_Database, request, ChatAdmin.TenantOf(caller), request.Provider, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// One page of the connections of a tenant.
+        /// </summary>
+        /// <param name="database">Database.</param>
+        /// <param name="query">Paging.</param>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="provider">Provider, or null for both.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The page.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the database or the query is null.</exception>
+        public static async Task<EnumerationResult<ChatConnection>> EnumerateAsync(DatabaseDriver database, EnumerationQuery query, string tenantId, ChatProviderEnum? provider, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(database);
+            ArgumentNullException.ThrowIfNull(query);
+            EnumerationResult<ChatConnection> page = await database.ChatConnections.EnumerateAsync(query, tenantId, provider, token).ConfigureAwait(false);
+            foreach (ChatConnection connection in page.Objects) await DescribeAsync(database, connection, token).ConfigureAwait(false);
+            return page;
         }
 
         /// <summary>
@@ -213,6 +235,12 @@ namespace Armada.Core.Services.Chat
 
         #region Private-Methods
 
+        // The date is the vault's, so that one place knows when a secret ends.
+        private static async Task DescribeAsync(DatabaseDriver database, ChatConnection connection, CancellationToken token)
+        {
+            if (connection.SecretId != null && connection.Provider == ChatProviderEnum.Teams) connection.SecretExpiresUtc = (await database.VaultSecrets.ReadAsync(connection.TenantId, connection.SecretId, token).ConfigureAwait(false))?.ExpiresUtc;
+        }
+
         private async Task<string?> ReadServiceUrlAsync(string id, CancellationToken token)
         {
             return (await _Database.ChatConnections.ReadAsync(id, token).ConfigureAwait(false))?.ServiceUrl;
@@ -226,6 +254,8 @@ namespace Armada.Core.Services.Chat
             if (!connection.Enabled) connection.State = ChatConnectionStateEnum.Off;
             if (request.Delivery != null) connection.Delivery = request.Delivery.Value;
             bool slack = connection.Provider == ChatProviderEnum.Slack;
+            if (slack && request.SecretExpiresUtc != null) throw new ArgumentException("SecretExpiresUtc is for Teams. The tokens of Slack do not run out.", nameof(request));
+            if (request.SecretExpiresUtc != null && request.SecretExpiresUtc.Value.ToUniversalTime() <= DateTime.UtcNow) throw new ArgumentException("SecretExpiresUtc is in the past. Create a new client secret and enter its value and its date.", nameof(request));
             if (slack && connection.Delivery != ChatDeliveryEnum.Socket) throw new ArgumentException("Slack connects over a socket that the Admiral opens. Leave Delivery out.", nameof(request));
             if (slack && Blank(request.ClientSecret) != null) throw new ArgumentException("ClientSecret is for Teams. Slack takes BotToken and AppToken.", nameof(request));
             if (!slack && (Blank(request.BotToken) != null || Blank(request.AppToken) != null)) throw new ArgumentException("BotToken and AppToken are for Slack. Teams takes ClientSecret.", nameof(request));
@@ -259,6 +289,12 @@ namespace Armada.Core.Services.Chat
         {
             string? main = Blank(connection.Provider == ChatProviderEnum.Slack ? request.BotToken : request.ClientSecret);
             if (main != null) connection.SecretId = await StoreAsync(connection, connection.SecretId, "", main, userId, token).ConfigureAwait(false);
+            if (request.SecretExpiresUtc != null && connection.SecretId != null)
+            {
+                Secret? secret = await _Secrets.ReadAsync(connection.TenantId, connection.SecretId, token).ConfigureAwait(false);
+                if (secret != null) await _Secrets.UpdateAsync(secret, new SecretChange { ExpiresUtc = request.SecretExpiresUtc.Value.ToUniversalTime() }, userId, token).ConfigureAwait(false);
+            }
+
             string? app = connection.Provider == ChatProviderEnum.Slack ? Blank(request.AppToken) : null;
             if (app != null) connection.AppSecretId = await StoreAsync(connection, connection.AppSecretId, ".app", app, userId, token).ConfigureAwait(false);
         }
@@ -279,6 +315,7 @@ namespace Armada.Core.Services.Chat
         private async Task<ChatConnection> ChangedAsync(string id, CancellationToken token)
         {
             ChatConnection stored = (await _Database.ChatConnections.ReadAsync(id, token).ConfigureAwait(false))!;
+            await DescribeAsync(_Database, stored, token).ConfigureAwait(false);
             OnChanged?.Invoke(stored);
             return stored;
         }

@@ -64,7 +64,12 @@ namespace Armada.Core.Services.Chat.Teams
             TeamsBot bot = new TeamsBot { ConnectionId = connection.Id, AppId = connection.AppId, WorkspaceId = connection.WorkspaceId ?? String.Empty };
             TeamsCallResult result = await _Check.ReadAsync(bot, connection.TenantId, authorization, body, token).ConfigureAwait(false);
             TeamsActivity? activity = result.Activity;
-            if (activity == null) return result.Status;
+            if (activity == null)
+            {
+                ChatTelemetry.Failed(connection.Provider, ChatTelemetry.CallPart, "http_" + result.Status);
+                return result.Status;
+            }
+
             if (activity.Type == "invoke") return 501;
             ChatIncoming? incoming = TeamsActivityReader.Read(activity, connection.AppId);
             if (incoming != null) await _Intake.AcceptAsync(connection, incoming, token).ConfigureAwait(false);

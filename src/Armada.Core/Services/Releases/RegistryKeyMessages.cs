@@ -31,6 +31,8 @@ namespace Armada.Core.Services.Releases
             ArgumentNullException.ThrowIfNull(key);
             string name = key.SecretName ?? key.SecretId;
             if (key.State == RegistryKeyStateEnum.Suspect) return new ServerMessage(ServerMessages.InboxKeyRefused, "key", name);
+            if (key.ChatConnectionId != null)
+                return new ServerMessage(key.Window == RegistryKeyWindowEnum.Expired ? ServerMessages.InboxChatSecretExpired : ServerMessages.InboxChatSecretExpires, "name", name, "date", key.ExpiresUtc?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "");
             return new ServerMessage(key.Window == RegistryKeyWindowEnum.Expired ? ServerMessages.InboxKeyExpired : ServerMessages.InboxKeyExpires, "key", name, "date",
                 key.ExpiresUtc?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "");
         }
@@ -43,6 +45,7 @@ namespace Armada.Core.Services.Releases
         public static ServerMessage Detail(RegistryKeyStatus key)
         {
             ArgumentNullException.ThrowIfNull(key);
+            if (key.ChatConnectionId != null) return new ServerMessage(ServerMessages.InboxChatSecretDetail);
             return key.BlockedReleaseIds.Count == 0 ? new ServerMessage(ServerMessages.InboxKeyDetail)
                 : new ServerMessage(ServerMessages.InboxKeyBlockedDetail, "count", key.BlockedReleaseIds.Count.ToString(CultureInfo.InvariantCulture));
         }

@@ -55,6 +55,16 @@ groups:
         annotations:
           summary: "Deliveries to a notification endpoint were given up"
           description: "{{ $value | humanize }} deliveries of the last hour were given up after their last attempt. See the delivery log of the endpoint in Armada, and the Armada Wakes and Triggers dashboard."
+  - name: armada-chat
+    rules:
+      - alert: ArmadaChatConnectionDown
+        expr: sum by (service, provider) (increase(armada_chat_failures_total{part="connection"}[30m])) > 3
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A chat connection does not come up"
+          description: "A connection to {{ $labels.provider }} failed {{ $value | humanize }} times in 30 minutes, so what people write there is not answered. armada doctor names the connection and says what to do. See the Armada Agent Traffic dashboard."
   - name: armada-insights
     rules:
       - alert: ArmadaInsightsRollupLate

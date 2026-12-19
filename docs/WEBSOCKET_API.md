@@ -779,8 +779,8 @@ the payload of a delivery. See [STANDING_ORDERS.md](STANDING_ORDERS.md), [TRIGGE
 
 ### chat.changed
 
-Broadcast (2.0.0) to the sockets of the tenant when a chat connection, a link or a linked account changes, and when a post could
-not be delivered. `kind` is `Connection`, `Link`, `Person` or `Post`; `state` is the state of a connection or a post, else null.
+Broadcast (2.0.0) to the sockets of the tenant when a chat connection, a link or a linked account changes, and when a post is queued,
+sent or could not be delivered. `kind` is `Connection`, `Link`, `Person` or `Post`; `state` is the state of a connection or a post, else null.
 See [CHAT.md](CHAT.md).
 
 ```json
@@ -1672,7 +1672,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-724 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+726 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1793,6 +1793,8 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_chat_connection` | `GET /api/v1/chat/connections/{id}` | `id` |  | Authenticated |
 | `update_chat_connection` | `PUT /api/v1/chat/connections/{id}` | `id` | `ChatConnectionRequest` | TenantAdmin |
 | `delete_chat_connection` | `DELETE /api/v1/chat/connections/{id}` | `id` |  | TenantAdmin |
+| `check_chat_channel` | `POST /api/v1/chat/connections/{id}/check-channel` | `id` | `ChatChannelCheckRequest` | TenantAdmin |
+| `get_chat_manifest` | `GET /api/v1/chat/manifests/{provider}` | `id` |  | Authenticated |
 | `create_chat_link_code` | `POST /api/v1/chat/connections/{id}/link-code` | `id` |  | Authenticated |
 | `list_chat_links` | `POST /api/v1/chat/links/enumerate` |  | `ChatLinkEnumerateRequest` | Authenticated |
 | `create_chat_link` | `POST /api/v1/chat/links` |  | `ChatLinkRequest` | TenantAdmin |

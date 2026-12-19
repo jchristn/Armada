@@ -49,7 +49,7 @@ namespace Armada.Core.Services.Releases
                 string mark = key.State + " " + key.IssuedUtc.ToString("O", CultureInfo.InvariantCulture);
                 List<ArmadaEvent> told = await _Database.Events.EnumerateByEntityAsync(tenantId, "secret", key.SecretId, 50, token).ConfigureAwait(false);
                 if (told.Any(e => e.EventType == KeyDue && e.Payload == mark)) continue;
-                await _Database.Events.CreateAsync(new ArmadaEvent(KeyDue, "The key " + (key.SecretName ?? key.SecretId) + " of a registry must be replaced.") { TenantId = tenantId, EntityType = "secret", EntityId = key.SecretId, Payload = mark }, token).ConfigureAwait(false);
+                await _Database.Events.CreateAsync(new ArmadaEvent(KeyDue, key.ChatConnectionId != null ? "The client secret of the Teams connection " + key.SecretName + " must be replaced." : "The key " + (key.SecretName ?? key.SecretId) + " of a registry must be replaced.") { TenantId = tenantId, EntityType = "secret", EntityId = key.SecretId, Payload = mark }, token).ConfigureAwait(false);
                 due.Add(key);
             }
 

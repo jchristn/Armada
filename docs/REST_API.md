@@ -1585,10 +1585,12 @@ linking are a person's acts (`403 PersonOnly` for a token or a run). No answer h
 | Route | Permission | Notes |
 |---|---|---|
 | `POST /api/v1/chat/connections/enumerate` | Authenticated | The tenant's connections (`chc_`); filter `provider` |
-| `GET /api/v1/chat/connections/{id}` | Authenticated | By id or name, with `State` (`Off`, `Connecting`, `Connected`, `Failed`) and `LastError` |
-| `POST /api/v1/chat/connections` | TenantAdmin, signed-in session | Slack: `{ "Name", "Provider": "Slack", "BotToken", "AppToken" }`. Teams: `{ "Name", "Provider": "Teams", "WorkspaceId", "AppId", "ClientSecret", "Delivery" }`. `201`; `409` for a name in use |
+| `GET /api/v1/chat/connections/{id}` | Authenticated | By id or name, with `State` (`Off`, `Connecting`, `Connected`, `Failed`), `LastError`, `SecretExpiresUtc` (Teams) and `MissingPermissions` with the effect of each (Slack) |
+| `POST /api/v1/chat/connections` | TenantAdmin, signed-in session | Slack: `{ "Name", "Provider": "Slack", "BotToken", "AppToken" }`. Teams: `{ "Name", "Provider": "Teams", "WorkspaceId", "AppId", "ClientSecret", "SecretExpiresUtc", "Delivery" }`. `201`; `409` for a name in use |
 | `PUT /api/v1/chat/connections/{id}` | TenantAdmin, signed-in session | A field left out is kept; a credential replaces the stored one; `Enabled: false` closes the connection |
 | `DELETE /api/v1/chat/connections/{id}` | TenantAdmin, signed-in session | With its credentials, links, linked accounts, events and posts |
+| `POST /api/v1/chat/connections/{id}/check-channel` | TenantAdmin | `{ "ChannelId" }`, an id or the link to the channel. Asks the service and stores nothing: `Ready`, `Exists`, `AppIsIn`, `Name`, `HasOutsidePeople`, `LinkId`, `Code` (`linked`, `not_found`, `not_in_channel`, `archived`, `off` or the service's own) and `Message` |
+| `GET /api/v1/chat/manifests/{provider}` | Authenticated | What creates the app at `Slack` or `Teams`: `Content`, `CreateUrl`, and for Teams `Package` (a zip in base64) and `MessagingEndpoint`. Query `name`, `connectionId`, `appId`, `address` (default `a2a.publicBaseUrl`) |
 | `POST /api/v1/chat/connections/{id}/link-code` | A signed-in person | `{ "Code", "ExpiresUtc", "Instruction" }`: links the caller's chat account once, within ten minutes |
 | `POST /api/v1/chat/connections/{id}/teams` | None: Microsoft's signed token is the proof | `200` taken, `401`, `403` another tenant or bot, `404`, `413`, `501` for a button, `503` when Microsoft's keys cannot be read |
 | `POST /api/v1/chat/links/enumerate` | Authenticated | The tenant's linked channels (`chl_`); filters `connectionId`, `employeeId` |
@@ -1864,6 +1866,9 @@ containment level but a separate account). `Master Key` says where the master ke
 when other accounts of the computer can read it (or the settings file that holds a database password). `Executive
 Captains` warns when an executive has no captain whose runtime can hold an act for approval.
 `armada doctor` adds the settings 2.0.0 removed that the settings file still holds (`apiKey` among them).
+
+Chat adds up to three rows: `Chat Connections` (down, or without a permission), `Chat Secrets` (a client secret that runs out) and
+`Chat Channels` (a linked channel that is gone). See [CHAT.md](CHAT.md#when-a-connection-does-not-work).
 
 `Containment` states the [containment level](CONTAINMENT.md). It warns when other accounts can read the Admiral's data or when the
 level cannot be told. `Harness entries` fails when a captain that runs on the Admiral host uses an Antigravity profile with an Armada entry in it: such a
@@ -14463,7 +14468,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 
 <!-- BEGIN GENERATED: routes (scripts/common/generate-api-surface.sh) -->
 
-879 routes.
+881 routes.
 
 | Method | Route | What it does | Body | Auth |
 |---|---|---|---|---|
@@ -14588,6 +14593,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | DELETE | `/api/v1/chat/connections/{id}` | Delete a chat connection |  | TenantAdmin |
 | GET | `/api/v1/chat/connections/{id}` | Get a chat connection |  | Authenticated |
 | PUT | `/api/v1/chat/connections/{id}` | Change a chat connection | `ChatConnectionRequest` | TenantAdmin |
+| POST | `/api/v1/chat/connections/{id}/check-channel` | Check a channel before it is linked | `ChatChannelCheckRequest` | TenantAdmin |
 | POST | `/api/v1/chat/connections/{id}/link-code` | Link your chat account |  | Authenticated |
 | POST | `/api/v1/chat/connections/{id}/teams` | Deliver to a Teams connection |  | NoAuthRequired |
 | POST | `/api/v1/chat/links` | Link a chat channel | `ChatLinkRequest` | TenantAdmin |
@@ -14596,6 +14602,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | GET | `/api/v1/chat/links/{id}` | Get a chat link |  | Authenticated |
 | PUT | `/api/v1/chat/links/{id}` | Change a chat link | `ChatLinkRequest` | TenantAdmin |
 | POST | `/api/v1/chat/links/{id}/test` | Test a chat link |  | TenantAdmin |
+| GET | `/api/v1/chat/manifests/{provider}` | Get the app manifest for Slack or Teams |  | Authenticated |
 | POST | `/api/v1/chat/people/enumerate` | Enumerate linked chat accounts | `ChatPersonEnumerateRequest` | Authenticated |
 | DELETE | `/api/v1/chat/people/{id}` | Unlink a chat account |  | Authenticated |
 | POST | `/api/v1/chat/posts/enumerate` | Enumerate chat posts | `ChatPostEnumerateRequest` | TenantAdmin |

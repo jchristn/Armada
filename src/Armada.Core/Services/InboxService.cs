@@ -519,7 +519,7 @@ namespace Armada.Core.Services
             return (await new RegistryKeyReader(_Database).KeysNeedingAttentionAsync(auth.TenantId, token).ConfigureAwait(false)).Select(key => new InboxItem
             {
                 Kind = InboxItemKinds.KeyExpiry, Severity = RegistryKeyMessages.NeedsPush(key) ? InboxSeverityEnum.Warning : InboxSeverityEnum.Info, EntityName = key.SecretName, EntityType = "secret",
-                EntityId = key.SecretId, Href = "/server?tab=vault&secret=" + key.SecretId, RegistryKey = key, ExpiresUtc = key.ExpiresUtc
+                EntityId = key.SecretId, Href = key.ChatConnectionId != null ? "/chat/connections/" + key.ChatConnectionId : "/server?tab=vault&secret=" + key.SecretId, RegistryKey = key, ExpiresUtc = key.ExpiresUtc
             }.Say(RegistryKeyMessages.Title(key), RegistryKeyMessages.Detail(key))).ToList();
         }
 
