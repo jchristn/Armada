@@ -4,6 +4,9 @@ Added in 2.0.0. People talk to an executive from the chat service they already u
 it: a conversation in a Slack thread is the same conversation that the dashboard, the phone and the TUI show, and work does
 not stop when a chat service is down.
 
+When to use chat, when A2A and when an MCP tool, with an example of each, is in [A2A_MCP_AND_CHAT.md](A2A_MCP_AND_CHAT.md). A vendor's own
+Slack or Teams MCP server gives an employee tools, and does not make it listen.
+
 ## What the providers allow
 
 These facts were read in the vendors' own documentation on 2026-12-19. Nothing here was tried in a real workspace or tenant yet.
@@ -183,6 +186,19 @@ back by themselves and need no grant.
 
 What a linked person answers in the thread of such a post starts a conversation with the executive of that channel, which is given the
 post as well. The guards of the channel hold here too: 120 posts an hour, and 20 without a person between them in one thread.
+
+## Following a team or a piece of work
+
+A channel linked with the kind `TeamFeed` shows what the employees under one head say to each other: messages, consults, assignments,
+findings and decisions. One linked with `Lineage` shows one piece of work.
+
+| Rule | How |
+|---|---|
+| One thread for each piece of work | The first post names the work. What follows is in its order, each post under the name of the employee who said it |
+| People and outside agents | Have no name of their own in the channel, so Armada writes it before their text |
+| A linked person answers in the thread | It becomes a message to the employees who spoke there, or to the ones it names with `@` |
+| What is not shown | Calls of tools, reasoning and the text of conversations in an office |
+| Outsiders | A link with `HasOutsidePeople` cannot be a feed |
 
 ## Who can read it
 

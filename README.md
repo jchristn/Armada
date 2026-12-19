@@ -1441,6 +1441,7 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 | Breaking work down and assigning it | [docs/BACKLOG.md](docs/BACKLOG.md), [docs/WORK_BREAKDOWN.md](docs/WORK_BREAKDOWN.md), [docs/AGENT_TASKS.md](docs/AGENT_TASKS.md) |
 | Work without a repository | [docs/WORKSPACES.md](docs/WORKSPACES.md), [docs/ARTIFACTS.md](docs/ARTIFACTS.md) |
 | Skills, tools and keys | [docs/SKILLS.md](docs/SKILLS.md), [docs/TOOL_SERVERS.md](docs/TOOL_SERVERS.md), [docs/VAULT.md](docs/VAULT.md) |
+| Agents elsewhere, tools and chat: which one | [docs/A2A_MCP_AND_CHAT.md](docs/A2A_MCP_AND_CHAT.md), [docs/CHAT.md](docs/CHAT.md) |
 | Agents elsewhere | [docs/A2A_API.md](docs/A2A_API.md), [docs/AGENT_CARDS.md](docs/AGENT_CARDS.md), [docs/PEERS.md](docs/PEERS.md), [docs/REMOTE_EMPLOYEES.md](docs/REMOTE_EMPLOYEES.md), [docs/REGISTRIES.md](docs/REGISTRIES.md) |
 | Runtimes, captains and models | [docs/CAPTAINS.md](docs/CAPTAINS.md), [docs/CAPTAIN_ACTIVE.md](docs/CAPTAIN_ACTIVE.md), [docs/CAPTAIN_ROUTING.md](docs/CAPTAIN_ROUTING.md), [docs/RUNTIME_LOGINS.md](docs/RUNTIME_LOGINS.md), [docs/SCHEDULING.md](docs/SCHEDULING.md), [docs/OPEN_MODELS.md](docs/OPEN_MODELS.md), [docs/MODEL_GUIDANCE.md](docs/MODEL_GUIDANCE.md), [docs/MODEL_HETEROGENEITY.md](docs/MODEL_HETEROGENEITY.md) |
 | Pipelines, recovery and landing | [docs/PIPELINES.md](docs/PIPELINES.md), [docs/RECOVERY.md](docs/RECOVERY.md), [docs/MERGING.md](docs/MERGING.md), [docs/MESSAGE_TEMPLATES.md](docs/MESSAGE_TEMPLATES.md) |

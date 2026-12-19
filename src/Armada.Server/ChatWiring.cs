@@ -59,7 +59,7 @@ namespace Armada.Server
             };
             components.Chat = new ChatComponents
             {
-                Connections = connections, Links = links, People = people, Outbox = outbox, Posts = new ChatPostService(components.Database, links, outbox), Intake = intake, Host = host,
+                Connections = connections, Links = links, People = people, Outbox = outbox, Posts = new ChatPostService(components.Database, links, outbox), Intake = intake, Host = host, Services = services,
                 Teams = services.Inbound(components.Database, intake, components.Time)
             };
             components.Chat.Voice = new ChatVoice(components.Database, components.Authority, outbox) { Messages = components.AgentMessages };
@@ -110,29 +110,16 @@ namespace Armada.Server
             }
         }
 
-        // What employees say to each other goes to the feeds after the events of the dashboard.
+        // What employees say to each other goes to the feeds after the events of the dashboard, one at a time: a thread reads
+        // in the order in which the work happened.
         private static void Follow(ArmadaServerComponents components, ChatFeed feed, CancellationToken stop)
         {
-            components.AgentMessages.OnSent += change => Show(components, "message " + change.Id, () => feed.OnMessageAsync(change, stop));
-            components.Consults.OnChanged += change => Show(components, "consult " + change.Id, () => feed.OnConsultAsync(change, stop));
-            components.AgentTasks.OnChanged += change => Show(components, "task " + change.Id, () => feed.OnTaskAsync(change, stop));
-            if (components.Findings != null) components.Findings.OnChanged += change => Show(components, "finding " + change.Id, () => feed.OnFindingAsync(change, stop));
-            if (components.Escalations != null) components.Escalations.OnChanged += change => Show(components, "escalation " + change.Id, () => feed.OnEscalationAsync(change, stop));
-        }
-
-        private static void Show(ArmadaServerComponents components, string what, Func<Task<int>> show)
-        {
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await show().ConfigureAwait(false);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    components.Logging.Warn(_Header + what + " was not shown in its feeds: " + ex.Message);
-                }
-            });
+            ChatFeedOrder order = new ChatFeedOrder((what, ex) => components.Logging.Warn(_Header + what + " was not shown in its feeds: " + ex.Message));
+            components.AgentMessages.OnSent += change => order.Add("message " + change.Id, () => feed.OnMessageAsync(change, stop));
+            components.Consults.OnChanged += change => order.Add("consult " + change.Id, () => feed.OnConsultAsync(change, stop));
+            components.AgentTasks.OnChanged += change => order.Add("task " + change.Id, () => feed.OnTaskAsync(change, stop));
+            if (components.Findings != null) components.Findings.OnChanged += change => order.Add("finding " + change.Id, () => feed.OnFindingAsync(change, stop));
+            if (components.Escalations != null) components.Escalations.OnChanged += change => order.Add("escalation " + change.Id, () => feed.OnEscalationAsync(change, stop));
         }
 
         private static async Task CatchUpAsync(ArmadaServerComponents components, ChatAnswers answers, ChatFeed feed, CancellationToken stop)
