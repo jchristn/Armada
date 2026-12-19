@@ -231,6 +231,8 @@ All notable changes to Armada are documented in this file.
 - **Harbors run tool servers and registry probes** with keys that never leave them, remove those values from what they send, and
   show the computer's package tools on a Toolchains tab. Tenant usage counts releases, secrets, registries and tool servers.
 - **A Publish stage receives only its registry key** and asks before every command.
+- **A stage given to a remote employee sends it the code the stage is about**: the prior stage's handoff with its diff, with
+  delivered secrets removed, and the contract its answer must meet. See `docs/REMOTE_EMPLOYEES.md`.
 - **Findings with a life of their own.** A reviewer's finding is a record: the employee it is addressed to fixes it, rejects
   it with a reason or defers it, and the reviewer verifies. A finding that is argued over becomes a dispute, which the common
   manager of both employees or a person decides once. A finding can also be raised against a plan or a specification. See
