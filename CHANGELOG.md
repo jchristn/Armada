@@ -241,6 +241,13 @@ All notable changes to Armada are documented in this file.
   publishing, capacity and cost, over REST, WebSocket, MCP, the CLI and the SDKs, with CSV export. A rate says how many samples it
   rests on, and what is not known is said and never shown as zero. A weekly digest is sent to a notification endpoint. Every
   record of work names its employee, organization, objective, trigger and login. See `docs/INSIGHTS.md`.
+- **Insights on every client.** The dashboard has an Insights page with ten tabs, where each chart has its definition, a table
+  and an export; a lineage draws who worked when, Home shows attention this week against last, and a revision of an employee
+  says whether it helped. The TUI has the same tabs, the phone shows the numbers where the work is, VS Code has an Insights tab
+  and a count of what needs you, and `armada insights` and `armada usage --by` fit 80 columns.
+- **Track record of reviewers.** A battery of planted defects measures how many a reviewer finds and how many clean changes it
+  stops, with counts and a range. A minimum for reviewers can be set by tier and is empty until a person fills it.
+- A voyage shows which tiers did the work, and cancelling names the missions that go on.
 - **Releases on a Harbor.** A release can be previewed, built, published and tagged on the computer that holds the registry key,
   also with a hosted Admiral. The key never leaves it, and a lost link or a restart never publishes a version twice.
 - The Harbor app has an Employees tab with seats, tokens and launch speed by employee, and shows a banner while a freeze holds
