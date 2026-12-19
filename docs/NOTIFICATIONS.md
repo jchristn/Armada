@@ -6,6 +6,8 @@ Added in 2.0.0. Armada tells people about work in three ways:
 - **Push** to the mobile app and other registered devices, shaped by each person's [delivery preferences](#delivery-preferences).
 - **Notification endpoints**: addresses Armada posts signed JSON events to, such as a pager, a chat webhook or a script.
 
+On a phone, [MOBILE.md](MOBILE.md#push-notifications) has the same delivery preferences next to the switches of that phone.
+
 This page covers the last two. Reports and briefs, which a push can announce, are in [REPORTS_AND_BRIEFS.md](REPORTS_AND_BRIEFS.md).
 
 ## Notification endpoints

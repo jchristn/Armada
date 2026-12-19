@@ -124,6 +124,24 @@ IMPLEMENTED_API = {
     "previewRetire": "command:armada.employee.retire",
     "retireEmployeeWithReason": "command:armada.employee.retire",
     "restoreEmployee": "command:armada.employee.restore",
+    # Briefs and reports, standing orders and wakes (AG-5.26).
+    "enumerateReports": "view:armadaReports",
+    "getReport": "command:armada.report.open",
+    "enumerateStandingOrders": "view:armadaStandingOrders",
+    "getStandingOrder": "command:armada.order.open",
+    "pauseStandingOrder": "command:armada.order.pause",
+    "resumeStandingOrder": "command:armada.order.resume",
+    "wakeStandingOrder": "command:armada.order.wake",
+    "enumerateWakes": "view:armadaStandingOrders",
+    "getWake": "command:armada.wake.open",
+    # Phase 5 on the dashboard's pages: an order's form and revisions, triggers, notes, the desk and incoming of an
+    # employee, and the notification settings.
+    **{name: "view:armadaNav" for name in (
+        "createStandingOrder", "updateStandingOrder", "enumerateStandingOrderRevisions", "getEmployeeDesk", "enumerateEmployeeInbox",
+        "createTrigger", "deleteTrigger", "enumerateTriggerFires", "enumerateTriggers", "getTrigger", "getTriggerFire", "listTriggers", "testTrigger", "updateTrigger",
+        "listEmployeeMemory", "createEmployeeNote", "getEmployeeNote", "updateEmployeeNote", "deleteEmployeeNote",
+        "getDeliveryPreferences", "setDeliveryPreferences", "createNotificationEndpoint", "deleteNotificationEndpoint", "enumerateNotificationDeliveries",
+        "enumerateNotificationEndpoints", "getNotificationEndpoint", "listNotificationEvents", "testNotificationEndpoint", "updateNotificationEndpoint")},
     # Called by dashboard pages, which open in editor tabs from Manage.
     "getStageSpeed": "view:armadaNav",
     "getCaptainStageSpeed": "view:armadaNav",
@@ -186,6 +204,12 @@ IMPLEMENTED_SURFACES = {
     ("tui", "route:/peers"): "view:armadaNav",
     ("harbor", "menu:Changelog"): "command:armada.changelog",
     ("harbor", "menu:Community"): "command:armada.community",
+    ("route", "/standing-orders/:id"): "command:armada.order.open",
+    ("route", "/wakes/:id"): "command:armada.wake.open",
+    ("route", "/triggers/:id"): "view:armadaNav",
+    ("tab", "ServerHub:notifications"): "view:armadaNav",
+    ("event", "wake.changed"): "view:armadaStandingOrders",
+    ("event", "report.filed"): "view:armadaReports",
     ("event", "employee.changed"): "view:armadaOrganization",
     ("event", "mission.tiered_up"): "view:armadaNav",
 }

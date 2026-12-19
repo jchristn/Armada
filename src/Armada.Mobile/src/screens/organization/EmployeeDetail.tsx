@@ -35,6 +35,8 @@ import { EmployeeFormSheet } from './EmployeeFormSheet';
 import { EmployeeHistory } from './EmployeeHistory';
 import { EmployeePrioritySheet } from './EmployeePrioritySheet';
 import { EmployeeSummary } from './EmployeeSummary';
+import { PinnedNotes } from './PinnedNotes';
+import { EmployeeOrders } from '../standingOrders/EmployeeOrders';
 import { useRestoreEmployee } from './useRestoreEmployee';
 import { useRetireEmployee } from './useRetireEmployee';
 
@@ -61,7 +63,8 @@ export interface EmployeeDetailViewProps {
 }
 
 /**
- * One employee (/employees/:id): Overview says who it is, whom it reports to and who reports to it; Definition is what it
+ * One employee (/employees/:id): Overview says who it is, whom it reports to and who reports to it,
+ * its standing orders and the notes it always reads; Definition is what it
  * does (its duties, its captains and its prompt, which can be edited right here); Permissions is what it may do without
  * asking; History is every revision of that definition. Edit, Duplicate, Retire and Bring back follow the scope rules; built-in employees cannot be retired.
  */
@@ -211,6 +214,7 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
       {tab === 'overview' ? (
         <>
           <EmployeeSummary employee={p} employees={employees} />
+          {!retired ? <EmployeeOrders employeeId={p.id} employeeName={p.name} /> : null}
           <FieldCard>
             <Field label={t('Job title')} value={p.title} />
             <Field label={t('Description')} value={p.description} testID="employee-description" />
@@ -239,6 +243,7 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
             {reports.length === 0 ? <AppText muted style={resourceStyles.pad}>{t('Nobody reports to this employee.')}</AppText> : null}
             {reports.map((report) => <Field key={report.id} label={dutyNames(report.duties, t)} value={report.name} onPress={() => openEmployee(report.id)} testID={`employee-report-${report.name}`} />)}
           </FieldCard>
+          {!retired ? <PinnedNotes employee={p} /> : null}
         </>
       ) : null}
 

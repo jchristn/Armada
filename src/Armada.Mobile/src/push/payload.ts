@@ -28,6 +28,12 @@ export const PUSH_KINDS = [
   // Both open the login; never Approve / Deny.
   'login_signed_out',
   'login_renewal_failed',
+  // A brief opens as a page; a standing order that Armada paused opens the order. A wake that ended in Attention is an
+  // inbox kind (wake_attention). None carry Approve / Deny: the order is answered on its card.
+  'brief',
+  'standing_order_paused',
+  // Silent: another device answered the item, so what this one shows for it is taken away (PushContext).
+  'withdrawn',
   'test',
 ] as const;
 

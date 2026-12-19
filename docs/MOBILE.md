@@ -20,7 +20,7 @@ Developer setup, the code layout, and the test tooling are in
 | Tab (phone) | What is there |
 |---|---|
 | **Executives** | Conversations with an executive (the bar at the top names it and opens the list of executives, with **New executive**): streaming replies with thinking and tool steps, `/` commands (quick actions and forms, `/new`, `/rename`, and more), the captain picker, request cards, CLI permission cards, live work cards, and the captain's report when work finishes (tagged "Report"). **Shared with me** lists the conversations people of the office share with you, read-only |
-| **Needs You** | Everything that needs you, decided in place: **Waiting for your answer** (requests of employees, hire and retune requests, CLI permission requests, mission reviews, deployment approvals), **Problems to fix** (failed landings to retry, failed missions to restart, stalled captains to stop) and **Good to know**; filters for requests and problems and for one executive, 20 at a time; **Your answers** below; recent alerts last |
+| **Needs You** | Everything that needs you, decided in place: **Waiting for your answer** (requests of employees, hire and retune requests, CLI permission requests, mission reviews, deployment approvals), **Problems to fix** (failed landings to retry, failed missions to restart, stalled captains to stop) and **Good to know**; filters for requests, problems and notices and for one executive, 20 at a time; **Your answers** below; recent alerts last |
 | **Work** | Home (status, KPIs, health, mission history, voyage progress, recent missions and signals), Missions, Voyages and Create Voyage, Dispatch, Merge Queue, the Black Box (a Missions tab), and the Build, Delivery, Configuration, Activity, and Server sections |
 | **More** | Server profiles, preferences (theme, language, Face ID unlock and saved password, notifications), the notification center, and sign-out |
 
@@ -69,12 +69,13 @@ and timeouts in effect (and which ones the profile overrides), rendering, and me
 read-only in the app; edit them on the dashboard. An employee shows its tier-up ladder (editable by administrators,
 as on the dashboard), and a pending mission's blocker shows its typed reason with the action that clears it.
 
-**Organization** (v2.0.0) has the dashboard's two tabs. The **Org Chart** is a glance at the tree: every employee under
+**Organization** (v2.0.0) has the **Org Chart**, the **Employees** and the [standing orders](#briefs-and-standing-orders). The **Org Chart** is a glance at the tree: every employee under
 the manager it reports to, read-only. The employees at the top answer to a person and are shown first; each manager's
 group starts collapsed, and tapping its heading (or **Expand all**) shows its reports. A search shows every match.
 **Employees** is the list, with filters for duty and state. A *duty* is what an employee does in a stage (for example
 Specify, Build, Test, Judge), and it decides what the stage has to hand in. An employee opens with a **Summary** (who
-hired it and when, or that it is built into Armada; its direct reports and the size of its team; **Talk**, which opens a
+hired it and when, or that it is built into Armada; its direct reports and the size of its team; **Incoming**, how many
+items wait for it in its inbox; **Talk**, which opens a
 conversation with it), then **Overview** (manager, direct reports, state), **Definition** (duties,
 prompt, captain priorities, tier-up ladder, constraints) and **History**: its revisions, newest first, each with who
 wrote it (and the person who asked, if one did), why, what it changed, and the definition it holds; an administrator can restore an older one, which writes a new revision. An
@@ -82,6 +83,24 @@ employee is retired, never deleted: **Retire** shows the work, reports and permi
 takes over its direct reports, before anything happens. Captains take duties too: **Allowed duties** on a captain limits what it may run.
 The addresses `/personas` and `/personas/<name>` open the employees. Hiring, retuning, moving and the other changes to
 the tree are made on the dashboard, in the CLI or by an executive in a conversation.
+
+### Briefs and standing orders
+
+An executive's page has, besides its desk and members, **Reports** and **Orders** (v2.0.0). See
+[REPORTS_AND_BRIEFS.md](REPORTS_AND_BRIEFS.md) and [STANDING_ORDERS.md](STANDING_ORDERS.md).
+
+- **A brief** opens from its notification as a page to read: what the executive says first, then open problems and
+  decisions, then the figures. A figure that Armada counted says so and opens the list it was counted from; a figure
+  the executive gave is marked as its own. The desk shows the latest brief, and **Reports** lists it with the reports of
+  the team, newest first.
+- **Standing orders** are in **Organization > Standing orders**, on the employee that holds them and under **Orders**. Each
+  says where it stands, when it wakes next and what it waits for. **Pause**, **Resume** and **Wake now** ask
+  first. An order is written and changed on the dashboard.
+- **Wakes** say why each one started (its schedule, a person, a webhook, GitHub, something in Armada) and how it ended. Three
+  or more quiet wakes in a row are one line, which opens. A wake opens to what it found, what came of it and its lineage.
+- **Pinned notes** on an employee are the notes it always reads, each with who wrote it and when; a note that came from
+  outside content says so. Notes are written on the dashboard.
+- **Activity > Agent Acts** lists what employees did and whether a permission allowed it, a person approved it or it was refused.
 
 **Hire requests and retune requests** arrive in **Needs You** like any other request of an employee. A hire request
 shows who would be hired, under whom, with which duties, template and instructions, and the authority asked for. A
@@ -225,10 +244,24 @@ The Admiral can notify your phone about the things that need a person, the same 
 | Recovery exhausted | A failed mission used up its rescue attempts and needs a person (one per recovery incident) | The owner and the tenant's admins |
 | Runtime login | A login signed out or expired (kind `login_signed_out`, once until it verifies again), or its automatic renewal failed twice in a row (kind `login_renewal_failed`) | The login's owner and the tenant's admins |
 
+| Executive brief | An executive filed its brief (category `Brief`, kind `brief`) | The executive's owner |
+| Wake needs you | A standing order's wake ended in Attention or Escalated (category `WakeAttention`, kind `wake_attention`), or an order was paused after failures (`standing_order_paused`) | The executive's owner |
+
+- A brief's notification opens the brief, and a wake's opens the standing order that waits for you.
+- **An item answered elsewhere leaves this phone.** When someone answers on another device, the Admiral sends a silent
+  message and the app takes the notification off the screen. A phone does not wake a closed app for that message, so a
+  notification that is still there when you return is taken away as soon as the app has read Needs You again.
 - Tier-up and recovery-exhausted notifications open the mission; runtime login notifications open the login
   (`/captains/logins/<id>`, the payload's `entityId` is the login id). Expiry warnings are not pushed; they stay in the
   event log and the notification center.
-- Every category has its own switch in Preferences, on by default for a newly registered device.
+- **Two settings in More > Preferences decide what you see**, and the screen says which is which:
+  - **What is sent to you** applies to you on every phone and tablet. For requests, problems and notices you choose **Send
+    it right away**, **Keep it for the next brief** or **Only show it in Needs You**, and may make an exception for one kind
+    of item. **Quiet hours** (from, until, time zone) hold everything back; **Let requests through** still delivers the
+    requests that wait for your answer. What is held back waits in Needs You. See
+    [NOTIFICATIONS.md](NOTIFICATIONS.md#delivery-preferences).
+  - **What this phone shows** has a switch for each category, on by default for a newly registered device. A switch that
+    is off hides the category here; your other devices still get it.
 - The app asks for permission once after sign-in (or from **More > Preferences**), never at launch.
 - Each signed-in server registers the device separately. Preferences shows whether this device receives
   notifications from the current server, a switch for each category, and **Send a test notification**.

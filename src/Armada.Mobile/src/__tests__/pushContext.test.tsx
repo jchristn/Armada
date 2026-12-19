@@ -9,9 +9,9 @@ import type { ServerSession } from '../api/serverSession';
 import { AuthProvider, useAuth, type AuthState } from '../auth/AuthContext';
 import { LocaleProvider } from '../i18n/LocaleContext';
 import { takePendingLink, setSignedInForLinks } from '../navigation/pendingLink';
-import { ApprovalsProvider } from '../notifications/ApprovalsContext';
+import { ApprovalsProvider, useApprovals } from '../notifications/ApprovalsContext';
 import { NotificationProvider, useNotifications, type NotificationState } from '../notifications/NotificationContext';
-import type { PushNative, PushResponse } from '../push/nativeAdapter';
+import type { PushNative, PushResponse, ShownNotification } from '../push/nativeAdapter';
 import { ACTION_APPROVE, ACTION_DENY } from '../push/payload';
 import { PushProvider, createPushAuthHooks, usePush, type PushDeps, type PushState } from '../push/PushContext';
 import { PushResponseHandler } from '../push/PushResponseHandler';
@@ -41,11 +41,15 @@ interface FakeNative extends PushNative {
   rotateToken: (token: string) => void;
   setLast: (response: PushResponse | null) => void;
   setBadge: jest.Mock;
+  receive: (data: unknown) => void;
+  list: ShownNotification[];
+  dismiss: jest.Mock;
 }
 
 function fakeNative(): FakeNative {
   let responseListener: ((r: PushResponse) => void) | null = null;
   let tokenListener: (() => void) | null = null;
+  let receivedListener: ((data: unknown) => void) | null = null;
   let last: PushResponse | null = null;
   let token = 'ExponentPushToken[one]';
   const native: FakeNative = {
@@ -66,6 +70,11 @@ function fakeNative(): FakeNative {
     setBadge: jest.fn(async () => undefined),
     addTokenListener: (listener) => { tokenListener = listener; return { remove: () => { tokenListener = null; } }; },
     addResponseListener: (listener) => { responseListener = listener; return { remove: () => { responseListener = null; } }; },
+    addReceivedListener: (listener) => { receivedListener = listener; return { remove: () => { receivedListener = null; } }; },
+    receive: (data) => receivedListener?.(data),
+    list: [],
+    shown: async () => native.list,
+    dismiss: jest.fn(async (id: string) => { native.list = native.list.filter((n) => n.id !== id); }),
     getLastResponse: () => last,
     clearLastResponse: jest.fn(() => { last = null; }),
     respond: (response) => responseListener?.(response),
@@ -93,16 +102,18 @@ let pushApi: jest.Mocked<PushApi>;
 let verify: jest.Mock;
 let deps: PushDeps;
 
-const probe: { auth: AuthState | null; push: PushState | null; notes: NotificationState | null } = { auth: null, push: null, notes: null };
+const probe: { auth: AuthState | null; push: PushState | null; notes: NotificationState | null; refresh: (() => Promise<void>) | null } = { auth: null, push: null, notes: null, refresh: null };
 
 function Probe() {
   const auth = useAuth();
   const push = usePush();
   const notes = useNotifications();
+  const { refresh } = useApprovals();
   useEffect(() => {
     probe.auth = auth;
     probe.push = push;
     probe.notes = notes;
+    probe.refresh = refresh;
   });
   return null;
 }
@@ -441,5 +452,42 @@ describe('notification taps and actions', () => {
     await waitFor(() => expect(probe.push!.pending).toBeNull());
     expect(takePendingLink()).toBe('/conversations/ath_t1');
     expect(api.answerInboxItem).not.toHaveBeenCalled();
+  });
+});
+
+describe('an item answered on another device', () => {
+  const wake = (deviceId: string, entityId: string) => ({ url: '/standing-orders/sor_1', kind: 'wake_attention', entityId, category: 'WakeAttention', deviceId });
+  const withdrawal = (deviceId: string, entityId: string) => ({ url: '/', kind: 'withdrawn', entityId, deviceId });
+
+  it('takes its notification away, and leaves the others and other devices alone', async () => {
+    await mountApp();
+    await signIn();
+    const deviceId = await registeredDeviceId();
+    native.list = [
+      { id: 'n1', data: wake(deviceId, 'wak_1'), shownAt: Date.now() },
+      { id: 'n2', data: wake(deviceId, 'wak_2'), shownAt: Date.now() },
+    ];
+    await act(async () => { native.receive(withdrawal('pdv_unknown', 'wak_1')); });
+    expect(native.dismiss).not.toHaveBeenCalled();
+    await act(async () => { native.receive(withdrawal(deviceId, 'wak_1')); });
+    await waitFor(() => expect(native.dismiss).toHaveBeenCalledWith('n1'));
+    expect(native.list.map((n) => n.id)).toEqual(['n2']);
+  });
+
+  it('is caught up with when the items are read: an old notification of an item that is gone goes, the rest stay', async () => {
+    await mountApp();
+    await signIn();
+    const deviceId = await registeredDeviceId();
+    const old = Date.now() - 10 * 60 * 1000;
+    native.list = [
+      { id: 'gone', data: wake(deviceId, 'wak_1'), shownAt: old },
+      { id: 'waits', data: wake(deviceId, 'wak_2'), shownAt: old },
+      { id: 'new', data: wake(deviceId, 'wak_3'), shownAt: Date.now() },
+      { id: 'brief', data: { url: '/executives/emp_1?tab=reports&report=rpt_1', kind: 'brief', entityId: 'rpt_1', category: 'Brief', deviceId }, shownAt: old },
+    ];
+    api.getInbox.mockResolvedValue([{ kind: 'wake_attention', entityId: 'wak_2', severity: 'Warning', title: 'x', detail: '', href: '/standing-orders/sor_2' } as unknown as InboxItem]);
+    await act(async () => { await probe.refresh!(); });
+    await waitFor(() => expect(native.dismiss).toHaveBeenCalledWith('gone'));
+    expect(native.list.map((n) => n.id)).toEqual(['waits', 'new', 'brief']);
   });
 });

@@ -67,4 +67,6 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { pattern: "/api-explorer", dashboard: "/api-explorer", tab: "more", title: "API Explorer", workstream: "W4.4", redirect: null, file: "(app)/(more)/api-explorer/index.tsx" },
   { pattern: "/api-explorer/:operationId", dashboard: "/api-explorer/:operationId", tab: "more", title: "API Explorer", workstream: "W4.4", redirect: null, file: "(app)/(more)/api-explorer/[operationId].tsx" },
   { pattern: "/server", dashboard: "/server", tab: "more", title: "Settings", workstream: "W4.4", redirect: null, file: "(app)/(more)/server.tsx" },
+  { pattern: "/standing-orders/:id", dashboard: "/standing-orders/:id", tab: "work", title: "Standing Order", workstream: "AG-5.25", redirect: null, file: "(app)/(work)/standing-orders/[id].tsx" },
+  { pattern: "/wakes/:id", dashboard: "/wakes/:id", tab: "work", title: "Wake", workstream: "AG-5.25", redirect: null, file: "(app)/(work)/wakes/[id].tsx" },
 ];

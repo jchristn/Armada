@@ -161,6 +161,8 @@ describe('dashboard page routes', () => {
     assert.strictEqual(entityRoute('merge', 'mrg_1'), '/merge-queue/mrg_1');
     assert.strictEqual(routeForId('vyg_9'), '/voyages/vyg_9');
     assert.strictEqual(routeForId('emp_4'), '/employees/emp_4');
+    assert.deepStrictEqual(['sor_1', 'wak_1', 'trg_1'].map(routeForId), ['/standing-orders/sor_1', '/wakes/wak_1', '/triggers/trg_1']);
+    for (const route of ['/standing-orders/sor_1', '/wakes/wak_1', '/triggers/trg_1', '/executives/emp_1?tab=reports']) assert.ok(isDashboardRoute(route), route);
     assert.strictEqual(routeForId('xyz'), undefined);
     assert.strictEqual(routeArea('/activity?source=tokens'), 'activity');
     assert.strictEqual(routeArea('/'), 'overview');

@@ -9,7 +9,7 @@ import * as path from 'path';
 import * as ts from 'typescript';
 
 /** Properties whose text a detail page or a form translates when it draws them. */
-const DRAWN = new Set(['title', 'label', 'note', 'empty', 'name', 'placeholder', 'submitLabel', 'intro', 'hint', 'summary']);
+const DRAWN = new Set(['title', 'label', 'note', 'empty', 'failed', 'name', 'placeholder', 'submitLabel', 'intro', 'hint', 'summary']);
 
 /** The literal text of an expression: a string, or a choice between strings. */
 function literals(node: ts.Node | undefined): string[] {
