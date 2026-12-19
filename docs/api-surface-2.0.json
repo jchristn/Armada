@@ -3824,6 +3824,26 @@
     },
     {
       "method": "GET",
+      "route": "/api/v1/employees/{id}/desk",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "Desk",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Desks and inboxes"
+      ],
+      "summary": "Get an employee's desk",
+      "experimental": false
+    },
+    {
+      "method": "GET",
       "route": "/api/v1/employees/{id}/duties",
       "auth": "Authenticated",
       "resource": "Employee:Read",
@@ -3900,6 +3920,26 @@
         "A2A"
       ],
       "summary": "Set an employee's exposure",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/employees/{id}/inbox/enumerate",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": "EmployeeInboxEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<EmployeeInboxItem>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Desks and inboxes"
+      ],
+      "summary": "Enumerate an employee's inbox",
       "experimental": false
     },
     {
@@ -4024,6 +4064,129 @@
         "Employee Tools"
       ],
       "summary": "Offer an employee as an MCP tool",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/employees/{id}/memory",
+      "auth": "Authenticated",
+      "resource": "Memory:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<Memory>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Employee memory"
+      ],
+      "summary": "List an employee's notes",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/employees/{id}/memory",
+      "auth": "Authenticated",
+      "resource": "Memory:Create",
+      "requestType": "MemoryNoteRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "Memory",
+        "201": "Memory",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employee memory"
+      ],
+      "summary": "Write a note",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/employees/{id}/memory/enumerate",
+      "auth": "Authenticated",
+      "resource": "Memory:Read",
+      "requestType": "EmployeeMemoryEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<Memory>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Employee memory"
+      ],
+      "summary": "Enumerate an employee's notes",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/employees/{id}/memory/{memoryId}",
+      "auth": "Authenticated",
+      "resource": "Memory:Delete",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "204": "",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Employee memory"
+      ],
+      "summary": "Delete a note",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/employees/{id}/memory/{memoryId}",
+      "auth": "Authenticated",
+      "resource": "Memory:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "Memory",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Employee memory"
+      ],
+      "summary": "Get a note",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/employees/{id}/memory/{memoryId}",
+      "auth": "Authenticated",
+      "resource": "Memory:Update",
+      "requestType": "MemoryNoteRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "Memory",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Employee memory"
+      ],
+      "summary": "Change a note",
       "experimental": false
     },
     {
@@ -5681,6 +5844,46 @@
         "Inbox"
       ],
       "summary": "Enumerate the needs-you inbox",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/inbox/preferences",
+      "auth": "Authenticated",
+      "resource": "DeliveryPreference:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "DeliveryPreferences",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Inbox"
+      ],
+      "summary": "Get your delivery preferences",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/inbox/preferences",
+      "auth": "Authenticated",
+      "resource": "DeliveryPreference:Update",
+      "requestType": "DeliveryPreferences",
+      "requestRequired": true,
+      "responses": {
+        "200": "DeliveryPreferences",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Inbox"
+      ],
+      "summary": "Set your delivery preferences",
       "experimental": false
     },
     {
@@ -7482,6 +7685,167 @@
       "experimental": false
     },
     {
+      "method": "POST",
+      "route": "/api/v1/notification-endpoints",
+      "auth": "TenantAdmin",
+      "resource": "NotificationEndpoint:Create",
+      "requestType": "NotificationEndpointRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "NotificationEndpointWriteResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Notification endpoints"
+      ],
+      "summary": "Create a notification endpoint",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/notification-endpoints/enumerate",
+      "auth": "TenantAdmin",
+      "resource": "NotificationEndpoint:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<NotificationEndpoint>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Notification endpoints"
+      ],
+      "summary": "Enumerate notification endpoints",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/notification-endpoints/events",
+      "auth": "Authenticated",
+      "resource": "NotificationEndpoint:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "List<NotificationEventDefinition>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Notification endpoints"
+      ],
+      "summary": "List notification events",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/notification-endpoints/{id}",
+      "auth": "TenantAdmin",
+      "resource": "NotificationEndpoint:Delete",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "SuccessResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Notification endpoints"
+      ],
+      "summary": "Delete a notification endpoint",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/notification-endpoints/{id}",
+      "auth": "TenantAdmin",
+      "resource": "NotificationEndpoint:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "NotificationEndpoint",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Notification endpoints"
+      ],
+      "summary": "Get a notification endpoint",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/notification-endpoints/{id}",
+      "auth": "TenantAdmin",
+      "resource": "NotificationEndpoint:Update",
+      "requestType": "NotificationEndpointRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "NotificationEndpointWriteResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Notification endpoints"
+      ],
+      "summary": "Change a notification endpoint",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/notification-endpoints/{id}/deliveries/enumerate",
+      "auth": "TenantAdmin",
+      "resource": "NotificationEndpoint:Read",
+      "requestType": "NotificationDeliveryQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<NotificationDelivery>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Notification endpoints"
+      ],
+      "summary": "Enumerate the deliveries of a notification endpoint",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/notification-endpoints/{id}/test",
+      "auth": "TenantAdmin",
+      "resource": "NotificationEndpoint:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "NotificationTestResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Notification endpoints"
+      ],
+      "summary": "Test a notification endpoint",
+      "experimental": false
+    },
+    {
       "method": "GET",
       "route": "/api/v1/objectives",
       "auth": "Authenticated",
@@ -8852,6 +9216,46 @@
         "Remote Employees"
       ],
       "summary": "Refresh a remote employee's Agent Card",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/reports/enumerate",
+      "auth": "Authenticated",
+      "resource": "Report:Read",
+      "requestType": "ReportEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<Report>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Reports and briefs"
+      ],
+      "summary": "Enumerate reports",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/reports/{id}",
+      "auth": "Authenticated",
+      "resource": "Report:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "Report",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Reports and briefs"
+      ],
+      "summary": "Get a report",
       "experimental": false
     },
     {
@@ -10336,6 +10740,174 @@
       "experimental": false
     },
     {
+      "method": "POST",
+      "route": "/api/v1/standing-orders",
+      "auth": "Authenticated",
+      "resource": "StandingOrder:Create",
+      "requestType": "StandingOrderRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "StandingOrder",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Standing orders"
+      ],
+      "summary": "Create a standing order",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/standing-orders/enumerate",
+      "auth": "Authenticated",
+      "resource": "StandingOrder:Read",
+      "requestType": "StandingOrderEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<StandingOrder>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Standing orders"
+      ],
+      "summary": "Enumerate standing orders",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/standing-orders/{id}",
+      "auth": "Authenticated",
+      "resource": "StandingOrder:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "StandingOrderDetail",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Standing orders"
+      ],
+      "summary": "Get a standing order",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/standing-orders/{id}",
+      "auth": "Authenticated",
+      "resource": "StandingOrder:Update",
+      "requestType": "StandingOrderRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "StandingOrder",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Standing orders"
+      ],
+      "summary": "Update a standing order",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/standing-orders/{id}/pause",
+      "auth": "Authenticated",
+      "resource": "StandingOrder:Update",
+      "requestType": "StandingOrderActRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "StandingOrder",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Standing orders"
+      ],
+      "summary": "Pause a standing order",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/standing-orders/{id}/resume",
+      "auth": "Authenticated",
+      "resource": "StandingOrder:Update",
+      "requestType": "StandingOrderActRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "StandingOrder",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Standing orders"
+      ],
+      "summary": "Resume a standing order",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/standing-orders/{id}/revisions/enumerate",
+      "auth": "Authenticated",
+      "resource": "StandingOrder:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<StandingOrderRevision>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Standing orders"
+      ],
+      "summary": "Enumerate the revisions of a standing order",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/standing-orders/{id}/wake",
+      "auth": "Authenticated",
+      "resource": "StandingOrder:Update",
+      "requestType": "StandingOrderActRequest",
+      "requestRequired": false,
+      "responses": {
+        "201": "Wake",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Standing orders"
+      ],
+      "summary": "Wake a standing order now",
+      "experimental": false
+    },
+    {
       "method": "GET",
       "route": "/api/v1/status",
       "auth": "Authenticated",
@@ -11060,6 +11632,209 @@
         "Trials"
       ],
       "summary": "Stop a trial",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/triggers",
+      "auth": "Authenticated",
+      "resource": "Trigger:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<Trigger>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Triggers"
+      ],
+      "summary": "List triggers",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/triggers",
+      "auth": "TenantAdmin",
+      "resource": "Trigger:Create",
+      "requestType": "TriggerWriteRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "TriggerWriteResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Triggers"
+      ],
+      "summary": "Create a trigger",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/triggers/enumerate",
+      "auth": "Authenticated",
+      "resource": "Trigger:Read",
+      "requestType": "TriggerEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<Trigger>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Triggers"
+      ],
+      "summary": "Enumerate triggers",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/triggers/{id}",
+      "auth": "TenantAdmin",
+      "resource": "Trigger:Delete",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "SuccessResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Triggers"
+      ],
+      "summary": "Delete a trigger",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/triggers/{id}",
+      "auth": "Authenticated",
+      "resource": "Trigger:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "Trigger",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Triggers"
+      ],
+      "summary": "Get a trigger",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/triggers/{id}",
+      "auth": "TenantAdmin",
+      "resource": "Trigger:Update",
+      "requestType": "TriggerWriteRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "TriggerWriteResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Triggers"
+      ],
+      "summary": "Change a trigger",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/triggers/{id}/fires/enumerate",
+      "auth": "Authenticated",
+      "resource": "Trigger:Read",
+      "requestType": "TriggerEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<TriggerFire>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Triggers"
+      ],
+      "summary": "Enumerate the fires of a trigger",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/triggers/{id}/fires/{fireId}",
+      "auth": "Authenticated",
+      "resource": "Trigger:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "TriggerFire",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Triggers"
+      ],
+      "summary": "Get a fire of a trigger",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/triggers/{id}/test",
+      "auth": "TenantAdmin",
+      "resource": "Trigger:Execute",
+      "requestType": "TriggerTestRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "TriggerTestResult",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Triggers"
+      ],
+      "summary": "Test a trigger",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/triggers/{id}/webhook",
+      "auth": "NoAuthRequired",
+      "resource": "Trigger:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "TriggerReceipt",
+        "202": "TriggerReceipt",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "413": "ApiErrorResponse",
+        "429": "ApiErrorResponse"
+      },
+      "tags": [
+        "Triggers"
+      ],
+      "summary": "Deliver to a trigger",
       "experimental": false
     },
     {
@@ -12447,6 +13222,48 @@
       "experimental": false
     },
     {
+      "method": "POST",
+      "route": "/api/v1/wakes/enumerate",
+      "auth": "Authenticated",
+      "resource": "Wake:Read",
+      "requestType": "WakeEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<Wake>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Wakes"
+      ],
+      "summary": "Enumerate wakes",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/wakes/{id}",
+      "auth": "Authenticated",
+      "resource": "Wake:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "Wake",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Wakes"
+      ],
+      "summary": "Get a wake",
+      "experimental": false
+    },
+    {
       "method": "GET",
       "route": "/api/v1/whoami",
       "auth": "Authenticated",
@@ -12978,6 +13795,20 @@
   ],
   "mcp": [
     {
+      "name": "ack_incoming_item",
+      "auth": "Authenticated",
+      "resource": "Employee:Update",
+      "arguments": [
+        {
+          "name": "itemId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Mark an item of your inbox done (Acknowledged) once you have dealt with it, so no later run is handed it again. Items your run was handed are done when the run ends; acknowledge one you read with read_incoming, or one you finished early.",
+      "experimental": false
+    },
+    {
       "name": "act_for_team",
       "auth": "Authenticated",
       "resource": "Proposal:Execute",
@@ -13244,7 +14075,7 @@
           "required": false
         }
       ],
-      "description": "Answer an item of your inbox (enumerate inbox lists them with the options each takes). review: approve, deny. landing_failed: retry_landing. deployment_approval: approve, deny. proposal: approve, approve_and_allow, deny. cli_permission: allow_once, allow_for_conversation, allow_and_remember, deny. failed: restart. model_alert: apply, ignore. An approval works only for a token its owner lent that approval. The answers that allow something from now on are for a person in an Armada client.",
+      "description": "Answer an item of your inbox (enumerate inbox lists them with the options each takes). review: approve, deny. landing_failed: retry_landing. deployment_approval: approve, deny. proposal: approve, approve_and_allow, deny. cli_permission: allow_once, allow_for_conversation, allow_and_remember, deny. wake_attention: resume, pause. failed: restart. model_alert: apply, ignore. An approval works only for a token its owner lent that approval. The answers that allow something from now on are for a person in an Armada client.",
       "experimental": false
     },
     {
@@ -13633,6 +14464,40 @@
         }
       ],
       "description": "Submit your Judge verdict, the three review lenses, structured findings and the evidence you checked for this mission. Only the Judge of the mission may call it. The submission is checked at once; on errors nothing is stored and the errors are returned so you can fix them and call again. The last accepted submission is your result and replaces any marker lines in your reply.",
+      "experimental": false
+    },
+    {
+      "name": "armada_submit_wake_outcome",
+      "auth": "Authenticated",
+      "resource": "Wake:Update",
+      "arguments": [
+        {
+          "name": "condition",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "nextWakeMinutes",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "outcome",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "summary",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "wakeId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "End your wake: call it once, from the wake's turn, when you have checked what the standing order names. Quiet: all is healthy and you did nothing, so the next wake comes later. Acted: you found something and dealt with it. Attention: a person needs to look; give the condition. Escalated: you raised it with your manager; give the condition. Failed: you could not check. Attention and Escalated hold the order until the item is answered. nextWakeMinutes asks for the next wake, kept within the order's interval. A second call is refused with WakeOutcomeRefused.",
       "experimental": false
     },
     {
@@ -14748,6 +15613,21 @@
           "required": true
         },
         {
+          "name": "employee",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "expectedVersion",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "fromUntrusted",
+          "type": "boolean",
+          "required": false
+        },
+        {
           "name": "idempotencyKey",
           "type": "string",
           "required": false
@@ -14755,6 +15635,16 @@
         {
           "name": "key",
           "type": "string",
+          "required": false
+        },
+        {
+          "name": "memoryScope",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "pinned",
+          "type": "boolean",
           "required": false
         },
         {
@@ -14818,7 +15708,7 @@
           "required": false
         }
       ],
-      "description": "Create a durable memory, or update it in place when a memory with the same key already exists (idempotent consolidation). Classify the content as Episodic (what happened/when), Semantic (a standalone fact), or Procedural (how to do something). Working memory is never stored.",
+      "description": "Create a durable memory, or update it in place when a memory with the same key already exists (idempotent consolidation). Classify the content as Episodic (what happened/when), Semantic (a standalone fact), or Procedural (how to do something). Working memory is never stored. memoryScope Employee writes your own note; Team (a manager only) a note everyone below you reads; Organization (the root executive only) a note your whole organization reads. Pinned notes are in every prompt of the employees that read them, so pin only what each run needs.",
       "experimental": false
     },
     {
@@ -15007,6 +15897,55 @@
         }
       ],
       "description": "Create a managed model endpoint. Kind must be one of Embedding, Inference; Provider is one of Ollama, OpenAI, OpenAICompatible, Anthropic, Gemini, VoyageAI, AzureOpenAI, VertexAI, Bedrock, OllamaCloud, XAI. Anthropic cannot be used for Embedding and VoyageAI cannot be used for Inference.",
+      "experimental": false
+    },
+    {
+      "name": "create_notification_endpoint",
+      "auth": "TenantAdmin",
+      "resource": "NotificationEndpoint:Create",
+      "arguments": [
+        {
+          "name": "active",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "cooldownSeconds",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "credentialSecret",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "events",
+          "type": "array<string>",
+          "required": true
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "minSeverity",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Create a notification endpoint: an address Armada posts signed JSON events to. Returns the endpoint and its signing secret, once. Each request carries X-Armada-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of \"<t>.<body>\">. Tenant admins only.",
       "experimental": false
     },
     {
@@ -15488,6 +16427,209 @@
       "experimental": false
     },
     {
+      "name": "create_standing_order",
+      "auth": "Authenticated",
+      "resource": "StandingOrder:Create",
+      "arguments": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "catchUp",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "cronExpression",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "escalateTo",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "healthy",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "instructions",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "maxIntervalMinutes",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "mayDo",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "minIntervalMinutes",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "objective",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pipeline",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "schedule",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "standingOrderId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "timeZone",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "vesselId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Set a standing order on an employee: what it looks after, what healthy looks like, what it may do without asking, where it escalates, and when it wakes. A schedule is Interval (backoff between minIntervalMinutes, default 15 and at least 5, and maxIntervalMinutes, default 1440 and at most 10080) or Cron (cronExpression with timeZone). Action Wake starts the employee's turn, which ends with armada_submit_wake_outcome; Dispatch runs one pipeline on vesselId with instructions. An employee sets its own orders with SetStandingOrders and those of the employees below it as a retune. A schedule outside the bounds is refused with ScheduleOutOfBounds.",
+      "experimental": false
+    },
+    {
+      "name": "create_trigger",
+      "auth": "Authenticated",
+      "resource": "Trigger:Create",
+      "arguments": [
+        {
+          "name": "authorityKinds",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "employee",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "eventTypes",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "filter",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "intakeAction",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "labelMappings",
+          "type": "array<object>",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pipeline",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "ratePerMinute",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "rotateSecret",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "standingOrderId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "targetKind",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "triggerId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "vesselId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Create a trigger: what starts work when a webhook, an Armada event or GitHub delivers something. A person's act; your call becomes a proposal for a person to approve. The answer shows a Webhook or GitHub trigger's signing secret once.",
+      "experimental": false
+    },
+    {
       "name": "create_workflow_profile",
       "auth": "TenantAdmin",
       "resource": "WorkflowProfile:Create",
@@ -15966,6 +17108,20 @@
       "experimental": false
     },
     {
+      "name": "delete_notification_endpoint",
+      "auth": "TenantAdmin",
+      "resource": "NotificationEndpoint:Delete",
+      "arguments": [
+        {
+          "name": "endpointId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Delete a notification endpoint, its signing secret and its delivery log. The credential stays in the vault.",
+      "experimental": false
+    },
+    {
       "name": "delete_objective",
       "auth": "TenantAdmin",
       "resource": "Objective:Delete",
@@ -16062,6 +17218,20 @@
         }
       ],
       "description": "Delete a skill and take it off every employee. An employee deletes only skills that reach employees below it; name that employee in employeeId.",
+      "experimental": false
+    },
+    {
+      "name": "delete_trigger",
+      "auth": "Authenticated",
+      "resource": "Trigger:Delete",
+      "arguments": [
+        {
+          "name": "triggerId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Delete a trigger and its signing secret. Its fires stay. A person's act; your call becomes a proposal.",
       "experimental": false
     },
     {
@@ -16435,6 +17605,11 @@
       "resource": "All:Read",
       "arguments": [
         {
+          "name": "action",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "active",
           "type": "boolean",
           "required": false
@@ -16560,6 +17735,11 @@
           "required": false
         },
         {
+          "name": "lineageId",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "loginId",
           "type": "string",
           "required": false
@@ -16596,6 +17776,11 @@
         },
         {
           "name": "order",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "outcome",
           "type": "string",
           "required": false
         },
@@ -16685,6 +17870,11 @@
           "required": false
         },
         {
+          "name": "standingOrderId",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "status",
           "type": "string",
           "required": false
@@ -16696,6 +17886,11 @@
         },
         {
           "name": "toCaptainId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "triggerId",
           "type": "string",
           "required": false
         },
@@ -16725,7 +17920,7 @@
           "required": false
         }
       ],
-      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, trials, peers, agent_audit, agent_tasks, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals, secrets (the vault by name and kind, never a value), artifacts (files that are not commits), scratch_workspaces and tool_servers. Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, signals, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, team_connections, trials, peers, agent_audit, agent_tasks, standing_orders, wakes, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals, secrets (the vault by name and kind, never a value), reports (each status report and brief you may read; employeeId, status as the health), notification_endpoints (tenant admins), triggers, trigger_fires (requires triggerId; payloads excluded), artifacts (files that are not commits), scratch_workspaces and tool_servers. Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
       "experimental": false
     },
     {
@@ -16912,6 +18107,65 @@
         }
       ],
       "description": "Write the employees you may see, or the subtree below one, as an organization manifest (YAML): executives, employees, managers, duties, instructions, routing by captain and login name, and authority as requests. Never writes secrets, secret grants, people or ids.",
+      "experimental": false
+    },
+    {
+      "name": "file_report",
+      "auth": "Authenticated",
+      "resource": "Report:Create",
+      "arguments": [
+        {
+          "name": "audience",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "body",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "decisions",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "health",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "issues",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "metrics",
+          "type": "array<object>",
+          "required": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "wakeId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "File a report. Kinds: Status (how your area is doing), Incident (something went wrong), Decision (what you decided and why), Handoff (what the next one needs to know) and Brief (a root executive's report to its owner, written in the owner's language; Armada opens it with counted figures). Health: Healthy, AtRisk, Unhealthy or Unknown. Audience: Manager (your manager's desk, the default), Chain (every desk above you) or Owner. A report never changes after it is filed. Metrics you give are shown as your own; only figures Armada counted are marked Counted.",
       "experimental": false
     },
     {
@@ -18157,6 +19411,20 @@
         }
       ],
       "description": "Pipeline reliability per (model, employee) over a window from stage outcomes: attempts, completed, failed, relaunched, repairs, tier-ups, unclassified, completionRate, unclassifiedRate, failureKinds, runtimeFailureKinds and medianDurationMs, plus totals. Window defaults to the last 14 days (at most 90); production attempts only unless includeEvaluation. Sorted and paged on the server.",
+      "experimental": false
+    },
+    {
+      "name": "get_report",
+      "auth": "Authenticated",
+      "resource": "Report:Read",
+      "arguments": [
+        {
+          "name": "reportId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Read a report or a brief with its metrics, issues and decisions. A run reads its own, those filed for it as a manager, and those filed for the chain below it.",
       "experimental": false
     },
     {
@@ -19838,6 +21106,25 @@
       "experimental": false
     },
     {
+      "name": "pause_standing_order",
+      "auth": "Authenticated",
+      "resource": "StandingOrder:Update",
+      "arguments": [
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "standingOrderId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Pause a standing order: it stops coming due, and a wake that runs finishes.",
+      "experimental": false
+    },
+    {
       "name": "pin_blackbox",
       "auth": "Authenticated",
       "resource": "BlackBox:Update",
@@ -20293,6 +21580,11 @@
         },
         {
           "name": "trial",
+          "type": "object",
+          "required": false
+        },
+        {
+          "name": "turnSettings",
           "type": "object",
           "required": false
         },
@@ -20799,6 +22091,50 @@
       "experimental": false
     },
     {
+      "name": "read_incoming",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "arguments": [
+        {
+          "name": "continuationToken",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "employee",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "maxResults",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "skip",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "urgency",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Read your inbox: what was filed for you that a run has not disposed of, urgent first and then oldest first. Kinds: Note, Assignment, ConsultTicket, FindingNotice, Escalation, EscalationAnswer, CompletionNotice, and the place of a person's Message. Your prompt carries at most 50; read the rest here. State lists Pending, Delivered or Done items instead. When you have dealt with an item, call ack_incoming_item. A manager may name a direct report's employee to read its inbox.",
+      "experimental": false
+    },
+    {
       "name": "reanalyze_blackbox",
       "auth": "TenantAdmin",
       "resource": "BlackBox:Execute",
@@ -21269,6 +22605,25 @@
       "experimental": false
     },
     {
+      "name": "resume_standing_order",
+      "auth": "Authenticated",
+      "resource": "StandingOrder:Update",
+      "arguments": [
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "standingOrderId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Resume a paused standing order or activate a draft. It answers the hold of an order that an Attention or Escalated wake held, clears its failure count and starts its interval again at the minimum.",
+      "experimental": false
+    },
+    {
       "name": "retire_employee",
       "auth": "Authenticated",
       "resource": "Employee:Delete",
@@ -21396,12 +22751,17 @@
           "required": false
         },
         {
+          "name": "turnSettings",
+          "type": "object",
+          "required": false
+        },
+        {
           "name": "vesselId",
           "type": "string",
           "required": false
         }
       ],
-      "description": "Change the instructions, skills, duties or routing of an employee below you. Routing that names a captain, login, runtime or model also needs ChooseCaptain. A self-initiated retune cites evidence and is limited by the retune guards; one a person accepted cites confirmationMessageId. With trial it is tried first; with vesselId or fleetId it is written as a project override.",
+      "description": "Change the instructions, skills, duties, routing or turn settings of an employee below you. Routing that names a captain, login, runtime or model also needs ChooseCaptain. A self-initiated retune cites evidence and is limited by the retune guards; one a person accepted cites confirmationMessageId. With trial it is tried first; with vesselId or fleetId it is written as a project override.",
       "experimental": false
     },
     {
@@ -22047,8 +23407,23 @@
           "required": false
         },
         {
+          "name": "employee",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "maxResults",
           "type": "integer",
+          "required": false
+        },
+        {
+          "name": "memoryScope",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "pinned",
+          "type": "boolean",
           "required": false
         },
         {
@@ -22077,7 +23452,7 @@
           "required": false
         }
       ],
-      "description": "Search durable memories (episodic/semantic/procedural). Use this BEFORE writing to find existing memories to consolidate against. Returns matches ordered by salience, newest first.",
+      "description": "Search durable memories (episodic/semantic/procedural). Use this BEFORE writing to find existing memories to consolidate against. Returns matches ordered by salience, newest first. A run searches the tenant memories it may read and every note its employee reads: its own, its team's and its organization's.",
       "experimental": false
     },
     {
@@ -22582,6 +23957,59 @@
         }
       ],
       "description": "Ask the conversation's captain to summarize the conversation so far (runs as a turn in the background).",
+      "experimental": false
+    },
+    {
+      "name": "test_notification_endpoint",
+      "auth": "TenantAdmin",
+      "resource": "NotificationEndpoint:Execute",
+      "arguments": [
+        {
+          "name": "endpointId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Send one signed test event to a notification endpoint now, and log it. Returns the delivery: its state, status and error.",
+      "experimental": false
+    },
+    {
+      "name": "test_trigger",
+      "auth": "Authenticated",
+      "resource": "Trigger:Execute",
+      "arguments": [
+        {
+          "name": "eventName",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "fire",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "payload",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "triggerId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Test a trigger with a sample payload: what it would start, for which employee, with which authority, and the objective an intake rule would write. It fires only when fire is true.",
       "experimental": false
     },
     {
@@ -23346,6 +24774,16 @@
           "required": false
         },
         {
+          "name": "expectedVersion",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "fromUntrusted",
+          "type": "boolean",
+          "required": false
+        },
+        {
           "name": "key",
           "type": "string",
           "required": false
@@ -23354,6 +24792,11 @@
           "name": "memoryId",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "pinned",
+          "type": "boolean",
+          "required": false
         },
         {
           "name": "salience",
@@ -23623,6 +25066,60 @@
         }
       ],
       "description": "Update the mutable parts of a model profile, as PUT /api/v1/model-profiles/{id}: capabilities, rendering (template Current, Lean or Compact), recovery policy overrides, per-profile timeouts, the administrator's tier, and notes. A section left out keeps its value; inside a section, a null value uses the global setting. Admins only. Returns the profile with its effective recovery policy and timeouts.",
+      "experimental": false
+    },
+    {
+      "name": "update_notification_endpoint",
+      "auth": "TenantAdmin",
+      "resource": "NotificationEndpoint:Update",
+      "arguments": [
+        {
+          "name": "active",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "cooldownSeconds",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "credentialSecret",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "endpointId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "events",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "minSeverity",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "rotateSecret",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Change a notification endpoint; a field left out is kept. rotateSecret makes a new signing secret, returned once.",
       "experimental": false
     },
     {
@@ -23990,6 +25487,110 @@
       "experimental": false
     },
     {
+      "name": "update_standing_order",
+      "auth": "Authenticated",
+      "resource": "StandingOrder:Update",
+      "arguments": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "catchUp",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "cronExpression",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "escalateTo",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "healthy",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "instructions",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "maxIntervalMinutes",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "mayDo",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "minIntervalMinutes",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "objective",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "pipeline",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "schedule",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "standingOrderId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "timeZone",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "vesselId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Change a standing order. Fields left out stay as they are; every change is a revision with its origin. A change of schedule starts the interval again at its minimum. Use pause_standing_order and resume_standing_order for the state.",
+      "experimental": false
+    },
+    {
       "name": "update_tool_server",
       "auth": "TenantAdmin",
       "resource": "ToolServer:Update",
@@ -24056,6 +25657,95 @@
         }
       ],
       "description": "Change a tool server; a field left out is kept. A new command, address or transport sets its health back to Unknown. An employee's call becomes a proposal.",
+      "experimental": false
+    },
+    {
+      "name": "update_trigger",
+      "auth": "Authenticated",
+      "resource": "Trigger:Update",
+      "arguments": [
+        {
+          "name": "authorityKinds",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "employee",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "eventTypes",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "filter",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "intakeAction",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "labelMappings",
+          "type": "array<object>",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "pipeline",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "ratePerMinute",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "rotateSecret",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "standingOrderId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "targetKind",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "triggerId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "vesselId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Change a trigger; a field left out is kept. A person's act; your call becomes a proposal.",
       "experimental": false
     },
     {
@@ -24755,6 +26445,25 @@
       "experimental": false
     },
     {
+      "name": "wake_standing_order",
+      "auth": "Authenticated",
+      "resource": "StandingOrder:Update",
+      "arguments": [
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "standingOrderId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Wake a standing order now. The wake is recorded as manual, runs under the same freeze, guard and concurrency rules as a scheduled one, and does not move the schedule. Refused while a wake of the order runs.",
+      "experimental": false
+    },
+    {
       "name": "whoami",
       "auth": "Authenticated",
       "resource": "Employee:Read",
@@ -24885,6 +26594,7 @@
       "create_credential",
       "create_deployment",
       "create_employee",
+      "create_employee_note",
       "create_employee_template",
       "create_enrollment_code",
       "create_environment",
@@ -24900,6 +26610,7 @@
       "create_memory",
       "create_mission",
       "create_model_endpoint",
+      "create_notification_endpoint",
       "create_objective",
       "create_pipeline",
       "create_playbook",
@@ -24911,8 +26622,10 @@
       "create_runtime_login",
       "create_secret",
       "create_skill",
+      "create_standing_order",
       "create_tenant",
       "create_tenant_export",
+      "create_trigger",
       "create_user",
       "create_vessel",
       "create_voyage",
@@ -24934,6 +26647,7 @@
       "delete_deployment",
       "delete_dock",
       "delete_docks",
+      "delete_employee_note",
       "delete_employee_template",
       "delete_environment",
       "delete_event",
@@ -24947,6 +26661,7 @@
       "delete_memory",
       "delete_missions",
       "delete_model_endpoint",
+      "delete_notification_endpoint",
       "delete_objective",
       "delete_pipeline",
       "delete_playbook",
@@ -24963,6 +26678,7 @@
       "delete_skill",
       "delete_tenant",
       "delete_token_usage_by_filter",
+      "delete_trigger",
       "delete_user",
       "delete_vessel",
       "delete_vessel_health_override",
@@ -24985,6 +26701,7 @@
       "enable_harbor",
       "enqueue_merge",
       "enumerate",
+      "enumerate_standing_order_revisions",
       "evaluate_autoland",
       "evaluate_captain",
       "evaluate_model_alerts",
@@ -25028,15 +26745,18 @@
       "get_credential",
       "get_credential_approvals",
       "get_credential_reveal_scope",
+      "get_delivery_preferences",
       "get_deployment",
       "get_dock",
       "get_doctor",
       "get_employee",
       "get_employee_by_name",
+      "get_employee_desk",
       "get_employee_duties",
       "get_employee_envelopes",
       "get_employee_locks",
       "get_employee_mcp_tool",
+      "get_employee_note",
       "get_employee_revision",
       "get_employee_skills",
       "get_employee_template",
@@ -25078,6 +26798,7 @@
       "get_model_profile",
       "get_model_scorecard",
       "get_mux_endpoint",
+      "get_notification_endpoint",
       "get_objective",
       "get_organization_advice",
       "get_organization_tree",
@@ -25090,6 +26811,7 @@
       "get_release",
       "get_reliability_summary",
       "get_remote_employee",
+      "get_report",
       "get_request_history",
       "get_request_history_summary",
       "get_runbook",
@@ -25107,6 +26829,7 @@
       "get_skill",
       "get_stage_outcome",
       "get_stage_speed",
+      "get_standing_order",
       "get_storage",
       "get_team_connection",
       "get_tenant",
@@ -25115,6 +26838,8 @@
       "get_tenant_usage",
       "get_tool_server",
       "get_trial",
+      "get_trigger",
+      "get_trigger_fire",
       "get_upgrade_report",
       "get_usage_pricing_status",
       "get_usage_series",
@@ -25133,6 +26858,7 @@
       "get_voyage",
       "get_voyage_blackbox_cascade",
       "get_voyage_blockers",
+      "get_wake",
       "get_workflow_profile",
       "get_workspace_changes",
       "get_workspace_diff",
@@ -25178,6 +26904,8 @@
       "list_conversations",
       "list_credentials",
       "list_docks",
+      "list_employee_inbox",
+      "list_employee_memory",
       "list_employee_template_library",
       "list_employee_tool_grants",
       "list_environments",
@@ -25205,6 +26933,8 @@
       "list_model_probe_runs",
       "list_model_profiles",
       "list_mux_endpoints",
+      "list_notification_deliveries",
+      "list_notification_events",
       "list_objectives",
       "list_office_members",
       "list_organization_advice",
@@ -25225,6 +26955,8 @@
       "list_tenants",
       "list_token_usage",
       "list_tool_servers",
+      "list_trigger_fires",
+      "list_triggers",
       "list_usage_missions",
       "list_usage_snapshots",
       "list_users",
@@ -25247,6 +26979,7 @@
       "offer_employee_mcp_tool",
       "open_runtime_login_terminal",
       "open_workspace_terminal",
+      "pause_standing_order",
       "pin_blackbox",
       "preview_authority",
       "preview_captain_selection",
@@ -25305,6 +27038,7 @@
       "restart_server",
       "restore",
       "restore_employee",
+      "resume_standing_order",
       "retire_employee",
       "retire_executive",
       "retry_check_run",
@@ -25338,6 +27072,7 @@
       "send_conversation_message",
       "send_signal",
       "set_captain_cli_permission_policy",
+      "set_delivery_preferences",
       "set_employee_cli_permission_policy",
       "set_employee_envelope",
       "set_employee_exposure",
@@ -25359,7 +27094,9 @@
       "suggest_pipeline",
       "summarize_conversation",
       "sync_github_actions",
+      "test_notification_endpoint",
       "test_push_device",
+      "test_trigger",
       "token_usage_summary",
       "transition_mission_status",
       "unfreeze",
@@ -25376,6 +27113,7 @@
       "update_credential_reveal_scope",
       "update_deployment",
       "update_employee",
+      "update_employee_note",
       "update_employee_template",
       "update_environment",
       "update_executive",
@@ -25389,6 +27127,7 @@
       "update_model_alert_thresholds",
       "update_model_endpoint",
       "update_model_profile",
+      "update_notification_endpoint",
       "update_objective",
       "update_outbound_allowed_networks",
       "update_peer",
@@ -25404,9 +27143,11 @@
       "update_secret",
       "update_settings",
       "update_skill",
+      "update_standing_order",
       "update_tenant",
       "update_tenant_entitlements",
       "update_tool_server",
+      "update_trigger",
       "update_user",
       "update_vessel",
       "update_vessel_context",
@@ -25421,6 +27162,7 @@
       "vessel_concurrency",
       "vessel_health",
       "voyage_tree",
+      "wake_standing_order",
       "whoami",
       "withdraw_employee_mcp_tool",
       "withdraw_evaluation_set",
@@ -25474,6 +27216,7 @@
       "create_credential": "POST /api/v1/credentials",
       "create_deployment": "POST /api/v1/deployments",
       "create_employee": "POST /api/v1/employees",
+      "create_employee_note": "POST /api/v1/employees/{id}/memory",
       "create_employee_template": "POST /api/v1/employee-templates",
       "create_enrollment_code": "POST /api/v1/credentials/enrollment-codes",
       "create_environment": "POST /api/v1/environments",
@@ -25489,6 +27232,7 @@
       "create_memory": "POST /api/v1/memories",
       "create_mission": "POST /api/v1/missions",
       "create_model_endpoint": "POST /api/v1/model-endpoints",
+      "create_notification_endpoint": "POST /api/v1/notification-endpoints",
       "create_objective": "POST /api/v1/objectives",
       "create_pipeline": "POST /api/v1/pipelines",
       "create_playbook": "POST /api/v1/playbooks",
@@ -25500,8 +27244,10 @@
       "create_runtime_login": "POST /api/v1/runtime-logins",
       "create_secret": "POST /api/v1/secrets",
       "create_skill": "POST /api/v1/skills",
+      "create_standing_order": "POST /api/v1/standing-orders",
       "create_tenant": "POST /api/v1/tenants",
       "create_tenant_export": "POST /api/v1/tenants/{id}/exports",
+      "create_trigger": "POST /api/v1/triggers",
       "create_user": "POST /api/v1/users",
       "create_vessel": "POST /api/v1/vessels",
       "create_voyage": "POST /api/v1/voyages",
@@ -25523,6 +27269,7 @@
       "delete_deployment": "DELETE /api/v1/deployments/{id}",
       "delete_dock": "DELETE /api/v1/docks/{id}",
       "delete_docks": "POST /api/v1/docks/delete/multiple",
+      "delete_employee_note": "DELETE /api/v1/employees/{id}/memory/{memoryId}",
       "delete_employee_template": "DELETE /api/v1/employee-templates/{id}",
       "delete_environment": "DELETE /api/v1/environments/{id}",
       "delete_event": "DELETE /api/v1/events/{id}",
@@ -25536,6 +27283,7 @@
       "delete_memory": "DELETE /api/v1/memories/{id}",
       "delete_missions": "POST /api/v1/missions/delete/multiple",
       "delete_model_endpoint": "DELETE /api/v1/model-endpoints/{id}",
+      "delete_notification_endpoint": "DELETE /api/v1/notification-endpoints/{id}",
       "delete_objective": "DELETE /api/v1/objectives/{id}",
       "delete_pipeline": "DELETE /api/v1/pipelines/{name}",
       "delete_playbook": "DELETE /api/v1/playbooks/{id}",
@@ -25552,6 +27300,7 @@
       "delete_skill": "DELETE /api/v1/skills/{id}",
       "delete_tenant": "DELETE /api/v1/tenants/{id}",
       "delete_token_usage_by_filter": "POST /api/v1/token-usage/delete/by-filter",
+      "delete_trigger": "DELETE /api/v1/triggers/{id}",
       "delete_user": "DELETE /api/v1/users/{id}",
       "delete_vessel": "DELETE /api/v1/vessels/{id}",
       "delete_vessel_health_override": "DELETE /api/v1/vessels/{id}/health/overrides/{criterion}",
@@ -25573,6 +27322,7 @@
       "duplicate_model_endpoint": "POST /api/v1/model-endpoints/{id}/duplicate",
       "enable_harbor": "POST /api/v1/harbors/{id}/enable",
       "enqueue_merge": "POST /api/v1/merge-queue",
+      "enumerate_standing_order_revisions": "POST /api/v1/standing-orders/{id}/revisions/enumerate",
       "evaluate_autoland": "GET /api/v1/missions/{id}/evaluate-autoland",
       "evaluate_captain": "POST /api/v1/captains/{id}/evaluate",
       "evaluate_model_alerts": "POST /api/v1/model-alerts/evaluate",
@@ -25616,15 +27366,18 @@
       "get_credential": "GET /api/v1/credentials/{id}",
       "get_credential_approvals": "GET /api/v1/credentials/{id}/approvals",
       "get_credential_reveal_scope": "GET /api/v1/credentials/{id}/reveal-scope",
+      "get_delivery_preferences": "GET /api/v1/inbox/preferences",
       "get_deployment": "GET /api/v1/deployments/{id}",
       "get_dock": "GET /api/v1/docks/{id}",
       "get_doctor": "GET /api/v1/doctor",
       "get_employee": "GET /api/v1/employees/{id}",
       "get_employee_by_name": "GET /api/v1/employees/by-name/{name}",
+      "get_employee_desk": "GET /api/v1/employees/{id}/desk",
       "get_employee_duties": "GET /api/v1/employees/{id}/duties",
       "get_employee_envelopes": "GET /api/v1/employees/{id}/envelopes",
       "get_employee_locks": "GET /api/v1/employees/{id}/locks",
       "get_employee_mcp_tool": "GET /api/v1/employees/{id}/mcp-tool",
+      "get_employee_note": "GET /api/v1/employees/{id}/memory/{memoryId}",
       "get_employee_revision": "GET /api/v1/employees/{id}/revisions/{number}",
       "get_employee_skills": "GET /api/v1/employees/{id}/skills",
       "get_employee_template": "GET /api/v1/employee-templates/{id}",
@@ -25666,6 +27419,7 @@
       "get_model_profile": "GET /api/v1/model-profiles/{id}",
       "get_model_scorecard": "GET /api/v1/model-profiles/{id}/scorecard",
       "get_mux_endpoint": "GET /api/v1/runtimes/mux/endpoints/{name}",
+      "get_notification_endpoint": "GET /api/v1/notification-endpoints/{id}",
       "get_objective": "GET /api/v1/objectives/{id}",
       "get_organization_advice": "GET /api/v1/organization/advice",
       "get_organization_tree": "GET /api/v1/organization/tree",
@@ -25678,6 +27432,7 @@
       "get_release": "GET /api/v1/releases/{id}",
       "get_reliability_summary": "GET /api/v1/reliability/summary",
       "get_remote_employee": "GET /api/v1/remote-employees/{id}",
+      "get_report": "GET /api/v1/reports/{id}",
       "get_request_history": "GET /api/v1/request-history/{id}",
       "get_request_history_summary": "GET /api/v1/request-history/summary",
       "get_runbook": "GET /api/v1/runbooks/{id}",
@@ -25695,6 +27450,7 @@
       "get_skill": "GET /api/v1/skills/{id}",
       "get_stage_outcome": "GET /api/v1/stage-outcomes/{id}",
       "get_stage_speed": "GET /api/v1/stage-speed",
+      "get_standing_order": "GET /api/v1/standing-orders/{id}",
       "get_storage": "GET /api/v1/storage",
       "get_team_connection": "GET /api/v1/team-connections/{id}",
       "get_tenant": "GET /api/v1/tenants/{id}",
@@ -25703,6 +27459,8 @@
       "get_tenant_usage": "GET /api/v1/tenants/{id}/usage",
       "get_tool_server": "GET /api/v1/tool-servers/{id}",
       "get_trial": "GET /api/v1/trials/{id}",
+      "get_trigger": "GET /api/v1/triggers/{id}",
+      "get_trigger_fire": "GET /api/v1/triggers/{id}/fires/{fireId}",
       "get_upgrade_report": "GET /api/v1/upgrade-report",
       "get_usage_pricing_status": "GET /api/v1/usage/pricing",
       "get_usage_series": "GET /api/v1/usage/series",
@@ -25721,6 +27479,7 @@
       "get_voyage": "GET /api/v1/voyages/{id}",
       "get_voyage_blackbox_cascade": "GET /api/v1/voyages/{id}/blackbox/cascade",
       "get_voyage_blockers": "GET /api/v1/voyages/{id}/blockers",
+      "get_wake": "GET /api/v1/wakes/{id}",
       "get_workflow_profile": "GET /api/v1/workflow-profiles/{id}",
       "get_workspace_changes": "GET /api/v1/workspace/vessels/{vesselId}/changes",
       "get_workspace_diff": "GET /api/v1/workspace/vessels/{vesselId}/diff",
@@ -25766,6 +27525,8 @@
       "list_conversations": "POST /api/v1/conversations/enumerate",
       "list_credentials": "POST /api/v1/credentials/enumerate",
       "list_docks": "POST /api/v1/docks/enumerate",
+      "list_employee_inbox": "POST /api/v1/employees/{id}/inbox/enumerate",
+      "list_employee_memory": "POST /api/v1/employees/{id}/memory/enumerate",
       "list_employee_template_library": "GET /api/v1/employee-templates/library",
       "list_employee_tool_grants": "GET /api/v1/employees/{id}/tool-grants",
       "list_environments": "POST /api/v1/environments/enumerate",
@@ -25793,6 +27554,8 @@
       "list_model_probe_runs": "POST /api/v1/model-probe-runs/enumerate",
       "list_model_profiles": "POST /api/v1/model-profiles/enumerate",
       "list_mux_endpoints": "POST /api/v1/runtimes/mux/endpoints/enumerate",
+      "list_notification_deliveries": "POST /api/v1/notification-endpoints/{id}/deliveries/enumerate",
+      "list_notification_events": "GET /api/v1/notification-endpoints/events",
       "list_objectives": "POST /api/v1/objectives/enumerate",
       "list_office_members": "POST /api/v1/executives/{id}/members/enumerate",
       "list_organization_advice": "POST /api/v1/organization/advice/enumerate",
@@ -25813,6 +27576,8 @@
       "list_tenants": "POST /api/v1/tenants/enumerate",
       "list_token_usage": "POST /api/v1/token-usage/enumerate",
       "list_tool_servers": "POST /api/v1/tool-servers/enumerate",
+      "list_trigger_fires": "POST /api/v1/triggers/{id}/fires/enumerate",
+      "list_triggers": "POST /api/v1/triggers/enumerate",
       "list_usage_missions": "POST /api/v1/usage/missions/enumerate",
       "list_usage_snapshots": "POST /api/v1/usage/snapshots/enumerate",
       "list_users": "POST /api/v1/users/enumerate",
@@ -25835,6 +27600,7 @@
       "offer_employee_mcp_tool": "PUT /api/v1/employees/{id}/mcp-tool",
       "open_runtime_login_terminal": "POST /api/v1/runtime-logins/{id}/open-terminal",
       "open_workspace_terminal": "POST /api/v1/workspace/vessels/{vesselId}/open-terminal",
+      "pause_standing_order": "POST /api/v1/standing-orders/{id}/pause",
       "pin_blackbox": "POST /api/v1/blackbox/{id}/pin",
       "preview_authority": "POST /api/v1/employees/{id}/authority/preview",
       "preview_captain_selection": "POST /api/v1/captain-selection/preview",
@@ -25892,6 +27658,7 @@
       "restart_mission": "POST /api/v1/missions/{id}/restart",
       "restart_server": "POST /api/v1/server/restart",
       "restore_employee": "POST /api/v1/employees/{id}/restore",
+      "resume_standing_order": "POST /api/v1/standing-orders/{id}/resume",
       "retire_employee": "DELETE /api/v1/employees/{id}",
       "retire_executive": "DELETE /api/v1/executives/{id}",
       "retry_check_run": "POST /api/v1/check-runs/{id}/retry",
@@ -25925,6 +27692,7 @@
       "send_conversation_message": "POST /api/v1/conversations/{id}/messages",
       "send_signal": "POST /api/v1/signals",
       "set_captain_cli_permission_policy": "PUT /api/v1/captains/{id}/cli-permission-policy",
+      "set_delivery_preferences": "PUT /api/v1/inbox/preferences",
       "set_employee_cli_permission_policy": "PUT /api/v1/employees/{id}/cli-permission-policy",
       "set_employee_envelope": "PUT /api/v1/employees/{id}/envelopes",
       "set_employee_exposure": "PUT /api/v1/employees/{id}/exposure",
@@ -25946,7 +27714,9 @@
       "suggest_pipeline": "POST /api/v1/pipelines/suggest",
       "summarize_conversation": "POST /api/v1/conversations/{id}/summarize",
       "sync_github_actions": "POST /api/v1/check-runs/sync/github-actions",
+      "test_notification_endpoint": "POST /api/v1/notification-endpoints/{id}/test",
       "test_push_device": "POST /api/v1/push/devices/{id}/test",
+      "test_trigger": "POST /api/v1/triggers/{id}/test",
       "token_usage_summary": "GET /api/v1/token-usage/summary",
       "transition_mission_status": "PUT /api/v1/missions/{id}/status",
       "unfreeze": "POST /api/v1/freezes/{id}/release",
@@ -25963,6 +27733,7 @@
       "update_credential_reveal_scope": "PUT /api/v1/credentials/{id}/reveal-scope",
       "update_deployment": "PUT /api/v1/deployments/{id}",
       "update_employee": "PUT /api/v1/employees/{id}",
+      "update_employee_note": "PUT /api/v1/employees/{id}/memory/{memoryId}",
       "update_employee_template": "PUT /api/v1/employee-templates/{id}",
       "update_environment": "PUT /api/v1/environments/{id}",
       "update_executive": "PUT /api/v1/executives/{id}",
@@ -25976,6 +27747,7 @@
       "update_model_alert_thresholds": "PUT /api/v1/model-alerts/thresholds",
       "update_model_endpoint": "PUT /api/v1/model-endpoints/{id}",
       "update_model_profile": "PUT /api/v1/model-profiles/{id}",
+      "update_notification_endpoint": "PUT /api/v1/notification-endpoints/{id}",
       "update_objective": "PUT /api/v1/objectives/{id}",
       "update_outbound_allowed_networks": "PUT /api/v1/outbound/allowed-networks",
       "update_peer": "PUT /api/v1/a2a/peers/{id}",
@@ -25991,9 +27763,11 @@
       "update_secret": "PUT /api/v1/secrets/{id}",
       "update_settings": "PUT /api/v1/settings",
       "update_skill": "PUT /api/v1/skills/{id}",
+      "update_standing_order": "PUT /api/v1/standing-orders/{id}",
       "update_tenant": "PUT /api/v1/tenants/{id}",
       "update_tenant_entitlements": "PUT /api/v1/tenants/{id}/entitlements",
       "update_tool_server": "PUT /api/v1/tool-servers/{id}",
+      "update_trigger": "PUT /api/v1/triggers/{id}",
       "update_user": "PUT /api/v1/users/{id}",
       "update_vessel": "PUT /api/v1/vessels/{id}",
       "update_vessel_context": "PATCH /api/v1/vessels/{id}/context",
@@ -26008,6 +27782,7 @@
       "vessel_concurrency": "GET /api/v1/vessels/{id}/concurrency",
       "vessel_health": "GET /api/v1/vessels/{id}/health",
       "voyage_tree": "GET /api/v1/voyages/{id}/tree",
+      "wake_standing_order": "POST /api/v1/standing-orders/{id}/wake",
       "whoami": "GET /api/v1/whoami",
       "withdraw_employee_mcp_tool": "DELETE /api/v1/employees/{id}/mcp-tool",
       "withdraw_evaluation_set": "DELETE /api/v1/evaluation-sets/{packId}",
@@ -27078,6 +28853,20 @@
         "generic": false
       },
       {
+        "type": "report.filed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "employeeId",
+          "kind",
+          "health",
+          "audience"
+        ],
+        "generic": false
+      },
+      {
         "type": "runbook-execution.changed",
         "scope": "tenant",
         "hasMessage": false,
@@ -27153,6 +28942,23 @@
           "state",
           "outcome",
           "changedUtc"
+        ],
+        "generic": false
+      },
+      {
+        "type": "trigger.fired",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "triggerId",
+          "kind",
+          "outcome",
+          "result",
+          "startedKind",
+          "startedId",
+          "lineageId"
         ],
         "generic": false
       },
@@ -27243,6 +29049,21 @@
           "voyageId"
         ],
         "generic": true
+      },
+      {
+        "type": "wake.changed",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "standingOrderId",
+          "employeeId",
+          "state",
+          "outcome",
+          "orderState"
+        ],
+        "generic": false
       }
     ]
   },
@@ -32750,6 +34571,68 @@
       ]
     },
     {
+      "command": "brief show",
+      "description": "Show a brief, the newest when no id is given",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "id",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "executive",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "captain add",
       "description": "Recruit a new captain",
       "parameters": [
@@ -34682,6 +36565,84 @@
       ]
     },
     {
+      "command": "employee inbox",
+      "description": "Show what was filed for an employee: notes, assignments, escalations and the rest",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "kind",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "state",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "employee ladder",
       "description": "Show or replace an employee's tier-up ladder",
       "parameters": [
@@ -34927,6 +36888,1224 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee memory add",
+      "description": "Write a note into an employee's memory",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "memoryId",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "content",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "expected-version",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "key",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pin",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pinned",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reads",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "scope",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "summary",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "topic",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "type",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "untrusted",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee memory list",
+      "description": "List an employee's notes; with --reads, also what its runs read",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "memoryId",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "content",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "expected-version",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "key",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pin",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pinned",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reads",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "scope",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "summary",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "topic",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "type",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "untrusted",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee memory pin",
+      "description": "Pin a note: every prompt of the employees that read it carries it",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "memoryId",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "content",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "expected-version",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "key",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pin",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pinned",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reads",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "scope",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "summary",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "topic",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "type",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "untrusted",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee memory remove",
+      "description": "Delete a note",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "memoryId",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "content",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "expected-version",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "key",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pin",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pinned",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reads",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "scope",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "summary",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "topic",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "type",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "untrusted",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee memory show",
+      "description": "Show one note, with who wrote it and where it came from",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "memoryId",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "content",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "expected-version",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "key",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pin",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pinned",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reads",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "scope",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "summary",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "topic",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "type",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "untrusted",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee memory unpin",
+      "description": "Unpin a note",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "memoryId",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "content",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "expected-version",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "key",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pin",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pinned",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reads",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "scope",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "summary",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "topic",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "type",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "untrusted",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "employee memory update",
+      "description": "Change a note; refused if it moved on since --expected-version",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "memoryId",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "content",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "expected-version",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "key",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pin",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pinned",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reads",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "scope",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "summary",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "topic",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "type",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "untrusted",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
           "required": false
         },
         {
@@ -40802,6 +43981,1214 @@
       ]
     },
     {
+      "command": "notify add",
+      "description": "Add an endpoint; prints its signing secret once",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "argument",
+          "name": "url",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "cooldown",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "credential",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "event",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "min-severity",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "notify list",
+      "description": "List notification endpoints",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "notify remove",
+      "description": "Remove an endpoint, its signing secret and its delivery log",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "id",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "notify test",
+      "description": "Send one signed test event now",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "id",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "notify update",
+      "description": "Change an endpoint; an option left out is kept",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "id",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "active",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "cooldown",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "credential",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "event",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "min-severity",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "rotate-secret",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "url",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "order create",
+      "description": "Set a standing order on an employee",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "order",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "catch-up",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "cron",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "draft",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "escalate-to",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "healthy",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "instructions",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-minutes",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "may-do",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "min-minutes",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "objective",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pipeline",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "time-zone",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "title",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "order list",
+      "description": "List standing orders",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "status",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "order pause",
+      "description": "Pause a standing order",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "order",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "order resume",
+      "description": "Resume a paused standing order, or activate a draft",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "order",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "order show",
+      "description": "Show a standing order with its latest wakes",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "order",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "order update",
+      "description": "Change a standing order; options left out stay as they are",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "order",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "catch-up",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "cron",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "draft",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "escalate-to",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "healthy",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "instructions",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-minutes",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "may-do",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "min-minutes",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "objective",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pipeline",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "time-zone",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "title",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "order wake",
+      "description": "Wake a standing order now",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "order",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "org advice",
       "description": "Show advice about the organization; changes nothing",
       "parameters": [
@@ -42867,6 +47254,146 @@
           "short": null,
           "valueKind": "scalar",
           "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "report list",
+      "description": "List the reports you may read, newest first",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "below",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "health",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "kind",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "report show",
+      "description": "Show a report",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "id",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         },
         {
@@ -46164,6 +50691,624 @@
       ]
     },
     {
+      "command": "trigger create",
+      "description": "Create a trigger and print its signing secret once",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "authority",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "events",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "filter",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "intake",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "TriggerIntakeActionEnum?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "kind",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "TriggerKindEnum?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "labels",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pipeline",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "rate",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "standing-order",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "target",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "TriggerTargetKindEnum?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "trigger delete",
+      "description": "Delete a trigger",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "NAME",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "trigger fires",
+      "description": "List the deliveries a trigger received and what they started",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "NAME",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "trigger list",
+      "description": "List triggers",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "trigger show",
+      "description": "Show a trigger",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "NAME",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "trigger test",
+      "description": "Say what a sample payload would start; --fire fires it",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "NAME",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "event",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "fire",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "payload-file",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "trigger update",
+      "description": "Change a trigger, turn it on or off, or rotate its secret",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "NAME",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "authority",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "disable",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "enable",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "events",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "filter",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "intake",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "TriggerIntakeActionEnum?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "kind",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "TriggerKindEnum?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "labels",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pipeline",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "rate",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "rotate-secret",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "standing-order",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "target",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "TriggerTargetKindEnum?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "tui",
       "description": "Open the Armada terminal UI",
       "parameters": [
@@ -48232,6 +53377,226 @@
       ]
     },
     {
+      "command": "wake list",
+      "description": "List wakes",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "wake",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "order",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "outcome",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "status",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "wake show",
+      "description": "Show a wake",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "wake",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "continuation-token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "order",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "outcome",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "status",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "watch",
       "description": "Live-updating status dashboard",
       "parameters": [
@@ -49216,61 +54581,6 @@
       "experimental": false
     },
     {
-      "key": "escalationRules",
-      "type": "array<object>",
-      "default": "[]",
-      "experimental": false
-    },
-    {
-      "key": "escalationRules[].action",
-      "type": "enum EscalationActionEnum (Log|Webhook)",
-      "default": "\"Log\"",
-      "experimental": false,
-      "enumName": "EscalationActionEnum",
-      "enumValues": [
-        "Log",
-        "Webhook"
-      ]
-    },
-    {
-      "key": "escalationRules[].cooldownMinutes",
-      "type": "int",
-      "default": "30",
-      "experimental": false
-    },
-    {
-      "key": "escalationRules[].enabled",
-      "type": "bool",
-      "default": "true",
-      "experimental": false
-    },
-    {
-      "key": "escalationRules[].thresholdMinutes",
-      "type": "int",
-      "default": "15",
-      "experimental": false
-    },
-    {
-      "key": "escalationRules[].trigger",
-      "type": "enum EscalationTriggerEnum (CaptainStalled|MissionOverdue|MissionFailed|RecoveryExhausted|PoolExhausted)",
-      "default": "\"CaptainStalled\"",
-      "experimental": false,
-      "enumName": "EscalationTriggerEnum",
-      "enumValues": [
-        "CaptainStalled",
-        "MissionOverdue",
-        "MissionFailed",
-        "RecoveryExhausted",
-        "PoolExhausted"
-      ]
-    },
-    {
-      "key": "escalationRules[].webhookUrl",
-      "type": "string",
-      "default": "null",
-      "experimental": false
-    },
-    {
       "key": "evaluation",
       "type": "object",
       "default": null,
@@ -49370,6 +54680,12 @@
       "key": "executives.reportResultsOnCompletion",
       "type": "bool",
       "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "executives.resumeSessions",
+      "type": "bool",
+      "default": "false",
       "experimental": false
     },
     {
@@ -49727,6 +55043,24 @@
       "experimental": false
     },
     {
+      "key": "guards.wakeRate",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "guards.wakeRate.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "guards.wakeRate.limit",
+      "type": "int",
+      "default": "12",
+      "experimental": false
+    },
+    {
       "key": "handoffBudgetTokens",
       "type": "int",
       "default": "4000",
@@ -50023,6 +55357,36 @@
       "experimental": false
     },
     {
+      "key": "memory",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "memory.lessonMaxBytes",
+      "type": "int",
+      "default": "1024",
+      "experimental": false
+    },
+    {
+      "key": "memory.lessonsAtLineageClose",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "memory.pinnedBytesPerEmployee",
+      "type": "int",
+      "default": "4096",
+      "experimental": false
+    },
+    {
+      "key": "memory.pinnedNotesPerEmployee",
+      "type": "int",
+      "default": "10",
+      "experimental": false
+    },
+    {
       "key": "mergeQueueBatchSize",
       "type": "int",
       "default": "1",
@@ -50245,6 +55609,36 @@
       "experimental": false
     },
     {
+      "key": "notificationEndpoints",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "notificationEndpoints.maxAttempts",
+      "type": "int",
+      "default": "5",
+      "experimental": false
+    },
+    {
+      "key": "notificationEndpoints.missionOverdueMinutes",
+      "type": "int",
+      "default": "120",
+      "experimental": false
+    },
+    {
+      "key": "notificationEndpoints.poolExhaustedMinutes",
+      "type": "int",
+      "default": "10",
+      "experimental": false
+    },
+    {
+      "key": "notificationEndpoints.requestTimeoutSeconds",
+      "type": "int",
+      "default": "10",
+      "experimental": false
+    },
+    {
       "key": "notifications",
       "type": "bool",
       "default": "true",
@@ -50324,8 +55718,8 @@
     },
     {
       "key": "push.categories",
-      "type": "array<enum PushCategoryEnum (Proposal|CliPermission|MissionReview|DeploymentApproval|MissionFailed|LandingFailed|CaptainStalled|VoyageFinished|ModelAlert|MissionTieredUp|RecoveryExhausted|RuntimeLogin)>",
-      "default": "[\"Proposal\",\"CliPermission\",\"MissionReview\",\"DeploymentApproval\",\"MissionFailed\",\"LandingFailed\",\"CaptainStalled\",\"VoyageFinished\",\"ModelAlert\",\"MissionTieredUp\",\"RecoveryExhausted\",\"RuntimeLogin\"]",
+      "type": "array<enum PushCategoryEnum (Proposal|CliPermission|MissionReview|DeploymentApproval|MissionFailed|LandingFailed|CaptainStalled|VoyageFinished|ModelAlert|MissionTieredUp|RecoveryExhausted|RuntimeLogin|Brief|WakeAttention)>",
+      "default": "[\"Proposal\",\"CliPermission\",\"MissionReview\",\"DeploymentApproval\",\"MissionFailed\",\"LandingFailed\",\"CaptainStalled\",\"VoyageFinished\",\"ModelAlert\",\"MissionTieredUp\",\"RecoveryExhausted\",\"RuntimeLogin\",\"Brief\",\"WakeAttention\"]",
       "experimental": false
     },
     {
@@ -50677,9 +56071,45 @@
       "experimental": false
     },
     {
+      "key": "retention.inboxItemRetentionDays",
+      "type": "int",
+      "default": "90",
+      "experimental": false
+    },
+    {
       "key": "retention.jobRetentionDays",
       "type": "int",
       "default": "30",
+      "experimental": false
+    },
+    {
+      "key": "retention.notificationDeliveryRetentionDays",
+      "type": "int",
+      "default": "90",
+      "experimental": false
+    },
+    {
+      "key": "retention.reportArchiveAfterDays",
+      "type": "int",
+      "default": "90",
+      "experimental": false
+    },
+    {
+      "key": "retention.reportDeleteAfterDays",
+      "type": "int",
+      "default": "0",
+      "experimental": false
+    },
+    {
+      "key": "retention.triggerFireRetentionDays",
+      "type": "int",
+      "default": "90",
+      "experimental": false
+    },
+    {
+      "key": "retention.wakeRetentionDays",
+      "type": "int",
+      "default": "90",
       "experimental": false
     },
     {
@@ -51308,6 +56738,36 @@
       "key": "verifyAllStageRuntimes",
       "type": "bool",
       "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "wakes",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "wakes.enabled",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "wakes.maxConcurrent",
+      "type": "int",
+      "default": "4",
+      "experimental": false
+    },
+    {
+      "key": "wakes.maxIntervalHours",
+      "type": "int",
+      "default": "24",
+      "experimental": false
+    },
+    {
+      "key": "wakes.minIntervalMinutes",
+      "type": "int",
+      "default": "15",
       "experimental": false
     },
     {
