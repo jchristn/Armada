@@ -46,9 +46,10 @@ def sync(
     """Look up tenants by email
 
      Unauthenticated and rate-limited. Returns one page of the active tenants in which a user with the
-    email exists, ordered by tenant name then id, with ContinuationToken and TotalRecords. Paging comes
-    from the body (MaxResults 1 to 1000, default 10, Skip or ContinuationToken) or the querystring,
-    which overrides it.
+    email exists, ordered by tenant name then id, with ContinuationToken and TotalRecords. An email
+    without an account is answered with the default tenant, so the answer does not tell whether the
+    email exists. Paging comes from the body (MaxResults 1 to 1000, default 10, Skip or
+    ContinuationToken) or the querystring, which overrides it.
 
     Args:
         body (TenantLookupRequest | Unset):
@@ -71,9 +72,10 @@ async def asyncio(
     """Look up tenants by email
 
      Unauthenticated and rate-limited. Returns one page of the active tenants in which a user with the
-    email exists, ordered by tenant name then id, with ContinuationToken and TotalRecords. Paging comes
-    from the body (MaxResults 1 to 1000, default 10, Skip or ContinuationToken) or the querystring,
-    which overrides it.
+    email exists, ordered by tenant name then id, with ContinuationToken and TotalRecords. An email
+    without an account is answered with the default tenant, so the answer does not tell whether the
+    email exists. Paging comes from the body (MaxResults 1 to 1000, default 10, Skip or
+    ContinuationToken) or the querystring, which overrides it.
 
     Args:
         body (TenantLookupRequest | Unset):

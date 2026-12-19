@@ -22,6 +22,7 @@ def _get_kwargs(
     order: GetVoyagesOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
+    search: str | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -53,6 +54,8 @@ def _get_kwargs(
     if not isinstance(created_before, Unset):
         json_created_before = utc_text(created_before)
     params["createdBefore"] = json_created_before
+
+    params["search"] = search
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -86,6 +89,7 @@ def sync(
     order: GetVoyagesOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
+    search: str | Unset = UNSET,
 ) -> EnumerationResultOfVoyage:
     """List all voyages
 
@@ -104,6 +108,7 @@ def sync(
         created_after (datetime.datetime | Unset): Only records created after this time (ISO 8601)
         created_before (datetime.datetime | Unset): Only records created before this time (ISO
             8601)
+        search (str | Unset): Filter: search
 
     """
 
@@ -118,6 +123,7 @@ def sync(
             order=order,
             created_after=created_after,
             created_before=created_before,
+            search=search,
         ),
         _parse_response,
     )
@@ -135,6 +141,7 @@ async def asyncio(
     order: GetVoyagesOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
+    search: str | Unset = UNSET,
 ) -> EnumerationResultOfVoyage:
     """List all voyages
 
@@ -153,6 +160,7 @@ async def asyncio(
         created_after (datetime.datetime | Unset): Only records created after this time (ISO 8601)
         created_before (datetime.datetime | Unset): Only records created before this time (ISO
             8601)
+        search (str | Unset): Filter: search
 
     """
 
@@ -167,6 +175,7 @@ async def asyncio(
             order=order,
             created_after=created_after,
             created_before=created_before,
+            search=search,
         ),
         _parse_response,
     )

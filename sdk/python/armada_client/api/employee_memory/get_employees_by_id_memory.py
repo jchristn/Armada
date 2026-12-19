@@ -23,7 +23,6 @@ def _get_kwargs(
     memory_scope: str | Unset = UNSET,
     pinned: bool | Unset = UNSET,
     key: str | Unset = UNSET,
-    search: str | Unset = UNSET,
     type_: str | Unset = UNSET,
     topic: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
@@ -52,8 +51,6 @@ def _get_kwargs(
     params["pinned"] = pinned
 
     params["key"] = key
-
-    params["search"] = search
 
     params["type"] = type_
 
@@ -124,7 +121,6 @@ def sync(
     memory_scope: str | Unset = UNSET,
     pinned: bool | Unset = UNSET,
     key: str | Unset = UNSET,
-    search: str | Unset = UNSET,
     type_: str | Unset = UNSET,
     topic: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
@@ -157,7 +153,6 @@ def sync(
         memory_scope (str | Unset): Employee, Team or Organization
         pinned (bool | Unset): true for pinned notes only, false for unpinned only
         key (str | Unset): Exact stable key, for example lesson/build/vsl_x/rework
-        search (str | Unset): Case-insensitive text matched against content, topic, and tags
         type_ (str | Unset): Memory type (Episodic, Semantic, Procedural)
         topic (str | Unset): Exact topic (case-insensitive)
         vessel_id (str | Unset): Filter by vessel or source vessel ID
@@ -184,7 +179,6 @@ def sync(
             memory_scope=memory_scope,
             pinned=pinned,
             key=key,
-            search=search,
             type_=type_,
             topic=topic,
             vessel_id=vessel_id,
@@ -212,7 +206,6 @@ async def asyncio(
     memory_scope: str | Unset = UNSET,
     pinned: bool | Unset = UNSET,
     key: str | Unset = UNSET,
-    search: str | Unset = UNSET,
     type_: str | Unset = UNSET,
     topic: str | Unset = UNSET,
     vessel_id: str | Unset = UNSET,
@@ -245,7 +238,6 @@ async def asyncio(
         memory_scope (str | Unset): Employee, Team or Organization
         pinned (bool | Unset): true for pinned notes only, false for unpinned only
         key (str | Unset): Exact stable key, for example lesson/build/vsl_x/rework
-        search (str | Unset): Case-insensitive text matched against content, topic, and tags
         type_ (str | Unset): Memory type (Episodic, Semantic, Procedural)
         topic (str | Unset): Exact topic (case-insensitive)
         vessel_id (str | Unset): Filter by vessel or source vessel ID
@@ -272,7 +264,6 @@ async def asyncio(
             memory_scope=memory_scope,
             pinned=pinned,
             key=key,
-            search=search,
             type_=type_,
             topic=topic,
             vessel_id=vessel_id,
