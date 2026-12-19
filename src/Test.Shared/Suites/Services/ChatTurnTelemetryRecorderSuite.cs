@@ -152,6 +152,22 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(m.CostUsd.HasValue && Math.Abs(m.CostUsd.Value - 0.03) < 1e-9, "cost summed");
             }));
 
+            cases.Add(Case("antigravity_steps_then_result", "Antigravity: each model step adds its usage with the cache reads as input, the result states the whole, and a run without a result is partial", TestTags.Positive, () =>
+            {
+                ChatTurnTelemetryRecorder recorder = new ChatTurnTelemetryRecorder();
+                foreach (int step in new[] { 1, 2 })
+                    AssertTrue(recorder.ObserveLine(AgentRuntimeEnum.Antigravity, "{\"event\":\"step_update\",\"step_update\":{\"step_index\":" + step
+                        + ",\"state\":\"DONE\",\"step_type\":\"agent_response\",\"usage\":{\"input_tokens\":100,\"output_tokens\":20,\"thinking_tokens\":5,\"cache_read_tokens\":1000,\"total_tokens\":120}}}"));
+                AssertEqual(2200L, recorder.InputTokens, "cache reads are part of the input, as for every runtime");
+                AssertEqual(40L, recorder.OutputTokens, "thinking is in the output already");
+                AssertEqual(2000L, recorder.CachedTokens);
+                AssertTrue(recorder.IsPartial, "a run that was stopped states only its steps");
+                recorder.ObserveLine(AgentRuntimeEnum.Antigravity, "{\"event\":\"result\",\"result\":{\"status\":\"SUCCESS\",\"response\":\"Done\",\"usage\":{\"input_tokens\":210,\"output_tokens\":45,\"cache_read_tokens\":2000}}}");
+                AssertEqual(2210L, recorder.InputTokens, "the result is the total, not one more step");
+                AssertEqual(45L, recorder.OutputTokens);
+                AssertFalse(recorder.IsPartial, "the result covers the run");
+            }));
+
             cases.Add(Case("pi_message_end_usage_sums_responses", "pi: each assistant message_end adds its usage and cost; message_update usage and reasoning are not added again", TestTags.Positive, () =>
             {
                 ChatTurnTelemetryRecorder fixture = new ChatTurnTelemetryRecorder(new ManualMonotonicTimeProvider());

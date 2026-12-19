@@ -324,6 +324,7 @@ namespace Armada.Core.Services
                 {
                     _Logging.Warn(_Header + "captain " + captain.Id + " mission " + missionId +
                         " exceeded max runtime of " + timeouts.MaxRuntimeMinutes + " min - force-failing runaway");
+                    string? work = captain.ProcessId.HasValue ? _Processes?.DescribeRunningWork(captain.ProcessId.Value) : null;
 
                     if (_Captains.OnStopAgent != null)
                     {
@@ -336,7 +337,7 @@ namespace Armada.Core.Services
                     }
 
                     await SettleConfirmedStopAsync(captain, mission, token).ConfigureAwait(false);
-                    await FailMaxRuntimeAsync(captain, mission, token, timeouts.MaxRuntimeMinutes).ConfigureAwait(false);
+                    await FailMaxRuntimeAsync(captain, mission, token, timeouts.MaxRuntimeMinutes, work).ConfigureAwait(false);
                     return;
                 }
 
@@ -475,13 +476,13 @@ namespace Armada.Core.Services
         /// <summary>
         /// Fail a mission that ran past MaxMissionRuntimeMinutes once its process is stopped, and release its captain.
         /// </summary>
-        internal async Task FailMaxRuntimeAsync(Captain captain, Mission mission, CancellationToken token, int? ceilingMinutes = null)
+        internal async Task FailMaxRuntimeAsync(Captain captain, Mission mission, CancellationToken token, int? ceilingMinutes = null, string? work = null)
         {
             int ceiling = ceilingMinutes ?? _Settings.MaxMissionRuntimeMinutes;
             if (!MissionStateMachine.IsTerminalOrPostWork(mission.Status))
             {
                 MissionStatusEnum runtimeStatusBefore = mission.Status;
-                mission.FailureReason = "Mission exceeded max runtime of " + ceiling + " minutes";
+                mission.FailureReason = "Mission exceeded max runtime of " + ceiling + " minutes" + (work == null ? "" : ", " + work);
                 mission.FailureKind = MissionFailureKindEnum.MaxRuntimeExceeded;
                 mission.ProcessId = null;
                 mission.CompletedUtc = DateTime.UtcNow;

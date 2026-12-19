@@ -64,8 +64,10 @@ namespace Armada.Core.Services
             bool operatorRestart = false, Action<string>? onReviewerCreated = null, string? operatorGuidance = null, LandingConflictRework? landingConflict = null)
         {
             bool Unavailable(string reason) { onUnavailable?.Invoke(reason); return false; }
-            if (String.IsNullOrEmpty(judge.VoyageId) || String.IsNullOrEmpty(judge.DependsOnMissionId))
-                return Unavailable("Automatic Judge rework is unavailable because the review has no voyage or Worker dependency.");
+            if (String.IsNullOrEmpty(judge.VoyageId))
+                return Unavailable("Automatic Judge rework is unavailable because the review is in no voyage. Dispatch the review in one voyage with the work, with parentKey naming it.");
+            if (UpstreamId(judge) == null)
+                return Unavailable("Automatic Judge rework is unavailable because the review names no work that it reviews. Dispatch it with parentKey naming the mission that did the work.");
             List<Mission> voyageMissions = await _Database.Missions.EnumerateByVoyageAsync(judge.VoyageId!, token).ConfigureAwait(false);
             Dictionary<string, Mission> byId = voyageMissions.ToDictionary(m => m.Id, StringComparer.Ordinal);
 
@@ -76,9 +78,9 @@ namespace Armada.Core.Services
             int tierUps = 0;
             HashSet<string> workerChain = new HashSet<string>(StringComparer.Ordinal);
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
-            for (Mission? cursor = judge; cursor != null && !String.IsNullOrEmpty(cursor.DependsOnMissionId) && seen.Add(cursor.Id);)
+            for (Mission? cursor = judge; cursor != null && UpstreamId(cursor) != null && seen.Add(cursor.Id);)
             {
-                cursor = byId.TryGetValue(cursor.DependsOnMissionId!, out Mission? up) ? up : null;
+                cursor = byId.TryGetValue(UpstreamId(cursor)!, out Mission? up) ? up : null;
                 if (cursor == null) break;
                 // The earlier review by the same kind of stage (the Judge, or the verifier that blocked), for stagnation.
                 if (worker != null && previousJudge == null && LegacyPersonaDuties.Matches(cursor.EmployeeName, judge.EmployeeName)) previousJudge = cursor;
@@ -194,8 +196,8 @@ namespace Armada.Core.Services
             List<Mission> verificationStages = new List<Mission>();
             Mission? prior = judge;
             HashSet<string> stageIds = new HashSet<string>(StringComparer.Ordinal);
-            while (!String.IsNullOrEmpty(prior.DependsOnMissionId) && stageIds.Add(prior.Id)
-                && byId.TryGetValue(prior.DependsOnMissionId, out Mission? preceding) && preceding.Id != worker.Id)
+            while (UpstreamId(prior) != null && stageIds.Add(prior.Id)
+                && byId.TryGetValue(UpstreamId(prior)!, out Mission? preceding) && preceding.Id != worker.Id)
             {
                 verificationStages.Add(preceding);
                 prior = preceding;
@@ -335,6 +337,13 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // The stage before it in its pipeline, or the mission it was dispatched under with parentKey.
+        private static string? UpstreamId(Mission mission)
+        {
+            if (!String.IsNullOrEmpty(mission.DependsOnMissionId)) return mission.DependsOnMissionId;
+            return String.IsNullOrEmpty(mission.ParentMissionId) ? null : mission.ParentMissionId;
+        }
 
         private static bool IsAncestorOf(Mission candidate, Mission descendant, Dictionary<string, Mission> byId)
         {

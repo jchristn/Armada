@@ -376,7 +376,8 @@ namespace Armada.Core.Services
         }
 
         // The parent's entry of a ContinueParent chain lands the commit its handoff produced, not the shared branch head,
-        // which may already carry the child's unfinished work. Any other entry lands its branch.
+        // which may already carry the child's work: unfinished, refused, or waiting for its own landing. Any other entry lands
+        // its branch.
         internal async Task<string> LandingRefAsync(MergeEntry entry, CancellationToken token)
         {
             Mission? mission = await _Queue.ReadMissionAsync(entry.MissionId, entry.TenantId, token).ConfigureAwait(false);
@@ -384,7 +385,7 @@ namespace Armada.Core.Services
             List<Mission> voyage = await _Queue.Database.Missions.EnumerateByVoyageAsync(mission.VoyageId!, token).ConfigureAwait(false);
             bool shared = voyage.Any(m => m.Id != mission.Id && m.BranchStrategy == MissionBranchStrategyEnum.ContinueParent
                 && String.Equals(m.BranchName, entry.BranchName, StringComparison.Ordinal)
-                && m.Status != MissionStatusEnum.Complete && m.Status != MissionStatusEnum.Cancelled && m.Status != MissionStatusEnum.Failed);
+                && m.Status != MissionStatusEnum.Complete);
             if (!shared) return entry.BranchName;
             _Queue.Logging.Info(_Header + "entry " + entry.Id + " lands mission commit " + mission.CommitHash + " instead of " + entry.BranchName + ", which a continuing child shares");
             return mission.CommitHash!;

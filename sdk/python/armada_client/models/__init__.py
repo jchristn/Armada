@@ -452,6 +452,7 @@ if TYPE_CHECKING:
     from .directory_line_enum import DirectoryLineEnum
     from .directory_reach import DirectoryReach
     from .directory_reach_enum import DirectoryReachEnum
+    from .dispatch_assignment import DispatchAssignment
     from .dispute import Dispute
     from .dispute_decision_enum import DisputeDecisionEnum
     from .dispute_decision_request import DisputeDecisionRequest
@@ -2380,6 +2381,7 @@ _MODULES = {
     "DirectoryLineEnum": ".directory_line_enum",
     "DirectoryReach": ".directory_reach",
     "DirectoryReachEnum": ".directory_reach_enum",
+    "DispatchAssignment": ".dispatch_assignment",
     "Dispute": ".dispute",
     "DisputeDecisionEnum": ".dispute_decision_enum",
     "DisputeDecisionRequest": ".dispute_decision_request",
@@ -4295,6 +4297,7 @@ __all__ = (
     "DirectoryLineEnum",
     "DirectoryReach",
     "DirectoryReachEnum",
+    "DispatchAssignment",
     "Dispute",
     "DisputeDecisionEnum",
     "DisputeDecisionRequest",

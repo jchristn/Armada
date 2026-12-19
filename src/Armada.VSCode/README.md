@@ -16,7 +16,7 @@ sidebar. What has no view here opens in the dashboard.
 The Armada icon in the activity bar opens nine views: **Needs You** (what waits for you), **Executives** (the chat),
 **Conversations** (its conversation list), **Briefs and Reports**, **Standing Orders**, **Releases**, **Organization** (your employees, each under its manager), **Missions**
 and **Manage** (everything else, in one tree laid out like the dashboard's navigation). Briefs and Reports, Standing Orders,
-Releases, Organization and Missions are collapsed at first. They
+Releases, Organization, Missions and Manage are collapsed at first. They
 update live from the Admiral's event stream. A status bar item shows the active mission count (click it
 for Missions). A second one counts what needs you, while something does: point at it for how many requests wait for your
 answer, the item that has waited the longest and how often people had to act in the last seven days; click it for Needs You.
@@ -47,8 +47,7 @@ A third one, on a warning background, appears while work is frozen (click it for
   Deny, Approve and allow from now on, and Snooze; a CLI tool request has Allow once and Deny. A conversation someone
   shared with you opens read-only. Each reply shows its telemetry (time to first token, streaming and total
   time, prompt, completion and cached tokens, tokens per second, cost, tool calls; hover for detail), and the
-  conversation's totals show at the end. The header picks the **Captain** that answers (or none, for quick actions
-  only), sets **CLI tools** (inherit, ask in Armada, refuse, or bypass for tenant and global admins, with the policy in
+  conversation's totals show at the end. The header picks the **Captain** that answers (any free captain at first), sets **CLI tools** (inherit, ask in Armada, refuse, or bypass for tenant and global admins, with the policy in
   force), and chooses where the captain runs: **Run on** a Harbor (this computer's Harbor by default, so the captain
   runs on your machine and answers "what files do you see?" from it) or the Armada server, in a **Folder** (the open
   workspace folder by default on this computer; `~` is your home directory). Its buttons open it in an editor tab,

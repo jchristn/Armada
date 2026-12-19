@@ -147,6 +147,38 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("a_branch_never_loses_finished_work_silently", "Asking to merge a parent names the finished child it would leave out; the child lands both, and a cancelled child never lands", TestTags.Negative, async () =>
+            {
+                foreach (bool cancelled in new[] { false, true })
+                {
+                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    MergeQueueRepoSet repos = MergeQueueRepoSet.Create();
+                    repos.PushBranch("feature/both", "parent.txt", "parent change\n");
+                    string handoff = repos.VesselHead("feature/both");
+                    repos.ExtendBranch("feature/both", "child.txt", "child change\n");
+                    MergeQueueService queue = CreateQueue(testDb.Driver);
+                    Vessel vessel = await EnsureVesselAsync(testDb.Driver, repos).ConfigureAwait(false);
+                    Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("both") { Status = VoyageStatusEnum.Complete, LandingMode = LandingModeEnum.None }).ConfigureAwait(false);
+                    Mission parent = await testDb.Driver.Missions.CreateAsync(new Mission("Page") { VesselId = vessel.Id, VoyageId = voyage.Id, Status = MissionStatusEnum.WorkProduced,
+                        BranchName = "feature/both", CommitHash = handoff }).ConfigureAwait(false);
+                    Mission child = await testDb.Driver.Missions.CreateAsync(new Mission("Tests") { VesselId = vessel.Id, VoyageId = voyage.Id, ParentMissionId = parent.Id, Depth = 1,
+                        BranchStrategy = MissionBranchStrategyEnum.ContinueParent, BranchName = "feature/both", CommitHash = repos.VesselHead("feature/both"),
+                        Status = cancelled ? MissionStatusEnum.Cancelled : MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+
+                    string? refusal = await queue.GetLeftOutWorkReasonAsync(new MergeEntry("feature/both", "main") { VesselId = vessel.Id, MissionId = parent.Id }).ConfigureAwait(false);
+                    AssertEqual(cancelled, refusal == null, refusal ?? "nothing is left out");
+                    if (!cancelled) AssertContains("enqueue the branch with missionId " + child.Id, refusal!);
+                    AssertNull(await queue.GetLeftOutWorkReasonAsync(new MergeEntry("feature/both", "main") { VesselId = vessel.Id, MissionId = child.Id }).ConfigureAwait(false), "the last piece holds everything");
+
+                    MergeEntry entry = await EnqueueAsync(queue, testDb.Driver, repos, "feature/both", cancelled ? parent.Id : child.Id, null).ConfigureAwait(false);
+                    MergeEntry? processed = await queue.ProcessSingleAsync(entry.Id).ConfigureAwait(false);
+                    AssertEqual(MergeStatusEnum.Landed, processed!.Status, "output: " + processed.TestOutput);
+                    AssertTrue(repos.OriginHasFile("main", "parent.txt"), "the parent's work lands");
+                    AssertEqual(!cancelled, repos.OriginHasFile("main", "child.txt"), "the child's work lands only when nobody refused it");
+                    AssertEqual(MissionStatusEnum.Complete, (await testDb.Driver.Missions.ReadAsync(parent.Id).ConfigureAwait(false))!.Status, "what landed is complete");
+                }
+            }));
+
             cases.Add(CaseAsync("conflict_fails_entry_and_mission", "Merge conflict fails the entry and marks the mission LandingFailed", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

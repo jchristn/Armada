@@ -197,6 +197,13 @@ namespace Armada.Core.Models
         [CollectionBound(Armada.Core.BlackBox.BlackBoxInsightLimits.MaxLintFindings, Reason = "Lint stops at 50")]
         public List<BriefLintFinding>? BriefLintWarnings { get; set; } = null;
 
+        /// <summary>
+        /// Who does each mission, the first 100, or null. Returned by the dispatch responses only; never stored.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [CollectionBound(DispatchAssignment.MaxAssignments, Reason = "enumerate lists every mission of the voyage")]
+        public List<DispatchAssignment>? Assigned { get; set; } = null;
+
         #endregion
 
         #region Private-Members

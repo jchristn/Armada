@@ -50,6 +50,12 @@ namespace Armada.Client.Models
         public string? ParentKey { get; set; } = null;
 
         /// <summary>
+        /// ID of a finished mission of the same vessel, in any voyage, whose work has not landed: this mission starts from its
+        /// branch instead of the default branch, and landing it lands that work too. Only for a mission with no ParentKey.
+        /// </summary>
+        public string? StartFromMissionId { get; set; } = null;
+
+        /// <summary>
         /// Files or directories (trailing slash) this mission may change.
         /// </summary>
         public List<string>? OwnedPaths { get; set; } = null;

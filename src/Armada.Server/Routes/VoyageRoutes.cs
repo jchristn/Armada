@@ -172,7 +172,7 @@ namespace Armada.Server.Routes
                 {
                     foreach (MissionRequest m in voyageReq.Missions)
                     {
-                        missions.Add(new MissionDescription(m.Title, m.Description) { Tier = m.Tier, RequestedCaptainId = m.RequestedCaptainId, CaptainTarget = m.CaptainTarget, Key = m.Key, ParentKey = m.ParentKey, BranchStrategy = m.BranchStrategy, OwnedPaths = m.OwnedPaths, Employee = String.IsNullOrWhiteSpace(m.Employee) ? null : m.Employee.Trim(), Duty = m.Duty, Mode = m.Mode ?? MissionModeEnum.Implementation, Estimate = m.Estimate, Verifier = String.IsNullOrWhiteSpace(m.Verifier) ? null : m.Verifier.Trim(), WorkspaceKind = m.WorkspaceKind, Workspace = m.Workspace });
+                        missions.Add(new MissionDescription(m.Title, m.Description) { Tier = m.Tier, RequestedCaptainId = m.RequestedCaptainId, CaptainTarget = m.CaptainTarget, Key = m.Key, ParentKey = m.ParentKey, StartFromMissionId = m.StartFromMissionId, BranchStrategy = m.BranchStrategy, OwnedPaths = m.OwnedPaths, Employee = String.IsNullOrWhiteSpace(m.Employee) ? null : m.Employee.Trim(), Duty = m.Duty, Mode = m.Mode ?? MissionModeEnum.Implementation, Estimate = m.Estimate, Verifier = String.IsNullOrWhiteSpace(m.Verifier) ? null : m.Verifier.Trim(), WorkspaceKind = m.WorkspaceKind, Workspace = m.Workspace });
                     }
                 }
 

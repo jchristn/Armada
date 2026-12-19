@@ -372,6 +372,14 @@ namespace Armada.Core.Services
             }).ToList(), _Settings.Concurrency.MaxHierarchyDepth, false);
             if (!hierarchy.IsValid) throw new ArgumentException("Mission hierarchy rejected: " + hierarchy.Describe() + ".", nameof(missions));
             foreach (PlanFinding warning in hierarchy.Warnings) _Logging.Warn(_Header + "dispatch of voyage \"" + request.Title + "\": " + warning.Message);
+            UnlandedStart unlanded = new UnlandedStart(_Database, _Settings);
+            Dictionary<int, string> startBranches = new Dictionary<int, string>();
+            for (int index = 0; index < missions.Count; index++)
+            {
+                string? start = await unlanded.ResolveBranchAsync(caller, vessel, missions[index], token).ConfigureAwait(false);
+                if (start != null) startBranches[index] = start;
+            }
+
             if (playbooks.Count > 0 && !String.IsNullOrEmpty(vessel.TenantId))
                 await _Playbooks.ResolveSelectionsAsync(vessel.TenantId, playbooks, token).ConfigureAwait(false);
 
@@ -471,6 +479,7 @@ namespace Armada.Core.Services
                 MissionDispatchBatch adviceBatch = new MissionDispatchBatch();
                 List<MissionOverlapWarning> voyageWarnings = new List<MissionOverlapWarning>();
                 List<BriefLintFinding> voyageLint = new List<BriefLintFinding>();
+                List<DispatchAssignment> assigned = new List<DispatchAssignment>();
                 for (int index = 0; index < missions.Count; index++)
                 {
                     MissionDescription md = missions[index];
@@ -514,6 +523,7 @@ namespace Armada.Core.Services
                         mission.Mode = md.Mode;
                         mission.WorkspaceKind = md.WorkspaceKind;
                         if (first) mission.Workspace = md.Workspace;
+                        if (first && startBranches.TryGetValue(index, out string? startBranch)) mission.BaseBranchName = startBranch;
                         WorkspaceKindDefaults.Settle(mission);
                         // AG-6.4: a slice that names no tier and no captain goes to the lowest tier whose envelope fits it.
                         mission.Tier = md.Tier ?? (slice != null && slice.TierFromEnvelope && DutyResolver.Of(mission) == slice.Duty ? slice.Tier : null);
@@ -555,6 +565,8 @@ namespace Armada.Core.Services
 
                         chain.Add(mission);
                         previousMissionId = mission.Id;
+                        if (assigned.Count < DispatchAssignment.MaxAssignments)
+                            assigned.Add(Assigned(mission, stageEmployees.GetValueOrDefault(index + 1)));
                     }
                 }
 
@@ -597,6 +609,7 @@ namespace Armada.Core.Services
 
                 voyage.OverlapWarnings = voyageWarnings.Count > 0 ? voyageWarnings.Take(BlackBoxInsightLimits.MaxOverlapWarnings).ToList() : null;
                 voyage.BriefLintWarnings = voyageLint.Count > 0 ? voyageLint.Take(BlackBoxInsightLimits.MaxLintFindings).ToList() : null;
+                voyage.Assigned = assigned;
                 return voyage;
             }
             finally
@@ -612,6 +625,17 @@ namespace Armada.Core.Services
                 Caller = caller, TenantId = voyage.TenantId, UserId = voyage.UserId, Missions = missions, Voyage = request.Lineage,
                 ObjectiveId = String.IsNullOrWhiteSpace(request.ObjectiveId) ? null : request.ObjectiveId!.Trim()
             }, token);
+        }
+
+        // The others who stood for the work are known only when the duty chose, not when someone was named.
+        private static DispatchAssignment Assigned(Mission mission, List<Employee>? considered)
+        {
+            List<string> others = considered == null || !considered.Any(e => e.Id == mission.EmployeeId) ? new List<string>()
+                : considered.Where(e => e.Id != mission.EmployeeId).Select(e => e.Name).Take(DispatchAssignment.MaxOthers).ToList();
+            return new DispatchAssignment
+            {
+                MissionId = mission.Id, Title = mission.Title, Employee = mission.EmployeeName, Duty = DutyResolver.Of(mission), ChosenOver = others.Count > 0 ? others : null
+            };
         }
 
         private static Voyage NewVoyage(AuthContext? caller, VoyageCreationRequest request, string? tenantId, string? vesselOwnerId)

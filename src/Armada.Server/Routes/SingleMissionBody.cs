@@ -13,7 +13,7 @@ namespace Armada.Server.Routes
     /// </summary>
     internal static class SingleMissionBody
     {
-        private static readonly string[] _Names = new string[] { "key", "parentKey", "ownedPaths", "estimate", "verifier" };
+        private static readonly string[] _Names = new string[] { "key", "parentKey", "startFromMissionId", "ownedPaths", "estimate", "verifier" };
 
         /// <summary>
         /// Throw when the body of a single mission names no work or has such a field with a value.
