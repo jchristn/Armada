@@ -103,6 +103,7 @@ namespace Test.Shared.Suites.Client
             ["GET /api/v1/vessels/{id}/health/dependencies"] = "GET twin of the enumerate route; the dashboard and the client use POST .../health/dependencies/enumerate (ListVesselDependenciesAsync)",
             ["GET /api/v1/workspace/vessels/{vesselId}/active-missions"] = "GET twin of the enumerate route; the dashboard and the client use POST .../active-missions/enumerate (ListWorkspaceActiveMissionsAsync)",
             ["GET /swagger"] = "Swagger UI (HTML); the API Explorer reads /openapi.json (GetOpenApiDocumentAsync)",
+            ["POST /api/v1/chat/connections/{id}/teams"] = "Teams calls it with a signed Bot Framework activity; no client sends it",
             ["POST /api/v1/captains/delete/multiple"] = "Batch delete not offered by the dashboard (captains are deleted one at a time)",
             ["POST /api/v1/captain-selection-decisions/{id}/candidates/enumerate"] = "Enumerate twin of the GET list; SDK and dashboard use the bounded GET query",
             ["POST /api/v1/missions/{id}/captain-selection/history/enumerate"] = "Enumerate twin of the GET list; SDK and dashboard use the bounded GET query",
