@@ -237,6 +237,7 @@ namespace Armada.Core.Authorization
                     .Route(decideRoute, UnknownDecision).Tool(decideTool, UnknownDecision)
                     .Route("POST /api/v1/cli-permissions/rules", AllowsCommands).Route("PUT /api/v1/cli-permissions/rules/{id}", AllowsCommands)
                     .Tool("create_cli_permission_rule", AllowsCommands).Tool("update_cli_permission_rule", AllowsCommands)
+                    .Route("POST /api/v1/captains", a => RunsWithoutAsking(a.CliPermissionPolicy))
                     .Route("PUT /api/v1/captains/{id}/cli-permission-policy", RunsWithoutAsking).Tool("set_captain_cli_permission_policy", RunsWithoutAsking)
                     .Route("PUT /api/v1/employees/{id}/cli-permission-policy", RunsWithoutAsking).Tool("set_employee_cli_permission_policy", RunsWithoutAsking)
                     .Route(answerRoute, Answers("allow_and_remember")).Tool(answerTool, Answers("allow_and_remember"))
