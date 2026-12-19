@@ -8459,7 +8459,8 @@ Process a single merge queue entry by ID: create the integration branch, run tes
 
 #### POST /api/v1/merge-queue/process
 
-Trigger processing of the merge queue. Creates integration branches, runs tests, and lands passing batches.
+Trigger processing of every queued entry of the caller's tenant (of every tenant for a global admin). Creates integration
+branches, runs tests, and lands passing batches.
 
 **Permission:** TenantAdmin
 

@@ -171,10 +171,11 @@ namespace Armada.Core.Services
         private async Task<List<PagedSection<InboxItem>>> BuildSectionsAsync(AuthContext auth, HashSet<string>? kinds, CancellationToken token)
         {
             List<PagedSection<InboxItem>> sections = new List<PagedSection<InboxItem>>();
+            HashSet<string> away = String.IsNullOrEmpty(auth.UserId) ? new HashSet<string>() : await _Database.InboxSnoozes.ReadActiveKindsAsync(auth.UserId, DateTime.UtcNow, token).ConfigureAwait(false);
             foreach (string kind in KindOrder)
             {
                 if (kinds != null && !kinds.Contains(kind)) continue;
-                HashSet<string> snoozed = String.IsNullOrEmpty(auth.UserId) ? new HashSet<string>() : await _Database.InboxSnoozes.ReadActiveIdsAsync(auth.UserId, kind, DateTime.UtcNow, token).ConfigureAwait(false);
+                HashSet<string> snoozed = !away.Contains(kind) ? new HashSet<string>() : await _Database.InboxSnoozes.ReadActiveIdsAsync(auth.UserId!, kind, DateTime.UtcNow, token).ConfigureAwait(false);
                 switch (kind)
                 {
                     case InboxItemKinds.Review:

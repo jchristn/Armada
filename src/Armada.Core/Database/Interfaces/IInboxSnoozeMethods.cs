@@ -41,6 +41,15 @@ namespace Armada.Core.Database.Interfaces
         Task<HashSet<string>> ReadActiveIdsAsync(string userId, string kind, DateTime nowUtc, CancellationToken token = default);
 
         /// <summary>
+        /// The kinds in which a person put something off that is still away, so that only those are read.
+        /// </summary>
+        /// <param name="userId">Person.</param>
+        /// <param name="nowUtc">The present time.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The kinds.</returns>
+        Task<HashSet<string>> ReadActiveKindsAsync(string userId, DateTime nowUtc, CancellationToken token = default);
+
+        /// <summary>
         /// Delete the rows whose time has passed.
         /// </summary>
         /// <param name="nowUtc">The present time.</param>

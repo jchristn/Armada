@@ -220,7 +220,7 @@ term that no client shows on its own is not listed. [LOCALIZATION.md](LOCALIZATI
 | Dispute | Disputa | 争议 | 爭議 | 爭議 | 争点 | Streitfall | Litige | Disputa |
 | Duty | Función | 职责 | 職責 | 職責 | 職務 | Aufgabe | Fonction | Mansione |
 | Employee | Empleado | 员工 | 員工 | 員工 | 従業員 | Mitarbeiter | Employé | Dipendente |
-| Escalation | Escalado | 升级 | 升級 | 升級 | エスカレーション | Eskalation | Escalade | Escalation |
+| Escalation | Escalado | 上报 | 上報 | 上報 | エスカレーション | Eskalation | Escalade | Escalation |
 | Executive | Ejecutivo | 高管 | 高階主管 | 高階主管 | エグゼクティブ | Führungskraft | Dirigeant | Dirigente |
 | Exposure | Exposición | 公开范围 | 公開範圍 | 公開範圍 | 公開範囲 | Freigabe | Exposition | Esposizione |
 | Finding | Hallazgo | 发现 | 發現 | 發現 | 指摘 | Befund | Constat | Rilievo |

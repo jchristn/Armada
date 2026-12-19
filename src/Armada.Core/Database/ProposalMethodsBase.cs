@@ -225,7 +225,7 @@ namespace Armada.Core.Database
             if (query.MissionId != null) conditions.Add("mission_id = @mission_id");
             if (query.EmployeeId != null) conditions.Add("employee_id = @employee_id");
             if (query.ToolName != null) conditions.Add("tool_name = @tool_name");
-            if (query.BelowEmployeeId != null) conditions.Add("employee_id IN (WITH RECURSIVE below(id) AS (SELECT id FROM employees WHERE parent_employee_id = @above UNION SELECT e.id FROM employees e INNER JOIN below b ON e.parent_employee_id = b.id) SELECT id FROM below)");
+            if (query.BelowEmployeeId != null) conditions.Add("employee_id IN (WITH RECURSIVE below(id, tenant_id) AS (SELECT id, tenant_id FROM employees WHERE parent_employee_id = @above UNION SELECT e.id, e.tenant_id FROM below b CROSS JOIN employees e WHERE e.tenant_id = b.tenant_id AND e.parent_employee_id = b.id) SELECT id FROM below)");
             if (query.OpenAtUtc.HasValue) conditions.Add("(expires_utc IS NULL OR expires_utc > @open_at)");
             if (query.ApproverUserId != null && query.ApproverIsAdmin) conditions.Add("(COALESCE(executive_id, employee_id) IS NOT NULL OR user_id = @approver)");
             else if (query.ApproverUserId != null)

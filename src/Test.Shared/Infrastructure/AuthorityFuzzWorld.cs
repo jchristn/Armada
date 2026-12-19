@@ -262,7 +262,7 @@ namespace Test.Shared.Infrastructure
             LoggingModule quiet = new LoggingModule();
             quiet.Settings.EnableConsole = false;
             Turn turn = await new TurnService(db, quiet).CreateAsync(new Turn { TenantId = TenantId, UserId = OwnerId, ConversationId = conversation.Id, CaptainId = captain.Id, EmployeeId = Executive.Id }).ConfigureAwait(false);
-            AssertTrue(await db.Turns.TryClaimAsync(turn.Id, captain.Id, 32).ConfigureAwait(false), "the turn runs");
+            AssertTrue(await db.Turns.TryClaimAsync(turn.Id, captain.Id, 32, 64).ConfigureAwait(false), "the turn runs");
             turn = (await db.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!;
             Tokens[FuzzPrincipalEnum.TurnRun] = (await new RunTokenService(db, quiet).MintForTurnAsync(turn, TimeSpan.FromMinutes(30)).ConfigureAwait(false)).Value;
         }

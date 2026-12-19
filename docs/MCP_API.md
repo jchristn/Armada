@@ -715,6 +715,10 @@ An argument the called tool does not declare but another tool does (for example 
 argument object that their schema does not list, and refusing those would break callers that work today. The Admiral
 logs a warning the first time each such tool and argument pair is seen. Send only the arguments a tool's schema lists.
 
+A run of an employee gets no such leniency (2.0.0). When it calls a tool that acts, every argument that the tool does not
+declare is refused with `UnknownArgument`, before anything runs. The authority of an employee is judged by the vessel or the
+employee its arguments name, so an argument the tool never reads could make a wide act look like a narrow one.
+
 ### Idempotency keys
 
 Every tool that creates something or starts work takes the optional argument `idempotencyKey` (2.0.0), 1 to 128 printable ASCII
@@ -6383,7 +6387,9 @@ Process a single queued merge entry by ID. Armada creates the integration branch
 
 ### process_merge_queue
 
-Process the merge queue: creates integration branches, runs tests, and lands passing batches.
+Process every queued entry of your tenant, on all its vessels: creates integration branches, runs tests, and lands passing
+batches. A global admin processes the entries of every tenant. A `Land` authority that names a vessel does not cover this call,
+so a run that holds only that makes a proposal. For one entry use `process_merge_entry`.
 
 **Input Schema:**
 
