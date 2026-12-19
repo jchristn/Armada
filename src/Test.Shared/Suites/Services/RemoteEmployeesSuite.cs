@@ -87,7 +87,7 @@ namespace Test.Shared.Suites.Services
         {
             using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Private Agent");
             await RemoteVault.AllowAsync(rig.Db, rig.Policy, EmployeeFixture.TenantA).ConfigureAwait(false);
-            await AssertThrowsAsync<ArgumentException>(() => rig.AddAsync(agent, DutyEnum.Judge), "loopback is private and not allowed");
+            await AssertThrowsAsync<OutboundUrlRefusedException>(() => rig.AddAsync(agent, DutyEnum.Judge), "a private address is refused as such, with the code OutboundUrlRefused");
             AssertEqual(0, agent.Received.Count);
         }
 

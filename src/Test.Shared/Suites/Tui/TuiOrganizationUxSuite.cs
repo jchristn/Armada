@@ -6,11 +6,13 @@ namespace Test.Shared.Suites.Tui
     using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Approvals;
     using Armada.Tui.Modals;
-    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Activity;
     using Armada.Tui.Screens.Configuration;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Organization;
+    using Armada.Tui.Services;
     using Armada.Tui.Widgets;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -137,6 +139,21 @@ namespace Test.Shared.Suites.Tui
                     host.Tui.Context.Navigate("/server?tab=guards");
                     host.WaitForText("bad reviews");
                     TuiCase.Contains(TuiUxCaptureSuite.Save(host, "freezes-" + suffix), "One employee: Worker", "the employee by name");
+                }));
+
+                cases.Add(TuiCase.Sync(Suite, "outside_agent_waits_" + suffix, "A request at " + suffix + " names the outside agent that waits, and allowing it from now on says what that agent gains", () =>
+                {
+                    StubHttpHandler stub = Server();
+                    Proposal proposal = new Proposal { Id = "aap_1", ToolName = "dispatch", EmployeeId = "emp_lead", SummaryText = "Dispatch the fix", ArgumentsText = "{}", StandingAllow = new StandingAllowPreview { EmployeeId = "emp_lead", EmployeeName = "Lead", Kind = AuthorityKindEnum.Dispatch } };
+                    stub.Page("/api/v1/inbox/enumerate", "[{\"Id\":\"inb_1\",\"Kind\":\"proposal\",\"Severity\":\"Warning\",\"Title\":\"Dispatch the fix\",\"EntityName\":\"Dispatch the fix\",\"EntityType\":\"proposal\",\"EntityId\":\"aap_1\",\"Href\":\"/inbox\"}]");
+                    stub.Json("GET", "/api/v1/inbox/inb_1", ArmadaJson.Serialize(new InboxItemDetail { Id = "inb_1", Kind = "proposal", Proposal = proposal, WaitingPeerName = "Partner Co" }));
+                    using TuiTestHost host = TuiCase.SignedIn(width, height, "/inbox", stub);
+                    AssertTrue(host.WaitForText("Who is waiting: Partner Co, an agent from outside."), "named\n" + host.Screen());
+                    TuiUxCaptureSuite.Save(host, "needs-you-outside-agent-" + suffix);
+                    ApprovalItem item = host.Tui.Context.Approvals.Items.Single();
+                    new InboxAnswers(host.Tui.Context).AllowFromNowOn(item);
+                    AssertTrue(host.PumpUntil(() => host.App.Modals.Top is FormModal), "the confirmation\n" + host.Screen());
+                    TuiCase.Contains(((FormModal)host.App.Modals.Top!).Intro, "What you allow here, Partner Co can have it do from now on too", "what the outside agent gains");
                 }));
 
                 cases.Add(TuiCase.Sync(Suite, "hire_request_" + suffix, "A hire request at " + suffix + " says who would be hired, and can be changed before it is approved", () =>

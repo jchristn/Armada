@@ -40,7 +40,7 @@ function Probe() {
 
 describe('Needs You approvals (F15)', () => {
   it('lists pending Ask proposals and deployment approvals under Waiting for your approval, with links', async () => {
-    vi.mocked(getInboxItem).mockResolvedValue({ item: {} as InboxItem, proposal: { id: 'proposal_1', conversationId: 'ath_1', toolName: 'dispatch', summaryText: 'Dispatch voyage Fix login to vessel gateway', status: 'Pending', source: 'Captain' } } as never);
+    vi.mocked(getInboxItem).mockResolvedValue({ item: {} as InboxItem, proposal: { id: 'proposal_1', conversationId: 'ath_1', toolName: 'dispatch', summaryText: 'Dispatch voyage Fix login to vessel gateway', status: 'Pending', source: 'Captain' }, waitingPeerName: 'Partner Co' } as never);
     vi.mocked(getInbox).mockResolvedValue([
       item('failed', 'Failed: Append line', '/missions/msn_1', 'Critical'),
       item('proposal', 'Ask approval: Dispatch voyage Fix login to vessel gateway', '/ask/ath_1'),
@@ -57,6 +57,7 @@ describe('Needs You approvals (F15)', () => {
 
     const approvals = await screen.findByRole('region', { name: 'Waiting for your approval' });
     const card = await within(approvals).findByRole('group', { name: 'Request: Dispatch voyage Fix login to vessel gateway' });
+    expect(within(card).getByText('Partner Co, an agent from outside. Its task goes on once this is answered.')).toBeInTheDocument();
     // Environment first, deployment title second: the same label as the TUI and the approval confirm dialog.
     expect(within(approvals).getByText('Deploy to Production: Release 2.3 hotfix')).toBeInTheDocument();
     expect(within(approvals).queryByText('Deployment awaiting approval: Production')).not.toBeInTheDocument();

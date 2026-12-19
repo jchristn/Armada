@@ -326,6 +326,9 @@ namespace Test.Shared.Suites.E2E
             CredentialApi.AssertStatus(400, await Send(client, HttpMethod.Put, path, new { Networks = new[] { new { Network = "intranet.corp" } } }, server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false), "a host name");
             HttpResponseMessage set = await Send(client, HttpMethod.Put, path, body, server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false);
             CredentialApi.AssertStatus(200, set, "set");
+            HttpResponseMessage misspelled = await Send(client, HttpMethod.Put, path, new { Cidrs = new[] { "10.20.0.0/16" } }, server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false);
+            CredentialApi.AssertStatus(400, misspelled, "a misspelled field never empties the list");
+            AssertContains("Networks", await misspelled.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
             OutboundAllowedNetworks list = await JsonHelper.DeserializeAsync<OutboundAllowedNetworks>(await Send(client, HttpMethod.Get, path, null, server.AdminToken, null).ConfigureAwait(false)).ConfigureAwait(false);
             AssertEqual("10.20.0.0/16", list.Networks.Single().Network);
             AssertFalse(list.IgnoredInHostedMode);

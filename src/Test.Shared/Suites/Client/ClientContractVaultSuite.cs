@@ -66,12 +66,14 @@ namespace Test.Shared.Suites.Client
 
         private static async Task NetworksAsync(ArmadaClient c, E2EServerFixture fx)
         {
-            OutboundAllowedNetworksRequest request = new OutboundAllowedNetworksRequest();
-            request.Networks.Add(new OutboundAllowedNetworkEntry { Network = "10.40.0.0/16", Reason = "contract" });
+            OutboundAllowedNetworksRequest request = new OutboundAllowedNetworksRequest
+            {
+                Networks = new List<OutboundAllowedNetworkEntry> { new OutboundAllowedNetworkEntry { Network = "10.40.0.0/16", Reason = "contract" } }
+            };
             OutboundAllowedNetworks set = (await c.Secrets.SetAllowedNetworksAsync(request))!;
             AssertEqual("10.40.0.0/16", set.Networks.Single().Network);
             AssertEqual("contract", (await c.Secrets.GetAllowedNetworksAsync())!.Networks.Single().Reason);
-            await c.Secrets.SetAllowedNetworksAsync(new OutboundAllowedNetworksRequest());
+            await c.Secrets.SetAllowedNetworksAsync(new OutboundAllowedNetworksRequest { Networks = new List<OutboundAllowedNetworkEntry>() });
             AssertEqual(0, (await c.Secrets.GetAllowedNetworksAsync())!.Networks.Count, "emptied");
         }
     }

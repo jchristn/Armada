@@ -66,7 +66,7 @@ export default function A2ASettings() {
     }
   }
 
-  const keySet = `${window.location.origin}/a2a/${encodeURIComponent(user?.user?.tenantId ?? 'default')}/.well-known/jwks.json`;
+  const keySet = `${(settings?.publicBaseUrl ?? window.location.origin).replace(/\/+$/, '')}/a2a/${encodeURIComponent(user?.user?.tenantId ?? 'default')}/.well-known/jwks.json`;
   const columns: DataTableColumn<A2ASigningKey>[] = [
     { key: 'id', label: t('Key'), required: true, cellClassName: 'mono', render: (row) => row.id },
     { key: 'state', label: t('Status'), render: (row) => <StatusBadge status={row.state} title={t(KEY_STATE_TEXT[row.state] ?? '')} /> },

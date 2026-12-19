@@ -82,8 +82,10 @@ async function snooze(itemId: string): Promise<{ outcome: AnswerOutcome; proposa
 /** Shows what approving and allowing would let the employee do from now on, and asks to confirm it. */
 async function confirmAllow(itemId: string): Promise<'yes' | 'no' | 'gone'> {
   let allow;
+  let peer: string | null | undefined;
   try {
     const detail = await getInboxItem(itemId);
+    peer = detail?.waitingPeerName;
     allow = detail?.options.some((option) => option.name === 'approve_and_allow') ? detail.proposal?.standingAllow ?? null : null;
   } catch (err) {
     if (noLongerWaits(err)) {
@@ -103,6 +105,7 @@ async function confirmAllow(itemId: string): Promise<'yes' | 'no' | 'gone'> {
     tf('Requests like this so far: {{approved}} approved, {{denied}} denied.', { approved: allow.approvedBefore, denied: allow.deniedBefore }),
     tf('You can take this back at any time on the page of {{name}}, under Permissions.', { name: allow.employeeName }),
   ];
+  if (peer) lines.push(tf('What you allow here, {{name}} can have it do from now on too, and nobody is asked.', { name: peer }));
   const yes = t('Approve and allow');
   const choice = await vscode.window.showWarningMessage(t('Approve and allow from now on'), { modal: true, detail: lines.join('\n\n') }, yes);
   return choice === yes ? 'yes' : 'no';

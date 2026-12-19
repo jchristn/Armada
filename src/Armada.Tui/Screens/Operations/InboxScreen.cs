@@ -491,7 +491,7 @@ namespace Armada.Tui.Screens.Operations
         {
             List<string> lines = new List<string>();
             lines.Add(Tr(ApprovalKeys.Label(item)) + ": " + (item.EntityName ?? item.Title) + "   (" + item.EntityId + ")");
-            if (item.Proposal != null) lines.AddRange(ProposalText.Lines(Context, item.Proposal));
+            if (item.Proposal != null) lines.AddRange(ProposalText.Lines(Context, item.Proposal, item.WaitingPeerName));
             else if (!String.IsNullOrEmpty(item.Detail) && item.CliPermission == null) lines.Add(item.Detail);
             if (item.CliPermission?.ParkedUtc != null) lines.Add(CliPermissionText.Remaining(Context.Loc, item.CliPermission, Context.Clock.UtcNow));
             else if (item.ExpiresUtc != null) lines.Add(Expiry(item, item.ExpiresUtc.Value));

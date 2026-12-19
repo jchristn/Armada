@@ -14,9 +14,10 @@ namespace Armada.Core.Models
         public const int MaxNetworks = 100;
 
         /// <summary>
-        /// The entries.
+        /// The entries; an empty list allows none. Required: a request without it, or with its name misspelled, is refused
+        /// instead of emptying the list.
         /// </summary>
         [CollectionBound(MaxNetworks)]
-        public List<OutboundAllowedNetworkEntry> Networks { get; set; } = new List<OutboundAllowedNetworkEntry>();
+        public List<OutboundAllowedNetworkEntry>? Networks { get; set; } = null;
     }
 }

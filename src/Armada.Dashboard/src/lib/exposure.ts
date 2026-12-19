@@ -1,7 +1,8 @@
-import { enumeratePeers } from 'armada-ai-client';
+import { enumerateAuthority, enumeratePeers } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import type { A2APeer, Duty, Employee } from 'armada-ai-client/types/models';
+import type { A2APeer, AuthorityItem, Duty, Employee } from 'armada-ai-client/types/models';
 import { dutyName } from './duties';
+import { PERMISSION_TEXT } from './executives';
 
 /**
  * Who can reach an employee from outside its organization, and what they can have it do, in sentences. The clients show
@@ -60,17 +61,33 @@ export function whoCanReach(t: Translate, exposure: Exposure, employee: ReachEmp
   return lines;
 }
 
-/** What a caller who reaches the employee can have it do. */
-export function whatTheyCanAsk(t: Translate, employee: ReachEmployee): string[] {
+/** What the employee may do without asking a person, as short names. */
+export async function listMayDoAlone(employeeId: string): Promise<string[]> {
+  const items = (await listAll((page) => enumerateAuthority(employeeId, page))).objects;
+  return actNames(items);
+}
+
+/** The short name of each act that an active item allows, each once (English, translate with t()). */
+export function actNames(items: readonly Pick<AuthorityItem, 'kind' | 'state'>[]): string[] {
+  return [...new Set(items.filter((item) => item.state === 'Active').map((item) => PERMISSION_TEXT[item.kind]?.name ?? item.kind))];
+}
+
+/**
+ * What a caller who reaches the employee can have it do. `alone` is what it may do without asking a person: a caller's
+ * request can lead it there with nobody asked, so it is said. Null when that could not be read.
+ */
+export function whatTheyCanAsk(t: Translate, employee: ReachEmployee, alone: readonly string[] | null): string[] {
   const answers = employee.hasOffice || employee.duties.includes('Manage');
   const work = employee.duties.filter((duty) => !TURN_DUTIES.includes(duty)).map((duty) => dutyName(duty, t));
   if (employee.status === 'Frozen') return [t('It is frozen, so it refuses every task until a person releases it.')];
   const lines: string[] = [];
   if (answers) lines.push(t('They can ask it questions, and read its answers.'));
-  if (work.length > 0) lines.push(t('They can start missions on the vessels they may use, with these duties: {{duties}}.', { duties: work.join(', ') }));
+  if (work.length > 0) lines.push(t('People and tokens of your tenant can start missions on the vessels they may use, with these duties: {{duties}}.', { duties: work.join(', ') }), t('A peer can only ask: it cannot name a vessel to work on.'));
   if (!answers && work.length > 0) lines.push(t('It answers a question in a conversation, without changing a repository.'));
   if (lines.length === 0) return [t('It has no duty, so it refuses every task.')];
-  lines.push(t('They never get its permissions: an act that it may not do alone waits for a person in Needs You.'));
+  if (alone === null) lines.push(t('What it may do alone, it may also do because they ask. Anything else waits for a person in Needs You.'));
+  else if (alone.length === 0) lines.push(t('It may do nothing alone: every act they ask for waits for a person in Needs You.'));
+  else lines.push(t('It may do this alone, so it may also do it because they ask: {{acts}}.', { acts: alone.map((act) => t(act)).join(', ') }), t('Anything else waits for a person in Needs You.'));
   return lines;
 }
 
@@ -82,6 +99,12 @@ export function isWider(next: Exposure, current: Exposure): boolean {
 /** The path of an employee on the A2A server. */
 export function a2aPath(tenantId: string, handle: string): string {
   return `/a2a/${encodeURIComponent(tenantId)}/${encodeURIComponent(handle)}`;
+}
+
+/** The address an A2A server is published at, from the address of one of its employees; null when it is none. */
+export function a2aBase(address: string | null | undefined): string | null {
+  const at = address?.lastIndexOf('/a2a/') ?? -1;
+  return at > 0 ? address!.slice(0, at) : null;
 }
 
 /** The address of an employee's Agent Card below the address its server is reached at. */

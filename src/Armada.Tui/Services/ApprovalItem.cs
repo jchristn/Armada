@@ -104,6 +104,11 @@ namespace Armada.Tui.Services
         public Proposal? Proposal { get; set; } = null;
 
         /// <summary>
+        /// The agent outside Armada whose task waits for the answer, or null when none does or the details were not read.
+        /// </summary>
+        public string? WaitingPeerName { get; set; } = null;
+
+        /// <summary>
         /// What is asked of the person: a decision, a problem to look at, or a notice.
         /// </summary>
         public InboxTierEnum Tier

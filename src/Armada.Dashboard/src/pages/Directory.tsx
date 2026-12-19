@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { enumerateEmployees, findEmployees } from 'armada-ai-client';
+import { enumerateEmployees, findEmployees, getAgentCard } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { DirectoryEntry, DirectorySearchQuery, Duty, Employee, PageParams } from 'armada-ai-client/types/models';
 import ExposureDialog from '../components/a2a/ExposureDialog';
@@ -17,7 +17,7 @@ import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { DUTIES, dutyName } from '../lib/duties';
 import { employeeHref } from '../lib/employees';
-import { a2aPath, cardUrl, EXPOSURE_TEXT, knownExposure } from '../lib/exposure';
+import { a2aBase, a2aPath, cardUrl, EXPOSURE_TEXT, knownExposure } from '../lib/exposure';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { useServerTable } from '../lib/useServerTable';
 
@@ -42,6 +42,12 @@ export default function Directory() {
     listAll(enumerateEmployees, { excludeRetired: true }).then((page) => setEmployees(Object.fromEntries(page.objects.map((employee) => [employee.id, employee])))).catch(() => undefined);
   }, []);
   useEffect(() => { loadEmployees(); }, [loadEmployees]);
+  // Where the server is published is on its cards. One exposed employee tells it for all.
+  const [base, setBase] = useState(window.location.origin);
+  const exposedId = Object.values(employees).find((employee) => knownExposure(employee.exposure) !== 'None')?.id;
+  useEffect(() => {
+    if (exposedId) getAgentCard(exposedId).then((detail) => setBase(a2aBase(detail.card.supportedInterfaces[0]?.url) ?? window.location.origin)).catch(() => undefined);
+  }, [exposedId]);
   useLiveRefresh(['employee.'], () => { void table.reload(); loadEmployees(); });
   const mayExpose = (employee: Employee) => isAdmin || isTenantAdmin || (!!employee.ownerUserId && employee.ownerUserId === user?.user?.id);
 
@@ -64,7 +70,7 @@ export default function Directory() {
         const employee = employees[entry.employeeId];
         if (!employee) return <span className="text-dim">-</span>;
         const exposure = knownExposure(employee.exposure);
-        const url = employee.handle ? cardUrl(window.location.origin, employee.tenantId ?? 'default', employee.handle) : null;
+        const url = employee.handle ? cardUrl(base, employee.tenantId ?? 'default', employee.handle) : null;
         return (
           <span className="directory-exposure">
             <span className={`tag exposure-${exposure.toLowerCase()}`}>{t(EXPOSURE_TEXT[exposure])}</span>

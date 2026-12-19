@@ -191,6 +191,7 @@ namespace Armada.Tui.Approvals
                 Intro = who + ": " + _Context.Loc.T(PermissionText.Name(standing.Kind)) + ". " + PermissionText.Scopes(_Context.Loc, standing.Scopes) + ".\n"
                     + _Context.Loc.T("It does this without asking you from now on.") + " "
                     + _Context.Loc.T("Approved before: {{approved}}. Denied before: {{denied}}.", LocalizationArgs.Of("approved", standing.ApprovedBefore, "denied", standing.DeniedBefore)) + " "
+                    + (String.IsNullOrEmpty(item.WaitingPeerName) ? "" : _Context.Loc.T("What you allow here, {{name}} can have it do from now on too, and nobody is asked.", LocalizationArgs.Of("name", item.WaitingPeerName)) + " ")
                     + _Context.Loc.T("You can take it back on the Authority tab of the employee."),
                 Submit = () => null
             };
@@ -206,6 +207,7 @@ namespace Armada.Tui.Approvals
         {
             if (detail?.Proposal == null) return;
             item.Proposal = detail.Proposal;
+            item.WaitingPeerName = detail.WaitingPeerName;
             item.ToolName = detail.Proposal.ToolName;
             item.Arguments = detail.Proposal.ArgumentsText;
         }

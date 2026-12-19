@@ -580,7 +580,7 @@ namespace Armada.Core.Services
                 TriggerKind = submission.CallerKind == AgentTaskCallerKindEnum.Peer ? WorkTriggerKindEnum.RemoteTask : WorkTriggerKindEnum.Person
             };
 
-            string from = submission.CallerKind == AgentTaskCallerKindEnum.Peer ? "A peer" : await CallerNameAsync(caller, token).ConfigureAwait(false);
+            string from = submission.CallerKind == AgentTaskCallerKindEnum.Peer ? (String.IsNullOrEmpty(caller.PrincipalDisplay) ? "A peer" : "The peer " + caller.PrincipalDisplay) : await CallerNameAsync(caller, token).ConfigureAwait(false);
             string? rejected = null;
             string? code = null;
             FreezeHold? hold = await new FreezeGate(_Database).FindHoldAsync(employee.TenantId ?? Constants.DefaultTenantId, employee.Id, submission.LineageId, token).ConfigureAwait(false);
