@@ -19,6 +19,7 @@ def _get_kwargs(
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
     employee_id: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     order: PostMessageThreadsEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
@@ -35,6 +36,8 @@ def _get_kwargs(
     params["continuationToken"] = continuation_token
 
     params["employeeId"] = employee_id
+
+    params["lineageId"] = lineage_id
 
     params["status"] = status
 
@@ -88,6 +91,7 @@ def sync(
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
     employee_id: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     order: PostMessageThreadsEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
@@ -105,6 +109,7 @@ def sync(
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
         employee_id (str | Unset): Filter: employeeId
+        lineage_id (str | Unset): Filter: lineageId
         status (str | Unset): Filter: status
         order (PostMessageThreadsEnumerateOrder | Unset): CreatedDescending (default) or
             CreatedAscending
@@ -122,6 +127,7 @@ def sync(
             skip=skip,
             continuation_token=continuation_token,
             employee_id=employee_id,
+            lineage_id=lineage_id,
             status=status,
             order=order,
             created_after=created_after,
@@ -139,6 +145,7 @@ async def asyncio(
     skip: int | Unset = UNSET,
     continuation_token: str | Unset = UNSET,
     employee_id: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     order: PostMessageThreadsEnumerateOrder | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
@@ -156,6 +163,7 @@ async def asyncio(
         continuation_token (str | Unset): ContinuationToken of the previous page, to read the page
             after it. Keep every filter and the order the same
         employee_id (str | Unset): Filter: employeeId
+        lineage_id (str | Unset): Filter: lineageId
         status (str | Unset): Filter: status
         order (PostMessageThreadsEnumerateOrder | Unset): CreatedDescending (default) or
             CreatedAscending
@@ -173,6 +181,7 @@ async def asyncio(
             skip=skip,
             continuation_token=continuation_token,
             employee_id=employee_id,
+            lineage_id=lineage_id,
             status=status,
             order=order,
             created_after=created_after,

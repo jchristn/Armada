@@ -21,6 +21,7 @@ def _get_kwargs(
     continuation_token: str | Unset = UNSET,
     level: PostEscalationsEnumerateLevel | Unset = UNSET,
     employee_id: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
@@ -45,6 +46,8 @@ def _get_kwargs(
     params["level"] = json_level
 
     params["employeeId"] = employee_id
+
+    params["lineageId"] = lineage_id
 
     params["status"] = status
 
@@ -103,6 +106,7 @@ def sync(
     continuation_token: str | Unset = UNSET,
     level: PostEscalationsEnumerateLevel | Unset = UNSET,
     employee_id: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
@@ -127,6 +131,7 @@ def sync(
             after it. Keep every filter and the order the same
         level (PostEscalationsEnumerateLevel | Unset): Filter: level
         employee_id (str | Unset): Filter: employeeId
+        lineage_id (str | Unset): Filter: lineageId
         status (str | Unset): Filter: status
         voyage_id (str | Unset): Filter: voyageId
         mission_id (str | Unset): Filter: missionId
@@ -147,6 +152,7 @@ def sync(
             continuation_token=continuation_token,
             level=level,
             employee_id=employee_id,
+            lineage_id=lineage_id,
             status=status,
             voyage_id=voyage_id,
             mission_id=mission_id,
@@ -167,6 +173,7 @@ async def asyncio(
     continuation_token: str | Unset = UNSET,
     level: PostEscalationsEnumerateLevel | Unset = UNSET,
     employee_id: str | Unset = UNSET,
+    lineage_id: str | Unset = UNSET,
     status: str | Unset = UNSET,
     voyage_id: str | Unset = UNSET,
     mission_id: str | Unset = UNSET,
@@ -191,6 +198,7 @@ async def asyncio(
             after it. Keep every filter and the order the same
         level (PostEscalationsEnumerateLevel | Unset): Filter: level
         employee_id (str | Unset): Filter: employeeId
+        lineage_id (str | Unset): Filter: lineageId
         status (str | Unset): Filter: status
         voyage_id (str | Unset): Filter: voyageId
         mission_id (str | Unset): Filter: missionId
@@ -211,6 +219,7 @@ async def asyncio(
             continuation_token=continuation_token,
             level=level,
             employee_id=employee_id,
+            lineage_id=lineage_id,
             status=status,
             voyage_id=voyage_id,
             mission_id=mission_id,

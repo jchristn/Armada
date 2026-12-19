@@ -144,15 +144,21 @@ namespace Test.Shared.Suites.Services
         {
             for (int i = 0; i < count; i++)
             {
-                bool pass = i < passed;
-                await rig.Db.StageOutcomes.CreateAsync(new StageOutcome
-                {
-                    TenantId = Tenant, MissionId = "msn_" + Guid.NewGuid().ToString("N"), EmployeeId = rig.Fx.Builder.Id, EmployeeName = rig.Fx.Builder.Name, Duty = DutyEnum.Build, CaptainId = "cpt_a",
-                    Runtime = AgentRuntimeEnum.ClaudeCode, Attempt = 1, Disposition = pass ? StageDispositionEnum.Completed : StageDispositionEnum.Failed, FailureKind = pass ? null : MissionFailureKindEnum.NoOp,
-                    StageCheckStatus = pass ? StageCheckStatusEnum.Passed : StageCheckStatusEnum.Failed, CaptainTier = CaptainTierEnum.Economy, SizeBand = SizeBandEnum.Small,
-                    StartedUtc = endedUtc.AddMinutes(-10), EndedUtc = endedUtc, CreatedUtc = endedUtc
-                });
+                string mission = "msn_" + Guid.NewGuid().ToString("N");
+                if (i >= passed) await OutcomeAsync(rig, mission, endedUtc.AddMinutes(-20), 1, false);
+                await OutcomeAsync(rig, mission, endedUtc, i < passed ? 1 : 2, true);
             }
+        }
+
+        private static Task OutcomeAsync(EscalationRig rig, string missionId, DateTime endedUtc, int attempt, bool pass)
+        {
+            return rig.Db.StageOutcomes.CreateAsync(new StageOutcome
+            {
+                TenantId = Tenant, MissionId = missionId, EmployeeId = rig.Fx.Builder.Id, EmployeeName = rig.Fx.Builder.Name, Duty = DutyEnum.Build, CaptainId = "cpt_a",
+                Runtime = AgentRuntimeEnum.ClaudeCode, Attempt = attempt, Disposition = pass ? StageDispositionEnum.Completed : StageDispositionEnum.Failed, FailureKind = pass ? null : MissionFailureKindEnum.NoOp,
+                StageCheckStatus = pass ? StageCheckStatusEnum.Passed : StageCheckStatusEnum.Failed, CaptainTier = CaptainTierEnum.Economy, SizeBand = SizeBandEnum.Small,
+                StartedUtc = endedUtc.AddMinutes(-10), EndedUtc = endedUtc, CreatedUtc = endedUtc
+            });
         }
 
         private static TestCaseDescriptor Case(string id, string name, string tag, Func<EscalationRig, Task> body)
