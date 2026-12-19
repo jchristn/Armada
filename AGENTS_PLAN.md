@@ -5443,9 +5443,12 @@ pipeline.
   branches. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases, the six failures
   fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries are local, with
   no real key.
-- [ ] **AG-8.29** TUI. A Vault screen (names, hosts, expiry, grants, last use), a Releases screen that shows the
-  pipeline's stages as they pass, and the release approval in Needs You. Parity. Evidence:
-- [ ] **AG-8.30** Dashboard. Settings > Vault: secrets by name, kind, host, expiry, last use and last reveal; a form
+- [x] **AG-8.29** TUI. A Vault screen (names, hosts, expiry, grants, last use), a Releases screen that shows the
+  pipeline's stages as they pass, and the release approval in Needs You. Parity. Evidence: `Tui.Publishing`,
+  `Tui.PublishingUx`, `Tui.Parity`, `Client.PublishingCli`. A person types the version to approve it. Run against a
+  stub server, not a live Admiral. On the merged tree of 2026-12-18: 191 of 191 affected .NET cases, and no parity
+  entry planned in any client.
+- [x] **AG-8.30** Dashboard. Settings > Vault: secrets by name, kind, host, expiry, last use and last reveal; a form
   whose value field goes straight to the chosen host; grants listed with who, scope and the containment sentence,
   and the same grants in the Authority group of each employee's page. Delivery > Registries, with the probe.
   Delivery > Releases gains the pipeline view (stage, approved version, hashes, registry links) and the release plan
@@ -5454,13 +5457,20 @@ pipeline.
   Per-vessel release settings (commands, version locations, agent or workflow). Each vessel has a Ready To Publish
   checklist driven by `preview_release`: the Publish authority, the secret and its grant, the registry, the release
   commands, the version locations and the publishing host, with each unmet line linking to the screen that fixes it.
-  Evidence:
-- [ ] **AG-8.31** Mobile. The release approval card shows the number, the alternatives, the summary of changes,
+  Evidence: `v2-dash8`: 2,544 Vitest cases on the join. A key, a registry, a grant, an approval and a local build
+  were used on a seeded Admiral; the publish states and outward posts on screen were seeded, and no real registry
+  was used. No screen reader was used. On the merged tree of 2026-12-18: 191 of 191 affected .NET cases, and no
+  parity entry planned in any client.
+- [x] **AG-8.31** Mobile. The release approval card shows the number, the alternatives, the summary of changes,
   where the packages go and the line about what cannot be undone, and confirms behind biometrics. Pushes for a key
   near expiry, a release published and a release that failed. A release's progress is readable. Secrets are never
-  entered or revealed on a phone. Evidence:
-- [ ] **AG-8.32** VS Code. A Releases tab with the pipeline view, and release approval in the Needs You view.
-  Parity. Evidence:
+  entered or revealed on a phone. Evidence: `v2-mob8`: Jest 1,000 affected cases on the join. Each approval asks for
+  biometrics again, or for the password where none is enrolled. No device or delivered push was used. On the merged
+  tree of 2026-12-18: 191 of 191 affected .NET cases, and no parity entry planned in any client.
+- [x] **AG-8.32** VS Code. A Releases tab with the pipeline view, and release approval in the Needs You view.
+  Parity. Evidence: `v2-mob8`: 326 of 326 on the join. A secret's value is never shown in a webview; the extension
+  points to the browser. No VS Code window was opened. On the merged tree of 2026-12-18: 191 of 191 affected .NET
+  cases, and no parity entry planned in any client.
 - [ ] **AG-8.33** Harbor, Proxy, Onboarding. The Harbor stores its secrets in the OS keychain and resolves providers
   locally. The Harbor app gains a Secrets tab (names, expiry and last use, with add, replace and remove on this
   machine, and a reveal that asks for the operating system's own unlock and reports to the Admiral that it happened,
