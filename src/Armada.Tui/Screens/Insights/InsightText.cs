@@ -25,12 +25,6 @@ namespace Armada.Tui.Screens.Insights
 
         private static readonly Regex _Part = new Regex(@"^(\S+) (of|for) (\S+?)(?: \((.+)\))?$", RegexOptions.CultureInvariant);
         private static readonly Regex _Measured = new Regex(@"^(.+) \(90th percentile (.+), (\S+) measured\)$", RegexOptions.CultureInvariant);
-        // Notes that the Admiral words for readers of its API, in the words of a screen.
-        private static readonly Dictionary<string, string> _ScreenNotes = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["The first-pass rate is that of the revision itself within the range. GET /api/v1/employees/{id}/revisions/{n}/effect compares it with the revision before."] = "The first-pass rate is that of the revision itself. The history of the employee compares it with the revision before.",
-            ["A reading of this moment. The range and the filters other than loginId do not change it."] = "A reading of this moment. Of the filters, only the login changes it."
-        };
         private static readonly Regex _Separators = new Regex(@"(?<=\d)[.,](?=\d)", RegexOptions.CultureInvariant);
         private static readonly Lazy<Dictionary<string, InsightDefinition>> _Definitions =
             new Lazy<Dictionary<string, InsightDefinition>>(() => InsightsService.Definitions().ToDictionary(d => d.Id, StringComparer.Ordinal));
@@ -175,8 +169,7 @@ namespace Armada.Tui.Screens.Insights
             if (days.Success) return loc.T("Days before {{day}} were not rolled up. They are left out, not counted as zero.", LocalizationArgs.Of("day", days.Groups[1].Value));
             Match kept = Regex.Match(note, @"^It is measured on rows that are kept for (\d+) days, and the range begins before (\S+)\.$", RegexOptions.CultureInvariant);
             if (kept.Success) return loc.T("It is measured on rows that are kept for {{days}} days, and the range begins before {{day}}.", LocalizationArgs.Of("days", kept.Groups[1].Value, "day", kept.Groups[2].Value));
-            if (_ScreenNotes.TryGetValue(note, out string? said)) return loc.T(said);
-            return loc.T(note);
+            return loc.T(InsightWords.Note(note));
         }
 
         /// <summary>

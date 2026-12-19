@@ -26,13 +26,21 @@ namespace Armada.Core.Services.Insights
             [InsightCatalog.AllowanceShare] = "Share", [InsightCatalog.CapacityWait] = "Waited", [InsightCatalog.RemoteTasks] = "Tasks", [InsightCatalog.RemoteLatency] = "Latency",
             [InsightCatalog.Consults] = "Consults", [InsightCatalog.Messages] = "Messages", [InsightCatalog.Tokens] = "Tokens", [InsightCatalog.CoordinationShare] = "Coordination",
             [InsightCatalog.Cost] = "Cost", [InsightCatalog.UnpricedTokens] = "Unpriced", [InsightCatalog.Employees] = "Employees", [InsightCatalog.LowerTierSlices] = "Slices",
-            [InsightCatalog.WindowResetsIn] = "Resets in", [InsightCatalog.RetunesApplied] = "Retunes", [InsightCatalog.WindowRunsOutIn] = "Runs out in"
+            [InsightCatalog.WindowResetsIn] = "Resets in", [InsightCatalog.RetunesApplied] = "Retunes", [InsightCatalog.ObjectiveLeadTime] = "Lead time", [InsightCatalog.RemoteAuthFailures] = "Refused", [InsightCatalog.WindowRunsOutIn] = "Runs out in"
         };
 
         private static readonly Dictionary<string, string> _Parts = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["CliPermission"] = "CLI permission", ["Deployment"] = "Deployment approval", ["OrgAlert"] = "Organization alert", ["FirstPass"] = "First pass",
             ["direct"] = "Direct", ["unattributed"] = "Before attribution"
+        };
+
+        // Notes that the Admiral words for readers of its API, in the words of a screen.
+        private static readonly Dictionary<string, string> _Notes = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["The first-pass rate is that of the revision itself within the range. GET /api/v1/employees/{id}/revisions/{n}/effect compares it with the revision before."] = "The first-pass rate is that of the revision itself. The history of the employee compares it with the revision before.",
+            ["A reading of this moment. The range and the filters other than loginId do not change it."] = "A reading of this moment. Of the filters, only the login changes it.",
+            ["A reading of this moment. The range and the filters other than loginId do not change it. It lists the logins that your organization used in the range."] = "A reading of this moment, for the logins that your organization used in this time. Of the filters, only the login changes it."
         };
 
         // The words of the parts that a table counts, by the table without "_trend". The dashboard's lib/insights.ts has the same.
@@ -108,7 +116,7 @@ namespace Armada.Core.Services.Insights
         /// </summary>
         public static IReadOnlyCollection<string> All
         {
-            get { return new SortedSet<string>(_Short.Values.Concat(_Parts.Values).Concat(_Tables.Values.SelectMany(t => t.Values)), StringComparer.Ordinal); }
+            get { return new SortedSet<string>(_Short.Values.Concat(_Parts.Values).Concat(_Tables.Values.SelectMany(t => t.Values)).Concat(_Notes.Values), StringComparer.Ordinal); }
         }
 
         /// <summary>
@@ -121,6 +129,18 @@ namespace Armada.Core.Services.Insights
         {
             ArgumentNullException.ThrowIfNull(definitionId);
             return _Short.TryGetValue(definitionId, out string? name) ? name : definitionId;
+        }
+
+        /// <summary>
+        /// A note of a report for a person at a screen: without a route of the API or the name of a query field.
+        /// </summary>
+        /// <param name="note">Note in English.</param>
+        /// <returns>The note in screen words, or the note as it is.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the note is null.</exception>
+        public static string Note(string note)
+        {
+            ArgumentNullException.ThrowIfNull(note);
+            return _Notes.GetValueOrDefault(note, note);
         }
 
         /// <summary>
