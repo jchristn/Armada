@@ -9,6 +9,14 @@ import {
 } from './native';
 import type { PermissionState, PushEnvironment } from './registration';
 
+/** A notification this phone still shows in its list. */
+export interface ShownNotification {
+  id: string;
+  data: unknown;
+  /** When it was shown, in milliseconds. */
+  shownAt: number;
+}
+
 /** A notification response reduced to what the app uses (the data object and which button was chosen). */
 export interface PushResponse {
   data: unknown;
@@ -30,6 +38,11 @@ export interface PushNative {
   setBadge: (count: number) => Promise<void>;
   addTokenListener: (listener: () => void) => Subscription;
   addResponseListener: (listener: (response: PushResponse) => void) => Subscription;
+  /** Every push that arrives while the app runs, shown or not. */
+  addReceivedListener: (listener: (data: unknown) => void) => Subscription;
+  /** What the phone's notification list still holds for this app. */
+  shown: () => Promise<ShownNotification[]>;
+  dismiss: (id: string) => Promise<void>;
   getLastResponse: () => PushResponse | null;
   clearLastResponse: () => void;
 }
@@ -54,6 +67,19 @@ export const defaultPushNative: PushNative = {
     const mapped = toResponse(response);
     if (mapped) listener(mapped);
   }),
+  addReceivedListener: (listener) => Notifications.addNotificationReceivedListener((notification) => listener(notification.request.content.data)),
+  shown: async () => {
+    try {
+      const list = await Notifications.getPresentedNotificationsAsync();
+      // iOS reports seconds in some versions and milliseconds in others.
+      return list.map((n) => ({ id: n.request.identifier, data: n.request.content.data, shownAt: n.date < 1e11 ? n.date * 1000 : n.date }));
+    } catch {
+      return [];
+    }
+  },
+  dismiss: async (id) => {
+    try { await Notifications.dismissNotificationAsync(id); } catch { /* already gone */ }
+  },
   getLastResponse: () => {
     try { return toResponse(Notifications.getLastNotificationResponse()); } catch { return null; }
   },

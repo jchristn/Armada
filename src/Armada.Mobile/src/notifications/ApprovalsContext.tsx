@@ -19,6 +19,8 @@ import { useNotifications } from './NotificationContext';
 
 export interface ApprovalsState extends InboxCountState, Omit<DecisionLedger, 'noteGone'> {
   refresh: () => Promise<void>;
+  /** False until the items were read once since sign-in, so an empty list is not mistaken for an empty inbox. */
+  loaded: boolean;
 }
 
 const ApprovalsContext = createContext<ApprovalsState | null>(null);
@@ -35,6 +37,7 @@ export function ApprovalsProvider({ children, enabled }: { children: ReactNode; 
   const { t } = useLocale();
   const { user } = useAuth();
   const [items, setItems] = useState<InboxItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const lastLoadRef = useRef(0);
   const seenRef = useRef<Map<string, InboxItem> | null>(null);
   const tRef = useRef(t);
@@ -64,6 +67,7 @@ export function ApprovalsProvider({ children, enabled }: { children: ReactNode; 
       const now = seenRef.current;
       if (before) noteGone([...before.values()].filter((item) => !now.has(approvalKey(item))));
       setItems(list);
+      setLoaded(true);
     })
     .catch(() => {
       // Best-effort: a failed poll leaves the last known count in place.
@@ -89,8 +93,8 @@ export function ApprovalsProvider({ children, enabled }: { children: ReactNode; 
   // Signed out: nothing is counted (the last session's items are not shown).
   const { decisions, decisionFor, decide, retryDecision, dismissDecision, noteHidden } = ledger;
   const value = useMemo<ApprovalsState>(() => ({
-    ...summarizeInbox(enabled ? items : []), refresh: load, decisions, decisionFor, decide, retryDecision, dismissDecision, noteHidden,
-  }), [enabled, items, load, decisions, decisionFor, decide, retryDecision, dismissDecision, noteHidden]);
+    ...summarizeInbox(enabled ? items : []), loaded: enabled && loaded, refresh: load, decisions, decisionFor, decide, retryDecision, dismissDecision, noteHidden,
+  }), [enabled, items, loaded, load, decisions, decisionFor, decide, retryDecision, dismissDecision, noteHidden]);
   return <ApprovalsContext.Provider value={value}>{children}</ApprovalsContext.Provider>;
 }
 
