@@ -1,8 +1,7 @@
-namespace Armada.Tui.Services
+namespace Armada.Client.Localization
 {
     using System;
     using System.Collections.Generic;
-    using Armada.Client.Localization;
     using Armada.Core.Models;
     using Armada.Core.Services.Localization;
 
