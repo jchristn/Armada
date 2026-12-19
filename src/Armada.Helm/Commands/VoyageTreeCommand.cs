@@ -35,7 +35,12 @@ namespace Armada.Helm.Commands
                 {
                     List<Voyage> voyages = (await GetAllAsync<Voyage>("/api/v1/voyages").ConfigureAwait(false)).Objects;
                     Voyage? match = voyages.FirstOrDefault(v => String.Equals(v.Title, id, StringComparison.OrdinalIgnoreCase));
-                    if (match == null) return BlackBoxCli.NotFoundExitCode;
+                    if (match == null)
+                    {
+                        Console.Error.WriteLine(NotFoundHint);
+                        return BlackBoxCli.NotFoundExitCode;
+                    }
+
                     id = match.Id;
                 }
                 VoyageTree? tree = await client.Concurrency.GetVoyageTreeAsync(id, cancellationToken).ConfigureAwait(false);

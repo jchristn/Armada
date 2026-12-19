@@ -733,8 +733,7 @@ Every REST error is an `ApiErrorResponse` with a stable `Error` code that matche
 
 | Error Code | HTTP Status | When Used |
 |---|---|---|
-| `BadRequest` | 400 | Invalid input, missing required fields, invalid state transition |
-| `DeserializationError` | 400 | Request body could not be parsed as JSON or does not match the expected type |
+| `BadRequest` | 400 | Invalid input, missing required fields, invalid state transition. A body that is not JSON has `Data.Code` `MalformedJson`, and a value of the wrong type `InvalidJsonValue` with its `Field` |
 | `NotAuthorized` | 401 | Missing, invalid, or expired credentials |
 | `Forbidden` | 403 | Authenticated, but the caller's role does not allow the operation on a resource it can see |
 | `NotFound` | 404 | No such route or entity, or the entity belongs to another tenant (or, for user-scoped records, another user) |

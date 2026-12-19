@@ -353,8 +353,8 @@ armada blackbox gaps [--vessel vsl_...] [--resolution Open] [--phase Landing] [-
                      [--max-results N] [--skip N | --continuation-token T] [--json]
 armada blackbox backfill [--since 30d] [--max N]
 armada blackbox export-fixture <entryId> [--name] [-o dir]
-armada mission failure <id>        (alias of blackbox show for a mission)
-armada voyage failure <id>         (alias of blackbox show for a voyage)
+armada mission failure <id>        # alias of blackbox show for a mission
+armada voyage failure <id>        # alias of blackbox show for a voyage
 ```
 
 The prevention and forensics commands (`timeline`, `diff`, `nearby`, `recovery-stats`, `cascade`, `vessel
@@ -591,10 +591,10 @@ The full `blackBox.storage` block with its defaults (the Admiral writes every pr
   "maxEntryBytes": 8388608,
   "fallbackToDatabase": true,
   "disk": { "directory": null },
-  "s3": { "endpoint": null, "region": "us-east-1", "bucket": null, "accessKey": null, "secretKey": null, "usePathStyle": true, "useSsl": true },
-  "azureBlob": { "accountName": null, "container": null, "accessKey": null, "connectionString": null, "endpoint": null },
+  "s3": { "endpoint": null, "region": "us-east-1", "bucket": null, "accessKeySecret": null, "secretKeySecret": null, "usePathStyle": true, "useSsl": true },
+  "azureBlob": { "accountName": null, "container": null, "accessKeySecret": null, "connectionStringSecret": null, "endpoint": null },
   "googleCloud": { "projectId": null, "bucket": null, "credentialsPath": null, "endpoint": null },
-  "cifs": { "hostname": null, "share": null, "domain": null, "username": null, "password": null, "port": 445, "preferEncryption": true },
+  "cifs": { "hostname": null, "share": null, "domain": null, "username": null, "passwordSecret": null, "port": 445, "preferEncryption": true },
   "nfs": { "hostname": null, "exportPath": null, "version": 3, "port": null, "mountPort": null, "userId": 0, "groupId": 0 }
 }
 ```
@@ -607,6 +607,10 @@ The full `blackBox.storage` block with its defaults (the Admiral writes every pr
 | `maxEvidenceObjectBytes` | 1048576 (1 MB) | 64 KB to 16 MB | Cap per evidence object (head and tail kept) |
 | `maxEntryBytes` | 8388608 (8 MB) | 1 MB to 64 MB | Cap per entry |
 | `fallbackToDatabase` | true | | Write to the database when the external target fails |
+
+A setting whose name ends in `Secret` holds the name of a secret in the vault, never the value. Store the value first, with
+`armada secret add` or under Settings, and put its name here. A plain `accessKey` of 1.x is moved into the vault at the first start
+([UPGRADING.md](UPGRADING.md#secrets-leave-settingsjson)).
 
 Out-of-range numbers are clamped. `PUT /api/v1/settings` validates `blackBox.storage` before applying anything and
 answers 400 "Invalid black box storage settings: ..." with every error, each naming the setting and never a secret.
@@ -630,7 +634,7 @@ AWS S3 (no `endpoint`; without keys the AWS SDK's default credential chain is us
 ```json
 "storage": {
   "target": "S3",
-  "s3": { "endpoint": null, "region": "us-west-2", "bucket": "acme-armada-blackbox", "accessKey": "AKIA...", "secretKey": "...", "usePathStyle": true, "useSsl": true }
+  "s3": { "endpoint": null, "region": "us-west-2", "bucket": "acme-armada-blackbox", "accessKeySecret": "blackbox-s3-access-key", "secretKeySecret": "blackbox-s3-secret-key", "usePathStyle": true, "useSsl": true }
 }
 ```
 
@@ -639,7 +643,7 @@ Less3 or MinIO (a custom endpoint needs both keys; its scheme must agree with `u
 ```json
 "storage": {
   "target": "S3",
-  "s3": { "endpoint": "http://less3.internal:8000", "region": "us-west-1", "bucket": "armada", "accessKey": "default", "secretKey": "default", "usePathStyle": true, "useSsl": false }
+  "s3": { "endpoint": "http://less3.internal:8000", "region": "us-west-1", "bucket": "armada", "accessKeySecret": "less3-access-key", "secretKeySecret": "less3-secret-key", "usePathStyle": true, "useSsl": false }
 }
 ```
 
@@ -653,7 +657,7 @@ Account name and key:
 ```json
 "storage": {
   "target": "AzureBlob",
-  "azureBlob": { "accountName": "acmearmada", "container": "blackbox", "accessKey": "base64key==", "connectionString": null, "endpoint": null }
+  "azureBlob": { "accountName": "acmearmada", "container": "blackbox", "accessKeySecret": "blackbox-azure-access-key", "connectionStringSecret": null, "endpoint": null }
 }
 ```
 
@@ -662,7 +666,7 @@ Or a connection string (AccountName and AccountKey, optional BlobEndpoint, for e
 ```json
 "storage": {
   "target": "AzureBlob",
-  "azureBlob": { "container": "blackbox", "connectionString": "DefaultEndpointsProtocol=https;AccountName=acmearmada;AccountKey=base64key==;EndpointSuffix=core.windows.net" }
+  "azureBlob": { "container": "blackbox", "connectionStringSecret": "blackbox-azure-connection-string" }
 }
 ```
 
@@ -684,7 +688,7 @@ The service account JSON file must exist when the settings are saved. `endpoint`
 ```json
 "storage": {
   "target": "Cifs",
-  "cifs": { "hostname": "nas.internal", "share": "armada", "domain": "ACME", "username": "svc-armada", "password": "...", "port": 445, "preferEncryption": true }
+  "cifs": { "hostname": "nas.internal", "share": "armada", "domain": "ACME", "username": "svc-armada", "passwordSecret": "blackbox-cifs-password", "port": 445, "preferEncryption": true }
 }
 ```
 
@@ -710,9 +714,10 @@ is optional.
 - **Fallback.** When an external write fails and `fallbackToDatabase` is true, the entry is written to the database
   instead and `blackbox.storage_fallback` is emitted. With fallback off, the index row and `record.json` still go to the
   database (capture is never lost) and the other objects are marked missing (`ObjectMissing`).
-- **Secrets** (`s3.accessKey`, `s3.secretKey`, `azureBlob.accessKey`, `azureBlob.connectionString`,
-  `googleCloud.credentialsPath`, `cifs.password`) are masked as `********` in `GET /api/v1/settings`, kept when written
-  back masked, never logged, and registered with the redactor so they never reach an entry.
+- **Secrets** are in the vault, and the settings hold their names (`s3.accessKeySecret`, `s3.secretKeySecret`,
+  `azureBlob.accessKeySecret`, `azureBlob.connectionStringSecret`, `cifs.passwordSecret`). `googleCloud.credentialsPath` is masked as
+  `********` in `GET /api/v1/settings` and kept when written back masked. None of them is logged, and the redactor keeps their
+  values out of every entry.
 - **Harbor split mode.** Evidence that lives on a Harbor is read over the Harbor link during enrichment, but objects
   are always written by the Admiral to the Admiral's target. See [HARBOR.md](HARBOR.md).
 - **Storage inventory.** `GET /api/v1/storage` reports black box bytes per target as a `BlackBox` location.

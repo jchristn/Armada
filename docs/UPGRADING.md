@@ -34,6 +34,61 @@ then replace the binaries the way you installed them. The new Admiral migrates t
 Use the update script that matches how you installed; they are not interchangeable (for example `update.bat`
 updates the global-tool install and does not touch the `ArmadaAdmiral` startup entry).
 
+### Runbooks for 2.0.0
+
+Each runbook is the whole order of steps for one kind of installation. The sections after it explain each step. In all of them,
+let running missions finish first, and keep the backup until you are sure that you will not go back.
+
+#### One machine
+
+1. Install the 2.0.0 CLI and see what the upgrade would do: `armada doctor --upgrade-check`. Fix what it calls a stop.
+2. Stop the Admiral, every `armada mcp stdio` process and the Harbor app on this machine.
+3. On PostgreSQL, take a `pg_dump` and confirm it ([how](#the-database-upgrade-to-20)). On SQLite the Admiral takes the backup.
+4. Update with the script or the package that you installed with ([which one](#upgrading-an-install)), and start the Admiral.
+5. `armada login`. Use `armada login --code` when the password was still `password`.
+6. `armada mcp install`, and a new token for each script ([how](#scripts-that-sent-x-api-key)).
+7. `armada doctor`. It names what is left over: old keys, old copies of `settings.json`, captains that need a login.
+8. Update VS Code, the mobile app and, if you use one, the Harbor app on this machine, and pair it.
+
+#### Docker Compose
+
+1. Copy `docker/armada/db` and `docker/armada/armada.json` to a safe place while the stack is stopped.
+2. `git pull`. Merge your own changes into the new `docker/armada/compose.yaml`: 2.0.0 adds the volume `admiral-data` and the
+   secret `armada-master-key`, and both are needed.
+3. Set `ARMADA_INITIAL_ADMIN_PASSWORD`. Compose does not start without it. An existing password other than `password` stays.
+4. `docker/update.sh`. It makes the master key when there is none. Copy `docker/armada/secrets/master.key` to a place apart from
+   the database.
+5. Read `docker compose -f docker/armada/compose.yaml logs armada-server`. The Admiral logs the upgrade check before it migrates
+   and one line about the result after. On PostgreSQL it stops there until you confirm the dump. Add
+   `ARMADA_CONFIRM_BACKUP_FOR_SCHEMA_VERSION` with the number from the log to `environment`, and start it again.
+6. Sign in, and make new tokens for what used `default` or the API key.
+
+`armada doctor --upgrade-check` cannot read this installation, because the paths in `armada.json` are those of the container.
+
+#### Kubernetes with seeded settings
+
+1. Back up (`k3s/backup.sh`, or the commands in [KUBERNETES.md](KUBERNETES.md#backups)).
+2. Add the Secret `armada-admiral-master-key` from `secrets.example.yaml`, and apply it before anything else. Keep a copy of the key.
+3. Change `settings.json` of your overlay. With `ARMADA_SETTINGS_SEED_MODE=Always` the file is written again at every start, so what
+   the Admiral moves in it is lost and moved again each time. Use the new names
+   ([list](#settings-that-moved-or-changed)), replace each plain secret with its `Secret` form, remove `apiKey`, and add the
+   sections `a2a` and `vault` of `k8s/admiral/settings.json`.
+4. On PostgreSQL, take a `pg_dump` and set `ARMADA_CONFIRM_BACKUP_FOR_SCHEMA_VERSION` on the Admiral's container.
+5. Change the image tags and apply. On k3s, `k3s/upgrade.sh v2.0.0` does this and waits.
+6. Read the log of the pod `armada-admiral-0` for the result. The upgrade report on the What Changed page names the keys that are
+   still in your template.
+7. Give the onboarding service a new token of the kind `provisioning`, and pair each Harbor again.
+
+#### An Admiral with Harbors on other computers
+
+1. Follow the runbook of the Admiral's own installation, up to its first sign-in. Missions that need a Harbor wait from now on.
+2. On each computer, quit the Harbor app, install Harbor 2.0.0 and start it.
+3. In **Settings** > **General**, choose **Pair This Harbor...**. The old access key, a personal token or the API key, is refused.
+4. The window says **Connected**. When it says **Refused**, the reason is under it ([what each means](HARBOR.md#refused-links)).
+5. Check that the waiting missions start.
+
+A computer that you update later does no harm: it takes no work until then.
+
 ### Changes to act on when coming to 2.0.0
 
 Update the VS Code extension together with the Admiral: 2.0.0 reports client contract 2.0, and an extension refuses an
@@ -132,7 +187,9 @@ the tokens and keys of the old version in the clear, so delete it yourself once 
 #### Removed in 2.0.0
 
 These were already deprecated or ignored in 1.x. The upgrade moves the one value that matters, the Mux option. The two
-renames, persona to employee and escalation to tier-up, and the end of page numbers have their own sections below.
+renames, persona to employee and escalation to tier-up, and the end of page numbers have their own sections below. The table
+explains the removals that need a decision. [REMOVED_IN_2.0.md](REMOVED_IN_2.0.md) lists every removed route, field, tool, command,
+event, setting and SDK member with its replacement: search it for the names that your scripts use.
 
 | Removed | What to use | What an old caller sees |
 |---|---|---|
@@ -163,6 +220,35 @@ renames, persona to employee and escalation to tier-up, and the end of page numb
 A Mux captain whose options name a config directory gets a runtime login for it during the upgrade. A captain that already
 has a login with a directory keeps that login.
 
+#### Settings that moved or changed
+
+The first start of 2.0.0 renames these keys in `settings.json` and keeps the old file beside it as `settings.json.before-2.0-<time>`.
+Values stay as they were. Change them yourself only where something writes the file again at every start: a template, a ConfigMap,
+a configuration tool. A key that is there under both names keeps the value of the new one.
+
+| In 1.x | In 2.0 |
+|---|---|
+| `ask.*` | `executives.*`, with the same names below it |
+| `ask.captainAutoApprove` | Nothing. When it was on, `permissions.turnDefaultPolicy` becomes `Bypass` |
+| `permissions.askDefaultPolicy`, `permissions.promptTimeoutSeconds` | `permissions.turnDefaultPolicy`, `permissions.promptParkSeconds` |
+| `maxEscalations`, `escalateOnOpenEndpointBreaker` | `maxTierUps`, `tierUpOnOpenEndpointBreaker` |
+| `stageOverrunAction` with the value `RerouteThenEscalate` | `RerouteThenTierUp` |
+| `retention.askThreadArchiveAfterDays`, `retention.askThreadDeleteAfterDays` | `retention.conversationArchiveAfterDays`, `retention.conversationDeleteAfterDays` |
+| `AskProposal` and `MissionEscalated` in `push.categories` | `Proposal` and `MissionTieredUp` |
+| `persona` and `escalationsInARow` in `modelAlerts.thresholds` | `employee` and `tierUpsInARow` |
+| `gitHubToken`, `push.expoAccessToken`, `remoteControl.password`, `remoteControl.enrollmentToken`, the keys of `blackBox.storage` | The same names with `Secret` added ([below](#secrets-leave-settingsjson)) |
+
+These behave differently although nobody changed a setting:
+
+| What | In 1.x | In 2.0 |
+|---|---|---|
+| MCP calls from the Admiral's machine without a credential | Served (`mcp.allowUnauthenticatedLoopback` was on) | Refused, with no setting that brings it back |
+| A captain's own configuration | Read, unless `isolateCaptainLaunch` was on | Never read: every launch is isolated |
+| A CLI permission prompt that nobody answers | Denied after 600 seconds (`permissions.timeoutDecision`) | The run is parked after 600 seconds, and goes on when somebody answers |
+| A proposal that nobody answers | Expired after 60 minutes | Waits |
+| `planningSessionInactivityTimeoutMinutes`, `planningSessionAbandonmentTimeoutMinutes`, `planningSessionRetentionDays` | Ended and deleted planning sessions | Ignored. A conversation holds no captain; `conversations.readingDockIdleMinutes` frees its checkout, and the retention of conversations deletes it |
+| Limits on loops (`guards.*`) | None | On. See [GUARDS.md](GUARDS.md) |
+
 #### Secrets leave settings.json
 
 At its first start the Admiral writes each secret of `settings.json` into the vault, reads it back, and only then writes
@@ -176,7 +262,7 @@ file cannot be written, the value stays where it is, the Admiral works with it, 
   mounts: create it in the default tenant and put its name in the setting.
 - A `settings.json` that is written from a template at every start brings a plain value back each time, and the Admiral moves it
   each time. Put the `Secret` form in the template instead.
-- Copies of the old file still hold the values: `settings.json.bak-*`, `settings.json.v1` and your own backups. `armada doctor`
+- Copies of the old file still hold the values: `settings.json.before-2.0-*`, `settings.json.bak-*`, `settings.json.v1` and your own backups. `armada doctor`
   lists the ones beside it. Delete them, and replace the values if others could read them.
 - The password of the PostgreSQL connection stays in the settings, because the vault is in that database.
 
@@ -333,6 +419,32 @@ What else changes:
 | Field `DefaultCredentialsInUse` of `GET /api/v1/whoami` | Nothing: there are no default credentials | The field is absent |
 | Security scheme `ApiKey` in the OpenAPI document | `Bearer` or `Session` | A generated client has no API key parameter |
 | Setting `sessionTokenEncryptionKey` | Nothing: a session is a row in the database | The key is ignored, and old sessions end |
+
+#### Scripts that sent X-Api-Key
+
+A script that read `apiKey` from `settings.json`, or sent `X-Api-Key`, gets `401` from 2.0.0. Change each one like this:
+
+1. Sign in as the person the script works for, and make a token with a name that says what uses it:
+
+   ```bash
+   armada login
+   armada token create --name nightly-report
+   ```
+
+2. Keep the token where the script's other secrets are, and give it to the script as a variable. Do not write it into the script.
+3. Replace the header. The rest of the request stays, unless [REMOVED_IN_2.0.md](REMOVED_IN_2.0.md) names its route:
+
+   ```bash
+   # 1.x
+   curl -H "X-Api-Key: $ARMADA_API_KEY" http://localhost:7890/api/v1/status
+   # 2.0
+   curl -H "Authorization: Bearer $ARMADA_TOKEN" http://localhost:7890/api/v1/status
+   ```
+
+   A script that runs `armada` needs no header: the CLI reads `ARMADA_TOKEN`.
+4. Run it once by hand. `403` with the code `PersonOnly` means that the script does something that a token may not do
+   ([below](#some-acts-need-a-person)). A list that comes back empty or short means that the records belong to another tenant or
+   person: the API key saw every tenant, and a token sees what its person sees.
 
 #### Some acts need a person
 

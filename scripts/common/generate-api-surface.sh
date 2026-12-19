@@ -2,7 +2,7 @@
 # =====================================================================
 # generate-api-surface.sh -- regenerate the public API surface
 # (V1 readiness W2.1): docs/api-surface-2.0.json (read by the E2E.ApiContract
-# test), docs/API_SURFACE_2.0.md (the human-readable view), docs/ERRORS.md,
+# test), docs/API_SURFACE_2.0.md (the human-readable view), docs/ERRORS.md, docs/REMOVED_IN_2.0.md,
 # docs/CLI_REFERENCE.md, and the lists between the markers in docs/REST_API.md,
 # docs/MCP_API.md, docs/WEBSOCKET_API.md and docs/INSIGHTS.md.
 #
