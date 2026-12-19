@@ -1207,6 +1207,13 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Only WorkProduced or LandingFailed missions can retry landing (current: " + mission.Status + ")" };
                 }
 
+                string? waits = await new HeldLandingTree(_database).FindRefusalAsync(mission).ConfigureAwait(false);
+                if (waits != null)
+                {
+                    req.Http.Response.StatusCode = 409;
+                    return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = waits };
+                }
+
                 // Whoever may call this may land the work, so the call also allows a landing that is held.
                 await HeldLandings.ReleaseAsync(_database, ctx, mission).ConfigureAwait(false);
                 bool success = await _landingService.RetryLandingAsync(id, ctx.TenantId).ConfigureAwait(false);
@@ -1263,7 +1270,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Missions")
                 .WithSummary("Retry landing for a mission")
-                .WithDescription("Rebases the mission branch onto the current target and lands it. Only available for WorkProduced or LandingFailed missions. A landing that is held (LandingHeld) because the employee that asked for the work may not land it is allowed by this call.")
+                .WithDescription("Rebases the mission branch onto the current target and lands it. Only available for WorkProduced or LandingFailed missions. A landing that is held (LandingHeld) because the employee that asked for the work may not land it is allowed by this call. Work that builds on a mission whose held landing has not happened is refused (409) until that one has landed.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<MissionLandingResult>("Landing result"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
