@@ -2,6 +2,7 @@ namespace Armada.Helm.Commands
 {
     using System;
     using System.ComponentModel;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Models;
@@ -29,11 +30,12 @@ namespace Armada.Helm.Commands
             if (ListNotes.WroteEmpty(page?.Objects.Count ?? 0, filtered ? "No standing order matches." : "No standing orders.", filtered ? "Leave out --status and --employee to see all." : "Create one with: armada order create --employee <name> --objective \"<text>\"")) return 0;
 
             Table table = new Table();
-            foreach (string column in new[] { "ID", "Employee", "State", "Schedule", "Next due (UTC)", "Last", "Title" }) table.AddColumn(column);
-            foreach (StandingOrder order in page!.Objects)
+            table.AddColumn(ListNotes.NamedColumn("Order", page!.Objects.Select(o => o.Id)));
+            foreach (string column in new[] { "Employee", "State", "Schedule", "Next due", "Last" }) table.AddColumn(column);
+            foreach (StandingOrder order in page.Objects)
             {
-                table.AddRow(Markup.Escape(order.Id), Markup.Escape(order.EmployeeName ?? order.EmployeeId), order.State + (order.IsHeld ? " (held)" : ""), Markup.Escape(OrderText.Schedule(order)),
-                    order.NextDueUtc?.ToString("yyyy-MM-dd HH:mm") ?? "", order.LastOutcome?.ToString() ?? "", Markup.Escape(order.Definition.Title));
+                table.AddRow(ListNotes.Named(order.Definition.Title, order.Id), Markup.Escape(order.EmployeeName ?? order.EmployeeId), order.State + (order.IsHeld ? " (held)" : ""), Markup.Escape(OrderText.Schedule(order)),
+                    ListNotes.When(order.NextDueUtc), order.LastOutcome?.ToString() ?? "");
             }
 
             AnsiConsole.Write(table);

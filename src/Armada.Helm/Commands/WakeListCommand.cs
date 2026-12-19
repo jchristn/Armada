@@ -1,9 +1,12 @@
 namespace Armada.Helm.Commands
 {
     using System;
+    using System.Collections.Generic;
     using System.ComponentModel;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Spectre.Console;
@@ -32,11 +35,13 @@ namespace Armada.Helm.Commands
             if (ListNotes.WroteEmpty(page?.Objects.Count ?? 0, filtered ? "No wake matches." : "No wakes.", filtered ? "Leave out the filters to see all." : "A standing order wakes when it is due. Wake one now with: armada order wake <order>")) return 0;
 
             Table table = new Table();
-            foreach (string column in new[] { "ID", "Order", "Source", "State", "Outcome", "Due (UTC)", "Summary" }) table.AddColumn(column);
-            foreach (Wake wake in page!.Objects)
+            table.AddColumn(ListNotes.NamedColumn("Due", page!.Objects.Select(w => w.Id)));
+            foreach (string column in new[] { "Order", "Source", "Outcome", "Summary" }) table.AddColumn(column);
+            Dictionary<string, string> titles = await TitlesAsync().ConfigureAwait(false);
+            foreach (Wake wake in page.Objects)
             {
-                table.AddRow(Markup.Escape(wake.Id), Markup.Escape(wake.StandingOrderId), wake.Source.ToString(), wake.State.ToString(), wake.Outcome?.ToString() ?? "",
-                    wake.DueUtc.ToString("yyyy-MM-dd HH:mm"), Markup.Escape(Cut(wake.Summary)));
+                table.AddRow(ListNotes.Named(ListNotes.When(wake.DueUtc), wake.Id), Markup.Escape(ListNotes.Line(TitleOf(titles, wake.StandingOrderId), 40)), wake.Source.ToString(),
+                    wake.Outcome?.ToString() ?? wake.State.ToString(), Markup.Escape(ListNotes.Line(wake.Summary)));
             }
 
             AnsiConsole.Write(table);
@@ -54,9 +59,11 @@ namespace Armada.Helm.Commands
             }
 
             if (wake == null) return 1;
-            AnsiConsole.MarkupLine("[bold]" + Markup.Escape(wake.Id) + "[/] of " + Markup.Escape(wake.StandingOrderId) + ": " + wake.Source + ", " + wake.State + (wake.Outcome.HasValue ? " " + wake.Outcome : ""));
-            AnsiConsole.MarkupLine("  Due " + wake.DueUtc.ToString("yyyy-MM-dd HH:mm:ss") + (wake.StartedUtc.HasValue ? ", started " + wake.StartedUtc.Value.ToString("yyyy-MM-dd HH:mm:ss") : "")
-                + (wake.EndedUtc.HasValue ? ", ended " + wake.EndedUtc.Value.ToString("yyyy-MM-dd HH:mm:ss") : "") + ", attempt " + wake.Attempt);
+            AnsiConsole.MarkupLine("[bold]" + Markup.Escape(wake.Id) + "[/] of " + Markup.Escape(TitleOf(await TitlesAsync().ConfigureAwait(false), wake.StandingOrderId)) + ": " + wake.Source + ", " + wake.State + (wake.Outcome.HasValue ? " " + wake.Outcome : ""));
+            AnsiConsole.MarkupLine("  Due " + ListNotes.When(wake.DueUtc) + (wake.StartedUtc.HasValue ? ", started " + ListNotes.When(wake.StartedUtc) : "")
+                + (wake.EndedUtc.HasValue ? ", ended " + ListNotes.When(wake.EndedUtc) : "") + ", attempt " + wake.Attempt);
+            if (wake.IntervalMinutes.HasValue) AnsiConsole.MarkupLine("  It had waited " + OrderText.Interval(wake.IntervalMinutes.Value));
+            if (!String.IsNullOrWhiteSpace(wake.Note)) AnsiConsole.MarkupLine("  Told: " + Markup.Escape(wake.Note));
             if (wake.TurnId != null) AnsiConsole.MarkupLine("  Turn " + Markup.Escape(wake.TurnId));
             if (wake.VoyageId != null) AnsiConsole.MarkupLine("  Voyage " + Markup.Escape(wake.VoyageId));
             if (wake.Condition != null) AnsiConsole.MarkupLine("  Condition: " + Markup.Escape(wake.Condition));
@@ -64,10 +71,23 @@ namespace Armada.Helm.Commands
             return 0;
         }
 
-        private static string Cut(string? text)
+        // Order titles by ID; without them the IDs are shown.
+        private async Task<Dictionary<string, string>> TitlesAsync()
         {
-            if (String.IsNullOrEmpty(text)) return "";
-            return text.Length <= 60 ? text : text.Substring(0, 57) + "...";
+            try
+            {
+                List<StandingOrder>? orders = await EnumerateAllAsync<StandingOrder>("/api/v1/standing-orders/enumerate").ConfigureAwait(false);
+                return (orders ?? new List<StandingOrder>()).GroupBy(o => o.Id).ToDictionary(g => g.Key, g => g.First().Definition.Title, StringComparer.Ordinal);
+            }
+            catch (ArmadaApiException)
+            {
+                return new Dictionary<string, string>();
+            }
+        }
+
+        private static string TitleOf(Dictionary<string, string> titles, string orderId)
+        {
+            return titles.TryGetValue(orderId, out string? title) && !String.IsNullOrWhiteSpace(title) ? title : orderId;
         }
     }
 }

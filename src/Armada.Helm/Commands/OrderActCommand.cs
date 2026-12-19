@@ -41,7 +41,7 @@ namespace Armada.Helm.Commands
             }
 
             if (order == null) return 1;
-            AnsiConsole.MarkupLine("[green]" + Markup.Escape(order.Id) + "[/] is " + order.State + (order.NextDueUtc.HasValue ? ", next due " + order.NextDueUtc.Value.ToString("yyyy-MM-dd HH:mm") + " UTC" : ""));
+            AnsiConsole.MarkupLine("[green]" + Markup.Escape(order.Id) + "[/] is " + order.State + (order.NextDueUtc.HasValue ? ", next due " + ListNotes.When(order.NextDueUtc) : ""));
             return 0;
         }
     }

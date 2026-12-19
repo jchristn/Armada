@@ -43,6 +43,7 @@ namespace Armada.Tui.Screens.Organization
         #region Private-Members
 
         private StandingOrder? _Order = null;
+        private string? _Employee = null;
         private string? _Vessel = null;
         private string? _Pipeline = null;
         private IDisposable? _Changes = null;
@@ -125,6 +126,7 @@ namespace Armada.Tui.Screens.Organization
             try
             {
                 _Order = String.IsNullOrEmpty(entity.StandingOrderId) ? null : (await Context.Client.StandingOrders.GetAsync(entity.StandingOrderId, token).ConfigureAwait(false))?.Order;
+                _Employee = (await Context.Client.Employees.GetAsync(entity.EmployeeId, token).ConfigureAwait(false))?.Name;
                 string? vesselId = entity.Kind == TriggerKindEnum.Event && String.IsNullOrEmpty(entity.VesselId) ? entity.Filter : entity.VesselId;
                 _Vessel = String.IsNullOrEmpty(vesselId) ? null : (await Context.Client.Vessels.GetAsync(vesselId, token).ConfigureAwait(false))?.Name;
                 _Pipeline = String.IsNullOrEmpty(entity.PipelineId) ? null : (await EntityLookups.PipelinesAsync(Context.Client, token).ConfigureAwait(false)).Find(p => p.Id == entity.PipelineId)?.Name;
@@ -182,7 +184,7 @@ namespace Armada.Tui.Screens.Organization
             if (!String.IsNullOrEmpty(trigger.StandingOrderId)) Overview.Link("Standing order", _Order?.Definition.Title ?? trigger.StandingOrderId, () => Context.Navigate(TabLinks.StandingOrder(trigger.StandingOrderId)));
             if (!String.IsNullOrEmpty(trigger.PipelineId)) Overview.Row("Pipeline", _Pipeline ?? trigger.PipelineId);
             if (!String.IsNullOrEmpty(trigger.VesselId)) Overview.Link("Vessel", _Vessel ?? trigger.VesselId, () => Context.Navigate("/vessels/" + Uri.EscapeDataString(trigger.VesselId)));
-            Overview.Link("As", Context.Names.Employee(trigger.EmployeeId) ?? trigger.EmployeeId, () => Context.Navigate("/employees/" + Uri.EscapeDataString(trigger.EmployeeId)));
+            Overview.Link("As", _Employee ?? Context.Names.Employee(trigger.EmployeeId) ?? trigger.EmployeeId, () => Context.Navigate("/employees/" + Uri.EscapeDataString(trigger.EmployeeId)));
             Overview.Row("May do without asking", TriggerText.May(Context.Loc, trigger.AuthorityKinds));
             if (trigger.LabelMappings.Count > 0) Overview.Row("Labels", TriggerText.Labels(trigger.LabelMappings));
             Overview.Row("Deliveries a minute", Context.Loc.FormatNumber(trigger.RatePerMinute));

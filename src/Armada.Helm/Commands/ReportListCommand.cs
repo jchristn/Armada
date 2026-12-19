@@ -3,12 +3,13 @@ namespace Armada.Helm.Commands
     using System;
     using System.Collections.Generic;
     using System.ComponentModel;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
-    using Spectre.Console;
-    using Spectre.Console.Cli;
     using Armada.Core.Models;
     using Armada.Helm.Rendering;
+    using Spectre.Console;
+    using Spectre.Console.Cli;
 
     /// <summary>
     /// List the reports and briefs the caller may read, newest first.
@@ -27,17 +28,19 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            if (ListNotes.WroteEmpty(page?.Objects.Count ?? 0, "No reports.", "Employees file them with their work; a root executive files a brief.")) return 0;
+            bool filtered = settings.Employee != null || settings.Below != null || settings.Kind != null || settings.Health != null;
+            if (ListNotes.WroteEmpty(page?.Objects.Count ?? 0, filtered ? "No report matches." : "No reports.", filtered ? "Leave out the filters to see all." : "Employees file them with their work; a root executive files a brief.")) return 0;
             Table table = TableRenderer.CreateTable("Reports (" + (page?.TotalRecords ?? 0) + ")", null);
-            foreach (string column in new[] { "Filed", "Kind", "Health", "By", "Title", "Id" }) table.AddColumn(column);
-            foreach (Report report in page?.Objects ?? new List<Report>())
+            table.AddColumn(ListNotes.NamedColumn("Report", page!.Objects.Select(r => r.Id)));
+            foreach (string column in new[] { "Kind", "Health", "By", "Filed" }) table.AddColumn(column);
+            foreach (Report report in page.Objects)
             {
-                table.AddRow(report.CreatedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"), report.Kind.ToString(), report.Health.ToString(),
-                    Markup.Escape(report.EmployeeName ?? report.EmployeeId), Markup.Escape(report.Title), Markup.Escape(report.Id));
+                table.AddRow(ListNotes.Named(report.Title, report.Id), report.Kind.ToString(), report.Health.ToString(),
+                    Markup.Escape(report.EmployeeName ?? report.EmployeeId), ListNotes.When(report.CreatedUtc));
             }
 
             AnsiConsole.Write(table);
-            ListNotes.WriteRest(page!, "--max");
+            ListNotes.WriteRest(page, "--max");
             return 0;
         }
     }

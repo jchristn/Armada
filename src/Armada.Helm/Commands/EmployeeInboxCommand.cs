@@ -2,12 +2,13 @@ namespace Armada.Helm.Commands
 {
     using System;
     using System.ComponentModel;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
-    using Spectre.Console;
-    using Spectre.Console.Cli;
     using Armada.Core.Models;
     using Armada.Helm.Rendering;
+    using Spectre.Console;
+    using Spectre.Console.Cli;
 
     /// <summary>
     /// Show an employee's inbox: what was filed for it, newest first.
@@ -29,16 +30,15 @@ namespace Armada.Helm.Commands
 
             if (ListNotes.WroteEmpty(page?.Objects.Count ?? 0, "Nothing in the inbox of " + settings.Name + ".", settings.State == null && settings.Kind == null ? "" : "Leave out the filters to see all.")) return 0;
             Table table = TableRenderer.CreateTable("Inbox of " + Markup.Escape(settings.Name) + " (" + (page?.TotalRecords ?? 0) + ")", null);
-            foreach (string column in new[] { "Kind", "Urgency", "State", "Filed", "Body", "Id" }) table.AddColumn(column);
-            foreach (EmployeeInboxItem item in page?.Objects ?? new System.Collections.Generic.List<EmployeeInboxItem>())
+            table.AddColumn(ListNotes.NamedColumn("Filed", page!.Objects.Select(i => i.Id)));
+            foreach (string column in new[] { "Kind", "Urgency", "State", "Body" }) table.AddColumn(column);
+            foreach (EmployeeInboxItem item in page.Objects)
             {
-                string full = item.Body ?? String.Empty;
-                string text = full.Length > 80 ? full.Substring(0, 77) + "..." : full;
-                table.AddRow(item.Kind.ToString(), item.Urgency.ToString(), item.State.ToString(), item.CreatedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"), Markup.Escape(text.Replace('\n', ' ')), Markup.Escape(item.Id));
+                table.AddRow(ListNotes.Named(ListNotes.When(item.CreatedUtc), item.Id), item.Kind.ToString(), item.Urgency.ToString(), item.State.ToString(), Markup.Escape(ListNotes.Line(item.Body)));
             }
 
             AnsiConsole.Write(table);
-            ListNotes.WriteRest(page!, "--max");
+            ListNotes.WriteRest(page, "--max");
             return 0;
         }
     }

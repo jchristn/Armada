@@ -2,12 +2,13 @@ namespace Armada.Helm.Commands
 {
     using System.Collections.Generic;
     using System.ComponentModel;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
-    using Spectre.Console;
-    using Spectre.Console.Cli;
     using Armada.Core.Models;
     using Armada.Helm.Rendering;
+    using Spectre.Console;
+    using Spectre.Console.Cli;
 
     /// <summary>
     /// List the tenant's triggers.
@@ -27,11 +28,12 @@ namespace Armada.Helm.Commands
 
             if (ListNotes.WroteEmpty(triggers.Count, "No triggers.", "Create one with: armada trigger create --name <name> --kind Webhook --target Employee --employee <name>")) return 0;
             Table table = TableRenderer.CreateTable("Triggers (" + triggers.Count + ")", null);
-            foreach (string column in new[] { "Name", "Kind", "Starts", "On", "Last fired", "Id" }) table.AddColumn(column);
+            table.AddColumn(ListNotes.NamedColumn("Trigger", triggers.Select(t => t.Id)));
+            foreach (string column in new[] { "Kind", "Starts", "On", "Last fired" }) table.AddColumn(column);
             foreach (Trigger trigger in triggers)
             {
                 string last = trigger.LastFiredUtc == null ? "never" : trigger.LastFiredUtc.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm") + " " + trigger.LastOutcome;
-                table.AddRow(Markup.Escape(trigger.Name), trigger.Kind.ToString(), trigger.TargetKind.ToString(), trigger.Enabled ? "yes" : "no", Markup.Escape(last), Markup.Escape(trigger.Id));
+                table.AddRow(ListNotes.Named(trigger.Name, trigger.Id), trigger.Kind.ToString(), trigger.TargetKind.ToString(), trigger.Enabled ? "yes" : "no", Markup.Escape(last));
             }
 
             AnsiConsole.Write(table);
