@@ -652,7 +652,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("/server?tab=cli-permissions&request=" + pending.Id, adminItem.Href);
                 InboxItem ownerItem = (await InboxTestPages.AllAsync(inbox, owner).ConfigureAwait(false)).Single(i => i.Kind == InboxItemKinds.CliPermission);
                 AssertFalse(ownerItem.CliPermission!.CanDecide, "owner sees it but cannot decide");
-                AssertEqual("/ask/" + thread.Id, ownerItem.Href);
+                AssertEqual("/conversations/" + thread.Id, ownerItem.Href);
                 AssertFalse((await InboxTestPages.AllAsync(inbox, AskTestHarness.User("usr_cpq10", false)).ConfigureAwait(false)).Any(i => i.Kind == InboxItemKinds.CliPermission), "other users do not see it");
 
                 await svc.DecideAsync(admin, pending.Id, new CliPermissionDecisionRequest { Decision = CliPermissionDecisionEnum.Deny }).ConfigureAwait(false);

@@ -487,7 +487,22 @@ namespace Armada.Server.Routes
             bool apiKey = ctx != null && !string.IsNullOrEmpty(ctx.Request.Headers.Get(RemovedApiKeyHeader)) && !PresentsGuessableCredential(ctx);
             return apiKey
                 ? "Authentication required. The " + RemovedApiKeyHeader + " header was removed in 2.0.0: send a token as Authorization: Bearer <token>, from armada token create."
-                : "Authentication required";
+                : UnauthenticatedMessage(ctx?.Request.Headers.Get("Authorization"), ctx?.Request.Headers.Get("X-Token"));
+        }
+
+        /// <summary>
+        /// The message of a 401: nothing was sent, it was sent in a form that cannot be read, or it is not valid.
+        /// </summary>
+        /// <param name="authorization">The Authorization header, or null.</param>
+        /// <param name="session">The X-Token header, or null.</param>
+        /// <returns>The message.</returns>
+        public static string UnauthenticatedMessage(string? authorization, string? session)
+        {
+            if (String.IsNullOrWhiteSpace(authorization) && String.IsNullOrWhiteSpace(session))
+                return "Authentication required. No credential was sent: send a token as Authorization: Bearer <token>. Make one with armada token create, or sign in with POST /api/v1/authenticate.";
+            if (!String.IsNullOrWhiteSpace(authorization) && !authorization.Trim().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                return "Authentication required. The Authorization header must be Bearer <token>.";
+            return "Authentication required. The credential is not valid: it is mistyped, expired or revoked. Sign in again, or make a new token with armada token create.";
         }
 
         /// <summary>

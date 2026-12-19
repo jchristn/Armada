@@ -15,7 +15,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Settings for deleting a backlog item.
         /// </summary>
-        public sealed class Settings : BaseSettings
+        public sealed class Settings : OutputSettings
         {
             /// <summary>
             /// Gets or sets the backlog item identifier or title.

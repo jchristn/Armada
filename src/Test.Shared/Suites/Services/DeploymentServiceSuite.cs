@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Services
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
@@ -182,6 +183,23 @@ namespace Test.Shared.Suites.Services
                     AssertEqual("Not today.", denied.ApprovalComment);
                     AssertEqual(userId, denied.ApprovedByUserId);
                     AssertTrue(denied.CompletedUtc.HasValue, "Denied deployment should complete immediately.");
+
+                    // Two approvals at once deploy once; one that does not start now waits; one a stop cut off ends.
+                    environment.RequiresApproval = false;
+                    await testDb.Driver.Environments.UpdateAsync(environment).ConfigureAwait(false);
+                    Deployment later = await deployments.CreateAsync(auth, new DeploymentUpsertRequest { VesselId = vessel.Id, WorkflowProfileId = profile.Id, EnvironmentId = environment.Id, Title = "Later", AutoExecute = false }).ConfigureAwait(false);
+                    AssertEqual(DeploymentStatusEnum.PendingApproval, later.Status, "nothing runs it yet");
+                    Task<Deployment> first = deployments.ApproveAsync(auth, later.Id);
+                    Task<Deployment> second = deployments.ApproveAsync(auth, later.Id);
+                    try { await Task.WhenAll(first, second).ConfigureAwait(false); }
+                    catch (InvalidOperationException) { }
+                    AssertEqual(1, new[] { first, second }.Count(t => t.IsCompletedSuccessfully), "one approval took it");
+                    Deployment cut = (await testDb.Driver.Deployments.ReadAsync(later.Id).ConfigureAwait(false))!;
+                    AssertEqual(1, cut.CheckRunIds.Count, "deployed once");
+                    cut.Status = DeploymentStatusEnum.RollingBack;
+                    await testDb.Driver.Deployments.UpdateAsync(cut).ConfigureAwait(false);
+                    await deployments.MonitorRolloutWindowsAsync().ConfigureAwait(false);
+                    AssertEqual(DeploymentStatusEnum.Failed, (await testDb.Driver.Deployments.ReadAsync(later.Id).ConfigureAwait(false))!.Status, "no process rolls it back any more");
                 }
                 finally
                 {

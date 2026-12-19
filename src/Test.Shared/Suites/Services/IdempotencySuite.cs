@@ -58,7 +58,8 @@ namespace Test.Shared.Suites.Services
             }
 
             foreach (string tool in McpToolAuthorizationRegistry.GetDeclaredTools())
-                if (IdempotencyRegistry.ToolNeedsDeclaration(McpToolAuthorizationRegistry.GetOrDefault(tool).Operation)) needed.Add(tool);
+                // Three updates also make a record: a wake, or a revision. Their routes take a key, so the tools do.
+                if (tool is "wake_standing_order" or "retune_employee" or "rollback_employee" || IdempotencyRegistry.ToolNeedsDeclaration(McpToolAuthorizationRegistry.GetOrDefault(tool).Operation)) needed.Add(tool);
 
             List<string> declared = IdempotencyRegistry.GetDeclarations().Select(d => d.Operation).ToList();
             AssertEqual("", String.Join(", ", needed.Except(declared).OrderBy(o => o)), "creating operations without a line in IdempotencyRegistry");

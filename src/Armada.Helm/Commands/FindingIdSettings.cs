@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings of the commands that take one finding.
     /// </summary>
-    public class FindingIdSettings : BaseSettings
+    public class FindingIdSettings : OutputSettings
     {
         /// <summary>
         /// Finding ID.

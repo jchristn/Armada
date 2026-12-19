@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada budget clear</c>.
     /// </summary>
-    public class BudgetClearSettings : BaseSettings
+    public class BudgetClearSettings : OutputSettings
     {
         /// <summary>
         /// Budget ID.

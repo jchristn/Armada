@@ -13,7 +13,7 @@ namespace Armada.Helm.Commands
     using Armada.Helm.Infrastructure;
 
     /// <summary>
-    /// Retry all failed missions in a voyage.
+    /// Retry all failed missions in a voyage: the Admiral restarts each one as it was defined.
     /// </summary>
     [Description("Retry failed missions in a voyage")]
     public class VoyageRetryCommand : BaseCommand<VoyageRetrySettings>
@@ -69,24 +69,18 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
+            // Restarting one mission can bring back others that were cancelled because it failed; those need no restart of their own.
             int retried = 0;
+            HashSet<string> started = new HashSet<string>(StringComparer.Ordinal);
             foreach (Mission m in failed)
             {
-                MissionDispatchResult? result = await CreateMissionAsync(new
-                {
-                    Title = m.Title,
-                    Description = m.Description,
-                    VesselId = m.VesselId,
-                    VoyageId = m.VoyageId,
-                    Priority = m.Priority
-                }).ConfigureAwait(false);
-                Mission? newMission = result?.Mission;
-
-                if (newMission != null)
-                {
-                    AnsiConsole.MarkupLine($"  [green]Retried:[/] {Markup.Escape(m.Title)} -> [dim]{Markup.Escape(newMission.Id)}[/]");
-                    retried++;
-                }
+                if (started.Contains(m.Id)) continue;
+                Mission? restarted = await PostAsync<Mission>($"/api/v1/missions/{Uri.EscapeDataString(m.Id)}/restart", new { }).ConfigureAwait(false);
+                if (restarted == null) continue;
+                started.Add(restarted.Id);
+                started.UnionWith(restarted.RestoredMissionIds ?? new List<string>());
+                AnsiConsole.MarkupLine($"  [green]Restarted:[/] {Markup.Escape(m.Title)} [dim]({Markup.Escape(restarted.Id)})[/]");
+                retried++;
             }
 
             AnsiConsole.MarkupLine($"\n[green]{retried} mission(s) retried.[/] Run [green]armada watch[/] to monitor.");

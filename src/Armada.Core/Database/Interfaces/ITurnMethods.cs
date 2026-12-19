@@ -134,7 +134,7 @@ namespace Armada.Core.Database.Interfaces
         Task MarkToldAsync(string id, string toldByTurnId, CancellationToken token = default);
 
         /// <summary>
-        /// Delete the turns that ended before a time.
+        /// Delete the turns that ended before a time, and the speakers recorded before it whose turn is gone.
         /// </summary>
         /// <param name="beforeUtc">Time (UTC).</param>
         /// <param name="token">Cancellation token.</param>

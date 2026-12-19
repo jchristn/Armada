@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada employee inbox</c>.
     /// </summary>
-    public class EmployeeInboxSettings : OutputSettings
+    public class EmployeeInboxSettings : BaseSettings
     {
         /// <summary>
         /// Employee id or name.
@@ -28,12 +28,5 @@ namespace Armada.Helm.Commands
         [Description("Only items of this kind, for example Escalation or Assignment")]
         [CommandOption("--kind")]
         public string? Kind { get; set; } = null;
-
-        /// <summary>
-        /// Page size.
-        /// </summary>
-        [Description("Items to show, 1 to 1000 (default 50)")]
-        [CommandOption("--max")]
-        public int Max { get; set; } = 50;
     }
 }

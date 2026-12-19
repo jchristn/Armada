@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the mission attempts command.
     /// </summary>
-    public class MissionAttemptsSettings : BaseSettings
+    public class MissionAttemptsSettings : OutputSettings
     {
         /// <summary>
         /// Mission ID (msn_ prefix).

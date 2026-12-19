@@ -196,6 +196,16 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<List<Proposal>> EnumerateApprovedBeforeAsync(DateTime cutoffUtc, CancellationToken token = default)
+        {
+            return await _Sql.QueryAsync("SELECT " + _Columns + " FROM proposals WHERE status = @status AND decided_utc < @cutoff ORDER BY decided_utc ASC, id ASC;", cmd =>
+            {
+                _Sql.Add(cmd, "@status", ProposalStatusEnum.Approved.ToString());
+                _Sql.AddDate(cmd, "@cutoff", cutoffUtc);
+            }, reader => FromReader(reader, false), token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
         public async Task<List<Proposal>> EnumerateLapsedAsync(DateTime nowUtc, CancellationToken token = default)
         {
             return await _Sql.QueryAsync("SELECT " + _Columns + " FROM proposals WHERE status = @status AND expires_utc <= @now ORDER BY expires_utc ASC, id ASC" + _Sql.Page(0, _MaxLapsed) + ";", cmd =>

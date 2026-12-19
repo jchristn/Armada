@@ -149,7 +149,7 @@ namespace Armada.Core.Harbor
         #region Public-Methods
 
         /// <summary>
-        /// A plain-language title, for example "Mission msn_abc" or "Ask turn".
+        /// A plain-language title, for example "Mission msn_abc" or "Conversation turn".
         /// </summary>
         /// <returns>Title.</returns>
         public string Title()
@@ -159,7 +159,7 @@ namespace Armada.Core.Harbor
         }
 
         /// <summary>
-        /// What kind of job this is, without identifiers: "Mission", "Ask turn", "Context build", and so on.
+        /// What kind of job this is, without identifiers: "Mission", "Conversation turn", "Context build", and so on.
         /// </summary>
         /// <returns>Text.</returns>
         public string KindName()
@@ -167,7 +167,7 @@ namespace Armada.Core.Harbor
             switch (Kind)
             {
                 case HarborJobKindEnum.Mission: return "Mission";
-                case HarborJobKindEnum.AskTurn: return "Ask turn";
+                case HarborJobKindEnum.AskTurn: return "Conversation turn";
                 case HarborJobKindEnum.Consult: return "Consult";
                 case HarborJobKindEnum.Wake: return "Wake";
                 case HarborJobKindEnum.ContextBuild: return "Context build";

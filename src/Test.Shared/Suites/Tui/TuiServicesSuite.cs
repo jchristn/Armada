@@ -329,6 +329,7 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual(30000, ArmadaSocket.ReconnectDelayMs(99, 0.5), "clamped attempt");
                 AssertEqual("ws://127.0.0.1:7890/ws", ArmadaSocket.BuildSocketUri("http://127.0.0.1:7890/").ToString(), "ws url");
                 AssertEqual("wss://h.example/ws", ArmadaSocket.BuildSocketUri("https://h.example").ToString(), "wss url");
+                AssertEqual("wss://h.example/armada/ws", ArmadaSocket.BuildSocketUri("https://h.example/armada/").ToString(), "a path prefix is kept");
                 AssertEqual(15, ArmadaEventTypes.Parity.Count + 0, "parity event list (2.0.0 removed the 14 planning and refinement session events)");
                 foreach (string type in ArmadaEventTypes.Parity) AssertNotNull(ArmadaEventTypes.PayloadTypeFor(type), type);
             }));

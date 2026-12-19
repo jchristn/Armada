@@ -32,6 +32,11 @@ namespace Armada.Server.Mcp
         #region Public-Members
 
         /// <summary>
+        /// The arguments each tool takes, so that a place is read only from an argument the tool reads too. Null checks none.
+        /// </summary>
+        public McpToolCallAdapter? Arguments { get; set; } = null;
+
+        /// <summary>
         /// Takes the calls of a run as signs of life. Null in fixtures that have none.
         /// </summary>
         public RunHeartbeat? Heartbeat { get; set; } = null;
@@ -101,6 +106,7 @@ namespace Armada.Server.Mcp
             if (vessel.Error != null) return vessel.Error;
             args = vessel.Args;
             AuthorityAct act = AuthorityAct.ForTool(name, args?.GetRawText());
+            act.NamesUndeclared = Arguments != null && Arguments.NamesUndeclared(name, args);
             AuthorityDecision decision = await _Authority.EvaluateAsync(caller, act, McpToolHelpers.CallToken).ConfigureAwait(false);
             McpToolError? refused = await RefuseAsync(caller, act, decision, args).ConfigureAwait(false);
             if (refused != null)

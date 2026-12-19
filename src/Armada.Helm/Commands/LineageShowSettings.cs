@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada lineage show</c>.
     /// </summary>
-    public class LineageShowSettings : BaseSettings
+    public class LineageShowSettings : OutputSettings
     {
         /// <summary>
         /// Lineage ID.

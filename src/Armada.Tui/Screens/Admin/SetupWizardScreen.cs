@@ -207,6 +207,11 @@ namespace Armada.Tui.Screens.Admin
         public MultilineField SystemInstructions { get; } = new MultilineField();
 
         /// <summary>
+        /// Inference endpoint of an API endpoint captain.
+        /// </summary>
+        public SelectField<string> InferenceEndpoint { get; } = new SelectField<string>();
+
+        /// <summary>
         /// Mux endpoint name.
         /// </summary>
         public InputField MuxEndpoint { get; } = new InputField();
@@ -317,12 +322,11 @@ namespace Armada.Tui.Screens.Admin
         {
             get
             {
-                return new List<KeyValuePair<string, string>>
-                {
-                    new KeyValuePair<string, string>("Tab", "Next field"),
-                    new KeyValuePair<string, string>("Ctrl+S", "Run step"),
-                    new KeyValuePair<string, string>("Enter", "Press"),
-                };
+                List<KeyValuePair<string, string>> hints = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Tab", "Next field") };
+                // The first step has nothing to run.
+                if (Current > 0) hints.Add(new KeyValuePair<string, string>("Ctrl+S", "Run step"));
+                hints.Add(new KeyValuePair<string, string>("Enter", "Press"));
+                return hints;
             }
         }
 
@@ -357,6 +361,7 @@ namespace Armada.Tui.Screens.Admin
         private FormView? _CaptainForm = null;
         private bool _MuxLoading = false;
         private string _MuxError = "";
+        private string _InferenceHint = "";
 
         #endregion
 
@@ -665,12 +670,19 @@ namespace Armada.Tui.Screens.Admin
                 return;
             }
 
+            if (runtimeEnum == AgentRuntimeEnum.ApiEndpoint && String.IsNullOrEmpty(InferenceEndpoint.Value))
+            {
+                SetResult(SetupWizardResultKindEnum.Error, L("API-endpoint captains require an inference endpoint. Select one, or add it under Configuration > Endpoints."));
+                return;
+            }
+
             Captain payload = new Captain(CaptainName.Value.Trim(), runtimeEnum);
             payload.Model = Model.Value.Trim().Length > 0 ? Model.Value.Trim() : null;
             string tier = Tier.Value ?? "";
             payload.Tier = tier.Length > 0 && Enum.TryParse<CaptainTierEnum>(tier, out CaptainTierEnum tierEnum) ? tierEnum : (CaptainTierEnum?)null;
             payload.SystemInstructions = SystemInstructions.Value.Trim().Length > 0 ? SystemInstructions.Value.Trim() : null;
             payload.RuntimeOptionsJson = BuildMuxRuntimeOptionsJson(runtime, MuxEndpoint.Value, MuxBaseUrl.Value, MuxAdapterType.Value, MuxTemperature.Value, MuxMaxTokens.Value, MuxSystemPromptPath.Value, MuxApprovalPolicy.Value ?? "");
+            payload.ModelEndpointId = runtimeEnum == AgentRuntimeEnum.ApiEndpoint ? InferenceEndpoint.Value : null;
             int count = PlannedCaptainCount(runtimeEnum);
             bool multiSlot = runtimeEnum == AgentRuntimeEnum.ApiEndpoint || runtimeEnum == AgentRuntimeEnum.Mux;
             if (multiSlot) payload.MaxConcurrency = count;
@@ -684,7 +696,8 @@ namespace Armada.Tui.Screens.Admin
                     Captain next = new Captain(i == 0 ? payload.Name : payload.Name + " " + (i + 1), runtimeEnum)
                     {
                         Model = payload.Model, Tier = payload.Tier, SystemInstructions = payload.SystemInstructions,
-                        RuntimeOptionsJson = payload.RuntimeOptionsJson, MaxConcurrency = payload.MaxConcurrency
+                        RuntimeOptionsJson = payload.RuntimeOptionsJson, MaxConcurrency = payload.MaxConcurrency,
+                        ModelEndpointId = payload.ModelEndpointId
                     };
                     Captain? made = await Context.Client.Captains.CreateAsync(next).ConfigureAwait(false);
                     if (made != null) created.Add(made);
@@ -784,6 +797,40 @@ namespace Armada.Tui.Screens.Admin
                     MuxEndpoints = endpoints;
                     _MuxError = error;
                     UpdateMuxHint();
+                });
+            });
+        }
+
+        /// <summary>
+        /// Load the inference endpoints an API endpoint captain can use. The only one there is gets chosen.
+        /// </summary>
+        public void LoadInferenceEndpoints()
+        {
+            if (Runtime.Value != AgentRuntimeEnum.ApiEndpoint) return;
+            Task.Run(async () =>
+            {
+                List<ModelEndpoint> endpoints = new List<ModelEndpoint>();
+                string hint = "";
+                try
+                {
+                    List<ModelEndpoint>? all = await Context.Client.ModelEndpoints.ListAsync().ConfigureAwait(false);
+                    endpoints = (all ?? new List<ModelEndpoint>()).Where(e => e.Kind == ModelEndpointKindEnum.Inference).ToList();
+                    if (endpoints.Count == 0) hint = L("No inference endpoints configured. Add one under Configuration > Endpoints first.");
+                }
+                catch (ArmadaApiException ex)
+                {
+                    hint = ex.Message;
+                }
+
+                Context.Dispatcher.Post(() =>
+                {
+                    string chosen = InferenceEndpoint.Value ?? "";
+                    InferenceEndpoint.Options = endpoints.Select(e => new SelectOption<string>(e.Id, e.Name + " (" + e.Provider + (String.IsNullOrEmpty(e.Model) ? "" : " / " + e.Model) + ")")).ToList();
+                    if (chosen.Length == 0 && endpoints.Count == 1) chosen = endpoints[0].Id;
+                    InferenceEndpoint.SetValue(endpoints.Any(e => e.Id == chosen) ? chosen : "");
+                    _InferenceHint = hint;
+                    FormRow? row = _CaptainForm?.Rows.FirstOrDefault(r => ReferenceEquals(r.Field, InferenceEndpoint));
+                    if (row != null) row.Hint = hint;
                 });
             });
         }
@@ -997,13 +1044,15 @@ namespace Armada.Tui.Screens.Admin
         private void InitializeFields()
         {
             IModalHost modals = Context.Modals;
-            foreach (SelectField<string> select in new SelectField<string>[] { FleetSelect, VesselSelect, LandingMode, CaptainSelect, Tier, MuxApprovalPolicy }) select.ModalHost = modals;
+            foreach (SelectField<string> select in new SelectField<string>[] { FleetSelect, VesselSelect, LandingMode, CaptainSelect, Tier, MuxApprovalPolicy, InferenceEndpoint }) select.ModalHost = modals;
             Runtime.ModalHost = modals;
             FleetSelect.PickerTitle = "Fleet";
             VesselSelect.PickerTitle = "Vessel";
             CaptainSelect.PickerTitle = "Captain";
             LandingMode.PickerTitle = "Landing Mode";
             Runtime.PickerTitle = "Runtime";
+            InferenceEndpoint.PickerTitle = "Inference Endpoint";
+            InferenceEndpoint.Placeholder = "Select an inference endpoint...";
             Tier.PickerTitle = "Capability Tier";
             MuxApprovalPolicy.PickerTitle = "Mux Approval Policy";
             FleetSelect.Placeholder = "No fleets found";
@@ -1044,12 +1093,14 @@ namespace Armada.Tui.Screens.Admin
                 new SelectOption<AgentRuntimeEnum?>(AgentRuntimeEnum.Gemini, "Gemini"),
                 new SelectOption<AgentRuntimeEnum?>(AgentRuntimeEnum.Cursor, "Cursor"),
                 new SelectOption<AgentRuntimeEnum?>(AgentRuntimeEnum.Mux, "Mux"),
+                new SelectOption<AgentRuntimeEnum?>(AgentRuntimeEnum.ApiEndpoint, L("API Endpoint")),
             };
             Runtime.SetValue(AgentRuntimeEnum.ClaudeCode);
             Runtime.ValueChanged += (s, e) =>
             {
                 RebuildCaptainBody();
                 LoadMuxEndpoints();
+                LoadInferenceEndpoints();
             };
             Model.Placeholder = "Optional runtime-specific model override";
             Tier.Options = new List<SelectOption<string>>
@@ -1289,6 +1340,7 @@ namespace Armada.Tui.Screens.Admin
             {
                 form.AddField("Captain Name", CaptainName);
                 form.AddField("Runtime", Runtime);
+                if (Runtime.Value == AgentRuntimeEnum.ApiEndpoint) form.AddField("Inference Endpoint", InferenceEndpoint, _InferenceHint);
                 form.AddField("Model", Model);
                 form.AddField("Capability Tier", Tier);
                 form.AddField("Missions At Once", Parallelism, ParallelismHint());
@@ -1320,6 +1372,9 @@ namespace Armada.Tui.Screens.Admin
                 panel.Actions.Add("Refresh Mux Endpoints", LoadMuxEndpoints);
                 panel.Actions.Add("Choose Mux Endpoint", ChooseMuxEndpoint);
             }
+
+            if (Runtime.Value == AgentRuntimeEnum.ApiEndpoint && CaptainMode == SetupWizardModeEnum.New)
+                panel.Actions.Add("Open inference endpoints", () => Context.Navigate("/configuration?tab=endpoints"));
 
             panel.SetBody(form);
         }

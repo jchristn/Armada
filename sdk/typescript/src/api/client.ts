@@ -96,7 +96,7 @@ import type {
   DiffResult,
   LogResult,
   InstructionsResult,
-  DispatchRequest,
+  MissionDispatchRequest,
   VoyageCreateRequest,
   TransitionRequest,
   SettingsData,
@@ -2011,7 +2011,7 @@ export const createMission = (data: Partial<Mission>) => post<Mission>('/api/v1/
 export const updateMission = (id: string, data: Partial<Mission>) => put<Mission>(`/api/v1/missions/${id}`, data);
 export const deleteMission = (id: string) => del<void>(`/api/v1/missions/${id}`);
 export const purgeMission = (id: string) => del<void>(`/api/v1/missions/${id}/purge`);
-export const dispatchMission = (data: DispatchRequest) => post<Mission>('/api/v1/missions', data);
+export const dispatchMission = (data: MissionDispatchRequest) => post<Mission>('/api/v1/missions', data);
 /** Restart a mission; a stage held over its budget can get a longer budget or a captain (R17-6.4). */
 export const restartMission = (id: string, options?: { stageBudgetMinutes?: number; requestedCaptainId?: string }) =>
   post<Mission>(`/api/v1/missions/${id}/restart`, options && (options.stageBudgetMinutes != null || options.requestedCaptainId)
@@ -2312,7 +2312,8 @@ export const migrateBlackBoxStorage = (request: BlackBoxStorageMigrationRequest)
   post<BlackBoxStorageMigrationJob>(`${BLACKBOX}/storage/migrate`, {
     To: request.to,
     ...(request.from ? { From: request.from } : {}),
-    ...(request.deleteSource ? { DeleteSource: true } : {}),
+    // The server deletes the source copies unless it is told not to, so false is sent too.
+    ...(request.deleteSource != null ? { DeleteSource: request.deleteSource } : {}),
     ...(request.batchSize !== undefined ? { BatchSize: request.batchSize } : {}),
   });
 /** One storage migration job (global admin). */

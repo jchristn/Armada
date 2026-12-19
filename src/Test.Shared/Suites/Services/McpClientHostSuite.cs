@@ -4,6 +4,9 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.IO;
     using System.Linq;
+    using System.Net;
+    using System.Net.Http;
+    using System.Net.Sockets;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
@@ -11,6 +14,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Services;
     using Armada.Runtimes.Mcp;
     using Armada.Server;
+    using Armada.Server.Mcp;
     using Armada.Server.RuntimeTools;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -146,19 +150,33 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("http://localhost:9000/mcp", ArmadaMcpConfigBuilder.RewriteArmadaMcpUrlHost("http://localhost:9000/mcp", _Port, _Loopback));
             }));
 
-            cases.Add(Case("loopback_literal_warning", "A loopback IP literal hostname yields one warning naming the generated URL; other hostnames none", TestTags.Positive, () =>
+            cases.Add(CaseAsync("loopback_names_all_answer", "A listener bound to a loopback name answers to localhost, 127.0.0.1 and ::1; no other Host is let in", TestTags.Positive, async () =>
             {
-                string? v4 = ArmadaMcpConfigBuilder.LoopbackLiteralHostWarning("127.0.0.1", _Port);
-                AssertNotNull(v4, "127.0.0.1 warns");
-                AssertContains("http://127.0.0.1:7891/mcp", v4!);
-                string? v6 = ArmadaMcpConfigBuilder.LoopbackLiteralHostWarning("::1", _Port);
-                AssertNotNull(v6, "::1 warns");
-                AssertContains("http://[::1]:7891/mcp", v6!);
-                AssertNull(ArmadaMcpConfigBuilder.LoopbackLiteralHostWarning("localhost", _Port), "localhost");
-                AssertNull(ArmadaMcpConfigBuilder.LoopbackLiteralHostWarning("0.0.0.0", _Port), "wildcard");
-                AssertNull(ArmadaMcpConfigBuilder.LoopbackLiteralHostWarning("*", _Port), "wildcard");
-                AssertNull(ArmadaMcpConfigBuilder.LoopbackLiteralHostWarning("192.168.1.20", _Port), "lan address");
-                AssertNull(ArmadaMcpConfigBuilder.LoopbackLiteralHostWarning(null, _Port), "null");
+                foreach (string bound in new string[] { "localhost", _Loopback })
+                {
+                    int port = FreePort();
+                    using Voltaic.Mcp.McpHttpServer server = new Voltaic.Mcp.McpHttpServer(bound, port);
+                    using CancellationTokenSource stop = new CancellationTokenSource();
+                    Task listening = server.StartAsync(stop.Token);
+                    List<string> failed = VoltaicLoopbackHosts.AddMissing(server, bound, port);
+                    using HttpClient http = new HttpClient();
+                    foreach (string host in new string[] { "localhost", _Loopback, "[::1]" })
+                    {
+                        // A machine without IPv6 says so, and that is the only name it may lack.
+                        if (host == "[::1]" && failed.Any(f => f.StartsWith("[::1]", StringComparison.Ordinal))) continue;
+                        using HttpResponseMessage answer = await http.GetAsync("http://" + host + ":" + port + "/").ConfigureAwait(false);
+                        AssertEqual(HttpStatusCode.OK, answer.StatusCode, bound + " asked as " + host);
+                    }
+
+                    using HttpRequestMessage foreign = new HttpRequestMessage(HttpMethod.Get, "http://" + _Loopback + ":" + port + "/");
+                    foreign.Headers.Host = "evil.example.com:" + port;
+                    using HttpResponseMessage refused = await http.SendAsync(foreign).ConfigureAwait(false);
+                    AssertEqual(HttpStatusCode.NotFound, refused.StatusCode, "another Host");
+                    stop.Cancel();
+                    server.Stop();
+                }
+
+                AssertEqual(0, VoltaicLoopbackHosts.AddMissing(new Voltaic.Mcp.McpHttpServer("*", 1), "*", 1).Count, "a wildcard needs nothing");
             }));
 
             cases.Add(CaseAsync("tool_catalog_recognizes_localhost_entry", "The tool catalog probes a localhost Armada entry at the bound host and counts its tools as Armada tools", TestTags.Positive, async () =>
@@ -224,6 +242,13 @@ namespace Test.Shared.Suites.Services
                 WorkingDirectory = Path.Combine(Path.GetTempPath(), "armada-mcp-host-test", "work"),
                 SessionToken = _Token
             };
+        }
+
+        private static int FreePort()
+        {
+            using TcpListener probe = new TcpListener(IPAddress.Loopback, 0);
+            probe.Start();
+            return ((IPEndPoint)probe.LocalEndpoint).Port;
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Action body)

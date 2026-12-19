@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada unfreeze</c>.
     /// </summary>
-    public class UnfreezeSettings : BaseSettings
+    public class UnfreezeSettings : OutputSettings
     {
         /// <summary>
         /// Freeze ID.

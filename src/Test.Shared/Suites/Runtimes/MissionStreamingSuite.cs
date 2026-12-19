@@ -267,7 +267,7 @@ namespace Test.Shared.Suites.Runtimes
                     AssertTrue(done == exited.Task, "the job ended");
                     runner.ActivityReported -= onActivity;
 
-                    AssertEqual(2, activities.Count, "text and the Bash call (" + (interactive ? "Ask turn" : "mission") + ")");
+                    AssertEqual(2, activities.Count, "text and the Bash call (" + (interactive ? "Conversation turn" : "mission") + ")");
                     AssertEqual("Running tests: dotnet test src/App.sln", activities[1].Summary);
                     AssertNotNull(logPath, "the job's log is known while it runs");
                     AssertNull(runner.LogPathOf(request.JobId), "forgotten after the exit");
@@ -540,13 +540,13 @@ namespace Test.Shared.Suites.Runtimes
                 };
 
                 HarborRunningJobView row = HarborRunningJobView.From(job, started.AddSeconds(41), "https://armada.example.com/dashboard");
-                AssertEqual("Ask turn: \"What MCP tools do you have for Armada?\"", row.Title);
+                AssertEqual("Conversation turn: \"What MCP tools do you have for Armada?\"", row.Title);
                 AssertEqual("Captain grace (gpt-5)", row.Captain, "the launch model stands in for the captain's");
                 AssertEqual("conversation", row.ConversationLabel);
                 AssertEqual("ath_k3", row.ConversationId);
                 AssertEqual("41s", row.Elapsed);
                 AssertNull(row.Context);
-                AssertEqual("https://armada.example.com/dashboard/ask/ath_k3", row.DashboardLink);
+                AssertEqual("https://armada.example.com/dashboard/conversations/ath_k3", row.DashboardLink);
                 AssertNull(row.Activity, "no activity yet");
             }));
 

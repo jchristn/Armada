@@ -51,6 +51,7 @@ class ErrorCode(OpenStrEnum):
     ENFORCEMENT_UNAVAILABLE = "EnforcementUnavailable"
     ENVIRONMENT_OVERRIDE = "EnvironmentOverride"
     EVIDENCE_REQUIRED = "EvidenceRequired"
+    FILTER_VALUE_INVALID = "FilterValueInvalid"
     FROZEN = "Frozen"
     GLOBAL_MISSION_LIMIT = "GlobalMissionLimit"
     GUARD_TRIPPED = "GuardTripped"

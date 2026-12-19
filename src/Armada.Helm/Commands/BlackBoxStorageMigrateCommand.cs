@@ -33,7 +33,7 @@ namespace Armada.Helm.Commands
                 if (settings.BatchSize.HasValue) request.BatchSize = settings.BatchSize.Value;
                 BlackBoxStorageMigrationJob? job = await client.BlackBox.MigrateStorageAsync(request, cancellationToken).ConfigureAwait(false);
                 if (settings.Json) WritePureJson(job);
-                else if (job != null) AnsiConsole.MarkupLine("[green]Migration started[/] " + Markup.Escape(job.Id) + " to " + job.To + ". Follow it with: armada blackbox storage migration " + Markup.Escape(job.Id));
+                else if (job != null) AnsiConsole.MarkupLine("[green]Migration started[/] " + Markup.Escape(job.Id) + " to " + job.To + ". " + (job.DeleteSource ? "Each source copy is deleted once its copy is verified." : "The source copies are kept.") + " Follow it with: armada blackbox storage migration " + Markup.Escape(job.Id));
                 return 0;
             }).ConfigureAwait(false);
         }

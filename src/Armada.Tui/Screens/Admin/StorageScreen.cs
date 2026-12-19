@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Admin
     using Armada.Client;
     using Armada.Core.Models;
     using Armada.Core.Storage;
+    using Armada.Tui.Input;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
@@ -30,7 +31,7 @@ namespace Armada.Tui.Screens.Admin
             : base(route, context, "Storage", "Managed file bytes, separate database allocation, records, volumes and retention. Enter opens details.", "storage", r => r.Group + r.Host + r.Name)
         {
             Header.AddButton("Refresh view", Refresh, "r");
-            Header.AddButton("Collect now", () => Load(true, false), "c");
+            Header.AddButton("Collect now", () => Load(true, false), "C");
             Header.AddButton("Count records exactly", () => Load(true, true), "e");
             Header.AddButton("Black box GC dry run", GcDryRun, "G");
             AddFixed(Header, w => Header.HeightFor(w));
@@ -61,6 +62,17 @@ namespace Armada.Tui.Screens.Admin
                 if (Context.Session.IsGlobalAdmin) hints.Add(new KeyValuePair<string, string>("G", "Black box GC dry run"));
                 return hints;
             }
+        }
+
+        /// <inheritdoc />
+        protected override IEnumerable<ArmadaCommand> ExtraCommands()
+        {
+            return new List<ArmadaCommand>
+            {
+                Command("storage.refresh", "Refresh view", Refresh, null, "r"),
+                Command("storage.collect", "Collect now", () => Load(true, false), null, "C"),
+                Command("storage.count", "Count records exactly", () => Load(true, true), null, "e")
+            };
         }
 
         /// <inheritdoc />

@@ -352,6 +352,8 @@ program has a token of its own. Do this after the first start:
    values. `armada token reveal <id> --reason <text>` shows each new value.
 6. **Remove the leftovers.** `armada doctor` names an `apiKey` or session key that is still in `settings.json`. The Admiral
    ignores both. Everyone who was signed in signs in again.
+7. **Give the tunnel to Armada.Proxy its password**, if you use it. A `remoteControl.password` of your own keeps working. The
+   `armadaadmin` that 1.x shipped counts as none: the tunnel does not start and says so under Settings > Remote Control.
 
 Every request that 1.8.0 sent with `X-Api-Key` or without a credential:
 
@@ -763,7 +765,17 @@ written before the upgrade still reads (`SchemaVersion` 1, no `FindingId`).
 
 A list request that sends a filter its list does not take now answers `400` with `UnknownFilter` where 1.x ignored it, for
 example `TenantId` on `POST /api/v1/users/enumerate` or `userId` on `GET /api/v1/objectives`. The message names the filters the
-list takes.
+list takes. A value the filter cannot have, such as `status=Runing` or `createdAfter=yesterday`, answers `400` with
+`FilterValueInvalid` and names the values; 1.x answered an empty list, or ignored it.
+
+#### A mission on its own refuses the fields of a voyage
+
+`POST /api/v1/missions` with `key`, `parentKey`, `ownedPaths`, `estimate` or `verifier` answers `400`; it ignored them before.
+They are read for the missions of a voyage (`POST /api/v1/voyages`). A mission without a title and a description is refused too.
+
+#### CLI commands that print no list refuse the paging options
+
+`--max-results`, `--skip` and `--continuation-token` were accepted by many commands that do not page, and did nothing there.
 
 #### The dashboard, mobile app and VS Code
 

@@ -55,6 +55,9 @@ namespace Armada.Core.Security
                         try
                         {
                             await process.WaitForExitAsync(cts.Token).ConfigureAwait(false);
+                            // A child the process left behind can hold its output open long after it exited.
+                            result.StdOut = await outTask.WaitAsync(cts.Token).ConfigureAwait(false);
+                            result.StdErr = await errTask.WaitAsync(cts.Token).ConfigureAwait(false);
                         }
                         catch (OperationCanceledException)
                         {
@@ -63,8 +66,6 @@ namespace Armada.Core.Security
                         }
                     }
 
-                    result.StdOut = await outTask.ConfigureAwait(false);
-                    result.StdErr = await errTask.ConfigureAwait(false);
                     result.ExitCode = process.ExitCode;
                     return result;
                 }

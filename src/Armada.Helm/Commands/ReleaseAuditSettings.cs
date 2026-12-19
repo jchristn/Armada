@@ -19,7 +19,7 @@ namespace Armada.Helm.Commands
         /// File the record is written to as JSON.
         /// </summary>
         [Description("Write the record to this file as JSON")]
-        [CommandOption("--output <FILE>")]
+        [CommandOption("-o|--output <FILE>")]
         public string? Output { get; set; } = null;
     }
 }

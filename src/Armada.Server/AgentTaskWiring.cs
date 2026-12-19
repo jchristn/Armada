@@ -65,13 +65,15 @@ namespace Armada.Server
                         await tasks.SweepAsync(stop).ConfigureAwait(false);
                         await Task.Delay(SweepInterval, stop).ConfigureAwait(false);
                     }
-                    catch (OperationCanceledException)
+                    catch (OperationCanceledException) when (stop.IsCancellationRequested)
                     {
                         break;
                     }
                     catch (Exception ex)
                     {
                         components.Logging.Warn(_Header + "task sweep failed: " + ex.Message);
+                        try { await Task.Delay(SweepInterval, stop).ConfigureAwait(false); }
+                        catch (OperationCanceledException) { break; }
                     }
                 }
             });

@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada pipeline suggest</c>.
     /// </summary>
-    public class PipelineSuggestSettings : BaseSettings
+    public class PipelineSuggestSettings : OutputSettings
     {
         /// <summary>
         /// Title of the work.

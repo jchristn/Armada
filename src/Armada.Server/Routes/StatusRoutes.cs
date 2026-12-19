@@ -1203,7 +1203,7 @@ namespace Armada.Server.Routes
         private static RemoteControlSettings RedactRemoteControl(RemoteControlSettings source)
         {
             RemoteControlSettings copy = JsonSerializer.Deserialize<RemoteControlSettings>(JsonSerializer.Serialize(source)) ?? new RemoteControlSettings();
-            copy.Password = RedactedSecret;
+            if (!String.IsNullOrEmpty(source.Password)) copy.Password = RedactedSecret;
             if (!String.IsNullOrEmpty(source.EnrollmentToken)) copy.EnrollmentToken = RedactedSecret;
             return copy;
         }

@@ -319,6 +319,28 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "api_endpoint_captain", "An API endpoint captain asks for an inference endpoint, takes the only one, and can be created", () =>
+            {
+                StubHttpHandler stub = EmptyServer();
+                stub.Json("POST", "/api/v1/model-endpoints/enumerate", "{\"Success\":true,\"MaxResults\":1000,\"TotalRecords\":2,\"Objects\":[{\"Id\":\"mep_e\",\"Name\":\"vectors\",\"Kind\":\"Embedding\"},{\"Id\":\"mep_1\",\"Name\":\"local\",\"Kind\":\"Inference\",\"Model\":\"qwen\"}]}");
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/setup", stub))
+                {
+                    SetupWizardScreen screen = Current(host);
+                    AssertTrue(host.PumpUntil(() => !screen.Loading), "loaded");
+                    screen.GoTo(3);
+                    screen.Runtime.Choose(screen.Runtime.Options.First(o => o.Value == AgentRuntimeEnum.ApiEndpoint));
+                    AssertTrue(host.PumpUntil(() => screen.InferenceEndpoint.Value == "mep_1"), "the only inference endpoint is chosen");
+                    screen.InferenceEndpoint.SetValue("");
+                    screen.SubmitCaptain();
+                    AssertTrue(host.WaitForText("API-endpoint captains require an inference endpoint."), "validation");
+                    screen.InferenceEndpoint.SetValue("mep_1");
+                    screen.SubmitCaptain();
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/captains") == 1), "captain posted");
+                    SetupWizardCaptainBody body = stub.LastBody<SetupWizardCaptainBody>("POST", "/api/v1/captains");
+                    AssertEqual("ApiEndpoint mep_1", body.Runtime + " " + body.ModelEndpointId, "runtime and endpoint");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "missions_at_once", "Missions At Once creates that many single-slot captains for a CLI runtime and one multi-slot captain for an endpoint runtime", () =>
             {
                 StubHttpHandler stub = EmptyServer();

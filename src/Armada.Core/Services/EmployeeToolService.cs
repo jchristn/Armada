@@ -81,7 +81,7 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token.</param>
         /// <returns>The tool.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        /// <exception cref="ArgumentException">Thrown when the name is not allowed.</exception>
+        /// <exception cref="ArgumentException">Thrown when the name is not allowed, or the employee takes no questions.</exception>
         /// <exception cref="KeyNotFoundException">Thrown when the caller has no such employee.</exception>
         /// <exception cref="UnauthorizedAccessException">Thrown when the caller is no person, or may not change the employee.</exception>
         /// <exception cref="DuplicateEntityException">Thrown when another employee of the tenant has the name.</exception>
@@ -90,6 +90,7 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(request);
             Employee employee = await ReadOwnAsync(caller, employeeId, token).ConfigureAwait(false);
+            if (!AgentTaskService.TakesQuestions(employee)) throw new ArgumentException(employee.Name + " takes no questions, so it cannot be a tool. Offer an executive, a manager or a remote employee, or dispatch a mission to " + employee.Name + ".", nameof(request));
             string name = String.IsNullOrWhiteSpace(request.ToolName) ? DefaultName(employee) : request.ToolName.Trim();
             string? problem = CheckName(name);
             if (problem != null) throw new ArgumentException(problem, nameof(request));
@@ -140,8 +141,8 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The employees offered to a caller as tools: only to a person's session, only employees it can see that are active,
-        /// by tool name, at most <see cref="MaxPerCaller"/>.
+        /// The employees offered to a caller as tools: only to a person's session, only employees it can see that are
+        /// active and take questions, by tool name, at most <see cref="MaxPerCaller"/>.
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="token">Cancellation token.</param>
@@ -156,7 +157,7 @@ namespace Armada.Core.Services
             {
                 if (offers.Count >= MaxPerCaller) break;
                 Employee? employee = await _Database.Employees.ReadAsync(tool.EmployeeId, token).ConfigureAwait(false);
-                if (employee == null || employee.Status != EmployeeStatusEnum.Active || !Visible(caller, employee)) continue;
+                if (employee == null || employee.Status != EmployeeStatusEnum.Active || !Visible(caller, employee) || !AgentTaskService.TakesQuestions(employee)) continue;
                 offers.Add(new EmployeeToolOffer { ToolName = tool.ToolName, EmployeeId = employee.Id, Description = DescriptionOf(tool, employee) });
             }
 
@@ -174,7 +175,7 @@ namespace Armada.Core.Services
         /// <param name="token">Cancellation token.</param>
         /// <returns>The task, or null when no employee is offered to the caller under that name.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        /// <exception cref="ArgumentException">Thrown when the text is missing, or the employee takes no questions.</exception>
+        /// <exception cref="ArgumentException">Thrown when the text is missing, or the employee refuses the question.</exception>
         public async Task<AgentTask?> CallAsync(AuthContext caller, string toolName, EmployeeToolCall call, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);

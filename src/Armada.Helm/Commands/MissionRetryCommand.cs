@@ -13,9 +13,9 @@ namespace Armada.Helm.Commands
     using Armada.Helm.Infrastructure;
 
     /// <summary>
-    /// Retry a failed mission (creates a new mission with the same details).
+    /// Retry a failed mission: the Admiral restarts it as it was defined, with its employee, duty, captain and place in its voyage.
     /// </summary>
-    [Description("Retry a failed mission (creates a new copy)")]
+    [Description("Retry a failed mission (starts it again as it was defined)")]
     public class MissionRetryCommand : BaseCommand<MissionRetrySettings>
     {
         /// <inheritdoc />
@@ -48,25 +48,16 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
-            // Re-create as a new mission with the same details
-            MissionDispatchResult? result = await CreateMissionAsync(new
+            // A copy would lose what defines the work: employee, duty, mode, captain, dependencies and review.
+            Mission? restarted = await PostAsync<Mission>($"/api/v1/missions/{Uri.EscapeDataString(mission.Id)}/restart", new { }).ConfigureAwait(false);
+            if (restarted == null)
             {
-                Title = mission.Title,
-                Description = mission.Description,
-                VesselId = mission.VesselId,
-                VoyageId = mission.VoyageId,
-                Priority = mission.Priority
-            }).ConfigureAwait(false);
-            Mission? retried = result?.Mission;
-
-            if (retried != null)
-            {
-                AnsiConsole.MarkupLine($"[green]Mission retried![/]");
-                AnsiConsole.MarkupLine($"  [dodgerblue1]Original:[/] [dim]{Markup.Escape(mission.Id)}[/]");
-                AnsiConsole.MarkupLine($"  [dodgerblue1]New:[/]      [dim]{Markup.Escape(retried.Id)}[/]");
-                AnsiConsole.MarkupLine($"  Run [green]armada watch[/] to monitor progress.");
+                HelmConsole.Error.MarkupLine("[red]The Admiral did not answer with the restarted mission.[/] Check it with [green]armada mission show " + Markup.Escape(mission.Id) + "[/].");
+                return 1;
             }
 
+            AnsiConsole.MarkupLine($"[green]Mission restarted![/] {Markup.Escape(restarted.Title)} [dim]({Markup.Escape(restarted.Id)})[/] Status: [bold]{restarted.Status}[/]");
+            AnsiConsole.MarkupLine($"  Run [green]armada watch[/] to monitor progress.");
             return 0;
         }
     }

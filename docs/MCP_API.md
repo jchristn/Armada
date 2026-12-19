@@ -8222,13 +8222,13 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `retire_employee` | Retire an employee. | `employeeId`*, `reason`, `successorId` | Authenticated |
 | `retry_check_run` | Retry a previously completed structured check run using the same resolved scope and command context. | `checkRunId`*, `idempotencyKey` | TenantAdmin |
 | `retry_landing` | Land the finished work of a mission that did not land: a landing that failed, or one that is held (LandingHeld) because the employee that asked for the work may not land it. | `missionId`*, `idempotencyKey` | TenantAdmin |
-| `retune_employee` | Change the instructions, skills, duties, routing or turn settings of an employee below you. | `employeeId`*, `additionalInstructions`, `confirmationMessageId`, `duties`, `evidence`, `fleetId`, `instructions`, `promptTemplateName`, `reason`, `routing`, `skillIds`, `trial`, `turnSettings`, `vesselId` | Authenticated |
+| `retune_employee` | Change the instructions, skills, duties, routing or turn settings of an employee below you. | `employeeId`*, `additionalInstructions`, `confirmationMessageId`, `duties`, `evidence`, `fleetId`, `idempotencyKey`, `instructions`, `promptTemplateName`, `reason`, `routing`, `skillIds`, `trial`, `turnSettings`, `vesselId` | Authenticated |
 | `revert_manifest` | Undo a manifest apply, last step first: retire the employees it hired, roll back the definitions it changed, move employees back and revoke what it granted. | `applyId`*, `reason` | Authenticated |
 | `revoke_authority` | Take an authority item away from an employee. | `employeeId`*, `itemId`* | Authenticated |
 | `revoke_secret_grant` | Take a secret grant back. | `grantId`* | Authenticated |
 | `revoke_tool_server_grant` | Take a tool server away from an employee. | `employeeId`*, `toolServerId`* | TenantAdmin |
 | `rollback_deployment` | Run the configured rollback flow for an existing deployment. | `deploymentId`*, `idempotencyKey` | TenantAdmin |
-| `rollback_employee` | Make the definition of an earlier revision active again, as a new revision. | `employeeId`*, `number`*, `evidence`, `reason` | Authenticated |
+| `rollback_employee` | Make the definition of an earlier revision active again, as a new revision. | `employeeId`*, `number`*, `evidence`, `idempotencyKey`, `reason` | Authenticated |
 | `run_battery` | Run fixture battery packs against a captain. | `captainId`*, `packs`*, `captainOverrides`, `createFixtureVessel`, `idempotencyKey`, `pipeline`, `promptVariant`, `runCount`, `seed` | Authenticated |
 | `run_blackbox_gc` | Run one black box garbage collection pass now (expiry, quotas, cascades, retried deletes, orphan sweep) and return its report; dryRun true lists the candidates without deleting. | `dryRun`, `idempotencyKey` | AdminOnly |
 | `run_blackbox_recovery` | Run one recovery path recorded in a black box entry's analysis (pathId, for example bbx-land-001.stash-retry). | `pathId`*, `acknowledgeDataLoss`, `confirmToken`, `dryRun`, `entryId`, `idempotencyKey`, `missionId`, `voyageId` | Authenticated |
@@ -8306,7 +8306,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `vessel_health` | Get one vessel's health: the row with effective (override-aware) statuses, raw findings (criterion, status, detailCode, valueA, valueB), manual overrides, and dependencyCount. | `vesselId`* | Authenticated |
 | `voyage_status` | Get status of a specific voyage: the voyage with its mission counts (TotalMissions, MissionCountsByStatus) and LastBlackBoxEntryId (its current black box entry, read it with get_blackbox). | `voyageId`*, `includeBlockers`, `summary` | Authenticated |
 | `voyage_tree` | Get a voyage's missions arranged as logical missions. | `voyageId`* | Authenticated |
-| `wake_standing_order` | Wake a standing order now. | `standingOrderId`*, `reason` | Authenticated |
+| `wake_standing_order` | Wake a standing order now. | `standingOrderId`*, `idempotencyKey`, `reason` | Authenticated |
 | `whoami` | Say who you are in Armada: your definition as an employee, your place in the organization (your managers and direct reports, each with how to reach it), your skills, what you may do without asking with its limits, and the work this run belongs to. |  | Authenticated |
 | `write_battery_pack_file` | Write battery pack text file. | `content`*, `packId`*, `path`* | AdminOnly |
 

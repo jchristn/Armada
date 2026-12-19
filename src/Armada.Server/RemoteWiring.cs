@@ -65,7 +65,7 @@ namespace Armada.Server
                         await Task.Delay(TimeSpan.FromSeconds(components.Settings.RemoteEmployees.SweepIntervalSeconds), stop).ConfigureAwait(false);
                         await components.RemoteEmployees.SweepAsync(stop).ConfigureAwait(false);
                     }
-                    catch (OperationCanceledException)
+                    catch (OperationCanceledException) when (stop.IsCancellationRequested)
                     {
                         break;
                     }

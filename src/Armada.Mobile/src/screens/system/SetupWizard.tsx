@@ -6,13 +6,14 @@ import {
   createCaptain,
   createFleet,
   createVessel,
+  enumerateModelEndpoints,
   listCaptains,
   listFleets,
   listMuxEndpoints,
   listVessels,
 } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import type { Captain, Fleet, MuxEndpointInfo, Vessel } from 'armada-ai-client/types/models';
+import type { Captain, Fleet, ModelEndpoint, MuxEndpointInfo, Vessel } from 'armada-ai-client/types/models';
 import { buildMuxRuntimeOptionsJson, EMPTY_MUX_CAPTAIN_FORM, isMuxRuntime, type MuxCaptainFormFields } from '@dashboard/lib/mux';
 import { SETUP_LANDING_MODES, setupLandingModeHint, setupLandingWorkingDirectoryError } from '@dashboard/lib/setupLanding';
 import { canHostExecutive, cannotHostText, firstQuestion, setupCaptainLabel, setupCaptains } from '@dashboard/lib/firstAnswer';
@@ -32,7 +33,7 @@ import { errorText } from '../../resource/useLoad';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/typography';
 import { FirstAnswerStep } from './FirstAnswerStep';
-import { captainModelPlaceholder, captainModelTooltip } from '@dashboard/lib/captainForm';
+import { CAPTAIN_INFERENCE_ENDPOINT_TOOLTIP, captainFormErrorMessage, captainModelPlaceholder, captainModelTooltip } from '@dashboard/lib/captainForm';
 
 type ResourceMode = 'existing' | 'new';
 type ResultKind = 'success' | 'error' | 'info';
@@ -44,6 +45,7 @@ const RUNTIMES = [
   { value: 'Gemini', label: 'Gemini' },
   { value: 'Cursor', label: 'Cursor' },
   { value: 'Mux', label: 'Mux' },
+  { value: 'ApiEndpoint', label: 'API Endpoint' },
 ];
 
 function ModeToggle({ value, onChange, existingLabel, existingDisabled, testID }: { value: ResourceMode; onChange: (m: ResourceMode) => void; existingLabel: string; existingDisabled: boolean; testID: string }) {
@@ -87,10 +89,11 @@ export function SetupWizard() {
     name: '', repoUrl: '', defaultBranch: 'main', workingDirectory: '', projectContext: '', styleGuide: '', landingMode: 'None',
     enableModelContext: true, maxParallelVoyages: '1', maxParallelMissionsPerVoyage: '4',
   });
-  const [captainForm, setCaptainForm] = useState<{ name: string; runtime: string; model: string; tier: string; systemInstructions: string; parallelism: string } & MuxCaptainFormFields>(() => ({
+  const [captainForm, setCaptainForm] = useState<{ name: string; runtime: string; modelEndpointId: string; model: string; tier: string; systemInstructions: string; parallelism: string } & MuxCaptainFormFields>(() => ({
     name: t('Setup Captain'),
     parallelism: '1',
     runtime: 'ClaudeCode',
+    modelEndpointId: '',
     model: '',
     tier: 'Standard',
     systemInstructions: '',
@@ -104,6 +107,7 @@ export function SetupWizard() {
   const [activeCaptainId, setActiveCaptainId] = useState('');
   const [muxEndpoints, setMuxEndpoints] = useState<MuxEndpointInfo[]>([]);
   const [muxHint, setMuxHint] = useState('');
+  const [endpoints, setEndpoints] = useState<ModelEndpoint[] | null>(null);
 
   const activeFleet = fleets.find((f) => f.id === activeFleetId) ?? null;
   const activeVessel = vessels.find((v) => v.id === activeVesselId) ?? null;
@@ -152,6 +156,22 @@ export function SetupWizard() {
   // Discovering endpoints (and showing that it is loading) is this effect's purpose.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (muxRuntime) void loadMux(); }, [muxRuntime, loadMux]);
+
+  // API endpoint captains: list the inference endpoints; the only one there is needs no choice.
+  const endpointRuntime = captainForm.runtime === 'ApiEndpoint';
+  useEffect(() => {
+    if (!endpointRuntime) return;
+    listAll(enumerateModelEndpoints)
+      .then((all) => {
+        const inference = all.objects.filter((e) => e.kind === 'Inference');
+        setEndpoints(inference);
+        if (inference.length === 1) setCaptainForm((form) => ({ ...form, modelEndpointId: form.modelEndpointId || inference[0].id }));
+      })
+      .catch((e: unknown) => {
+        setEndpoints([]);
+        setResult({ kind: 'error', message: errorText(e, 'Request failed.') });
+      });
+  }, [endpointRuntime]);
 
   // A new vessel gets a new suggestion; a question somebody wrote for this vessel stays.
   useEffect(() => {
@@ -249,6 +269,7 @@ export function SetupWizard() {
     if (!captainForm.name.trim()) { setResult({ kind: 'error', message: t('Captain name is required.') }); return; }
     if (!captainForm.runtime) { setResult({ kind: 'error', message: t('Choose a captain runtime.') }); return; }
     if (isMuxRuntime(captainForm.runtime) && !captainForm.muxEndpoint.trim()) { setResult({ kind: 'error', message: t('Mux captains require a named Mux endpoint.') }); return; }
+    if (endpointRuntime && !captainForm.modelEndpointId) { setResult({ kind: 'error', message: t(captainFormErrorMessage('inferenceEndpointRequired')) }); return; }
     try {
       setBusy(true);
       const planned = planSetupCaptains(captainForm.name, captainForm.runtime, parseInt(captainForm.parallelism, 10));
@@ -262,6 +283,7 @@ export function SetupWizard() {
           systemInstructions: captainForm.systemInstructions.trim() || null,
           runtimeOptionsJson: buildMuxRuntimeOptionsJson(captainForm.runtime, captainForm),
           maxConcurrency: plan.maxConcurrency,
+          ...(endpointRuntime ? { modelEndpointId: captainForm.modelEndpointId } : {}),
         } as Partial<Captain>);
         created.push(captain);
         setCaptains((items) => upsertById(items, captain));
@@ -373,7 +395,22 @@ export function SetupWizard() {
         ) : (
           <>
             <TextField label={t('Captain Name')} hint={tip('captainName')} value={captainForm.name} onChangeText={(name) => setCaptainForm({ ...captainForm, name })} testID="setup-captain-name" />
-            <SelectField label={t('Runtime')} hint={tip('runtime')} value={captainForm.runtime} options={RUNTIMES} placeholder={t('Select runtime...')} onChange={(runtime) => setCaptainForm({ ...captainForm, runtime })} closeLabel={t('Close')} testID="setup-captain-runtime" />
+            <SelectField label={t('Runtime')} hint={tip('runtime')} value={captainForm.runtime} options={RUNTIMES.map((r) => ({ ...r, label: t(r.label) }))} placeholder={t('Select runtime...')} onChange={(runtime) => setCaptainForm({ ...captainForm, runtime })} closeLabel={t('Close')} testID="setup-captain-runtime" />
+            {endpointRuntime ? (
+              <>
+                <SelectField
+                  label={t('Inference Endpoint')}
+                  hint={endpoints?.length === 0 ? t('No inference endpoints configured. Add one under Configuration > Endpoints first.') : t(CAPTAIN_INFERENCE_ENDPOINT_TOOLTIP)}
+                  value={captainForm.modelEndpointId}
+                  options={(endpoints ?? []).map((e) => ({ value: e.id, label: e.name, description: [e.provider, e.model].filter(Boolean).join(' / ') }))}
+                  placeholder={t('Select an inference endpoint...')}
+                  onChange={(modelEndpointId) => setCaptainForm({ ...captainForm, modelEndpointId })}
+                  closeLabel={t('Close')}
+                  testID="setup-captain-endpoint"
+                />
+                {endpoints?.length === 0 ? <Button label={t('Open inference endpoints')} variant="ghost" onPress={() => router.push('/configuration?tab=endpoints' as Href)} testID="setup-open-endpoints" /> : null}
+              </>
+            ) : null}
             <TextField label={t('Model')} hint={t(captainModelTooltip(captainForm.runtime))} value={captainForm.model} onChangeText={(model) => setCaptainForm({ ...captainForm, model })} placeholder={t(captainModelPlaceholder(captainForm.runtime))} autoCapitalize="none" />
             <SelectField
               label={t('Capability Tier')}

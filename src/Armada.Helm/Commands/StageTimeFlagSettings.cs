@@ -7,7 +7,7 @@ namespace Armada.Helm.Commands
     /// The stage time flags (1.7.0) shared by <c>captain add</c>, <c>captain update</c>, <c>employee stage-time</c> and
     /// <c>pipeline stage-time</c>. An omitted flag keeps the stored value; <c>inherit</c> clears it.
     /// </summary>
-    public class StageTimeFlagSettings : BaseSettings
+    public class StageTimeFlagSettings : OutputSettings
     {
         /// <summary>
         /// First-response timeout in seconds (1 to 1800), or inherit.

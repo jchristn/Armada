@@ -183,7 +183,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Shared mutation settings used by backlog create and update commands.
     /// </summary>
-    public abstract class BacklogMutationSettingsBase : BaseSettings
+    public abstract class BacklogMutationSettingsBase : OutputSettings
     {
         /// <summary>
         /// Gets or sets the backlog item title.

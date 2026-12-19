@@ -26,7 +26,7 @@ namespace Armada.Core.Harbor
         public HarborJobKindEnum Kind { get; set; } = HarborJobKindEnum.Unknown;
 
         /// <summary>
-        /// The first line: the mission's title, "Ask turn: " and the question in quotes, or the kind of job.
+        /// The first line: the mission's title, "Conversation turn: " and the question in quotes, or the kind of job.
         /// </summary>
         public string Title { get; set; } = String.Empty;
 
@@ -215,7 +215,7 @@ namespace Armada.Core.Harbor
         private static string TitleOf(HarborJobInfo job, HarborLaunchDisplay display)
         {
             if (job.Kind == HarborJobKindEnum.Mission && !String.IsNullOrWhiteSpace(display.MissionTitle)) return display.MissionTitle!.Trim();
-            if (job.Kind == HarborJobKindEnum.AskTurn && !String.IsNullOrWhiteSpace(display.AskQuestion)) return "Ask turn: \"" + display.AskQuestion!.Trim() + "\"";
+            if (job.Kind == HarborJobKindEnum.AskTurn && !String.IsNullOrWhiteSpace(display.AskQuestion)) return "Conversation turn: \"" + display.AskQuestion!.Trim() + "\"";
             if (job.Kind == HarborJobKindEnum.Consult && !String.IsNullOrWhiteSpace(display.AskQuestion)) return "Consult: \"" + display.AskQuestion!.Trim() + "\"";
             if (job.Kind == HarborJobKindEnum.Wake && !String.IsNullOrWhiteSpace(display.OrderTitle)) return "Wake: \"" + display.OrderTitle!.Trim() + "\"";
             return job.KindName();
@@ -275,7 +275,7 @@ namespace Armada.Core.Harbor
         private static string? DashboardLinkOf(string? dashboardUrl, HarborJobInfo job, HarborLaunchDisplay display)
         {
             if (!String.IsNullOrWhiteSpace(job.MissionId)) return DashboardPage(dashboardUrl, "/missions/" + Uri.EscapeDataString(job.MissionId!.Trim()));
-            if (!String.IsNullOrWhiteSpace(display.ConversationId)) return DashboardPage(dashboardUrl, "/ask/" + Uri.EscapeDataString(display.ConversationId!.Trim()));
+            if (!String.IsNullOrWhiteSpace(display.ConversationId)) return DashboardPage(dashboardUrl, "/conversations/" + Uri.EscapeDataString(display.ConversationId!.Trim()));
             return null;
         }
 

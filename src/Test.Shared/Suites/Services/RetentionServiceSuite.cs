@@ -79,6 +79,7 @@ namespace Test.Shared.Suites.Services
                     AssertFalse((await db.Conversations.ReadByIdAsync(pinned.Id, ct).ConfigureAwait(false))!.Archived, "pinned never archived");
                     AssertFalse((await db.Conversations.ReadByIdAsync(active.Id, ct).ConfigureAwait(false))!.Archived, "recent activity keeps the conversation");
                     AssertEqual(0, await service.ArchiveInactiveConversationsAsync(ct).ConfigureAwait(false), "second pass archives nothing");
+                    AssertFalse(await db.Conversations.ArchiveIfInactiveAsync(active.Id, now.AddDays(-90), ct).ConfigureAwait(false), "one written to since the list was read stays");
 
                     settings.Retention.ConversationArchiveAfterDays = 0;
                     Conversation another = await CreateConversationAsync(db, "another-stale", now.AddDays(-400), now.AddDays(-400), false).ConfigureAwait(false);

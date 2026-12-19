@@ -157,6 +157,8 @@ namespace Armada.Server.Mcp.Tools
                     string entityType = (request.EntityType ?? "").ToLowerInvariant();
                     UnknownFilterNotice? unknown = McpEnumerateFilters.Check(entityType, args);
                     if (unknown != null) return (object)McpToolError.InvalidArgument(unknown.ToMessage(), UnknownFilterNotice.UnknownFilterCode);
+                    InvalidFilterNotice? invalid = McpEnumerateFilters.CheckValues(entityType, request);
+                    if (invalid != null) return (object)McpToolError.InvalidArgument(invalid.ToMessage(), InvalidFilterNotice.InvalidFilterCode);
                     EnumerationQuery query = request.ToEnumerationQuery();
                     // Scope owned (Category A) entities to the authenticated MCP caller. When the caller is a
                     // regular user this returns only their records; a tenant/global admin sees the tenant/system,

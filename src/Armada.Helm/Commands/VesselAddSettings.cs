@@ -11,7 +11,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for vessel add command.
     /// </summary>
-    public class VesselAddSettings : BaseSettings
+    public class VesselAddSettings : OutputSettings
     {
         /// <summary>
         /// Vessel name.

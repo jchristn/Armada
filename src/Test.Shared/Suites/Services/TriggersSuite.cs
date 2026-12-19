@@ -37,6 +37,7 @@ namespace Test.Shared.Suites.Services
                 Case("order_target", "A trigger wakes only an order that exists, of its own employee, and takes the employee from the order when none is named", TestTags.Negative, OrderTargetAsync),
                 Case("intake_dedupes_and_maps_labels", "An issue becomes one objective owned by the executive, kind and priority from its labels; a second delivery updates it", TestTags.Positive, IntakeAsync),
                 Case("flood_is_one_wake", "A hundred deliveries in a minute start one wake with a digest that wraps their text", TestTags.Positive, FloodAsync),
+                Case("stop_after_start_starts_once", "The Admiral stops just after a batch started its work: its fires are settled, and the next pass does not start it again", TestTags.Reliability, StopAfterStartAsync),
                 Case("event_trigger_records_its_cause", "An Event trigger receives a subscribed event once, across passes, and its lineage is caused by the event's", TestTags.Positive, EventAsync),
                 Case("authority_is_the_part_the_trigger_names", "Runs a trigger started may use only the kinds it names, through lineages they cause", TestTags.Negative, AuthorityAsync),
                 Case("only_a_person_writes_a_trigger", "A run and a non-admin are refused; an employee's tool call asks a person; a kind the employee lacks is refused", TestTags.Negative, PersonAsync),
@@ -239,6 +240,23 @@ namespace Test.Shared.Suites.Services
             AssertEqual(kit.Employees.AdminA.UserId, kit.Turns.Filed[0].SenderUserId, "from the person who made the trigger");
         }
 
+        private static async Task StopAfterStartAsync(CancellationToken ct)
+        {
+            using TriggerTestKit kit = await TriggerTestKit.CreateAsync().ConfigureAwait(false);
+            TriggerWriteResult created = await kit.CreateAsync(new TriggerWriteRequest { Name = "alerts", Kind = TriggerKindEnum.Webhook, TargetKind = TriggerTargetKindEnum.Employee }).ConfigureAwait(false);
+            await kit.Receiver.ReceiveAsync(created.Trigger.Id, kit.Signed(created.SigningSecret!, "{\"alert\":1}"), ct).ConfigureAwait(false);
+            kit.Clock.Advance(TriggerDispatcher.QuietPeriod);
+            using CancellationTokenSource stop = new CancellationTokenSource();
+            kit.Wakes.Woken = () => stop.Cancel();
+            try { await kit.Dispatcher.FlushDueAsync(stop.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) { }
+
+            kit.Wakes.Woken = null;
+            AssertEqual(1, kit.Wakes.Requests.Count, "the work started");
+            await kit.Dispatcher.FlushDueAsync(ct).ConfigureAwait(false);
+            AssertEqual(1, kit.Wakes.Requests.Count, "and it started once");
+        }
+
         private static async Task EventAsync(CancellationToken ct)
         {
             using TriggerTestKit kit = await TriggerTestKit.CreateAsync().ConfigureAwait(false);
@@ -261,6 +279,11 @@ namespace Test.Shared.Suites.Services
             AssertEqual(2, await watcher.PassAsync(ct).ConfigureAwait(false), "mission.failed and pool.* of its own tenant");
             AssertEqual(0, await watcher.PassAsync(ct).ConfigureAwait(false), "each event once");
             AssertEqual(0, await new TriggerEventWatcher(kit.Db, kit.Receiver, kit.Clock).PassAsync(ct).ConfigureAwait(false), "and after a restart, from the stored cursor");
+
+            for (int i = 0; i < TriggerEventWatcher.MaxPerPass; i++)
+                await kit.Db.Events.CreateAsync(new ArmadaEvent("mission.completed", "done") { TenantId = EmployeeFixture.TenantA, CreatedUtc = at }, ct).ConfigureAwait(false);
+            await kit.Db.Events.CreateAsync(new ArmadaEvent("mission.failed", "Mission failed: late") { TenantId = EmployeeFixture.TenantA, LineageId = cause.Id, CreatedUtc = at.AddMilliseconds(1) }, ct).ConfigureAwait(false);
+            AssertEqual(1, await watcher.PassAsync(ct).ConfigureAwait(false), "an event behind a full page is read");
 
             kit.Clock.Advance(TriggerDispatcher.QuietPeriod);
             await kit.Dispatcher.FlushDueAsync(ct).ConfigureAwait(false);

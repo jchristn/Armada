@@ -358,8 +358,8 @@ function RulesPanel() {
               </select>
             </div>
             <div className="form-group">
-              <label htmlFor="cli-rule-scope" title={t('Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and Ask turns), Employee covers one employee on every captain.')}>{t('Scope')}</label>
-              <select id="cli-rule-scope" disabled={!!editingId} title={t('Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and Ask turns), Employee covers one employee on every captain.')} value={draft.scope} onChange={(e) => setDraft({ ...draft, scope: e.target.value as CliPermissionRuleScope })}>
+              <label htmlFor="cli-rule-scope" title={t('Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.')}>{t('Scope')}</label>
+              <select id="cli-rule-scope" disabled={!!editingId} title={t('Where the rule applies: Global covers every captain in the tenant, Vessel covers missions on one vessel, Captain covers one captain (missions and conversations), Employee covers one employee on every captain.')} value={draft.scope} onChange={(e) => setDraft({ ...draft, scope: e.target.value as CliPermissionRuleScope })}>
                 <option value="Global">{t('Global')}</option>
                 <option value="Vessel">{t('Vessel')}</option>
                 <option value="Captain">{t('Captain')}</option>
@@ -377,8 +377,8 @@ function RulesPanel() {
             )}
             {draft.scope === 'Captain' && (
               <div className="form-group">
-                <label htmlFor="cli-rule-captain" title={t('The captain this rule applies to, in both its missions and its Ask turns.')}>{t('Captain')}</label>
-                <select id="cli-rule-captain" disabled={!!editingId} title={t('The captain this rule applies to, in both its missions and its Ask turns.')} value={draft.captainId} onChange={(e) => setDraft({ ...draft, captainId: e.target.value })}>
+                <label htmlFor="cli-rule-captain" title={t('The captain this rule applies to, in both its missions and its conversations.')}>{t('Captain')}</label>
+                <select id="cli-rule-captain" disabled={!!editingId} title={t('The captain this rule applies to, in both its missions and its conversations.')} value={draft.captainId} onChange={(e) => setDraft({ ...draft, captainId: e.target.value })}>
                   <option value="">{t('Select a captain...')}</option>
                   {captains.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
@@ -468,7 +468,7 @@ export default function CliPermissions() {
           {isAdmin && (
             <>
               {' '}
-              <Link to="/server?tab=server" title={t('Default policies for Ask conversations and missions, owner approval, and the request timeout are server settings.')}>{t('Default policies')}</Link>
+              <Link to="/server?tab=server" title={t('Default policies for conversations and missions, owner approval, and the request timeout are server settings.')}>{t('Default policies')}</Link>
             </>
           )}
         </p>

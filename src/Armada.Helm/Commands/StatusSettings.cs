@@ -12,7 +12,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for status command.
     /// </summary>
-    public class StatusSettings : BaseSettings
+    public class StatusSettings : OutputSettings
     {
         /// <summary>
         /// Show status for all vessels, not just the current directory.

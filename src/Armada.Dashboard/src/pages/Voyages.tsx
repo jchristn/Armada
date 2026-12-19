@@ -147,10 +147,10 @@ export default function Voyages() {
         const success = ids.length - failed;
         if (success > 0) {
           pushToast(failed > 0 ? 'warning' : 'success', failed > 0
-            ? t('Cancelled {{success}} voyages. {{failed}} failed.', { success, failed })
-            : t('Cancelled {{success}} voyages.', { success }));
+            ? t('Voyages cancelled: {{success}}. Failed: {{failed}}.', { success, failed })
+            : t('Voyages cancelled: {{success}}.', { success }));
         }
-        if (failed > 0) setError(t('Cancelled {{success}} voyages, {{failed}} failed.', { success: ids.length - failed, failed }));
+        if (failed > 0) setError(t('Voyages cancelled: {{success}}. Failed: {{failed}}.', { success: ids.length - failed, failed }));
         load();
       },
     });
@@ -183,8 +183,8 @@ export default function Voyages() {
           const success = ids.length - failedIds.length;
           if (success > 0) {
             pushToast(failedIds.length > 0 ? 'warning' : 'success', failedIds.length > 0
-              ? t('Deleted {{success}} voyages. {{failed}} failed.', { success, failed: failedIds.length })
-              : t('Deleted {{success}} voyages.', { success }));
+              ? t('Voyages deleted: {{success}}. Failed: {{failed}}.', { success, failed: failedIds.length })
+              : t('Voyages deleted: {{success}}.', { success }));
           }
           await load();
           if (failedIds.length > 0) setError(t('Deleted {{success}} voyages, {{failed}} failed. Failed voyages remain selected.', { success, failed: failedIds.length }));

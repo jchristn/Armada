@@ -13,7 +13,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for mission cancel command.
     /// </summary>
-    public class MissionCancelSettings : BaseSettings
+    public class MissionCancelSettings : OutputSettings
     {
         /// <summary>
         /// Mission identifier or title.

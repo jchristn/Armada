@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada guard explain</c>.
     /// </summary>
-    public class GuardExplainSettings : BaseSettings
+    public class GuardExplainSettings : OutputSettings
     {
         /// <summary>
         /// Guard, or null for all.

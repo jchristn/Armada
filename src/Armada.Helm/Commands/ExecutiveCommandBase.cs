@@ -8,7 +8,7 @@ namespace Armada.Helm.Commands
     /// Base of the commands about one executive.
     /// </summary>
     /// <typeparam name="T">Settings.</typeparam>
-    public abstract class ExecutiveCommandBase<T> : EmployeeCommandBase<T> where T : BaseSettings
+    public abstract class ExecutiveCommandBase<T> : EmployeeCommandBase<T> where T : OutputSettings
     {
         /// <summary>
         /// Read an executive by id or name.

@@ -156,6 +156,7 @@ namespace Armada.Tui.Screens.Delivery
                 }
 
                 EntityUi.Toast(Context, NotificationSeverityEnum.Success, EntityUi.T(Context, "Release \"{{title}}\" saved.", "title", saved.Title));
+                Editor.Form.MarkClean();
                 Entity = saved;
                 Populate(saved);
             }, "Save failed.", ex => _Saving = false);
@@ -236,6 +237,7 @@ namespace Armada.Tui.Screens.Delivery
                         Editor.Form.MarkClean();
                     }
                 };
+                Editor.Form.MarkClean();
                 AddPanel("edit", "Edit", Editor.Form.View);
             }
 
@@ -377,7 +379,8 @@ namespace Armada.Tui.Screens.Delivery
                 PullRequests.Reload();
             }
 
-            if (Editor != null)
+            // A refresh leaves what the person is typing alone.
+            if (Editor != null && !Editor.Form.View.IsDirty)
             {
                 Editor.SetReferenceData(_Vessels, _Profiles);
                 Editor.Fill(r);

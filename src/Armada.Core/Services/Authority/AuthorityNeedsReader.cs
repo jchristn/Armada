@@ -54,7 +54,7 @@ namespace Armada.Core.Services.Authority
             AuthorityNeeds needs = new AuthorityNeeds();
             AuthorizationRequirement? requirement = act.Requirement;
             if (requirement == null) return needs;
-            AuthorityToolArguments? args = AuthorityToolArguments.Read(act.Json);
+            AuthorityToolArguments? args = act.NamesUndeclared ? null : AuthorityToolArguments.Read(act.Json);
             bool read = requirement.ActionClass == ToolActionClassEnum.Read;
             if (act.Name == FreezeTool)
             {

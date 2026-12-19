@@ -88,6 +88,7 @@ namespace Armada.Core.Services
 
         #region Private-Members
 
+        private const int _CancelSendTimeoutMs = 5000;
         private readonly string _Header = "[HarborConnectionManager] ";
         private readonly HarborService _Harbors;
         private readonly LoggingModule _Logging;
@@ -442,7 +443,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Send a git/gh request to a connected Harbor and await its result. Returns null when the Harbor
-        /// does not reply within the timeout.
+        /// does not reply within the timeout, and then tells it to stop the command.
         /// </summary>
         /// <param name="harborId">Target Harbor identifier.</param>
         /// <param name="request">Git request (its RequestId correlates the reply).</param>
@@ -451,6 +452,7 @@ namespace Armada.Core.Services
         /// <returns>The git result, or null on timeout.</returns>
         /// <exception cref="InvalidOperationException">Thrown when the Harbor is not connected, or its link closes before it
         /// replies (the request fails at once instead of waiting out the timeout).</exception>
+        /// <exception cref="OperationCanceledException">Thrown when the token is cancelled; the Harbor is told to stop the command.</exception>
         public async Task<HarborGitResult?> SendGitAsync(string harborId, HarborGitRequest request, int timeoutMs, CancellationToken token = default)
         {
             if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
@@ -459,28 +461,22 @@ namespace Armada.Core.Services
             if (!_Connections.TryGetValue(harborId, out HarborConnection? connection))
                 throw new InvalidOperationException("Harbor " + harborId + " is not connected.");
 
-            TaskCompletionSource<HarborGitResult> completion = new TaskCompletionSource<HarborGitResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-            _PendingGit[request.RequestId] = completion;
-            _PendingOwners[request.RequestId] = harborId;
-
+            bool answered = false;
             try
             {
-                await connection!.SendAsync(request, token).ConfigureAwait(false);
-
-                if (timeoutMs < 1)
-                    return await completion.Task.ConfigureAwait(false);
-
-                Task delay = Task.Delay(timeoutMs, token);
-                Task finished = await Task.WhenAny(completion.Task, delay).ConfigureAwait(false);
-                if (finished == completion.Task)
-                    return await completion.Task.ConfigureAwait(false);
-
-                return null;
+                HarborGitResult? result = await SendAndWaitAsync(harborId, connection!, request, request.RequestId, _PendingGit, timeoutMs, token).ConfigureAwait(false);
+                answered = result != null;
+                return result;
+            }
+            catch (InvalidOperationException)
+            {
+                // The link is gone, and the Harbor stopped the command with it.
+                answered = true;
+                throw;
             }
             finally
             {
-                _PendingGit.TryRemove(request.RequestId, out TaskCompletionSource<HarborGitResult>? _);
-                _PendingOwners.TryRemove(request.RequestId, out string? _);
+                if (!answered) _ = CancelCommandAsync(harborId, connection!, request.RequestId);
             }
         }
 
@@ -925,29 +921,7 @@ namespace Armada.Core.Services
             if (!_Connections.TryGetValue(harborId, out HarborConnection? connection))
                 throw new InvalidOperationException("Harbor " + harborId + " is not connected.");
 
-            TaskCompletionSource<HarborDeferredLaunchAck> completion = new TaskCompletionSource<HarborDeferredLaunchAck>(TaskCreationOptions.RunContinuationsAsynchronously);
-            _PendingDeferredLaunch[request.RequestId] = completion;
-            _PendingOwners[request.RequestId] = harborId;
-
-            try
-            {
-                await connection!.SendAsync(request, token).ConfigureAwait(false);
-
-                if (timeoutMs < 1)
-                    return await completion.Task.ConfigureAwait(false);
-
-                Task delay = Task.Delay(timeoutMs, token);
-                Task finished = await Task.WhenAny(completion.Task, delay).ConfigureAwait(false);
-                if (finished == completion.Task)
-                    return await completion.Task.ConfigureAwait(false);
-
-                return null;
-            }
-            finally
-            {
-                _PendingDeferredLaunch.TryRemove(request.RequestId, out TaskCompletionSource<HarborDeferredLaunchAck>? _);
-                _PendingOwners.TryRemove(request.RequestId, out string? _);
-            }
+            return await SendAndWaitAsync(harborId, connection!, request, request.RequestId, _PendingDeferredLaunch, timeoutMs, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1813,6 +1787,21 @@ namespace Armada.Core.Services
             if (!connection!.HostsDocks)
                 throw new InvalidOperationException("Harbor " + harborId + " does not create mission docks on its host (it predates Harbor-side docks); update it.");
             return connection;
+        }
+
+        // Nobody waits for the command any more: the Harbor stops it, or never starts it when it is still queued. The message has
+        // the kind of a probe's cancellation, which a Harbor that cannot cancel a command ignores.
+        private async Task CancelCommandAsync(string harborId, HarborConnection connection, string requestId)
+        {
+            try
+            {
+                using CancellationTokenSource limit = new CancellationTokenSource(_CancelSendTimeoutMs);
+                await connection.SendAsync(new HarborGitRequest { RequestId = Guid.NewGuid().ToString("N"), Kind = HostCommandKindEnum.UsageProbe, CancelsRequestId = requestId }, limit.Token).ConfigureAwait(false);
+            }
+            catch (Exception e)
+            {
+                _Logging.Warn(_Header + "could not cancel command " + requestId + " on Harbor " + harborId + ": " + e.ToString());
+            }
         }
 
         private async Task<TResult?> SendAndWaitAsync<TResult>(

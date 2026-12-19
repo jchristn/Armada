@@ -3646,6 +3646,13 @@ export interface HistoricalTimelineQuery extends PageParams {
   order?: 'CreatedAscending' | 'CreatedDescending';
 }
 
+/**
+ * A mission dispatched on its own. The fields that tie the missions of one voyage together are not here: the Admiral
+ * refuses them outside a voyage.
+ */
+export type MissionDispatchRequest = Omit<DispatchRequest, 'key' | 'parentKey' | 'ownedPaths' | 'estimate' | 'verifier'>;
+
+/** One mission of a voyage request. */
 export interface DispatchRequest {
   /** The vessel; not needed for a Scratch or None mission dispatched on its own. */
   vesselId?: string;

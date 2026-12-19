@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings shared by the <c>armada a2a</c> commands that call an agent.
     /// </summary>
-    public class A2ASettings : BaseSettings
+    public class A2ASettings : OutputSettings
     {
         /// <summary>
         /// Bearer token for an agent that is not the target Admiral.

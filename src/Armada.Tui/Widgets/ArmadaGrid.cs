@@ -708,7 +708,8 @@ namespace Armada.Tui.Widgets
             int height = surface.Size.Height;
             if (width < 4 || height < 2) return;
             SurfaceText.FillRect(surface, new Rect(0, 0, width, height), Theme.GridRow);
-            int pagingRows = ShowPagingBar ? 1 : 0;
+            bool stale = State == GridStateEnum.Error && _Rows.Count > 0;
+            int pagingRows = ShowPagingBar || stale ? 1 : 0;
             _HeaderY = 0;
             _BodyHeight = Math.Max(1, height - 1 - pagingRows);
 
@@ -746,7 +747,7 @@ namespace Armada.Tui.Widgets
             if (_Rows.Count == 0)
             {
                 string message = State == GridStateEnum.Loading ? T("Loading...")
-                    : State == GridStateEnum.Error ? "! " + T("Failed to load") + ": " + (ErrorMessage ?? "") + "  (F5 " + T("Retry") + ")"
+                    : State == GridStateEnum.Error ? FailureLine()
                     : T(EmptyText);
                 CellStyle style = State == GridStateEnum.Error ? Theme.Error : Theme.Muted;
                 List<string> lines = TextCells.Wrap(message, Math.Max(1, width - 2)).Take(Math.Max(1, _BodyHeight)).ToList();
@@ -792,7 +793,13 @@ namespace Armada.Tui.Widgets
                 }
             }
 
-            if (ShowPagingBar) RenderPagingBar(surface, height - 1, width);
+            if (stale)
+            {
+                // The rows are those of the last good read: say so, in place of the paging bar.
+                SurfaceText.FillRow(surface, 0, height - 1, width, Theme.StatusBar);
+                SurfaceText.Draw(surface, 0, height - 1, FailureLine(), Theme.StatusBar.WithForeground(Theme.Error.Foreground), width);
+            }
+            else if (ShowPagingBar) RenderPagingBar(surface, height - 1, width);
         }
 
         /// <summary>
@@ -814,6 +821,11 @@ namespace Armada.Tui.Widgets
         #endregion
 
         #region Private-Methods
+
+        private string FailureLine()
+        {
+            return "! " + T("Failed to load") + ": " + (ErrorMessage ?? "") + "  (F5 " + T("Retry") + ")";
+        }
 
         private void RenderPagingBar(ISurface surface, int y, int width)
         {

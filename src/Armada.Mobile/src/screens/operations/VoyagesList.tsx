@@ -112,11 +112,11 @@ export function VoyagesList({ onSelect, selectedId }: OperationsListProps) {
       const success = ids.length - failed;
       if (success > 0) {
         pushToast(failed > 0 ? 'warning' : 'success', failed > 0
-          ? t('Cancelled {{success}} voyages. {{failed}} failed.', { success, failed })
-          : t('Cancelled {{success}} voyages.', { success }));
+          ? t('Voyages cancelled: {{success}}. Failed: {{failed}}.', { success, failed })
+          : t('Voyages cancelled: {{success}}.', { success }));
         tellRemainder(t, confirm, ...results);
       }
-      if (failed > 0) setError(t('Cancelled {{success}} voyages, {{failed}} failed.', { success, failed }));
+      if (failed > 0) setError(t('Voyages cancelled: {{success}}. Failed: {{failed}}.', { success, failed }));
       void list.reload();
     },
   });
@@ -135,8 +135,8 @@ export function VoyagesList({ onSelect, selectedId }: OperationsListProps) {
         }
         setSelected(failed);
         const success = ids.length - failed.length;
-        if (success) pushToast(failed.length ? 'warning' : 'success', t('Deleted {{success}} voyages.', { success }));
-        if (failed.length) setError(t('Deleted {{success}} voyages. {{failed}} failed.', { success, failed: failed.length }));
+        if (success) pushToast(failed.length ? 'warning' : 'success', t('Voyages deleted: {{success}}.', { success }));
+        if (failed.length) setError(t('Voyages deleted: {{success}}. Failed: {{failed}}.', { success, failed: failed.length }));
         void list.reload();
       },
     });

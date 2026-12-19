@@ -208,7 +208,7 @@ namespace Armada.Server
                         if (wake != null) await wake.WaitAsync(interval, stop).ConfigureAwait(false);
                         else await Task.Delay(interval, stop).ConfigureAwait(false);
                     }
-                    catch (OperationCanceledException)
+                    catch (OperationCanceledException) when (stop.IsCancellationRequested)
                     {
                         break;
                     }

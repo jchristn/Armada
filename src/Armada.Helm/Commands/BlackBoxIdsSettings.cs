@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for black box commands that take one or more entry ids (pin, unpin, delete).
     /// </summary>
-    public class BlackBoxIdsSettings : BaseSettings
+    public class BlackBoxIdsSettings : OutputSettings
     {
         /// <summary>
         /// Entry ids.

@@ -668,10 +668,26 @@ namespace Armada.Core.Services.Releases
                 run.EmployeeId = chosen?.Id ?? (publishers.Count == 1 ? publishers[0].Id : null);
             }
 
-            // One that only judges comes before one that also does other work.
+            // One the stage names, unless that is the built-in Judge of a pipeline nobody changed. Then one of the organization
+            // that publishes, then a shared one, then the built-in Judge. One that only judges comes before one that also does other work.
             List<Employee> judges = everybody.Where(e => e.Duties.Contains(DutyEnum.Judge) && !e.Duties.Contains(DutyEnum.Release) && e.Id != run.EmployeeId).ToList();
             Employee? judge = ReleasePipeline.Named(await ReleasePipeline.StageAsync(Parts.Database, ReleaseStageEnum.Verify, token).ConfigureAwait(false), judges);
-            run.VerifierEmployeeId = judge?.Id ?? judges.OrderBy(e => e.IsBuiltIn ? 0 : 1).ThenBy(e => e.Duties.Count).ThenBy(e => e.Name, StringComparer.Ordinal).FirstOrDefault()?.Id;
+            if (judge != null && judge.IsBuiltIn) judge = null;
+            string? organization = run.EmployeeId == null ? null : await OrganizationAsync(run.TenantId, run.EmployeeId, token).ConfigureAwait(false);
+            HashSet<string> colleagues = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Employee own in judges.Where(e => !e.IsBuiltIn && !e.HasOffice))
+            {
+                if (organization != null && await OrganizationAsync(run.TenantId, own.Id, token).ConfigureAwait(false) == organization) colleagues.Add(own.Id);
+            }
+
+            run.VerifierEmployeeId = judge?.Id ?? judges.OrderBy(e => colleagues.Contains(e.Id) ? 0 : e.IsBuiltIn ? 2 : e.Shared ? 1 : 3).ThenBy(e => e.Duties.Count).ThenBy(e => e.Name, StringComparer.Ordinal).FirstOrDefault()?.Id;
+        }
+
+        // The executive an employee works under, or blank for one that works under none.
+        private async Task<string> OrganizationAsync(string tenantId, string employeeId, CancellationToken token)
+        {
+            List<Employee> chain = await Parts.Database.Employees.EnumerateChainAsync(tenantId, employeeId, token).ConfigureAwait(false);
+            return chain.FirstOrDefault(e => e.ParentEmployeeId == null && e.HasOffice)?.Id ?? "";
         }
 
         private async Task<ReleaseRun> ManagedAsync(AuthContext caller, string releaseId, string act, CancellationToken token)
@@ -725,6 +741,8 @@ namespace Armada.Core.Services.Releases
             if (!answer.Approve)
             {
                 if (!await Parts.Approvals.TryCloseAsync(card, ReleaseApprovalStateEnum.Rejected, caller, null, answer.Comment, "The release was rejected.", token).ConfigureAwait(false)) throw new OrganizationRefusedException("Conflict", "This was answered already.");
+                // The answer is stored and cannot be given again, so a caller that leaves does not keep the release waiting for it.
+                token = CancellationToken.None;
                 await Conductor.EndAsync(run, ReleaseRunStateEnum.Cancelled, "A person rejected the release." + (String.IsNullOrWhiteSpace(answer.Comment) ? "" : " " + answer.Comment.Trim()), token).ConfigureAwait(false);
                 await SetStatusAsync(run, ReleaseStatusEnum.Failed, token).ConfigureAwait(false);
                 return card;
@@ -743,7 +761,7 @@ namespace Armada.Core.Services.Releases
             if (!await Parts.Git.IsTagNameAsync(repository, tag, token).ConfigureAwait(false)) throw new ArgumentException(tag + " cannot be a tag.", nameof(answer));
             if (await Parts.Git.RemoteTagAsync(repository, tag, token).ConfigureAwait(false) != null) throw new ArgumentException("The tag " + tag + " exists already. Choose another version.", nameof(answer));
             if (!await Parts.Approvals.TryCloseAsync(card, ReleaseApprovalStateEnum.Approved, caller, version, answer.Comment, "Version " + version + " was approved.", token).ConfigureAwait(false)) throw new OrganizationRefusedException("Conflict", "This was answered already.");
-            await Conductor.ApproveWithAsync(run, card, token).ConfigureAwait(false);
+            await Conductor.ApproveWithAsync(run, card, CancellationToken.None).ConfigureAwait(false);
             _ = Wake(run.ReleaseId);
             return card;
         }

@@ -196,6 +196,36 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("named_suites_exist", "Every suite the smoke list, a workflow or a script names exists, so removing one cannot break the landing gate or leave a CI step empty (AG-11.13)", () =>
+            {
+                string root = ApiSurfaceFiles.FindRepositoryRoot();
+                HashSet<string> known = new HashSet<string>(StringComparer.Ordinal);
+                foreach (string file in Directory.GetFiles(Path.Combine(root, "src", "Test.Shared", "Suites"), "*.cs", SearchOption.AllDirectories))
+                    foreach (Match match in _SuiteIdLiteral.Matches(File.ReadAllText(file))) known.Add(match.Groups["id"].Value);
+
+                List<string> unknown = new List<string>();
+                int named = 0;
+                foreach (Match match in _SmokeListEntry.Matches(File.ReadAllText(Path.Combine(root, "src", "Test.Smoke", "SmokeSuites.cs"))))
+                {
+                    named++;
+                    if (!known.Contains(match.Groups["id"].Value)) unknown.Add("SmokeSuites.cs: " + match.Groups["id"].Value);
+                }
+
+                List<string> callers = new List<string>(Directory.GetFiles(Path.Combine(root, ".github", "workflows"), "*.yml"));
+                callers.AddRange(Directory.GetFiles(Path.Combine(root, "scripts"), "*.sh", SearchOption.AllDirectories));
+                foreach (string file in callers)
+                    foreach (Match match in _SuitesArgument.Matches(File.ReadAllText(file)))
+                        foreach (string prefix in match.Groups["ids"].Value.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            named++;
+                            if (!known.Any(id => id.StartsWith(prefix, StringComparison.Ordinal))) unknown.Add(Path.GetFileName(file) + ": " + prefix);
+                        }
+
+                AssertEqual(0, unknown.Count, "suites that do not exist:\n" + String.Join("\n", unknown));
+                AssertTrue(named > 100, "the scan reads the lists: " + named);
+                return Task.CompletedTask;
+            }));
+
             cases.Add(Case("no_behavior_keyed_on_employee_name", "No code decides by a built-in employee's name: it asks DutyCatalog for the duty, which only DutyResolver reads from a name (AG-1.3)", () =>
             {
                 List<string> offenders = new List<string>();
@@ -475,6 +505,9 @@ namespace Test.Shared.Suites.Services
         /// </summary>
         private static readonly HashSet<string> _SharedIdPrefixes = new HashSet<string>(StringComparer.Ordinal) { "rbs_", "ucc_", "tku_" };
 
+        private static readonly Regex _SuiteIdLiteral = new Regex(@"""(?<id>[A-Z]\w+(\.\w+)+)""", RegexOptions.Compiled);
+        private static readonly Regex _SmokeListEntry = new Regex(@"^\s+""(?<id>[A-Z][\w.]+)"",?\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
+        private static readonly Regex _SuitesArgument = new Regex(@"--suites[ =]""?(?<ids>[A-Z][\w.,]+)", RegexOptions.Compiled);
         private static readonly Regex _PartialDeclaration = new Regex(@"^\s*((public|internal|private|protected|sealed|static|abstract|readonly|unsafe|file)\s+)*partial\s+(class|record|struct|interface)\s+\w+", RegexOptions.Compiled);
 
         private static readonly Regex _LegacyMarker = new Regex(@"## Tiered up to|ARMADA:ARCHITECT-HANDOFF|armada:fanout-complete|\bLegacy(TieredUpHeading|ArchitectHandoffMarker|FanOutCompleteMarker)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);

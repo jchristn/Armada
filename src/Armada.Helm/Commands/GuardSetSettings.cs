@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada guard set</c>.
     /// </summary>
-    public class GuardSetSettings : BaseSettings
+    public class GuardSetSettings : OutputSettings
     {
         /// <summary>
         /// Name of the limit.

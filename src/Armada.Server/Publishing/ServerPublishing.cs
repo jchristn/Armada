@@ -80,6 +80,7 @@ namespace Armada.Server.Publishing
         internal async Task AdvanceAsync(CancellationToken token)
         {
             await TryAsync("propagation", () => Propagations.AdvanceAsync(token)).ConfigureAwait(false);
+            await TryAsync("outward post", () => Posts.SettleInterruptedAsync(token)).ConfigureAwait(false);
             await TryAsync("release workflow", () => Workflows.FollowAsync(token)).ConfigureAwait(false);
         }
 
@@ -103,7 +104,7 @@ namespace Armada.Server.Publishing
             {
                 await act().ConfigureAwait(false);
             }
-            catch (Exception e) when (!(e is OperationCanceledException))
+            catch (Exception e) when (!(e is OperationCanceledException && _Components.TokenSource.IsCancellationRequested))
             {
                 _Components.Logging.Warn(_Header + what + " error: " + e.Message);
             }

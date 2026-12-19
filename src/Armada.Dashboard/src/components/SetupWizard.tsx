@@ -4,6 +4,7 @@ import {
   createCaptain,
   createFleet,
   createVessel,
+  enumerateModelEndpoints,
   listCaptains,
   listFleets,
   listVessels,
@@ -12,7 +13,7 @@ import { listAll } from 'armada-ai-client/paging';
 import MuxRuntimeFields from './captains/MuxRuntimeFields';
 import CaptainLoginField from './logins/CaptainLoginField';
 import { useRuntimeLoginOptions } from '../lib/useRuntimeLoginOptions';
-import { captainModelPlaceholder, captainModelTooltip } from '../lib/captainForm';
+import { CAPTAIN_INFERENCE_ENDPOINT_TOOLTIP, captainFormErrorMessage, captainModelPlaceholder, captainModelTooltip } from '../lib/captainForm';
 import { buildMuxRuntimeOptionsJson, EMPTY_MUX_CAPTAIN_FORM, isMuxRuntime, type MuxCaptainFormFields } from '../lib/mux';
 import { SETUP_LANDING_MODES, setupLandingModeHint, setupLandingWorkingDirectoryError } from '../lib/setupLanding';
 import { useDialog } from '../lib/dialogA11y';
@@ -20,7 +21,7 @@ import { canHostExecutive, cannotHostText, firstQuestion, setupCaptainLabel, set
 import { conversationPath } from '../lib/askNavigation';
 import { useFirstAnswer } from '../lib/useFirstAnswer';
 import { isMultiSlotRuntime, MAX_SETUP_PARALLELISM, planSetupCaptains, SETUP_FIRST_ANSWER_STEP, SETUP_PARTS, SETUP_STEPS, SETUP_TOOLTIPS, upsertById } from '../lib/setupWizard';
-import type { Captain, Fleet, Vessel } from 'armada-ai-client/types/models';
+import type { Captain, Fleet, ModelEndpoint, Vessel } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import FirstAnswerPanel from './FirstAnswerPanel';
 
@@ -89,6 +90,8 @@ interface VesselForm {
 interface CaptainForm extends MuxCaptainFormFields {
   name: string;
   runtime: string;
+  /** Inference endpoint of an API endpoint captain. */
+  modelEndpointId: string;
   /** How many missions should run at once: CLI runtimes get that many captains, endpoint runtimes that many slots. */
   parallelism: number;
   model: string;
@@ -164,9 +167,25 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
     model: '',
     tier: 'Standard',
     loginId: '',
+    modelEndpointId: '',
     systemInstructions: '',
     ...EMPTY_MUX_CAPTAIN_FORM,
   }));
+  const [endpoints, setEndpoints] = useState<ModelEndpoint[] | null>(null);
+  const endpointRuntime = captainForm.runtime === 'ApiEndpoint';
+  useEffect(() => {
+    if (!endpointRuntime) return;
+    listAll(enumerateModelEndpoints)
+      .then((all) => {
+        const inference = all.objects.filter((endpoint) => endpoint.kind === 'Inference');
+        setEndpoints(inference);
+        if (inference.length === 1) setCaptainForm((form) => ({ ...form, modelEndpointId: form.modelEndpointId || inference[0].id }));
+      })
+      .catch((error) => {
+        setEndpoints([]);
+        setResult({ kind: 'error', message: normalizeError(error) });
+      });
+  }, [endpointRuntime]);
   const [activeFleetId, setActiveFleetId] = useState('');
   const [activeVesselId, setActiveVesselId] = useState('');
   const [activeCaptainId, setActiveCaptainId] = useState('');
@@ -400,6 +419,10 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
       setResult({ kind: 'error', message: t('Mux captains require a named Mux endpoint.') });
       return;
     }
+    if (endpointRuntime && !captainForm.modelEndpointId) {
+      setResult({ kind: 'error', message: t(captainFormErrorMessage('inferenceEndpointRequired')) });
+      return;
+    }
 
     try {
       setBusy(true);
@@ -414,6 +437,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
           systemInstructions: captainForm.systemInstructions.trim() || null,
           runtimeOptionsJson: buildMuxRuntimeOptionsJson(captainForm.runtime, captainForm),
           maxConcurrency: plan.maxConcurrency,
+          ...(endpointRuntime ? { modelEndpointId: captainForm.modelEndpointId } : {}),
           ...(captainForm.loginId ? { loginId: captainForm.loginId } : {}),
         });
         created.push(captain);
@@ -746,10 +770,32 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
                 <option value="Gemini">Gemini</option>
                 <option value="Cursor">Cursor</option>
                 <option value="Mux">Mux</option>
+                <option value="ApiEndpoint">{t('API Endpoint')}</option>
               </select>
             </div>
           </div>
-          {loginOptions.logins.length > 0 && (
+          {endpointRuntime && (
+            <div className="form-group">
+              <label htmlFor="wizard-inference-endpoint" title={t(CAPTAIN_INFERENCE_ENDPOINT_TOOLTIP)}>{t('Inference Endpoint')}</label>
+              <select id="wizard-inference-endpoint"
+                title={t(CAPTAIN_INFERENCE_ENDPOINT_TOOLTIP)}
+                value={captainForm.modelEndpointId}
+                onChange={(event) => setCaptainForm({ ...captainForm, modelEndpointId: event.target.value })}
+              >
+                <option value="">{t('Select an inference endpoint...')}</option>
+                {(endpoints ?? []).map((endpoint) => (
+                  <option key={endpoint.id} value={endpoint.id}>{endpoint.name} ({endpoint.provider}{endpoint.model ? ' / ' + endpoint.model : ''})</option>
+                ))}
+              </select>
+              {endpoints?.length === 0 && (
+                <>
+                  <small className="text-dim">{t('No inference endpoints configured. Add one under Configuration > Endpoints first.')}</small>
+                  <button type="button" className="btn btn-sm" onClick={() => { onHighlightChange?.([]); onClose(); navigate('/configuration?tab=endpoints'); }}>{t('Open inference endpoints')}</button>
+                </>
+              )}
+            </div>
+          )}
+          {!endpointRuntime && loginOptions.logins.length > 0 && (
             <div className="form-group">
               <CaptainLoginField
                 id="wizard-captain-login"

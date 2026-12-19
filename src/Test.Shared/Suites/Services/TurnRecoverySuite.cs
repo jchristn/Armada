@@ -184,10 +184,12 @@ namespace Test.Shared.Suites.Services
                 await new TurnService(h.Db.Driver, h.Logging).EndAsync(ended.Id, TurnStateEnum.Finished, null).ConfigureAwait(false);
                 Turn open = await RunTokenFixture.StartTurnAsync(h.Db.Driver, owner.TenantId!, owner.UserId!, thread.Id).ConfigureAwait(false);
                 DateTime later = DateTime.UtcNow.AddDays(h.Settings.DataRetentionDays + 2);
+                await h.Db.Driver.EmployeeInbox.AddSpeakerAsync(ended.Id, owner.UserId!).ConfigureAwait(false);
                 AssertEqual(0, await h.Db.Driver.Turns.DeleteEndedAsync(DateTime.UtcNow.AddDays(-1)).ConfigureAwait(false), "nothing is old yet");
                 AssertEqual(1, await h.Db.Driver.RunTokens.DeleteExpiredAsync(later).ConfigureAwait(false), "the token");
                 AssertEqual(1, await h.Db.Driver.Turns.DeleteEndedAsync(later).ConfigureAwait(false), "the ended turn");
                 AssertNull(await h.Db.Driver.Turns.ReadAsync(ended.Id).ConfigureAwait(false));
+                AssertEqual(0, (await h.Db.Driver.EmployeeInbox.EnumerateSpeakersAsync(ended.Id).ConfigureAwait(false)).Count, "its speakers go with it");
                 AssertNotNull(await h.Db.Driver.Turns.ReadAsync(open.Id).ConfigureAwait(false));
             }));
 

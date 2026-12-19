@@ -59,11 +59,13 @@ namespace Armada.Helm.Commands
         }
 
         /// <summary>
-        /// Refuse a skip with a token, which already says where the list continues.
+        /// Refuse a page size or skip out of range, and a skip with a token, which already says where the list continues.
         /// </summary>
         /// <returns>The validation result.</returns>
         public override ValidationResult Validate()
         {
+            if (MaxResults < 1 || MaxResults > 1000) return ValidationResult.Error("--max-results must be 1 to 1000.");
+            if (Skip < 0) return ValidationResult.Error("--skip must be 0 or more.");
             if (Skip.HasValue && ContinuationToken != null) return ValidationResult.Error("--skip cannot be combined with --continuation-token.");
             return base.Validate();
         }

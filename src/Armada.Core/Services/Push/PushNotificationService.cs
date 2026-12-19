@@ -971,7 +971,7 @@ namespace Armada.Core.Services.Push
             string pageUrl = "/server?tab=cli-permissions&request=" + request.Id;
             if (!String.IsNullOrEmpty(request.ConversationId))
             {
-                occurrence.Url = "/ask/" + request.ConversationId;
+                occurrence.Url = "/conversations/" + request.ConversationId;
                 occurrence.ApproverUrl = pageUrl;
                 occurrence.ConversationId = request.ConversationId;
             }

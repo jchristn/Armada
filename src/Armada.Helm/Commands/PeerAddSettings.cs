@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the a2a peer add command.
     /// </summary>
-    public class PeerAddSettings : BaseSettings
+    public class PeerAddSettings : OutputSettings
     {
         /// <summary>
         /// Peer name.

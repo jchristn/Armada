@@ -16,5 +16,9 @@ namespace Armada.PerfSeed
         /// <summary>A seeded runtime login with bound captains, when the run seeds logins.</summary>
         [JsonPropertyName("runtimeLoginId")]
         public string? RuntimeLoginId { get; set; }
+
+        /// <summary>An executive with a team and inbox items, when the run seeds employees.</summary>
+        [JsonPropertyName("executiveId")]
+        public string? ExecutiveId { get; set; }
     }
 }

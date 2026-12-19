@@ -12,7 +12,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for voyage cancel command.
     /// </summary>
-    public class VoyageCancelSettings : BaseSettings
+    public class VoyageCancelSettings : OutputSettings
     {
         /// <summary>
         /// Voyage identifier or title.

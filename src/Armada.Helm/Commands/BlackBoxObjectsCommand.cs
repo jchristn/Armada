@@ -13,10 +13,10 @@ namespace Armada.Helm.Commands
     /// <c>armada blackbox objects &lt;entryId&gt;</c>: one page of the entry's evidence objects (name, type, size).
     /// </summary>
     [Description("List a black box entry's evidence objects")]
-    public class BlackBoxObjectsCommand : BlackBoxCommandBase<BlackBoxIdSettings>
+    public class BlackBoxObjectsCommand : BlackBoxCommandBase<BlackBoxRecordsSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, BlackBoxIdSettings settings, CancellationToken cancellationToken)
+        public override async Task<int> ExecuteAsync(CommandContext context, BlackBoxRecordsSettings settings, CancellationToken cancellationToken)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             return await RunBlackBoxAsync(settings.Json, async client =>

@@ -43,6 +43,7 @@ namespace Test.Shared.Suites.E2E
                 Case("network_listener_needs_no_switch", "A network listener starts on a new installation, because nothing known opens it", TestTags.Positive, NetworkAsync),
                 Case("the_route_decides_the_kind", "The server sets the kind from the route, and each kind opens only its own surface", TestTags.Negative, KindsAsync),
                 Case("harbor_credential_opens_its_own_link_only", "A Harbor credential is accepted by the link for its Harbor, and no other token is", TestTags.Negative, HarborLinkAsync),
+                Case("link_without_a_credential_is_refused_at_once", "A link that needs a credential and has none is answered and closed at once", TestTags.Negative, LinkWithoutCredentialAsync),
                 Case("enrollment_code_for_a_harbor", "A code made in an elevated session gives one Harbor credential", TestTags.Positive, HarborCodeAsync),
                 Case("no_token_acts_as_a_person", "No personal, harness or Harbor token creates a user, sets a password or restores a backup", TestTags.Negative, PersonActsAsync),
                 Case("sessions_are_found_by_hash", "A session is stored as a hash of its value, found by it, and nowhere in the clear", TestTags.Positive, SessionHashAsync)
@@ -229,6 +230,29 @@ namespace Test.Shared.Suites.E2E
             AssertFalse(await LinkAcceptsAsync(fx, harbor.BearerToken!, "hbr_link_two", ct).ConfigureAwait(false), "another Harbor");
             AssertFalse(await LinkAcceptsAsync(fx, fx.AdminToken, "hbr_link_three", ct).ConfigureAwait(false), "a person's token");
             AssertFalse(await LinkAcceptsAsync(fx, fx.Admin.Session, "hbr_link_three", ct).ConfigureAwait(false), "a session");
+        }
+
+        private static async Task LinkWithoutCredentialAsync(CancellationToken ct)
+        {
+            E2EServerFixture fx = await FixtureAsync().ConfigureAwait(false);
+            bool before = fx.Settings.Harbor.RequireAuth;
+            fx.Settings.Harbor.RequireAuth = true;
+            using WebSocketHarborTransport link = new WebSocketHarborTransport(new Uri("ws://127.0.0.1:" + fx.RestPort + fx.Settings.Harbor.LinkPath), new Dictionary<string, string>());
+            using CancellationTokenSource soon = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            soon.CancelAfter(TimeSpan.FromSeconds(10));
+            try
+            {
+                await link.ConnectAsync(soon.Token).ConfigureAwait(false);
+                string? reply = await link.ReceiveAsync(soon.Token).ConfigureAwait(false);
+                HarborHandshakeAck ack = (HarborHandshakeAck)HarborProtocol.Deserialize(reply!);
+                AssertFalse(ack.Accepted, "refused before the Harbor says anything");
+                AssertContains("armada token create --kind harbor", ack.Reason ?? "", "and told what to do");
+                AssertNull(await link.ReceiveAsync(soon.Token).ConfigureAwait(false), "then the link closes");
+            }
+            finally
+            {
+                fx.Settings.Harbor.RequireAuth = before;
+            }
         }
 
         private static async Task HarborCodeAsync(CancellationToken ct)

@@ -166,8 +166,15 @@ so that the agent you are working with can answer for you:
 armada token create --kind harness --name "claude on laptop" --approve Proposal,MissionReview
 ```
 
-To change what an existing token holds, `PUT /api/v1/credentials/{id}/approvals` with the full list; an empty list takes
-everything back. Each kind may name one vessel and an expiry.
+To change what an existing token holds, name everything it is to hold. What stays keeps its vessel and expiry:
+
+```bash
+armada token update crd_abc123 --approve Proposal,Deployment   # replace the list
+armada token update crd_abc123 --approve ""                    # take everything back
+```
+
+Over REST, `PUT /api/v1/credentials/{id}/approvals` with the full list; an empty list takes everything back. Each kind may name
+one vessel and an expiry.
 
 ```bash
 curl -X PUT http://localhost:7890/api/v1/credentials/crd_abc123/approvals -H "X-Token: $SESSION" -H "X-Armada-Elevation: $ELEVATION" \

@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the action run command.
     /// </summary>
-    public class ActionRunSettings : BaseSettings
+    public class ActionRunSettings : OutputSettings
     {
         /// <summary>
         /// Fleet action ID or name.

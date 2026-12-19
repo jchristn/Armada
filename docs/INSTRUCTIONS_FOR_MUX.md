@@ -316,7 +316,7 @@ send_conversation_message({ conversationId: "ath_...", content: "...", waitSecon
 enumerate({ entityType: "conversation_messages", conversationId: "ath_..." })  -> the answer, when the wait ran out first
 ```
 
-What an executive may not do by itself becomes a proposal (`aap_`). Tell the person what it asks for and that it waits in Needs You. Approve it with `approve_proposal` only when the person told you to. If the answer is `PersonOnly`, their token was not lent that approval: they decide it in Armada, or lend it with `armada token create --kind harness --approve Proposal`. `reject_proposal` needs no loan.
+What an executive may not do by itself becomes a proposal (`aap_`). Tell the person what it asks for and that it waits in Needs You. Approve it with `approve_proposal` only when the person told you to. If the answer is `PersonOnly`, their token was not lent that approval: they decide it in Armada, or lend it with `armada token update <token id> --approve Proposal`. `reject_proposal` needs no loan.
 
 **Ask an employee as a tool.** Tools that are not in the reference below, usually named `employee_<handle>`, are employees that the person offers to you. Pass `text` with your question. A long answer comes back as a task: read it with `get_agent_task({ taskId })`.
 

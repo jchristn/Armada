@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for MCP install command.
     /// </summary>
-    public class McpInstallSettings : BaseSettings
+    public class McpInstallSettings : OutputSettings
     {
         /// <summary>
         /// Only show the configuration, don't write it.
@@ -19,7 +19,7 @@ namespace Armada.Helm.Commands
         /// Apply changes without interactive confirmation prompts.
         /// </summary>
         [Description("Apply changes without confirmation prompts")]
-        [CommandOption("--yes")]
+        [CommandOption("--yes|-y")]
         public bool Yes { get; set; } = false;
 
         /// <summary>

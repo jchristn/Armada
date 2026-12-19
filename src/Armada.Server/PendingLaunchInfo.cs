@@ -13,5 +13,8 @@ namespace Armada.Server
 
         /// <summary>Mission id.</summary>
         public string MissionId { get; set; } = String.Empty;
+
+        /// <summary>Run token of the launch, ended when its process ends; null when it has none.</summary>
+        public string? RunTokenId { get; set; } = null;
     }
 }

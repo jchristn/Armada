@@ -61,13 +61,13 @@ describe('RetentionSettings', () => {
     const notify = vi.fn();
     render(<RetentionSettings retention={RETENTION_DEFAULTS} locked={false} onSaved={onSaved} notify={notify} />);
 
-    const archive = screen.getByLabelText('Archive Ask threads after (days)') as HTMLInputElement;
+    const archive = screen.getByLabelText('Archive conversations after (days)') as HTMLInputElement;
     expect(archive.value).toBe('90');
     const save = screen.getByRole('button', { name: 'Save Retention Settings' });
     expect(save).toBeDisabled();
 
     fireEvent.change(archive, { target: { value: '30' } });
-    fireEvent.change(screen.getByLabelText('Delete Ask threads after (days)'), { target: { value: '365' } });
+    fireEvent.change(screen.getByLabelText('Delete conversations after (days)'), { target: { value: '365' } });
     fireEvent.change(screen.getByLabelText('CLI permission request retention (days)'), { target: { value: '14' } });
     expect(save).toBeEnabled();
     fireEvent.click(save);
@@ -94,7 +94,7 @@ describe('RetentionSettings', () => {
 
   it('disables editing when locked', () => {
     render(<RetentionSettings retention={RETENTION_DEFAULTS} locked onSaved={vi.fn()} notify={vi.fn()} />);
-    expect(screen.getByLabelText('Archive Ask threads after (days)')).toBeDisabled();
+    expect(screen.getByLabelText('Archive conversations after (days)')).toBeDisabled();
   });
 });
 

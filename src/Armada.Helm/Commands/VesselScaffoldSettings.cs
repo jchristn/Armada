@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the vessel scaffold command.
     /// </summary>
-    public class VesselScaffoldSettings : BaseSettings
+    public class VesselScaffoldSettings : OutputSettings
     {
         /// <summary>
         /// Repository, as account/name.
