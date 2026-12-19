@@ -148,7 +148,7 @@ namespace Armada.Core.Services
 
         private static async Task AddClientsAsync(SchemaStepContext context, UpgradeCheckReport report, CancellationToken token)
         {
-            report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Client, UpgradeFindingSeverityEnum.Info, "clients",
+            report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Client, UpgradeFindingSeverityEnum.Warning, "clients",
                 "Update the CLI with its TUI, the VS Code extension, the mobile app, programs on the .NET SDK and scripts that name personas to 2.0.0. See docs/UPGRADING.md."));
             List<string> harbors = (await context.QueryAsync("SELECT name, protocol_version FROM harbors ORDER BY name", reader =>
             {

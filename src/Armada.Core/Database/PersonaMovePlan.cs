@@ -104,9 +104,12 @@ namespace Armada.Core.Database
         private static async Task<List<UpgradeFinding>> ReadPreferencesAsync(SchemaStepContext context, CancellationToken token)
         {
             if (!await context.ColumnExistsAsync("captains", "preferred_persona", token).ConfigureAwait(false)) return new List<UpgradeFinding>();
-            return await context.QueryAsync("SELECT name, preferred_persona FROM captains WHERE preferred_persona IS NOT NULL AND preferred_persona <> '' ORDER BY name, id", reader =>
-                new UpgradeFinding(UpgradeFindingKindEnum.CaptainPreference, UpgradeFindingSeverityEnum.Info, reader.GetString(0),
-                    "It preferred " + reader.GetString(1) + ". In 2.0 an employee names the captains it prefers: add this one to the captain priorities of " + reader.GetString(1) + " to keep the preference."), token).ConfigureAwait(false);
+            // One finding for each employee: what a person does about it is done once, in the employee's captain priorities.
+            List<KeyValuePair<string, string>> rows = await context.QueryAsync("SELECT name, preferred_persona FROM captains WHERE preferred_persona IS NOT NULL AND preferred_persona <> '' ORDER BY name, id", reader =>
+                new KeyValuePair<string, string>(reader.GetString(1), reader.GetString(0)), token).ConfigureAwait(false);
+            return rows.GroupBy(row => row.Key, row => row.Value, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal).Select(group =>
+                new UpgradeFinding(UpgradeFindingKindEnum.CaptainPreference, UpgradeFindingSeverityEnum.Warning, "captains of " + group.Key,
+                    "These captains preferred the work of " + group.Key + ": " + String.Join(", ", group) + ". 2.0 does not carry that over: the employee names the captains it prefers. To keep it, add them to the captain priorities of " + group.Key + ".", group.Count())).ToList();
         }
     }
 }

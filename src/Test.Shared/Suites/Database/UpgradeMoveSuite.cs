@@ -163,7 +163,7 @@ namespace Test.Shared.Suites.Database
             List<UpgradeFinding> findings = (await driver.UpgradeReports.ReadLatestAsync(ct))!.Detail.Findings;
             AssertEqual("broken,empty,first", string.Join(",", findings.Where(f => f.Kind == UpgradeFindingKindEnum.CaptainRestriction).Select(f => f.Subject).OrderBy(s => s, StringComparer.Ordinal)), "judge is exact, the others are reported");
             AssertContains("Old Hand", findings.Single(f => f.Subject == "first" && f.Kind == UpgradeFindingKindEnum.CaptainRestriction).Message, "names what it gained");
-            AssertEqual("judge", findings.Single(f => f.Kind == UpgradeFindingKindEnum.CaptainPreference).Subject, "the preference is reported");
+            AssertContains(": judge. 2.0", findings.Single(f => f.Kind == UpgradeFindingKindEnum.CaptainPreference).Message, "the preference is reported once for the employee, with its captains");
         }
 
         private static async Task CaptainDeleteAsync(CancellationToken ct)
