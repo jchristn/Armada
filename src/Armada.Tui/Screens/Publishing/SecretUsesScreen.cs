@@ -36,7 +36,7 @@ namespace Armada.Tui.Screens.Publishing
             AddFixed(Header, w => Header.HeightFor(w));
             Grid.AddColumn(new GridColumn<SecretUse>("time", "Time", u => ScreenOps.Relative(Context, u.CreatedUtc)) { Width = 10, Style = (u, t) => t.Muted });
             Grid.AddColumn(new GridColumn<SecretUse>("secret", "Secret", u => u.SecretName) { Weight = 2, MinWidth = 12, Primary = true, Style = (u, t) => t.Link });
-            Grid.AddColumn(new GridColumn<SecretUse>("employee", "Employee", u => Context.Names.Employee(u.EmployeeId) ?? "-") { Weight = 2, MinWidth = 12 });
+            Grid.AddColumn(new GridColumn<SecretUse>("employee", "Employee", u => _Names.Employee(u.EmployeeId) ?? "-") { Weight = 2, MinWidth = 12 });
             Grid.AddColumn(new GridColumn<SecretUse>("vessel", "Vessel", u => u.VesselId == null ? "-" : _Names.Vessels.TryGetValue(u.VesselId, out string? name) ? name : u.VesselId) { Weight = 2, MinWidth = 10 });
             Grid.AddColumn(new GridColumn<SecretUse>("host", "Host", u => SecretText.Host(Context.Loc, u.HarborId, _Names.Harbors)) { Weight = 1, MinWidth = 11 });
             Grid.AddColumn(new GridColumn<SecretUse>("ended", "Run ended", u => u.EndedUtc.HasValue ? ScreenOps.Relative(Context, u.EndedUtc) : Context.Loc.T("Still running")) { Width = 13, Style = (u, t) => u.EndedUtc.HasValue ? t.Muted : t.Info });

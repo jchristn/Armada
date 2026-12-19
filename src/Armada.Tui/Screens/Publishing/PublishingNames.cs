@@ -31,6 +31,11 @@ namespace Armada.Tui.Screens.Publishing
         /// </summary>
         public Dictionary<string, string> Harbors { get; private set; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
+        /// <summary>
+        /// Employees by id. Never null.
+        /// </summary>
+        public Dictionary<string, string> Employees { get; private set; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
         #endregion
 
         #region Public-Methods
@@ -74,6 +79,17 @@ namespace Armada.Tui.Screens.Publishing
             Vessels = await NamesAsync(() => EntityLookups.VesselsAsync(client, token), v => v.Id, v => v.Name).ConfigureAwait(false) ?? Vessels;
             Registries = await NamesAsync(() => RegistriesAsync(client, token), r => r.Id, r => r.Name).ConfigureAwait(false) ?? Registries;
             Harbors = await NamesAsync(async () => await client.Harbors.ListAsync(token).ConfigureAwait(false) ?? new List<Harbor>(), h => h.Id, h => h.Name).ConfigureAwait(false) ?? Harbors;
+            Employees = await NamesAsync(() => ArmadaPaging.ReadAllAsync(new EmployeeEnumerateRequest(), (q, ct) => client.Employees.EnumerateAsync(q, ct), 20, token), e => e.Id, e => e.Name).ConfigureAwait(false) ?? Employees;
+        }
+
+        /// <summary>
+        /// The name of an employee.
+        /// </summary>
+        /// <param name="id">Employee id, or null.</param>
+        /// <returns>The name, the id when it is not known, or null without one.</returns>
+        public string? Employee(string? id)
+        {
+            return String.IsNullOrEmpty(id) ? null : Employees.TryGetValue(id, out string? name) ? name : id;
         }
 
         #endregion

@@ -89,7 +89,7 @@ namespace Armada.Tui.Screens.Publishing
             add("retry", "Try Again", () => _Dialogs.Retry(Run!, Refresh), () => active() && Stopped(), "t");
             add("accept", "Accept and Go On", () => _Dialogs.Accept(Run!, Refresh), () => active() && Stopped() && (Run!.Stage == ReleaseStageEnum.Publish || Run.Stage == ReleaseStageEnum.Confirm), null);
             add("withdraw", "Withdraw", () => _Dialogs.Withdraw(Run!, Refresh), () => active() && Run != null && !Run.DryRun && Run.Stage >= ReleaseStageEnum.Confirm, null);
-            add("cancel-run", "Cancel the Release", () => _Dialogs.Cancel(Run!, Refresh), () => active() && Run != null && (Run.State == ReleaseRunStateEnum.Running || Run.State == ReleaseRunStateEnum.WaitingForPerson || Run.State == ReleaseRunStateEnum.Failed), "c");
+            add("cancel-run", "Stop the Release", () => _Dialogs.Cancel(Run!, Refresh), () => active() && Run != null && (Run.State == ReleaseRunStateEnum.Running || Run.State == ReleaseRunStateEnum.WaitingForPerson || Run.State == ReleaseRunStateEnum.Failed), "c");
             add("audit", "Who Did What", () => _Dialogs.Audit(_ReleaseId), active, "w");
             add("posts", "Posted Outside", () => _Dialogs.Posts(_ReleaseId), active, "p");
         }
@@ -166,8 +166,8 @@ namespace Armada.Tui.Screens.Publishing
             ShowWorkflow();
             View.Section("Details");
             if (run.ApprovedByUserId != null) View.Row("Approved by", _Context.Names.Person(run.ApprovedByUserId) ?? "-");
-            Link("Published by", _Context.Names.Employee(run.EmployeeId), run.EmployeeId == null ? null : "/employees/" + run.EmployeeId);
-            Link("Verified by", _Context.Names.Employee(run.VerifierEmployeeId), run.VerifierEmployeeId == null ? null : "/employees/" + run.VerifierEmployeeId);
+            Link("Published by", _Load.Names.Employee(run.EmployeeId), run.EmployeeId == null ? null : "/employees/" + run.EmployeeId);
+            Link("Verified by", _Load.Names.Employee(run.VerifierEmployeeId), run.VerifierEmployeeId == null ? null : "/employees/" + run.VerifierEmployeeId);
             if (!String.IsNullOrEmpty(run.ReleaseCommit)) View.Row("Commit", run.ReleaseCommit, t => t.Code);
             View.Row("Started", EntityUi.Date(_Context, run.CreatedUtc));
             if (run.CompletedUtc.HasValue) View.Row("Finished", EntityUi.Date(_Context, run.CompletedUtc));

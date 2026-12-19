@@ -137,7 +137,7 @@ namespace Armada.Tui.Screens.Admin
             value.Masked = true;
             InputField key = fields.Line("Its name there", "", "The variable, the path, or the name in the other secret manager.");
             InputField field = fields.Line("Field in the answer (optional)", "");
-            InputField days = fields.Line("Ends after days (optional)", "", "Armada tells you before it ends.", "30");
+            InputField days = fields.Line("Expires after days (optional)", "", "Armada tells you before it expires.", "30");
             InputField description = fields.Line("Description (optional)", "");
             void Follow()
             {
@@ -192,7 +192,7 @@ namespace Armada.Tui.Screens.Admin
             FormFields fields = new FormFields(_Context);
             InputField value = fields.Line("New value", "", "At least 8 characters.");
             value.Masked = true;
-            InputField days = fields.Line("Ends after days (optional)", "", "Empty means it has no end. The old end is forgotten.", "30");
+            InputField days = fields.Line("Expires after days (optional)", "", "Empty: it does not expire. The old date is forgotten.", "30");
             FormModal modal = fields.Dialog("Replace the value", "Replace", secret.Name + "\n" + _Context.Loc.T("What uses this secret gets the new value from now on. The old value is gone. Who may use it stays as it is."));
             modal.SubmitAsync = async () =>
             {
@@ -258,10 +258,10 @@ namespace Armada.Tui.Screens.Admin
             LinkDetailView view = new LinkDetailView();
             view.Row("Kind", _Context.Loc.T(KindText(secret.Kind)));
             view.Row("Description", EntityUi.Dash(secret.Description));
-            view.Row("Value", secret.HasValue ? secret.ValuePreview ?? _Context.Loc.T("Stored") : _Context.Loc.T("None"), t => t.Code);
+            if (KeptHere(secret)) view.Row("Value", secret.HasValue ? secret.ValuePreview ?? _Context.Loc.T("Stored") : _Context.Loc.T("None"), t => t.Code);
             view.Row("Where the value is", SecretText.Where(_Context.Loc, secret, names.Harbors) + (String.IsNullOrEmpty(secret.ReferenceKey) ? "" : ": " + secret.ReferenceKey + (String.IsNullOrEmpty(secret.ReferenceField) ? "" : ", " + secret.ReferenceField)));
             string ends = SecretText.Ends(_Context.Loc, secret, _Context.Clock.UtcNow, out StatusSeverityEnum severity);
-            view.Row("Ends", secret.ExpiresUtc.HasValue ? ends + " (" + EntityUi.Date(_Context, secret.ExpiresUtc) + ")" : _Context.Loc.T("No end is set"), PublishingText.Style(severity));
+            view.Row("Expires", secret.ExpiresUtc.HasValue ? ends + " (" + EntityUi.Date(_Context, secret.ExpiresUtc) + ")" : _Context.Loc.T("No end is set"), PublishingText.Style(severity));
             view.Row("Value written by", _Context.Names.Person(secret.ValueSetByUserId) ?? "-");
             view.Row("Value written", EntityUi.Date(_Context, secret.ValueSetUtc));
             view.Row("Last shown", secret.LastRevealedUtc.HasValue ? EntityUi.Date(_Context, secret.LastRevealedUtc) : _Context.Loc.T("Never"));

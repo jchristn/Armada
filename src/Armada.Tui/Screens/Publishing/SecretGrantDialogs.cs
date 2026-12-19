@@ -115,7 +115,7 @@ namespace Armada.Tui.Screens.Publishing
             SelectField<string> host = fields.Choose("Where it may go", "", new[] { fields.Option("", "The Admiral's own host") }.Concat(choices.Harbors.Select(h => new SelectOption<string>(h.Id, h.Name))),
                 "A stored value leaves the Admiral only for the Harbor named here.");
             InputField reach = fields.Line("What the key can do", "", "In your words, for example: push My.Library only. Armada cannot read it from the key.");
-            InputField days = fields.Line("Ends after days (optional)", "", null, "30");
+            InputField days = fields.Line("Expires after days (optional)", "", null, "30");
             MultiSelectField<string> duties = fields.ChooseMany("Only while it does (optional)", null, Enum.GetValues<DutyEnum>().Select(d => new SelectOption<string>(d.ToString(), EnumWords.Say(_Context.Loc, d.ToString()))));
             duties.Placeholder = "Any work";
             ToggleField delegable = fields.Toggle("It may pass it on", false, "To employees below it, never with more reach than its own.");
@@ -260,7 +260,7 @@ namespace Armada.Tui.Screens.Publishing
             view.Row("Host", SecretText.Host(_Context.Loc, grant.HarborId, names.Harbors));
             if (!String.IsNullOrEmpty(grant.KeyReach)) view.Row("What the key can do", grant.KeyReach);
             view.Row("Protection", SecretText.Containment(_Context.Loc, grant.Containment));
-            view.Row("Ends", EntityUi.Date(_Context, grant.ExpiresUtc));
+            view.Row("Expires", EntityUi.Date(_Context, grant.ExpiresUtc));
             view.Row("Last used", grant.LastUsedUtc.HasValue ? EntityUi.Date(_Context, grant.LastUsedUtc) : _Context.Loc.T("Never"));
             view.Row("Given by", _Context.Names.Person(grant.GrantedByUserId) ?? _Context.Names.Employee(grant.GrantedByEmployeeId) ?? "-");
             view.Row("It may pass it on", _Context.Loc.T(grant.Delegable ? "Yes" : "No"));

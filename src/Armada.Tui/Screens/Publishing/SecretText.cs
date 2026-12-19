@@ -126,9 +126,9 @@ namespace Armada.Tui.Screens.Publishing
         {
             switch (mode)
             {
-                case SecretDeliveryModeEnum.File: return "A file only the run reads";
+                case SecretDeliveryModeEnum.File: return "As a file";
                 case SecretDeliveryModeEnum.Brokered: return "Armada uses it for the run";
-                default: return "A variable of the run";
+                default: return "As a variable";
             }
         }
 
@@ -185,7 +185,7 @@ namespace Armada.Tui.Screens.Publishing
                 case SecretGrantStateEnum.Expired: return "Expired";
                 case SecretGrantStateEnum.Revoked: return "Taken back";
                 case SecretGrantStateEnum.Ended: return "Ended";
-                default: return "In use";
+                default: return "In force";
             }
         }
 

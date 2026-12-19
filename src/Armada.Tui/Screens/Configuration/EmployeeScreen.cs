@@ -239,8 +239,8 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("stop-trial", "Stop Trial", () => Trials.Stop(), () => OnHistory() && CanEditEmployee() && Trials.CanStop(), "X");
             AddAction("grant", "Give a permission", () => Authority.Grant(), () => ActivePanel == "authority" && CanEditEmployee(), "g");
             AddAction("revoke", "Take back", Authority.Revoke, () => ActivePanel == "authority" && CanEditEmployee() && Authority.CanRevoke(), "t");
-            AddAction("give-secret", "Let It Use a Secret", Secrets.Give, () => ActivePanel == "authority" && Secrets.CanChange(), "k");
-            AddAction("take-secret", "Take a Secret Back", Secrets.TakeBack, () => ActivePanel == "authority" && Secrets.CanChange() && Secrets.Grid.Current?.State == SecretGrantStateEnum.Active, "x");
+            AddAction("give-secret", "Let It Use a Secret", Secrets.Give, () => ActivePanel == "secrets" && Secrets.CanChange(), "k");
+            AddAction("take-secret", "Take a Secret Back", Secrets.TakeBack, () => ActivePanel == "secrets" && Secrets.CanChange() && Secrets.Grid.Current?.State == SecretGrantStateEnum.Active, "x");
             AddAction("acts", "Agent Acts", Authority.OpenActs, () => ActivePanel == "authority");
             AddAction("give-tool", "Give a Tool Server", Tools.Give, () => ActivePanel == "limits" && Tools.CanChange(), "g");
             AddAction("take-tool", "Take Tool Server Back", Tools.TakeBack, () => ActivePanel == "limits" && Tools.CanChange() && Tools.Grid.Current != null, "t");
@@ -285,8 +285,8 @@ namespace Armada.Tui.Screens.Configuration
             StackPanel authority = new StackPanel();
             authority.Add(Authority.Meaning, null, "What this means", 2);
             authority.Add(Authority.Grid, null, "Permissions");
-            authority.Add(Secrets.Grid, null, "Secrets it may use");
             AddPanel("authority", "Authority", authority);
+            AddPanel("secrets", "Secrets", Secrets.Grid);
             StackPanel limits = new StackPanel();
             limits.Add(Envelope.Grid, null, "Largest task it does reliably");
             limits.Add(Tools.Grid, null, "Tool servers it has");

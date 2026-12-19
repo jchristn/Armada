@@ -24,7 +24,7 @@ namespace Armada.Tui.Screens.Publishing
             switch (kind)
             {
                 case InboxItemKinds.ReleaseApproval: return "Release approval";
-                case InboxItemKinds.KeyExpiry: return "Registry key ends";
+                case InboxItemKinds.KeyExpiry: return "Registry key expires";
                 case InboxItemKinds.PropagationLeft: return "Update by hand";
                 default: return null;
             }

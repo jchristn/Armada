@@ -37,8 +37,8 @@ namespace Armada.Tui.Screens.Publishing
             AddFixed(Header, w => Header.HeightFor(w));
             Grid.AddColumn(new GridColumn<PackageRegistry>("name", "Name", r => r.Name + (r.Enabled ? "" : " (" + Context.Loc.T("Off") + ")")) { Weight = 2, MinWidth = 12, Primary = true, Style = (r, t) => r.Enabled ? t.Link : t.Muted });
             Grid.AddColumn(new GridColumn<PackageRegistry>("kind", "Kind", r => PublishingText.Kind(Context.Loc, r.Kind)) { Width = 18 });
-            Grid.AddColumn(new GridColumn<PackageRegistry>("packages", "Packages", r => PublishingText.Packages(r)) { Weight = 3, MinWidth = 14 });
             Grid.AddColumn(new GridColumn<PackageRegistry>("key", "Key", r => PublishingText.Key(Context.Loc, r, Context.Clock.UtcNow, out _)) { Width = 18, Style = (r, t) => { PublishingText.Key(Context.Loc, r, Context.Clock.UtcNow, out StatusSeverityEnum severity); return StatusBadge.Style(severity, t); } });
+            Grid.AddColumn(new GridColumn<PackageRegistry>("packages", "Packages", r => PublishingText.Packages(r)) { Weight = 3, MinWidth = 14 });
             Grid.AddColumn(new GridColumn<PackageRegistry>("url", "Address", r => r.Url) { Weight = 3, MinWidth = 14, DefaultVisible = false, Style = (r, t) => t.Muted });
             Grid.EmptyText = SecretGrantDialogs.CanManage(context) ? "No registry yet. Press n to say where your packages go, such as NuGet, npm or a container registry." : "No registry yet. An administrator can add one.";
             Grid.MultiSelect = false;

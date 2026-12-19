@@ -39,13 +39,13 @@ namespace Armada.Tui.Screens.Publishing
         {
             switch (stage)
             {
-                case ReleaseStageEnum.Prepare: return "Prepare the version";
-                case ReleaseStageEnum.ApproveVersion: return "A person approves";
+                case ReleaseStageEnum.Prepare: return "Prepare";
+                case ReleaseStageEnum.ApproveVersion: return "Approve the version";
                 case ReleaseStageEnum.BuildAndTest: return "Build and test";
-                case ReleaseStageEnum.Verify: return "Verify";
+                case ReleaseStageEnum.Verify: return "Check";
                 case ReleaseStageEnum.Publish: return "Publish";
-                case ReleaseStageEnum.Confirm: return "Confirm at the registry";
-                case ReleaseStageEnum.TagAndNotes: return "Tag and notes";
+                case ReleaseStageEnum.Confirm: return "Confirm";
+                case ReleaseStageEnum.TagAndNotes: return "Tag";
                 case ReleaseStageEnum.Propagate: return "Update dependents";
                 case ReleaseStageEnum.Finished: return "Finished";
                 default: return "Not started";
@@ -65,7 +65,7 @@ namespace Armada.Tui.Screens.Publishing
                 case ReleaseRunStateEnum.Completed: return "Finished";
                 case ReleaseRunStateEnum.Failed: return "Failed";
                 case ReleaseRunStateEnum.Cancelled: return "Cancelled";
-                default: return "Running";
+                default: return "Under way";
             }
         }
 
@@ -99,16 +99,16 @@ namespace Armada.Tui.Screens.Publishing
             ArgumentNullException.ThrowIfNull(run);
             bool skipped = run.DryRun && (stage == ReleaseStageEnum.Confirm || stage == ReleaseStageEnum.TagAndNotes || stage == ReleaseStageEnum.Propagate);
             severity = StatusSeverityEnum.Info;
-            if (skipped) return "Not in a dry run";
+            if (skipped) return "Left out";
             if (run.State == ReleaseRunStateEnum.Completed || run.Stage > stage)
             {
                 severity = StatusSeverityEnum.Success;
-                return "Passed";
+                return "Done";
             }
 
-            if (run.Stage < stage) return run.State == ReleaseRunStateEnum.Failed || run.State == ReleaseRunStateEnum.Cancelled ? "Not reached" : "Still to come";
+            if (run.Stage < stage) return run.State == ReleaseRunStateEnum.Failed || run.State == ReleaseRunStateEnum.Cancelled ? "Not reached" : "Later";
             severity = Severity(run.State);
-            return run.State == ReleaseRunStateEnum.Failed ? "Failed here" : run.State == ReleaseRunStateEnum.Cancelled ? "Cancelled here" : RunState(run.State);
+            return run.State == ReleaseRunStateEnum.Failed || run.State == ReleaseRunStateEnum.Cancelled ? "Stopped here" : run.State == ReleaseRunStateEnum.Running ? "Now" : RunState(run.State);
         }
 
         /// <summary>
@@ -140,10 +140,10 @@ namespace Armada.Tui.Screens.Publishing
             severity = StatusSeverityEnum.Info;
             if (registry.Key == null) return loc.T("No key");
             severity = StatusSeverityEnum.Error;
-            if (registry.Key.State == RegistryKeyStateEnum.Suspect) return loc.T("Refused");
+            if (registry.Key.State == RegistryKeyStateEnum.Suspect) return loc.T("Refused by the registry");
             if (registry.Key.Window == RegistryKeyWindowEnum.Expired) return loc.T("Expired");
             severity = registry.Key.Window == RegistryKeyWindowEnum.Decision || registry.Key.Window == RegistryKeyWindowEnum.Notice ? StatusSeverityEnum.Warning : registry.Key.State == RegistryKeyStateEnum.Good ? StatusSeverityEnum.Success : StatusSeverityEnum.Info;
-            if (registry.Key.ExpiresUtc.HasValue) return loc.T("Ends {{when}}", LocalizationArgs.Of("when", SecretText.Until(loc, registry.Key.ExpiresUtc.Value, nowUtc)));
+            if (registry.Key.ExpiresUtc.HasValue) return loc.T("Expires {{when}}", LocalizationArgs.Of("when", SecretText.Until(loc, registry.Key.ExpiresUtc.Value, nowUtc)));
             return loc.T(registry.Key.State == RegistryKeyStateEnum.Good ? "Works" : "Not used yet");
         }
 
@@ -156,11 +156,11 @@ namespace Armada.Tui.Screens.Publishing
         {
             switch (state)
             {
-                case RegistryVersionStateEnum.Present: return "It is published.";
-                case RegistryVersionStateEnum.Withdrawn: return "It was published and is withdrawn. The number is used.";
-                case RegistryVersionStateEnum.NeedsCredential: return "The registry answers only with a key.";
-                case RegistryVersionStateEnum.Unreachable: return "The registry gave no clear answer. Try again later.";
-                default: return "It is not published.";
+                case RegistryVersionStateEnum.Present: return "Published already";
+                case RegistryVersionStateEnum.Withdrawn: return "Withdrawn";
+                case RegistryVersionStateEnum.NeedsCredential: return "Needs a key to answer";
+                case RegistryVersionStateEnum.Unreachable: return "No answer";
+                default: return "Free";
             }
         }
 
@@ -294,9 +294,9 @@ namespace Armada.Tui.Screens.Publishing
         {
             switch (bump)
             {
-                case VersionBumpEnum.Major: return "Major";
-                case VersionBumpEnum.Minor: return "Minor";
-                case VersionBumpEnum.Patch: return "Patch";
+                case VersionBumpEnum.Major: return "Breaks callers";
+                case VersionBumpEnum.Minor: return "Something new";
+                case VersionBumpEnum.Patch: return "Fixes only";
                 default: return "Another number";
             }
         }

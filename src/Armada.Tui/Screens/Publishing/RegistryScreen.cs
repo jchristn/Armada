@@ -128,7 +128,7 @@ namespace Armada.Tui.Screens.Publishing
                 string secretId = key.SecretId;
                 Overview.Link("Secret", key.SecretName ?? secretId, () => Context.Navigate(TabLinks.Secret(secretId)));
                 if (!String.IsNullOrEmpty(key.SuspectReason)) Overview.Row("What the registry said", key.SuspectReason, t => t.Error);
-                if (key.ExpiresUtc.HasValue) Overview.Row("Ends", EntityUi.Date(Context, key.ExpiresUtc));
+                if (key.ExpiresUtc.HasValue) Overview.Row("Expires", EntityUi.Date(Context, key.ExpiresUtc));
                 Overview.Row("What the key can do", EntityUi.Dash(registry.KeyReach));
                 foreach (string blocked in key.BlockedReleaseIds)
                 {

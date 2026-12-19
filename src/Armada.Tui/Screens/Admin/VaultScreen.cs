@@ -7,6 +7,7 @@ namespace Armada.Tui.Screens.Admin
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Input;
     using Armada.Tui.Modals;
@@ -77,8 +78,8 @@ namespace Armada.Tui.Screens.Admin
             Grid.AddColumn(new GridColumn<Secret>("name", "Name", s => s.Name) { Weight = 3, MinWidth = 16, Primary = true, Style = (s, t) => t.Link });
             Grid.AddColumn(new GridColumn<Secret>("kind", "Kind", s => Context.Loc.T(SecretDialogs.KindText(s.Kind))) { Width = 20 });
             Grid.AddColumn(new GridColumn<Secret>("where", "Where", s => SecretText.Where(Context.Loc, s, _Hosts)) { Weight = 2, MinWidth = 12 });
-            Grid.AddColumn(new GridColumn<Secret>("ends", "Ends", s => SecretText.Ends(Context.Loc, s, Context.Clock.UtcNow, out _)) { Width = 11, Style = (s, t) => { SecretText.Ends(Context.Loc, s, Context.Clock.UtcNow, out StatusSeverityEnum severity); return StatusBadge.Style(severity, t); } });
-            Grid.AddColumn(new GridColumn<Secret>("grants", "Used by", s => _Grants.Count(g => g.SecretId == s.Id).ToString(CultureInfo.InvariantCulture)) { Width = 8 });
+            Grid.AddColumn(new GridColumn<Secret>("ends", "Expires", s => SecretText.Ends(Context.Loc, s, Context.Clock.UtcNow, out _)) { Width = 11, Style = (s, t) => { SecretText.Ends(Context.Loc, s, Context.Clock.UtcNow, out StatusSeverityEnum severity); return StatusBadge.Style(severity, t); } });
+            Grid.AddColumn(new GridColumn<Secret>("grants", "Used by", s => _Grants.Count(g => g.SecretId == s.Id && g.State == SecretGrantStateEnum.Active).ToString(CultureInfo.InvariantCulture)) { Width = 8 });
             Grid.AddColumn(new GridColumn<Secret>("used", "Last used", s => LastUsed(s) is DateTime used ? ScreenOps.Relative(Context, used) : "-") { Width = 10, Style = (s, t) => t.Muted });
             Grid.AddColumn(new GridColumn<Secret>("writer", "Written by", s => Context.Names.Person(s.ValueSetByUserId ?? s.CreatedByUserId) ?? "-") { Weight = 2, MinWidth = 12 });
             Grid.AddColumn(new GridColumn<Secret>("written", "Written", s => ScreenOps.Relative(Context, s.ValueSetUtc)) { Width = 9, DefaultVisible = false, Style = (s, t) => t.Muted });

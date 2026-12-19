@@ -141,8 +141,8 @@ namespace Armada.Tui.Screens.Publishing
         public ConfirmDialog Cancel(ReleaseRun run, Action? done = null)
         {
             ArgumentNullException.ThrowIfNull(run);
-            ConfirmDialog confirm = _Context.Confirm("Cancel this release?", _Context.Loc.T("It stops here. What a registry took already stays there."), () =>
-                Send(() => _Context.Client.Releases.CancelAsync(run.ReleaseId), "The release is cancelled.", done), "Cancel the release");
+            ConfirmDialog confirm = _Context.Confirm("Stop this release?", _Context.Loc.T("It stops here. What a registry took already stays there."), () =>
+                Send(() => _Context.Client.Releases.CancelAsync(run.ReleaseId), "The release is stopped.", done), "Stop it");
             confirm.Destructive = true;
             return confirm;
         }

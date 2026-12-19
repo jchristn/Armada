@@ -3,6 +3,7 @@ namespace Armada.Tui.Screens.Publishing
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Threading.Tasks;
     using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -48,7 +49,7 @@ namespace Armada.Tui.Screens.Publishing
         /// <param name="answered">Called after an answer, or null.</param>
         public void Ask(string approvalId, Action? answered = null)
         {
-            Read(approvalId, card => Approve(card, answered), answered);
+            Read(approvalId, (card, dryRun) => Approve(card, answered, dryRun), answered);
         }
 
         /// <summary>
@@ -70,7 +71,7 @@ namespace Armada.Tui.Screens.Publishing
         /// <param name="answered">Called after an answer, or null.</param>
         public void AskReject(string approvalId, Action? answered = null)
         {
-            Read(approvalId, card => Reject(card, answered), answered);
+            Read(approvalId, (card, dryRun) => Reject(card, answered), answered);
         }
 
         /// <summary>
@@ -78,9 +79,10 @@ namespace Armada.Tui.Screens.Publishing
         /// </summary>
         /// <param name="card">Question.</param>
         /// <param name="answered">Called after an answer, or null.</param>
+        /// <param name="dryRun">Whether the release is a dry run, which publishes nothing.</param>
         /// <returns>The form.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="card"/> is null.</exception>
-        public FormModal Approve(ReleaseApproval card, Action? answered = null)
+        public FormModal Approve(ReleaseApproval card, Action? answered = null, bool dryRun = false)
         {
             ArgumentNullException.ThrowIfNull(card);
             bool withdraw = card.Kind == ReleaseApprovalKindEnum.Withdrawal;
@@ -101,13 +103,13 @@ namespace Armada.Tui.Screens.Publishing
             }
 
             InputField comment = fields.Line("Comment (optional)", "");
-            InputField typed = fields.Line("Type the version to confirm", "", withdraw ? "Nothing is withdrawn until the number stands here." : "Nothing is published until the number stands here.");
+            InputField typed = fields.Line("Type the version", "", withdraw ? "Nothing is withdrawn until the number stands here." : dryRun ? "The dry run waits until the number stands here." : "Nothing is published until the number stands here.");
             string Chosen()
             {
                 return version == null ? proposed : version.Value == _Other ? other!.Value.Trim() : version.Value ?? "";
             }
 
-            FormModal modal = fields.Dialog(withdraw ? "Withdraw this release?" : "Publish this version?", withdraw ? "Withdraw" : "Approve and publish", Intro(card, withdraw, current, proposed));
+            FormModal modal = fields.Dialog(withdraw ? "Withdraw this release?" : dryRun ? "Go on with this number?" : "Publish this version?", withdraw ? "Withdraw" : dryRun ? "Go on" : "Approve and publish", Intro(card, withdraw, dryRun, current, proposed));
             bool moved = false;
             modal.SubmitAsync = async () =>
             {
@@ -128,7 +130,7 @@ namespace Armada.Tui.Screens.Publishing
             _Context.Modals.Show(modal, result =>
             {
                 bool yes = result is bool ok && ok;
-                if (yes) ScreenOps.Toast(_Context, NotificationSeverityEnum.Success, withdraw ? "Armada withdraws {{version}} now." : "{{version}} is approved. Armada goes on with the release.", LocalizationArgs.Of("version", Chosen()));
+                if (yes) ScreenOps.Toast(_Context, NotificationSeverityEnum.Success, withdraw ? "Armada withdraws {{version}} now." : dryRun ? "The dry run goes on with {{version}}." : "{{version}} is approved. Armada goes on with the release.", LocalizationArgs.Of("version", Chosen()));
                 // A question that went stale was asked again: the list shows the new one.
                 if (yes || moved) answered?.Invoke();
             });
@@ -148,7 +150,7 @@ namespace Armada.Tui.Screens.Publishing
             bool withdraw = card.Kind == ReleaseApprovalKindEnum.Withdrawal;
             FormFields fields = new FormFields(_Context);
             InputField comment = fields.Line("Reason (optional)", "");
-            FormModal modal = fields.Dialog(withdraw ? "Keep the release?" : "Do not publish?", withdraw ? "Keep it" : "Reject", _Context.Loc.T(withdraw ? "The version stays at its registries." : "Nothing is published. The release stops here."));
+            FormModal modal = fields.Dialog(withdraw ? "Leave it published?" : "Do not release this?", withdraw ? "Leave it published" : "Do not release", _Context.Loc.T(withdraw ? "The version stays at its registries." : "Nothing is published. The release stops here."));
             modal.SubmitOnEnter = true;
             modal.SubmitAsync = async () =>
             {
@@ -210,20 +212,39 @@ namespace Armada.Tui.Screens.Publishing
             {
                 case ReleaseApprovalStateEnum.Approved: return "Approved";
                 case ReleaseApprovalStateEnum.Rejected: return "Rejected";
-                case ReleaseApprovalStateEnum.Stale: return "Asked again, because more changes landed";
+                case ReleaseApprovalStateEnum.Stale: return "Out of date";
                 case ReleaseApprovalStateEnum.Closed: return "Closed";
-                default: return "Waits for a person";
+                default: return "Waits for you";
             }
         }
 
-        private void Read(string approvalId, Action<ReleaseApproval> ask, Action? answered)
+        private async Task<bool> DryRunAsync(string releaseId)
         {
-            ScreenOps.Run(_Context, () => _Context.Client.ReleaseApprovals.GetAsync(approvalId), card =>
+            try
+            {
+                return (await _Context.Client.Releases.GetRunAsync(releaseId).ConfigureAwait(false))?.DryRun ?? false;
+            }
+            catch (ArmadaApiException)
+            {
+                // Not known: the question warns as for a real release.
+                return false;
+            }
+        }
+
+        private void Read(string approvalId, Action<ReleaseApproval, bool> ask, Action? answered)
+        {
+            bool dryRun = false;
+            ScreenOps.Run(_Context, async () =>
+            {
+                ReleaseApproval? asked = await _Context.Client.ReleaseApprovals.GetAsync(approvalId).ConfigureAwait(false);
+                if (asked != null && asked.Kind == ReleaseApprovalKindEnum.Version) dryRun = await DryRunAsync(asked.ReleaseId).ConfigureAwait(false);
+                return asked;
+            }, card =>
             {
                 if (card == null) return;
                 if (card.State == ReleaseApprovalStateEnum.Open)
                 {
-                    ask(card);
+                    ask(card, dryRun);
                     return;
                 }
 
@@ -239,7 +260,7 @@ namespace Armada.Tui.Screens.Publishing
             return _Context.Loc.T("A published version cannot be called back.") + (note.Length > 0 ? "\n" + note : "");
         }
 
-        private string Intro(ReleaseApproval card, bool withdraw, string current, string proposed)
+        private string Intro(ReleaseApproval card, bool withdraw, bool dryRun, string current, string proposed)
         {
             List<ReleaseApprovalLine> packages = card.Lines.Where(l => l.Kind == ReleaseApprovalLineKindEnum.Package).ToList();
             List<string> lines = new List<string>();
@@ -250,9 +271,11 @@ namespace Armada.Tui.Screens.Publishing
                 lines.Add((current.Length == 0 ? _Context.Loc.T("First release") : current) + " -> " + proposed + (breaking > 0 ? "   " + _Context.Loc.T("Breaking changes") + ": " + _Context.Loc.FormatNumber(breaking) : ""));
             }
 
-            foreach (ReleaseApprovalLine package in packages.Take(3)) lines.Add("- " + package.Label + ": " + package.Detail);
-            if (packages.Count > 3) lines.Add(_Context.Loc.T("And {{count}} more.", LocalizationArgs.Of("count", packages.Count - 3)));
-            lines.Add("! " + Forever(card, withdraw));
+            // A long list would push the fields off a small screen; the whole of it is on the card.
+            int shown = packages.Count > 2 ? 1 : packages.Count;
+            foreach (ReleaseApprovalLine package in packages.Take(shown)) lines.Add("- " + package.Label + ": " + package.Detail);
+            if (packages.Count > shown) lines.Add(_Context.Loc.T("And {{count}} more.", LocalizationArgs.Of("count", packages.Count - shown)));
+            lines.Add(dryRun ? _Context.Loc.T("This is a dry run. It builds and checks, publishes nothing and makes no tag.") : "! " + Forever(card, withdraw));
             return String.Join("\n", lines);
         }
 

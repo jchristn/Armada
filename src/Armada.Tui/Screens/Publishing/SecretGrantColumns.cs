@@ -20,7 +20,7 @@ namespace Armada.Tui.Screens.Publishing
             grid.AddColumn(new GridColumn<SecretGrant>("where", "Where", g => SecretText.Scopes(context.Loc, g.Scopes, names.Vessels, names.Registries)) { Weight = 3, MinWidth = 14 });
             grid.AddColumn(new GridColumn<SecretGrant>("how", "How a run gets it", g => context.Loc.T(SecretText.Delivery(g.DeliveryMode))) { Weight = 2, MinWidth = 12, DefaultVisible = false });
             grid.AddColumn(new GridColumn<SecretGrant>("state", "State", g => context.Loc.T(SecretText.State(g.State))) { Width = 14, Style = (g, t) => g.State == SecretGrantStateEnum.Active ? t.Success : t.Muted });
-            grid.AddColumn(new GridColumn<SecretGrant>("ends", "Ends", g => g.State != SecretGrantStateEnum.Active || !g.ExpiresUtc.HasValue ? "-" : SecretText.Until(context.Loc, g.ExpiresUtc.Value, context.Clock.UtcNow)) { Width = 11 });
+            grid.AddColumn(new GridColumn<SecretGrant>("ends", "Expires", g => g.State != SecretGrantStateEnum.Active || !g.ExpiresUtc.HasValue ? "-" : SecretText.Until(context.Loc, g.ExpiresUtc.Value, context.Clock.UtcNow)) { Width = 11 });
             grid.AddColumn(new GridColumn<SecretGrant>("used", "Last used", g => g.LastUsedUtc.HasValue ? ScreenOps.Relative(context, g.LastUsedUtc) : context.Loc.T("Never")) { Width = 10, Style = (g, t) => t.Muted });
         }
 
