@@ -115,7 +115,10 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   from chat until an admin chooses which kinds: then a linked person may deny, restart, retry, resume or pause there. Every
   approval stays with a signed-in person.
 - **Setup on one page for each service.** Settings, Chat in the dashboard goes from nothing to the first answer, with the
-  manifest to copy and a test message. `armada chat`, the TUI, the phone and VS Code show how each connection stands.
+  manifest to copy and a test message. `armada chat` and the TUI do all of it, and the phone and VS Code list the linked
+  channels, what each is for and the permissions the app lacks, and link or unlink your own account. A Slack channel can be
+  named `#name` in every client and in the API; Teams takes the channel's link. `armada authority grant <employee> UseChat
+  --scope "Channel=#builds" --rate 3` and the TUI's grant dialog let an employee write first in a channel.
   `armada doctor` checks connections, secrets and channels, and telemetry counts messages, posts and failures by provider.
 - **Which one when.** `docs/A2A_MCP_AND_CHAT.md` says when to use A2A, an MCP tool or chat, with one story that uses all three.
 

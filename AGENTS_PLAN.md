@@ -6360,12 +6360,14 @@ The design rests on these rules:
 - [x] **AG-16.17** CLI, TUI, phone and VS Code. `armada chat` and the TUI manage connections and links. The phone and
   VS Code show state and where a message came from, and link to the dashboard for setup. Parity manifests follow.
   Evidence: `armada chat connection`, `link`, `person`, `post` and `manifest` (`Client.ChatCli`), credentials typed
-  without echo or from a file. TUI Settings, Chat (`Tui.Chat`, at 80x24 and 120x40). The phone's Settings, Chat
-  (`ChatTab`, `chatTab.test.tsx`) and VS Code's **Armada: Slack and Microsoft Teams...** show how each connection
-  stands, link one's own account, and open the dashboard for setup; both mark where a message came from. The three
-  parity manifests carry the chat routes and `Tui.Parity` passes. The pass of AG-16.21 on these clients is still in
-  work (v2-chatcli). Joined in `39e97ca14` (v2-chat16, chatops, chatui, chatcontract), pushed as `3fc0dc3f7`. Run on
-  `3fc0dc3f7`: the chat, wake and guard suites 184 of 184 (plan's log).
+  without echo or from a file; a Slack channel by `#name` or its link, and `armada authority grant ... UseChat --scope
+  "Channel=#builds" --rate N`. TUI Settings, Chat and the grant dialog (`Tui.Chat`, at 80x24 and 120x40). The phone's
+  Settings, Chat (`ChatTab`, `chatTab.test.tsx`) and VS Code's **Armada: Slack and Microsoft Teams...** list the
+  connections, the linked channels and what each is for, and the missing permissions, link and unlink one's own
+  account, and open the dashboard for setup; both mark where a message came from. The three parity manifests carry the
+  chat routes; `Tui.Parity` and `VsCode.Parity` pass. A link's `AnswerKinds` is set over REST and the SDKs only.
+  Joined in `39e97ca14` and, for the client pass (v2-chatcli), `bc1f25b7c`. Run on `3fc0dc3f7`: 184 of 184; on
+  `bc1f25b7c` `Services.Chat` (prefix), `SlackConnector`, `Client.ChatCli`, `Tui.Chat` 97 of 97 (plan's log).
 - [x] **AG-16.18** Proxy, hosted mode and Harbor. The Proxy relays Teams' calls to a home Admiral after their
   signature is checked. Connections are per tenant when hosted. Harbor: not applicable, since no captain holds a chat
   credential. Evidence: `E2E.TeamsProxy`: the Proxy relays a call whose signature, time, bot and tenant it checked,
@@ -6397,7 +6399,18 @@ The design rests on these rules:
 
 - [ ] **AG-16.21** UX, design and DX pass. A person goes from nothing to a first answer from an executive in Slack
   without the source, follows a team at work in a channel without being flooded, and can tell agent from person at a
-  glance. Findings:
+  glance. Findings: So far: on local stand-ins of Slack and Teams, never the real services. Nothing to a first answer:
+  the dashboard does it on one page for each service, 6 acts in Armada for Slack (about 14 before), 7 for Teams over a
+  socket, 10 over HTTPS; the connection links the app's direct messages to the executive, so no channel is needed.
+  Scripted walks took 6 to 8 s; a person's time was not measured. A team in a channel: followed from the manager's
+  page, one thread for each piece of work, summaries by default, 120 posts an hour and 20 without a person in a
+  thread, and Turn off. Agent from person: posts of employees carry the name with "(agent)" and in Slack a robot icon;
+  people and outside agents are named before their text. Clients: VS Code was walked in a real window against the
+  Slack stand-in, from a code to a linked account and a conversation that says "Written in Slack, #builds", in light
+  and dark, English, German and Japanese; its flat list got a heading and a separator. The dashboard pages were seen
+  at 1280 and 390 px with no axe violations. Open: no client lets an admin choose `AnswerKinds` for a NeedsYou link;
+  unlinking on the phone not confirmed; the Executives view of VS Code keeps its old language until reopened, and its
+  tab title is not translated; the pass of AG-16.8 when it is joined.
 - [ ] **AG-16.22** [HUMAN] Real workspaces. Joel creates the Slack app and the Teams bot from the manifests Armada
   prints, and enters their credentials in the vault himself. No agent creates an app, signs in or handles a credential.
   Evidence:
@@ -6878,3 +6891,4 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-19 | AG-10.5, 11.7, 12.4; parts of 11.11, 11.13, 12.10, 12.13, 13.1, 13.2 | Seven joined groups: journeys, server review, recovery, design, measurements, the to-do app | Targeted suites 641, 83, 287, 158, 93, 271, 120 and 262 cases, each group green after its fixes; dashboard, phone and VS Code tests of the changed files; no warnings. GitHub found two faults that the targeted choice had missed, both fixed |
 | 2026-12-19 | AG-11.12 | `docs/READINESS_2.0.md`, the rows copied here | R1 not measured (AG-11.10). R2 upgrade from 1.7.0 22 of 22 on each provider, interrupted and killed three times without loss. R3 0 names of 1.0 missing, 327 of 327 removed names in the guide. R4 32 of 32 loop scenarios stopped, nine on Mux. R5 0 false trips in AG-11.5, one in AG-7.34 fixed; real use not measured. R6 every call that must be refused was refused (863 routes, 709 commands, 390 tools, 13 callers); hostile captain at Shared account 0 of 12; separate account and host not measured. R7 refused in the same run, not counted apart. R8 not measured (AG-11.4). R9 a2a-sdk 34 of 34; a2a-tck 160 passed, 11 failed, 90 skipped. R10 45 crash cases, 0 lost, 0 done twice. R11 not measured (AG-10.4). R12 10 of 11 example organizations, 2 of 3 live runs. R13 `Docs.RouteCoverage` passes, executive tool list 14,250 of 14,500 tokens. R14 tree p95 31.9 and 90.4 ms, Needs You p95 8.4 and 33.3 ms, wake lag of 200 orders mean 1,649 and 3,922 ms (SQLite, PostgreSQL). R15 one trace of 62 spans, `Services.TelemetryCoverage` passes. R16 not measured with a person; scripted first answer 35 s |
 | 2026-12-19 | AG-16.1 to 16.7, 16.9 to 16.14, 16.16 to 16.18; parts of 10.2, 12.10, 16.15, 16.19, 16.20 | The chat join `39e97ca14` (v2-chat16, chatops, chatui, chatcontract, histogram limits), pushed as `3fc0dc3f7`; the closing run on `3fc0dc3f7` | Join: 735 cases, 725 passed, 10 skipped (no baseline host); PostgreSQL 97 of 97; dashboard 2720, phone 517, VS Code 377. Closing run: `Services.Chat` (prefix), `SlackConnector`, `TeamsConnector`, `GuardCoverage`, `LoopGuardDecisionTable`, `OneTimeWakes`, `ExecutiveCreation`, `E2E.WakeLaterStory`, `ChatStory`, `TeamsProxy`, `HostedChat`, `Tui.Chat`, `Client.ChatCli`, `Client.Contract.Chat`: 184 of 184. No real Slack or Teams |
+| 2026-12-19 | AG-16.17, part of 16.21 | v2-chatcli joined, feature/v2.0.0 `bc1f25b7c`: `#name` for Slack, UseChat in the CLI and the TUI, channel lists on the phone and in VS Code | `Services.Chat` (prefix), `SlackConnector`, `Client.ChatCli`, `Tui.Chat` 97 of 97; join set 342 of 342; dashboard vitest 415, phone jest 64, VS Code 377; no warnings. PostgreSQL not needed (no SQL) |
