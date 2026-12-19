@@ -10,6 +10,8 @@ namespace Armada.Core.Services.Chat.Slack
     /// </summary>
     internal static class SlackPermissions
     {
+        internal const string Users = "users:read";
+
         private const string _Names = "The names of channels are not shown, and Armada cannot tell when people from outside read one.";
 
         internal static readonly List<ChatMissingPermission> All = new List<ChatMissingPermission>
@@ -20,6 +22,7 @@ namespace Armada.Core.Services.Chat.Slack
             Of("channels:history", "Of a public channel only the messages that mention the app arrive."),
             Of("groups:history", "Of a private channel only the messages that mention the app arrive."),
             Of("im:history", "Direct messages to the app do not arrive, so nobody can link an account or talk to an executive there."),
+            Of(Users, "People appear by their Slack id, such as U0ADMIN, and not by name."),
             Of("channels:read", _Names),
             Of("groups:read", _Names.Replace("channels are", "private channels are", StringComparison.Ordinal))
         };

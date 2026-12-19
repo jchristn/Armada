@@ -64,6 +64,11 @@ namespace Armada.Core.Models
         public string? ThreadPostId { get; set; } = null;
 
         /// <summary>
+        /// The message thread (mth_ prefix) between employees that was started here, whose answers come back here too.
+        /// </summary>
+        public string? MessageThreadId { get; set; } = null;
+
+        /// <summary>
         /// The employee who says it, or null for Armada itself.
         /// </summary>
         public string? EmployeeId { get; set; } = null;

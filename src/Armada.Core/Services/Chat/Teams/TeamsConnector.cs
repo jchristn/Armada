@@ -92,6 +92,13 @@ namespace Armada.Core.Services.Chat.Teams
         }
 
         /// <inheritdoc />
+        public Task<string?> FindNameAsync(string accountId, CancellationToken token = default)
+        {
+            // Every message of Teams carries the name of who wrote it.
+            return Task.FromResult<string?>(null);
+        }
+
+        /// <inheritdoc />
         public ValueTask DisposeAsync()
         {
             return ValueTask.CompletedTask;

@@ -29,6 +29,7 @@ namespace Test.Shared.Suites.Docs
         {
             ["POST /api/v1/account/elevate"] = "Sent by the client itself with what askPassword answers",
             ["POST /api/v1/triggers/{id}/webhook"] = "Called by outside systems with a signed body, not with a session",
+            ["POST /api/v1/chat/connections/{id}/teams"] = "Called by Microsoft Teams with a token it signed, not with a session",
             ["GET /openapi.json"] = "A document for tools that read OpenAPI; callAdmiral would rename its fields",
             ["GET /swagger"] = "A web page"
         };
@@ -41,7 +42,8 @@ namespace Test.Shared.Suites.Docs
 
         private static readonly Dictionary<string, string> _NotInPostman = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["POST /api/v1/triggers/{id}/webhook"] = "Needs a signature over the body; docs/TRIGGERS.md shows how to send one"
+            ["POST /api/v1/triggers/{id}/webhook"] = "Needs a signature over the body; docs/TRIGGERS.md shows how to send one",
+            ["POST /api/v1/chat/connections/{id}/teams"] = "Needs a token that Microsoft signed"
         };
 
         #endregion

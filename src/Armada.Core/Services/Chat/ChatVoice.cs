@@ -10,6 +10,7 @@ namespace Armada.Core.Services.Chat
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Core.Services.Authority;
 
     /// <summary>
@@ -32,6 +33,11 @@ namespace Armada.Core.Services.Chat
         /// Longest text of a post.
         /// </summary>
         public const int MaxTextLength = 16000;
+
+        /// <summary>
+        /// Carries what is said to employees, or null when this Admiral has no messages.
+        /// </summary>
+        public AgentMessageService? Messages { get; set; } = null;
 
         internal const string KeyPrefix = "voice:";
         private const int _MaxSeconds = 20;
@@ -64,7 +70,7 @@ namespace Armada.Core.Services.Chat
         /// <returns>The first part of the post.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         /// <exception cref="ArgumentException">Thrown when the request names no channel or person, or has no text.</exception>
-        /// <exception cref="OrganizationRefusedException">Thrown when the employee may not write there.</exception>
+        /// <exception cref="OrganizationRefusedException">Thrown when the employee may not write there, or has no line to whom it speaks.</exception>
         public async Task<ChatPost> SpeakAsync(AuthContext caller, ChatSpeakRequest request, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
@@ -106,6 +112,8 @@ namespace Armada.Core.Services.Chat
                     if (!decision.IsAllowed) throw new OrganizationRefusedException("AuthorityRequired", decision.Message ?? "Writing in this channel needs UseChat for it.");
                 }
 
+                List<string> to = (request.To ?? new List<string>()).Where(e => !String.IsNullOrWhiteSpace(e)).ToList();
+                if (to.Count > 0) await CarryAsync(caller, link, post, to, token).ConfigureAwait(false);
                 List<ChatPost> posts = await _Outbox.QueueAsync(post, ChatShowEnum.Full, token).ConfigureAwait(false);
                 return posts.Count > 0 ? posts[0] : throw new ArgumentException("Nothing was left of the text.", nameof(request));
             }
@@ -156,6 +164,20 @@ namespace Armada.Core.Services.Chat
         public void Dispose()
         {
             _Claim.Dispose();
+        }
+
+        // The message goes first: whoever it may not reach is not addressed in the channel either.
+        private async Task CarryAsync(AuthContext caller, ChatLink link, ChatPost post, List<string> to, CancellationToken token)
+        {
+            if (Messages == null || !CallerKinds.IsRun(caller)) throw new ArgumentException("to is for an employee that speaks to other employees.");
+            ChatPost? first = post.ThreadPostId == null ? null : await _Database.ChatPosts.ReadAsync(post.TenantId, post.ThreadPostId, token).ConfigureAwait(false);
+            AgentMessage message;
+            using (ChatFeed.Quiet(link.Id))
+                message = await Messages.SendAsync(caller, new MessageSendRequest { To = to, MessageThreadId = first?.MessageThreadId, Body = post.Text }, token).ConfigureAwait(false);
+            post.SourceKey = KeyPrefix + ChatFeedReader.MessageKey(message.Id);
+            post.MessageThreadId = message.MessageThreadId;
+            post.LineageId = message.LineageId;
+            post.Text = "**To " + String.Join(", ", message.Recipients.Where(r => r.EmployeeId != null).Select(r => r.Name)) + ":** " + post.Text;
         }
 
         private async Task<List<ChatMention>> MentionsAsync(string tenantId, string connectionId, List<string>? people, CancellationToken token)

@@ -747,6 +747,21 @@
             "key": "wakeId",
             "value": "",
             "type": "string"
+        },
+        {
+            "key": "chatConnectionId",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "chatLinkId",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "chatPersonId",
+            "value": "",
+            "type": "string"
         }
     ],
     "item": [
@@ -32897,6 +32912,499 @@
                             ]
                         },
                         "description": "A person's act. Deletes the trigger and its signing secret; its fires stay, and what it started goes on."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Chat",
+            "description": "Slack workspaces and Microsoft Teams bots, the channels linked to employees, and the people who linked their accounts. docs/CHAT.md explains them.",
+            "item": [
+                {
+                    "name": "Enumerate Chat Connections",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/connections/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "connections",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of the chat connections of the tenant.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Create Chat Connection",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/connections",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "connections"
+                            ]
+                        },
+                        "description": "Connect a Slack workspace or a Teams bot. A tenant admin's act from a signed-in session. The tokens go into the vault and are never shown again.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"acme\",\n  \"Provider\": \"Slack\",\n  \"BotToken\": \"xoxb-...\",\n  \"AppToken\": \"xapp-...\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Chat Connection",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/connections/{{chatConnectionId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "connections",
+                                "{{chatConnectionId}}"
+                            ]
+                        },
+                        "description": "One connection by id or name, with its state and the permissions it lacks."
+                    }
+                },
+                {
+                    "name": "Update Chat Connection",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/connections/{{chatConnectionId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "connections",
+                                "{{chatConnectionId}}"
+                            ]
+                        },
+                        "description": "Change a connection. Fields left out stay as they are.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Enabled\": false\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Delete Chat Connection",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/connections/{{chatConnectionId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "connections",
+                                "{{chatConnectionId}}"
+                            ]
+                        },
+                        "description": "Delete a connection with its links, linked accounts and tokens."
+                    }
+                },
+                {
+                    "name": "Check a Channel",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/connections/{{chatConnectionId}}/check-channel",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "connections",
+                                "{{chatConnectionId}}",
+                                "check-channel"
+                            ]
+                        },
+                        "description": "Look a channel up before it is linked.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"ChannelId\": \"C0123456789\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Create Link Code",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/connections/{{chatConnectionId}}/link-code",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "connections",
+                                "{{chatConnectionId}}",
+                                "link-code"
+                            ]
+                        },
+                        "description": "A code that links your own chat account, once and within ten minutes.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get App Manifest",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/manifests/Slack",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "manifests",
+                                "Slack"
+                            ]
+                        },
+                        "description": "The manifest of the Slack app, or with Teams in place of Slack the app package and the address for the bot."
+                    }
+                },
+                {
+                    "name": "Enumerate Chat Links",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/links/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "links",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of the channels linked to employees, teams or work.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Create Chat Link",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/links",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "links"
+                            ]
+                        },
+                        "description": "Link a channel. Kind is Office, TeamFeed, Lineage or NeedsYou.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"ConnectionId\": \"{{chatConnectionId}}\",\n  \"ChannelId\": \"C0123456789\",\n  \"Kind\": \"TeamFeed\",\n  \"Employee\": \"VP of Engineering\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Chat Link",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/links/{{chatLinkId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "links",
+                                "{{chatLinkId}}"
+                            ]
+                        },
+                        "description": "One link."
+                    }
+                },
+                {
+                    "name": "Update Chat Link",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/links/{{chatLinkId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "links",
+                                "{{chatLinkId}}"
+                            ]
+                        },
+                        "description": "Change a link. Fields left out stay as they are.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Show\": \"Full\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Delete Chat Link",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/links/{{chatLinkId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "links",
+                                "{{chatLinkId}}"
+                            ]
+                        },
+                        "description": "Delete a link. Nothing is read or posted in the channel any more."
+                    }
+                },
+                {
+                    "name": "Test Chat Link",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/links/{{chatLinkId}}/test",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "links",
+                                "{{chatLinkId}}",
+                                "test"
+                            ]
+                        },
+                        "description": "Post a short test message in the channel.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        }
+                    }
+                },
+                {
+                    "name": "Enumerate Linked People",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/people/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "people",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of linked chat accounts: your own, or those of the tenant for its admin.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 25\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Unlink a Person",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/people/{{chatPersonId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "people",
+                                "{{chatPersonId}}"
+                            ]
+                        },
+                        "description": "Unlink a chat account. It works at once."
+                    }
+                },
+                {
+                    "name": "Enumerate Chat Posts",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/chat/posts/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "chat",
+                                "posts",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "One page of what Armada posted or still waits to post.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 25\n}"
+                        }
                     }
                 }
             ]
