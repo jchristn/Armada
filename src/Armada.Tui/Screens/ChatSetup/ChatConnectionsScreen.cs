@@ -35,13 +35,14 @@ namespace Armada.Tui.Screens.ChatSetup
             _Dialogs = new ChatDialogs(context);
             bool manage = ChatDialogs.CanManage(context);
             if (manage) Header.AddButton("Connect Slack or Microsoft Teams", OnCreate, "n");
+            if (manage) Header.AddButton("Create the app in Slack", _Dialogs.SlackApp, "m");
             Header.AddButton("Link your chat account", LinkAccount, "c");
             Header.AddButton("Refresh", Refresh, "F5");
             AddFixed(Header, w => Header.HeightFor(w));
             Grid.AddColumn(new GridColumn<ChatConnection>("name", "Name", c => c.Name) { Weight = 2, MinWidth = 12, Primary = true, Style = (c, t) => t.Link });
             Grid.AddColumn(new GridColumn<ChatConnection>("service", "Service", c => ChatWords.Provider(c.Provider)) { Width = 16 });
             Grid.AddColumn(new GridColumn<ChatConnection>("state", "State", c => ChatWords.State(Context.Loc, c, out _)) { Weight = 2, MinWidth = 16, Style = (c, t) => { ChatWords.State(Context.Loc, c, out StatusSeverityEnum severity); return StatusBadge.Style(severity, t); } });
-            Grid.AddColumn(new GridColumn<ChatConnection>("reason", "What helps", c => ChatWords.Reason(Context.Loc, c, Context.Clock.UtcNow) ?? "-") { Weight = 5, MinWidth = 20, Style = (c, t) => t.Muted });
+            Grid.AddColumn(new GridColumn<ChatConnection>("reason", "What helps", c => ChatWords.Reason(Context.Loc, c, Context.Clock.UtcNow) ?? ChatWords.Warning(Context.Loc, c, Context.Clock.UtcNow) ?? "-") { Weight = 5, MinWidth = 20, Style = (c, t) => t.Muted });
             Grid.AddColumn(new GridColumn<ChatConnection>("seen", "Last message", c => ScreenOps.Relative(Context, c.LastEventUtc)) { Width = 13, DefaultVisible = false, Style = (c, t) => t.Muted });
             Grid.EmptyText = manage ? "No chat service is connected yet. Press n to connect Slack or Microsoft Teams." : "No chat service is connected yet. Ask an admin of your organization to do it.";
             Grid.MultiSelect = false;
@@ -152,6 +153,7 @@ namespace Armada.Tui.Screens.ChatSetup
             return new List<ArmadaCommand>
             {
                 Command(ScreenKey + ".account", "Link your chat account", LinkAccount, () => Grid.Current != null, "c"),
+                Command(ScreenKey + ".slack", "Create the app in Slack", _Dialogs.SlackApp, CanCreate, "m"),
                 Command(ScreenKey + ".edit", "Edit", () => { if (Grid.Current != null) _Dialogs.Connection(Grid.Current, _ => Refresh()); }, CanDeleteRows, "e"),
                 Command(ScreenKey + ".switch", "Turn on or off", () => { if (Grid.Current != null) _Dialogs.Switch(Grid.Current, _ => Refresh()); }, CanDeleteRows, "t")
             };

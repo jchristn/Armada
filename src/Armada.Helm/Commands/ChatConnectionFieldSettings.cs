@@ -49,5 +49,12 @@ namespace Armada.Helm.Commands
         [Description("Teams: read the client secret from this file. Without it the secret is asked for without echo")]
         [CommandOption("--client-secret-file <PATH>")]
         public string? ClientSecretFile { get; set; } = null;
+
+        /// <summary>
+        /// Teams: the day the client secret ends, as Microsoft Entra shows it. Armada warns before that day
+        /// </summary>
+        [Description("Teams: the day the client secret ends, as Microsoft Entra shows it. Armada warns before that day")]
+        [CommandOption("--secret-expires <DATE>")]
+        public string? SecretExpires { get; set; } = null;
     }
 }

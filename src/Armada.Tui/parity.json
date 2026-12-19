@@ -7321,7 +7321,7 @@
       "kind": "api",
       "key": "unlinkChatPerson",
       "status": "implemented",
-      "tui": "ArmadaClient.Chat.UnlinkPersonAsync",
+      "tui": "ArmadaClient.Chat.UnlinkAccountAsync",
       "workstream": "W0.2",
       "notes": "Chat: Slack and Microsoft Teams"
     },

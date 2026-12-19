@@ -2,6 +2,7 @@ namespace Armada.Tui.Screens.ChatSetup
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
     using System.Threading.Tasks;
     using Armada.Client;
@@ -91,13 +92,14 @@ namespace Armada.Tui.Screens.ChatSetup
             InputField tenant = fields.Line("Directory (tenant) ID", now.Provider == ChatProviderEnum.Teams ? now.WorkspaceId : "", "From the Overview page of the app registration.");
             InputField application = fields.Line("Application (client) ID", now.Provider == ChatProviderEnum.Teams ? now.AppId : "", "From the Overview page of the app registration.");
             InputField secret = Masked(fields.Line("Client secret", "", keep + _Context.Loc.T("Its Value, not its ID. Certificates & secrets.")));
+            InputField ends = fields.Line("The secret ends on (optional)", now.SecretExpiresUtc.HasValue ? now.SecretExpiresUtc.Value.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "", null, "2027-03-31");
             SelectField<string> delivery = fields.Choose("Choose how Teams reaches Armada", now.Delivery.ToString(), Enum.GetValues<ChatDeliveryEnum>().OrderByDescending(d => d).Select(d => new SelectOption<string>(d.ToString(), _Context.Loc.T(ChatWords.Delivery(d)))));
 
             void Follow()
             {
                 bool teams = (service == null ? now.Provider.ToString() : service.Value) == nameof(ChatProviderEnum.Teams);
                 app.Visible = bot.Visible = !teams;
-                tenant.Visible = application.Visible = secret.Visible = delivery.Visible = teams;
+                tenant.Visible = application.Visible = secret.Visible = ends.Visible = delivery.Visible = teams;
             }
 
             Follow();
@@ -112,8 +114,17 @@ namespace Armada.Tui.Screens.ChatSetup
                 string? wrong = teams ? null : WrongToken(app.Value, "xapp-", creating) ?? WrongToken(bot.Value, "xoxb-", creating);
                 if (wrong != null) return wrong;
                 if (teams && creating && String.IsNullOrWhiteSpace(secret.Value)) return "Enter the client secret.";
+                DateTime? endsUtc = null;
+                if (teams && !String.IsNullOrWhiteSpace(ends.Value))
+                {
+                    // The secret works through the whole of that day.
+                    if (!DateTime.TryParseExact(ends.Value.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTime day)) return "Enter the date as year-month-day, for example 2027-03-31.";
+                    endsUtc = day.AddDays(1).AddSeconds(-1).ToUniversalTime();
+                }
+
                 ChatConnectionRequest request = new ChatConnectionRequest
                 {
+                    SecretExpiresUtc = endsUtc,
                     Name = name.Value.Trim(),
                     Provider = creating ? provider : null,
                     AppToken = teams ? null : EntityUi.Blank(app.Value),
@@ -130,6 +141,60 @@ namespace Armada.Tui.Screens.ChatSetup
             {
                 if (!(result is bool ok) || !ok || stored == null) return;
                 Changed(stored, changed);
+            });
+            return modal;
+        }
+
+        /// <summary>
+        /// Show the manifest that creates the app in Slack, to copy.
+        /// </summary>
+        public void SlackApp()
+        {
+            ScreenOps.Run(_Context, () => _Context.Client.Chat.GetManifestAsync(ChatProviderEnum.Slack), manifest =>
+            {
+                if (manifest == null) return;
+                string text = _Context.Loc.T("On Slack's page for apps, choose Create New App, From a manifest, and paste this.") + "\nhttps://api.slack.com/apps\n\n" + manifest.Content;
+                ViewerModal viewer = new ViewerModal("Create the app in Slack", new JsonOrTextViewer(text), _Context.Loc, _Context.Theme.Current);
+                viewer.CopyRequested += (s, e) => _Context.Clipboard.Copy(manifest.Content, "Manifest");
+                _Context.Modals.Show(viewer);
+            }, "The manifest could not be read.");
+        }
+
+        /// <summary>
+        /// Save the app package of a Teams connection, and say what to do with it.
+        /// </summary>
+        /// <param name="connection">Connection.</param>
+        /// <returns>The dialog.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the connection is null.</exception>
+        public FormModal TeamsApp(ChatConnection connection)
+        {
+            ArgumentNullException.ThrowIfNull(connection);
+            FormFields fields = new FormFields(_Context);
+            InputField address = fields.Line("Public address of this Admiral", "", "Empty: the one the server is set to.", "https://armada.example.com");
+            address.Visible = connection.Delivery == ChatDeliveryEnum.Https;
+            InputField path = fields.Line("Save to", "armada-teams.zip", "A file on this computer.");
+            ChatAppManifest? manifest = null;
+            FormModal modal = fields.Dialog("App package for Teams", "Save", _Context.Loc.T("Import this package into the Teams Developer Portal, or upload it in Teams."));
+            modal.SubmitAsync = async () =>
+            {
+                if (String.IsNullOrWhiteSpace(path.Value)) return "Enter a file.";
+                manifest = await _Context.Client.Chat.GetManifestAsync(ChatProviderEnum.Teams, connectionId: connection.Id, address: EntityUi.Blank(address.Value)).ConfigureAwait(false);
+                if (manifest?.Package == null) return "The app package could not be made.";
+                if (address.Visible && manifest.MessagingEndpoint == null) return manifest.Note;
+                _Context.External.SaveFile(path.Value.Trim(), Convert.FromBase64String(manifest.Package));
+                return null;
+            };
+            _Context.Modals.Show(modal, result =>
+            {
+                if (!(result is bool ok) || !ok || manifest == null) return;
+                List<string> steps = new List<string>();
+                if (manifest.MessagingEndpoint != null) steps.Add(_Context.Loc.T("Enter this as the messaging endpoint of the bot:") + "\n" + manifest.MessagingEndpoint);
+                else steps.Add(_Context.Loc.T("In the Teams Developer Portal, choose Socket mode for the bot."));
+                steps.Add(_Context.Loc.T("Import this package into the Teams Developer Portal, or upload it in Teams.") + "\n" + path.Value.Trim() + "\n" + manifest.CreateUrl);
+                steps.Add(_Context.Loc.T("Install the app in your team and for yourself."));
+                ViewerModal viewer = new ViewerModal("App package for Teams", new JsonOrTextViewer(String.Join("\n\n", steps)), _Context.Loc, _Context.Theme.Current);
+                viewer.CopyRequested += (s, e) => _Context.Clipboard.Copy(manifest.MessagingEndpoint ?? manifest.CreateUrl, "Address");
+                _Context.Modals.Show(viewer);
             });
             return modal;
         }
@@ -197,6 +262,7 @@ namespace Armada.Tui.Screens.ChatSetup
             Follow();
             if (kind != null) kind.ValueChanged += (s, e) => Follow();
             posters.ValueChanged += (s, e) => Follow();
+            string? warned = null;
             FormModal modal = fields.Dialog(link == null ? "Link a channel" : "Edit the linked channel", link == null ? "Link it" : "Save", connection.Name + (link == null ? "\n" + _Context.Loc.T(connection.Provider == ChatProviderEnum.Slack ? "In Slack: right-click the channel, Copy, Copy link. Invite the app to the channel first." : "In Teams: More options on the channel, Get link to channel. The app has to be installed in its team.") : ", " + ChatWords.Channel(_Context.Loc, now.ChannelId, now.ChannelName)));
             modal.SubmitAsync = async () =>
             {
@@ -219,8 +285,18 @@ namespace Armada.Tui.Screens.ChatSetup
                     return null;
                 }
 
-                request.ChannelId = ChatChannelAddress.Read(connection.Provider, channel!.Value);
-                if (request.ChannelId == null) return connection.Provider == ChatProviderEnum.Slack ? "No channel found in this. In Slack, choose Copy link on the channel and paste it here." : "No channel found in this. In Teams, choose Get link to channel and paste it here.";
+                if (String.IsNullOrWhiteSpace(channel!.Value)) return "Paste the link of a channel.";
+                ChatChannelCheck? check = await _Context.Client.Chat.CheckChannelAsync(connection.Id, channel.Value.Trim()).ConfigureAwait(false);
+                if (check?.LinkId != null) return check.Message;
+                // What is in the way is said once; a person who knows better submits again.
+                if (check != null && !check.Ready && warned != channel.Value)
+                {
+                    warned = channel.Value;
+                    return _Context.Loc.T(check.Message) + " " + _Context.Loc.T("Submit again to link it anyway.");
+                }
+
+                request.ChannelId = check?.ChannelId ?? channel.Value.Trim();
+                if (check?.HasOutsidePeople == true) request.HasOutsidePeople = true;
                 request.ConnectionId = connection.Id;
                 request.Kind = Enum.Parse<ChatLinkKindEnum>(kind!.Value ?? nameof(ChatLinkKindEnum.Office));
                 await _Context.Client.Chat.CreateLinkAsync(request).ConfigureAwait(false);

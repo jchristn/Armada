@@ -22,6 +22,15 @@ export function chatStateDetail(connection: ChatConnection, t: Translate): strin
   return [failed && connection.lastError ? t(connection.lastError) : '', detail && !(failed && chatNeedsPerson(connection)) ? t(detail) : ''].filter(Boolean).join(' ') || null;
 }
 
+/** What a connection still lacks: permissions the app was not given, and the day a Teams client secret ends. */
+export function chatWarnings(connection: ChatConnection, t: Translate, formatDate: (utc: string) => string): string[] {
+  const missing = connection.missingPermissions ?? [];
+  return [
+    ...(connection.secretExpiresUtc ? [t('The client secret ends on {{date}}.', { date: formatDate(connection.secretExpiresUtc) })] : []),
+    ...(missing.length ? [t('The app was not allowed everything. What does not work without it:'), ...missing.map((row) => `${row.permission}: ${t(row.effect)}`)] : []),
+  ];
+}
+
 /** Where a message was written and what became of it there, in one line. */
 export function chatSourceLine(source: ChatMessageSource, t: Translate): string {
   const after = source.deletedUtc ? t('deleted there since') : source.editedUtc ? t('changed there since') : '';

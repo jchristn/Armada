@@ -21,9 +21,10 @@ namespace Armada.Helm.Commands
         {
             ChatConnection? connection = await ReadConnectionAsync(settings.Connection).ConfigureAwait(false);
             if (connection == null) return 1;
+            if (!SecretInput.TryReadExpiry(settings.SecretExpires, out DateTime? expires)) return 1;
             ChatConnectionRequest request = new ChatConnectionRequest
             {
-                Name = settings.Name, Enabled = settings.Enabled, WorkspaceId = settings.WorkspaceId, AppId = settings.AppId, Delivery = BlackBoxCli.ParseEnum<ChatDeliveryEnum>("--delivery", settings.Delivery)
+                Name = settings.Name, Enabled = settings.Enabled, WorkspaceId = settings.WorkspaceId, AppId = settings.AppId, Delivery = BlackBoxCli.ParseEnum<ChatDeliveryEnum>("--delivery", settings.Delivery), SecretExpiresUtc = expires
             };
             if (!await ChatCredentials.ReadAsync(request, connection.Provider, settings, settings.ReplaceCredentials, cancellationToken).ConfigureAwait(false)) return 1;
             ChatConnection? updated = await PutAsync<ChatConnection>("/api/v1/chat/connections/" + Uri.EscapeDataString(connection.Id), request).ConfigureAwait(false);

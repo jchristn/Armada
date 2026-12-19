@@ -14,6 +14,7 @@ namespace Armada.Tui.Screens.ChatSetup
     {
         #region Private-Members
 
+        private static readonly TimeSpan _SecretNotice = TimeSpan.FromDays(14);
         private static readonly TimeSpan _Patience = TimeSpan.FromMinutes(1);
 
         // What ends only when a person does something. Armada tries again by itself after any other failure.
@@ -91,6 +92,37 @@ namespace Armada.Tui.Screens.ChatSetup
                     if (NeedsPerson(connection)) return reason.Length == 0 ? null : reason;
                     return (reason.Length == 0 ? "" : reason + " ") + loc.T("Armada tries again by itself.");
             }
+        }
+
+        /// <summary>
+        /// What a working connection still lacks: permissions the app was not given, and a client secret that ends soon.
+        /// </summary>
+        /// <param name="loc">Localizer.</param>
+        /// <param name="connection">Connection.</param>
+        /// <param name="nowUtc">Current time.</param>
+        /// <returns>Localized sentences, or null when nothing is lacking.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static string? Warning(ITextLocalizer loc, ChatConnection connection, DateTime nowUtc)
+        {
+            ArgumentNullException.ThrowIfNull(loc);
+            ArgumentNullException.ThrowIfNull(connection);
+            List<string> parts = new List<string>();
+            if (connection.SecretExpiresUtc.HasValue && connection.SecretExpiresUtc.Value - nowUtc < _SecretNotice) parts.Add(SecretEnd(loc, connection.SecretExpiresUtc.Value));
+            if (connection.MissingPermissions.Count > 0) parts.Add(loc.T("The app was not allowed everything."));
+            return parts.Count == 0 ? null : String.Join(" ", parts);
+        }
+
+        /// <summary>
+        /// When the client secret of a Teams connection ends.
+        /// </summary>
+        /// <param name="loc">Localizer.</param>
+        /// <param name="endsUtc">Its end.</param>
+        /// <returns>Localized sentence.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the localizer is null.</exception>
+        public static string SecretEnd(ITextLocalizer loc, DateTime endsUtc)
+        {
+            ArgumentNullException.ThrowIfNull(loc);
+            return loc.T("The client secret ends on {{date}}.", LocalizationArgs.Of("date", loc.FormatDateTime(endsUtc)));
         }
 
         /// <summary>

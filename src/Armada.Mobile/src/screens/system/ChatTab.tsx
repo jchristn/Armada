@@ -3,7 +3,7 @@ import { Linking } from 'react-native';
 import { createChatLinkCode, enumerateChatConnections, enumerateChatPeople, unlinkChatPerson } from 'armada-ai-client';
 import type { ChatConnection, ChatLinkCodeResult, ChatPerson } from 'armada-ai-client/types/models';
 import { CHAT_PATH, CHAT_PROVIDER_TEXT, chatConnectionHref, chatStateBadge } from '@dashboard/lib/chat';
-import { chatLinkCommand, chatStateDetail, ownChatAccounts } from '@dashboard/lib/chatAccount';
+import { chatLinkCommand, chatStateDetail, chatWarnings, ownChatAccounts } from '@dashboard/lib/chatAccount';
 import { useAuth } from '../../auth/AuthContext';
 import { ActionBar, DetailBody, DetailPending, Field, FieldCard } from '../../components/resource/DetailParts';
 import { useConfirm } from '../../components/resource/ResourceRow';
@@ -26,7 +26,7 @@ interface ConnectionCardProps {
 }
 
 function ConnectionCard({ connection, accounts, onChanged, onDashboard }: ConnectionCardProps) {
-  const { t, formatDateTime } = useLocale();
+  const { t, formatDate, formatDateTime } = useLocale();
   const { isAdmin, isTenantAdmin } = useAuth();
   const { pushToast } = useNotifications();
   const { confirm, dialog } = useConfirm('chat-unlink');
@@ -45,6 +45,7 @@ function ConnectionCard({ connection, accounts, onChanged, onDashboard }: Connec
     <FieldCard title={connection.name} testID={`chat-${connection.id}`}>
       <Field label={CHAT_PROVIDER_TEXT[connection.provider]} value={<StatusBadge label={t(state.text)} tone={state.tone} />} />
       {detail ? <AppText muted style={resourceStyles.pad}>{detail}</AppText> : null}
+      {(isAdmin || isTenantAdmin ? chatWarnings(connection, t, formatDate) : []).map((line) => <AppText key={line} muted style={resourceStyles.pad}>{line}</AppText>)}
       {accounts.map((person) => {
         const name = person.accountName || person.accountId;
         return <Field key={person.id} label={t('Your chat account')} value={t('Linked as {{name}}', { name })} />;

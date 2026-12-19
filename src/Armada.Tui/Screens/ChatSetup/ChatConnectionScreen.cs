@@ -99,6 +99,7 @@ namespace Armada.Tui.Screens.ChatSetup
             AddAction("switch-link", "Channel On or Off", () => _Dialogs.Switch(Links.Current!, Reload), OnLink, "o");
             AddAction("remove-link", "Remove Channel", () => _Dialogs.Remove(Links.Current!, Reload), OnLink, "x");
             AddAction("unlink", "Unlink Account", () => _Dialogs.Unlink(People.Current!, Reload), () => Entity != null && ActivePanel == "people" && People.Current != null, "x");
+            AddAction("package", "App Package", () => _Dialogs.TeamsApp(Entity!), () => Changeable() && Entity!.Provider == ChatProviderEnum.Teams, "m");
             AddAction("edit", "Edit", () => _Dialogs.Connection(Entity, _ => Reload()), Changeable, "e");
             AddAction("switch", "Turn On or Off", () => _Dialogs.Switch(Entity!, _ => Reload()), Changeable, "t");
             AddAction("remove", "Remove", () => _Dialogs.Remove(Entity!, () => Context.Navigate(TabLinks.ChatPath)), Changeable, "delete");
@@ -190,6 +191,7 @@ namespace Armada.Tui.Screens.ChatSetup
                 Overview.Row("Application (client) ID", EntityUi.Dash(connection.AppId), t => t.Code);
             }
 
+            if (connection.SecretExpiresUtc.HasValue) Overview.Row("Client secret", ChatWords.SecretEnd(Context.Loc, connection.SecretExpiresUtc.Value), t => ChatWords.Warning(Context.Loc, connection, Context.Clock.UtcNow) == null ? t.Text : t.Warning);
             if (connection.InboundPath != null)
             {
                 Overview.Row("The messaging endpoint of the bot", connection.InboundPath, t => t.Code);
@@ -197,6 +199,8 @@ namespace Armada.Tui.Screens.ChatSetup
             }
 
             Overview.Row("Credentials", T(connection.HasCredentials ? "In the vault" : "Missing. Enter them again with Edit."), t => connection.HasCredentials ? t.Text : t.Error);
+            if (connection.MissingPermissions.Count > 0) Overview.Row("", T("The app was not allowed everything. What does not work without it:"), t => t.Warning);
+            foreach (ChatMissingPermission missing in connection.MissingPermissions) Overview.Row(missing.Permission, T(missing.Effect));
             Overview.Row("Last message", connection.LastEventUtc.HasValue ? EntityUi.Date(Context, connection.LastEventUtc) : T("None yet"));
             Overview.Row("Created", EntityUi.Date(Context, connection.CreatedUtc));
             Overview.Row("ID", connection.Id, t => t.Code);

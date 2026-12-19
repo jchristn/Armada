@@ -96,10 +96,11 @@ namespace Test.Shared.Suites.Tui
                 SelectField<string> employee = TuiOutsideFixtures.Field<SelectField<string>>(form, "Executive or manager");
                 AssertTrue(host.PumpUntil(() => employee.Options.Count > 1), "employees");
                 employee.Choose(employee.Options.Last());
-                channel.Value = "#builds";
-                host.Press("ctrl+s");
-                AssertTrue(host.PumpUntil(() => form.Error != null), "a bare name is not enough\n" + host.Screen());
                 channel.Value = "https://acme.slack.com/archives/C0123456789";
+                host.Press("ctrl+s");
+                AssertTrue(host.PumpUntil(() => form.Error != null), "what is in the way is said first\n" + host.Screen());
+                TuiCase.Contains(form.Error!, "The app is not in this channel", "the reason");
+                AssertEqual(0, stub.CountFor("POST", "/api/v1/chat/links"), "not yet");
                 host.Press("ctrl+s");
                 AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/chat/links") == 1), "sent\n" + host.Screen());
                 ChatLinkRequest sent = stub.LastBody<ChatLinkRequest>("POST", "/api/v1/chat/links");
@@ -127,6 +128,29 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual(0, stub.CountFor("DELETE", "/api/v1/chat/people/" + TuiChatFixtures.Person), "not yet");
                 host.Press("y");
                 AssertTrue(host.PumpUntil(() => stub.CountFor("DELETE", "/api/v1/chat/people/" + TuiChatFixtures.Person) == 1), "unlinked\n" + host.Screen());
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "apps", "The Slack manifest is shown to copy; the Teams package is saved, and what is left to do is said", () =>
+            {
+                StubHttpHandler stub = TuiChatFixtures.Server();
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/server?tab=chat");
+                AssertTrue(host.WaitForText("acme"), "listed\n" + host.Screen());
+                host.Press("m");
+                AssertTrue(host.WaitForText("display_information"), "manifest\n" + host.Screen());
+                TuiUxCaptureSuite.Save(host, "chat-slack-app");
+                host.Press("esc");
+                host.Tui.Context.Navigate("/chat/connections/" + TuiChatFixtures.Teams);
+                AssertTrue(host.WaitForText("The client secret ends on"), "page\n" + host.Screen());
+                TuiUxCaptureSuite.Save(host, "chat-teams");
+                host.Press("m");
+                FormModal form = TuiOutsideFixtures.Form(host);
+                string folder = System.IO.Directory.CreateTempSubdirectory("armada-chat-").FullName;
+                string path = System.IO.Path.Combine(folder, "app.zip");
+                TuiOutsideFixtures.Field<InputField>(form, "Save to").Value = path;
+                host.Press("ctrl+s");
+                AssertTrue(host.WaitForText("Enter this as the messaging endpoint"), "steps\n" + host.Screen());
+                AssertEqual(4, System.IO.File.ReadAllBytes(path).Length, "saved");
+                System.IO.Directory.Delete(folder, true);
             }));
 
             cases.Add(TuiCase.Sync(Suite, "source", "A message says where it was written and what became of it there", () =>

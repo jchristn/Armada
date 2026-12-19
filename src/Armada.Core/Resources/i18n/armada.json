@@ -19898,7 +19898,19 @@
         "Everybody who linked an account": "Todas las personas que vincularon una cuenta",
         "Open on the dashboard": "Abrir en el panel",
         "Set up on the dashboard": "Configurar en el panel",
-        "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs": "Ajustes del servidor, almacenamiento, permisos de herramientas de la CLI, diagnósticos, inquilinos, usuarios, tokens de acceso, la bóveda, agentes externos, chat y guardas como pestañas"
+        "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs": "Ajustes del servidor, almacenamiento, permisos de herramientas de la CLI, diagnósticos, inquilinos, usuarios, tokens de acceso, la bóveda, agentes externos, chat y guardas como pestañas",
+        "App Package": "Paquete de la aplicación",
+        "App package for Teams": "Paquete de la aplicación para Teams",
+        "Enter the date as year-month-day, for example 2027-03-31.": "Introduce la fecha como año-mes-día, por ejemplo 2027-03-31.",
+        "Empty: the one the server is set to.": "Vacío: la que tiene configurada el servidor.",
+        "Save to": "Guardar en",
+        "A file on this computer.": "Un archivo en este equipo.",
+        "Enter a file.": "Introduce un archivo.",
+        "Submit again to link it anyway.": "Envíalo de nuevo para vincularlo de todos modos.",
+        "The app was not allowed everything.": "No se permitió todo a la aplicación.",
+        "New Chat connection": "Nueva conexión de chat",
+        "Delete Chat connection": "Eliminar la conexión de chat",
+        "Slack and Microsoft Teams...": "Slack y Microsoft Teams..."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -39339,7 +39351,19 @@
         "Everybody who linked an account": "所有已关联账号的人",
         "Open on the dashboard": "在仪表板中打开",
         "Set up on the dashboard": "在仪表板中设置",
-        "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs": "以标签页显示服务器设置、存储、CLI 工具权限、诊断、租户、用户、访问令牌、保险库、外部代理、聊天和防护"
+        "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs": "以标签页显示服务器设置、存储、CLI 工具权限、诊断、租户、用户、访问令牌、保险库、外部代理、聊天和防护",
+        "App Package": "应用包",
+        "App package for Teams": "Teams 应用包",
+        "Enter the date as year-month-day, for example 2027-03-31.": "请按年-月-日输入日期，例如 2027-03-31。",
+        "Empty: the one the server is set to.": "留空：使用服务器中设置的地址。",
+        "Save to": "保存到",
+        "A file on this computer.": "此计算机上的文件。",
+        "Enter a file.": "请输入文件。",
+        "Submit again to link it anyway.": "再次提交即可仍然关联。",
+        "The app was not allowed everything.": "应用没有获得全部权限。",
+        "New Chat connection": "新建聊天连接",
+        "Delete Chat connection": "删除聊天连接",
+        "Slack and Microsoft Teams...": "Slack 和 Microsoft Teams..."
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -58758,7 +58782,19 @@
         "Everybody who linked an account": "所有已連結帳號的人",
         "Open on the dashboard": "在儀表板中開啟",
         "Set up on the dashboard": "在儀表板中設定",
-        "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs": "以分頁顯示伺服器設定、儲存空間、CLI 工具權限、診斷、租戶、使用者、存取權杖、保險庫、外部代理、聊天和防護"
+        "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs": "以分頁顯示伺服器設定、儲存空間、CLI 工具權限、診斷、租戶、使用者、存取權杖、保險庫、外部代理、聊天和防護",
+        "App Package": "應用程式套件",
+        "App package for Teams": "Teams 應用程式套件",
+        "Enter the date as year-month-day, for example 2027-03-31.": "請以年-月-日輸入日期，例如 2027-03-31。",
+        "Empty: the one the server is set to.": "留空：使用伺服器中設定的位址。",
+        "Save to": "儲存到",
+        "A file on this computer.": "這部電腦上的檔案。",
+        "Enter a file.": "請輸入檔案。",
+        "Submit again to link it anyway.": "再次送出即可仍然連結。",
+        "The app was not allowed everything.": "應用程式沒有獲得全部權限。",
+        "New Chat connection": "新增聊天連線",
+        "Delete Chat connection": "刪除聊天連線",
+        "Slack and Microsoft Teams...": "Slack 與 Microsoft Teams..."
       },
       "sections": {}
     },
@@ -78162,7 +78198,19 @@
         "Everybody who linked an account": "所有連結咗帳號嘅人",
         "Open on the dashboard": "喺儀表板開",
         "Set up on the dashboard": "喺儀表板設定",
-        "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs": "用分頁顯示伺服器設定、儲存空間、CLI 工具權限、診斷、租戶、用戶、存取權杖、保險庫、外面嘅代理、聊天同防護"
+        "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs": "用分頁顯示伺服器設定、儲存空間、CLI 工具權限、診斷、租戶、用戶、存取權杖、保險庫、外面嘅代理、聊天同防護",
+        "App Package": "應用程式套件",
+        "App package for Teams": "Teams 應用程式套件",
+        "Enter the date as year-month-day, for example 2027-03-31.": "請用年-月-日輸入日期，例如 2027-03-31。",
+        "Empty: the one the server is set to.": "留空：用伺服器設定咗嗰個。",
+        "Save to": "儲存去",
+        "A file on this computer.": "呢部電腦上嘅檔案。",
+        "Enter a file.": "請輸入檔案。",
+        "Submit again to link it anyway.": "再送出一次就照樣連結。",
+        "The app was not allowed everything.": "應用程式未獲全部權限。",
+        "New Chat connection": "新增聊天連線",
+        "Delete Chat connection": "刪除聊天連線",
+        "Slack and Microsoft Teams...": "Slack 同 Microsoft Teams..."
       },
       "sections": {}
     },
@@ -97572,7 +97620,19 @@
         "Everybody who linked an account": "アカウントをリンクした全員",
         "Open on the dashboard": "ダッシュボードで開く",
         "Set up on the dashboard": "ダッシュボードで設定",
-        "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs": "サーバー設定、ストレージ、CLI ツールの権限、診断、テナント、ユーザー、アクセス トークン、保管庫、外部エージェント、チャット、ガードのタブ"
+        "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs": "サーバー設定、ストレージ、CLI ツールの権限、診断、テナント、ユーザー、アクセス トークン、保管庫、外部エージェント、チャット、ガードのタブ",
+        "App Package": "アプリ パッケージ",
+        "App package for Teams": "Teams 用アプリ パッケージ",
+        "Enter the date as year-month-day, for example 2027-03-31.": "日付は年-月-日で入力してください（例: 2027-03-31）。",
+        "Empty: the one the server is set to.": "空欄の場合は、サーバーに設定されたものを使います。",
+        "Save to": "保存先",
+        "A file on this computer.": "このコンピューター上のファイルです。",
+        "Enter a file.": "ファイルを入力してください。",
+        "Submit again to link it anyway.": "それでもリンクするには、もう一度送信してください。",
+        "The app was not allowed everything.": "アプリにすべての権限が与えられていません。",
+        "New Chat connection": "新しいチャット接続",
+        "Delete Chat connection": "チャット接続を削除",
+        "Slack and Microsoft Teams...": "Slack と Microsoft Teams..."
       },
       "sections": {}
     },
@@ -116978,7 +117038,19 @@
         "Everybody who linked an account": "Alle, die ein Konto verknüpft haben",
         "Open on the dashboard": "Im Dashboard öffnen",
         "Set up on the dashboard": "Im Dashboard einrichten",
-        "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs": "Servereinstellungen, Speicher, CLI-Werkzeugberechtigungen, Diagnose, Mandanten, Benutzer, Zugriffstoken, der Tresor, externe Agenten, Chat und Schutzgrenzen als Registerkarten"
+        "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs": "Servereinstellungen, Speicher, CLI-Werkzeugberechtigungen, Diagnose, Mandanten, Benutzer, Zugriffstoken, der Tresor, externe Agenten, Chat und Schutzgrenzen als Registerkarten",
+        "App Package": "App-Paket",
+        "App package for Teams": "App-Paket für Teams",
+        "Enter the date as year-month-day, for example 2027-03-31.": "Geben Sie das Datum als Jahr-Monat-Tag ein, zum Beispiel 2027-03-31.",
+        "Empty: the one the server is set to.": "Leer: die im Server eingestellte.",
+        "Save to": "Speichern unter",
+        "A file on this computer.": "Eine Datei auf diesem Computer.",
+        "Enter a file.": "Geben Sie eine Datei an.",
+        "Submit again to link it anyway.": "Senden Sie es erneut, um ihn trotzdem zu verknüpfen.",
+        "The app was not allowed everything.": "Der App wurde nicht alles erlaubt.",
+        "New Chat connection": "Neue Chatverbindung",
+        "Delete Chat connection": "Chatverbindung löschen",
+        "Slack and Microsoft Teams...": "Slack und Microsoft Teams..."
       },
       "sections": {}
     },
@@ -136382,7 +136454,19 @@
         "Everybody who linked an account": "Toutes les personnes qui ont lié un compte",
         "Open on the dashboard": "Ouvrir dans le tableau de bord",
         "Set up on the dashboard": "Configurer dans le tableau de bord",
-        "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs": "Paramètres du serveur, stockage, autorisations des outils de la CLI, diagnostics, locataires, utilisateurs, jetons d'accès, le coffre, agents externes, chat et garde-fous en onglets"
+        "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs": "Paramètres du serveur, stockage, autorisations des outils de la CLI, diagnostics, locataires, utilisateurs, jetons d'accès, le coffre, agents externes, chat et garde-fous en onglets",
+        "App Package": "Package de l'application",
+        "App package for Teams": "Package de l'application pour Teams",
+        "Enter the date as year-month-day, for example 2027-03-31.": "Saisissez la date sous la forme année-mois-jour, par exemple 2027-03-31.",
+        "Empty: the one the server is set to.": "Vide : celle définie sur le serveur.",
+        "Save to": "Enregistrer dans",
+        "A file on this computer.": "Un fichier sur cet ordinateur.",
+        "Enter a file.": "Saisissez un fichier.",
+        "Submit again to link it anyway.": "Validez à nouveau pour le lier quand même.",
+        "The app was not allowed everything.": "L'application n'a pas reçu toutes les autorisations.",
+        "New Chat connection": "Nouvelle connexion de chat",
+        "Delete Chat connection": "Supprimer la connexion de chat",
+        "Slack and Microsoft Teams...": "Slack et Microsoft Teams..."
       },
       "sections": {}
     },
@@ -155786,7 +155870,19 @@
         "Everybody who linked an account": "Chiunque abbia collegato un account",
         "Open on the dashboard": "Apri nella dashboard",
         "Set up on the dashboard": "Configura nella dashboard",
-        "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs": "Impostazioni del server, archiviazione, permessi degli strumenti della CLI, diagnostica, tenant, utenti, token di accesso, la cassaforte, agenti esterni, chat e protezioni in schede"
+        "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs": "Impostazioni del server, archiviazione, permessi degli strumenti della CLI, diagnostica, tenant, utenti, token di accesso, la cassaforte, agenti esterni, chat e protezioni in schede",
+        "App Package": "Pacchetto dell'app",
+        "App package for Teams": "Pacchetto dell'app per Teams",
+        "Enter the date as year-month-day, for example 2027-03-31.": "Inserisci la data come anno-mese-giorno, ad esempio 2027-03-31.",
+        "Empty: the one the server is set to.": "Vuoto: quello impostato sul server.",
+        "Save to": "Salva in",
+        "A file on this computer.": "Un file su questo computer.",
+        "Enter a file.": "Inserisci un file.",
+        "Submit again to link it anyway.": "Invia di nuovo per collegarlo comunque.",
+        "The app was not allowed everything.": "All'app non è stato concesso tutto.",
+        "New Chat connection": "Nuova connessione di chat",
+        "Delete Chat connection": "Elimina la connessione di chat",
+        "Slack and Microsoft Teams...": "Slack e Microsoft Teams..."
       },
       "sections": {}
     }

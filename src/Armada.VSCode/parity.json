@@ -1618,10 +1618,10 @@
     {
       "kind": "api",
       "key": "checkChatChannel",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Chat: Slack and Microsoft Teams"
+      "notes": "Slack and Teams are set up on the dashboard (armada.chat.accounts opens it), in the TUI or with the CLI (armada chat); the editor shows how a connection stands and links the person's own account"
     },
     {
       "kind": "api",
@@ -3658,10 +3658,10 @@
     {
       "kind": "api",
       "key": "getChatManifest",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Chat: Slack and Microsoft Teams"
+      "notes": "Slack and Teams are set up on the dashboard (armada.chat.accounts opens it), in the TUI or with the CLI (armada chat); the editor shows how a connection stands and links the person's own account"
     },
     {
       "kind": "api",

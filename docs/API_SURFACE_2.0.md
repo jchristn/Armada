@@ -32,8 +32,8 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 | MCP tools | 390 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 726 | 0 |
-| WebSocket event types | 109 | 0 |
-| CLI commands | 321 | 0 |
+| WebSocket event types | 114 | 0 |
+| CLI commands | 338 | 0 |
 | Settings keys | 565 | 12 |
 | A2A protocol endpoints | 15 | 0 |
 
@@ -1355,6 +1355,7 @@ Generic events carry a `message` and the payload `{ entityType, entityId, captai
 | `account.changed_from_outside` | tenant | `ArmadaEvent` |
 | `approval-needed` | tenant | `entityType`, `entityId`, `missionId`, `title`, `status`, `vesselId`, `voyageId`, `reviewRequestedUtc` |
 | `artifact.created` | tenant | `ArmadaEvent` |
+| `authority.changed` | tenant | `id`, `employeeId` |
 | `blackbox.analyzed` | tenant | `BlackBoxAnalyzedPayload` + `entryId`, `missionId`, `voyageId`, `state`, `triage`, `rulesVersion` |
 | `blackbox.capture_failed` | tenant | `BlackBoxCaptureFailedPayload` + `missionId`, `voyageId`, `step`, `error` |
 | `blackbox.captured` | tenant | `BlackBoxCapturedPayload` + `entryId`, `missionId`, `voyageId`, `vesselId`, `phase`, `step`, `kind`, `attempt`, `captureMode` |
@@ -1363,6 +1364,7 @@ Generic events carry a `message` and the payload `{ entityType, entityId, captai
 | `blackbox.recovery_run` | tenant | `BlackBoxRecoveryRunPayload` + `entryId`, `pathId`, `recommendationId`, `dryRun`, `succeeded`, `stepsRun`, `stepsFailed`, `userId` |
 | `blackbox.resolved` | tenant | `BlackBoxResolvedPayload` + `entryId`, `missionId`, `voyageId`, `resolution` |
 | `blackbox.storage_fallback` | tenant | `BlackBoxStorageFallbackPayload` + `entryId`, `from`, `to`, `error` |
+| `budget.changed` | tenant | `id`, `employeeId` |
 | `captain-selection.changed` | tenant | `missionId`, `voyageId`, `decisionId`, `outcome` |
 | `captain.batch_deleted` | tenant | generic |
 | `captain.changed` | tenant | `id`, `name`, `state`, `loginId` |
@@ -1436,9 +1438,12 @@ Generic events carry a `message` and the payload `{ entityType, entityId, captai
 | `mission.waiting_long` | tenant | generic |
 | `mission.work_produced` | tenant | generic |
 | `objective.changed` | tenant | `Objective` |
+| `outward.changed` | tenant | `id`, `employeeId` |
 | `peer.changed` | tenant | `id`, `change`, `peerState`, `agentState` |
 | `plan.fit` | tenant | `ArmadaEvent` |
+| `propagation.changed` | tenant | `id`, `employeeId` |
 | `proposal.changed` | user | `conversationId`, `proposal` |
+| `registry.changed` | tenant | `id`, `employeeId` |
 | `release.approval` | tenant | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
 | `release.intent` | tenant | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
 | `release.progress` | tenant | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
@@ -1533,6 +1538,22 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada captain remove` | `<captain>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada captain stop` | `<captain>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada captain update` | `<captain>*` | `--active`, `--first-response-timeout`, `--host-default`, `--json`, `--login`, `--model\|-m`, `--model-endpoint`, `--mux-adapter-type`, `--mux-approval-policy`, `--mux-base-url`, `--mux-endpoint`, `--mux-max-tokens`, `--mux-system-prompt-path`, `--mux-temperature`, `--name\|-n`, `--overrun-action`, `--profile`, `--runtime\|-r`, `--server`, `--stage-budget`, `--token`, `--verbose` |
+| `armada chat connection add` | `<NAME>*` | `--app-id`, `--app-token-file`, `--bot-token-file`, `--client-secret-file`, `--delivery`, `--json`, `--profile`, `--provider`, `--secret-expires`, `--server`, `--tenant-id`, `--token`, `--verbose` |
+| `armada chat connection list` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada chat connection remove` | `<CONNECTION>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada chat connection show` | `<CONNECTION>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada chat connection update` | `<CONNECTION>*` | `--app-id`, `--app-token-file`, `--bot-token-file`, `--client-secret-file`, `--delivery`, `--enabled`, `--json`, `--name`, `--profile`, `--replace-credentials`, `--secret-expires`, `--server`, `--tenant-id`, `--token`, `--verbose` |
+| `armada chat link add` | `<CHANNEL>*` `<CONNECTION>*` | `--employee`, `--json`, `--kind`, `--lineage`, `--listen`, `--outside-people`, `--person`, `--profile`, `--server`, `--show`, `--token`, `--verbose` |
+| `armada chat link list` |  | `--connection`, `--continuation-token`, `--employee`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada chat link remove` | `<LINK>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada chat link show` | `<LINK>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada chat link test` | `<LINK>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada chat link update` | `<LINK>*` | `--employee`, `--enabled`, `--json`, `--lineage`, `--listen`, `--outside-people`, `--person`, `--profile`, `--server`, `--show`, `--token`, `--verbose` |
+| `armada chat manifest` | `<SERVICE>*` | `--address`, `--app-id`, `--connection`, `--force\|-f`, `--json`, `--name`, `--output\|-o`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada chat person link` | `<CONNECTION>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada chat person list` |  | `--connection`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada chat person unlink` | `<ACCOUNT>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada chat post list` |  | `--connection`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--state`, `--token`, `--verbose` |
 | `armada config init` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada config set` | `<key>*` `<value>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada config show` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
@@ -1731,6 +1752,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada secret revoke` | `<GRANT>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada secret rotate-key` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada secret uses` |  | `--grant`, `--json`, `--profile`, `--run`, `--secret`, `--server`, `--token`, `--verbose` |
+| `armada server reset-admin` |  | `--continuation-token`, `--email`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada server restart` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada server start` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada server status` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |

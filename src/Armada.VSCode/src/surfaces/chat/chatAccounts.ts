@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { createChatLinkCode, enumerateChatConnections, enumerateChatPeople, unlinkChatPerson, whoami } from 'armada-ai-client';
 import type { ChatConnection, ChatPerson } from 'armada-ai-client/types/models';
 import { CHAT_PATH, CHAT_PROVIDER_TEXT, chatConnectionHref, chatStateBadge } from '@dashboard/lib/chat';
-import { chatLinkCommand, chatStateDetail, ownChatAccounts } from '@dashboard/lib/chatAccount';
+import { chatLinkCommand, chatStateDetail, chatWarnings, ownChatAccounts } from '@dashboard/lib/chatAccount';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 
@@ -13,7 +13,7 @@ export interface ChatPick { label: string; description: string; detail?: string;
 
 /** The first list: every connection with its state, and the way to set one up. */
 export function connectionPicks(connections: ChatConnection[], admin: boolean): ChatPick[] {
-  const picks: ChatPick[] = connections.map((connection) => ({ label: connection.name, description: `${CHAT_PROVIDER_TEXT[connection.provider]} · ${t(chatStateBadge(connection).text)}`, detail: chatStateDetail(connection, translate) ?? undefined, connection, act: 'connection' }));
+  const picks: ChatPick[] = connections.map((connection) => ({ label: connection.name, description: `${CHAT_PROVIDER_TEXT[connection.provider]} · ${t(chatStateBadge(connection).text)}`, detail: [chatStateDetail(connection, translate), ...(admin ? chatWarnings(connection, translate, (utc) => new Date(utc).toLocaleDateString()) : [])].filter(Boolean).join(' ') || undefined, connection, act: 'connection' }));
   if (admin) picks.push({ label: `$(gear) ${t('Set up on the dashboard')}`, description: connections.length ? '' : t('No chat service is connected yet.'), act: 'setup' });
   return picks;
 }
@@ -46,7 +46,7 @@ async function unlink(person: ChatPerson): Promise<void> {
 /** Slack and Teams: how they stand, and the person's own account there. Setting them up is for the dashboard. */
 export function registerChatAccounts(openDashboard: (route: string) => Promise<boolean>): vscode.Disposable {
   return vscode.commands.registerCommand('armada.chat.accounts', async () => {
-    const title = 'Armada: Slack, Microsoft Teams';
+    const title = `Armada: ${t('Slack and Microsoft Teams...').replace('...', '')}`;
     try {
       const me = await whoami();
       const admin = Boolean(me.user?.isAdmin || me.user?.isTenantAdmin);

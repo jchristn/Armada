@@ -20,6 +20,8 @@ namespace Test.Shared.Suites.Tui
         internal const string Person = "chp_aju2k9x1q8z7w6v5u4t3s2r1";
         internal const string Posted = "chm_aju2k9x1q8z7w6v5u4t3s2r1";
         internal const string Refused = "chm_bju2k9x1q8z7w6v5u4t3s2r1";
+        internal const string Blocked = "The app is not in this channel. Write /invite and the app's name there, then check again.";
+        internal const string Manifest = "{\n  \"display_information\": { \"name\": \"Armada\" }\n}";
         internal const string Code = "K7PM2XQ9";
 
         internal static StubHttpHandler Server()
@@ -34,6 +36,9 @@ namespace Test.Shared.Suites.Tui
                 stub.Json("POST", path + "/link-code", ArmadaJson.Serialize(new ChatLinkCodeResult { Code = Code, ExpiresUtc = DateTime.UtcNow.AddMinutes(10), Instruction = "Send this to the Armada app in Slack as a direct message: link " + Code }));
             }
 
+            stub.Json("POST", "/api/v1/chat/connections/" + Slack + "/check-channel", ArmadaJson.Serialize(new ChatChannelCheck { ChannelId = "C0123456789", Name = "builds", Code = "not_in_channel", Message = Blocked }));
+            stub.Json("GET", "/api/v1/chat/manifests/Slack", ArmadaJson.Serialize(new ChatAppManifest { Provider = ChatProviderEnum.Slack, Content = Manifest, CreateUrl = "https://api.slack.com/apps?new_app=1" }));
+            stub.Json("GET", "/api/v1/chat/manifests/Teams", ArmadaJson.Serialize(new ChatAppManifest { Provider = ChatProviderEnum.Teams, Content = Manifest, CreateUrl = "https://dev.teams.microsoft.com/apps", Package = Convert.ToBase64String(new byte[] { 80, 75, 3, 4 }), PackageFileName = "armada-teams.zip", MessagingEndpoint = "https://armada.example.com/api/v1/chat/teams/" + Teams }));
             stub.Json("GET", "/api/v1/chat/connections/acme", ArmadaJson.Serialize(Connections()[0]));
             stub.Json("POST", "/api/v1/chat/connections", ArmadaJson.Serialize(Connections()[0]));
             stub.Page("/api/v1/chat/links/enumerate", Pages(Links()));
@@ -56,8 +61,8 @@ namespace Test.Shared.Suites.Tui
         {
             return new List<ChatConnection>
             {
-                new ChatConnection { Id = Slack, Name = "acme", Provider = ChatProviderEnum.Slack, Delivery = ChatDeliveryEnum.Socket, State = ChatConnectionStateEnum.Connected, WorkspaceName = "Acme Corporation", HasCredentials = true, LastEventUtc = DateTime.UtcNow.AddMinutes(-3) },
-                new ChatConnection { Id = Teams, Name = "contoso-partners", Provider = ChatProviderEnum.Teams, Delivery = ChatDeliveryEnum.Https, State = ChatConnectionStateEnum.Failed, LastErrorCode = "invalid_auth", LastError = "Microsoft refused the client secret. Make a new one and enter its value.", WorkspaceId = "11111111-2222-3333-4444-555555555555", AppId = "66666666-7777-8888-9999-000000000000", HasCredentials = true, InboundPath = "/api/v1/chat/teams/" + Teams }
+                new ChatConnection { Id = Slack, Name = "acme", Provider = ChatProviderEnum.Slack, Delivery = ChatDeliveryEnum.Socket, State = ChatConnectionStateEnum.Connected, WorkspaceName = "Acme Corporation", HasCredentials = true, LastEventUtc = DateTime.UtcNow.AddMinutes(-3), MissingPermissions = new List<ChatMissingPermission> { new ChatMissingPermission { Permission = "channels:read", Effect = "Names of channels are not shown." } } },
+                new ChatConnection { Id = Teams, Name = "contoso-partners", Provider = ChatProviderEnum.Teams, Delivery = ChatDeliveryEnum.Https, State = ChatConnectionStateEnum.Failed, LastErrorCode = "invalid_auth", LastError = "Microsoft refused the client secret. Make a new one and enter its value.", WorkspaceId = "11111111-2222-3333-4444-555555555555", AppId = "66666666-7777-8888-9999-000000000000", HasCredentials = true, SecretExpiresUtc = DateTime.UtcNow.AddDays(5), InboundPath = "/api/v1/chat/teams/" + Teams }
             };
         }
 

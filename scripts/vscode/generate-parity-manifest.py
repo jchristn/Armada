@@ -276,7 +276,7 @@ NOT_APPLICABLE_API = {
     "setInsightsTimeZone": "One setting for the whole organization, which moves the days of every report; an administrator sets it on the dashboard or in the CLI",
     **{name: _LOCKS for name in ("getEmployeeLocks", "lockEmployee", "unlockEmployee")},
     **{name: _EVALUATION_SETS for name in ("approveEvaluationSet", "listEvaluationSets", "withdrawEvaluationSet")},
-    **{name: _CHAT for name in ("createChatConnection", "updateChatConnection", "deleteChatConnection", "createChatLink", "updateChatLink", "deleteChatLink", "enumerateChatLinks", "testChatLink", "enumerateChatPosts")},
+    **{name: _CHAT for name in ("createChatConnection", "updateChatConnection", "deleteChatConnection", "createChatLink", "updateChatLink", "deleteChatLink", "enumerateChatLinks", "testChatLink", "enumerateChatPosts", "checkChatChannel", "getChatManifest")},
     "getChatConnection": "armada.chat.accounts reads every connection in one list (enumerateChatConnections)",
     "getChatLink": "One channel by id, for scripts and agents; the dashboard, the TUI and the CLI list them",
     **{name: _NOTICES for name in ("enumerateAccountNotices", "markAccountNoticeSent")},

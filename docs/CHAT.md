@@ -111,6 +111,15 @@ A channel is named by its id or by the link that Slack or Teams copies for it. `
 before the link is made: whether the channel exists, whether the app is in it, and its name. Teams tells a bot no name of a channel,
 and says only whether the app is installed there. `POST .../links/{id}/test` posts a test message.
 
+### In each client
+
+| Client | What it does |
+|---|---|
+| CLI | `armada chat connection`, `link`, `person`, `post` and `manifest` do all of it. Credentials are typed without echo or read from a file (`--bot-token-file`, `--app-token-file`, `--client-secret-file`), never given as arguments |
+| TUI | Settings, Chat does all of it |
+| Phone | Settings, Chat shows how each connection stands, makes a code for your own account and unlinks it. Setup opens the dashboard |
+| VS Code | **Armada: Slack and Microsoft Teams...** does what the phone does. The dashboard's Chat page also opens from Manage |
+
 ### Addresses
 
 Both services are reached under the outbound address policy of the organization ([Outbound addresses](OPERATIONS.md)).

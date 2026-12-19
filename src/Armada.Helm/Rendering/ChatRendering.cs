@@ -1,6 +1,7 @@
 namespace Armada.Helm.Rendering
 {
     using System;
+    using System.Globalization;
     using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -35,8 +36,11 @@ namespace Armada.Helm.Rendering
             string? reason = ChatWords.Reason(OrganizationWords.English, connection, DateTime.UtcNow);
             if (reason != null) AnsiConsole.MarkupLine("  " + Markup.Escape(reason));
             if (connection.Provider == ChatProviderEnum.Teams) AnsiConsole.MarkupLine("  " + Markup.Escape(ChatWords.Delivery(connection.Delivery)));
-            if (connection.InboundPath != null) AnsiConsole.MarkupLine("  Messaging endpoint of the bot: https://<public address of this Admiral>" + Markup.Escape(connection.InboundPath));
+            if (connection.InboundPath != null) AnsiConsole.MarkupLine("  The app package and the messaging endpoint of the bot: armada chat manifest Teams --connection " + connection.Id);
             if (!connection.HasCredentials) AnsiConsole.MarkupLine("  [red]Its credentials are missing.[/] Enter them with: armada chat connection update " + connection.Id + " --replace-credentials");
+            if (connection.SecretExpiresUtc.HasValue) AnsiConsole.MarkupLine("  The client secret ends on " + connection.SecretExpiresUtc.Value.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + (connection.SecretExpiresUtc.Value < DateTime.UtcNow.AddDays(14) ? ". [gold1]Make a new one and enter it with: armada chat connection update " + connection.Id + " --replace-credentials[/]" : "."));
+            if (connection.MissingPermissions.Count > 0) AnsiConsole.MarkupLine("  [gold1]The app was not allowed everything. What does not work without it:[/]");
+            foreach (ChatMissingPermission missing in connection.MissingPermissions) AnsiConsole.MarkupLine("    " + Markup.Escape(missing.Permission) + ": " + Markup.Escape(missing.Effect));
             if (connection.LastEventUtc.HasValue) AnsiConsole.MarkupLine("  Last message " + ListNotes.When(connection.LastEventUtc));
         }
 

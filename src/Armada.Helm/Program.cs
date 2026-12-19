@@ -206,7 +206,7 @@ namespace Armada.Helm
             HelpRow("wake", "The wakes of standing orders");
             HelpRow("trigger", "What starts work on a webhook, an event or a GitHub delivery");
             HelpRow("notify", "Addresses Armada posts events to");
-            HelpRow("chat connection | link | person | post", "Slack and Microsoft Teams: connect them, link channels and your own account");
+            HelpRow("chat connection | link | person | post | manifest", "Slack and Microsoft Teams: connect them, link channels and your own account");
 
             HelpHeading("Publishing and secrets");
             HelpRow("release start <vessel> --dry-run", "What a release would publish, and what is missing");
@@ -1392,6 +1392,9 @@ namespace Armada.Helm
                     connections.AddCommand<ChatConnectionUpdateCommand>("update").WithDescription("Change a connection, turn it on or off, or replace its credentials");
                     connections.AddCommand<ChatConnectionRemoveCommand>("remove").WithDescription("Remove a connection, its links and its linked accounts; conversations stay");
                 });
+                chat.AddCommand<ChatManifestCommand>("manifest").WithDescription("Print or save what creates the app at Slack, or the app package of Teams")
+                    .WithExample("chat", "manifest", "Slack")
+                    .WithExample("chat", "manifest", "Teams", "--connection", "contoso", "--output", "armada-teams.zip");
                 chat.AddBranch("link", links =>
                 {
                     links.SetDescription("The channels Armada works in, and what each is for");

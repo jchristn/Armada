@@ -29,9 +29,9 @@ namespace Test.Shared.Suites.Client
             {
                 Case("lists", "Connections, channels, accounts and posts fit 80 columns, keep their IDs whole and speak in words", ListsAsync),
                 Case("credentials", "Tokens come from files; none is an argument or is printed, and a swapped or missing one changes nothing", CredentialsAsync),
-                Case("link", "A channel is linked from its copied link; a bare name is refused; a test that did not arrive fails", LinkAsync),
+                Case("link", "A channel is linked from its copied link; what is in the way is said; a test that did not arrive fails", LinkAsync),
                 Case("account", "A person gets a code for their own account and unlinks it by name", AccountAsync),
-                Case("addresses", "The channel is read out of the links that Slack and Teams copy", AddressesAsync)
+                Case("manifest", "The manifest is printed and the Teams package saved; an existing file is kept", ManifestAsync)
             });
         }
 
@@ -88,10 +88,9 @@ namespace Test.Shared.Suites.Client
             StubHttpHandler stub = TuiChatFixtures.Server();
             stub.Json("POST", "/api/v1/chat/links/" + TuiChatFixtures.Direct + "/test", Armada.Client.ArmadaJson.Serialize(TuiChatFixtures.Posts()[1]));
             using HelmStubServer server = new HelmStubServer(stub);
-            HelmCliRun named = await server.RunAsync("chat-link-name", "chat", "link", "add", "acme", "#builds", "--kind", "Office", "--employee", "Ava").ConfigureAwait(false);
-            AssertTrue(named.ExitCode != 0, "a bare name");
-            AssertEqual(0, stub.CountFor("POST", "/api/v1/chat/links"), "nothing was sent");
-            await server.FitsAsync("chat-link-add", "chat", "link", "add", "acme", "https://acme.slack.com/archives/C0123456789", "--kind", "Office", "--employee", "Ava", "--person", "admin@armada").ConfigureAwait(false);
+            HelmCliRun added = await server.RunAsync("chat-link-add", "chat", "link", "add", "acme", "https://acme.slack.com/archives/C0123456789", "--kind", "Office", "--employee", "Ava", "--person", "admin@armada").ConfigureAwait(false);
+            AssertEqual(0, added.ExitCode, added.StandardError + added.Output);
+            AssertContains("The app is not in this channel", added.StandardError + added.Output);
             ChatLinkRequest sent = stub.LastBody<ChatLinkRequest>("POST", "/api/v1/chat/links");
             AssertEqual("C0123456789", sent.ChannelId, "channel");
             AssertEqual("Ava", sent.Employee, "employee");
@@ -115,15 +114,23 @@ namespace Test.Shared.Suites.Client
             AssertEqual(1, stub.CountFor("DELETE", "/api/v1/chat/people/" + TuiChatFixtures.Person), "unlinked");
         }
 
-        private static Task AddressesAsync()
+        private static async Task ManifestAsync()
         {
-            AssertEqual("C0123456789", ChatChannelAddress.Read(ChatProviderEnum.Slack, "https://acme.slack.com/archives/C0123456789/p1700000000000000?thread_ts=1"), "a message's link");
-            AssertEqual("G0123456789", ChatChannelAddress.Read(ChatProviderEnum.Slack, "https://app.slack.com/client/T0123456789/G0123456789"), "the address in a browser");
-            AssertEqual("C0123456789", ChatChannelAddress.Read(ChatProviderEnum.Slack, " C0123456789 "), "the ID");
-            AssertEqual(ChatLink.Direct, ChatChannelAddress.Read(ChatProviderEnum.Slack, "Direct"), "direct messages");
-            AssertEqual("19:abc123@thread.tacv2", ChatChannelAddress.Read(ChatProviderEnum.Teams, "https://teams.microsoft.com/l/channel/19%3Aabc123%40thread.tacv2/General?groupId=1&tenantId=2"), "a Teams link");
-            foreach (string text in new[] { "", "#builds", "builds", "https://acme.slack.com/", "19:abc123@thread.tacv2" }) AssertTrue(ChatChannelAddress.Read(ChatProviderEnum.Slack, text) == null, "no channel: " + text);
-            return Task.CompletedTask;
+            AssertThrows<ArgumentException>(() => ChatChannelReference.Read(ChatProviderEnum.Slack, "#builds"));
+            using HelmStubServer server = new HelmStubServer(TuiChatFixtures.Server());
+            HelmCliRun printed = await server.RunAsync("chat-manifest", "chat", "manifest", "slack").ConfigureAwait(false);
+            AssertEqual(0, printed.ExitCode, printed.StandardError + printed.Output);
+            AssertContains("display_information", printed.Output + printed.StandardOutput);
+            string folder = Directory.CreateTempSubdirectory("armada-chat-").FullName;
+            string path = Path.Combine(folder, "armada-teams.zip");
+            HelmCliRun saved = await server.RunAsync("chat-manifest-teams", "chat", "manifest", "Teams", "--connection", TuiChatFixtures.Teams, "--output", path).ConfigureAwait(false);
+            AssertEqual(0, saved.ExitCode, saved.StandardError + saved.Output);
+            AssertEqual(4, (await File.ReadAllBytesAsync(path).ConfigureAwait(false)).Length, "the package, not the text");
+            AssertContains("https://armada.example.com/api/v1/chat/teams/", (saved.StandardError + saved.Output).Replace("\n", ""));
+            HelmCliRun again = await server.RunAsync("chat-manifest-again", "chat", "manifest", "Teams", "--connection", TuiChatFixtures.Teams, "--output", path).ConfigureAwait(false);
+            AssertEqual(1, again.ExitCode, "an existing file is kept");
+            Directory.Delete(folder, true);
+            await server.FitsAsync("chat-connection-teams", "chat", "connection", "show", TuiChatFixtures.Teams).ConfigureAwait(false);
         }
 
         private static TestCaseDescriptor Case(string id, string name, Func<Task> body)

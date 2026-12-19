@@ -14,6 +14,7 @@ namespace Armada.Core.Services.Chat
         {
             string text = (given ?? String.Empty).Trim();
             if (String.Equals(text, ChatLink.Direct, StringComparison.OrdinalIgnoreCase)) return ChatLink.Direct;
+            if (text.StartsWith('#')) throw new ArgumentException("A name is not enough: give the link to the channel, or its id.", nameof(given));
             if (!Uri.TryCreate(text, UriKind.Absolute, out Uri? url) || (url.Scheme != "https" && url.Scheme != "http")) return text;
             string[] parts = url.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(Uri.UnescapeDataString).ToArray();
             if (provider == ChatProviderEnum.Slack)
