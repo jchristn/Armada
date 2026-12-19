@@ -77,7 +77,9 @@ namespace Armada.Core.Services
                 readiness.Blocker.SetBlockingMissions(new[] { terminal.Id });
                 return readiness;
             }
-            if (terminal.Status == MissionStatusEnum.Complete || terminal.Status == MissionStatusEnum.WorkProduced) return readiness;
+            // The parent's checks can still commit what its captain left, or fail it, and they need its worktree.
+            bool checking = terminal.Status == MissionStatusEnum.WorkProduced && await _Context.InterruptedCompletions.IsOpenAsync(terminal.Id, token).ConfigureAwait(false);
+            if (!checking && (terminal.Status == MissionStatusEnum.Complete || terminal.Status == MissionStatusEnum.WorkProduced)) return readiness;
             readiness.Blocker = new MissionAssignmentBlocker { Reason = MissionAssignmentBlockerReasonEnum.ParentNotFinished,
                 Summary = "Waiting for parent mission '" + parent.Title + "' (" + terminal.Status + ") to finish." };
             readiness.Blocker.SetBlockingMissions(new[] { terminal.Id });
