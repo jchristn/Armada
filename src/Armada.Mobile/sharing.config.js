@@ -29,6 +29,7 @@ const dashboardOnly = [
   'lib/askListResize.ts', // HTML element sizing and localStorage; native layouts do not use the web sidebar
   'lib/useAskUnreadCount.ts', // dashboard WebSocketContext and window timers; native uses its own unread state
   'lib/useInboxCount.ts', // bound to the dashboard WebSocketContext; mobile uses lib/inboxSummary.ts
+  'lib/observability.ts', // links to the Grafana, Prometheus and Tempo of the page's host, set at the web build
   'lib/useLiveRefresh.ts', // bound to the dashboard WebSocketContext
 ];
 

@@ -4017,7 +4017,7 @@
       "kind": "api",
       "key": "getInsights",
       "status": "implemented",
-      "tui": "ArmadaClient.GetInsightsAsync",
+      "tui": "ArmadaClient.Insights.GetAsync",
       "workstream": "W0.2",
       "notes": "Insights (2.0.0)"
     },
