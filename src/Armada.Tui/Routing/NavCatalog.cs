@@ -80,7 +80,7 @@ namespace Armada.Tui.Routing
 
         private static bool SectionOwns(NavItem item, string path)
         {
-            if (item.To == "/missions") return path.StartsWith("/voyages") || path.StartsWith("/merge-queue") || path.StartsWith("/blackbox");
+            if (item.To == "/missions") return path.StartsWith("/voyages") || path.StartsWith("/merge-queue") || path.StartsWith("/blackbox") || path.StartsWith("/findings") || path.StartsWith("/disputes") || path.StartsWith("/escalations") || path.StartsWith("/consults") || path.StartsWith("/message-threads");
             if (item.To == "/organization") return path.StartsWith("/employees") || path.StartsWith("/peers");
             if (item.To == "/vessels") return path.StartsWith("/fleets") || path.StartsWith("/workspace");
             if (item.To == "/captains") return path.StartsWith("/docks");
@@ -99,6 +99,7 @@ namespace Armada.Tui.Routing
                 {
                     "/inbox", "/dispatch", "/fleet-actions", "/planning", "/backlog", "/objectives", "/voyages", "/missions", "/merge-queue",
                     "/activity", "/history", "/requests", "/events", "/jobs", "/lineages", "/agent-tasks", "/blackbox",
+                    "/findings", "/disputes", "/escalations", "/consults", "/message-threads",
                 },
                 new[]
                 {

@@ -47,6 +47,8 @@ namespace Armada.Tui.Approvals
                 default: break;
             }
 
+            string? feedback = FeedbackApprovals.Label(item.Inbox);
+            if (feedback != null) return feedback;
             switch (item.Inbox?.Kind)
             {
                 case InboxItemKinds.MergeFailed: return "Failed merge";
@@ -112,6 +114,7 @@ namespace Armada.Tui.Approvals
                     break;
             }
 
+            keys.AddRange(FeedbackApprovals.Keys(item.Inbox));
             Add(keys, "z", "Snooze");
             return keys;
         }

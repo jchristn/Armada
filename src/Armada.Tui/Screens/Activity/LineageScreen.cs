@@ -10,6 +10,7 @@ namespace Armada.Tui.Screens.Activity
     using Armada.Tui.Freezes;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Entities;
+    using Armada.Tui.Screens.Guards;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
@@ -37,6 +38,9 @@ namespace Armada.Tui.Screens.Activity
         #region Private-Members
 
         private string? _Employee = null;
+        private GuardsInForce? _Guards = null;
+        private LineageRetrospective? _Retrospective = null;
+        private EnumerationResult<Finding>? _Findings = null;
 
         #endregion
 
@@ -65,6 +69,9 @@ namespace Armada.Tui.Screens.Activity
         /// <inheritdoc />
         protected override async Task FetchRelatedAsync(LineageDetail entity, CancellationToken token)
         {
+            _Guards = await TryAsync(() => Context.Client.Guards.ExplainAsync(null, null, EntityId, token)).ConfigureAwait(false);
+            _Retrospective = await TryAsync(() => Context.Client.Lineages.GetRetrospectiveAsync(EntityId, token)).ConfigureAwait(false);
+            _Findings = await TryAsync(() => Context.Client.Findings.EnumerateAsync(new FindingEnumerateRequest { LineageId = EntityId, MaxResults = LineageFeedback.MaxFindings }, token)).ConfigureAwait(false);
             string? id = entity.Lineage.RootEmployeeId;
             if (String.IsNullOrEmpty(id)) return;
             try
@@ -89,6 +96,8 @@ namespace Armada.Tui.Screens.Activity
         protected override void BuildActions()
         {
             AddJsonAction();
+            AddAction("feedback", "Feedback", () => Context.Navigate(FeedbackLinks.Feedback("findings", EntityId)), () => _Findings?.TotalRecords > 0, "b");
+            AddAction("trips", "Limits Reached", () => Context.Navigate(FeedbackLinks.Trips(EntityId)), () => Entity?.GuardEvents.Count > 0, "l");
             AddAction("acts", "Agent Acts", () => Context.Navigate(TabLinks.AgentActs(null, EntityId)), () => Entity != null);
             AddAction("freeze", "Freeze", () => new FreezeDialogs(Context).Ask(), () => Entity != null && Entity.Hold == null && Entity.Lineage.State != LineageStateEnum.Closed);
             AddAction("freezes", "Freezes", () => Context.Navigate(TabLinks.FreezesPath), () => Entity?.Hold != null);
@@ -112,7 +121,8 @@ namespace Armada.Tui.Screens.Activity
         {
             Lineage lineage = detail.Lineage;
             Overview.Reset();
-            if (detail.Hold != null) Overview.Row("Frozen", EntityUi.Dash(detail.Hold.Reason), t => t.Warning);
+            LineageFeedback.Hold(Context, Overview, detail);
+            LineageFeedback.Counters(Context, Overview, _Guards);
             Overview.Row("Started by", T(LineageText.Root(lineage.RootKind)));
             if (!String.IsNullOrEmpty(lineage.RootEmployeeId))
                 Overview.Link("Employee", _Employee ?? lineage.RootEmployeeId, () => Context.Navigate("/employees/" + Uri.EscapeDataString(lineage.RootEmployeeId)));
@@ -122,6 +132,8 @@ namespace Armada.Tui.Screens.Activity
             Overview.Row("Created", EntityUi.Date(Context, lineage.CreatedUtc));
             Overview.Row("Last activity", EntityUi.Date(Context, lineage.LastActivityUtc));
             if (!String.IsNullOrEmpty(lineage.CausedByLineageId)) Link("Caused by", lineage.CausedByLineageId, "/lineages/");
+            LineageFeedback.Findings(Context, Overview, EntityId, _Findings);
+            LineageFeedback.Retrospective(Context, Overview, _Retrospective);
             Overview.Section("Missions");
             if (detail.Missions.Count == 0) Overview.Row("", T("None"), t => t.Muted);
             foreach (LineageMission mission in detail.Missions)
@@ -133,12 +145,25 @@ namespace Armada.Tui.Screens.Activity
             if (detail.Caused.Count > 0) Overview.Section("Caused");
             foreach (Lineage caused in detail.Caused) Link(T(caused.State.ToString()), caused.Id, "/lineages/");
             if (detail.GuardEvents.Count > 0) Overview.Section("Limits reached");
-            foreach (GuardEvent guard in detail.GuardEvents) Overview.Row(EntityUi.When(Context, guard.CreatedUtc), guard.Detail, t => t.Warning);
+            foreach (GuardEvent guard in detail.GuardEvents) Overview.Link(EntityUi.When(Context, guard.CreatedUtc), GuardText.Trip(Context.Loc, guard.Guard, guard.Used, guard.Limit), () => GuardTripsScreen.Show(Context, guard));
         }
 
         #endregion
 
         #region Private-Methods
+
+        // What the person may not see, or an older server does not know, is left out of the page.
+        private static async Task<TResult?> TryAsync<TResult>(Func<Task<TResult?>> read) where TResult : class
+        {
+            try
+            {
+                return await read().ConfigureAwait(false);
+            }
+            catch (ArmadaApiException)
+            {
+                return null;
+            }
+        }
 
         private void Link(string label, string id, string path)
         {
