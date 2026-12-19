@@ -4270,17 +4270,22 @@ rule).
   and A2A signing keys; `Tui.` 797 (2 port-exhaustion failures pass alone), `Client.` 142; TUI parity 832 entries,
   none planned. Frames checked at 80x24 and 120x40; not run against a live Admiral. 2026-12-18. Committed locally, not
   pushed.
-- [-] **AG-4.28** Dashboard. The Directory page shows each employee's exposure and card URL, with a "try it" panel
-  that sends a message and draws the task's states as they change. An exposure control that says in a sentence who can
-  then reach the employee. A Peers page. A remote employee form that shows the fetched card, whether its signature
-  verified, and any pending change. A Tasks tab under Activity, with a detail page that shows state history, lineage
-  and artifacts. A2A settings. Settings > Vault arrives here in its first form: secrets by name and kind, who wrote
-  each, the tokens that can reveal each, and Reveal, which asks for a reason, shows the value for thirty seconds and
-  lists who revealed it before. Evidence: Merged 2026-12-18; not ticked because the server suites on the merged tree
-  were stopped before they finished. Passed there: dashboard 2,408 of 2,409 (`Evaluations.test.tsx` "retries after a
-  transient refresh failure" failed in the full run and passes alone), tsc, mobile 1,692, VS Code 297, TypeScript 262,
-  all three parity checks. To run: `E2E.A2AConformance`, `E2E.TaskParity`, `Services.AgentTasks` (both databases), the
-  surface suites, `Tui.`, Python.
+- [x] **AG-4.28** Dashboard. The Directory page shows each employee's exposure and card URL, with a "try it" panel
+  that sends a message and draws the task's states as they change. An exposure control that says in a sentence who
+  can then reach the employee. A Peers page. A remote employee form that shows the fetched card, whether its
+  signature verified, and any pending change. A Tasks tab under Activity, with a detail page that shows state
+  history, lineage and artifacts. A2A settings. Settings > Vault arrives here in its first form: secrets by name and
+  kind, who wrote each, the tokens that can reveal each, and Reveal, which asks for a reason, shows the value for
+  thirty seconds and lists who revealed it before. Evidence: Merged 2026-12-18; not ticked because the server suites
+  on the merged tree were stopped before they finished. Passed there: dashboard 2,408 of 2,409
+  (`Evaluations.test.tsx` "retries after a transient refresh failure" failed in the full run and passes alone), tsc,
+  mobile 1,692, VS Code 297, TypeScript 262, all three parity checks. To run: `E2E.A2AConformance`,
+  `E2E.TaskParity`, `Services.AgentTasks` (both databases), the surface suites, `Tui.`, Python. Finished the same
+  day: `E2E.A2AConformance`, `E2E.TaskParity`, `Services.AgentTasks` on both databases (PostgreSQL 24 of 24); with
+  the surface, `Client.`, `Docs.` and `Tui.` suites 1,344 of 1,348 on SQLite, the 4 failures (a settings list
+  without a bound, two lists of calls outside REST, the TUI sidebar text) fixed and rerun; dashboard 2,409 of 2,409,
+  Python 229. The Evaluations failure was a defect: a refresh cleared the error before its request had answered.
+  Committed locally, not pushed.
 - [x] **AG-4.29** Mobile. Tasks waiting on a person appear in Needs You like any proposal, marked with the peer that
   is waiting. The employee summary shows its exposure. Nothing else: peers and remote employees are set up at a desk.
   Secrets are listed by name and never revealed on a phone. Evidence: Needs You names the waiting peer, the employee

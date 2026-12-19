@@ -749,7 +749,7 @@ namespace Armada.Core.Services.Hiring
             List<Employee> team = await _Database.Employees.EnumerateSubtreeAsync(tenantId, managerId, token).ConfigureAwait(false);
             HireGuardFacts facts = new HireGuardFacts
             {
-                TenantId = tenantId, HirerEmployeeId = caller.EmployeeId, ManagerEmployeeId = managerId, LineageId = caller.LineageId, Depth = chain.Count,
+                TenantId = tenantId, HirerEmployeeId = caller.EmployeeId ?? "", ManagerEmployeeId = managerId, LineageId = caller.LineageId, Depth = chain.Count,
                 Reports = team.Count(e => e.ParentEmployeeId == managerId && e.Status != EmployeeStatusEnum.Retired)
             };
             HireGuardLine? tripped = _Guard.DescribeHire(facts).FirstOrDefault(l => (l.Guard == GuardEnum.TreeDepth || l.Guard == GuardEnum.Span) && !l.Passes);

@@ -17,7 +17,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Only requests in this state, or null for every state.
         /// </summary>
-        public ProposalStatusEnum? Status { get; set; } = null;
+        public new ProposalStatusEnum? Status { get; set; } = null;
 
         /// <summary>
         /// Apply the filters of a query string over the ones in the body.

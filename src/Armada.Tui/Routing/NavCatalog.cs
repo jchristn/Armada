@@ -106,7 +106,7 @@ namespace Armada.Tui.Routing
                     new NavItem("/dispatch", "Dispatch", "Send work to vessels, and capture and order backlog on the Backlog tab", ">"),
                     new NavItem("/fleet-actions", "Fleet Actions", "Run a command or mission across many vessels and watch each run", "F", "f"),
                     new NavItem("/missions", "Missions", "Work units, plus Voyages, the full Merge Queue, and the Black Box of failures as tabs", "M", "m"),
-                    new NavItem("/activity", "Activity", "One log across requests, events, signals, history, usage, what employees did on their own, and lineages.", "~", "y"),
+                    new NavItem("/activity", "Activity", "One log across requests, events, signals, history, usage, what employees did on their own, their tasks, and lineages.", "~", "y"),
                 }));
             sections.Add(new NavSection("fleet", "BUILD",
                 new[] { "/organization", "/employees", "/peers", "/fleets", "/vessels", "/workspace", "/captains", "/docks", "/delivery", "/checks", "/environments", "/deployments", "/releases", "/incidents", "/runbooks" },
@@ -128,7 +128,7 @@ namespace Armada.Tui.Routing
                 new[]
                 {
                     new NavItem("/api-explorer", "API Explorer", "Browse the live OpenAPI document, execute requests, and inspect responses", "A", "x"),
-                    new NavItem("/server", "Settings", "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens and freezes as tabs", "S", "s"),
+                    new NavItem("/server", "Settings", "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents and freezes as tabs", "S", "s"),
                 }));
             return sections.AsReadOnly();
         }

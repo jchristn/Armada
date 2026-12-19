@@ -51,7 +51,7 @@ namespace Armada.Server.A2A
             A2AEndpoint? endpoint = _Endpoint;
             if (endpoint == null) return false;
             A2ATaskBinding? binding = await _Services.Database.A2A.ReadBindingByTaskAsync(taskId, token).ConfigureAwait(false);
-            if (binding == null || AgentTaskStates.IsFinal(binding.ProtocolState)) return false;
+            if (binding == null || binding.Principal == null || AgentTaskStates.IsFinal(binding.ProtocolState)) return false;
             ArmadaTask? record = await _Services.Database.AgentTasks.ReadAsync(taskId, token).ConfigureAwait(false);
             if (record == null || record.State == binding.ProtocolState || _Services.Followers.IsFollowing(taskId)) return false;
 

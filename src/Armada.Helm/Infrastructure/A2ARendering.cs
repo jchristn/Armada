@@ -25,7 +25,7 @@ namespace Armada.Helm.Infrastructure
             foreach (AgentInterface face in card.SupportedInterfaces)
                 AnsiConsole.MarkupLine("  " + Markup.Escape(face.ProtocolBinding + " " + face.Url));
             Table skills = new Table().AddColumn("Skill").AddColumn("Description");
-            foreach (AgentSkill skill in card.Skills) skills.AddRow(Markup.Escape(skill.Name), Markup.Escape(skill.Description ?? ""));
+            foreach (AgentSkill skill in card.Skills ?? new List<AgentSkill>()) skills.AddRow(Markup.Escape(skill.Name), Markup.Escape(skill.Description ?? ""));
             AnsiConsole.Write(skills);
             AnsiConsole.MarkupLine("Signed: " + (card.Signatures.Count > 0 ? "yes" : "no") + (etag == null ? "" : "; ETag " + Markup.Escape(etag)));
         }
@@ -50,7 +50,7 @@ namespace Armada.Helm.Infrastructure
         public static void WriteTask(AgentTask task)
         {
             ArgumentNullException.ThrowIfNull(task);
-            WriteStatus(task.Id, task.Status.State, task.Status.Message);
+            if (task.Status != null) WriteStatus(task.Id, task.Status.State, task.Status.Message);
             foreach (Artifact artifact in task.Artifacts)
                 AnsiConsole.WriteLine(TextOf(artifact.Parts));
             if (!String.IsNullOrEmpty(task.ContextId)) AnsiConsole.MarkupLine("[dim]context " + Markup.Escape(task.ContextId) + "[/]");

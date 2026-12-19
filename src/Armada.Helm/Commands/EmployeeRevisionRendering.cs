@@ -49,6 +49,7 @@ namespace Armada.Helm.Commands
         /// </summary>
         /// <param name="employee">The employee.</param>
         /// <param name="revision">The revision.</param>
+        /// <param name="names">Names for the ids the revision holds.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         public static void Write(Employee employee, EmployeeRevision revision, EntityNames names)
         {
@@ -80,6 +81,7 @@ namespace Armada.Helm.Commands
         /// </summary>
         /// <param name="employee">The employee.</param>
         /// <param name="diff">The comparison.</param>
+        /// <param name="changedBy">Who made the change, or null when it is not known.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         public static void WriteDiff(Employee employee, EmployeeRevisionDiff diff, string? changedBy)
         {

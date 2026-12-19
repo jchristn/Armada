@@ -3,6 +3,7 @@ namespace Armada.Core.Settings
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Core.Services;
 
     /// <summary>
     /// The Admiral's A2A server (AG-4.4). It is on by default, and nothing is reachable through it until a person raises an
@@ -62,6 +63,7 @@ namespace Armada.Core.Settings
         /// <summary>
         /// The bindings served: JSONRPC and HTTP+JSON (both by default). gRPC is not offered (the Voltaic.A2A audit found no use).
         /// </summary>
+        [CollectionBound(2, Reason = "The setter takes the two names served and drops duplicates")]
         public List<string> Bindings
         {
             get => _Bindings;
