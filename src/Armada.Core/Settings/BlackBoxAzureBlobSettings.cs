@@ -35,6 +35,11 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
+        /// The vault secret that holds <see cref="AccessKey"/>, by name or id. The value itself is never written to the settings file.
+        /// </summary>
+        public string? AccessKeySecret { get; set; } = null;
+
+        /// <summary>
         /// Connection string (secret), used instead of AccountName and AccessKey when set.
         /// </summary>
         public string? ConnectionString
@@ -42,6 +47,11 @@ namespace Armada.Core.Settings
             get => _ConnectionString;
             set => _ConnectionString = String.IsNullOrWhiteSpace(value) ? null : value.Trim();
         }
+
+        /// <summary>
+        /// The vault secret that holds <see cref="ConnectionString"/>, by name or id. The value itself is never written to the settings file.
+        /// </summary>
+        public string? ConnectionStringSecret { get; set; } = null;
 
         /// <summary>
         /// Blob service endpoint, for example http://127.0.0.1:10000/devstoreaccount1/ for Azurite. Null means

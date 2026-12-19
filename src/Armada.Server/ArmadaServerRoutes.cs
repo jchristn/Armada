@@ -109,6 +109,7 @@ namespace Armada.Server
                 Containment = _Components.Containment,
                 ToolServers = _Components.ToolServers,
                 UsageSelectionConfiguration = _Components.UsageSelectionConfiguration,
+                SettingsSecrets = _Components.SettingsSecrets,
                 RuntimeLoginsChanged = settings => Armada.Runtimes.Logins.RuntimeLoginHost.Configure(settings, _Components.Settings.DataDirectory),
                 OnWeathertopSettingsChanged = () => _Components.UsagePricing?.Reconfigure(),
                 OnUsageCaptureSettingsChanged = async () =>

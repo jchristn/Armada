@@ -60,6 +60,18 @@ namespace Armada.Core.Enums
         /// Tool servers registered in the tenant (AG-6.10).
         /// </summary>
         [EnumMember(Value = "ToolServers")]
-        ToolServers
+        ToolServers,
+
+        /// <summary>
+        /// Secrets in the vault (MaxSecrets).
+        /// </summary>
+        [EnumMember(Value = "Secrets")]
+        Secrets,
+
+        /// <summary>
+        /// Package registries (MaxRegistries).
+        /// </summary>
+        [EnumMember(Value = "Registries")]
+        Registries
     }
 }

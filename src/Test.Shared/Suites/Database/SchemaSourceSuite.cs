@@ -105,7 +105,10 @@ namespace Test.Shared.Suites.Database
             EmployeeToolGrantsSchema.Definition,
             EmployeeContractsSchema.Definition,
             AgentTaskFanOutsSchema.Definition,
-            VesselScaffoldsSchema.Definition
+            VesselScaffoldsSchema.Definition,
+            SecretPlacementSchema.Definition,
+            EntitySecretsSchema.Definition,
+            VaultEntitlementsSchema.Definition
         };
 
         /// <summary>

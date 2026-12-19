@@ -93,7 +93,7 @@ protected tenant (`ten_system`, `default`) cannot leave `Active` (`403`). Emits 
   "MaxUsers": 10, "MaxCaptains": 20, "MaxHarbors": 5, "MaxVessels": 50,
   "MaxEmployees": 25, "MaxExecutives": 3, "MaxPeers": 5, "MaxPeerTasksPerHour": 600,
   "MaxConcurrentMissions": 8, "RetentionDays": 90,
-  "MaxScratchStorageBytes": 10737418240, "MaxArtifactStorageBytes": 5368709120, "MaxToolServers": 10,
+  "MaxScratchStorageBytes": 10737418240, "MaxArtifactStorageBytes": 5368709120, "MaxToolServers": 10, "MaxSecrets": 100, "MaxRegistries": 10,
   "LastUpdateUtc": "2026-12-15T00:00:00Z"
 }
 ```

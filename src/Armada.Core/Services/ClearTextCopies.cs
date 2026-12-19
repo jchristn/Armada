@@ -4,6 +4,7 @@ namespace Armada.Core.Services
     using System.Collections.Generic;
     using System.IO;
     using System.Linq;
+    using Armada.Core.Hosting;
     using Armada.Core.Settings;
 
     /// <summary>
@@ -37,8 +38,25 @@ namespace Armada.Core.Services
 
             string settingsFile = Path.GetFullPath(settings.EffectiveSettingsFilePath);
             string? folder = Path.GetDirectoryName(settingsFile);
-            if (folder != null && Directory.Exists(folder)) found.AddRange(Directory.GetFiles(folder, Path.GetFileName(settingsFile) + SettingsCopyMarker + "*"));
+            if (folder != null && Directory.Exists(folder))
+            {
+                found.AddRange(Directory.GetFiles(folder, Path.GetFileName(settingsFile) + SettingsCopyMarker + "*"));
+                found.AddRange(SettingsFileStore.ListBackups(settingsFile).Where(HoldsSecrets));
+            }
+
             return found.OrderBy(path => path, StringComparer.Ordinal).ToList();
+        }
+
+        private static bool HoldsSecrets(string backup)
+        {
+            try
+            {
+                return SettingsSecretSlot.FindClear(File.ReadAllText(backup)).Count > 0;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return false;
+            }
         }
 
         private static bool IsFrom1x(string folder)

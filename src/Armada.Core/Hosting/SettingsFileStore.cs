@@ -126,6 +126,56 @@ namespace Armada.Core.Hosting
         }
 
         /// <summary>
+        /// Replace a settings file without keeping a copy of the old one. The new content is complete on disk before it takes
+        /// the old file's place, so an interruption leaves one or the other. Where the file cannot be replaced (one file mounted
+        /// into a container, or a folder that is not writable) it is written in place. Keeps the file's access mode, and follows
+        /// a link to the file it names.
+        /// </summary>
+        /// <param name="path">Settings file.</param>
+        /// <param name="content">New content.</param>
+        /// <exception cref="ArgumentNullException">An argument is missing.</exception>
+        /// <exception cref="IOException">The file could not be written.</exception>
+        /// <exception cref="UnauthorizedAccessException">The file may not be written.</exception>
+        public static void Replace(string path, string content)
+        {
+            if (String.IsNullOrWhiteSpace(path)) throw new ArgumentNullException(nameof(path));
+            ArgumentNullException.ThrowIfNull(content);
+            string full = Path.GetFullPath(path);
+            full = File.ResolveLinkTarget(full, true)?.FullName ?? full;
+            string directory = Path.GetDirectoryName(full) ?? throw new IOException("No directory for " + full);
+            Directory.CreateDirectory(directory);
+            byte[] bytes = new UTF8Encoding(false).GetBytes(content);
+            string temp = Path.Combine(directory, "." + Path.GetFileName(full) + ".tmp-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                FileStreamOptions options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
+                if (!OperatingSystem.IsWindows() && File.Exists(full)) options.UnixCreateMode = File.GetUnixFileMode(full);
+                using (FileStream stream = new FileStream(temp, options))
+                {
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(true);
+                }
+
+                File.Move(temp, full, true);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                SaveInPlace(full, content, 0);
+            }
+            finally
+            {
+                try
+                {
+                    if (File.Exists(temp)) File.Delete(temp);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    // A leftover temporary file has the same access mode as the settings file.
+                }
+            }
+        }
+
+        /// <summary>
         /// The backups of a settings file, newest first.
         /// </summary>
         /// <param name="path">Settings file.</param>

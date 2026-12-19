@@ -136,7 +136,7 @@ namespace Armada.Core.Services
 
             if (value == null)
             {
-                string where = secret.HasValue
+                string where = secret.Location != Secret.LocationAdmiral ? Elsewhere(secret) : secret.HasValue
                     ? "The Admiral holds no copy it can read: the value was encrypted under another master key. Write the value again with PUT /api/v1/secrets/" + secret.Id + "."
                     : "The secret has no value stored in the Admiral. Write one with PUT /api/v1/secrets/" + secret.Id + ".";
                 return Refused(caller, 409, ActRefusal.NotRevealable, where);
@@ -159,7 +159,7 @@ namespace Armada.Core.Services
                 CreatedUtc = now
             }, token).ConfigureAwait(false);
             secret.LastRevealedUtc = now;
-            await _Database.VaultSecrets.UpdateAsync(secret, token).ConfigureAwait(false);
+            await _Database.VaultSecrets.MarkRevealedAsync(secret.Id, now, token).ConfigureAwait(false);
             if (scope != null) await _Database.SecretRevealScopes.MarkUsedAsync(scope.CredentialId, scope.SecretId, now, token).ConfigureAwait(false);
             DecisionTelemetry.SecretReveal(caller.CredentialKind, RevealOutcomeEnum.Revealed);
             _Logging.Info(_Header + "user " + caller.UserId + " revealed secret " + secret.Id + (scope == null ? "" : " with token " + caller.CredentialId + " scoped by " + scope.ScopedByUserId) + " (" + reveal.Id + ")");
@@ -189,6 +189,17 @@ namespace Armada.Core.Services
             if (!personal && caller.IsAdmin && !_Settings.HostedMode && key.StartsWith(Constants.SecretIdPrefix, StringComparison.Ordinal))
                 return await _Database.VaultSecrets.ReadByIdAsync(key, token).ConfigureAwait(false);
             return await _Store.ReadAsync(caller.TenantId!, key, token).ConfigureAwait(false);
+        }
+
+        private static string Elsewhere(Secret secret)
+        {
+            switch (secret.Location)
+            {
+                case Secret.LocationHarbor: return "The value is only on the computer of Harbor " + secret.HarborId + ". A person at that computer reveals it in the Harbor app, under Secrets.";
+                case Secret.LocationHost: return "The Admiral keeps no copy: the value is " + (secret.Provider == SecretProviderEnum.FilePath ? "the file " : "the variable ") + secret.ReferenceKey + " on " + (secret.HarborId == null ? "the Admiral's host." : "the host of Harbor " + secret.HarborId + ".");
+                case Secret.LocationLease: return "There is no value to show: each use gets its own short-lived credential.";
+                default: return "The Admiral keeps no copy: the value is in " + secret.Provider + " under " + secret.ReferenceKey + ". Read it there.";
+            }
         }
 
         private static SecretRevealResult Refused(AuthContext caller, int status, string code, string message)

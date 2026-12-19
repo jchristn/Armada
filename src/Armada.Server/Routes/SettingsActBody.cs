@@ -37,6 +37,7 @@ namespace Armada.Server.Routes
                 if (sent == null || (sent.Permissions == null && sent.RemoteControl == null)) return body;
                 if (sent.RemoteControl != null)
                 {
+                    SettingsSecretSlot.KeepReferences(sent.RemoteControl, settings.RemoteControl);
                     if (sent.RemoteControl.EnrollmentToken == redacted) sent.RemoteControl.EnrollmentToken = settings.RemoteControl.EnrollmentToken;
                     if (sent.RemoteControl.Password == redacted) sent.RemoteControl.Password = settings.RemoteControl.Password;
                 }

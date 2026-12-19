@@ -10,6 +10,7 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
     using Armada.Core.Security;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Secrets;
 
     /// <summary>
     /// The secret store over the Admiral's database (AG-4.1). A value is encrypted with <see cref="ISecretProtector"/> under
@@ -25,6 +26,12 @@ namespace Armada.Core.Services
         /// Purpose of the encrypted values (<see cref="ISecretProtector"/>).
         /// </summary>
         public const string Purpose = "secret";
+
+        /// <summary>
+        /// Called after a secret's value, name or existence changed, so that the Admiral stops using what it read before. Null
+        /// calls nothing.
+        /// </summary>
+        public Func<Secret, CancellationToken, Task>? OnChanged { get; set; } = null;
 
         #endregion
 
@@ -54,49 +61,92 @@ namespace Armada.Core.Services
         #region Public-Methods
 
         /// <inheritdoc />
-        public async Task<Secret> CreateAsync(string tenantId, string name, SecretKindEnum kind, string value, string? description, string? userId, CancellationToken token = default)
+        public Task<Secret> CreateAsync(string tenantId, string name, SecretKindEnum kind, string value, string? description, string? userId, CancellationToken token = default)
         {
-            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
-            string checkedName = CheckName(name);
-            CheckValue(value);
-            Secret secret = new Secret
-            {
-                TenantId = tenantId,
-                Name = checkedName,
-                Kind = kind,
-                Description = CheckDescription(description),
-                CreatedByUserId = userId
-            };
-            if (await _Database.VaultSecrets.ReadByNameAsync(tenantId, checkedName, token).ConfigureAwait(false) != null)
-                throw new DuplicateEntityException("Secret", "name", checkedName, "A secret named " + checkedName + " already exists in this tenant.");
-            await SetValueAsync(secret, value, userId, token).ConfigureAwait(false);
-            await _Database.VaultSecrets.CreateAsync(secret, token).ConfigureAwait(false);
+            return CreateAsync(new Secret { TenantId = tenantId, Name = name, Kind = kind, Description = description }, value, userId, token);
+        }
+
+        /// <inheritdoc />
+        public async Task<Secret> CreateAsync(Secret secret, string? value, string? userId, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(secret);
+            if (String.IsNullOrEmpty(secret.TenantId)) throw new ArgumentException("A secret belongs to a tenant.", nameof(secret));
+            secret.Name = SecretRules.CheckName(secret.Name);
+            secret.Description = SecretRules.CheckDescription(secret.Description);
+            Normalize(secret);
+            SecretRules.CheckReference(secret);
+            bool here = secret.Location == Secret.LocationAdmiral;
+            if (here) SecretRules.CheckValue(value);
+            else if (!String.IsNullOrEmpty(value)) throw new ArgumentException(NoValueHere(secret), nameof(value));
+            secret.CreatedByUserId = userId;
+            secret.HasValue = secret.Location != Secret.LocationHarbor;
+            secret.ValueSetUtc = null;
+            secret.ValueSetByUserId = null;
+            secret.ExpiryStage = SecretExpiryStageEnum.None;
+            if (await _Database.VaultSecrets.ReadByNameAsync(secret.TenantId, secret.Name, token).ConfigureAwait(false) != null) throw Duplicate(secret.Name);
+            if (here) await SetValueAsync(secret, value!, userId, token).ConfigureAwait(false);
+            await _Database.VaultSecrets.CreateAsync(secret, here ? ChangeOf(secret) : null, token).ConfigureAwait(false);
+            await ChangedAsync(secret, token).ConfigureAwait(false);
             return secret;
         }
 
         /// <inheritdoc />
-        public async Task<Secret> UpdateAsync(Secret secret, string? name, string? description, string? value, string? userId, CancellationToken token = default)
+        public Task<Secret> UpdateAsync(Secret secret, string? name, string? description, string? value, string? userId, CancellationToken token = default)
+        {
+            return UpdateAsync(secret, new SecretChange { Name = name, Description = description, Value = value }, userId, token);
+        }
+
+        /// <inheritdoc />
+        public async Task<Secret> UpdateAsync(Secret secret, SecretChange change, string? userId, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(secret);
-            if (name != null)
+            ArgumentNullException.ThrowIfNull(change);
+            if (change.Name != null)
             {
-                string checkedName = CheckName(name);
+                string checkedName = SecretRules.CheckName(change.Name);
                 if (!String.Equals(checkedName, secret.Name, StringComparison.Ordinal))
                 {
                     Secret? other = await _Database.VaultSecrets.ReadByNameAsync(secret.TenantId, checkedName, token).ConfigureAwait(false);
-                    if (other != null && other.Id != secret.Id) throw new DuplicateEntityException("Secret", "name", checkedName, "A secret named " + checkedName + " already exists in this tenant.");
+                    if (other != null && other.Id != secret.Id) throw Duplicate(checkedName);
                     secret.Name = checkedName;
                 }
             }
 
-            if (description != null) secret.Description = CheckDescription(description);
-            if (value != null)
+            if (change.Description != null) secret.Description = SecretRules.CheckDescription(change.Description);
+            if (change.ReferenceKey != null) secret.ReferenceKey = change.ReferenceKey;
+            if (change.ReferenceField != null) secret.ReferenceField = change.ReferenceField;
+            if (change.Lease != null) secret.Lease = change.Lease;
+            Normalize(secret);
+            SecretRules.CheckReference(secret);
+            if (change.Value != null)
             {
-                CheckValue(value);
-                await SetValueAsync(secret, value, userId, token).ConfigureAwait(false);
+                if (secret.Location != Secret.LocationAdmiral) throw new ArgumentException(NoValueHere(secret), nameof(change));
+                SecretRules.CheckValue(change.Value);
+                await SetValueAsync(secret, change.Value, userId, token).ConfigureAwait(false);
+                secret.ExpiresUtc = null;
             }
 
-            return await _Database.VaultSecrets.UpdateAsync(secret, token).ConfigureAwait(false);
+            if (change.RemoveExpiry) secret.ExpiresUtc = null;
+            if (change.ExpiresUtc != null) secret.ExpiresUtc = change.ExpiresUtc;
+            if (change.Value != null || change.RemoveExpiry || change.ExpiresUtc != null) secret.ExpiryStage = SecretExpiryStageEnum.None;
+            await _Database.VaultSecrets.UpdateAsync(secret, change.Value == null ? null : ChangeOf(secret), token).ConfigureAwait(false);
+            await ChangedAsync(secret, token).ConfigureAwait(false);
+            return secret;
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> RecordHeldAsync(Secret secret, DateTime valueSetUtc, DateTime? expiresUtc, string? userId, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(secret);
+            if (secret.Location != Secret.LocationHarbor) throw new ArgumentException("Only a secret that a Harbor holds is reported by one.", nameof(secret));
+            if (secret.ValueSetUtc != null && valueSetUtc <= secret.ValueSetUtc.Value.AddMilliseconds(1)) return false;
+            secret.ValueSetUtc = valueSetUtc;
+            secret.ValueSetByUserId = userId;
+            secret.HasValue = true;
+            secret.ExpiresUtc = expiresUtc;
+            secret.ExpiryStage = SecretExpiryStageEnum.None;
+            await _Database.VaultSecrets.UpdateAsync(secret, ChangeOf(secret), token).ConfigureAwait(false);
+            return true;
         }
 
         /// <inheritdoc />
@@ -118,9 +168,14 @@ namespace Armada.Core.Services
         }
 
         /// <inheritdoc />
-        public Task<bool> DeleteAsync(string tenantId, string id, CancellationToken token = default)
+        public async Task<bool> DeleteAsync(string tenantId, string id, CancellationToken token = default)
         {
-            return _Database.VaultSecrets.DeleteAsync(tenantId, id, token);
+            Secret? secret = await _Database.VaultSecrets.ReadAsync(tenantId, id, token).ConfigureAwait(false);
+            if (secret == null || !await _Database.VaultSecrets.DeleteAsync(tenantId, id, token).ConfigureAwait(false)) return false;
+            secret.EncryptedValue = null;
+            secret.HasValue = false;
+            await ChangedAsync(secret, token).ConfigureAwait(false);
+            return true;
         }
 
         /// <inheritdoc />
@@ -154,31 +209,45 @@ namespace Armada.Core.Services
         {
             secret.EncryptedValue = await _Protector.ProtectAsync(Purpose, secret.Id, value, token).ConfigureAwait(false);
             secret.HasValue = true;
-            secret.ValuePreview = secret.Kind == SecretKindEnum.SigningKey ? null : Secret.PreviewOf(value);
+            secret.ValuePreview = secret.Kind == SecretKindEnum.SigningKey || secret.Kind == SecretKindEnum.KeyPair || secret.Kind == SecretKindEnum.File ? null : Secret.PreviewOf(value);
             secret.LookupHash = secret.Kind == SecretKindEnum.PeerCredential ? CredentialTokens.Hash(value) : null;
             secret.ValueSetByUserId = userId;
             secret.ValueSetUtc = DateTime.UtcNow;
         }
 
-        private static string CheckName(string? name)
+        private async Task ChangedAsync(Secret secret, CancellationToken token)
         {
-            string trimmed = (name ?? String.Empty).Trim();
-            if (!Secret.IsValidName(trimmed))
-                throw new ArgumentException("Name is required: at most " + Secret.MaxNameLength + " letters, digits, dots, dashes and underscores, not starting with " + Constants.SecretIdPrefix + ".", nameof(name));
-            return trimmed;
+            if (OnChanged != null) await OnChanged(secret, token).ConfigureAwait(false);
         }
 
-        private static void CheckValue(string? value)
+        private static SecretValueChange ChangeOf(Secret secret)
         {
-            if (String.IsNullOrEmpty(value)) throw new ArgumentException("Value is required.", nameof(value));
-            if (value.Length > Secret.MaxValueLength) throw new ArgumentException("Value has at most " + Secret.MaxValueLength + " characters.", nameof(value));
+            return new SecretValueChange { SetByUserId = secret.ValueSetByUserId, HarborId = secret.HarborId, SetUtc = secret.ValueSetUtc ?? DateTime.UtcNow };
         }
 
-        private static string? CheckDescription(string? description)
+        private static DuplicateEntityException Duplicate(string name)
         {
-            string? trimmed = String.IsNullOrWhiteSpace(description) ? null : description.Trim();
-            if (trimmed != null && trimmed.Length > Secret.MaxDescriptionLength) throw new ArgumentException("Description has at most " + Secret.MaxDescriptionLength + " characters.", nameof(description));
-            return trimmed;
+            return new DuplicateEntityException("Secret", "name", name, "A secret named " + name + " already exists in this tenant.");
+        }
+
+        private static string NoValueHere(Secret secret)
+        {
+            return secret.Location == Secret.LocationHarbor
+                ? "The Admiral takes no value for a secret that a Harbor holds. Enter it on that computer: in the Harbor app under Secrets, or with armada-harbor --set-secret " + secret.Name + "."
+                : "A secret from the provider " + secret.Provider + " has no value here. Change the value at its source.";
+        }
+
+        private static void Normalize(Secret secret)
+        {
+            secret.HarborId = Trimmed(secret.HarborId);
+            secret.ReferenceKey = Trimmed(secret.ReferenceKey);
+            secret.ReferenceField = Trimmed(secret.ReferenceField);
+            if (secret.Lease == null && SecretReference.SourceOf(secret.Provider) == SecretSourceEnum.Leased) secret.Lease = new SecretLeaseOptions();
+        }
+
+        private static string? Trimmed(string? text)
+        {
+            return String.IsNullOrWhiteSpace(text) ? null : text.Trim();
         }
 
         #endregion

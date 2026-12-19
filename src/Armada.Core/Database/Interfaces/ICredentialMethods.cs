@@ -52,6 +52,25 @@ namespace Armada.Core.Database.Interfaces
         Task<Credential> UpdateAsync(Credential credential, CancellationToken token = default);
 
         /// <summary>
+        /// Every tenant's credentials in the order of their ids, a page at a time.
+        /// </summary>
+        /// <param name="afterId">The last id of the page before, or null for the first page.</param>
+        /// <param name="limit">Most rows, 1 to 1,000.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The credentials.</returns>
+        Task<List<Credential>> EnumerateAfterAsync(string? afterId, int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// Replace the encrypted copy of a token, encrypted again under another key, when nobody wrote it in between.
+        /// </summary>
+        /// <param name="id">Credential.</param>
+        /// <param name="expected">The encrypted copy that was read.</param>
+        /// <param name="encrypted">The new encrypted copy of the same token.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when the row changed in between or is gone.</returns>
+        Task<bool> ReplaceEncryptedTokenAsync(string id, string expected, string encrypted, CancellationToken token = default);
+
+        /// <summary>
         /// Delete a credential by tenant and identifier.
         /// </summary>
         Task DeleteAsync(string tenantId, string id, CancellationToken token = default);
