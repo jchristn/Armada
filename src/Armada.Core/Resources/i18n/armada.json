@@ -19813,7 +19813,8 @@
         "2.0 ignores the setting {{setting}}. Use instead: permissions.turnDefaultPolicy, or the command policy of the employee.": "2.0 ignora el ajuste {{setting}}. Usa en su lugar permissions.turnDefaultPolicy o la política de comandos del empleado.",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}.": "settings.json se escribe a partir de una plantilla en cada arranque (el ConfigMap armada-admiral-settings de k8s/), así que cámbialo allí. Quita: {{settings}}.",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}. The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.": "settings.json se escribe a partir de una plantilla en cada arranque (el ConfigMap armada-admiral-settings de k8s/), así que cámbialo allí. Quita: {{settings}}. Los secretos que hay entre ellos están en la bóveda tras el primer arranque; hasta que salgan de la plantilla, cada arranque vuelve a leerlos de ella.",
-        "{{count}} mission(s) failed.": "{{count}} misión(es) fallida(s)."
+        "{{count}} mission(s) failed.": "{{count}} misión(es) fallida(s).",
+        "Show What Was Put Aside": "Mostrar lo apartado"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -39169,7 +39170,8 @@
         "2.0 ignores the setting {{setting}}. Use instead: permissions.turnDefaultPolicy, or the command policy of the employee.": "2.0 忽略设置 {{setting}}。请改用 permissions.turnDefaultPolicy，或员工的命令策略。",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}.": "每次启动都会根据模板写入 settings.json（k8s/ 中的 ConfigMap armada-admiral-settings），因此请在那里更改。移除：{{settings}}。",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}. The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.": "每次启动都会根据模板写入 settings.json（k8s/ 中的 ConfigMap armada-admiral-settings），因此请在那里更改。移除：{{settings}}。其中的机密在首次启动后已在保险库中；在从模板中移除之前，每次启动都会再次从模板读取它们。",
-        "{{count}} mission(s) failed.": "{{count}} 个任务失败。"
+        "{{count}} mission(s) failed.": "{{count}} 个任务失败。",
+        "Show What Was Put Aside": "显示已搁置的项目"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -58503,7 +58505,8 @@
         "2.0 ignores the setting {{setting}}. Use instead: permissions.turnDefaultPolicy, or the command policy of the employee.": "2.0 忽略設定 {{setting}}。請改用 permissions.turnDefaultPolicy，或員工的命令原則。",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}.": "每次啟動都會根據範本寫入 settings.json（k8s/ 中的 ConfigMap armada-admiral-settings），因此請在那裡變更。移除：{{settings}}。",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}. The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.": "每次啟動都會根據範本寫入 settings.json（k8s/ 中的 ConfigMap armada-admiral-settings），因此請在那裡變更。移除：{{settings}}。其中的機密在首次啟動後已在保險庫中；在從範本中移除之前，每次啟動都會再次從範本讀取它們。",
-        "{{count}} mission(s) failed.": "{{count}} 個任務失敗。"
+        "{{count}} mission(s) failed.": "{{count}} 個任務失敗。",
+        "Show What Was Put Aside": "顯示已擱置的項目"
       },
       "sections": {}
     },
@@ -77822,7 +77825,8 @@
         "2.0 ignores the setting {{setting}}. Use instead: permissions.turnDefaultPolicy, or the command policy of the employee.": "2.0 唔理設定 {{setting}}。請改用 permissions.turnDefaultPolicy，或者員工嘅指令政策。",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}.": "每次啟動都會按範本寫 settings.json（k8s/ 入面嘅 ConfigMap armada-admiral-settings），所以請喺嗰度改。移除：{{settings}}。",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}. The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.": "每次啟動都會按範本寫 settings.json（k8s/ 入面嘅 ConfigMap armada-admiral-settings），所以請喺嗰度改。移除：{{settings}}。入面嘅機密第一次啟動之後已經喺保險庫；未喺範本攞走之前，每次啟動都會再由範本讀取。",
-        "{{count}} mission(s) failed.": "{{count}} 個任務失敗咗。"
+        "{{count}} mission(s) failed.": "{{count}} 個任務失敗咗。",
+        "Show What Was Put Aside": "顯示擱置咗嘅項目"
       },
       "sections": {}
     },
@@ -97147,7 +97151,8 @@
         "2.0 ignores the setting {{setting}}. Use instead: permissions.turnDefaultPolicy, or the command policy of the employee.": "2.0 は設定 {{setting}} を無視します。代わりに permissions.turnDefaultPolicy または従業員のコマンドポリシーを使ってください。",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}.": "settings.json は起動のたびにテンプレート（k8s/ の ConfigMap armada-admiral-settings）から書き出されるため、そちらを変更してください。取り除くもの: {{settings}}。",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}. The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.": "settings.json は起動のたびにテンプレート（k8s/ の ConfigMap armada-admiral-settings）から書き出されるため、そちらを変更してください。取り除くもの: {{settings}}。その中の秘密情報は最初の起動後に保管庫に入りますが、テンプレートから取り除くまで、起動のたびにテンプレートから再び読み込まれます。",
-        "{{count}} mission(s) failed.": "{{count}} 件のミッションが失敗しました。"
+        "{{count}} mission(s) failed.": "{{count}} 件のミッションが失敗しました。",
+        "Show What Was Put Aside": "後回しにした項目を表示"
       },
       "sections": {}
     },
@@ -116468,7 +116473,8 @@
         "2.0 ignores the setting {{setting}}. Use instead: permissions.turnDefaultPolicy, or the command policy of the employee.": "2.0 ignoriert die Einstellung {{setting}}. Verwenden Sie stattdessen permissions.turnDefaultPolicy oder die Befehlsrichtlinie des Mitarbeiters.",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}.": "settings.json wird bei jedem Start aus einer Vorlage geschrieben (der ConfigMap armada-admiral-settings in k8s/), ändern Sie es also dort. Entfernen Sie: {{settings}}.",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}. The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.": "settings.json wird bei jedem Start aus einer Vorlage geschrieben (der ConfigMap armada-admiral-settings in k8s/), ändern Sie es also dort. Entfernen Sie: {{settings}}. Die Geheimnisse darunter liegen nach dem ersten Start im Tresor; solange sie in der Vorlage stehen, liest jeder Start sie wieder daraus.",
-        "{{count}} mission(s) failed.": "{{count}} Mission(en) fehlgeschlagen."
+        "{{count}} mission(s) failed.": "{{count}} Mission(en) fehlgeschlagen.",
+        "Show What Was Put Aside": "Zurückgestelltes anzeigen"
       },
       "sections": {}
     },
@@ -135787,7 +135793,8 @@
         "2.0 ignores the setting {{setting}}. Use instead: permissions.turnDefaultPolicy, or the command policy of the employee.": "La version 2.0 ignore le paramètre {{setting}}. Utilisez à la place permissions.turnDefaultPolicy ou la politique de commandes de l'employé.",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}.": "settings.json est écrit à partir d'un modèle à chaque démarrage (la ConfigMap armada-admiral-settings dans k8s/), changez-le donc là. Retirez : {{settings}}.",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}. The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.": "settings.json est écrit à partir d'un modèle à chaque démarrage (la ConfigMap armada-admiral-settings dans k8s/), changez-le donc là. Retirez : {{settings}}. Les secrets qui en font partie sont dans le coffre après le premier démarrage ; tant qu'ils restent dans le modèle, chaque démarrage les y relit.",
-        "{{count}} mission(s) failed.": "{{count}} mission(s) en échec."
+        "{{count}} mission(s) failed.": "{{count}} mission(s) en échec.",
+        "Show What Was Put Aside": "Afficher les éléments mis de côté"
       },
       "sections": {}
     },
@@ -155106,7 +155113,8 @@
         "2.0 ignores the setting {{setting}}. Use instead: permissions.turnDefaultPolicy, or the command policy of the employee.": "2.0 ignora l'impostazione {{setting}}. Usa invece permissions.turnDefaultPolicy o la politica dei comandi del dipendente.",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}.": "settings.json viene scritto da un modello a ogni avvio (la ConfigMap armada-admiral-settings in k8s/), quindi modificalo lì. Rimuovi: {{settings}}.",
         "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: {{settings}}. The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.": "settings.json viene scritto da un modello a ogni avvio (la ConfigMap armada-admiral-settings in k8s/), quindi modificalo lì. Rimuovi: {{settings}}. I segreti tra essi sono nella cassaforte dopo il primo avvio; finché restano nel modello, ogni avvio li rilegge da lì.",
-        "{{count}} mission(s) failed.": "{{count}} missione/i fallite."
+        "{{count}} mission(s) failed.": "{{count}} missione/i fallite.",
+        "Show What Was Put Aside": "Mostra gli elementi messi da parte"
       },
       "sections": {}
     }
