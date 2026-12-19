@@ -90,6 +90,9 @@ namespace Test.Shared.Infrastructure
             await _Admiral.Person.Conversations.SendMessageAsync(_Conversation.Id, Order).ConfigureAwait(false);
         }
 
+        // Who reviews in ReviewedWorkAsync.
+        internal string Reviewer { get; set; } = "Judge";
+
         // A build that a Judge under the same executive reviews, on captains of their own.
         internal async Task<Voyage> ReviewedWorkAsync(Func<ScriptedCaptainRun, ScriptedCaptainScript> build, Func<ScriptedCaptainRun, string, ScriptedCaptainScript> review, Func<ScriptedCaptainScript, ScriptedCaptainScript>? before = null)
         {
@@ -108,7 +111,7 @@ namespace Test.Shared.Infrastructure
             Pipeline pipeline = (await _Admiral.Person.Pipelines.CreateAsync(new Pipeline
             {
                 Name = "Reviewed" + ClientContract.Suffix(), JudgeStrength = JudgeStrengthPolicyEnum.Off,
-                Stages = new List<PipelineStage> { new PipelineStage { EmployeeName = "Worker", Order = 1 }, new PipelineStage { EmployeeName = "Judge", Order = 2 } }
+                Stages = new List<PipelineStage> { new PipelineStage { EmployeeName = "Worker", Order = 1 }, new PipelineStage { EmployeeName = Reviewer, Order = 2 } }
             }).ConfigureAwait(false))!;
             await ReachAsync(setup).ConfigureAwait(false);
             await _Admiral.Person.Authority.GrantAsync(Executive.Id, new AuthorityGrantRequest { Kind = AuthorityKindEnum.ChoosePipeline, Scopes = Any(AuthorityScopeKindEnum.Pipeline) }).ConfigureAwait(false);

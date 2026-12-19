@@ -39,6 +39,12 @@ namespace Test.Shared.Suites.E2E
             {
                 Case("always_reply", "Two that always reply to each other are stopped by PingPong, their thread is held, and the question reaches a person", null, AlwaysReplyAsync),
                 Case("judge_never_passes", "A Judge that never passes and finds something else each time is stopped by ReviewRounds, and the dispute reaches a person", null, (admiral, stage) => NeverPassesAsync(stage, true)),
+                Case("hired_judge_never_passes", "A Judge that was hired under a name of its own never passes, and is stopped by ReviewRounds as the built-in one is", null, async (admiral, stage) =>
+                {
+                    stage.Reviewer = (await stage.HireAsync("Harsh Reviewer", stage.Executive, DutyEnum.Judge).ConfigureAwait(false)).Name;
+                    admiral.Organization.Play(stage.Reviewer, run => run.IsMission ? stage.Missions!(run) : new ScriptedCaptainScript().Say("Noted."));
+                    await NeverPassesAsync(stage, true).ConfigureAwait(false);
+                }),
                 Case("judge_repeats_itself", "A Judge that never passes over the same place is stopped by ReviewRounds before the limit, and the dispute reaches a person", null, (admiral, stage) => NeverPassesAsync(stage, false)),
                 Case("always_escalates", "One that always escalates skips its manager after two answers and then waits for a person", null, AlwaysEscalatesAsync),
                 Case("consult_ring", "Three that consult in a ring are stopped by ConsultStack", null, ConsultRingAsync),
