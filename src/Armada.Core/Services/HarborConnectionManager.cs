@@ -102,6 +102,7 @@ namespace Armada.Core.Services
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginCleanupResult>> _PendingLoginCleanup = new ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginCleanupResult>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginReply>> _PendingRuntimeLogin = new ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginReply>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRegistryProbeResult>> _PendingRegistryProbe = new ConcurrentDictionary<string, TaskCompletionSource<HarborRegistryProbeResult>>(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborCommitCheckResult>> _PendingCommitCheck = new ConcurrentDictionary<string, TaskCompletionSource<HarborCommitCheckResult>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborReleaseResult>> _PendingRelease = new ConcurrentDictionary<string, TaskCompletionSource<HarborReleaseResult>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, string> _PendingOwners = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, IHarborJobListener> _JobListeners = new ConcurrentDictionary<string, IHarborJobListener>(StringComparer.Ordinal);
@@ -417,6 +418,7 @@ namespace Armada.Core.Services
                 HarborRuntimeLoginCleanupResult cleanupReply => cleanupReply.RequestId ?? String.Empty,
                 HarborRuntimeLoginReply loginReply => loginReply.RequestId ?? String.Empty,
                 HarborRegistryProbeResult probeReply => probeReply.RequestId ?? String.Empty,
+                HarborCommitCheckResult commitReply => commitReply.RequestId ?? String.Empty,
                 HarborReleaseResult releaseReply => releaseReply.RequestId ?? String.Empty,
                 HarborDeferredLaunchAck deferredReply => deferredReply.RequestId ?? String.Empty,
                 _ => null
@@ -740,6 +742,27 @@ namespace Armada.Core.Services
             if (!HarborCapabilityFlags.Supports(connection.Capabilities, HarborCapabilityFlags.ReleasePublish))
                 throw new InvalidOperationException("Harbor " + harborId + " cannot publish a release (capability '" + HarborCapabilityFlags.ReleasePublish + "'); update it.");
             return await SendAndWaitAsync(harborId, connection, request, request.RequestId, _PendingRelease, timeoutMs, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Have a connected Harbor look through commits for the values of secrets. Returns null when it does not answer in time.
+        /// </summary>
+        /// <param name="harborId">The Harbor.</param>
+        /// <param name="request">The commits and the secrets, by reference.</param>
+        /// <param name="timeoutMs">Timeout in milliseconds; values below 1 mean wait indefinitely.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The answer, or null on timeout.</returns>
+        /// <exception cref="ArgumentNullException">harborId or request is null.</exception>
+        /// <exception cref="InvalidOperationException">The Harbor is not connected, cannot do it, or its link closes first.</exception>
+        public async Task<HarborCommitCheckResult?> SendCommitCheckAsync(string harborId, HarborCommitCheckRequest request, int timeoutMs, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
+            ArgumentNullException.ThrowIfNull(request);
+            if (!_Connections.TryGetValue(harborId, out HarborConnection? connection) || connection == null)
+                throw new InvalidOperationException("Harbor " + harborId + " is not connected.");
+            if (!HarborCapabilityFlags.Supports(connection.Capabilities, HarborCapabilityFlags.CommitCheck))
+                throw new InvalidOperationException("Harbor " + harborId + " cannot look through commits (capability '" + HarborCapabilityFlags.CommitCheck + "'); update it.");
+            return await SendAndWaitAsync(harborId, connection, request, request.RequestId, _PendingCommitCheck, timeoutMs, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1496,6 +1519,13 @@ namespace Armada.Core.Services
                 return;
             }
 
+            if (message is HarborCommitCheckResult commitResult)
+            {
+                if (_PendingCommitCheck.TryRemove(commitResult.RequestId, out TaskCompletionSource<HarborCommitCheckResult>? pendingCommit))
+                    pendingCommit.TrySetResult(commitResult);
+                return;
+            }
+
             if (message is HarborRegistryProbeResult probeResult)
             {
                 if (_PendingRegistryProbe.TryRemove(probeResult.RequestId, out TaskCompletionSource<HarborRegistryProbeResult>? pendingProbe))
@@ -1857,6 +1887,7 @@ namespace Armada.Core.Services
                 if (_PendingRuntimeLogin.TryGetValue(owner.Key, out TaskCompletionSource<HarborRuntimeLoginReply>? login) && login.TrySetException(reason)) failed++;
                 if (_PendingRelease.TryGetValue(owner.Key, out TaskCompletionSource<HarborReleaseResult>? release) && release.TrySetException(reason)) failed++;
                 if (_PendingRegistryProbe.TryGetValue(owner.Key, out TaskCompletionSource<HarborRegistryProbeResult>? probe) && probe.TrySetException(reason)) failed++;
+                if (_PendingCommitCheck.TryGetValue(owner.Key, out TaskCompletionSource<HarborCommitCheckResult>? commit) && commit.TrySetException(reason)) failed++;
             }
             return failed;
         }

@@ -29,6 +29,12 @@ namespace Armada.Core.Services
         public DockHostResolver? DockHosts { get; set; }
 
         /// <summary>
+        /// Looks in commits for the values of secrets before they are pushed or merged (AG-11.4). Without the Admiral's providers it
+        /// holds every push of work that was given a secret.
+        /// </summary>
+        public Armada.Core.Services.Secrets.CommitSecretCheck CommitSecrets { get; set; }
+
+        /// <summary>
         /// Black box capture for operator stops, unconfirmed stops and failed auto-recovery, or null.
         /// </summary>
         public IBlackBoxCapture? BlackBox { get; set; } = null;
@@ -73,6 +79,7 @@ namespace Armada.Core.Services
         {
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Database = database ?? throw new ArgumentNullException(nameof(database));
+            CommitSecrets = new Secrets.CommitSecretCheck(_Database, logging, null, null);
             Transitions = new MissionTransitions(database, logging);
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Git = git ?? throw new ArgumentNullException(nameof(git));
@@ -668,7 +675,7 @@ namespace Armada.Core.Services
             {
                 reason += " Uncommitted work was preserved as WIP commit " + payload.WipCommitHash
                     + (String.IsNullOrEmpty(payload.BranchName) ? "" : " on branch " + payload.BranchName)
-                    + (payload.WipPushed ? " (pushed)." : " (not pushed).");
+                    + (payload.WipPushed ? " (pushed)." : " (not pushed).") + (payload.PushRefusal == null ? "" : " " + payload.PushRefusal);
             }
             else if (!String.IsNullOrEmpty(payload.WipError))
             {
@@ -748,8 +755,15 @@ namespace Armada.Core.Services
 
                     try
                     {
-                        await git.PushBranchAsync(dock.WorktreePath!, token: bounded.Token).ConfigureAwait(false);
-                        payload.WipPushed = true;
+                        Vessel? vessel = String.IsNullOrEmpty(mission.VesselId) ? null : await _Database.Vessels.ReadAsync(mission.VesselId, bounded.Token).ConfigureAwait(false);
+                        Secrets.CommitSecretHold? hold = await CommitSecrets.FindAsync(Secrets.CommitSecretWork.Of(mission), git, harborDock ? dock.HarborId : null, dock.WorktreePath!, await git.GetHeadCommitHashAsync(dock.WorktreePath!, bounded.Token).ConfigureAwait(false) ?? "",
+                            vessel?.DefaultBranch ?? "main", null, bounded.Token).ConfigureAwait(false);
+                        payload.PushRefusal = hold?.ToMessage().Text;
+                        if (hold == null)
+                        {
+                            await git.PushBranchAsync(dock.WorktreePath!, token: bounded.Token).ConfigureAwait(false);
+                            payload.WipPushed = true;
+                        }
                     }
                     catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
                     {

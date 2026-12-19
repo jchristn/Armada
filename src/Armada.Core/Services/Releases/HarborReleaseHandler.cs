@@ -278,7 +278,7 @@ namespace Armada.Core.Services.Releases
             SecretResolution key = await _Secrets.ResolveAsync(reference, new SecretResolutionContext { TenantId = request.TenantId, RunId = RunOf(request) }, token).ConfigureAwait(false);
             if (!key.IsAvailable || key.Value == null) return SecretResolution.Unavailable(reference, SecretResolutionStateEnum.Failed, key.Message ?? "The key could not be read.");
             if (key.Value.Trim().Length < DeliveredSecretForms.MinLength) return SecretResolution.Unavailable(reference, SecretResolutionStateEnum.Invalid, "The key is too short to be kept out of an answer, so it is not used.");
-            DeliveredSecrets.Register(RunOf(request), key.Value);
+            DeliveredSecrets.Register(RunOf(request), key.Value, reference.SecretId);
             return key;
         }
 

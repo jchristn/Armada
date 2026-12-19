@@ -96,11 +96,18 @@ namespace Armada.Core.Services.Releases
             _Keys = parts.Keys;
             _Time = time ?? TimeProvider.System;
             LostPushes = new LostPushes(parts, time);
+            CommitSecrets = new Armada.Core.Services.Secrets.CommitSecretCheck(_Database, _Logging, null, null);
         }
 
         #endregion
 
         #region Public-Members
+
+        /// <summary>
+        /// Looks in commits for the values of secrets before they are pushed or merged (AG-11.4). Without the Admiral's providers it
+        /// holds every push of work that was given a secret.
+        /// </summary>
+        public Armada.Core.Services.Secrets.CommitSecretCheck CommitSecrets { get; set; }
 
         /// <summary>
         /// The pushes nobody can confirm.
@@ -795,7 +802,15 @@ namespace Armada.Core.Services.Releases
             ReleaseRepository repository = await _Git.RefreshAsync(vessel, run.HarborId, run.TenantId, token).ConfigureAwait(false);
             string? there = await _Git.RemoteTagAsync(repository, tag, token).ConfigureAwait(false);
             if (there != null && there != run.ReleaseCommit) throw new ReleaseStoppedException("The remote already has the tag " + tag + " at commit " + there + " and not at " + run.ReleaseCommit + ". Armada does not move a tag. A person looks at who made it.", condition: ReleaseConditionEnum.PublishIntent);
-            if (there == null) await _Git.PushTagAsync(repository, tag, run.ReleaseCommit!, token).ConfigureAwait(false);
+            if (there == null)
+            {
+                Armada.Core.Services.Secrets.CommitSecretWork work = new Armada.Core.Services.Secrets.CommitSecretWork { TenantId = run.TenantId, UserId = run.UserId, VesselId = run.VesselId, EntityType = "release", EntityId = run.ReleaseId };
+                string tip = await _Git.TipAsync(repository, vessel, token).ConfigureAwait(false);
+                Armada.Core.Services.Secrets.CommitSecretHold? hold = await CommitSecrets.FindAsync(work, repository.Host.HarborId, repository.Path, run.ReleaseCommit!, new[] { tip }, token).ConfigureAwait(false);
+                if (hold != null) throw new ReleaseStoppedException(hold.ToMessage().Text);
+                await _Git.PushTagAsync(repository, tag, run.ReleaseCommit!, token).ConfigureAwait(false);
+            }
+
             CrashPoints.Hit(CrashPointNames.ReleaseTagPushed);
             run.TagPushedUtc = Now();
             await _Database.ReleaseRuns.UpdateAsync(run, token).ConfigureAwait(false);

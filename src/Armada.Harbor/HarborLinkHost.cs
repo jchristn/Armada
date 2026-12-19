@@ -79,6 +79,7 @@ namespace Armada.Harbor
         private readonly HarborAppSettings _Settings;
         private Armada.Runtimes.Logins.RuntimeLoginHostOperations? _RuntimeLoginHandler = null;
         private Armada.Core.Services.Releases.HarborRegistryProbeHandler? _RegistryProbes = null;
+        private Armada.Core.Services.Secrets.HarborCommitCheckHandler? _CommitChecks = null;
         private Armada.Core.Services.Releases.HarborReleaseHandler? _Releases = null;
         private readonly LoggingModule _Logging;
         private readonly HarborRuntimeDetector _RuntimeDetector = new HarborRuntimeDetector();
@@ -131,6 +132,7 @@ namespace Armada.Harbor
                 Armada.Core.Services.Secrets.SecretProviderSet providers = Armada.Core.Services.Secrets.HeldSecretProvider.ForHarbor(_Settings.HarborId, HeldSecrets, new[] { HarborAppSettings.SettingsDirectory() }, SendToVaultAsync);
                 Armada.Core.Services.Secrets.SecretMaterialBuilder secrets = new Armada.Core.Services.Secrets.SecretMaterialBuilder(providers);
                 _RegistryProbes = new Armada.Core.Services.Releases.HarborRegistryProbeHandler(providers, new Armada.Core.Settings.ArmadaSettings());
+                _CommitChecks = new Armada.Core.Services.Secrets.HarborCommitCheckHandler(providers);
                 secrets.Sweep();
                 _Executor.Secrets = secrets;
 
@@ -212,6 +214,7 @@ namespace Armada.Harbor
                     client.RuntimeLoginHandler = runtimeLoginHandler;
                     client.HeldSecrets = HeldSecrets;
                     client.RegistryProbes = _RegistryProbes!.HandleAsync;
+                    client.CommitChecks = _CommitChecks!.HandleAsync;
                     _Releases!.StopMission = client.StopMissionAsync;
                     client.Releases = _Releases.HandleAsync;
                     client.StorageCollector = async storageToken =>
