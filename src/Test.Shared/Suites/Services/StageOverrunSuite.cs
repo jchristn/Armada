@@ -189,6 +189,31 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(measured.Sum("armada.missions.runtime_exceeded") >= 1, "the overrun is counted");
             }));
 
+            cases.Add(CaseAsync("a_hung_command_is_named", "A stage whose command hangs ends by its budget, and the reason names the command, read from the real process tree", TestTags.Reliability, async () =>
+            {
+                if (OperatingSystem.IsWindows()) return;
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                StallTestFixture fixture = await OverBudgetAsync(testDb.Driver, StageOverrunActionEnum.Fail).ConfigureAwait(false);
+                // The captain runs a shell that waits for a test that never ends.
+                using System.Diagnostics.Process hung = System.Diagnostics.Process.Start("/bin/sh", new[] { "-c", "/bin/sh -c 'sleep 4321; true'; true" })!;
+                try
+                {
+                    AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(RunningCommands.Describe(hung.Id)?.StartsWith("sleep 4321 (for ", StringComparison.Ordinal) == true)).ConfigureAwait(false),
+                        "the innermost command: " + RunningCommands.Describe(hung.Id));
+                    fixture.Processes.RunningWork = id => "still running: " + RunningCommands.Describe(hung.Id);
+                    await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                }
+                finally
+                {
+                    hung.Kill(true);
+                }
+
+                Mission mission = (await testDb.Driver.Missions.ReadAsync(fixture.Mission.Id).ConfigureAwait(false))!;
+                AssertEqual(MissionStatusEnum.Failed, mission.Status);
+                AssertContains("over its 20 min budget", mission.FailureReason);
+                AssertContains("still running: sleep 4321 (for ", mission.FailureReason);
+            }));
+
             cases.Add(CaseAsync("first_response_timeouts_count_once", "First-response timeouts reroute at the configured count and spend the model-timeout allowance once each", TestTags.Reliability, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

@@ -83,7 +83,8 @@ namespace Armada.Core.BlackBox
             }
             MissionFileSet likely = MissionOverlapAnalyzer.LikelyFiles(mission, context.Tracked);
             MissionOverlapPreview preview = MissionOverlapAnalyzer.Compare(context, likely, mission.DependsOnMissionId, null);
-            BriefLintResult lint = MissionBriefLinter.Lint(mission.Title, mission.Description, mission.DependsOnMissionId, context.Tracked, mission.Mode);
+            // A parent and a chosen starting branch are dependencies that the dispatch has set.
+            BriefLintResult lint = MissionBriefLinter.Lint(mission.Title, mission.Description, mission.DependsOnMissionId ?? mission.ParentMissionId ?? mission.BaseBranchName, context.Tracked, mission.Mode);
 
             MissionDispatchAdvice advice = new MissionDispatchAdvice();
             advice.OverlapWarnings = preview.Warnings;

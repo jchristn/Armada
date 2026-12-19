@@ -47,7 +47,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "dispatch",
-                "Dispatch a new voyage with missions to a vessel",
+                "Dispatch a new voyage with missions to a vessel. The answer's Assigned says who does each mission, and over whom a duty chose them: check it against what the person asked",
                 new
                 {
                     type = "object",
@@ -70,12 +70,13 @@ namespace Armada.Server.Mcp.Tools
                                     requestedCaptainId = new { type = "string", description = "Captain (cpt_ prefix) for the first stage; overrides the employee's priorities" },
                                     captainTarget = McpCaptainTargetSchema.Build("Who runs the first stage. Wins over requestedCaptainId"),
                                     tier = new { type = "string", description = "Lowest captain tier: Economy, Standard or Premium" },
-                                    employee = new { type = "string", description = "Employee that does it, for example Worker. Without a pipeline it runs as one stage; a pipeline of several stages ignores it" },
+                                    employee = new { type = "string", description = "Exact name or ID of the employee that does it. Give it whenever a person said who does the work; with only a duty Armada chooses. Without a pipeline it runs as one stage; a pipeline of several stages ignores it" },
                                     workspaceKind = McpWorkspaceSchema.Kind(),
                                     workspace = McpWorkspaceSchema.Request(),
                                     mode = new { type = "string", description = "Implementation (default), or Audit or Research, which read only and report" },
                                     key = new { type = "string", description = "Name for parentKey of a later mission" },
                                     parentKey = new { type = "string", description = "Key of an earlier mission this one waits for and builds on. Only when it needs that code; other missions run in parallel" },
+                                    startFromMissionId = new { type = "string", description = "Finished mission (msn_ prefix) of any voyage whose work has not landed: start from its branch, not the default branch. A branch named in the text is not used" },
                                     branchStrategy = new { type = "string", description = "New, ContinueParent (default for the first child) or ForkFromParent (default for the others)" },
                                     ownedPaths = new { type = "array", items = new { type = "string" }, description = "Files or directories (with a trailing /) it may change; missions that run together should not share them" },
                                     duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Default: the employee's first, else Build" },

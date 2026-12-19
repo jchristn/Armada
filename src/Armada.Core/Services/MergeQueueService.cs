@@ -571,10 +571,14 @@ namespace Armada.Core.Services
                 cursor = voyage.FirstOrDefault(m => m.Id == before);
             }
 
-            List<Mission> later = voyage.Where(m => !included.Contains(m.Id) && m.Status == MissionStatusEnum.WorkProduced && !MissionModeContract.IsReadOnly(m.Mode)
+            List<Mission> later = voyage.Where(m => !included.Contains(m.Id) && (m.Status == MissionStatusEnum.WorkProduced || m.Status == MissionStatusEnum.Complete) && !MissionModeContract.IsReadOnly(m.Mode)
                 && String.Equals(m.BranchName, entry.BranchName, StringComparison.Ordinal)
                 && !String.IsNullOrWhiteSpace(m.CommitHash) && !String.Equals(m.CommitHash, mission.CommitHash, StringComparison.OrdinalIgnoreCase)).OrderBy(m => m.CreatedUtc).ToList();
             if (later.Count == 0 || await GitRunner.LandingRefAsync(entry, token).ConfigureAwait(false) == entry.BranchName) return null;
+            Vessel? vessel = String.IsNullOrEmpty(mission.VesselId) ? null : await _Database.Vessels.ReadAsync(mission.VesselId, token).ConfigureAwait(false);
+            foreach (Mission member in later.Where(m => m.Status == MissionStatusEnum.Complete).ToList())
+                if (!await UnlandedBranch.HoldsAsync(_Database, _Settings, vessel, member, token).ConfigureAwait(false)) later.Remove(member);
+            if (later.Count == 0) return null;
             return "branch " + entry.BranchName + " also holds finished work that mission " + mission.Id + " does not include: "
                 + String.Join(", ", later.Select(m => m.Id + " (" + m.Title + ")")) + ". To land all of it, enqueue the branch with missionId "
                 + later[later.Count - 1].Id + ". To land only mission " + mission.Id + ", cancel the others first.";

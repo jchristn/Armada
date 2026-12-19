@@ -79,6 +79,15 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Whether the counts cover only part of the run: Antigravity states usage per step, and a run that was stopped before
+        /// its result, or a model step without usage, leaves some of it out.
+        /// </summary>
+        public bool IsPartial
+        {
+            get { lock (_Lock) return _Partial; }
+        }
+
+        /// <summary>
         /// Cost in US dollars the runtime reported, or null.
         /// </summary>
         public double? CostUsd
@@ -109,6 +118,7 @@ namespace Armada.Core.Services
         private long? _CachedTokens = null;
         private double? _CostUsd = null;
         private string? _Model = null;
+        private bool _Partial = false;
 
         #endregion
 
@@ -195,7 +205,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Observe one stdout line of a runtime: its typed event when the line is one (Claude Code stream-json, Codex
-        /// exec --json, OpenCode --format json, pi --mode json, Mux protocol), otherwise plain reply text.
+        /// exec --json, OpenCode --format json, pi --mode json, Antigravity stream-json, Mux protocol), otherwise plain reply text.
         /// </summary>
         /// <param name="runtime">The captain's runtime.</param>
         /// <param name="line">The stdout line.</param>
@@ -223,6 +233,12 @@ namespace Armada.Core.Services
             if (runtime == AgentRuntimeEnum.Pi && PiStreamEvent.TryParse(line, out PiStreamEvent? pi) && pi != null)
             {
                 ObservePi(pi);
+                return true;
+            }
+
+            if (runtime == AgentRuntimeEnum.Antigravity && AntigravityStreamEvent.TryParse(line, out AntigravityStreamEvent? antigravity) && antigravity != null)
+            {
+                ObserveAntigravity(antigravity);
                 return true;
             }
 
@@ -390,6 +406,38 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Observe an Antigravity stream-json event: reply deltas are text, other steps are output, every finished model step
+        /// adds its usage, and the result states the usage of the whole run. Its input leaves out the tokens read from the
+        /// cache, and its output holds the thinking.
+        /// </summary>
+        /// <param name="evt">The event.</param>
+        public void ObserveAntigravity(AntigravityStreamEvent evt)
+        {
+            if (evt == null) return;
+            AntigravityStepUpdate? step = evt.StepUpdate;
+            if (!String.IsNullOrEmpty(evt.ReplyTextDelta)) MarkText();
+            else if (step != null && step.StepType != AntigravityStepUpdate.StepTypeUserInput) MarkOutput();
+
+            AntigravityUsage? usage = evt.TerminalResult?.Usage ?? step?.Usage;
+            if (evt.TerminalResult != null && usage != null)
+            {
+                lock (_Lock)
+                {
+                    _InputTokens = Larger(_InputTokens, InputOf(usage));
+                    _OutputTokens = Larger(_OutputTokens, usage.OutputTokens);
+                    _CachedTokens = Larger(_CachedTokens, usage.CacheReadTokens);
+                    _Partial = !usage.InputTokens.HasValue || !usage.OutputTokens.HasValue;
+                }
+            }
+            else if (usage != null || (step?.StepType == AntigravityStepUpdate.StepTypeAgentResponse && step.State == AntigravityStepUpdate.StateDone))
+            {
+                // Whole only when the result says so.
+                if (usage != null) AddUsage(InputOf(usage), usage.OutputTokens, usage.CacheReadTokens, null);
+                lock (_Lock) _Partial = true;
+            }
+        }
+
+        /// <summary>
         /// Observe a Mux protocol event: assistant text is reply text; thinking and tool calls are output; run_started
         /// (and an error event) names the endpoint's model; and run_completed carries the run's usage (contract version 2).
         /// The whole-context token estimate is not the reply's size, so no usage is taken from it.
@@ -486,6 +534,16 @@ namespace Armada.Core.Services
         private static bool IsCompleted(ConversationToolCall call)
         {
             return call.PermissionDenied == true || call.Ok.HasValue || call.ElapsedMs.HasValue || !String.IsNullOrEmpty(call.ResultText);
+        }
+
+        private static long? InputOf(AntigravityUsage usage)
+        {
+            return usage.InputTokens.HasValue || usage.CacheReadTokens.HasValue ? (usage.InputTokens ?? 0) + (usage.CacheReadTokens ?? 0) : null;
+        }
+
+        private static long? Larger(long? counted, long? stated)
+        {
+            return counted.HasValue && stated.HasValue ? Math.Max(counted.Value, stated.Value) : stated ?? counted;
         }
 
         private static int ClampToInt(long value)

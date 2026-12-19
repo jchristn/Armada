@@ -14119,6 +14119,7 @@ A mission within a VoyageRequest.
 | `Mode` | string? | null | `Implementation` (default), `Audit`, or `Research`. Audit and Research are read-only report modes whose empty diff counts as success; every stage of the mission gets this mode |
 | `Key` | string? | null | Names this mission so a later one in the same request can name it as `ParentKey` |
 | `ParentKey` | string? | null | Key of an earlier mission in the request: this mission becomes its child. An unknown or later key is a 400 and creates nothing |
+| `StartFromMissionId` | string? | null | Finished mission (`msn_` prefix) on the same vessel whose work has not landed (its voyage has landing mode `None`): this mission starts from its branch instead of the default branch, and landing it lands both. Not with `ParentKey`. A mission that cannot be started from is a 400 that says what to do instead |
 | `BranchStrategy` | string? | null | `New`, `ContinueParent` or `ForkFromParent` |
 | `OwnedPaths` | string[]? | null | Files or directories (trailing `/` for a directory) this mission may change |
 

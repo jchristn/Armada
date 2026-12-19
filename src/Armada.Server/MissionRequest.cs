@@ -96,6 +96,12 @@ namespace Armada.Server
         public string? ParentKey { get; set; } = null;
 
         /// <summary>
+        /// ID of a finished mission of the same vessel, in any voyage, whose work has not landed: this mission starts from its
+        /// branch instead of the default branch, and landing it lands that work too. Only for a mission with no ParentKey.
+        /// </summary>
+        public string? StartFromMissionId { get; set; } = null;
+
+        /// <summary>
         /// Optional branch relationship to the parent: New, ContinueParent or ForkFromParent. Defaults to New for a root
         /// and to ContinueParent for the first child of a parent.
         /// </summary>
