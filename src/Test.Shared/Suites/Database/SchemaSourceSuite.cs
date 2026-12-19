@@ -119,7 +119,13 @@ namespace Test.Shared.Suites.Database
             VesselReleaseSettingsSchema.Definition,
             ReleaseRunsSchema.Definition,
             ReleasePackagesSchema.Definition,
-            ObjectiveVersionApprovalsSchema.Definition
+            ObjectiveVersionApprovalsSchema.Definition,
+            FleetDependenciesSchema.Definition,
+            PropagationsSchema.Definition,
+            OutwardPostsSchema.Definition,
+            ReleaseWorkflowsSchema.Definition,
+            HostToolchainsSchema.Definition,
+            OutwardAuthoritySchema.Definition
         };
 
         /// <summary>

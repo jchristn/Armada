@@ -53,9 +53,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
             await SqliteCommandHelper.WriteAsync(_ConnectionString, _WriteGate, async (SqliteConnection conn, SqliteTransaction tx) =>
             {
                 await SqliteCommandHelper.ExecuteAsync(conn, tx, @"INSERT INTO fleet_action_run_targets
-                    (id, tenant_id, run_id, vessel_id, vessel_name, status, skip_reason, failure_reason, rendered_text, exit_code, output_text, error_text, output_truncated, voyage_id, started_utc, completed_utc, duration_ms, created_utc, last_update_utc, scan_summary)
+                    (id, tenant_id, run_id, vessel_id, vessel_name, status, skip_reason, failure_reason, rendered_text, exit_code, output_text, error_text, output_truncated, voyage_id, started_utc, completed_utc, duration_ms, created_utc, last_update_utc, scan_summary, lineage_id)
                     VALUES
-                    (@id, @tenant_id, @run_id, @vessel_id, @vessel_name, @status, @skip_reason, @failure_reason, @rendered_text, @exit_code, @output_text, @error_text, @output_truncated, @voyage_id, @started_utc, @completed_utc, @duration_ms, @created_utc, @last_update_utc, @scan_summary);",
+                    (@id, @tenant_id, @run_id, @vessel_id, @vessel_name, @status, @skip_reason, @failure_reason, @rendered_text, @exit_code, @output_text, @error_text, @output_truncated, @voyage_id, @started_utc, @completed_utc, @duration_ms, @created_utc, @last_update_utc, @scan_summary, @lineage_id);",
                     cmd => Bind(cmd, target), token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
 
@@ -85,6 +85,17 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     SqliteCommandHelper.Add(cmd, "@tenant_id", tenantId);
                     SqliteCommandHelper.Add(cmd, "@id", id);
                 },
+                FromReader, token).ConfigureAwait(false);
+            return results.Count > 0 ? results[0] : null;
+        }
+
+        /// <inheritdoc />
+        public async Task<FleetActionRunTarget?> FindByLineageAsync(string lineageId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(lineageId)) throw new ArgumentNullException(nameof(lineageId));
+            List<FleetActionRunTarget> results = await SqliteCommandHelper.QueryAsync(_ConnectionString,
+                "SELECT * FROM fleet_action_run_targets WHERE lineage_id = @lineage_id ORDER BY created_utc DESC;",
+                cmd => SqliteCommandHelper.Add(cmd, "@lineage_id", lineageId),
                 FromReader, token).ConfigureAwait(false);
             return results.Count > 0 ? results[0] : null;
         }
@@ -184,6 +195,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             SqliteCommandHelper.Add(cmd, "@duration_ms", target.DurationMs);
             SqliteCommandHelper.AddDate(cmd, "@created_utc", target.CreatedUtc);
             SqliteCommandHelper.Add(cmd, "@scan_summary", target.ScanSummary);
+            SqliteCommandHelper.Add(cmd, "@lineage_id", target.LineageId);
             SqliteCommandHelper.AddDate(cmd, "@last_update_utc", target.LastUpdateUtc);
         }
 
@@ -210,6 +222,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             target.CreatedUtc = SqliteCommandHelper.ReadDate(reader["created_utc"]);
             target.LastUpdateUtc = SqliteCommandHelper.ReadDate(reader["last_update_utc"]);
             target.ScanSummary = SqliteCommandHelper.ReadString(reader["scan_summary"]);
+            target.LineageId = SqliteCommandHelper.ReadString(reader["lineage_id"]);
             return target;
         }
 

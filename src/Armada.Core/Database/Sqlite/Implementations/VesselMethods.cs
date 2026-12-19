@@ -61,8 +61,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = @"INSERT INTO vessels (id, tenant_id, user_id, fleet_id, name, repo_url, local_path, working_directory, preferred_harbor_id, required_capabilities, project_context, style_guide, enable_model_context, model_context, github_token_secret_id, landing_mode, branch_cleanup_policy, require_passing_checks_to_land, max_parallel_voyages, max_parallel_missions_per_voyage, default_pipeline_id, default_branch, protected_branch_patterns_json, secret_scan_enabled, protected_path_patterns_json, private_identifier_denylist_json, auto_land_enabled, auto_land_max_files, auto_land_max_lines, auto_land_path_allow_globs_json, auto_land_path_deny_globs_json, definition_of_done_enabled, definition_of_done_build_command, definition_of_done_test_command, test_command, lint_command, audit_command, worker_envelope_json, blackbox_retention_days, serialize_overlapping_missions, definition_of_done_timeout_seconds, release_branch_prefix, hotfix_branch_prefix, require_pull_request_for_protected_branches, require_merge_queue_for_release_branches, active, created_utc, last_update_utc)
-                            VALUES (@id, @tenant_id, @user_id, @fleet_id, @name, @repo_url, @local_path, @working_directory, @preferred_harbor_id, @required_capabilities, @project_context, @style_guide, @enable_model_context, @model_context, @github_token_secret_id, @landing_mode, @branch_cleanup_policy, @require_passing_checks_to_land, @max_parallel_voyages, @max_parallel_missions_per_voyage, @default_pipeline_id, @default_branch, @protected_branch_patterns_json, @secret_scan_enabled, @protected_path_patterns_json, @private_identifier_denylist_json, @auto_land_enabled, @auto_land_max_files, @auto_land_max_lines, @auto_land_path_allow_globs_json, @auto_land_path_deny_globs_json, @definition_of_done_enabled, @definition_of_done_build_command, @definition_of_done_test_command, @test_command, @lint_command, @audit_command, @worker_envelope_json, @blackbox_retention_days, @serialize_overlapping_missions, @definition_of_done_timeout_seconds, @release_branch_prefix, @hotfix_branch_prefix, @require_pull_request_for_protected_branches, @require_merge_queue_for_release_branches, @active, @created_utc, @last_update_utc);";
+                    cmd.CommandText = @"INSERT INTO vessels (id, tenant_id, user_id, fleet_id, name, repo_url, local_path, working_directory, preferred_harbor_id, required_capabilities, project_context, style_guide, enable_model_context, model_context, github_token_secret_id, landing_mode, branch_cleanup_policy, require_passing_checks_to_land, max_parallel_voyages, max_parallel_missions_per_voyage, default_pipeline_id, default_branch, protected_branch_patterns_json, secret_scan_enabled, protected_path_patterns_json, private_identifier_denylist_json, auto_land_enabled, auto_land_max_files, auto_land_max_lines, auto_land_path_allow_globs_json, auto_land_path_deny_globs_json, definition_of_done_enabled, definition_of_done_build_command, definition_of_done_test_command, test_command, lint_command, audit_command, worker_envelope_json, blackbox_retention_days, serialize_overlapping_missions, definition_of_done_timeout_seconds, release_branch_prefix, hotfix_branch_prefix, require_pull_request_for_protected_branches, require_merge_queue_for_release_branches, release_publisher, release_workflow, release_tag_pattern, active, created_utc, last_update_utc)
+                            VALUES (@id, @tenant_id, @user_id, @fleet_id, @name, @repo_url, @local_path, @working_directory, @preferred_harbor_id, @required_capabilities, @project_context, @style_guide, @enable_model_context, @model_context, @github_token_secret_id, @landing_mode, @branch_cleanup_policy, @require_passing_checks_to_land, @max_parallel_voyages, @max_parallel_missions_per_voyage, @default_pipeline_id, @default_branch, @protected_branch_patterns_json, @secret_scan_enabled, @protected_path_patterns_json, @private_identifier_denylist_json, @auto_land_enabled, @auto_land_max_files, @auto_land_max_lines, @auto_land_path_allow_globs_json, @auto_land_path_deny_globs_json, @definition_of_done_enabled, @definition_of_done_build_command, @definition_of_done_test_command, @test_command, @lint_command, @audit_command, @worker_envelope_json, @blackbox_retention_days, @serialize_overlapping_missions, @definition_of_done_timeout_seconds, @release_branch_prefix, @hotfix_branch_prefix, @require_pull_request_for_protected_branches, @require_merge_queue_for_release_branches, @release_publisher, @release_workflow, @release_tag_pattern, @active, @created_utc, @last_update_utc);";
                     cmd.Parameters.AddWithValue("@id", vessel.Id);
                     cmd.Parameters.AddWithValue("@tenant_id", (object?)vessel.TenantId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@user_id", (object?)vessel.UserId ?? DBNull.Value);
@@ -108,6 +108,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     cmd.Parameters.AddWithValue("@hotfix_branch_prefix", vessel.HotfixBranchPrefix);
                     cmd.Parameters.AddWithValue("@require_pull_request_for_protected_branches", vessel.RequirePullRequestForProtectedBranches ? 1 : 0);
                     cmd.Parameters.AddWithValue("@require_merge_queue_for_release_branches", vessel.RequireMergeQueueForReleaseBranches ? 1 : 0);
+                    cmd.Parameters.AddWithValue("@release_publisher", vessel.ReleasePublisher.ToString());
+                    cmd.Parameters.AddWithValue("@release_workflow", (object?)vessel.ReleaseWorkflow ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@release_tag_pattern", (object?)vessel.ReleaseTagPattern ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@active", vessel.Active ? 1 : 0);
                     cmd.Parameters.AddWithValue("@created_utc", SqliteDatabaseDriver.ToIso8601(vessel.CreatedUtc));
                     cmd.Parameters.AddWithValue("@last_update_utc", SqliteDatabaseDriver.ToIso8601(vessel.LastUpdateUtc));
@@ -222,6 +225,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
                             hotfix_branch_prefix = @hotfix_branch_prefix,
                             require_pull_request_for_protected_branches = @require_pull_request_for_protected_branches,
                             require_merge_queue_for_release_branches = @require_merge_queue_for_release_branches,
+                            release_publisher = @release_publisher,
+                            release_workflow = @release_workflow,
+                            release_tag_pattern = @release_tag_pattern,
                             active = @active,
                             last_update_utc = @last_update_utc
                             WHERE id = @id;";
@@ -270,6 +276,9 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     cmd.Parameters.AddWithValue("@hotfix_branch_prefix", vessel.HotfixBranchPrefix);
                     cmd.Parameters.AddWithValue("@require_pull_request_for_protected_branches", vessel.RequirePullRequestForProtectedBranches ? 1 : 0);
                     cmd.Parameters.AddWithValue("@require_merge_queue_for_release_branches", vessel.RequireMergeQueueForReleaseBranches ? 1 : 0);
+                    cmd.Parameters.AddWithValue("@release_publisher", vessel.ReleasePublisher.ToString());
+                    cmd.Parameters.AddWithValue("@release_workflow", (object?)vessel.ReleaseWorkflow ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@release_tag_pattern", (object?)vessel.ReleaseTagPattern ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@active", vessel.Active ? 1 : 0);
                     cmd.Parameters.AddWithValue("@last_update_utc", SqliteDatabaseDriver.ToIso8601(vessel.LastUpdateUtc));
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);

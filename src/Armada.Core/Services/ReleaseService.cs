@@ -15,6 +15,16 @@ namespace Armada.Core.Services
     /// </summary>
     public class ReleaseService
     {
+        /// <summary>
+        /// Judges a release that belongs to a propagation, or null to judge none (AG-8.16).
+        /// </summary>
+        public Armada.Core.Services.Interfaces.IDependentUpdates? DependentUpdates { get; set; } = null;
+
+        /// <summary>
+        /// Reads the approval of a release, or null while nothing does. Without it no release inside a propagation ships by a run.
+        /// </summary>
+        public Armada.Core.Services.Interfaces.IReleaseApprovalReader? Approvals { get; set; } = null;
+
         private readonly string _Header = "[ReleaseService] ";
         private readonly DatabaseDriver _Database;
         private readonly WorkflowProfileService _WorkflowProfiles;
@@ -293,6 +303,7 @@ namespace Armada.Core.Services
                 ?? Normalize(existing?.Notes)
                 ?? BuildNotes(vessel, voyages, missions, checkRuns, artifacts, version, summary);
             ReleaseStatusEnum status = request.Status ?? existing?.Status ?? ReleaseStatusEnum.Draft;
+            if (status == ReleaseStatusEnum.Shipped && existing?.Status != ReleaseStatusEnum.Shipped) await RequireShippableAsync(auth, existing, vessel, version, missions, token).ConfigureAwait(false);
             DateTime? publishedUtc = existing?.PublishedUtc;
             if (status == ReleaseStatusEnum.Shipped && !publishedUtc.HasValue)
                 publishedUtc = DateTime.UtcNow;
@@ -313,6 +324,24 @@ namespace Armada.Core.Services
                 Status = status,
                 PublishedUtc = publishedUtc
             };
+        }
+
+        // A run that belongs to a propagation's update may not ship the repository on the strength of the release that caused the
+        // update (AG-8.16). A person who ships a release decides it by doing so.
+        private async Task RequireShippableAsync(AuthContext auth, Release? existing, Vessel vessel, string version, List<Mission> missions, CancellationToken token)
+        {
+            if (DependentUpdates == null || Armada.Core.Authorization.CallerKinds.IsPerson(auth)) return;
+            List<string> lineages = missions.Select(m => m.LineageId).Append(auth.LineageId).Where(l => !String.IsNullOrEmpty(l)).Select(l => l!).Distinct(StringComparer.Ordinal).ToList();
+            Mission? run = String.IsNullOrEmpty(auth.MissionId) ? null : await _Database.Missions.ReadAsync(auth.MissionId, token).ConfigureAwait(false);
+            if (!String.IsNullOrEmpty(run?.LineageId) && !lineages.Contains(run.LineageId)) lineages.Add(run.LineageId);
+            if (lineages.Count == 0) return;
+            string tenantId = vessel.TenantId ?? auth.TenantId ?? Constants.DefaultTenantId;
+            ReleaseApprovalFacts? approval = Approvals == null || existing == null ? null : await Approvals.FindAsync(tenantId, existing.Id, token).ConfigureAwait(false);
+            foreach (string lineage in lineages)
+            {
+                string? refusal = await DependentUpdates.ReleaseRefusalAsync(tenantId, vessel.Id, version, lineage, approval, token).ConfigureAwait(false);
+                if (refusal != null) throw new InvalidOperationException(refusal);
+            }
         }
 
         private static void ApplyDraft(Release release, ResolvedReleaseDraft draft, bool preserveExistingPublishedUtc)

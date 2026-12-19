@@ -53,9 +53,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
             await PostgresqlCommandHelper.WriteAsync(_ConnectionString, _WriteLock, async (NpgsqlConnection conn, NpgsqlTransaction tx) =>
             {
                 await PostgresqlCommandHelper.ExecuteAsync(conn, tx, @"INSERT INTO fleet_action_run_targets
-                    (id, tenant_id, run_id, vessel_id, vessel_name, status, skip_reason, failure_reason, rendered_text, exit_code, output_text, error_text, output_truncated, voyage_id, started_utc, completed_utc, duration_ms, created_utc, last_update_utc, scan_summary)
+                    (id, tenant_id, run_id, vessel_id, vessel_name, status, skip_reason, failure_reason, rendered_text, exit_code, output_text, error_text, output_truncated, voyage_id, started_utc, completed_utc, duration_ms, created_utc, last_update_utc, scan_summary, lineage_id)
                     VALUES
-                    (@id, @tenant_id, @run_id, @vessel_id, @vessel_name, @status, @skip_reason, @failure_reason, @rendered_text, @exit_code, @output_text, @error_text, @output_truncated, @voyage_id, @started_utc, @completed_utc, @duration_ms, @created_utc, @last_update_utc, @scan_summary);",
+                    (@id, @tenant_id, @run_id, @vessel_id, @vessel_name, @status, @skip_reason, @failure_reason, @rendered_text, @exit_code, @output_text, @error_text, @output_truncated, @voyage_id, @started_utc, @completed_utc, @duration_ms, @created_utc, @last_update_utc, @scan_summary, @lineage_id);",
                     cmd => Bind(cmd, target), token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
 
@@ -85,6 +85,17 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     PostgresqlCommandHelper.Add(cmd, "@tenant_id", tenantId);
                     PostgresqlCommandHelper.Add(cmd, "@id", id);
                 },
+                FromReader, token).ConfigureAwait(false);
+            return results.Count > 0 ? results[0] : null;
+        }
+
+        /// <inheritdoc />
+        public async Task<FleetActionRunTarget?> FindByLineageAsync(string lineageId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(lineageId)) throw new ArgumentNullException(nameof(lineageId));
+            List<FleetActionRunTarget> results = await PostgresqlCommandHelper.QueryAsync(_ConnectionString,
+                "SELECT * FROM fleet_action_run_targets WHERE lineage_id = @lineage_id ORDER BY created_utc DESC;",
+                cmd => PostgresqlCommandHelper.Add(cmd, "@lineage_id", lineageId),
                 FromReader, token).ConfigureAwait(false);
             return results.Count > 0 ? results[0] : null;
         }
@@ -184,6 +195,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             PostgresqlCommandHelper.Add(cmd, "@duration_ms", target.DurationMs);
             PostgresqlCommandHelper.AddDate(cmd, "@created_utc", target.CreatedUtc);
             PostgresqlCommandHelper.Add(cmd, "@scan_summary", target.ScanSummary);
+            PostgresqlCommandHelper.Add(cmd, "@lineage_id", target.LineageId);
             PostgresqlCommandHelper.AddDate(cmd, "@last_update_utc", target.LastUpdateUtc);
         }
 
@@ -210,6 +222,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             target.CreatedUtc = PostgresqlCommandHelper.ReadDate(reader["created_utc"]);
             target.LastUpdateUtc = PostgresqlCommandHelper.ReadDate(reader["last_update_utc"]);
             target.ScanSummary = PostgresqlCommandHelper.ReadString(reader["scan_summary"]);
+            target.LineageId = PostgresqlCommandHelper.ReadString(reader["lineage_id"]);
             return target;
         }
 

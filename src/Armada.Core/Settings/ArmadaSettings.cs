@@ -1008,6 +1008,7 @@ namespace Armada.Core.Settings
             set => _Publishing = value ?? new PublishingSettings();
         }
 
+        /// <summary>
         /// The vault secret that holds <see cref="GitHubToken"/>, by name or id. The value itself is never written to the settings file.
         /// </summary>
         public string? GitHubTokenSecret { get; set; } = null;

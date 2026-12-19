@@ -587,6 +587,31 @@ namespace Armada.Core.Database
         public IToolServerMethods ToolServers { get; protected set; } = null!;
 
         /// <summary>
+        /// The packages vessels publish and use (AG-8.16).
+        /// </summary>
+        public IFleetDependencyMethods FleetDependencies { get; protected set; } = null!;
+
+        /// <summary>
+        /// Propagations and their targets (AG-8.16).
+        /// </summary>
+        public IPropagationMethods Propagations { get; protected set; } = null!;
+
+        /// <summary>
+        /// Outward posts (AG-8.18).
+        /// </summary>
+        public IOutwardPostMethods OutwardPosts { get; protected set; } = null!;
+
+        /// <summary>
+        /// Releases that a workflow publishes (AG-8.20).
+        /// </summary>
+        public IReleaseWorkflowMethods ReleaseWorkflows { get; protected set; } = null!;
+
+        /// <summary>
+        /// The tools of each host (AG-8.17).
+        /// </summary>
+        public IHostToolchainMethods HostToolchains { get; protected set; } = null!;
+
+        /// <summary>
         /// The tool servers employees hold (AG-6.10).
         /// </summary>
         public IEmployeeToolGrantMethods EmployeeToolGrants { get; protected set; } = null!;

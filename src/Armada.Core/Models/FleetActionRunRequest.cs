@@ -47,6 +47,12 @@ namespace Armada.Core.Models
         public int? Concurrency { get; set; } = null;
 
         /// <summary>
+        /// The lineage each vessel's voyage runs in, by vessel id. Armada's own runs set it (AG-8.16); a request never carries it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public Dictionary<string, string> LineageIds { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>
         /// Optional per-run overrides.
         /// </summary>
         public FleetActionRunOverrides? Overrides { get; set; } = null;
