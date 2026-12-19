@@ -2,7 +2,7 @@
 
 Armada's clients ship in English and eight other languages. This page says who writes a sentence, who translates it, and
 how to check a screen. The catalog is `src/Armada.Core/Resources/i18n/armada.json`, and the dashboard, the mobile app, the
-VS Code extension and the TUI all read it. It lives in Armada.Core because it belongs to no single client and not to the
+VS Code extension, the TUI and the Harbor app all read it. It lives in Armada.Core because it belongs to no single client and not to the
 server. The Admiral embeds it and serves it at `/dashboard/i18n/armada.json`, and the proxy ships a copy. English text is its own key.
 
 ## Who writes the words
@@ -57,6 +57,7 @@ that builds them assigns plain text. Clients word a sentence with `serverWords` 
 | API error messages | A client words them by their error code |
 | Event and audit messages, logs | Records |
 | The CLI (`armada`) | It has no translations |
+| The Harbor app's Activity log and Copy Diagnostics | A log, and a report to paste into a bug |
 
 ## Add text to the TUI
 
@@ -76,6 +77,20 @@ grow for a translation when the line has room, but at 80 columns it may not, and
 What is not prose (product names, key names, example values, prompts an employee reads, names of stored records) is
 listed in `TuiTextAllowlist` with the reason. An entry that no longer matches anything fails too. The check reads tokens
 and not types, so it does not see a single lowercase word outside `T(...)`, or a text the server sends.
+
+## Add text to the Harbor app
+
+The Harbor app embeds the catalog and reads it with the TUI's `LocalizationService` (`Armada.Client.Localization`).
+`HarborText` translates the text a control shows when it is set (a label, a button, a tooltip, a placeholder, an
+accessible name, a window title, a tab, menu or tray text), so pass the English text as it is. Write a sentence with values
+as one `HarborText.T("Connected to {{server}}", "server", server)`, translate combo box items and text drawn on a chart
+with `HarborText.T(...)` yourself, and mark a control that shows data (a name, a path, output) with
+`HarborText.SetVerbatim`. Format numbers and dates with `HarborText.Number`, `HarborText.DateTimeText` or
+`HarborText.Culture`. The Language setting is `auto` (the system's language, as VS Code's `armada.language`) or a
+shipped code; `LocaleChoice` resolves it.
+
+`Harbor.TextCatalog` applies the TUI's rules to `src/Armada.Harbor` (sources and window markup); what may stay English
+(logs, the Activity log, the command line of `harbor secret`, product names) is in `HarborTextAllowlist` with the reason.
 
 ## Check a screen in the pseudo-locale
 

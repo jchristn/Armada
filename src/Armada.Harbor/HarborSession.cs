@@ -141,7 +141,7 @@ namespace Armada.Harbor
             if (!Settings.TrySave(out string? error))
             {
                 Settings.CopyFrom(previous);
-                errors.Add("Could not save " + HarborAppSettings.DefaultPath() + ": " + error);
+                errors.Add(HarborText.T("Could not save {{path}}: {{error}}", "path", HarborAppSettings.DefaultPath(), "error", error));
                 return false;
             }
 
@@ -164,7 +164,7 @@ namespace Armada.Harbor
             string locale = HarborText.Apply(Settings.Language);
             Person.AcceptLanguage = locale;
             NeedsYou.Localizer = HarborText.Localizer;
-            Window.ReportActivity(HarborText.T("Language: {{language}}", "language", LanguageName(locale)));
+            Window.ReportActivity("Language: " + LanguageName(locale));
         }
 
         /// <summary>

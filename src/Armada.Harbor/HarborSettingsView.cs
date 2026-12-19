@@ -131,8 +131,7 @@ namespace Armada.Harbor
             footer.Children.Add(_Message);
 
             Content = HarborUi.Page(
-                HarborUi.Note("These settings are for Harbor on this computer, stored in " + HarborAppSettings.DefaultPath()
-                    + ". Saving keeps the previous version and reconnects when a connection setting changed."),
+                HarborUi.Note(HarborText.T("These settings are for Harbor on this computer, stored in {{path}}. Saving keeps the previous version and reconnects when a connection setting changed.", "path", HarborAppSettings.DefaultPath())),
                 HarborUi.Card("This computer", identity, null),
                 HarborUi.Card("Connection to the Admiral", connection, null),
                 HarborUi.Card("Work", work, null),
@@ -293,7 +292,7 @@ namespace Armada.Harbor
             }
 
             Load(_Session.Settings);
-            SetMessage("Saved." + (wasLinked ? " The link reconnects if a link setting changed." : ""), false);
+            SetMessage(wasLinked ? HarborText.T("Saved. The link reconnects if a link setting changed.") : HarborText.T("Saved."), false);
         }
 
         private async Task PairAsync()
@@ -318,7 +317,7 @@ namespace Armada.Harbor
                 HarborPairing pairing = await _Session.Person.PairAsync(_Session.Settings.HarborId, _Session.Settings.Name).ConfigureAwait(true);
                 if (pairing.AccessKey == null)
                 {
-                    SetPairMessage("Not paired. " + pairing.Problem, true);
+                    SetPairMessage(HarborText.T("Not paired. {{problem}}", "problem", pairing.Problem), true);
                     return;
                 }
 
@@ -327,7 +326,7 @@ namespace Armada.Harbor
                 paired.Secret = String.Empty;
                 if (!_Session.ApplySettings(paired, out errors))
                 {
-                    SetPairMessage("Not paired. " + String.Join("\n", errors), true);
+                    SetPairMessage(HarborText.T("Not paired. {{problem}}", "problem", String.Join("\n", errors)), true);
                     return;
                 }
 
@@ -352,11 +351,10 @@ namespace Armada.Harbor
         {
             Window? owner = TopLevel.GetTopLevel(this) as Window;
             int running = _Session.Window.LiveJobIds().Count;
-            string work = running == 0 ? "" : running == 1 ? " One job is running on this computer; the Admiral loses sight of it." : " " + running + " jobs are running on this computer; the Admiral loses sight of them.";
-            if (!await HarborDialog.ConfirmAsync(owner, "Unpair this Harbor?",
-                "The Admiral revokes this Harbor's credential, and Harbor removes it from this computer and disconnects." + work
-                + " No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.",
-                "Unpair").ConfigureAwait(true)) return;
+            string message = running == 0
+                ? HarborText.T("The Admiral revokes this Harbor's credential, and Harbor removes it from this computer and disconnects. No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.")
+                : HarborText.T("The Admiral revokes this Harbor's credential, and Harbor removes it from this computer and disconnects. {count, plural, one {One job is running on this computer; the Admiral loses sight of it.} other {# jobs are running on this computer; the Admiral loses sight of them.}} No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.", "count", running);
+            if (!await HarborDialog.ConfirmAsync(owner, "Unpair this Harbor?", message, "Unpair").ConfigureAwait(true)) return;
 
             _Pair.IsEnabled = false;
             _Unpair.IsEnabled = false;
@@ -364,7 +362,7 @@ namespace Armada.Harbor
             {
                 if (!await HarborSignInDialog.EnsureAsync(owner, _Session.Person).ConfigureAwait(true))
                 {
-                    await UnpairHereAsync(owner, "Nobody signed in.").ConfigureAwait(true);
+                    await UnpairHereAsync(owner, HarborText.T("Nobody signed in.")).ConfigureAwait(true);
                     return;
                 }
 
@@ -383,8 +381,8 @@ namespace Armada.Harbor
         {
             // The Admiral may be gone for good; then its credential must still be removable from this computer.
             bool forget = await HarborDialog.ConfirmAsync(owner, "Remove the credential from this computer only?",
-                problem + " The Admiral still accepts the credential until you revoke it on the dashboard, in Settings > Access.", "Remove Here Only").ConfigureAwait(true);
-            if (!forget) SetPairMessage("Still paired. " + problem, true);
+                HarborText.T("{{problem}} The Admiral still accepts the credential until you revoke it on the dashboard, in Settings > Access.", "problem", problem), "Remove Here Only").ConfigureAwait(true);
+            if (!forget) SetPairMessage(HarborText.T("Still paired. {{problem}}", "problem", problem), true);
             else if (ForgetCredential()) SetPairMessage("Removed from this computer only. Revoke the credential on the dashboard, in Settings > Access.", true);
         }
 
@@ -396,7 +394,7 @@ namespace Armada.Harbor
             unpaired.Secret = String.Empty;
             if (!_Session.ApplySettings(unpaired, out List<string> errors))
             {
-                SetPairMessage("The credential is still on this computer. " + String.Join("\n", errors), true);
+                SetPairMessage(HarborText.T("The credential is still on this computer. {{problem}}", "problem", String.Join("\n", errors)), true);
                 return false;
             }
 
@@ -414,7 +412,7 @@ namespace Armada.Harbor
             HarborAppSettings? restored = HarborAppSettings.TryLoadFile(chosen.Path, out string? readError);
             if (restored == null)
             {
-                SetMessage("Could not read that version: " + readError, true);
+                SetMessage(HarborText.T("Could not read that version: {{error}}", "error", readError), true);
                 return;
             }
 
@@ -423,14 +421,15 @@ namespace Armada.Harbor
             List<string> problems = restored.Validate();
             if (problems.Count > 0)
             {
-                SetMessage("That version has problems, so it was not restored:\n" + String.Join("\n", problems), true);
+                SetMessage(HarborText.T("That version has problems, so it was not restored:\n{{problems}}", "problems", String.Join("\n", problems)), true);
                 return;
             }
 
             string when = HarborUi.LocalTime(chosen.TakenUtc);
             bool confirmed = await HarborDialog.ConfirmAsync(owner, "Restore this version?",
-                "Replace Harbor's settings with the version saved before " + when + "? Unsaved changes on this page are discarded, and the current version is kept so you can switch back."
-                + (_Session.Window.IsLinkRunning ? " Harbor reconnects if a connection setting changes." : ""),
+                _Session.Window.IsLinkRunning
+                    ? HarborText.T("Replace Harbor's settings with the version saved before {{when}}? Unsaved changes on this page are discarded, and the current version is kept so you can switch back. Harbor reconnects if a connection setting changes.", "when", when)
+                    : HarborText.T("Replace Harbor's settings with the version saved before {{when}}? Unsaved changes on this page are discarded, and the current version is kept so you can switch back.", "when", when),
                 "Restore").ConfigureAwait(true);
             if (!confirmed) return;
 
@@ -442,7 +441,7 @@ namespace Armada.Harbor
             }
 
             Load(_Session.Settings);
-            SetMessage("Restored the version saved before " + when + ".", false);
+            SetMessage(HarborText.T("Restored the version saved before {{when}}.", "when", when), false);
         }
 
         private void ReloadFromFile()
@@ -450,26 +449,26 @@ namespace Armada.Harbor
             HarborAppSettings? fromFile = HarborAppSettings.TryLoadFile(HarborAppSettings.DefaultPath(), out string? readError);
             if (fromFile == null)
             {
-                SetMessage("The settings file could not be read; nothing was applied: " + readError, true);
+                SetMessage(HarborText.T("The settings file could not be read; nothing was applied: {{error}}", "error", readError), true);
                 return;
             }
 
             fromFile.HarborId = String.IsNullOrWhiteSpace(fromFile.HarborId) ? _Session.Settings.HarborId : fromFile.HarborId;
             if (!_Session.ApplySettings(fromFile, out List<string> errors))
             {
-                SetMessage("The settings file has problems; nothing was applied:\n" + String.Join("\n", errors), true);
+                SetMessage(HarborText.T("The settings file has problems; nothing was applied:\n{{problems}}", "problems", String.Join("\n", errors)), true);
                 return;
             }
 
             Load(_Session.Settings);
-            SetMessage("Reloaded from " + HarborAppSettings.DefaultPath() + ".", false);
+            SetMessage(HarborText.T("Reloaded from {{path}}.", "path", HarborAppSettings.DefaultPath()), false);
         }
 
         private void OpenFile()
         {
             SettingsFileStore.WriteIfMissing(HarborAppSettings.DefaultPath(), _Session.Settings.Save);
             if (!PlatformShell.OpenInTextEditor(HarborAppSettings.DefaultPath(), out string? error))
-                SetMessage("Could not open the file: " + error, true);
+                SetMessage(HarborText.T("Could not open the file: {{error}}", "error", error), true);
             else
                 SetMessage("Opened in your editor. Click Reload from File after saving it there.", false);
         }
@@ -478,7 +477,7 @@ namespace Armada.Harbor
         {
             SettingsFileStore.WriteIfMissing(HarborAppSettings.DefaultPath(), _Session.Settings.Save);
             if (!PlatformShell.Reveal(HarborAppSettings.DefaultPath(), out string? error))
-                SetMessage("Could not show the file: " + error, true);
+                SetMessage(HarborText.T("Could not show the file: {{error}}", "error", error), true);
         }
 
         private void SetPairMessage(string? text, bool isError)

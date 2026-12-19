@@ -162,7 +162,7 @@ namespace Armada.Harbor
                 }
                 catch (ArmadaApiException ex)
                 {
-                    return "Could not look up the tenants of this email: " + HarborUi.ApiErrorDetail(ex);
+                    return HarborText.T("Could not look up the tenants of this email: {{error}}", "error", HarborUi.ApiErrorDetail(ex));
                 }
 
                 _LookedUp = email;

@@ -396,14 +396,14 @@ namespace Armada.Harbor
         }
 
         /// <summary>
-        /// Local time text for a UTC time.
+        /// Local time text for a UTC time, in the app's language (date and time with seconds).
         /// </summary>
         /// <param name="utc">Time.</param>
         /// <returns>Text, or "-" for an unset time.</returns>
         public static string LocalTime(DateTime utc)
         {
             if (utc == DateTime.MinValue) return "-";
-            return utc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.CurrentCulture);
+            return utc.ToLocalTime().ToString("G", HarborText.Culture);
         }
 
         #endregion

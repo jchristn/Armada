@@ -30,16 +30,16 @@ namespace Armada.Harbor
         {
             get
             {
-                if (_Window == null || _Settings == null) return "Starting...";
+                if (_Window == null || _Settings == null) return HarborText.T("Starting...");
                 string server = DescribeServer(_Settings.ServerLinkUrl);
                 switch (_Window.LinkState)
                 {
-                    case HarborLinkStateEnum.Connected: return "Connected to " + server;
-                    case HarborLinkStateEnum.Connecting: return "Connecting to " + server + "...";
-                    case HarborLinkStateEnum.Disconnected: return "Disconnected from " + server + " (retrying)";
-                    case HarborLinkStateEnum.Error: return "Cannot reach " + server + " (retrying)";
+                    case HarborLinkStateEnum.Connected: return HarborText.T("Connected to {{server}}", "server", server);
+                    case HarborLinkStateEnum.Connecting: return HarborText.T("Connecting to {{server}}...", "server", server);
+                    case HarborLinkStateEnum.Disconnected: return HarborText.T("Disconnected from {{server}} (retrying)", "server", server);
+                    case HarborLinkStateEnum.Error: return HarborText.T("Cannot reach {{server}} (retrying)", "server", server);
                     case HarborLinkStateEnum.Refused: return Armada.Core.Harbor.HarborRefusalText.Tray(server, _Window.RefusalReason);
-                    default: return "Not connected";
+                    default: return HarborText.T("Not connected");
                 }
             }
         }
@@ -57,9 +57,9 @@ namespace Armada.Harbor
         {
             get
             {
-                if (_Session == null || !_Session.Person.IsSignedIn) return "Sign In to See Needs You...";
+                if (_Session == null || !_Session.Person.IsSignedIn) return HarborText.T("Sign In to See Needs You...");
                 int? count = _Session.NeedsYou.Count;
-                return !count.HasValue ? "Needs You" : count.Value == 0 ? "Needs You: nothing waits" : "Needs You: " + count.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                return !count.HasValue ? HarborText.T("Needs You") : count.Value == 0 ? HarborText.T("Needs You: nothing waits") : HarborText.T("Needs You: {{count}}", "count", HarborText.Number(count.Value));
             }
         }
 
@@ -256,7 +256,7 @@ namespace Armada.Harbor
             switch (command)
             {
                 case HarborMenuCommandEnum.CopyMcpUrl:
-                    return "The Admiral sends its MCP URL when the link connects.";
+                    return HarborText.T("The Admiral sends its MCP URL when the link connects.");
                 default:
                     return null;
             }
@@ -310,26 +310,26 @@ namespace Armada.Harbor
                     break;
                 case HarborMenuCommandEnum.OpenHarborFolder:
                     Directory.CreateDirectory(HarborAppSettings.SettingsDirectory());
-                    Report(PlatformShell.Open(HarborAppSettings.SettingsDirectory(), out string? harborError), "open the Harbor folder", harborError);
+                    Report(PlatformShell.Open(HarborAppSettings.SettingsDirectory(), out string? harborError), "Could not open the Harbor folder: {{error}}", harborError);
                     break;
                 case HarborMenuCommandEnum.OpenDashboard:
                     if (_Settings == null || String.IsNullOrEmpty(_Settings.DashboardUrl)) break;
-                    Report(PlatformShell.Open(_Settings.DashboardUrl, out string? dashboardError), "open the dashboard", dashboardError);
+                    Report(PlatformShell.Open(_Settings.DashboardUrl, out string? dashboardError), "Could not open the dashboard: {{error}}", dashboardError);
                     break;
                 case HarborMenuCommandEnum.NeedsYou:
                     _ = OpenNeedsYouAsync();
                     break;
                 case HarborMenuCommandEnum.Documentation:
-                    Report(PlatformShell.Open(HarborLinks.Documentation, out string? docsError), "open the documentation", docsError);
+                    Report(PlatformShell.Open(HarborLinks.Documentation, out string? docsError), "Could not open the documentation: {{error}}", docsError);
                     break;
                 case HarborMenuCommandEnum.Changelog:
-                    Report(PlatformShell.Open(HarborLinks.Changelog, out string? changelogError), "open the changelog", changelogError);
+                    Report(PlatformShell.Open(HarborLinks.Changelog, out string? changelogError), "Could not open the changelog: {{error}}", changelogError);
                     break;
                 case HarborMenuCommandEnum.ReportIssue:
-                    Report(PlatformShell.Open(HarborLinks.ReportIssue, out string? issueError), "open the issue tracker", issueError);
+                    Report(PlatformShell.Open(HarborLinks.ReportIssue, out string? issueError), "Could not open the issue tracker: {{error}}", issueError);
                     break;
                 case HarborMenuCommandEnum.Community:
-                    Report(PlatformShell.Open(HarborLinks.Discord, out string? discordError), "open the Discord server", discordError);
+                    Report(PlatformShell.Open(HarborLinks.Discord, out string? discordError), "Could not open the Discord server: {{error}}", discordError);
                     break;
                 case HarborMenuCommandEnum.CopyDiagnostics:
                     _ = CopyAsync(BuildDiagnostics(), "Diagnostics");
@@ -417,8 +417,8 @@ namespace Armada.Harbor
 
         private void OpenPage(string? url)
         {
-            if (url == null) Report(false, "open the dashboard", "the dashboard address in Settings is not an http or https address");
-            else Report(PlatformShell.Open(url, out string? error), "open the dashboard", error);
+            if (url == null) Report(false, "Could not open the dashboard: {{error}}", HarborText.T("the dashboard address in Settings is not an http or https address"));
+            else Report(PlatformShell.Open(url, out string? error), "Could not open the dashboard: {{error}}", error);
         }
 
         private void AttachWindowMenu(Window window)
@@ -447,7 +447,7 @@ namespace Armada.Harbor
             edited.Appearance = appearance;
             if (!_Session.ApplySettings(edited, out List<string> errors))
             {
-                Report(false, "change the color scheme", String.Join("; ", errors));
+                Report(false, "Could not change the color scheme: {{error}}", String.Join("; ", errors));
             }
         }
 
@@ -507,7 +507,10 @@ namespace Armada.Harbor
                     _TrayIcon.Icon = TrayCountIcon.Draw(TrayIconAsset(), count) ?? _TrayIcon.Icon;
                 }
 
-                _TrayIcon.ToolTipText = "Armada Harbor - " + StatusLine.TrimEnd('.') + (count > 0 ? ". Needs You: " + count.ToString(System.Globalization.CultureInfo.InvariantCulture) : "") + (String.IsNullOrEmpty(warning) ? "" : ". Warning: " + warning);
+                List<string> parts = new List<string> { StatusLine.TrimEnd('.') };
+                if (count > 0) parts.Add(HarborText.T("Needs You: {{count}}", "count", HarborText.Number(count)));
+                if (!String.IsNullOrEmpty(warning)) parts.Add(HarborText.T("Warning: {{warning}}", "warning", warning));
+                _TrayIcon.ToolTipText = HarborText.T("Armada Harbor - {{status}}", "status", String.Join(". ", parts));
             }
         }
 
@@ -668,7 +671,7 @@ namespace Armada.Harbor
             IClipboard? clipboard = (ActiveWindow() ?? _Window)?.Clipboard;
             if (clipboard == null)
             {
-                Report(false, "copy the " + what, "no clipboard is available");
+                ShowFailure(HarborText.T("Could not copy the {{what}}: {{error}}", "what", HarborText.T(what), "error", HarborText.T("no clipboard is available")));
                 return;
             }
 
@@ -679,14 +682,19 @@ namespace Armada.Harbor
             }
             catch (Exception ex)
             {
-                Report(false, "copy the " + what, ex.Message);
+                ShowFailure(HarborText.T("Could not copy the {{what}}: {{error}}", "what", HarborText.T(what), "error", ex.Message));
             }
         }
 
-        private void Report(bool succeeded, string action, string? error)
+        // The sentence is English with an {{error}} placeholder; it is translated here.
+        private void Report(bool succeeded, string sentence, string? error)
         {
             if (succeeded) return;
-            string message = "Could not " + action + ": " + (error ?? "unknown error");
+            ShowFailure(HarborText.T(sentence, "error", error ?? HarborText.T("unknown error")));
+        }
+
+        private void ShowFailure(string message)
+        {
             _Window?.ReportActivity(message);
             // Seen even when the command came from the tray with every window closed.
             _ = HarborDialog.ShowMessageAsync(ActiveWindow(), "Armada Harbor", message);

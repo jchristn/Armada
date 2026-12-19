@@ -210,7 +210,7 @@ namespace Armada.Harbor
             }
             catch (Exception ex) when (ex is InvalidOperationException || ex is System.Runtime.InteropServices.ExternalException || ex is NotSupportedException)
             {
-                ToolTip.SetTip(_Button, "Could not copy " + _Label + ": " + ex.Message);
+                ToolTip.SetTip(_Button, HarborText.T("Could not copy {{what}}: {{error}}", "what", HarborText.T(_Label), "error", ex.Message));
                 return false;
             }
 
@@ -228,7 +228,7 @@ namespace Armada.Harbor
         {
             _Icon.Data = _CopyGeometry;
             BindIconBrush("HarborSecondaryTextBrush");
-            string tip = "Copy " + _Label;
+            string tip = HarborText.T("Copy {{what}}", "what", HarborText.T(_Label));
             ToolTip.SetTip(_Button, tip);
             AutomationProperties.SetName(_Button, tip);
         }

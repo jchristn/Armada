@@ -17,6 +17,10 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public static readonly IReadOnlyDictionary<string, string> Files = new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            { "HarborDiagnostics.cs", "Copy Diagnostics text for a bug report, kept in English" },
+            { "HarborSecretCommand.cs", "the --set-secret command line, which writes to a terminal; the CLI has no translations" },
+            { "HarborUiRecovery.cs", "log lines and a shell script" },
+            { "Program.cs", "console output and errors written before the window exists, and command-line usage" }
         };
 
         /// <summary>
@@ -24,6 +28,7 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public static readonly IReadOnlyDictionary<string, string> Members = new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            { "HarborText.cs#VerbatimProperty", "name of an attached property" }
         };
 
         /// <summary>
@@ -32,7 +37,10 @@ namespace Test.Shared.Infrastructure
         public static readonly IReadOnlyDictionary<string, string> Texts = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             { "Armada Harbor", "product name" },
-            { "Armada", "product name" }
+            { "Cascadia Code, SF Mono, Menlo, Consolas, monospace", "font names" },
+            { "Menlo, Consolas, monospace", "font names" },
+            { "Wed 00:00", "sample that measures the width of a time label" },
+            { "msn_... or cpt_...", "example value (ID prefixes)" }
         };
 
         /// <summary>
@@ -40,7 +48,16 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public static readonly IReadOnlyDictionary<string, string> Calls = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            { "*Exception", "a programming error, which the log keeps in English" }
+            { "*Exception", "a programming error, which the log keeps in English" },
+            { "AppendInfo", "the Activity log, kept in English like other logs" },
+            { "DesktopUnavailableReason", "name of the host passed to a check, not shown" },
+            { "Info", "a log line, kept in English" },
+            { "LogInfo", "the Harbor log file, kept in English" },
+            { "OpenTerminal", "name of the host passed to the terminal launcher" },
+            { "ReportActivity", "the Activity log, a log kept in English" },
+            { "Warn", "a log line, kept in English" },
+            { "new ColumnDefinitions", "grid column sizes" },
+            { "{StorageLocation", "storage category names the Admiral reads" }
         };
 
         #endregion

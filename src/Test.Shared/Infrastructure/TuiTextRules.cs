@@ -114,7 +114,7 @@ namespace Test.Shared.Infrastructure
             string text = _Keys.Replace(_Hole.Replace(literal.Text, " "), " ").Trim();
             if (!_Letters.IsMatch(text)) return false;
             // T("Saved {{name}}", "name", value): a name of a value.
-            if (translated && literal.Argument >= 2 && _Translate.Contains(literal.Calls[0]) && text.All(Char.IsLetterOrDigit) && Char.IsLower(text[0])) return false;
+            if (translated && literal.Argument >= 1 && _Translate.Contains(literal.Calls[0]) && text.All(Char.IsLetterOrDigit) && Char.IsLower(text[0])) return false;
             if (translated || _Sentence.IsMatch(text)) return true;
             return _Word.IsMatch(text) && text.IndexOfAny(new[] { '_', '/', '<', '>', '\\', '=', '`' }) < 0;
         }

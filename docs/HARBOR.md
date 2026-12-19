@@ -203,6 +203,18 @@ connection too, with the Harbor's version and the link status at the top, so not
 | **Help** | Armada Documentation, Changelog, Report an Issue..., Join the Discord Server, Copy Diagnostics (versions, paths, link state, recent activity; credentials are reported only as configured or not), and About on Windows and Linux |
 | Tray | Armada Harbor and its version (for example Armada Harbor 2.0.0), link status, a **Warning:** item while a login Armada uses on this computer is signed out (it opens the Logins tab; the tray icon's tooltip repeats the warning), Open Armada Harbor, Status, Logs, Connect, Disconnect, Reconnect, **Needs You** with its count (or **Sign In to See Needs You...**), Open Dashboard, Copy MCP URL, Settings..., a **Help** submenu (Armada Documentation, Changelog, Report an Issue..., Join the Discord Server, Open Harbor Folder, Copy Diagnostics), About Armada Harbor, Quit Armada Harbor |
 
+### Language
+
+The Harbor app speaks the languages of the other clients (English, Spanish, Mandarin in Simplified and Traditional
+characters, Cantonese, Japanese, German, French and Italian), from the same catalog
+(`src/Armada.Core/Resources/i18n/armada.json`). Choose it under **Settings > General > Appearance > Language**:
+**Follow the system** (the default, saved as `"Language": "auto"` in `~/.armada-harbor/settings.json`) uses the
+operating system's language when Armada ships it and English otherwise; any other choice is saved as its code, such as
+`"de"`. **Save** applies it at once, without a restart: the open windows, the menus and the tray change language, and
+numbers and dates follow it. Harbor sends the language to the Admiral (`Accept-Language`, and the language of a first
+sign-in), and the Needs You notices are worded in it. Names, paths, IDs, captain output, the Activity log and the log
+files stay as written, in English for logs.
+
 ### Desktop notifications
 
 From 2.0.0 Harbor tells the person signed in to it what waits for them. Choose **Sign In to See Needs You...** in the tray

@@ -100,6 +100,7 @@ namespace Armada.Harbor
         // The link loop itself; shared with a headless start, which runs the same host without this window.
         private readonly HarborLinkHost _Host;
         private string? _LastRuntimeSummary = null;
+        private List<HarborCapability>? _LastRuntimes = null;
         private const string _UpdateHelpUrl = "https://github.com/jchristn/armada/blob/main/docs/HARBOR.md#installing-and-running-the-harbor-app";
         private readonly DispatcherTimer _JobsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         // Entries logged from any thread wait here; the UI thread takes them in batches (DrainActivity).
@@ -129,7 +130,7 @@ namespace Armada.Harbor
             InitializeComponent();
             string version = HarborDiagnostics.Version();
             VersionText.Text = "v" + version;
-            Title = "Armada Harbor " + version;
+            Title = HarborText.T("Armada Harbor {{version}}", "version", version);
 
             _Logging = CreateLogging();
             _Host = new HarborLinkHost(_Settings, _Logging, _JobState, _LinkStatistics, _LogClassifier);
@@ -148,6 +149,8 @@ namespace Armada.Harbor
             RefreshSettingsDisplay();
             UpdateConnectButton();
             SetLinkState(HarborLinkStateEnum.Idle);
+            // Text written with values is worded again in a newly chosen language; plain labels follow by themselves.
+            HarborText.Changed += (sender, args) => OnLanguageChanged();
 
             Closing += OnWindowClosing;
             Opened += OnWindowOpened;
@@ -243,9 +246,9 @@ namespace Armada.Harbor
         /// </summary>
         public void RefreshSettingsDisplay()
         {
-            MachineText.Text = "This computer: " + _Settings.Name;
-            ToolTip.SetTip(MachineText, "Harbor " + _Settings.Name + " (" + _Settings.HarborId + ")");
-            ServerText.Text = "Admiral at " + DescribeServer(_Settings.ServerLinkUrl);
+            MachineText.Text = HarborText.T("This computer: {{name}}", "name", _Settings.Name);
+            ToolTip.SetTip(MachineText, HarborText.T("Harbor {{name}} ({{id}})", "name", _Settings.Name, "id", _Settings.HarborId));
+            ServerText.Text = HarborText.T("Admiral at {{server}}", "server", DescribeServer(_Settings.ServerLinkUrl));
             ToolTip.SetTip(ServerText, _Settings.ServerLinkUrl);
         }
 
@@ -334,7 +337,7 @@ namespace Armada.Harbor
         {
             List<HarborJobInfo> jobs = LiveJobs();
             JobsList.Update(jobs, DateTime.UtcNow, _Settings.DashboardUrl, AllWorkHeld);
-            JobsCountText.Text = jobs.Count + " of " + _Settings.MaxConcurrentJobs + " slots in use";
+            JobsCountText.Text = HarborText.T("{{count}} of {{max}} slots in use", "count", HarborText.Number(jobs.Count), "max", HarborText.Number(_Settings.MaxConcurrentJobs));
         }
 
         private void StartConnecting(bool automatic)
@@ -346,7 +349,7 @@ namespace Armada.Harbor
             // The link loop prepares its job runner before it reports Connecting; show Connecting from the click so the
             // header never reads Disconnected beside a Disconnect button.
             SetLinkState(HarborLinkStateEnum.Connecting);
-            SetDetail("Reaching the Admiral at " + _Settings.ServerLinkUrl + "...");
+            SetDetail(HarborText.T("Reaching the Admiral at {{url}}...", "url", _Settings.ServerLinkUrl));
             _ = RunLoopAsync(_RunCts.Token);
             RaiseStateChanged();
         }
@@ -365,7 +368,7 @@ namespace Armada.Harbor
 
         private void OpenJobLink(string link)
         {
-            if (!PlatformShell.Open(link, out string? error)) SetDetail("Could not open the dashboard: " + (error ?? "unknown error"));
+            if (!PlatformShell.Open(link, out string? error)) SetDetail(HarborText.T("Could not open the dashboard: {{error}}", "error", error ?? HarborText.T("unknown error")));
         }
 
         private void OnOpenDashboardClick(object? sender, RoutedEventArgs e)
@@ -376,7 +379,7 @@ namespace Armada.Harbor
             }
             catch (Exception ex)
             {
-                SetDetail("Could not open the dashboard: " + ex.Message);
+                SetDetail(HarborText.T("Could not open the dashboard: {{error}}", "error", ex.Message));
             }
         }
 
@@ -463,13 +466,14 @@ namespace Armada.Harbor
             return HarborLinkRun.RunAsync(_Host.RunAsync, ex =>
             {
                 StopConnecting();
-                SetDetail("Could not start the link to the Admiral: " + ex.Message);
+                SetDetail(HarborText.T("Could not start the link to the Admiral: {{error}}", "error", ex.Message));
                 AppendInfo("The link could not start: " + ex.Message, HarborLogCategoryEnum.Link, HarborLogOutcomeEnum.Failed);
             }, token);
         }
 
         private void ShowRuntimes(List<HarborCapability> runtimes)
         {
+            _LastRuntimes = runtimes;
             List<string> available = new List<string>();
             List<string> missing = new List<string>();
             List<string> details = new List<string>();
@@ -479,13 +483,14 @@ namespace Armada.Harbor
                 if (command == null) continue;
                 string name = Armada.Runtimes.Logins.RuntimeLoginLocalInventory.RuntimeNameOf(runtime.Name);
                 if (runtime.Available) available.Add(name);
-                else missing.Add(name + " (" + command + ")");
-                details.Add(name + ": " + (runtime.Detail ?? (runtime.Available ? "found" : "not found")));
+                else missing.Add(HarborText.T("{{name}} ({{command}})", "name", name, "command", command));
+                details.Add(HarborText.T("{{name}}: {{detail}}", "name", name, "detail", runtime.Detail ?? (runtime.Available ? HarborText.T("found") : HarborText.T("not found"))));
             }
 
-            string summary = "Agents this computer can run: " + (available.Count > 0 ? String.Join(", ", available) : "none") + "."
-                + (missing.Count > 0 ? " Not found on PATH: " + String.Join(", ", missing) + "." : "");
-            string tip = String.Join(Environment.NewLine, details) + Environment.NewLine + "PATH: " + (Environment.GetEnvironmentVariable("PATH") ?? String.Empty);
+            string summary = HarborText.T("Agents this computer can run: {{agents}}.", "agents", available.Count > 0 ? String.Join(", ", available) : HarborText.T("none"));
+            if (missing.Count > 0) summary = HarborText.T("{{summary}} Not found on PATH: {{missing}}.", "summary", summary, "missing", String.Join(", ", missing));
+            details.Add(HarborText.T("PATH: {{path}}", "path", Environment.GetEnvironmentVariable("PATH") ?? String.Empty));
+            string tip = String.Join(Environment.NewLine, details);
             if (!String.Equals(summary, _LastRuntimeSummary, StringComparison.Ordinal))
             {
                 _LastRuntimeSummary = summary;
@@ -516,7 +521,7 @@ namespace Armada.Harbor
         private void ShowDiscoveredContexts()
         {
             List<string> lines = HarborDiscoveredContextLog.Describe(_Host.DiscoveredContexts.Snapshot());
-            string text = lines.Count > 0 ? "Local model context windows: " + String.Join("; ", lines) : String.Empty;
+            string text = lines.Count > 0 ? HarborText.T("Local model context windows: {{windows}}", "windows", String.Join("; ", lines)) : String.Empty;
             Dispatcher.UIThread.Post(() =>
             {
                 ContextsText.Text = text;
@@ -605,6 +610,15 @@ namespace Armada.Harbor
             }
 
             return logging;
+        }
+
+        private void OnLanguageChanged()
+        {
+            RefreshSettingsDisplay();
+            UpdateConnectButton();
+            RefreshJobs();
+            if (_LastRuntimes != null) ShowRuntimes(_LastRuntimes);
+            ShowDiscoveredContexts();
         }
 
         private void SetLinkState(HarborLinkStateEnum state)

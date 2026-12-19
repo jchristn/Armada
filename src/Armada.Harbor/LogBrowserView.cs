@@ -40,7 +40,7 @@ namespace Armada.Harbor
         private readonly TextBlock _FileInfo = new TextBlock { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly CopyableIdText _FileId = new CopyableIdText(null, "ID") { HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
         private readonly CheckBox _Follow = new CheckBox { Content = "Follow", IsChecked = true };
-        private readonly ComboBox _Severity = new ComboBox { ItemsSource = new string[] { "All levels", "Info and up", "Warn and up", "Error and up" }, SelectedIndex = 0, MinWidth = 130 };
+        private readonly ComboBox _Severity = new ComboBox { SelectedIndex = 0, MinWidth = 130 };
         private readonly TextBox _Find = new TextBox { PlaceholderText = "Find", MinWidth = 160 };
         private readonly TextBox _Viewer;
         private readonly DispatcherTimer _FollowTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -66,6 +66,10 @@ namespace Armada.Harbor
         {
             _Session = session ?? throw new ArgumentNullException(nameof(session));
 
+            HarborText.SetVerbatim(_FileTitle, true);
+            HarborText.SetVerbatim(_FileInfo, true);
+            HarborText.SetVerbatim(_ListNote, true);
+            FillSeverities();
             RefreshSources();
             _Category.SelectionChanged += (sender, args) =>
             {
@@ -91,7 +95,13 @@ namespace Armada.Harbor
                 if (entry == null) return item;
                 // A mission's or captain's own log shows its ID (copyable); other files show their name.
                 if (!String.IsNullOrEmpty(entry.EntityId)) item.Children.Add(new CopyableIdText(entry.EntityId, IdLabel(entry.EntityId)) { HorizontalAlignment = HorizontalAlignment.Left });
-                else item.Children.Add(new TextBlock { Text = entry.Name, TextTrimming = TextTrimming.CharacterEllipsis });
+                else
+                {
+                    TextBlock name = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
+                    HarborText.SetVerbatim(name, true);
+                    name.Text = entry.Name;
+                    item.Children.Add(name);
+                }
                 item.Children.Add(HarborUi.Secondary(new TextBlock
                 {
                     Text = DirectoryUsage.FormatBytes(entry.SizeBytes) + "  -  " + HarborUi.LocalTime(entry.LastWriteUtc),
@@ -217,7 +227,9 @@ namespace Armada.Harbor
                 _Session.Changed -= OnSessionChanged;
                 _FollowTimer.Stop();
             };
-            ShowNothing("Select a log on the left.");
+            ShowNothing(HarborText.T("Select a log on the left."));
+            AttachedToVisualTree += (sender, args) => HarborText.Changed += OnLanguageChanged;
+            DetachedFromVisualTree += (sender, args) => HarborText.Changed -= OnLanguageChanged;
         }
 
         #endregion
@@ -255,6 +267,21 @@ namespace Armada.Harbor
         #endregion
 
         #region Private-Methods
+
+        // Combo box items are drawn by a template, so they are translated here.
+        private void FillSeverities()
+        {
+            int selected = Math.Max(0, _Severity.SelectedIndex);
+            _Severity.ItemsSource = new string[] { HarborText.T("All levels"), HarborText.T("Info and up"), HarborText.T("Warn and up"), HarborText.T("Error and up") };
+            _Severity.SelectedIndex = selected;
+        }
+
+        private void OnLanguageChanged(object? sender, EventArgs e)
+        {
+            FillSeverities();
+            if (_CurrentPath == null) ShowNothing(HarborText.T("Select a log on the left."));
+            RefreshList();
+        }
 
         private void OnSessionChanged(object? sender, EventArgs e)
         {
@@ -294,14 +321,14 @@ namespace Armada.Harbor
             }
 
             List<LogFileEntry> entries = LogSourceCatalog.List(source, _HarborLogs, admiral, _NameFilter.Text, _ListLimit);
-            _ListNote.Text = source.Directory + (entries.Count >= _ListLimit ? "  (newest " + _ListLimit + "; filter to narrow)" : "");
-            if (source.Kind == LogSourceEnum.HarborJobs && entries.Count == 0)
-                _ListNote.Text += "\nNo jobs have run on this computer yet.";
-            else if (entries.Count == 0)
-                _ListNote.Text += "\nNo files.";
-
-            if (admiral != null && !admiral.IsLocal)
-                _ListNote.Text += "\nThe Admiral's own logs are on its machine; open them from the dashboard.";
+            List<string> note = new List<string>
+            {
+                entries.Count >= _ListLimit ? HarborText.T("{{folder}}  (newest {{count}}; filter to narrow)", "folder", source.Directory, "count", HarborText.Number(_ListLimit)) : source.Directory
+            };
+            if (source.Kind == LogSourceEnum.HarborJobs && entries.Count == 0) note.Add(HarborText.T("No jobs have run on this computer yet."));
+            else if (entries.Count == 0) note.Add(HarborText.T("No files."));
+            if (admiral != null && !admiral.IsLocal) note.Add(HarborText.T("The Admiral's own logs are on its machine; open them from the dashboard."));
+            _ListNote.Text = String.Join("\n", note);
 
             string? selected = (_Files.SelectedItem as LogFileEntry)?.Path;
             _Files.ItemsSource = entries;
@@ -343,9 +370,9 @@ namespace Armada.Harbor
 
             if (path == null)
             {
-                ShowNothing("No log found for " + id + "." + (admiral != null && !admiral.IsLocal
-                    ? " Only missions run on this computer have a log here; the Admiral's logs are on its machine."
-                    : ""));
+                ShowNothing(admiral != null && !admiral.IsLocal
+                    ? HarborText.T("No log found for {{id}}. Only missions run on this computer have a log here; the Admiral's logs are on its machine.", "id", id)
+                    : HarborText.T("No log found for {{id}}.", "id", id));
                 return;
             }
 
@@ -364,7 +391,7 @@ namespace Armada.Harbor
             _Partial = String.Empty;
             _FileTitle.Text = Path.GetFileName(path);
             _FileInfo.Text = path;
-            _Viewer.Text = "Loading...";
+            _Viewer.Text = HarborText.T("Loading...");
             _ = LoadAsync(path);
         }
 
@@ -380,7 +407,7 @@ namespace Armada.Harbor
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                if (String.Equals(path, _CurrentPath, StringComparison.Ordinal)) ShowNothing("Could not read " + path + ": " + ex.Message);
+                if (String.Equals(path, _CurrentPath, StringComparison.Ordinal)) ShowNothing(HarborText.T("Could not read {{path}}: {{error}}", "path", path, "error", ex.Message));
             }
             finally
             {
@@ -418,7 +445,7 @@ namespace Armada.Harbor
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                _FileInfo.Text = path + "  (read failed: " + ex.Message + ")";
+                _FileInfo.Text = HarborText.T("{{path}}  (read failed: {{error}})", "path", path, "error", ex.Message);
             }
             finally
             {
@@ -444,8 +471,8 @@ namespace Armada.Harbor
 
             _Partial = result.PartialLine;
             _Offset = result.EndOffset;
-            _FileInfo.Text = (_CurrentPath ?? "") + "  -  " + DirectoryUsage.FormatBytes(result.FileLength)
-                + (_StartedMidFile ? "  -  showing the end" : "");
+            string info = (_CurrentPath ?? "") + "  -  " + DirectoryUsage.FormatBytes(result.FileLength);
+            _FileInfo.Text = _StartedMidFile ? HarborText.T("{{file}}  -  showing the end", "file", info) : info;
             Render(replace);
         }
 
@@ -460,7 +487,7 @@ namespace Armada.Harbor
 
             string text = String.Join("\n", visible);
             if (_Partial.Length > 0) text += (text.Length > 0 ? "\n" : "") + _Partial;
-            if (text.Length == 0) text = minimum > 0 && _Lines.Count > 0 ? "(no lines at this level)" : "(empty)";
+            if (text.Length == 0) text = minimum > 0 && _Lines.Count > 0 ? HarborText.T("(no lines at this level)") : HarborText.T("(empty)");
             _Viewer.Text = text;
             if (atEnd || (_Follow.IsChecked == true))
             {
@@ -479,7 +506,7 @@ namespace Armada.Harbor
             _CurrentPath = null;
             _Lines.Clear();
             _Partial = String.Empty;
-            _FileTitle.Text = "No log selected";
+            _FileTitle.Text = HarborText.T("No log selected");
             _FileId.IsVisible = false;
             _FileInfo.Text = String.Empty;
             _Viewer.Text = message;
@@ -512,7 +539,7 @@ namespace Armada.Harbor
             if (index < 0) index = haystack.IndexOf(needle, StringComparison.OrdinalIgnoreCase);
             if (index < 0)
             {
-                _FileInfo.Text = "\"" + needle + "\" not found.";
+                _FileInfo.Text = HarborText.T("\"{{text}}\" not found.", "text", needle);
                 return;
             }
 
@@ -533,13 +560,13 @@ namespace Armada.Harbor
         private void OpenExternally()
         {
             if (_CurrentPath == null) return;
-            if (!PlatformShell.Open(_CurrentPath, out string? error)) _FileInfo.Text = "Could not open: " + error;
+            if (!PlatformShell.Open(_CurrentPath, out string? error)) _FileInfo.Text = HarborText.T("Could not open: {{error}}", "error", error);
         }
 
         private void RevealCurrent()
         {
             if (_CurrentPath == null) return;
-            if (!PlatformShell.Reveal(_CurrentPath, out string? error)) _FileInfo.Text = "Could not show: " + error;
+            if (!PlatformShell.Reveal(_CurrentPath, out string? error)) _FileInfo.Text = HarborText.T("Could not show: {{error}}", "error", error);
         }
 
         private void OpenCategoryFolder()
@@ -547,7 +574,7 @@ namespace Armada.Harbor
             if (_Category.SelectedItem is not LogSource source) return;
             if (source.Kind != LogSourceEnum.Admiral) Directory.CreateDirectory(source.Directory);
             if (!Directory.Exists(source.Directory)) return;
-            if (!PlatformShell.Open(source.Directory, out string? error)) _ListNote.Text = "Could not open: " + error;
+            if (!PlatformShell.Open(source.Directory, out string? error)) _ListNote.Text = HarborText.T("Could not open: {{error}}", "error", error);
         }
 
         #endregion
