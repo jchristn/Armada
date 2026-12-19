@@ -173,7 +173,9 @@ theirs, in dependency order. They run in batches no wider than the fan-out width
 - **An update is not a release.** It changes the dependency and opens the change for review. A dependent ships only when a person
   approved that vessel, at that version, after the update started and for this work. An earlier approval does not count, and a run of an
   update cannot mark a release shipped.
-- **It cannot come back.** A release in the chain never updates a repository that was released earlier in the same chain.
+- **It cannot come back.** A release in the chain never updates a repository that was released earlier in the same chain. A
+  release links the missions whose commits landed since the last one, so it stays in the chain of an update it ships, also when
+  a person starts it. A commit that was squashed outside Armada is not recognized.
 - **Left for a person.** Repositories that depend on each other in a circle, and those whose default pipeline would publish, are
   named on the propagation and not updated. They wait in Needs You as `propagation_left`, until a person closes that with
   `armada release settle <propagation>`.

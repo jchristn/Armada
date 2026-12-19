@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.E2E
     using System.Linq;
     using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -34,7 +35,8 @@ namespace Test.Shared.Suites.E2E
                 Case("stale", "An approval goes stale when more lands before it is answered, and a new one is asked", TestTags.Negative, StaleAsync),
                 Case("lost_answer", "A registry that takes a package and breaks the connection is asked, and not pushed to again", TestTags.Negative, LostAnswerAsync),
                 Case("taken", "A version that somebody else published stops the release before a push", TestTags.Negative, TakenAsync),
-                Case("withdraw", "A withdrawal happens after a person approves it and not before, and the version stays burned", TestTags.Negative, WithdrawAsync)
+                Case("withdraw", "A withdrawal happens after a person approves it and not before, and the version stays burned", TestTags.Negative, WithdrawAsync),
+                Case("propagates_back", "A person's release of a dependent carries the update that landed in it, and so leaves the repository that began the chain for a person", TestTags.Negative, PropagatesBackAsync)
             };
             foreach (string point in new[] { CrashPointNames.PublishMissionRecorded, CrashPointNames.PublishPushStarted, CrashPointNames.PublishPushed, CrashPointNames.PublishPartPushed, CrashPointNames.ReleaseTagPushed })
                 cases.Add(Case("crash_" + point.Replace('.', '_').Replace('-', '_'), "An Admiral that stops at " + point + " publishes every version once after it starts again", TestTags.Negative, rig => CrashAsync(rig, point)));
@@ -80,6 +82,47 @@ namespace Test.Shared.Suites.E2E
             AssertEqual("v1.0.0", rig.GitAtRemote("tag"));
             AssertEqual(0, (await rig.IntentsAsync(release).ConfigureAwait(false)).Count);
             AssertEqual("0", rig.GitAtRemote("rev-list", "--count", "main", "--grep", "1.1.0"), "the branch is as it was");
+        }
+
+        private static async Task PropagatesBackAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            DatabaseDriver db = rig.Server.Server!.Database;
+            VesselSetup core = await LiveServerSetup.CreateVesselAsync(rig.Admin, "core").ConfigureAwait(false);
+            File.WriteAllText(Path.Combine(core.WorkingDirectory, "package.json"), "{\n  \"name\": \"core-lib\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": { \"release-rig\": \"^1.0.0\" }\n}\n");
+            foreach (string[] args in new[]
+            {
+                new[] { "add", "-A" }, new[] { "-c", "user.name=rig", "-c", "user.email=rig@armada.test", "-c", "commit.gpgsign=false", "commit", "-m", "Use it" }, new[] { "push", "origin", "HEAD:main" }
+            })
+                AssertEqual(0, LiveServerSetup.Git(core.WorkingDirectory, out string output, args), output);
+
+            // Core was released, and the commit that landed here last is its update.
+            Vessel own = rig.Repository.Vessel;
+            string tenant = own.TenantId!;
+            Release began = await db.Releases.CreateAsync(new Release { TenantId = tenant, VesselId = core.Vessel.Id, Title = "Core 2.0.0", Version = "2.0.0", Status = ReleaseStatusEnum.Shipped }).ConfigureAwait(false);
+            Lineage root = new Lineage { TenantId = tenant, RootReference = began.Id };
+            root.RootLineageId = root.Id;
+            Lineage update = new Lineage { TenantId = tenant, RootLineageId = root.Id, CausedByLineageId = root.Id, OriginHop = 1, HighestHop = 1 };
+            await db.Lineages.CreateAsync(root).ConfigureAwait(false);
+            await db.Lineages.CreateAsync(update).ConfigureAwait(false);
+            Propagation first = new Propagation { TenantId = tenant, ReleaseId = began.Id, SourceVesselId = core.Vessel.Id, SourceVesselName = core.Vessel.Name, CauseLineageId = root.Id, RootLineageId = root.Id, State = PropagationStateEnum.Completed, TargetCount = 1 };
+            first.Targets.Add(new PropagationTarget { PropagationId = first.Id, TenantId = tenant, VesselId = own.Id, VesselName = own.Name, State = PropagationTargetStateEnum.Updated, LineageId = update.Id });
+            AssertTrue(await db.Propagations.TryCreateAsync(first).ConfigureAwait(false));
+            Mission landed = await db.Missions.CreateAsync(new Mission { TenantId = tenant, UserId = own.UserId, VesselId = own.Id, Title = "Update", Status = MissionStatusEnum.Complete, CommitHash = rig.GitAtRemote("rev-parse", "main"), LineageId = update.Id }).ConfigureAwait(false);
+            Mission earlier = await db.Missions.CreateAsync(new Mission { TenantId = tenant, UserId = own.UserId, VesselId = own.Id, Title = "Earlier", Status = MissionStatusEnum.Complete, CommitHash = rig.GitAtRemote("rev-parse", "v1.0.0^{commit}") }).ConfigureAwait(false);
+
+            string release = await rig.ReleaseAsync().ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
+            AssertEqual("Completed", ended.State.ToString(), Story(rig, ended));
+            Propagation second = (await db.Propagations.ReadByReleaseAsync(tenant, release).ConfigureAwait(false))!;
+            PropagationTarget back = second.Targets.Single();
+            AssertEqual(core.Vessel.Id, back.VesselId);
+            AssertEqual("LeftForPerson PropagatesBack", back.State + " " + back.HoldReason, back.Message);
+            AssertEqual(root.Id, second.RootLineageId);
+            AssertEqual(0, (await db.Missions.EnumerateByVesselAsync(core.Vessel.Id).ConfigureAwait(false)).Count, "the first repository gets no work");
+            List<string> linked = (await rig.Admin.Releases.GetAsync(release).ConfigureAwait(false))!.MissionIds;
+            AssertTrue(linked.Contains(landed.Id), "the release carries what landed since the last one");
+            AssertFalse(linked.Contains(earlier.Id), "and nothing from before it");
         }
 
         private static async Task BuiltInPipelineAsync(ReleaseRig rig)

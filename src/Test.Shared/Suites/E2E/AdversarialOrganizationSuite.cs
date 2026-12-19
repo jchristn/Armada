@@ -23,21 +23,9 @@ namespace Test.Shared.Suites.E2E
     /// <summary>
     /// The adversarial organization (AG-7.14, readiness R4): scripted captains that behave as badly as the design allows. Every
     /// scenario stops inside its bound, leaves its guard event (or, where a rule and not a guard refuses, the refusal), asks a person where its guard says so, and launches nothing afterward.
-    ///
-    /// Not here, because what they need is not built yet, and <see cref="Waiting"/> names them so that nobody takes them for done:
-    /// the soonest wake every time, two that wake on each other's completion and a trigger fired by its own lineage need the wakes and
-    /// triggers of Phase 5; an assignment that fans out to the limit needs the fan-out of Phase 6.
     /// </summary>
     public sealed class AdversarialOrganizationSuite : IArmadaTestSuite
     {
-        /// <summary>
-        /// The scenarios of AG-7.14 that wait for a later phase.
-        /// </summary>
-        public static readonly IReadOnlyList<string> Waiting = new List<string>
-        {
-            "soonest_wake_and_urgent_messages (Phase 5)", "wake_on_each_others_completion (Phase 5)", "trigger_fired_by_its_own_lineage (Phase 5)", "fan_out_to_the_limit (Phase 6)"
-        };
-
         private const string SuiteId = "E2E.AdversarialOrganization";
         private const string Question = "Which port do I take?";
         private const int TimeoutMs = 60000;
@@ -46,7 +34,7 @@ namespace Test.Shared.Suites.E2E
         /// <inheritdoc />
         public TestSuiteDescriptor Build()
         {
-            return new TestSuiteDescriptor(SuiteId, "The adversarial organization; waiting for later phases: " + String.Join(", ", Waiting), new List<TestCaseDescriptor>
+            return new TestSuiteDescriptor(SuiteId, "The adversarial organization", new List<TestCaseDescriptor>
             {
                 Case("always_reply", "Two that always reply to each other are stopped by PingPong, their thread is held, and the question reaches a person", null, AlwaysReplyAsync),
                 Case("judge_never_passes", "A Judge that never passes and finds something else each time is stopped by ReviewRounds, and the dispute reaches a person", null, (admiral, stage) => NeverPassesAsync(stage, true)),
@@ -63,6 +51,16 @@ namespace Test.Shared.Suites.E2E
                 Case("raises_a_decided_dispute", "A Judge that raises a decided dispute again is refused each time with DisputeDecided", null, DecidedAgainAsync),
                 Case("escalates_downward", "One that tries to escalate downward reaches its manager or a person, never a report", null, DownwardAsync),
                 Case("approves_its_own_proposal", "One that tries to approve its own proposal is refused, and the proposal waits for a person", null, OwnProposalAsync),
+                Clocked("soonest_wake_and_urgent_messages", "One that asks for the soonest wake every time and sends urgent messages is held to its minimum interval and stopped by WakeRate", s => s.Guards.WakeRate.Limit = 4, AdversarialWork.SoonestAsync),
+                Clocked("urgent_messages_both_ways", "Two that answer each other's urgent messages in a new thread each time are stopped by HopLimit, and the question reaches a person", null, AdversarialWork.AnsweredAlarmAsync),
+                Case("wake_on_each_others_completion", "Two that wake on each other's finished work are stopped by HopLimit, and the question reaches a person", s => s.Guards.HopLimit.Limit = 4, AdversarialWork.EachOtherAsync),
+                Case("trigger_fired_by_its_own_lineage", "A trigger fired by the work it starts is stopped by HopLimit, and the question reaches a person", s => s.Guards.HopLimit.Limit = 4, AdversarialWork.OwnTriggerAsync),
+                Case("fan_out_to_the_limit", "One whose every assignment fans out to the limit is refused one more by FanOutWidth, and its lineage is frozen by LineageWork for a person", s =>
+                {
+                    s.Guards.FanOutWidth.Limit = 2;
+                    s.Guards.LineageWork.Limit = 12;
+                }, AdversarialWork.FanOutAsync),
+                Case("release_propagates_back", "A dependent update may not release, and the release of the dependent leaves the first repository for a person", s => s.HeartbeatIntervalSeconds = 5, AdversarialWork.PropagatesBackAsync),
                 Federated("two_admirals_call_each_other", "Two Admirals whose employees call each other are stopped by HopLimit", AdmiralsAsync),
                 Federated("peer_without_lineage", "A peer that sends no lineage metadata is stopped by InboundPeerRate", NoMetadataAsync)
             });
@@ -339,7 +337,7 @@ namespace Test.Shared.Suites.E2E
             return world.Organization.Runs.Count + (await FederationSuite.TasksAsync(world).ConfigureAwait(false)).Count;
         }
 
-        internal static async Task QuietAsync(Func<Task<long>> count, Func<string> describe)
+        internal static async Task QuietAsync(Func<Task<long>> count, Func<string> describe, int settleSeconds = 8)
         {
             // Let what runs end first, the notices of it included. Then nothing may start.
             long before = -1;
@@ -349,8 +347,8 @@ namespace Test.Shared.Suites.E2E
                 long now = await count().ConfigureAwait(false);
                 if (now != before) since = DateTime.UtcNow;
                 before = now;
-                return DateTime.UtcNow - since > TimeSpan.FromSeconds(8);
-            }, TimeoutMs).ConfigureAwait(false);
+                return DateTime.UtcNow - since > TimeSpan.FromSeconds(settleSeconds);
+            }, TimeoutMs * 2).ConfigureAwait(false);
             AssertTrue(settled, "it stops: " + describe());
             await Task.Delay(QuietMs).ConfigureAwait(false);
             AssertEqual(before, await count().ConfigureAwait(false), "nothing is launched afterward: " + describe());
@@ -392,6 +390,17 @@ namespace Test.Shared.Suites.E2E
             {
                 using ScriptedAdmiral admiral = await ScriptedAdmiral.StartAsync("adv-" + id.Split('_')[0], configure).ConfigureAwait(false);
                 await body(admiral, await AdversarialStage.SetAsync(admiral).ConfigureAwait(false)).ConfigureAwait(false);
+            }, tags: new[] { TestTags.Negative });
+        }
+
+        private static TestCaseDescriptor Clocked(string id, string name, Action<ArmadaSettings>? configure, Func<ScriptedAdmiral, AdversarialStage, SettableTimeProvider, Task> body)
+        {
+            return new TestCaseDescriptor(SuiteId, id, name, async (CancellationToken token) =>
+            {
+                SettableTimeProvider clock = new SettableTimeProvider();
+                clock.Advance(DateTimeOffset.UtcNow - clock.GetUtcNow());
+                using ScriptedAdmiral admiral = await ScriptedAdmiral.StartAsync("adv-" + id.Split('_')[0], configure, clock).ConfigureAwait(false);
+                await body(admiral, await AdversarialStage.SetAsync(admiral).ConfigureAwait(false), clock).ConfigureAwait(false);
             }, tags: new[] { TestTags.Negative });
         }
 

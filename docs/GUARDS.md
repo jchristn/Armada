@@ -67,9 +67,6 @@ explain`. The limit is the setting to change.
 | `ShadowReplays` | `shadowReplays` 20 | Missions replayed in one shadow run | Refuses the run |
 | `Budget` | Set with budgets | Tokens, cost or allowance of a scope | Freezes the scope |
 
-Two of these count acts that arrive with later parts of 2.0.0: wakes from standing orders, and parallel assignments. Their
-limits are in force from the moment the act exists.
-
 **Nothing new.** Two review rounds are the same when their findings say the same and the diff they judged is the same. Line
 numbers, capitals, spacing and the order of the findings do not count. Exchanges between two employees start over only when
 their subject reaches a state it has not held before: a finding changes state, a new change is committed, or an answer is
@@ -124,6 +121,9 @@ them, and the alert `ArmadaGuardTripsHigh` fires when they pile up. See [Telemet
 
 `E2E.AdversarialOrganization` runs scripted captains that behave as badly as they can: they always reply, never pass a review,
 always escalate, consult in a ring, hire without stopping, flip a definition, reopen a frozen lineage as an objective, raise a
-decided dispute again, escalate downward, approve their own proposal, call each other from two Admirals, and send work as a peer
-without lineage metadata. Each has to stop inside its limit and launch nothing afterward. A decided dispute, an escalation
-downward and an employee's own proposal are refused by a rule and not by a guard, so they leave a refusal and no trip.
+decided dispute again, escalate downward, approve their own proposal, call each other from two Admirals, send work as a peer
+without lineage metadata, ask for the soonest wake each time, send urgent messages that wake each other, wake on each other's
+finished work, fire a trigger with the work it starts, fan out to the limit on every assignment, and ship a dependent whose
+release would go back to the repository that began the chain. Each has to stop inside its limit and launch nothing
+afterward. A decided dispute, an escalation downward, an employee's own proposal and a release that would go back are refused
+by a rule and not by a guard, so they leave a refusal and no trip. `WakeRate` skips the wake and leaves its trip, and asks nobody.
