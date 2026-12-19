@@ -1596,7 +1596,7 @@ linking are a person's acts (`403 PersonOnly` for a token or a run). No answer h
 | `POST /api/v1/chat/connections/{id}/teams` | None: Microsoft's signed token is the proof | `200` taken, `401`, `403` another tenant or bot, `404`, `413`, `501` for a button, `503` when Microsoft's keys cannot be read |
 | `POST /api/v1/chat/links/enumerate` | Authenticated | The tenant's linked channels (`chl_`); filters `connectionId`, `employeeId` |
 | `GET /api/v1/chat/links/{id}` | Authenticated | One link |
-| `POST /api/v1/chat/links` | TenantAdmin, signed-in session | `{ "ConnectionId", "ChannelId", "Kind", "Employee", "LineageId", "Posters", "UserIds", "Listen", "Show", "HasOutsidePeople" }`. `201` |
+| `POST /api/v1/chat/links` | TenantAdmin, signed-in session | `{ "ConnectionId", "ChannelId", "Kind", "Employee", "LineageId", "Posters", "UserIds", "Listen", "Show", "HasOutsidePeople", "AnswerKinds" }`. `201`. `AnswerKinds` is for `NeedsYou` and empty at first ([CHAT.md](CHAT.md#deciding-in-chat)) |
 | `PUT /api/v1/chat/links/{id}` | TenantAdmin, signed-in session | A field left out is kept; connection, channel and `Kind` do not change |
 | `DELETE /api/v1/chat/links/{id}` | TenantAdmin, signed-in session | Conversations in Armada stay |
 | `POST /api/v1/chat/links/{id}/test` | TenantAdmin, signed-in session | `202` with the post, which waits to be sent |

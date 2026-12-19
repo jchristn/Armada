@@ -26,6 +26,13 @@ namespace Armada.Core.Models
         public List<string>? Mention { get; set; } = null;
 
         /// <summary>
+        /// Employees it is said to (AG-16.9), by id, name or handle. They get it as a message along their line, and what they answer
+        /// is shown in the thread.
+        /// </summary>
+        [CollectionBound(AgentMessageService.MaxRecipients, Reason = "AgentMessageService refuses more")]
+        public List<string>? To { get; set; } = null;
+
+        /// <summary>
         /// An earlier post (cho_ prefix) whose thread it goes to, or null for a post of its own.
         /// </summary>
         public string? ReplyTo { get; set; } = null;

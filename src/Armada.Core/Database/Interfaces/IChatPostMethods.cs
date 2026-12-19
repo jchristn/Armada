@@ -113,6 +113,89 @@ namespace Armada.Core.Database.Interfaces
         Task<ChatPost?> ReadByMessageAsync(string connectionId, string channelId, string messageId, CancellationToken token = default);
 
         /// <summary>
+        /// The post with a source key.
+        /// </summary>
+        /// <param name="connectionId">Connection.</param>
+        /// <param name="sourceKey">Source key.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The post, or null.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when an argument is null or empty.</exception>
+        Task<ChatPost?> ReadBySourceAsync(string connectionId, string sourceKey, CancellationToken token = default);
+
+        /// <summary>
+        /// The post with which an exchange between employees began in a channel.
+        /// </summary>
+        /// <param name="messageThreadId">Message thread.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The post, or null when the thread did not begin in a channel.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when the id is null or empty.</exception>
+        Task<ChatPost?> ReadFirstOfMessageThreadAsync(string messageThreadId, CancellationToken token = default);
+
+        /// <summary>
+        /// The employees that a feed showed in one piece of work, the latest first.
+        /// </summary>
+        /// <param name="linkId">Link.</param>
+        /// <param name="lineageId">Lineage.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Employee ids.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when an id is null or empty.</exception>
+        Task<List<string>> EnumerateSpeakersAsync(string linkId, string lineageId, CancellationToken token = default);
+
+        /// <summary>
+        /// The cards of a channel whose item still waits, the oldest first.
+        /// </summary>
+        /// <param name="linkId">Link.</param>
+        /// <param name="channelId">Channel.</param>
+        /// <param name="limit">At most this many.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The posts.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when an id is null or empty.</exception>
+        Task<List<ChatPost>> EnumerateOpenCardsAsync(string linkId, string channelId, int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// How many cards an item had in a channel. It gets another when it waits again.
+        /// </summary>
+        /// <param name="linkId">Link.</param>
+        /// <param name="channelId">Channel.</param>
+        /// <param name="itemId">Item.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The count.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when an id is null or empty.</exception>
+        Task<int> CountCardsAsync(string linkId, string channelId, string itemId, CancellationToken token = default);
+
+        /// <summary>
+        /// Change an open card, unless somebody changed it first. Of two people that click, one gets true.
+        /// </summary>
+        /// <param name="post">The post with its new card, version and state.</param>
+        /// <param name="seenVersion">The version the change is based on.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when it was changed.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when the post is null.</exception>
+        Task<bool> SaveCardAsync(ChatPost post, int seenVersion, CancellationToken token = default);
+
+        /// <summary>
+        /// Sent cards that are to be changed in their channel now.
+        /// </summary>
+        /// <param name="connectionId">Connection.</param>
+        /// <param name="nowUtc">Now (UTC).</param>
+        /// <param name="limit">At most this many.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The posts.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when the connection is null or empty.</exception>
+        Task<List<ChatPost>> EnumerateUpdatesDueAsync(string connectionId, System.DateTime nowUtc, int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// Note that the channel shows a version of a card, or when to try again. A newer version stays due.
+        /// </summary>
+        /// <param name="id">Post.</param>
+        /// <param name="shownVersion">The version.</param>
+        /// <param name="nextUtc">When to try again (UTC), or null when it is shown.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="System.ArgumentNullException">Thrown when the id is null or empty.</exception>
+        Task RecordUpdateAsync(string id, int shownVersion, System.DateTime? nextUtc, CancellationToken token = default);
+
+        /// <summary>
         /// Delete the finished posts made before a time.
         /// </summary>
         /// <param name="beforeUtc">The time (UTC).</param>

@@ -39,6 +39,7 @@ namespace Test.Shared.Suites.Services
                 Case("inbound", "A signed call becomes one event, with its thread, its mention and its tenant checked", TestTags.Positive, InboundAsync),
                 Case("inbound_refused", "A call that Microsoft did not sign for this bot, this service and Teams stores nothing", TestTags.Negative, InboundRefusedAsync),
                 Case("keys", "The keys are read once, and an unknown key does not make Armada read them at will", TestTags.Negative, KeysAsync),
+                Case("cards", "A card is an Adaptive Card of text runs with buttons, and a click comes back as one", TestTags.Positive, CardsAsync),
                 Case("socket", "Each region has its own socket, activities are answered after they are stored, and a button is declined", TestTags.Positive, SocketAsync),
                 Case("socket_replaced", "A socket is replaced before its token ends and after it breaks", TestTags.Positive, SocketReplacedAsync),
                 Case("socket_off", "Socket mode that is off ends the connection with what to do, and a busy region is asked again", TestTags.Negative, SocketOffAsync)
@@ -112,6 +113,25 @@ namespace Test.Shared.Suites.Services
             AssertFalse(root.HasFiles, "the text as HTML is not a file");
             AssertEqual(200, await rig.CallAsync(inbound, connection, Activity("7", "6", "x").Replace("\"type\":\"message\"", "\"type\":\"typing\"")));
             AssertEqual(501, await rig.CallAsync(inbound, connection, Activity("8", "6", "x").Replace("\"type\":\"message\"", "\"type\":\"invoke\"")));
+        }
+
+        private static async Task CardsAsync(Rig rig)
+        {
+            TeamsConnector teams = rig.Teams();
+            await teams.ConnectAsync();
+            await teams.SendAsync(new ChatOutgoing { ChannelId = "19:a@thread.tacv2", Text = "Ship?", PostId = "chp_1", CardVersion = 3, Card = ConnectorCard.Create() });
+            string body = rig.Server.Calls.Last();
+            AssertContains("\"contentType\":\"application/vnd.microsoft.card.adaptive\"", body);
+            AssertContains("\"type\":\"AdaptiveCard\"", body);
+            AssertContains("\"type\":\"RichTextBlock\"", body);
+            AssertFalse(body.Contains("TextBlock\",\"text", StringComparison.Ordinal), "no text of an item is Markdown");
+            AssertContains("\"type\":\"Action.Submit\",\"title\":\"Deny\",\"data\":{\"armadaClick\":\"armada|chp_1|3|deny\"}", body);
+            AssertContains("\"type\":\"Action.OpenUrl\"", body);
+            string click = Activity("9", "100", "").Replace("\"textFormat\":\"plain\"", "\"replyToId\":\"100\",\"value\":{\"armadaClick\":\"armada|chp_1|3|deny\"}", StringComparison.Ordinal);
+            ChatIncoming read = TeamsActivityReader.Read(ChatHttp.Read<TeamsActivity>(Encoding.UTF8.GetString(rig.Fill(click)))!, FakeTeams.App)!;
+            AssertEqual("Action|9|19:a@thread.tacv2|29:ada|armada|chp_1|3|deny", read.Kind + "|" + read.ActionId + "|" + read.ChannelId + "|" + read.AccountId + "|" + read.Text);
+            foreach (string other in new[] { "\"text\"", "{\"armadaClick\":7}", "[1]" })
+                AssertEqual(ChatEventKindEnum.Message, TeamsActivityReader.Read(ChatHttp.Read<TeamsActivity>(Encoding.UTF8.GetString(rig.Fill(click.Replace("{\"armadaClick\":\"armada|chp_1|3|deny\"}", other, StringComparison.Ordinal))))!, FakeTeams.App)!.Kind, other);
         }
 
         private static async Task InboundRefusedAsync(Rig rig)

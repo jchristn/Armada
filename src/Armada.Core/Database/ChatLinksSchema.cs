@@ -31,6 +31,7 @@ namespace Armada.Core.Database
                 new SchemaColumn("has_outside_people", SchemaColumnTypeEnum.Integer, nullable: false, defaultSql: "0"),
                 new SchemaColumn("enabled", SchemaColumnTypeEnum.Integer, nullable: false, defaultSql: "0"),
                 new SchemaColumn("created_by_user_id", SchemaColumnTypeEnum.Text),
+                new SchemaColumn("answer_kinds", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("created_utc", SchemaColumnTypeEnum.Timestamp, nullable: false),
                 new SchemaColumn("last_update_utc", SchemaColumnTypeEnum.Timestamp, nullable: false)
             }))

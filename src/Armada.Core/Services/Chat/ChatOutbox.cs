@@ -107,9 +107,8 @@ namespace Armada.Core.Services.Chat
         public async Task<List<ChatPost>> QueueAsync(ChatPost template, ChatShowEnum show, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(template);
-            string text = Redactor == null ? template.Text : await Redactor.RedactAsync(template.TenantId, null, template.Text, token).ConfigureAwait(false);
             // The whole text is cleaned before it is cut, so that no secret is split over two posts.
-            List<string> parts = ChatText.Posts(SecretRedactor.Redact(text), show);
+            List<string> parts = ChatText.Posts(await CleanAsync(template.TenantId, template.Text, token).ConfigureAwait(false), show);
             List<ChatPost> stored = new List<ChatPost>();
             DateTime now = _Time.GetUtcNow().UtcDateTime;
             for (int i = 0; i < parts.Count; i++)
@@ -118,7 +117,7 @@ namespace Armada.Core.Services.Chat
                 {
                     TenantId = template.TenantId, ConnectionId = template.ConnectionId, LinkId = template.LinkId, ChannelId = template.ChannelId, ThreadId = template.ThreadId,
                     SourceKey = template.SourceKey == null ? null : template.SourceKey + (i == 0 ? "" : "#" + (i + 1)), Text = parts[i],
-                    Mentions = i == 0 ? template.Mentions : new List<ChatMention>(), ThreadPostId = template.ThreadPostId,
+                    Mentions = i == 0 ? template.Mentions : new List<ChatMention>(), ThreadPostId = template.ThreadPostId, MessageThreadId = template.MessageThreadId,
                     EmployeeId = template.EmployeeId, AuthorName = template.AuthorName, LineageId = template.LineageId, ConversationId = template.ConversationId,
                     CreatedUtc = now.AddTicks(i * 10), NextAttemptUtc = now
                 };
@@ -129,6 +128,60 @@ namespace Armada.Core.Services.Chat
 
             if (stored.Count > 0) OnQueued?.Invoke(template.ConnectionId);
             return stored;
+        }
+
+        /// <summary>
+        /// Take the secrets out of a text before it leaves Armada.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="text">Text.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The text without them.</returns>
+        public async Task<string> CleanAsync(string tenantId, string text, CancellationToken token = default)
+        {
+            return SecretRedactor.Redact(Redactor == null ? text : await Redactor.RedactAsync(tenantId, null, text, token).ConfigureAwait(false));
+        }
+
+        /// <summary>
+        /// Store a card to post. Its texts were cleaned with <see cref="CleanAsync"/>.
+        /// </summary>
+        /// <param name="post">The post with its card.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when its key was posted before.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the post is null.</exception>
+        public async Task<bool> QueueCardAsync(ChatPost post, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(post);
+            post.CreatedUtc = _Time.GetUtcNow().UtcDateTime;
+            post.NextAttemptUtc = post.CreatedUtc;
+            if (!await _Database.ChatPosts.TryCreateAsync(post, token).ConfigureAwait(false)) return false;
+            OnChanged?.Invoke(post);
+            OnQueued?.Invoke(post.ConnectionId);
+            return true;
+        }
+
+        /// <summary>
+        /// Change an open card, in Armada at once and in its channel when the connection sends.
+        /// </summary>
+        /// <param name="post">The post with its new card.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when somebody changed it first, and the post is as it was.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the post is null.</exception>
+        public async Task<bool> ChangeCardAsync(ChatPost post, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(post);
+            int seen = post.CardVersion;
+            post.CardVersion++;
+            post.UpdateDueUtc = _Time.GetUtcNow().UtcDateTime;
+            if (!await _Database.ChatPosts.SaveCardAsync(post, seen, token).ConfigureAwait(false))
+            {
+                post.CardVersion = seen;
+                return false;
+            }
+
+            OnChanged?.Invoke(post);
+            OnQueued?.Invoke(post.ConnectionId);
+            return true;
         }
 
         /// <summary>
@@ -175,6 +228,7 @@ namespace Armada.Core.Services.Chat
                 _NextByChannel[channel] = _Time.GetUtcNow().UtcDateTime + Pace;
             }
 
+            await UpdateCardsAsync(connection, connector, channels, token).ConfigureAwait(false);
             return settled;
         }
 
@@ -199,6 +253,42 @@ namespace Armada.Core.Services.Chat
         #endregion
 
         #region Private-Methods
+
+        // A change keeps the pace of its channel. It is no new post, so no rate of posts holds it, but a freeze does.
+        private async Task UpdateCardsAsync(ChatConnection connection, IChatConnector connector, HashSet<string> channels, CancellationToken token)
+        {
+            foreach (ChatPost post in await _Database.ChatPosts.EnumerateUpdatesDueAsync(connection.Id, _Time.GetUtcNow().UtcDateTime, _Batch, token).ConfigureAwait(false))
+            {
+                DateTime now = _Time.GetUtcNow().UtcDateTime;
+                string channel = connection.Id + "/" + post.ChannelId;
+                if (post.ProviderMessageId == null || !channels.Add(post.ChannelId) || (_NextByChannel.TryGetValue(channel, out DateTime next) && next > now)) continue;
+                if (Freezes != null && await Freezes.FindHoldAsync(post.TenantId, post.EmployeeId, post.LineageId, token).ConfigureAwait(false) != null)
+                {
+                    await _Database.ChatPosts.RecordUpdateAsync(post.Id, post.CardVersion, now + _HoldCheck, token).ConfigureAwait(false);
+                    continue;
+                }
+
+                DateTime? again = null;
+                try
+                {
+                    await connector.UpdateAsync(post.ProviderMessageId, Outgoing(post), token).ConfigureAwait(false);
+                }
+                catch (ChatConnectorException ex)
+                {
+                    _Logging.Debug(_Header + "card " + post.Id + " was not changed: " + ex.Code);
+                    // An old card is harmless: its buttons count for nothing. After a day nobody looks at it any more.
+                    if (!ex.IsPermanent && now - post.CreatedUtc < MaxWait) again = now + (ex.RetryAfter ?? _RateCheck);
+                }
+
+                await _Database.ChatPosts.RecordUpdateAsync(post.Id, post.CardVersion, again, CancellationToken.None).ConfigureAwait(false);
+                _NextByChannel[channel] = _Time.GetUtcNow().UtcDateTime + Pace;
+            }
+        }
+
+        private static ChatOutgoing Outgoing(ChatPost post)
+        {
+            return new ChatOutgoing { ChannelId = post.ChannelId, ThreadId = post.ThreadId, Text = post.Text, AuthorName = post.AuthorName, Mentions = post.Mentions, Card = post.Card, PostId = post.Id, CardVersion = post.CardVersion };
+        }
 
         // Posts of a channel go out in their order, so the one that opens the thread was sent before, or never will be.
         private async Task<bool> PlaceAsync(ChatPost post, CancellationToken token)
@@ -227,11 +317,11 @@ namespace Armada.Core.Services.Chat
         }
 
         // A full channel lets the post wait. A thread in which only employees write gets no more posts until a person writes there.
-        // The later parts of a text go with its first.
+        // The later parts of a text go with its first. A feed only shows what was said elsewhere, where the guards of messages hold.
         private async Task<bool> IsGuardedAsync(ChatPost post, DateTime now, CancellationToken token)
         {
             if (Guard == null) return false;
-            if (post.EmployeeId != null && post.ThreadId != null && post.SourceKey?.Contains('#', StringComparison.Ordinal) != true)
+            if (post.EmployeeId != null && post.ThreadId != null && post.SourceKey?.Contains('#', StringComparison.Ordinal) != true && post.SourceKey?.StartsWith(ChatFeed.KeyPrefix, StringComparison.Ordinal) != true)
             {
                 DateTime? person = await _Database.ChatEvents.ReadLastInThreadAsync(post.ConnectionId, post.ChannelId, post.ThreadId, token).ConfigureAwait(false);
                 int replies = await _Database.ChatPosts.CountInThreadAsync(post.ConnectionId, post.ChannelId, post.ThreadId, person, token).ConfigureAwait(false);
@@ -263,7 +353,7 @@ namespace Armada.Core.Services.Chat
             await _Database.ChatPosts.UpdateAsync(post, token).ConfigureAwait(false);
             try
             {
-                post.ProviderMessageId = await connector.SendAsync(new ChatOutgoing { ChannelId = post.ChannelId, ThreadId = post.ThreadId, Text = post.Text, AuthorName = post.AuthorName, Mentions = post.Mentions }, token).ConfigureAwait(false);
+                post.ProviderMessageId = await connector.SendAsync(Outgoing(post), token).ConfigureAwait(false);
             }
             catch (ChatConnectorException ex)
             {

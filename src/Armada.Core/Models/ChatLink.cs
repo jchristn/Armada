@@ -88,6 +88,11 @@ namespace Armada.Core.Models
         public string? CreatedByUserId { get; set; } = null;
 
         /// <summary>
+        /// Needs You link: the kinds of items that a linked person may answer with a button. None unless an admin names some.
+        /// </summary>
+        public List<string> AnswerKinds { get; set; } = new List<string>();
+
+        /// <summary>
         /// When it was created (UTC).
         /// </summary>
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;

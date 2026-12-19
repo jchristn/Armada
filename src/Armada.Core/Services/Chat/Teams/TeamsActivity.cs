@@ -55,5 +55,13 @@ namespace Armada.Core.Services.Chat.Teams
         /// <summary>What only Teams says.</summary>
         [JsonPropertyName("channelData")]
         public TeamsChannelData? ChannelData { get; set; } = null;
+
+        /// <summary>What a button of a card sends back. Other senders put other things here.</summary>
+        [JsonPropertyName("value")]
+        public object? Value { get; set; } = null;
+
+        /// <summary>What a notification says of a card.</summary>
+        [JsonPropertyName("summary")]
+        public string? Summary { get; set; } = null;
     }
 }

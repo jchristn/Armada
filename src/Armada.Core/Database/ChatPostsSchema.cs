@@ -25,6 +25,12 @@ namespace Armada.Core.Database
                 new SchemaColumn("text", SchemaColumnTypeEnum.Text, nullable: false),
                 new SchemaColumn("mentions", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("thread_post_id", SchemaColumnTypeEnum.Text),
+                new SchemaColumn("message_thread_id", SchemaColumnTypeEnum.Text),
+                new SchemaColumn("item_id", SchemaColumnTypeEnum.Text),
+                new SchemaColumn("card", SchemaColumnTypeEnum.Text),
+                new SchemaColumn("card_version", SchemaColumnTypeEnum.Integer, nullable: false, defaultSql: "0"),
+                new SchemaColumn("card_open", SchemaColumnTypeEnum.Integer, nullable: false, defaultSql: "0"),
+                new SchemaColumn("update_due_utc", SchemaColumnTypeEnum.Timestamp),
                 new SchemaColumn("employee_id", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("author_name", SchemaColumnTypeEnum.Text),
                 new SchemaColumn("lineage_id", SchemaColumnTypeEnum.Text),
@@ -42,6 +48,9 @@ namespace Armada.Core.Database
             .CreateIndex(new SchemaIndex("idx_chat_posts_state", Table, false, "connection_id", "state", "created_utc"))
             .CreateIndex(new SchemaIndex("idx_chat_posts_channel", Table, false, "connection_id", "channel_id", "sent_utc"))
             .CreateIndex(new SchemaIndex("idx_chat_posts_message", Table, false, "connection_id", "provider_message_id"))
+            .CreateIndex(new SchemaIndex("idx_chat_posts_message_thread", Table, false, "message_thread_id"))
+            .CreateIndex(new SchemaIndex("idx_chat_posts_card", Table, false, "link_id", "item_id", "card_open"))
+            .CreateIndex(new SchemaIndex("idx_chat_posts_update", Table, false, "connection_id", "update_due_utc"))
             .CreateIndex(new SchemaIndex("idx_chat_posts_link", Table, false, "link_id", "lineage_id"))
             .CreateIndex(new SchemaIndex("idx_chat_posts_tenant_created", Table, false, "tenant_id", "created_utc"));
 

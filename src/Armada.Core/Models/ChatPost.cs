@@ -64,6 +64,36 @@ namespace Armada.Core.Models
         public string? ThreadPostId { get; set; } = null;
 
         /// <summary>
+        /// The message thread (mth_ prefix) between employees that was started here, whose answers come back here too.
+        /// </summary>
+        public string? MessageThreadId { get; set; } = null;
+
+        /// <summary>
+        /// The Needs You item that the post shows as a card, or null.
+        /// </summary>
+        public string? ItemId { get; set; } = null;
+
+        /// <summary>
+        /// The card, or null.
+        /// </summary>
+        public ChatCard? Card { get; set; } = null;
+
+        /// <summary>
+        /// Counts the changes of the card. A button of an older version counts for nothing.
+        /// </summary>
+        public int CardVersion { get; set; } = 0;
+
+        /// <summary>
+        /// Whether the item of the card still waits.
+        /// </summary>
+        public bool CardOpen { get; set; } = false;
+
+        /// <summary>
+        /// When the sent card is to be changed in the channel (UTC), or null when the channel shows its last version.
+        /// </summary>
+        public DateTime? UpdateDueUtc { get; set; } = null;
+
+        /// <summary>
         /// The employee who says it, or null for Armada itself.
         /// </summary>
         public string? EmployeeId { get; set; } = null;

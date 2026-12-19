@@ -68,7 +68,7 @@ namespace Armada.Core.Database
         public async Task UpdateAsync(ChatEvent chatEvent, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(chatEvent);
-            await _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx, "UPDATE " + _Table + " SET state = @state, note = @note, link_id = @link_id, user_id = @user_id, "
+            await _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx, "UPDATE " + _Table + " SET state = @state, account_name = @account_name, text = @text, note = @note, link_id = @link_id, user_id = @user_id, "
                 + "conversation_id = @conversation_id, conversation_message_id = @conversation_message_id, edited_utc = @edited_utc, deleted_utc = @deleted_utc, handled_utc = @handled_utc WHERE id = @id;",
                 cmd => Bind(cmd, chatEvent), token), token).ConfigureAwait(false);
         }

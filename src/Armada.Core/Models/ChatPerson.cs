@@ -29,7 +29,7 @@ namespace Armada.Core.Models
         public string AccountId { get; set; } = String.Empty;
 
         /// <summary>
-        /// The account's name, when the provider tells it.
+        /// The account's name, read again now and then. Null when the provider does not tell it: show the AccountId then.
         /// </summary>
         public string? AccountName { get; set; } = null;
 
@@ -37,6 +37,12 @@ namespace Armada.Core.Models
         /// The Armada user.
         /// </summary>
         public string UserId { get; set; } = String.Empty;
+
+        /// <summary>
+        /// Its direct conversation with the app, by the provider's id, or null while none is known.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string? DirectChannelId { get; set; } = null;
 
         /// <summary>
         /// When it last wrote something Armada took (UTC).

@@ -6,6 +6,7 @@ namespace Armada.Server.Routes
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Core.Services.Chat;
     using Armada.Core.Services.Chat.Teams;
     using Armada.Core.Services.Interfaces;
@@ -205,7 +206,7 @@ namespace Armada.Server.Routes
                 req.Http.Response.StatusCode = 201;
                 return created;
             }), api => Errors(api.WithTag(_Tag).WithSummary("Link a chat channel")
-                .WithDescription("A tenant admin's act from a signed-in session. ChannelId is the provider's id, or direct for direct messages to the app. Kind is Office (what people write is said to Employee, an executive), TeamFeed (the team below Employee), Lineage (LineageId) or NeedsYou. Posters is LinkedPeople, or NamedPeople with UserIds. Listen is Mentions or Everything, and Show is Summaries or Full. HasOutsidePeople warns that people from outside read the channel; it is set by itself when the provider says so.")
+                .WithDescription("A tenant admin's act from a signed-in session. ChannelId is the provider's id, or direct for direct messages to the app. Kind is Office (what people write is said to Employee, an executive), TeamFeed (the team below Employee), Lineage (LineageId) or NeedsYou. Posters is LinkedPeople, or NamedPeople with UserIds. Listen is Mentions or Everything, and Show is Summaries or Full. HasOutsidePeople warns that people from outside read the channel; it is set by itself when the provider says so. AnswerKinds, for NeedsYou, names the inbox kinds that linked people may answer with a button: " + String.Join(", ", InboxKindCatalog.All.Where(k => InboxKindCatalog.ForChat(k).Count > 0).Select(k => k.Name)) + ". None at first.")
                 .WithRequestBody(OpenApiJson.BodyFor<ChatLinkRequest>("The link", true)))
                 .WithResponse(201, OpenApiJson.For<ChatLink>("The link")));
 

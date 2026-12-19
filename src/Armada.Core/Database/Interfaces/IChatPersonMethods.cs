@@ -54,9 +54,33 @@ namespace Armada.Core.Database.Interfaces
         /// </summary>
         /// <param name="id">Id.</param>
         /// <param name="nowUtc">The time (UTC).</param>
+        /// <param name="directChannelId">Its direct conversation with the app, or null to keep the known one.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Task.</returns>
-        Task TouchAsync(string id, DateTime nowUtc, CancellationToken token = default);
+        Task TouchAsync(string id, DateTime nowUtc, string? directChannelId = null, CancellationToken token = default);
+
+        /// <summary>
+        /// Accounts whose name is to be read again, the longest waiting first.
+        /// </summary>
+        /// <param name="connectionId">Connection.</param>
+        /// <param name="namedBeforeUtc">A name that was read before this is old.</param>
+        /// <param name="missedBeforeUtc">A name that was not found before this is asked for again.</param>
+        /// <param name="limit">At most this many.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The accounts.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the connection is null or empty.</exception>
+        Task<List<ChatPerson>> EnumerateStaleNamesAsync(string connectionId, DateTime namedBeforeUtc, DateTime missedBeforeUtc, int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// Keep the name of an account. Without one the last known name stays.
+        /// </summary>
+        /// <param name="id">Linked account.</param>
+        /// <param name="accountName">Name, or null when the provider did not tell it.</param>
+        /// <param name="nowUtc">Now (UTC).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the id is null or empty.</exception>
+        Task RecordNameAsync(string id, string? accountName, DateTime nowUtc, CancellationToken token = default);
 
         /// <summary>
         /// Unlink an account.

@@ -18,6 +18,7 @@ namespace Test.Shared.Infrastructure
         private readonly Channel<ChatIncoming> _Arriving = Channel.CreateUnbounded<ChatIncoming>();
         private readonly ConcurrentQueue<ChatConnectorException> _SendFailures = new ConcurrentQueue<ChatConnectorException>();
         private readonly ConcurrentQueue<ChatOutgoing> _Sent = new ConcurrentQueue<ChatOutgoing>();
+        private readonly ConcurrentQueue<ChatOutgoing> _Updated = new ConcurrentQueue<ChatOutgoing>();
         private int _Ids = 0;
 
         /// <summary>
@@ -46,6 +47,11 @@ namespace Test.Shared.Infrastructure
         public List<ChatOutgoing> Sent => _Sent.ToList();
 
         /// <summary>
+        /// What Armada changed, in order.
+        /// </summary>
+        public List<ChatOutgoing> Updated => _Updated.ToList();
+
+        /// <summary>
         /// How many connections are receiving.
         /// </summary>
         public int Receiving => _Receiving;
@@ -60,6 +66,16 @@ namespace Test.Shared.Infrastructure
         {
             _Arriving.Writer.TryWrite(incoming);
         }
+
+        /// <summary>
+        /// Names by account.
+        /// </summary>
+        public System.Collections.Concurrent.ConcurrentDictionary<string, string> Names { get; } = new System.Collections.Concurrent.ConcurrentDictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// How many names were asked for.
+        /// </summary>
+        public int NamesAsked { get; private set; } = 0;
 
         /// <summary>
         /// Fail the next post.
@@ -109,6 +125,7 @@ namespace Test.Shared.Infrastructure
         /// <inheritdoc />
         public Task UpdateAsync(string messageId, ChatOutgoing message, CancellationToken token = default)
         {
+            _Updated.Enqueue(message);
             return Task.CompletedTask;
         }
 
@@ -116,6 +133,13 @@ namespace Test.Shared.Infrastructure
         public Task<ChatChannel?> FindChannelAsync(string channelId, CancellationToken token = default)
         {
             return Task.FromResult(Channels.TryGetValue(channelId, out ChatChannel? channel) ? channel : null);
+        }
+
+        /// <inheritdoc />
+        public Task<string?> FindNameAsync(string accountId, CancellationToken token = default)
+        {
+            NamesAsked++;
+            return Task.FromResult(Names.TryGetValue(accountId, out string? name) ? name : null);
         }
 
         /// <inheritdoc />
