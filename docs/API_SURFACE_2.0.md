@@ -33,7 +33,7 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 709 | 0 |
 | WebSocket event types | 113 | 0 |
-| CLI commands | 321 | 0 |
+| CLI commands | 322 | 0 |
 | Settings keys | 559 | 12 |
 | A2A protocol endpoints | 15 | 0 |
 
@@ -1717,6 +1717,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada secret revoke` | `<GRANT>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada secret rotate-key` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada secret uses` |  | `--grant`, `--json`, `--profile`, `--run`, `--secret`, `--server`, `--token`, `--verbose` |
+| `armada server reset-admin` |  | `--continuation-token`, `--email`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada server restart` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada server start` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada server status` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |

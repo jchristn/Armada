@@ -51,6 +51,7 @@ The first command starts the server, called the Admiral, in the background and r
 shows it and `armada server stop` stops it. The password of `admin@armada` is made at the first start and kept in
 `~/.armada/first-sign-in.txt` until somebody signs in with it. Choose your own instead by setting
 `ARMADA_INITIAL_ADMIN_PASSWORD` before the first start. You sign in once: the CLI and the terminal UI share the session.
+If you ever lose the password and nobody else is an administrator, run `armada server reset-admin` on this computer.
 
 If you want Armada managed as a local deployment on your machine instead of a foreground terminal process, use the source-deployment scripts:
 

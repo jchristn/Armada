@@ -117,6 +117,8 @@ by `PushNotificationService`; device access lives in `PushDeviceAccess`.
 - No password or token is known in advance. The first administrator's password is generated and shown once, or comes from
   `ARMADA_INITIAL_ADMIN_PASSWORD`. An upgrade disables the default password and deletes the `default` token, and prints
   a one-time sign-in code when the administrator still had that password.
+- A lost administrator password is reset only on the Admiral's computer, with write access to its database
+  (`armada server reset-admin`, event `account.sign_in_reset`, `E2E.FirstCredential`). No route, tool or token does it.
 - Self-registration (`POST /api/v1/onboarding`) is off by default.
 - MCP needs a credential on every listener, loopback included (2.0.0; D2 had exempted loopback).
 - MCP tool calls are rate limited per client (`Mcp.ToolCallsPerSecond`, default 100, 0 disables); a call over the

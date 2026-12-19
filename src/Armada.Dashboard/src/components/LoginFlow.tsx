@@ -87,7 +87,7 @@ export default function LoginFlow() {
       setError(err instanceof ApiError && err.status === 429
         ? t('Too many failed sign-in attempts. Wait a few minutes and try again.')
         : err instanceof ApiError || err instanceof SignInRefusedError
-          ? t('The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.')
+          ? `${t('The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.')} ${t('An administrator whom nobody can help runs {{command}} on the computer of the Admiral.', { command: 'armada server reset-admin' })}`
           : t('Could not reach the server. Check the address, the port, and your connection.'));
     } finally {
       setBusy(false);

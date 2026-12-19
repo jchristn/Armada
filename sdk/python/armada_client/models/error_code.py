@@ -4,6 +4,7 @@ from ..enums import OpenStrEnum
 class ErrorCode(OpenStrEnum):
     ACCOUNT_HELD = "AccountHeld"
     ALLOWANCE_EXHAUSTED = "AllowanceExhausted"
+    ALREADY_ANSWERED = "AlreadyAnswered"
     AUTHORITY_NOT_HELD = "AuthorityNotHeld"
     AUTHORITY_REQUIRED = "AuthorityRequired"
     AWAITING_AMENDMENT = "AwaitingAmendment"

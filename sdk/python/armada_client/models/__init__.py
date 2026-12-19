@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from .agent_task_fan_out import AgentTaskFanOut
     from .agent_task_kind_enum import AgentTaskKindEnum
     from .agent_task_state_enum import AgentTaskStateEnum
+    from .already_answered_detail import AlreadyAnsweredDetail
     from .api_error_category import ApiErrorCategory
     from .api_error_data import ApiErrorData
     from .api_error_response import ApiErrorResponse
@@ -1929,6 +1930,7 @@ _MODULES = {
     "AgentTaskFanOut": ".agent_task_fan_out",
     "AgentTaskKindEnum": ".agent_task_kind_enum",
     "AgentTaskStateEnum": ".agent_task_state_enum",
+    "AlreadyAnsweredDetail": ".already_answered_detail",
     "ApiErrorCategory": ".api_error_category",
     "ApiErrorData": ".api_error_data",
     "ApiErrorResponse": ".api_error_response",
@@ -3799,6 +3801,7 @@ __all__ = (
     "AgentTaskFanOut",
     "AgentTaskKindEnum",
     "AgentTaskStateEnum",
+    "AlreadyAnsweredDetail",
     "ApiErrorCategory",
     "ApiErrorData",
     "ApiErrorResponse",
