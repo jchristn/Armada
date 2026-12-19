@@ -105,7 +105,15 @@ namespace Test.Shared.Suites.Services
             AttentionEvent attention = (await rig.Db.AttentionEvents.EnumerateAsync(EmployeeFixture.TenantA, DateTime.UtcNow.AddHours(-1), DateTime.UtcNow.AddHours(1))).Single();
             AssertEqual(AttentionItemKindEnum.Escalation, attention.ItemKind);
             AssertEqual(AttentionActEnum.Answered, attention.Act);
-            AssertEqual(409, (await answers.AnswerAsync(rig.Fx.Admin, raised.Id, new InboxAnswerRequest { Option = "choose", Choice = "2" }, signals)).StatusCode, "once");
+
+            InboxAnswerResult<InboxAnswer> second = await answers.AnswerAsync(rig.Fx.Admin, raised.Id, new InboxAnswerRequest { Option = "choose", Choice = "2" }, signals);
+            AssertEqual(409, second.StatusCode, "once");
+            AssertEqual("Yes, double it. Until May", second.Answered!.Answer);
+            AssertEqual(rig.Fx.Admin.UserId, second.Answered.AnsweredByUserId);
+            AssertEqual(answered.AnsweredUtc, second.Answered.AnsweredUtc);
+            AssertContains("Your answer was not saved.", second.Message!);
+            AssertContains("You already answered this on ", second.Message!);
+            await AssertThrowsAsync<AlreadyAnsweredException>(() => rig.Escalations.AnswerAsync(rig.Fx.Admin, raised.Id, new EscalationAnswerRequest { Option = 2 }));
         }
 
         private static async Task DisputeAsync(EscalationRig rig)
@@ -123,6 +131,7 @@ namespace Test.Shared.Suites.Services
             AssertNotNull(result.Value, result.Message ?? "");
             AssertEqual(DisputeDecisionEnum.Overrule, (await rig.Db.Disputes.ReadAsync("fnd_item"))!.Decision);
             AssertEqual(0, (await ItemsAsync(rig, rig.Fx.Admin)).Count(i => i.Kind == InboxItemKinds.Dispute));
+            AssertEqual("The finding is dropped", (await Answers(rig).ReadAsync(rig.Fx.Admin, "fnd_item")).Answered!.Answer);
         }
 
         private static async Task<Freeze> GuardAsync(EscalationRig rig, GuardEnum guard, FreezeScopeEnum scope, string scopeId)

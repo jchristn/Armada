@@ -195,6 +195,7 @@ namespace Armada.Core.Errors
             Refusal("ConsultUnsupported", "No captain that may run the employee can hold itself to reading, so it takes no consults.", "Give the employee a Claude Code or Codex captain, or send it a message."),
             Refusal("ConsultReadOnly", "A turn that answers a consult called a tool that writes.", "Put what you found in the answer."),
             Refusal("ThreadClosed", "The message thread is closed.", "Start a new thread."),
+            Refusal("AlreadyAnswered", "Somebody, or the same person on another device, answered the item first. The answer names who, what and when.", "Nothing. Your answer was not saved; the first one counts."),
             Refusal("DisputeDecided", "A manager already decided the finding.", "Follow the decision."),
             Refusal("ReleaseBlocked", "A release precondition does not hold. The answer names the condition.", "Fix the condition named, or ask the person who can."),
             Wait("WaitingForApprover", "The person who asked could not do the act, so it waits for somebody who can.", "Ask one of the approvers the proposal names."),

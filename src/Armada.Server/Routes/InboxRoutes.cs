@@ -140,6 +140,11 @@ namespace Armada.Server.Routes
         private static ApiErrorResponse Refused<T>(ApiRequest req, InboxAnswerResult<T> result) where T : class
         {
             string message = result.Message ?? "Request failed";
+            if (result.Answered != null)
+            {
+                req.Http.Response.StatusCode = result.StatusCode;
+                return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = message, Data = result.Answered };
+            }
             if (result.Code != null) return ActRefusalResponse.For(req.Http, new ActRefusal(result.Code, message), result.StatusCode);
             req.Http.Response.StatusCode = result.StatusCode;
             ApiResultEnum error = result.StatusCode == 403 ? ApiResultEnum.Forbidden : result.StatusCode == 404 ? ApiResultEnum.NotFound : result.StatusCode == 409 ? ApiResultEnum.Conflict

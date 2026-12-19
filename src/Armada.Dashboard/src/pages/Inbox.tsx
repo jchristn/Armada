@@ -26,6 +26,8 @@ import ModelAlertActions from '../components/ModelAlertActions';
 import { DELIVERY_KIND_TEXT, DELIVERY_TIERS } from '../lib/deliveryPreferences';
 import AnsweredItemNote from '../components/inbox/AnsweredItemNote';
 import FeedbackItemCard, { isFeedbackItem } from '../components/inbox/FeedbackItemCard';
+import AnsweredElsewhere from '../components/inbox/AnsweredElsewhere';
+import { useAnsweredElsewhere } from '../components/inbox/useAnsweredElsewhere';
 import InboxGroup from '../components/inbox/InboxGroup';
 import { FEEDBACK_EVENT_PREFIXES } from '../lib/feedback';
 import { APPROVAL_KINDS, INBOX_KINDS, inboxActionLabel, groupInbox, inboxItemKey, NOTICE_KINDS, splitInboxTiers } from '../lib/inboxKinds';
@@ -56,6 +58,8 @@ export default function Inbox() {
   // The item whose answer is on its way, so it is not sent twice.
   const [answering, setAnswering] = useState<string | null>(null);
 
+  const { elsewhere, noteList, settledHere, dismiss: dismissElsewhere } = useAnsweredElsewhere();
+
   // A short preview of the newest unread alerts; the heading always says how many there are in total.
   const allUnreadAlerts = useMemo(() => notifications.filter((n) => !n.read), [notifications]);
   const unreadAlerts = useMemo(() => allUnreadAlerts.slice(0, RECENT_ALERT_LIMIT), [allUnreadAlerts]);
@@ -64,6 +68,7 @@ export default function Inbox() {
     try {
       const result = await getInbox();
       setItems(result || []);
+      noteList(result || []);
       setKnown(true);
       setLoadError('');
     } catch (err: unknown) {
@@ -105,7 +110,8 @@ export default function Inbox() {
 
   // The card that was answered goes away with the button that had the focus: go on at the top of what is left.
   const listRef = useRef<HTMLDivElement>(null);
-  async function acted() {
+  async function acted(settled: InboxItem[]) {
+    settledHere(settled);
     await load();
     window.setTimeout(() => {
       if (document.activeElement && document.activeElement !== document.body) return;
@@ -141,6 +147,7 @@ export default function Inbox() {
     setAnswering(item.id ?? null);
     try {
       await answerInboxItem(item.id as string, { option });
+      settledHere([item]);
       pushToast('success', t('Answered "{{title}}".', { title: inboxItemTitle(t, item) }));
     } catch (err: unknown) {
       setError(apiErrorMessage(err, t('The answer could not be sent.')));
@@ -308,12 +315,12 @@ export default function Inbox() {
   // Several items of one kind from one piece of work stand under one line.
   function renderList(list: InboxItem[], render: (item: InboxItem, index: number) => ReactNode, openGroups = false) {
     return groupInbox(list).map((group, index) => (group.length === 1 ? render(group[0], index) : (
-      <InboxGroup key={group[0].groupKey} items={group} open={openGroups || group.some(isWanted)} onChanged={() => { void acted(); }}>{group.map(render)}</InboxGroup>
+      <InboxGroup key={group[0].groupKey} items={group} open={openGroups || group.some(isWanted)} onChanged={() => { void acted(group); }}>{group.map(render)}</InboxGroup>
     )));
   }
 
   function renderDecision(item: InboxItem, index: number) {
-    if (isFeedbackItem(item)) return <FeedbackItemCard key={inboxItemKey(item, index)} item={item} highlighted={isWanted(item)} onChanged={() => { void acted(); }} />;
+    if (isFeedbackItem(item)) return <FeedbackItemCard key={inboxItemKey(item, index)} item={item} highlighted={isWanted(item)} onChanged={() => { void acted([item]); }} />;
     return renderItem(item, index);
   }
 
@@ -361,6 +368,8 @@ export default function Inbox() {
         </div>
       </div>
 
+      <AnsweredElsewhere items={elsewhere} onDismiss={dismissElsewhere} />
+
       <div ref={listRef}>
       {!known ? (
         !loaded && <LoadingIndicator compact label={t('Loading...')} />
@@ -377,7 +386,7 @@ export default function Inbox() {
             <section aria-label={t('Waiting for your approval')} style={{ marginBottom: '1rem' }}>
               <h2 tabIndex={-1} data-inbox-heading style={{ fontSize: '1rem', margin: '0 0 0.5rem' }} title={t('Requests that cannot continue until you approve or deny them, such as review gates, deployments and captain tool permissions.')}>{t('Waiting for your approval')} ({approvals.length})</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                {cards.length > 0 && <PendingApprovals items={cards} onChanged={() => { void acted(); }} />}
+                {cards.length > 0 && <PendingApprovals items={cards} onChanged={(item) => { void acted([item]); }} />}
                 {renderList(approvals.filter((item) => !isCardItem(item)), renderDecision, true)}
               </div>
             </section>
