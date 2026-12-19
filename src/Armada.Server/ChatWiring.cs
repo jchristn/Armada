@@ -48,7 +48,7 @@ namespace Armada.Server
             connections.OnChanged = connection =>
             {
                 Broadcast(components, connection.TenantId, "Connection", connection.Id, connection.Id, connection.State.ToString());
-                _ = Task.Run(() => PassAsync(components, host, stop));
+                _ = Task.Run(() => PassAsync(components, host, null, stop));
             };
             links.OnChanged = link => Broadcast(components, link.TenantId, "Link", link.Id, link.ConnectionId, null);
             people.OnChanged = person => Broadcast(components, person.TenantId, "Person", person.Id, person.ConnectionId, null);
@@ -68,6 +68,9 @@ namespace Armada.Server
             intake.Handlers[ChatLinkKindEnum.TeamFeed] = feedHandler;
             intake.Handlers[ChatLinkKindEnum.Lineage] = feedHandler;
             Follow(components, feed, stop);
+            ChatCards cards = new ChatCards(components.Database, new InboxService(components.Database, components.Logging, components.Settings), new Ask.InboxAnswers(components.Database, components.AskActions, components.Logging),
+                people, outbox, intake, () => components.Settings.A2A.PublicBaseUrl, components.Time, components.Logging);
+            intake.Handlers[ChatLinkKindEnum.NeedsYou] = cards;
             ChatAnswers answers = new ChatAnswers(components.Database, outbox, components.Logging);
             intake.Handlers[ChatLinkKindEnum.Office] = new ChatOfficeHandler(components.Database, components.Conversations, components.AskTurns, intake, answers);
             Func<Turn, bool, string?, Task>? ended = components.AskTurns.OnTurnEnded;
@@ -88,17 +91,18 @@ namespace Armada.Server
                 for (int pass = 0; !stop.IsCancellationRequested; pass++)
                 {
                     if (pass % _CatchUpEvery == 1) await CatchUpAsync(components, answers, feed, stop).ConfigureAwait(false);
-                    await PassAsync(components, host, stop).ConfigureAwait(false);
+                    await PassAsync(components, host, cards, stop).ConfigureAwait(false);
                     await Task.Delay(PassInterval, stop).ConfigureAwait(false);
                 }
             });
         }
 
-        private static async Task PassAsync(ArmadaServerComponents components, ChatHost host, CancellationToken stop)
+        private static async Task PassAsync(ArmadaServerComponents components, ChatHost host, ChatCards? cards, CancellationToken stop)
         {
             try
             {
                 await host.PassAsync(stop).ConfigureAwait(false);
+                if (cards != null) await cards.PassAsync(stop).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (stop.IsCancellationRequested)
             {

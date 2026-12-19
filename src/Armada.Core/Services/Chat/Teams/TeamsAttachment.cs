@@ -10,5 +10,9 @@ namespace Armada.Core.Services.Chat.Teams
         /// <summary>Its type.</summary>
         [JsonPropertyName("contentType")]
         public string? ContentType { get; set; } = null;
+
+        /// <summary>The card.</summary>
+        [JsonPropertyName("content")]
+        public object? Content { get; set; } = null;
     }
 }

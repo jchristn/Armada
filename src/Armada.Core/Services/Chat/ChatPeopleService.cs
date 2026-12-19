@@ -128,10 +128,11 @@ namespace Armada.Core.Services.Chat
         /// <param name="accountId">Account, by the provider's id.</param>
         /// <param name="accountName">Its name, or null.</param>
         /// <param name="code">Code.</param>
+        /// <param name="directChannelId">The direct conversation it arrived in, or null.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>What to answer.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public async Task<string> ClaimAsync(ChatConnection connection, string accountId, string? accountName, string code, CancellationToken token = default)
+        public async Task<string> ClaimAsync(ChatConnection connection, string accountId, string? accountName, string code, string? directChannelId = null, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(connection);
             if (String.IsNullOrEmpty(accountId)) throw new ArgumentNullException(nameof(accountId));
@@ -152,7 +153,7 @@ namespace Armada.Core.Services.Chat
 
             // A link to a user who is gone gives way to the new one.
             if (before != null) await _Database.ChatPeople.DeleteAsync(before.TenantId, before.Id, token).ConfigureAwait(false);
-            ChatPerson person = new ChatPerson { TenantId = connection.TenantId, ConnectionId = connection.Id, AccountId = accountId, AccountName = accountName, UserId = user.Id, CreatedUtc = now, LastSeenUtc = now };
+            ChatPerson person = new ChatPerson { TenantId = connection.TenantId, ConnectionId = connection.Id, AccountId = accountId, AccountName = accountName, UserId = user.Id, DirectChannelId = directChannelId, CreatedUtc = now, LastSeenUtc = now };
             await _Database.ChatPeople.CreateAsync(person, token).ConfigureAwait(false);
             _Wrong.TryRemove(key, out List<DateTime>? _);
             AuthContext caller = AuthContext.Authenticated(user.TenantId, user.Id, false, false, "ChatLinkCode");
