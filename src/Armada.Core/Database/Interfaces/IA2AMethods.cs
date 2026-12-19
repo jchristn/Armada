@@ -46,12 +46,22 @@ namespace Armada.Core.Database.Interfaces
         Task<List<A2ATaskBinding>> EnumerateBindingsByProposalAsync(string proposalId, CancellationToken token = default);
 
         /// <summary>
-        /// Store the announced state, the proposal and the metadata of a binding.
+        /// Store the announced state and the metadata of a binding. The proposal it waits on has its own write,
+        /// <see cref="SetBindingProposalAsync"/>, because another part of the Admiral writes it at the same time.
         /// </summary>
         /// <param name="binding">Binding.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Task.</returns>
         Task UpdateBindingAsync(A2ATaskBinding binding, CancellationToken token = default);
+
+        /// <summary>
+        /// Store the proposal a binding waits on, and nothing else.
+        /// </summary>
+        /// <param name="taskId">Task id.</param>
+        /// <param name="proposalId">The proposal, or null when it waits on none.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        Task SetBindingProposalAsync(string taskId, string? proposalId, CancellationToken token = default);
 
         /// <summary>
         /// One page of bindings, newest first.

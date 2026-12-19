@@ -1441,6 +1441,14 @@
     },
     {
       "kind": "api",
+      "key": "createAgentTask",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "the phone has no task screen, so an answer could not be read there: the summary of a remote employee says to send it a task from the dashboard, the editor or the command line (AG-4.29)"
+    },
+    {
+      "kind": "api",
       "key": "createBatteryPack",
       "status": "not-applicable",
       "mobile": "",

@@ -58,6 +58,10 @@ Configuration is read from the first file found among: the path passed on the co
 | `handshakeTimeoutSeconds` | `15` | 1-300 (browser login challenges live at least 30 seconds) |
 | `staleAfterSeconds` | `90` | 5-86400; a connected instance with no traffic for this long is reported `stale` |
 | `requestTimeoutSeconds` | `20` | 1-300; relayed request timeout |
+| `a2ARelay` | `true` | Relay A2A callers to the instances (below) |
+| `a2ARequestsPerMinute` | `120` | 1-100000; A2A requests one client address may send in a minute |
+| `a2AOpenRequestsPerCaller` | `16` | 1-1000; A2A requests one client address may have open, streams included |
+| `a2ATimeoutSeconds` | `120` | 5-3600; how long an A2A answer may take to begin |
 | `maxRecentEvents` | `50` | 1-500; recent tunnel events kept per instance |
 | `syslogServers` | none | Optional syslog targets for proxy logging |
 
@@ -247,6 +251,27 @@ Requires a proxy session (`401` otherwise). Returns `{ "count": 1, "instances": 
 
 `state` is `connected`, `stale`, or `offline`.
 
+### `GET /proxy-api/v1/instances/{instanceId}/a2a`
+
+Requires a proxy session. Which Agent Cards the instance publishes, for the portal. `published` is null when the instance
+does not answer or does not relay A2A. `tenantCount` counts the cards that need a credential, without naming them;
+`addressMismatch` is true when the instance's `a2a.publicBaseUrl` is another address than this proxy gives it.
+
+```json
+{
+  "instanceId": "home",
+  "relayed": 12,
+  "published": {
+    "enabled": true,
+    "publicBaseUrl": "https://proxy.example.com/instances/home",
+    "addressMismatch": false,
+    "cards": [{ "name": "Judge", "path": "/a2a/default/judge" }],
+    "publicCount": 1,
+    "tenantCount": 3
+  }
+}
+```
+
 ### `POST /proxy-api/v1/session/instance`
 
 Request: `{ "instanceId": "armada-1f2e3d4c5b6a" }`. Returns the session context (below). Errors: `400` when the body is
@@ -270,6 +295,7 @@ These routes belong to the proxy itself and are never relayed to Armada:
 | `POST /proxy-api/v1/auth/login` | no | Browser login |
 | `POST /proxy-api/v1/auth/logout` | no (clears the session when present) | Proxy logout |
 | `GET /proxy-api/v1/instances` | yes (`401` without a proxy session) | Connected deployment summaries |
+| `GET /proxy-api/v1/instances/{instanceId}/a2a` | yes | The Agent Cards a deployment publishes |
 | `GET /proxy-api/v1/session/context` | yes | Current proxy session and selected deployment metadata |
 | `POST /proxy-api/v1/session/instance` | yes | Set selected deployment |
 | `POST /proxy-api/v1/session/logout-instance` | yes | Clear selected deployment |
@@ -322,6 +348,14 @@ Behavior when session state is missing:
 
 The dashboard bundle served from `/dashboard` is the same built output from `src/Armada.Dashboard/dist`, plus the shared `i18n/armada.json` catalog.
 
+## Relayed A2A Routes
+
+`GET`, `POST` and `DELETE` under `/instances/{instanceId}/a2a/...` go to that instance's `/a2a/...` ([A2A_API.md](A2A_API.md)),
+for an instance that advertises `a2a.http.relay`. No proxy session is asked for or read; `Authorization` is the Admiral's,
+and the Admiral answers 401 itself. Server-Sent Events are passed on as they come, with a comment line every 15 seconds.
+Errors of the proxy are `{ "code": ..., "message": ... }` with status 404, 405, 413, 429 (with `Retry-After`), 503 or 504. Setup
+is in [TUNNEL_OPERATIONS.md](TUNNEL_OPERATIONS.md#publishing-employees-through-the-proxy).
+
 ## Relay Policy
 
 The relay transport is generic, but remote policy is still explicit.
@@ -348,6 +382,9 @@ Requests that are not reads are blocked for the families below. `GET`, `HEAD` an
 - `/api/v1/tenants*`
 - `/api/v1/users*`
 - `/api/v1/credentials*`
+
+From 2.0.0 registering an A2A peer (`POST /api/v1/a2a/peers`) is refused too, since its answer is a credential. Enumerating
+peers stays allowed.
 
 Blocking `credentials` writes also blocks showing a token again (`POST /api/v1/credentials/{id}/reveal`) and lending one
 (`PUT /api/v1/credentials/{id}/approvals`): do these on the Admiral directly.
@@ -389,4 +426,7 @@ The proxy relays dashboard traffic with the generic methods:
 - `armada.ws.message`
 - `armada.ws.close`
 
-The Admiral serves only these generic methods; the older feature-specific tunnel methods were removed and now return `404 unsupported_method` (see [TUNNEL_PROTOCOL.md](TUNNEL_PROTOCOL.md#unsupported-methods)).
+A2A callers are relayed with `armada.a2a.request`, `armada.a2a.cancel` and the event `armada.a2a.stream`, and the portal reads
+`armada.a2a.published`.
+
+The Admiral serves only these methods; the older feature-specific tunnel methods were removed and now return `404 unsupported_method` (see [TUNNEL_PROTOCOL.md](TUNNEL_PROTOCOL.md#unsupported-methods)).

@@ -32,6 +32,11 @@ namespace Armada.Core.Models
         /// </summary>
         public string? BodyBase64 { get; set; } = null;
 
+        /// <summary>
+        /// Whether the body follows in pieces instead of in <see cref="BodyBase64"/>. Only answers to A2A requests do.
+        /// </summary>
+        public bool Streamed { get; set; } = false;
+
         #endregion
     }
 }

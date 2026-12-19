@@ -99,6 +99,7 @@ export default function AgentTaskDetail() {
         {artifacts.length === 0 ? <p className="text-dim">{final ? t('It ended without a result.') : t('No result yet.')}</p> : artifacts.map((artifact) => (
           <article key={artifact.id} className="task-artifact">
             <div className="authority-sections-head"><h4>{artifact.name && artifact.name !== 'Result' ? artifact.name : t('Result')}</h4><CopyButton text={artifact.text} title={t('Copy the result.')} /></div>
+            {artifact.outside && <p className="text-dim">{t('An agent outside Armada wrote this. Check it before you act on it.')}</p>}
             <p className="task-text">{artifact.text}</p>
           </article>
         ))}

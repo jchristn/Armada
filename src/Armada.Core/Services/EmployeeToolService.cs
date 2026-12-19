@@ -48,7 +48,6 @@ namespace Armada.Core.Services
         private static readonly Regex _Name = new Regex("^[a-z][a-z0-9_]{0,63}$", RegexOptions.Compiled);
         private readonly DatabaseDriver _Database;
         private readonly AgentTaskService _Tasks;
-        private readonly LineageContext _Lineages;
         private readonly ArmadaSettings _Settings;
 
         #endregion
@@ -60,14 +59,12 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="database">Database.</param>
         /// <param name="tasks">Task service.</param>
-        /// <param name="lineages">Lineages.</param>
         /// <param name="settings">Settings.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public EmployeeToolService(DatabaseDriver database, AgentTaskService tasks, LineageContext lineages, ArmadaSettings settings)
+        public EmployeeToolService(DatabaseDriver database, AgentTaskService tasks, ArmadaSettings settings)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Tasks = tasks ?? throw new ArgumentNullException(nameof(tasks));
-            _Lineages = lineages ?? throw new ArgumentNullException(nameof(lineages));
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
         }
 
@@ -186,39 +183,8 @@ namespace Armada.Core.Services
             List<EmployeeToolOffer> offers = await ListForAsync(caller, token).ConfigureAwait(false);
             EmployeeToolOffer? offer = offers.FirstOrDefault(o => String.Equals(o.ToolName, toolName, StringComparison.Ordinal));
             if (offer == null) return null;
-            Employee employee = (await _Database.Employees.ReadAsync(offer.EmployeeId, token).ConfigureAwait(false))!;
-            if (String.IsNullOrWhiteSpace(call.Text)) throw new ArgumentException("text is required: what you ask " + employee.Name + ".");
-            bool remote = employee.RuntimeKind == EmployeeRuntimeKindEnum.Remote;
-            if (!remote && !employee.HasOffice && !employee.Duties.Contains(DutyEnum.Manage))
-                throw new ArgumentException(employee.Name + " runs no turns of its own, so it cannot answer a question. Dispatch a mission to it instead.");
-
-            Lineage lineage = await _Lineages.OpenAsync(new LineageOpening
-            {
-                TenantId = employee.TenantId,
-                RootKind = LineageRootKindEnum.Person,
-                RootEmployeeId = employee.Id,
-                UserIds = String.IsNullOrEmpty(caller.UserId) ? new List<string>() : new List<string> { caller.UserId }
-            }, token).ConfigureAwait(false);
-            string text = call.Text.Trim();
-            string title = !String.IsNullOrWhiteSpace(call.Title) ? call.Title.Trim() : text.Split('\n')[0].Trim();
-            AgentTask task = new AgentTask
-            {
-                TenantId = employee.TenantId,
-                Kind = AgentTaskKindEnum.Question,
-                CallerKind = AgentTaskCallerKindEnum.Person,
-                CallerUserId = caller.UserId,
-                ContextId = lineage.Id,
-                Title = title.Length > 200 ? title.Substring(0, 200) : title,
-                Instructions = text,
-                Hop = 1,
-                Depth = 1,
-                EmployeeId = employee.Id,
-                RevisionId = employee.CurrentRevisionId,
-                LineageId = lineage.Id,
-                Duty = remote ? employee.Duties.FirstOrDefault() : employee.Duties.Contains(DutyEnum.Manage) ? DutyEnum.Manage : DutyEnum.Converse,
-                TriggerKind = WorkTriggerKindEnum.Person
-            };
-            await _Tasks.OpenAsync(task, employee, "Asked through tool " + toolName + ".", token).ConfigureAwait(false);
+            AssignWorkResult asked = await _Tasks.AskAsync(caller, new AgentTaskCreateRequest { Employee = offer.EmployeeId, Text = call.Text ?? String.Empty, Title = call.Title }, "through tool " + toolName, token).ConfigureAwait(false);
+            AgentTask task = asked.Task ?? throw new ArgumentException(asked.Message);
 
             DateTime until = DateTime.UtcNow.AddSeconds(_Settings.RemoteEmployees.ToolCallWaitSeconds);
             AgentTask current = task;

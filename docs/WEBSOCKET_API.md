@@ -1473,7 +1473,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-559 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+560 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1927,6 +1927,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 | Command | Route | Fields | Body | Who |
 |---|---|---|---|---|
+| `create_agent_task` | `POST /api/v1/agent-tasks` |  | `AgentTaskCreateRequest` | Authenticated |
 | `get_agent_task` | `GET /api/v1/agent-tasks/{id}` | `id` |  | Authenticated |
 | `cancel_agent_task` | `POST /api/v1/agent-tasks/{id}/cancel` | `id` |  | Authenticated |
 

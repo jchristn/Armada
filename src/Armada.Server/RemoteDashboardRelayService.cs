@@ -115,7 +115,7 @@ namespace Armada.Server
 
         private readonly ConcurrentDictionary<string, RelayWebSocketSession> _WebSocketSessions = new ConcurrentDictionary<string, RelayWebSocketSession>(StringComparer.Ordinal);
 
-        private static readonly HashSet<string> _BlockedRequestHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        internal static readonly HashSet<string> BlockedRequestHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Connection",
             "Content-Length",
@@ -132,7 +132,7 @@ namespace Armada.Server
             RelayedTrafficGuard.HeaderName
         };
 
-        private static readonly HashSet<string> _BlockedResponseHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        internal static readonly HashSet<string> BlockedResponseHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Connection",
             "Content-Length",
@@ -177,7 +177,7 @@ namespace Armada.Server
 
             foreach (KeyValuePair<string, string> header in request.Headers ?? new Dictionary<string, string>())
             {
-                if (String.IsNullOrWhiteSpace(header.Key) || _BlockedRequestHeaders.Contains(header.Key))
+                if (String.IsNullOrWhiteSpace(header.Key) || BlockedRequestHeaders.Contains(header.Key))
                 {
                     continue;
                 }
@@ -251,7 +251,7 @@ namespace Armada.Server
 
                 foreach (KeyValuePair<string, IEnumerable<string>> header in response.Headers)
                 {
-                    if (_BlockedResponseHeaders.Contains(header.Key))
+                    if (BlockedResponseHeaders.Contains(header.Key))
                     {
                         continue;
                     }
@@ -263,7 +263,7 @@ namespace Armada.Server
                 {
                     foreach (KeyValuePair<string, IEnumerable<string>> header in response.Content.Headers)
                     {
-                        if (_BlockedResponseHeaders.Contains(header.Key))
+                        if (BlockedResponseHeaders.Contains(header.Key))
                         {
                             continue;
                         }

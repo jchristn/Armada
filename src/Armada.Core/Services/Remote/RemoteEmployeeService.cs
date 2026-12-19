@@ -190,7 +190,7 @@ namespace Armada.Core.Services.Remote
             agent.CardSigned = (RemoteCards.Read(agent.CardJson)?.Signatures.Count ?? 0) > 0;
             agent.PendingCardJson = null;
             agent.PendingCardVerified = false;
-            agent.CardNote = "Accepted by " + (caller.UserId ?? "a person") + " at " + DateTime.UtcNow.ToString("o") + ".";
+            agent.CardNote = "Accepted by " + (caller.UserId == null ? "a person" : PersonName.InRecords(await _Database.Users.ReadByIdAsync(caller.UserId, token).ConfigureAwait(false), caller.UserId)) + " at " + DateTime.UtcNow.ToString("o") + ".";
             if (agent.State == RemoteAgentStateEnum.CardChanged) agent.State = agent.AcceptedUtc == null ? RemoteAgentStateEnum.Draft : RemoteAgentStateEnum.Available;
             await _Database.RemoteAgents.UpdateAsync(agent, token).ConfigureAwait(false);
             Changed(agent, "card_accepted");

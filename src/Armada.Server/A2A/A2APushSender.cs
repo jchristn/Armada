@@ -1,7 +1,6 @@
 namespace Armada.Server.A2A
 {
     using System;
-    using System.Diagnostics;
     using System.Globalization;
     using System.Security.Cryptography;
     using System.Text;
@@ -9,6 +8,7 @@ namespace Armada.Server.A2A
     using System.Threading.Tasks;
     using Armada.Core.Database;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using SyslogLogging;
     using Voltaic.A2A;
 
@@ -42,8 +42,8 @@ namespace Armada.Server.A2A
         internal Task SignAsync(A2APushNotificationRequest request, CancellationToken token)
         {
             request.Headers.TryAddWithoutValidation(DeliveryHeader, request.DeliveryId);
-            Activity? activity = Activity.Current;
-            if (activity != null && activity.IdFormat == ActivityIdFormat.W3C) request.Headers.TryAddWithoutValidation("traceparent", activity.Id);
+            string? trace = A2ATrace.TraceParentOf(request.Configuration.TaskId);
+            if (trace != null) request.Headers.TryAddWithoutValidation("traceparent", trace);
             string? key = request.Configuration.PushNotificationConfig.Token;
             if (!String.IsNullOrEmpty(key))
                 request.Headers.TryAddWithoutValidation(SignatureHeader, Signature(key, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), request.Body.Span));

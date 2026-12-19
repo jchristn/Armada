@@ -1,6 +1,7 @@
 namespace Armada.Core.Services.Remote
 {
     using System;
+    using System.Collections.Concurrent;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
@@ -34,6 +35,7 @@ namespace Armada.Core.Services.Remote
         private readonly RemoteWorkSender _Sender;
         private readonly RemoteConsultCheck _Consult;
         private readonly LoggingModule _Logging;
+        private readonly ConcurrentDictionary<string, CancellationTokenSource> _Sending = new ConcurrentDictionary<string, CancellationTokenSource>(StringComparer.Ordinal);
 
         #endregion
 
@@ -81,26 +83,54 @@ namespace Armada.Core.Services.Remote
         {
             ArgumentNullException.ThrowIfNull(task);
             ArgumentNullException.ThrowIfNull(employee);
-            _ = Task.Run(() => RunAsync(task, employee));
+            CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(Stopping);
+            if (!_Sending.TryAdd(task.Id, stop))
+            {
+                stop.Dispose();
+                return;
+            }
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await RunAsync(task, employee, stop.Token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    _Sending.TryRemove(task.Id, out _);
+                    stop.Dispose();
+                }
+            });
+        }
+
+        /// <inheritdoc />
+        public bool IsSending(string taskId)
+        {
+            return !String.IsNullOrEmpty(taskId) && _Sending.ContainsKey(taskId);
         }
 
         /// <inheritdoc />
         public void Withdraw(string taskId)
         {
             _Sender.Withdraw(taskId);
+            // A task that is not with the agent yet is stopped before it is sent.
+            if (String.IsNullOrEmpty(taskId) || !_Sending.TryGetValue(taskId, out CancellationTokenSource? stop)) return;
+            try { _ = stop.CancelAsync(); }
+            catch (ObjectDisposedException) { } // It ended in this moment.
         }
 
         #endregion
 
         #region Private-Methods
 
-        private async Task RunAsync(AgentTask task, Employee employee)
+        private async Task RunAsync(AgentTask task, Employee employee, CancellationToken token)
         {
             AgentTaskService? tasks = Tasks;
             if (tasks == null) return;
             try
             {
-                RemoteAgent? agent = await _Database.RemoteAgents.ReadAsync(employee.Id, Stopping).ConfigureAwait(false);
+                RemoteAgent? agent = await _Database.RemoteAgents.ReadAsync(employee.Id, token).ConfigureAwait(false);
                 if (agent == null || agent.State != RemoteAgentStateEnum.Available)
                 {
                     await tasks.EndAsync(task, AgentTaskStateEnum.Failed, null, RemoteWorkMarks.NotReached + employee.Name + " takes no work now.", CancellationToken.None).ConfigureAwait(false);
@@ -109,7 +139,7 @@ namespace Armada.Core.Services.Remote
 
                 string text = task.Instructions ?? task.Title;
                 RemoteRunResult result = await _Sender.SendAsync(employee, agent, task, text,
-                    accepted => tasks.EndAsync(task, AgentTaskStateEnum.Working, null, null, CancellationToken.None), Stopping).ConfigureAwait(false);
+                    accepted => tasks.EndAsync(task, AgentTaskStateEnum.Working, null, null, CancellationToken.None), token).ConfigureAwait(false);
                 AgentTaskStateEnum end = result.State;
                 string? error = result.Error;
                 if (end == AgentTaskStateEnum.InputRequired || end == AgentTaskStateEnum.AuthRequired)

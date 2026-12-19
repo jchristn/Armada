@@ -105,6 +105,7 @@ namespace Armada.Server
                 RuntimeLogins = _Components.RuntimeLoginAccess,
                 BlackBox = _Components.BlackBox,
                 Containment = _Components.Containment,
+                A2AAddress = new A2AAddressDoctor(new A2APublishedReader(_Components.Database, _Components.Settings, _Components.RemoteTunnel)),
                 UsageSelectionConfiguration = _Components.UsageSelectionConfiguration,
                 RuntimeLoginsChanged = settings => Armada.Runtimes.Logins.RuntimeLoginHost.Configure(settings, _Components.Settings.DataDirectory),
                 OnWeathertopSettingsChanged = () => _Components.UsagePricing?.Reconfigure(),

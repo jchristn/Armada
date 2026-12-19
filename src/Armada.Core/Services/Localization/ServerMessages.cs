@@ -268,6 +268,12 @@ namespace Armada.Core.Services.Localization
         /// <summary>Inbox title.</summary>
         public const string InboxSelectionBlocked = "Captain selection is waiting: {{mission}}";
 
+        /// <summary>Inbox title.</summary>
+        public const string InboxCardChanged = "Agent Card changed: {{employee}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxCardChangedDetail = "This remote employee takes no work until a person accepts its new Agent Card. Open it to see what changed.";
+
         /// <summary>Model alert. The subject lists the model, the employee and the vessel.</summary>
         public const string AlertFirstPass = "First pass {{count}} of {{of}} ({{rate}}): {{subject}}";
 

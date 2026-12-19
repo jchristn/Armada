@@ -124,6 +124,8 @@ IMPLEMENTED_API = {
     "previewRetire": "command:armada.employee.retire",
     "retireEmployeeWithReason": "command:armada.employee.retire",
     "restoreEmployee": "command:armada.employee.restore",
+    "createAgentTask": "command:armada.employee.send",
+    "getAgentTask": "command:armada.employee.send",
     # Called by dashboard pages, which open in editor tabs from Manage.
     "getStageSpeed": "view:armadaNav",
     "getCaptainStageSpeed": "view:armadaNav",
@@ -167,7 +169,7 @@ NOT_APPLICABLE_API = {
     **{name: _REMOTE for name in ("acceptAgentCard", "addRemoteEmployee", "getRemoteEmployee", "hireRemoteEmployee", "refreshRemoteAgentCard")},
     "announceRemoteAgent": "Called by the remote agent itself, not by a person",
     **{name: _EXPOSURE for name in ("setEmployeeExposure", "getEmployeeMcpTool", "offerEmployeeMcpTool", "withdrawEmployeeMcpTool", "listA2ASigningKeys", "rotateA2ASigningKey")},
-    **{name: _TASKS for name in ("enumerateAgentTasks", "getAgentTask", "cancelAgentTask")},
+    **{name: _TASKS for name in ("enumerateAgentTasks", "cancelAgentTask")},
 }
 
 # Dashboard surfaces of the organization, by kind and key: new entries are written as implemented. Its hub tabs

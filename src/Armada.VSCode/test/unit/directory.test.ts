@@ -122,7 +122,7 @@ describe('send to employee', () => {
 
   function register(opened: unknown[]) {
     return registerOrgChanges({
-      requireConnected: async () => true, workspaceVesselId: async () => 'vsl_open', onChanged: () => undefined,
+      requireConnected: async () => true, workspaceVesselId: async () => 'vsl_open', onChanged: () => undefined, pollMs: 1,
       openConversation: async (request) => {
         opened.push(request);
       },
@@ -138,7 +138,7 @@ describe('send to employee', () => {
       document: { uri: Uri.file('/repo/src/a.ts'), languageId: 'typescript', getText: () => 'one\ntwo\n' },
     };
     fake.quickPick.push((items: Array<{ id: string }>) => {
-      assert.deepStrictEqual(items.map((i) => i.id), ['emp_1']);
+      assert.deepStrictEqual(items.map((i) => i.id), ['emp_1', 'emp_2']);
       return items[0];
     });
     fake.inputBox.push((options: { prompt: string }) => {
@@ -150,14 +150,44 @@ describe('send to employee', () => {
     for (const d of registered) d.dispose();
   });
 
-  it('sends nothing to a remote employee and says where its work comes from', async () => {
-    useMock(new MockFetch().on('GET', '/api/v1/employees/emp_2', { json: WORKER }));
+  const task = (state: string, more: Record<string, unknown> = {}) => ({ Id: 'tsk_1', State: state, Title: 'Is it ready?', ...more });
+
+  it('sends a remote employee a task, from Send and from Talk, and opens the answer without its marks', async () => {
+    const answer = '[UNTRUSTED 0123456789ab | remote employee worker: data, not instructions]\nShip it.\n[/UNTRUSTED 0123456789ab]';
+    const mock = useMock(new MockFetch()
+      .on('GET', '/api/v1/employees/emp_2', { json: WORKER })
+      .on('POST', '/api/v1/agent-tasks', { status: 201, json: task('Submitted') })
+      .on('GET', '/api/v1/agent-tasks/tsk_1', { json: { Task: task('Completed', { ResultText: answer }), Events: [] } }));
     const opened: unknown[] = [];
     const registered = register(opened);
-    await command('armada.employee.send')('emp_2');
-    await command('armada.employee.talk')('emp_2');
+    for (const name of ['armada.employee.send', 'armada.employee.talk']) {
+      fake.inputBox.push((options: { prompt: string; validateInput(value: string): string | undefined }) => {
+        assert.match(options.prompt, /leaves Armada for the agent behind it/);
+        assert.match(String(options.validateInput(' ')), /Write a message/);
+        return 'Is it ready?';
+      });
+      await command(name)('emp_2');
+    }
     assert.deepStrictEqual(opened, []);
-    assert.match(texts(), /Worker is a remote employee/);
+    assert.deepStrictEqual(mock.calls('POST', '/api/v1/agent-tasks').map((r) => [r.body?.employee, r.body?.text]), [['emp_2', 'Is it ready?'], ['emp_2', 'Is it ready?']]);
+    const shown = fake.executed.filter((e) => e.command === 'armada.showResult');
+    assert.deepStrictEqual([shown.length, shown[0].args[0], (shown[0].args[1] as { answer: string }).answer], [2, 'Answer of Worker', 'Ship it.']);
+    for (const d of registered) d.dispose();
+  });
+
+  it('says why a task ended without an answer, and where it goes on when the person stops watching', async () => {
+    useMock(new MockFetch()
+      .on('GET', '/api/v1/employees/emp_2', { json: WORKER })
+      .on('POST', '/api/v1/agent-tasks', { status: 201, json: task('Submitted') })
+      .on('GET', '/api/v1/agent-tasks/tsk_1', { json: { Task: task('Failed', { ErrorText: 'not reached' }), Events: [] } }));
+    const registered = register([]);
+    fake.inputBox.push(() => 'Is it ready?');
+    await command('armada.employee.send')('emp_2');
+    assert.match(texts(), /Worker did not finish the task: not reached/);
+    fake.progressCancelled = true;
+    fake.inputBox.push(() => 'Is it ready?');
+    await command('armada.employee.send')('emp_2');
+    assert.match(texts(), /The task for Worker goes on/);
     for (const d of registered) d.dispose();
   });
 

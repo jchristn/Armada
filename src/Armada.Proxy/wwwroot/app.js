@@ -4,6 +4,7 @@ const LOGIN_SUBJECT = 'proxy';
 const state = {
   context: null,
   instances: [],
+  cards: {},
   busy: false,
   menu: null,
 };
@@ -219,6 +220,12 @@ function supportsDashboardApiRelay(instance) {
   return capabilities.some((capability) => String(capability || '').toLowerCase() === 'dashboard.http.relay');
 }
 
+function relaysA2A(instance) {
+  const capabilities = Array.isArray(instance?.capabilities) ? instance.capabilities : [];
+  return canConnectToInstance(instance)
+    && capabilities.some((capability) => String(capability || '').toLowerCase() === 'a2a.http.relay');
+}
+
 function getInstanceCompatibilityMessage(instance) {
   if (!canConnectToInstance(instance)) {
     return 'Deployment must be connected before you can open the dashboard.';
@@ -307,6 +314,60 @@ function renderMenu() {
   });
 }
 
+// Which Agent Cards a deployment publishes through this proxy, as one line under its name.
+function renderCards(instance) {
+  if (!relaysA2A(instance)) return '';
+  const answer = state.cards[instance.instanceId];
+  if (!answer) return '<div class="instance-meta">Reading its Agent Cards...</div>';
+  const published = answer.published;
+  if (!published) return '<div class="instance-meta">Its Agent Cards could not be read. Refresh to try again.</div>';
+  if (!published.enabled) return '';
+
+  const base = `${window.location.origin}/instances/${encodeURIComponent(instance.instanceId)}`;
+  const cards = Array.isArray(published.cards) ? published.cards : [];
+  const links = cards.map((card) => `<a href="${escapeHtml(`${base}${card.path}/.well-known/agent-card.json`)}" target="_blank" rel="noopener">${escapeHtml(card.name)}</a>`);
+  const count = published.publicCount || 0;
+  const tenant = published.tenantCount
+    ? ` ${published.tenantCount} more ${published.tenantCount === 1 ? 'is' : 'are'} for callers with a credential.`
+    : '';
+  const relayed = answer.relayed ? ` ${answer.relayed} A2A ${answer.relayed === 1 ? 'request' : 'requests'} relayed.` : '';
+  let line;
+  if (count === 0) {
+    line = `<div class="instance-meta">Publishes no Agent Cards.${tenant}${relayed}</div>`;
+  } else if (count <= 3) {
+    line = `<div class="instance-meta">Publishes ${links.join(', ')}.${tenant}${relayed}</div>`;
+  } else {
+    const hidden = count > cards.length ? `<li>and ${count - cards.length} more</li>` : '';
+    line = `
+      <details class="instance-meta instance-cards">
+        <summary>Publishes ${count} Agent Cards</summary>
+        <ul>${links.map((link) => `<li>${link}</li>`).join('')}${hidden}</ul>
+      </details>
+      ${tenant || relayed ? `<div class="instance-meta">${`${tenant}${relayed}`.trim()}</div>` : ''}`;
+  }
+
+  const warning = count > 0 && (published.addressMismatch || !published.publicBaseUrl)
+    ? `<div class="instance-meta instance-meta-warning">${published.publicBaseUrl
+      ? `Its cards name another address, ${escapeHtml(published.publicBaseUrl)}.`
+      : 'Its cards name an address of its own network.'} To have callers come here, set a2a.publicBaseUrl on it to ${escapeHtml(base)}.</div>`
+    : '';
+  return `${line}${warning}`;
+}
+
+// Fills the line in when the deployment answers, without drawing the table again under the person's focus.
+async function loadCards() {
+  await Promise.all(state.instances.filter(relaysA2A).map(async (instance) => {
+    try {
+      state.cards[instance.instanceId] = await fetchJson(`/proxy-api/v1/instances/${encodeURIComponent(instance.instanceId)}/a2a`);
+    } catch {
+      state.cards[instance.instanceId] = { published: null };
+    }
+
+    const place = elements.instanceList.querySelector(`[data-cards-of="${CSS.escape(instance.instanceId)}"]`);
+    if (place) place.innerHTML = renderCards(instance);
+  }));
+}
+
 function renderInstances() {
   if (!state.instances.length) {
     elements.instanceList.innerHTML = `
@@ -340,6 +401,7 @@ function renderInstances() {
             ${currentBadge}
           </div>
           ${deploymentMeta}
+          <div data-cards-of="${escapeHtml(instance.instanceId)}">${renderCards(instance)}</div>
         </td>
         <td class="instance-ip" data-label="IP address">${escapeHtml(formatIpAddress(instance.remoteAddress))}</td>
         <td class="instance-version" data-label="Version">${escapeHtml(instance.armadaVersion || '-')}</td>
@@ -443,6 +505,7 @@ async function loadSessionContext() {
 async function loadInstances() {
   const data = await fetchJson('/proxy-api/v1/instances');
   state.instances = Array.isArray(data?.instances) ? data.instances : [];
+  void loadCards();
   return state.instances;
 }
 

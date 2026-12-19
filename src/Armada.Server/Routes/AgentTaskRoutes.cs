@@ -3,6 +3,7 @@ namespace Armada.Server.Routes
     using System;
     using System.Text.Json;
     using System.Threading.Tasks;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
@@ -12,8 +13,8 @@ namespace Armada.Server.Routes
     using WatsonWebserver.Core.OpenApi;
 
     /// <summary>
-    /// REST routes for agent tasks, which read the tasks that assign_work made. <see cref="AgentTaskService"/> decides which
-    /// ones a caller may see.
+    /// REST routes for agent tasks: a person asks an employee, and reads or cancels a task, whoever made it.
+    /// <see cref="AgentTaskService"/> decides whom a caller may ask and which tasks it may see.
     /// </summary>
     public class AgentTaskRoutes
     {
@@ -66,6 +67,19 @@ namespace Armada.Server.Routes
                 .WithRequestBody(OpenApiJson.BodyFor<AgentTaskEnumerateRequest>("Paging and filters", false)))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<AgentTask>>("One page of tasks")));
 
+            app.Post("/api/v1/agent-tasks", req => HandleAsync(req, authenticate, authz, async ctx =>
+            {
+                AgentTaskCreateRequest request = ReadBody<AgentTaskCreateRequest>(req) ?? new AgentTaskCreateRequest();
+                AssignWorkResult result = await _Tasks.AskAsync(ctx, request, null, req.Http.Token).ConfigureAwait(false);
+                if (result.Task == null) return Refusal(req, result);
+                req.Http.Response.StatusCode = 201;
+                return result.Task;
+            }), api => Errors(api.WithTag(_Tag).WithSummary("Ask an employee")
+                .WithDescription("A person asks one employee something, and the question becomes a task. It is how a person sends work to a remote employee: Armada sends the text to the agent behind it and keeps the answer, marked as text from outside, as the task's result. An employee that runs turns (the Manage duty, or an office) answers in its next turn. The call returns at once with the task; read it again, or follow the event task.changed, until its state is final. The caller has to see the employee. A remote employee whose agent takes no work now (not accepted yet, a changed Agent Card that waits, or unreachable) answers 409 with Data.Code RemoteUnavailable. An employee's run uses assign_work instead and gets 403 with Data.Code PersonOnly.")
+                .WithRequestBody(OpenApiJson.BodyFor<AgentTaskCreateRequest>("Whom to ask, and what", true)))
+                .WithResponse(201, OpenApiJson.For<AgentTask>("The task, Submitted"))
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The remote employee takes no work now, or a freeze holds it. Data is a HoldErrorDetail")));
+
             app.Get("/api/v1/agent-tasks/{id}", req => HandleAsync(req, authenticate, authz, async ctx =>
                 await _Tasks.ReadAsync(ctx, RouteParameters.Get(req, "id"), req.Http.Token).ConfigureAwait(false)),
                 api => Errors(Id(api.WithTag(_Tag).WithSummary("Get an agent task")
@@ -105,6 +119,18 @@ namespace Armada.Server.Routes
             {
                 return RouteErrorMapper.ToResponse(req, ex, 409);
             }
+        }
+
+        private static ApiErrorResponse Refusal(ApiRequest req, AssignWorkResult result)
+        {
+            int status = result.Status switch
+            {
+                EmployeeWriteStatusEnum.NotFound => 404,
+                EmployeeWriteStatusEnum.Forbidden => 403,
+                _ => result.Code == "RemoteUnavailable" ? 409 : 400
+            };
+            req.Http.Response.StatusCode = status;
+            return new ApiErrorResponse { Error = RouteErrorMapper.ResultFor(status), Message = result.Message, Data = result.Code == null ? null : new HoldErrorDetail { Code = result.Code } };
         }
 
         private T? ReadBody<T>(ApiRequest req) where T : class

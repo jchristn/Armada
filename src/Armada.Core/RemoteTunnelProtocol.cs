@@ -20,6 +20,31 @@ namespace Armada.Core
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         };
 
+        /// <summary>
+        /// Capability of an Admiral that answers A2A requests of callers of the proxy (AG-4.17).
+        /// </summary>
+        public const string A2ARelayCapability = "a2a.http.relay";
+
+        /// <summary>
+        /// Request to an Admiral: one A2A request, with a <see cref="RemoteTunnelA2ARequest"/>.
+        /// </summary>
+        public const string A2ARequestMethod = "armada.a2a.request";
+
+        /// <summary>
+        /// Request to an Admiral: which Agent Cards it publishes, answered with a <see cref="RemoteTunnelA2APublished"/>.
+        /// </summary>
+        public const string A2APublishedMethod = "armada.a2a.published";
+
+        /// <summary>
+        /// Request to an Admiral: the caller of a stream left, with a <see cref="RemoteTunnelA2AStreamPart"/> that names it.
+        /// </summary>
+        public const string A2ACancelMethod = "armada.a2a.cancel";
+
+        /// <summary>
+        /// Event of an Admiral: a piece of a streamed answer, or its end, with a <see cref="RemoteTunnelA2AStreamPart"/>.
+        /// </summary>
+        public const string A2AStreamMethod = "armada.a2a.stream";
+
         #endregion
 
         #region Public-Methods

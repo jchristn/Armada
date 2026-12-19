@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.A2A
     using System;
     using System.Collections.Concurrent;
     using System.Collections.Generic;
+    using System.Diagnostics;
     using System.Linq;
     using System.Net;
     using System.Net.Http;
@@ -15,6 +16,7 @@ namespace Test.Shared.Suites.A2A
     using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Server.A2A;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -388,6 +390,16 @@ namespace Test.Shared.Suites.A2A
             listener.Prefixes.Add("http://127.0.0.1:" + port + "/hook/");
             listener.Start();
             ConcurrentQueue<string> received = new ConcurrentQueue<string>();
+            ConcurrentQueue<string> traces = new ConcurrentQueue<string>();
+            const string traceId = "0af7651916cd43dd8448eb211c80319c";
+            ConcurrentQueue<string> turns = new ConcurrentQueue<string>();
+            using ActivityListener spans = new ActivityListener
+            {
+                ShouldListenTo = source => source.Name == ArmadaMetrics.MeterName,
+                Sample = (ref ActivityCreationOptions<ActivityContext> options) => ActivitySamplingResult.AllData,
+                ActivityStopped = span => { if (span.OperationName == TurnTelemetry.SpanName) turns.Enqueue(span.TraceId.ToHexString()); }
+            };
+            ActivitySource.AddActivityListener(spans);
             int calls = 0;
             CancellationTokenSource stop = new CancellationTokenSource();
             Task serve = Task.Run(async () =>
@@ -404,6 +416,7 @@ namespace Test.Shared.Suites.A2A
                         body = copy.ToArray();
                     }
 
+                    traces.Enqueue(context.Request.Headers["traceparent"] ?? "");
                     string signature = context.Request.Headers[A2APushSender.SignatureHeader] ?? "";
                     string time = signature.Split(',')[0].Substring(2);
                     // Checked the way a receiver would, without Armada's code: hex HMAC-SHA256 of "<t>." + body, keyed with the token.
@@ -417,15 +430,19 @@ namespace Test.Shared.Suites.A2A
             });
 
             A2AClient client = world.Rpc(world.Server.AdminToken);
+            HttpClient traced = world.Http(world.Server.AdminToken);
+            traced.DefaultRequestHeaders.TryAddWithoutValidation("traceparent", "00-" + traceId + "-b7ad6b7169203331-01");
             SendMessageRequest request = A2AWorld.Ask("Push me", returnImmediately: true);
             request.Configuration!.PushNotificationConfig = new PushNotificationConfig { Url = "http://127.0.0.1:" + port + "/hook/", Token = "hook-secret" };
-            A2ATask accepted = (await client.SendMessageAsync(request).ConfigureAwait(false)).Task!;
+            A2ATask accepted = (await new A2AClient(world.AgentUrl, traced).SendMessageAsync(request).ConfigureAwait(false)).Task!;
             await world.WaitForAsync(client, accepted.Id, TaskState.Completed).ConfigureAwait(false);
             bool delivered = await LiveServerSetup.WaitUntilAsync(() => Task.FromResult(received.Any(r => r.Contains("TASK_STATE_COMPLETED", StringComparison.Ordinal))), A2AWorld.TimeoutMs).ConfigureAwait(false);
             stop.Cancel();
             listener.Stop();
             AssertTrue(delivered, "the end was pushed: " + String.Join(" | ", received));
             AssertTrue(received.All(r => r.StartsWith("valid ", StringComparison.Ordinal)), "every request is signed");
+            AssertTrue(traces.All(t => t.StartsWith("00-" + traceId + "-", StringComparison.Ordinal)), "and carries the trace of the request that made the task: " + String.Join(" ", traces));
+            AssertTrue(await LiveServerSetup.WaitUntilAsync(() => Task.FromResult(turns.Contains(traceId)), 10000).ConfigureAwait(false), "the turn ran in the caller's trace: " + String.Join(" ", turns));
 
             TaskPushNotificationConfig read = (await client.ListTaskPushNotificationConfigAsync(new ListTaskPushNotificationConfigRequest { TaskId = accepted.Id }).ConfigureAwait(false)).Configs.Single();
             AssertNull(read.PushNotificationConfig.Token, "the token is never read back");

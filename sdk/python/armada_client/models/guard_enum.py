@@ -5,6 +5,7 @@ class GuardEnum(OpenStrEnum):
     DELEGATION_DEPTH = "DelegationDepth"
     HEADCOUNT = "Headcount"
     HIRE_RATE = "HireRate"
+    HOP_LIMIT = "HopLimit"
     LINEAGE_AGE = "LineageAge"
     LINEAGE_WORK = "LineageWork"
     RETUNE_INTERVAL = "RetuneInterval"
